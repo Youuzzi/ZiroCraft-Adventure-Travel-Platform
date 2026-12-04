@@ -161,6 +161,19 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Payout: jumlah payout sukses tidak boleh melebihi approved_amount; total payout + refund lain yang sudah committed tidak boleh melebihi pembayaran bersih yang dapat dikembalikan.
 - Payout sebagian hanya boleh diproses jika kebijakan owner mengaktifkannya; struktur dapat menampung beberapa payout tanpa mengaktifkan perilaku itu.
 
+## 15. Konsistensi lifecycle lintas aggregate
+
+Lifecycle tidak boleh disimpulkan dari satu status lintas domain. State machine aplikasi menjadi pengendali transisi; CHECK database hanya membatasi allowlist final yang sudah disepakati.
+
+- **Booking vs PaymentObligation:** status Booking tetap milik Booking. `UNPAID`, `PARTIALLY_PAID`, dan `PAID` adalah kandidat state tersimpan PaymentObligation; `OVERDUE` diturunkan dari deadline yang terlewati dan saldo yang masih ada. `CANCELLED` bukan state PaymentObligation pada baseline. DP yang sudah diterima belum otomatis menentukan Booking `CONFIRMED`; kebijakan konfirmasi tetap keputusan bisnis.
+- **Submission vs transaksi uang:** PaymentSubmission `ACCEPTED` hanya boleh commit bersama PaymentVerification `ACCEPTED` dan satu PaymentTransaction yang valid. Jika pencatatan transaksi gagal, keputusan ACCEPTED harus rollback. `REJECTED` atau `WITHDRAWN` tidak menghasilkan PaymentTransaction.
+- **Cancellation:** membuat cancellation request tidak mengubah Booking, PaymentObligation, atau CapacityAllocation. Hanya keputusan yang disetujui dapat mentransisikan Booking ke `CANCELLED`; pelepasan alokasi mengikuti kebijakan kapasitas tersendiri dan harus idempoten.
+- **Refund vs payout:** Refund `PAID` hanya jika agregat payout sukses memenuhi approved_amount. `PARTIALLY_PAID` hanya boleh dipakai bila kebijakan owner mengaktifkan payout sebagian. Attempt `FAILED` tidak menambah jumlah payout; retry membuat attempt baru.
+- **Private Trip Offer:** `SENT` dapat diterima sebelum valid_until; `ACCEPTED` hanya setelah konversi Booking atomik; revisi yang digantikan menjadi `SUPERSEDED`, dan penawaran yang kedaluwarsa menjadi `EXPIRED`. Status awal draft dan penolakan eksplisit pelanggan belum masuk allowlist.
+- **CapacityAllocation:** `ACTIVE` dan `RELEASED` adalah state alokasi; transisi ACTIVE → RELEASED bersyarat, hanya mengurangi counter jika satu baris benar-benar berubah.
+
+Status/allowlist yang masih kandidat pada katalog lifecycle tidak boleh dipromosikan menjadi CHECK final secara otomatis. Status yang belum diputuskan tetap tanpa CHECK final sampai kontrak transisinya lengkap.
+
 ## Matriks skenario pengujian sebelum migration dinyatakan siap
 
 | Area | Skenario | Hasil wajib |
@@ -191,12 +204,16 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 | Refund | Approval refund paralel pada sumber yang sama | Lock kanonis mencegah total approved/committed melampaui pembayaran bersih |
 | Private Trip | Dua revisi offer pada request sama diterima bersamaan | Hanya satu offer berstatus ACCEPTED |
 | Pembayaran | Dua worker memverifikasi submission yang sama | Satu keputusan/transaksi saja |
+| Pembayaran | PaymentSubmission diterima tetapi PaymentTransaction gagal dibuat | Seluruh keputusan ACCEPTED rollback |
+| Pembayaran | Deadline lewat tetapi saldo masih ada | OVERDUE dihitung sebagai kondisi turunan; tidak mengubah Booking status |
 | Pembayaran | FULL dan DEPOSIT tercatat untuk obligation sama | Ditolak |
 | Pembayaran | Dua transaksi BALANCE diakui | Ditolak |
 | Refund | Dua refund bersamaan melampaui pembayaran bersih | Salah satu ditolak/ditahan |
 | Refund | Booking dibatalkan | Tidak otomatis menandai refund selesai |
+| Cancellation | Request pembatalan dibuat tetapi belum diputuskan | Booking, PaymentObligation, dan CapacityAllocation tidak berubah |
 | Cancellation | Request pembatalan ditolak/ditarik | Booking tetap pada status sebelumnya; case tetap menjadi riwayat |
 | Payout | Percobaan transfer refund gagal | Tidak dicatat sebagai payout sukses; Refund tetap dapat diproses ulang sesuai kewenangan |
+| Payout | Refund ditandai PAID sebelum agregat payout memenuhi approved_amount | Ditolak oleh use case; status PAID tidak sah |
 | Refund | Dua payout sukses paralel untuk satu Refund | Total payout sukses tidak boleh melebihi approved_amount |
 | Harga | Paket berubah setelah booking | Snapshot historis tidak berubah |
 | Add-on | Add-on tidak terkait produk dipilih | Ditolak |
