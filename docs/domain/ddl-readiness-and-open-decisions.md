@@ -107,6 +107,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
+- [x] Inventaris awal kolom status dan nilai eksplisit dibuat.
 - [ ] Daftar status final seluruh tabel disetujui.
 - [x] Baseline mayor PostgreSQL 18 dan patch awal 18.7 dipilih berdasarkan versi stabil yang didukung.
 - [ ] Image 18.7 dijalankan pada CI/dev dan kompatibilitas provider diverifikasi.
@@ -121,7 +122,8 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 2. Tetapkan field peserta/PII minimal dan kebutuhan bukti payout refund.
 3. Finalisasi katalog status dan transisi; lihat [katalog status dan lifecycle domain](./status-lifecycle-catalog.md).
 4. Verifikasi versi PostgreSQL dan strategi privilege pada lingkungan uji.
-5. Rekonsiliasi ulang data dictionary dan DDL setelah keputusan tersebut.
-6. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
+5. Selesaikan katalog status per aggregate, lalu rekonsiliasi data dictionary, API contract, dan DDL.
+6. Rekonsiliasi ulang data dictionary dan DDL setelah keputusan tersebut.
+7. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
 
 Tidak ada migration SQL yang dibuat oleh dokumen ini. Keputusan bisnis yang belum disetujui tidak boleh diubah menjadi default aktif.
