@@ -41,35 +41,25 @@ Saat ini tersedia:
 
 Dokumen belum menjelaskan apakah `amount` merupakan harga penuh atau tambahan, kapan `base_amount` dipakai, dan bagaimana penyesuaian Departure diterapkan. Tanpa definisi, backend dapat menghitung harga ganda atau menampilkan harga berbeda antara katalog dan checkout.
 
-Rekomendasi baseline untuk diuji:
-1. `price_packages.base_amount` menjadi harga dasar/fallback paket.
-2. Bila ada baris `package_meeting_point_prices` untuk Meeting Point, `amount` menjadi harga penuh paket pada Meeting Point tersebut (bukan tambahan).
-3. `departure_meeting_points.price_adjustment` menjadi penyesuaian khusus jadwal, ditambahkan satu kali ke harga paket-Meeting Point.
-4. Harga efektif = harga penuh Meeting Point (atau fallback base_amount bila tidak ada override) + penyesuaian Departure.
-5. Currency harus sama pada ketiga sumber. Jangan menggabungkan mata uang berbeda.
-6. Definisi apakah adjustment boleh negatif masih menjadi open decision; jangan menetapkan CHECK tanda sebelum diputuskan.
+Semantik harga dan eligibility yang ditetapkan:
+1. `price_packages.base_amount` adalah harga dasar penuh paket.
+2. Baris `package_meeting_point_prices` wajib ada untuk mengizinkan Meeting Point pada paket; `amount` nullable dan bila terisi menjadi harga penuh override (bukan tambahan).
+3. Bila `amount` NULL, sistem menggunakan `price_packages.base_amount`.
+4. `departure_meeting_points.price_adjustment` menjadi penyesuaian khusus jadwal yang ditambahkan satu kali.
+5. Harga efektif = (override Meeting Point atau base_amount) + adjustment Departure.
+6. Currency harus sama; tanda adjustment masih open decision dan belum diberi CHECK.
 
 Keputusan kanonis: `price_packages.base_amount` adalah harga dasar penuh; `package_meeting_point_prices.amount` adalah harga penuh override untuk Meeting Point (bukan surcharge); `departure_meeting_points.price_adjustment` ditambahkan satu kali. Currency wajib sama. Tanda adjustment tetap open decision dan belum diberi CHECK.
 
 ### 3. Booking belum menjamin Meeting Point yang dipilih tersedia pada Departure
 
-Booking memiliki `departure_id` dan `meeting_point_id`, tetapi dokumen hanya menyebut FK Meeting Point secara terpisah. Ini belum membuktikan bahwa pasangan Departure–Meeting Point terdaftar pada `departure_meeting_points`.
+Booking kini memiliki FK komposit `bookings(departure_id, meeting_point_id)` ke pasangan UNIQUE pada `departure_meeting_points`. Dengan demikian Booking tidak dapat memilih Meeting Point yang tidak dibuka pada Departure.
 
-Risiko: API atau bug aplikasi dapat membuat Booking dengan Meeting Point yang valid secara master, tetapi tidak tersedia untuk jadwal tersebut.
-
-Rekomendasi:
-- Tambahkan FK komposit `bookings(departure_id, meeting_point_id)` ke pasangan UNIQUE `departure_meeting_points(departure_id, meeting_point_id)`, dengan perilaku NULL yang sesuai ketika Meeting Point memang opsional.
-- Validasi status aktif master, status Departure, paket yang sesuai, dan ketersediaan harga di dalam use case transaksi.
-- Jika Private Trip memakai Meeting Point khusus, relasi pasangan tetap harus dibuat secara eksplisit sebelum Booking.
+Status aktif master/Departure dan ketersediaan harga tetap divalidasi pada use case transaksi. Untuk Departure paket standar, relasi opsi Meeting Point juga memiliki FK komposit ke `package_meeting_point_prices`, sehingga Meeting Point harus lebih dulu diizinkan pada paket. Private Trip khusus tanpa paket publik menggunakan relasi eksplisit yang sesuai dan tidak boleh mengisi dummy package.
 
 ### 4. Kesesuaian paket dan Meeting Point pada Departure perlu dijaga
 
-Saat ini `departure_meeting_points` menghubungkan Departure dengan Meeting Point, sedangkan `package_meeting_point_prices` menghubungkan paket dengan Meeting Point. Belum ada invariant eksplisit bahwa Meeting Point yang ditawarkan Departure untuk paket tertentu juga valid bagi paket tersebut.
-
-Rekomendasi:
-- Aturan aplikasi wajib memeriksa konsistensi Departure → Package → PackageMeetingPointPrice/allowed Meeting Point.
-- Jika perlu integritas database penuh, evaluasi FK komposit/relasi eksplisit setelah model pricing final. Hindari menduplikasi package_id di tabel child tanpa alasan integritas yang jelas.
-- Uji kasus Meeting Point di master tetapi tidak diizinkan untuk paket, dan Meeting Point diizinkan paket tetapi tidak dibuka pada Departure.
+Integritas ini kini ditegakkan melalui kolom `travel_product_id` dan `price_package_id` pada `departure_meeting_points` serta composite FK ke Departure dan `package_meeting_point_prices`. Artinya Meeting Point harus terdaftar sebagai opsi paket sebelum dapat dibuka pada Departure. Booking kemudian hanya dapat memilih opsi Departure+Meeting Point yang tersedia. Validasi status aktif dan tanggal berlaku tetap dilakukan dalam use case.
 
 ### 5. Inclusion saat ini berada di tingkat produk, padahal paket dapat berbeda
 
@@ -150,7 +140,7 @@ Model yang direkomendasikan:
 - Composite FK menjaga kecocokan variant dengan produk+paket Departure. Booking memilih pasangan Departure+Meeting Point yang tersedia.
 - Booking membekukan judul, durasi, hari, dan item itinerary. Private Trip khusus menyimpan itinerary yang disepakati pada snapshot offer/Booking.
 
-Relasi package dan Meeting Point pada variant adalah scope yang disengaja untuk V1. Bila suatu produk memang memiliki itinerary identik untuk beberapa Meeting Point, variant dapat direferensikan ulang melalui Departure yang berbeda; kita tidak perlu menambahkan wildcard atau inheritance otomatis yang membuat pemilihan itinerary ambigu.
+Itinerary Variant sengaja tidak dikunci ke satu Meeting Point. Relasi variant dipasang pada setiap baris `departure_meeting_points`, sehingga satu variant dapat digunakan ulang untuk beberapa Meeting Point yang memiliki itinerary sama, dan Meeting Point lain dapat menunjuk variant berbeda. Tidak diperlukan wildcard atau inheritance otomatis.
 
 ## Alur CMS dan Booking yang menjadi acuan
 
