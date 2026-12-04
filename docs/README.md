@@ -1,0 +1,21 @@
+# Dokumentasi Produk dan Backend
+
+Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah ditemukan dan dipelihara.
+
+## Direktori
+
+| Direktori | Isi |
+|---|---|
+| [product](./product/) | Visi produk, kebutuhan, dan cakupan fitur |
+| [business](./business/) | Alur bisnis dan aturan operasional |
+| [api](./api/) | Kebutuhan API dan integrasi frontend |
+| [reference-research](./reference-research/) | Analisis produk referensi |
+| [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |
+
+## Prinsip dokumentasi
+
+- Seluruh isi dokumentasi proyek menggunakan bahasa Indonesia.
+- Nama direktori dan berkas menggunakan istilah teknis yang jelas, konsisten, dan profesional.
+- Penomoran hanya digunakan jika memiliki makna teknis atau kebutuhan referensi yang nyata.
+- Dokumen menjelaskan kondisi dan keputusan aktual; hal yang belum diputuskan harus ditandai sebagai terbuka.
+- Perubahan kontrak API, domain, keamanan, dan alur bisnis harus diikuti pembaruan dokumentasi terkait.
