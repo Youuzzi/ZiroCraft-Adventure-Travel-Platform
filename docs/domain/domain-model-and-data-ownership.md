@@ -193,7 +193,7 @@ erDiagram
   BOOKING ||--|{ BOOKING_PARTICIPANT : memuat
   BOOKING ||--|| PRICE_SNAPSHOT : membekukan
   BOOKING ||--o| CAPACITY_ALLOCATION : mengalokasikan
-  BOOKING ||--o{ PAYMENT_OBLIGATION : memiliki
+  BOOKING ||--|| PAYMENT_OBLIGATION : memiliki
   PAYMENT_OBLIGATION ||--o{ PAYMENT_SUBMISSION : menerima
   PAYMENT_OBLIGATION ||--o{ PAYMENT_TRANSACTION : mencatat
   PAYMENT_TRANSACTION ||--o{ REFUND : dapat_dikembalikan
@@ -202,7 +202,7 @@ erDiagram
   CREW_PROFILE ||--o{ CREW_ASSIGNMENT : menjalankan
 ```
 
-Diagram menunjukkan relasi konseptual. Kardinalitas tepat, nullable, dan kemungkinan beberapa invoice/obligation untuk satu booking harus mengikuti keputusan DP, pelunasan, serta Private Trip.
+Diagram menunjukkan relasi konseptual V1. Satu Booking memiliki satu PaymentObligation total; skema FULL atau DEPOSIT_AND_BALANCE direpresentasikan pada kewajiban tersebut, sedangkan pembayaran yang diakui dicatat sebagai satu atau dua PaymentTransaction. Satu Booking memiliki satu produk utama dan dapat memiliki beberapa add-on.
 
 ## Aturan data PostgreSQL awal
 
