@@ -27,9 +27,9 @@ Setiap instalasi klien berdiri sendiri. Karena itu, tabel bisnis tidak memerluka
 | Identity and Access | Akun staf, role, permission, sesi, MFA, recovery | Autentikasi dan keputusan otorisasi; bukan profil kru atau status bisnis |
 | CMS and Media | Halaman, artikel, FAQ, navigasi, galeri, media, publikasi | Konten dan status publikasi |
 | Destination Catalog | Destinasi, produk perjalanan, klasifikasi pengalaman, itinerary, fasilitas, persyaratan | Informasi produk yang ditawarkan |
-| Pricing | Paket, titik kumpul yang dapat dipilih, add-on, aturan harga, kutipan dan snapshot harga | Kalkulasi dan pembekuan harga transaksi |
+| Pricing | Paket publik, titik kumpul yang dapat dipilih, add-on, aturan harga, dan kalkulasi harga | Sumber harga standar dan kalkulasi; tidak memiliki lifecycle Booking/quotation |
 | Scheduling | Keberangkatan, kapasitas, ketersediaan, alokasi kapasitas | Satu-satunya pemilik kapasitas keberangkatan |
-| Booking | Pemesan, peserta, permintaan Private Trip, penawaran yang terkait proses booking, pemesanan, transisi status | Siklus hidup pemesanan |
+| Booking | Pemesan, peserta, permintaan dan penawaran Private Trip, snapshot harga/kebijakan, pemesanan, transisi status | Siklus hidup pemesanan dan kesepakatan komersial khusus |
 | Payment | Tagihan/kewajiban, instruksi, bukti pembayaran, transaksi yang diakui, verifikasi, refund | Fakta dan status pembayaran |
 | Operations | Manifest, checklist, pelaksanaan perjalanan, penugasan | Pelaksanaan perjalanan, bukan status pembayaran |
 | Crew | Profil kru dan data kualifikasi yang relevan | Identitas profesional kru; tidak memberi hak login |
@@ -95,7 +95,7 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PricePackage | Paket standar untuk TravelProduct, termasuk mode harga tetap/quotation dan unit harga per peserta/per rombongan |
+| PricePackage | Paket harga standar publik untuk TravelProduct dengan aturan harga per peserta/per rombongan; quotation khusus dikelola Booking sebagai PrivateTripOffer |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
 | PackageMeetingPointPrice | Harga atau penyesuaian harga paket berdasarkan titik kumpul |
 | AddOn | Opsi tambahan berbayar atau gratis |
@@ -103,7 +103,7 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
+Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan khusus dan snapshot transaksi yang telah disetujui. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
 
 ### Scheduling
 
@@ -130,7 +130,7 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | BookingPriceSnapshotLine | Baris rincian harga pada snapshot Booking |
 | BookingRefundPolicySnapshot | Salinan aturan kebijakan refund yang berlaku saat Booking dibuat |
 | BookingStatusHistory | Riwayat transisi status pemesanan |
-| IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; bukan hanya pembuatan Booking |
+| IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; primitive infrastruktur yang dipakai Booking, Payment, dan worker |
 
 Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sumber harga (PricePackage publik atau PrivateTripOffer khusus), satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih add-on. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
 
