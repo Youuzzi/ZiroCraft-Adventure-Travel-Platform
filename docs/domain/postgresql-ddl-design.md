@@ -1,0 +1,322 @@
+# Rancangan DDL Fisik PostgreSQL V1
+
+> Status: rancangan fisik untuk review, 4 Desember 2026. Dokumen ini menerjemahkan data dictionary dan review integritas menjadi kontrak DDL yang dapat dieksekusi. Ini **belum migration SQL**. Versi PostgreSQL final, keputusan operasional yang masih terbuka, dan pengujian integrasi tetap menjadi gerbang sebelum migration dibuat.
+
+## 1. Tujuan dan aturan yang tidak boleh berubah
+
+- Satu deployment dan satu database PostgreSQL khusus untuk setiap klien. Tidak ada `tenant_id` untuk isolasi antar-klien.
+- Semua tabel menggunakan schema `public` pada baseline, kecuali keputusan deployment kemudian menetapkan schema terpisah.
+- Nama tabel jamak dan kolom `snake_case`; nama constraint/index eksplisit dan stabil.
+- PK internal `uuid`; FK menggunakan tipe yang sama.
+- Waktu absolut `timestamptz`; tanggal kalender `date`; uang `numeric(14,2)` disertai `char(3)`; persentase `numeric(7,4)`; kuantitas pecahan `numeric(12,3)`; counter byte `bigint`; status `varchar` + CHECK.
+- Tidak menggunakan FLOAT/REAL/DOUBLE untuk uang atau persentase.
+- Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
+- Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
+- Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
+- Tidak ada angka DP, deadline, refund, biaya pembatalan, atau expiry default yang belum disetujui NUN ADVENTURE.
+
+## 2. Keputusan tipe, default, dan representasi
+
+### 2.1 Primary key dan waktu
+
+1. Setiap PK UUID memakai `DEFAULT gen_random_uuid()` jika versi PostgreSQL target mendukung fungsi bawaan tersebut. Fungsi ini tersedia pada PostgreSQL modern; tidak perlu menambah extension hanya untuk UUID. Bila versi final lebih tua dari baseline yang mendukungnya, strategi UUID harus diputuskan sebelum migration.
+2. Semua kolom `created_at` yang memang dicatat memiliki `NOT NULL DEFAULT now()`. Semua `updated_at` yang ada memiliki `NOT NULL DEFAULT now()`; aplikasi wajib memperbaruinya pada setiap mutasi atau gunakan trigger tunggal yang konsisten. Jangan mengandalkan default untuk memperbarui timestamp.
+3. `now()` adalah waktu transaksi; worker menggunakan waktu database untuk klaim/lease agar jam antar-host tidak menjadi sumber kebenaran.
+4. Kolom timestamp opsional tetap NULL sampai peristiwa benar-benar terjadi. Jangan mengisi timestamp lifecycle lebih awal.
+5. Kolom tanggal permintaan Private Trip memakai `date`, bukan timestamp, selama bisnis hanya menyatakan tanggal.
+
+### 2.2 Teks, slug, email, dan status
+
+- Email login disimpan dalam `email varchar(320)` untuk tampilan dan `normalized_email varchar(320)` untuk pencarian/keunikan. Normalisasi dilakukan secara deterministik di aplikasi; UNIQUE pada `normalized_email`.
+- Slug menggunakan `varchar` sesuai data dictionary dan unique expression index `lower(slug)`. Semua query lookup slug harus memakai normalisasi yang sama.
+- Kode bisnis seperti booking_code, offer_code, role code, dan setting_key memakai UNIQUE biasa setelah normalisasi di aplikasi bila diperlukan.
+- Status menggunakan `varchar(24)` atau panjang yang dinyatakan data dictionary; setiap tabel memiliki CHECK allowlist yang diturunkan dari state machine domain. Jangan menebak status tambahan ketika state machine belum ditentukan.
+- Kolom JSONB hanya untuk dokumen konten, snapshot, metadata, konfigurasi non-secret, dan payload outbox yang dibatasi. Relasi inti tetap FK relasional.
+- `checksum`, `token_hash`, `code_hash`, `request_hash` menggunakan representasi hex `varchar(128)` sesuai kamus data; validasi panjang/format di CHECK bila algoritma final dipilih. Jangan mencampur hex dan bytea.
+
+### 2.3 Uang dan kuantitas
+
+- Semua nominal: `numeric(14,2) NOT NULL` kecuali data dictionary secara eksplisit mengizinkan NULL.
+- Semua nilai uang mempunyai currency `char(3)`; gunakan kode ISO 4217 huruf kapital yang divalidasi aplikasi. Jangan mengasumsikan satu mata uang permanen di skema.
+- Persentase: `numeric(7,4)`; refund_percentage dibatasi 0–100. DP nominal atau persentase adalah konfigurasi bisnis yang belum diputuskan, bukan default skema.
+- Jumlah orang/unit: `integer`; nilai positif/nonnegatif memakai CHECK.
+- Kuantitas item quotation/snapshot: `numeric(12,3)`; kuantitas add-on yang hanya bisa berupa unit utuh tetap `integer`.
+- Perhitungan total lintas baris tidak dapat dijamin CHECK biasa; validasi dalam transaksi dan reconciliation.
+
+## 3. Kebijakan FK, delete, dan update
+
+### 3.1 Default referensial
+
+- Seluruh FK menggunakan `ON UPDATE RESTRICT ON DELETE RESTRICT` sebagai default.
+- FK aktor seperti `assigned_by_user_id`, `reviewed_by_user_id`, `created_by_user_id`, `verified_by_user_id`, dan `actor_user_id` boleh NULL untuk bootstrap atau tindakan sistem yang sah; bila nilainya terisi tetap RESTRICT.
+- Relasi many-to-many dan child konfigurasi yang benar-benar tidak memiliki nilai historis mandiri dapat dihapus hanya melalui use case eksplisit setelah dipastikan belum direferensikan. DDL baseline tetap RESTRICT; jangan menambahkan CASCADE global.
+- Tidak ada CASCADE dari Booking ke peserta, payment, refund, snapshot, allocation, history, audit, atau finance.
+- Master katalog yang sudah dipakai transaksi dinonaktifkan/diarsipkan. Jangan hapus record yang sudah menjadi sumber snapshot.
+
+### 3.2 FK komposit wajib
+
+Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
+- `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
+- `departures(id, travel_product_id)` sebagai target pasangan keberangkatan/produk.
+- `bookings(id, departure_id)` sebagai target pasangan booking/keberangkatan.
+
+Gunakan FK komposit:
+- `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
+- `bookings(departure_id, travel_product_id)` → `departures(id, travel_product_id)`.
+- `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`.
+- `capacity_allocations(departure_id)` tetap FK ke `departures(id)` tidak diperlukan jika FK komposit di atas sudah mencakupnya; hindari FK redundant.
+- `bookings(price_package_id, travel_product_id)` perlu target komposit ke `price_packages(id, travel_product_id)` agar paket booking standar tidak berasal dari produk lain. FK ini nullable ketika package NULL.
+- FK sederhana lain tetap digunakan untuk entitas induk.
+
+**Catatan implementasi:** kolom FK komposit harus nullable/NOT NULL sesuai relasi. CHECK sumber harga pada Booking memastikan tepat satu dari `price_package_id` dan `private_trip_offer_id` terisi. FK komposit saja tidak memastikan offer/request/product cocok; validasi itu tetap bagian transaksi penerimaan offer.
+
+## 4. Kontrak tabel per domain
+
+Tipe dan nullability mengikuti `postgresql-data-dictionary.md`. Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data.
+
+### 4.1 Identity and Access
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `users` | — | PK `id`; UNIQUE `normalized_email`; CHECK status akun |
+| `roles` | — | PK; UNIQUE `code` |
+| `permissions` | — | PK; UNIQUE `code` |
+| `user_roles` | `user_id → users`, `role_id → roles`, `assigned_by_user_id → users` nullable | PK (`user_id`, `role_id`); FK RESTRICT |
+| `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`) |
+| `sessions` | `user_id → users` | UNIQUE `token_hash`; CHECK `expires_at > created_at`; index `(user_id, expires_at)` |
+| `mfa_credentials` | `user_id → users` | CHECK type allowlist; secret_ciphertext bukan secret plaintext; index user + status lifecycle |
+| `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan |
+
+### 4.2 CMS dan media
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `pages` | — | UNIQUE index `lower(slug)`; CHECK status |
+| `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0 |
+| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; CHECK status |
+| `article_categories` | — | UNIQUE index `lower(slug)` |
+| `article_category_assignments` | `article_id → articles`, `category_id → article_categories` | PK (`article_id`, `category_id`) |
+| `faq_items` | — | CHECK sort_order >= 0 |
+| `navigation_menus` | — | UNIQUE `code` |
+| `navigation_items` | `menu_id → navigation_menus`, `parent_id → navigation_items` nullable | CHECK sort_order >= 0; self-parent dilarang; siklus tree dicegah di service |
+| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE `storage_key`; CHECK size_bytes >= 0; CHECK visibility dan scan_status allowlist |
+| `gallery_albums` | — | UNIQUE index `lower(slug)`; CHECK status |
+| `gallery_items` | `album_id → gallery_albums`, `media_asset_id → media_assets` | CHECK sort_order >= 0; index album/order |
+| `slug_redirects` | — | UNIQUE (`entity_type`, lower(`old_slug`)); target_path adalah nilai navigasi, bukan FK |
+
+### 4.3 Destination catalog
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `destinations` | — | UNIQUE index `lower(slug)`; CHECK status |
+| `experience_categories` | — | UNIQUE index `lower(slug)`; CHECK status |
+| `travel_products` | — | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status |
+| `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
+| `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
+| `itinerary_days` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `day_number`); day_number > 0 |
+| `itinerary_items` | `itinerary_day_id → itinerary_days` | CHECK sort_order >= 0; index (`itinerary_day_id`, `sort_order`) |
+| `product_facilities` | `travel_product_id → travel_products` | CHECK boolean NOT NULL |
+| `product_requirements` | `travel_product_id → travel_products` | CHECK boolean NOT NULL |
+| `product_safety_notices` | `travel_product_id → travel_products` | CHECK severity allowlist |
+
+### 4.4 Pricing dan scheduling
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `price_packages` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `code`) dan UNIQUE (`id`, `travel_product_id`); CHECK min_participants > 0; max >= min bila ada; base_amount >= 0; valid_until > valid_from bila keduanya terisi |
+| `meeting_points` | — | UNIQUE `code` |
+| `package_meeting_point_prices` | `price_package_id → price_packages`, `meeting_point_id → meeting_points` | UNIQUE (`price_package_id`, `meeting_point_id`); amount >= 0 |
+| `add_ons` | — | UNIQUE `code`; base_amount >= 0 |
+| `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
+| `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
+| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points` | UNIQUE (`departure_id`, `meeting_point_id`); adjustment dapat negatif hanya bila aturan bisnis mengizinkan—keputusan ini harus dipastikan sebelum DDL |
+| `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
+
+### 4.5 Booking dan Private Trip
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `bookers` | — | CHECK setidaknya satu kanal kontak terisi; validasi kanal terverifikasi di aplikasi |
+| `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
+| `private_trip_offers` | `private_trip_request_id → private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); partial UNIQUE `private_trip_request_id WHERE status='ACCEPTED'`; revision > 0; nilai uang >= 0 |
+| `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | quantity > 0; unit_amount/line_total >= 0; sort_order >= 0 |
+| `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; `private_trip_offer_id → private_trip_offers`; `meeting_point_id → meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
+| `booking_participants` | `booking_id → bookings` | status allowlist; index (`booking_id`, `status`); PII minimal |
+| `booking_add_ons` | `booking_id → bookings`, `add_on_id → add_ons` | quantity > 0; amount/line_total >= 0; currency konsisten dengan snapshot melalui transaksi |
+| `booking_price_snapshots` | `booking_id → bookings` | UNIQUE booking_id; semua total >= 0; snapshot_data NOT NULL JSONB |
+| `booking_price_snapshot_lines` | `price_snapshot_id → booking_price_snapshots` | quantity > 0; amount/line_total >= 0; source_reference_id nullable untuk custom line |
+| `booking_refund_policy_snapshots` | `booking_id → bookings`, `refund_policy_id → refund_policies` nullable | UNIQUE booking_id; rules_snapshot wajib merepresentasikan policy yang disetujui atau eksplisit NONE |
+| `booking_status_history` | `booking_id → bookings`, `changed_by_user_id → users` nullable | append-only; index (`booking_id`, `created_at`) |
+| `idempotency_records` | — | UNIQUE (`scope`, `idempotency_key`); scope/key/hash nonempty; index expires_at bila retention memiliki expiry |
+
+### 4.6 Payment, refund, dan finance
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `payment_obligations` | `booking_id → bookings` | UNIQUE booking_id dan obligation_code; amount_due > 0; FULL vs DEPOSIT_AND_BALANCE CHECK; DP amount > 0 dan < amount_due untuk plan DP |
+| `payment_instructions` | `payment_obligation_id → payment_obligations` | amount_expected > 0; payment_stage allowlist; index obligation/status |
+| `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; index status/submitted_at |
+| `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
+| `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; partial UNIQUE (obligation, stage); amount > 0 |
+| `refunds` | `payment_obligation_id → payment_obligations`, `payment_transaction_id → payment_transactions`, `approved_by_user_id → users` nullable | requested > 0; approved >= 0 dan <= requested; payout reference wajib saat COMPLETED; index status/requested_at |
+| `refund_policies` | — | UNIQUE (code, version); version > 0; valid period |
+| `refund_policy_rules` | `refund_policy_id → refund_policies` | days valid; percentage 0..100; deduction >= 0; rentang overlap divalidasi saat aktivasi policy dalam transaksi |
+| `expense_categories` | — | UNIQUE code |
+| `expenses` | `expense_category_id → expense_categories`, `attachment_media_asset_id → media_assets` nullable, `created_by_user_id → users` nullable | amount > 0; index (status, occurred_at) |
+| `finance_adjustments` | `created_by_user_id → users` nullable sesuai aksi sistem | append-only; reference_type/reference_id pointer audit non-FK yang eksplisit |
+| `reconciliation_records` | `payment_transaction_id → payment_transactions`, `reconciled_by_user_id → users` nullable | reconciled_amount > 0; agregat tidak melebihi transaksi sumber, dijaga transaksi dengan lock |
+
+### 4.7 Operations, notifications, audit
+
+| Tabel | FK | PK / UNIQUE / CHECK penting |
+|---|---|---|
+| `trip_executions` | `departure_id → departures` | UNIQUE departure_id; completed_at >= started_at bila keduanya ada |
+| `operational_checklists` | — | CHECK scope allowlist |
+| `checklist_items` | `operational_checklist_id → operational_checklists` | sort_order >= 0; index (checklist_id, sort_order) |
+| `checklist_records` | `trip_execution_id → trip_executions`, `checklist_item_id → checklist_items`, `completed_by_user_id → users` nullable | UNIQUE (trip_execution_id, checklist_item_id) |
+| `crew_profiles` | — | bukan akun login; akses phone_private dibatasi |
+| `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | index execution; UNIQUE assignment sesuai aturan role final, jangan dipaksakan sebelum diputuskan |
+| `operational_notes` | `trip_execution_id → trip_executions`, `created_by_user_id → users` nullable | index (execution_id, created_at); akses terbatas |
+| `outbox_messages` | — | attempt_count >= 0; status allowlist; index worker partial untuk status siap; lease fields harus konsisten |
+| `notification_templates` | — | UNIQUE (code, channel) |
+| `notification_deliveries` | `outbox_message_id → outbox_messages` | UNIQUE (outbox_message_id, recipient_normalized, channel); jika recipient_normalized belum ada sebagai kolom, tambahkan kolom hasil normalisasi atau gunakan expression unique index |
+| `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0 |
+| `audit_events` | `actor_user_id → users` nullable | append-only; index (entity_type, entity_id, created_at) dan request_id |
+| `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
+
+## 5. Indeks yang wajib dibuat
+
+### 5.1 Indeks unik
+
+- Semua PK dan UNIQUE yang tercantum pada tabel domain.
+- Unique expression index `lower(slug)` untuk pages, articles, article_categories, gallery_albums, destinations, experience_categories, travel_products.
+- Unique expression index `(entity_type, lower(old_slug))` untuk slug_redirects.
+- Partial unique index:
+  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
+  - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
+  - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
+  - `payment_transactions(payment_obligation_id, payment_stage)` untuk transaksi yang diakui; karena tabel ini hanya menyimpan transaksi diakui, UNIQUE biasa lebih tepat kecuali kelak ada status void/ignored pada tabel tersebut.
+  - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
+- UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`.
+
+### 5.2 Indeks akses operasional
+
+| Tabel | Indeks |
+|---|---|
+| `sessions` | (`user_id, expires_at`), (`expires_at`) untuk cleanup |
+| `recovery_codes` | (`user_id`, `used_at`) |
+| `navigation_items` | (`menu_id, parent_id, sort_order`) |
+| `gallery_items` | (`album_id, sort_order`) |
+| `itinerary_items` | (`itinerary_day_id, sort_order`) |
+| `departures` | (`travel_product_id, starts_at, status`), (`status, booking_closes_at`) |
+| `capacity_allocations` | (`departure_id, status`) |
+| `bookings` | (`booker_id, created_at DESC`), (`departure_id, status`), (`status, created_at DESC`) |
+| `booking_participants` | (`booking_id, status`) |
+| `payment_obligations` | (`status, balance_due_at`) |
+| `payment_submissions` | (`status, submitted_at`) |
+| `payment_transactions` | (`payment_obligation_id, received_at`) |
+| `refunds` | (`status, requested_at`) |
+| `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
+| `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
+| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`request_id`) |
+| `expenses` | (`status, occurred_at`) |
+| `reconciliation_records` | (`payment_transaction_id, reconciled_at`) |
+
+Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yang dipakai join/list/delete-protection/query; PostgreSQL tidak otomatis membuat index di sisi referencing. Jalankan EXPLAIN (ANALYZE, BUFFERS) terhadap query representatif sebelum menambah index lanjutan.
+
+## 6. Aturan CHECK dan batas database vs aplikasi
+
+### 6.1 CHECK lokal yang wajib
+
+- Seluruh status/kategori/unit/jenis memakai allowlist yang sesuai state machine.
+- Semua `sort_order >= 0`; nomor revisi/hari/attempt > 0.
+- Semua kuantitas dan nominal mengikuti batas data dictionary.
+- Rentang waktu: `ends_at > starts_at`; `booking_opens_at < booking_closes_at`; `booking_closes_at <= starts_at`; valid_until > valid_from bila keduanya ada.
+- Kapasitas: total/allocated >= 0 dan allocated <= total.
+- Offer/snapshot total aritmetis valid sesuai model; gunakan CHECK untuk rumus dalam satu row saja.
+- Booking: tepat satu sumber harga, participant_count > 0, grand_total >= 0.
+- Payment: FULL tidak memiliki deposit_amount; DEPOSIT_AND_BALANCE memiliki deposit_amount > 0 dan < amount_due.
+- Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; COMPLETED mensyaratkan completed_at dan payout_reference (atau bukti penyelesaian yang diputuskan).
+- Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
+- Media: size_bytes >= 0; status visibility/scan allowlist.
+
+### 6.2 Invariant lintas baris yang bukan CHECK biasa
+
+Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan reconciliation:
+- jumlah peserta ACTIVE = Booking.participant_count;
+- Departure.capacity_allocated = SUM(capacity_units) allocation ACTIVE;
+- total snapshot/offer lines = header total;
+- payment stages FULL eksklusif dari DEPOSIT/BALANCE;
+- total pembayaran yang diakui tidak melampaui kewajiban;
+- akumulasi refund approved/processing/completed tidak melampaui pembayaran bersih dan setiap transaksi sumber;
+- jumlah reconciliation tidak melampaui payment transaction;
+- refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
+- add-on dipilih hanya jika tersedia untuk travel product terkait;
+- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten.
+
+Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak menjamin integritas lintas baris dengan pola tersebut.
+
+## 7. Strategi immutable dan audit
+
+- Snapshot harga, snapshot kebijakan refund, history, audit, payment transaction, verification decision, notification attempt, dan finance adjustment bersifat append-only/immutable setelah insert.
+- Untuk memperkuat immutable, gunakan role database runtime tanpa hak UPDATE/DELETE pada tabel append-only dan/atau trigger penolak mutasi. Pilih satu mekanisme standar saat desain privilege selesai.
+- Koreksi transaksi dilakukan dengan adjustment/reversal baru, bukan mengubah fakta historis.
+- Audit payload harus disanitasi: jangan simpan password hash, token, MFA secret, recovery code, bukti pembayaran, atau PII peserta berlebihan.
+- `finance_adjustments.reference_type/reference_id` dan `audit_events.entity_type/entity_id` adalah pointer audit non-FK yang dinyatakan secara eksplisit, bukan relasi yang dijamin database.
+- `idempotency_records.response_reference` juga pointer non-FK agar dapat dipakai lintas use case; hasil harus diotorisasi ulang saat replay.
+
+## 8. Urutan pembuatan tabel
+
+Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK siklik/komposit ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama.
+
+1. **Identity:** users, roles, permissions.
+2. **CMS root:** pages, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
+3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
+4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes.
+5. **CMS children:** page_revisions, article_category_assignments, navigation_items, gallery_items.
+6. **Catalog children:** product_destinations, product_experiences, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, product_add_ons, refund_policy_rules, checklist_items.
+7. **Scheduling:** departures, package_meeting_point_prices, departure_meeting_points, trip_executions.
+8. **Booking roots:** bookers, private_trip_requests, bookings (FK offer dapat ditambahkan setelah offer dibuat jika urutan siklus memerlukan), private_trip_offers, private_trip_offer_lines.
+9. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, capacity_allocations, idempotency_records.
+10. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds.
+11. **Finance:** expenses, finance_adjustments, reconciliation_records.
+12. **Operations children:** checklist_records, crew_assignments, operational_notes.
+13. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
+
+Jika FK Booking ↔ PrivateTripOffer menyebabkan siklus, buat kedua tabel terlebih dahulu dengan kolom referensi yang nullable pada DDL awal lalu tambahkan FK setelah keduanya dibuat. Jangan menghilangkan FK demi mempermudah urutan.
+
+## 9. Ketidaksesuaian yang harus diselesaikan sebelum migration
+
+1. **FK Booking ke Offer:** `bookings.private_trip_offer_id` mengarah ke `private_trip_offers`, sementara penerimaan Offer membuat Booking dan Offer menyimpan status ACCEPTED. Ini bukan siklus FK jika Offer tidak memiliki booking_id; buat Offer sebelum FK Booking atau tambahkan FK setelah tabel keduanya dibuat.
+2. **Konsistensi penawaran dan jadwal:** model saat ini tidak mencantumkan `departure_id` pada `private_trip_offers`; jadwal khusus harus ditetapkan/di-create dalam transaksi penerimaan dan disimpan pada Booking. Jika penawaran harus menampilkan jadwal spesifik sebelum diterima, tambahkan keputusan/model field sebelum migration.
+3. **Booking source FK:** selain CHECK XOR, FK komposit Booking package/product wajib. Penawaran harus divalidasi terhadap request product di service karena model belum menaruh travel_product_id langsung pada Offer.
+4. **Capacity allocation:** FK komposit ke `bookings(id, departure_id)` membutuhkan UNIQUE komposit tersebut; sudah diwajibkan pada bagian 3.
+5. **Notification recipient uniqueness:** data dictionary menyebut normalisasi recipient tetapi tidak mendefinisikan kolomnya. Tambahkan `recipient_normalized varchar(320) NOT NULL` atau expression unique index yang dinyatakan eksplisit. Pilihan direkomendasikan: kolom normalisasi agar aturan sama untuk email/nomor telepon per channel.
+6. **Refund completion:** payout_reference saat ini dianggap wajib saat COMPLETED; klien harus menyetujui apakah bukti payout berupa reference string cukup atau perlu media attachment.
+7. **Payment transactions:** jika payment_transactions hanya menyimpan fakta uang yang diakui, gunakan UNIQUE biasa pada (payment_obligation_id, payment_stage), bukan partial unique index. Jika kelak ada row voided/ignored, definisikan status sebelum mengubah index.
+8. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
+9. **Departure Private Trip:** apakah satu departure selalu dibuat per booking atau dapat dipakai beberapa group belum diputuskan. Jangan mengunci UNIQUE departure per booking maupun menghapusnya tanpa keputusan.
+10. **Check-in/out and participant PII:** status peserta, field wajib, dan retensi belum final. Jangan menambahkan data sensitif atau constraint wajib yang belum dikonfirmasi.
+11. **Default UUID/PG version:** tetapkan versi PostgreSQL minimum sebelum migration; `gen_random_uuid()` dipakai jika tersedia pada versi target.
+12. **Status allowlist:** setiap tabel perlu state list final dari domain/API sebelum DDL. Dokumen ini tidak membuat state baru untuk mengisi kekosongan.
+
+## 10. Kriteria review rancangan fisik
+
+- [ ] Semua tabel dan kolom cocok dengan data dictionary V1.
+- [ ] Seluruh FK memiliki target, nullability, dan ON DELETE/UPDATE eksplisit.
+- [ ] Semua target FK komposit memiliki UNIQUE target yang sesuai.
+- [ ] Semua unique expression/partial index memiliki predicate yang tepat.
+- [ ] Semua CHECK hanya memvalidasi kolom pada row yang sama.
+- [ ] Semua invariant lintas baris mempunyai transaksi dan reconciliation test.
+- [ ] Tabel append-only memiliki strategi privilege/trigger yang diputuskan.
+- [ ] Semua index memiliki query yang mendasari.
+- [ ] Semua keputusan bisnis yang memengaruhi uang, kapasitas, dan expiry sudah dikonfirmasi.
+- [ ] Versi PostgreSQL final dan strategi migration disepakati.
+- [ ] Belum ada migration SQL dibuat sebelum review ini selesai.
+
+## 11. Sumber desain
+
+- [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md)
+- [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
+- [Review integritas skema PostgreSQL](./schema-integrity-review.md)
+- [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md)
