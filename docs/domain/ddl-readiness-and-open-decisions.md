@@ -9,7 +9,7 @@
 - Rancangan DDL mencakup 75/75 tabel dan telah melalui audit silang statis.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
-- Add-on hanya untuk layanan pelengkap perjalanan. Rincian transportasi/penginapan pihak ketiga hanya dapat menjadi komponen quotation/paket perjalanan Camping yang memerlukannya, bukan layanan generik One Day Trip/Tektok.
+- Add-on hanya untuk layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
 
 ## 2. Keputusan yang sudah cukup untuk menjadi baseline desain
 
@@ -51,11 +51,13 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [ ] Jika satu Departure dapat dipakai beberapa rombongan, apa batas dan unit kapasitasnya?
 - Rekomendasi awal: pertahankan konfigurasi `capacity_unit` dan jangan menambahkan UNIQUE satu Departure per Booking sampai model operasi dikonfirmasi.
 
-### 4.2 Komposisi biaya paket Camping
-- [ ] Konfirmasi jenis biaya transportasi/penginapan yang perlu dicatat pada paket Camping.
+### 4.2 Komponen transportasi dan penginapan dalam paket/quotation
+- [x] Transportasi sebagai fasilitas/komponen paket atau quotation dapat digunakan untuk semua format perjalanan jika sesuai itinerary.
+- [x] Penginapan dapat dicatat sebagai komponen quotation Private Trip Camping.
+- [ ] Konfirmasi rincian komponen dan kebutuhan pengelompokan laporan Finance.
 - [x] Kategori baris quotation sudah terstruktur sebagai `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`; baris menyimpan deskripsi, kuantitas, dan harga.
 - [ ] Konfirmasi rincian jenis biaya Camping yang benar-benar akan digunakan serta kebutuhan pengelompokan laporan Finance.
-- [ ] Pastikan komponen tersebut tidak tersedia sebagai add-on One Day Trip/Tektok secara generik.
+- [x] Pastikan transportasi dalam paket tidak berubah menjadi rental kendaraan mandiri; tidak ada armada, sopir, rental, atau inventaris penginapan mandiri.
 - Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
 
 ### 4.3 Penyesuaian harga titik kumpul
