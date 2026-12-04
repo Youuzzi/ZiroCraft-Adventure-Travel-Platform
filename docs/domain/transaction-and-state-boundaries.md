@@ -62,7 +62,7 @@ Gunakan salah satu strategi PostgreSQL yang diuji:
 
 Strategi akhir dipilih berdasarkan bentuk skema dan pengujian beban. Jangan mengandalkan pola baca jumlah peserta lalu menulis jumlah baru tanpa lock/constraint karena dua request dapat membaca sisa kuota yang sama.
 
-Sistem menyimpan unit kapasitas pada Departure dan CapacityAllocation. Departure Open Trip menggunakan PARTICIPANT sehingga tiga peserta mengalokasikan tiga unit. Departure Private Trip dapat menggunakan GROUP sehingga satu rombongan mengalokasikan satu unit, sementara jumlah peserta aktual tetap dicatat.
+Sistem menyimpan unit kapasitas pada Departure dan CapacityAllocation. Departure Open Trip menggunakan PARTICIPANT sehingga tiga peserta mengalokasikan tiga unit. Departure Private Trip menggunakan GROUP sehingga satu rombongan mengalokasikan satu unit. `capacity_total=1` berarti satu rombongan; nilai lebih besar memungkinkan beberapa rombongan berbagi Departure bila NUN memilihnya. Jumlah peserta aktual tetap dicatat terpisah.
 
 ## Idempotensi dan request berulang
 
@@ -99,6 +99,8 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 - `refunds` menyimpan kewajiban/keputusan refund, dengan relasi nullable ke cancellation request untuk refund non-cancellation.
 - `refund_payouts` hanya mencatat uang yang benar-benar keluar; `refund_payout_attempts` mencatat seluruh percobaan termasuk gagal/retry.
 - Refund harus menunjuk PaymentObligation dan PaymentTransaction sumber; payout sukses tidak disimpulkan dari approval atau status Booking.
+- Saat refund disetujui, lock PaymentObligation lalu PaymentTransaction dalam urutan konsisten; hitung pembayaran bersih, payout sukses, dan refund approved/committed sebelum commit. Agregat ini tidak dapat ditegakkan CHECK per baris.
+- Payout attempts hanya mencatat percobaan; hanya `refund_payouts` menambah total uang keluar. Payout sebagian belum menjadi alur operasional sampai NUN mengizinkannya.
 - Pelepasan kapasitas menggunakan referensi alokasi dan operasi idempoten. Alokasi yang sama tidak boleh dilepas dua kali.
 - DP hangus, status refund, atau payout belum selesai tidak dengan sendirinya menentukan apakah slot dipertahankan atau dilepas.
 - Pembayaran yang datang setelah Booking kedaluwarsa masuk proses pengecualian/review sesuai kebijakan; tidak otomatis menghidupkan Booking.
@@ -109,11 +111,12 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. PrivateTripOffer yang belum diterima juga tidak membuat PaymentObligation. Private Trip dapat menggunakan harga standar publik yang tersedia pada paket atau penawaran khusus untuk kebutuhan di luar paket publik. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, rincian harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
 
 Saat penawaran disetujui:
-- Sistem memvalidasi penawaran masih berlaku dan belum digunakan.
-- Sistem mengunci atau mengalokasikan kapasitas bila model operasional mewajibkannya.
-- Sistem membuat Booking resmi dan PriceSnapshot.
-- Sistem membuat kewajiban pembayaran sesuai ketentuan penawaran.
-- Penawaran tidak dapat dikonversi menjadi Booking lebih dari sekali.
+- Sistem memvalidasi penawaran masih berlaku dan belum pernah dikonversi.
+- Produk Offer harus sama dengan produk Request; produk dan currency Offer harus sama dengan Booking.
+- Departure ditetapkan/dibuat sebelum Booking dikomit; tanggalnya sesuai rentang permintaan atau pengecualian dicatat.
+- `capacity_unit=GROUP`; `capacity_total=1` untuk satu rombongan atau lebih besar jika beberapa rombongan boleh berbagi Departure. Satu Booking mengalokasikan satu unit GROUP; participant_count tetap mencatat jumlah orang.
+- Booking, PriceSnapshot, snapshot Offer/line, dan PaymentObligation dibuat atomik.
+- Partial UNIQUE satu Booking per Offer dan satu Offer ACCEPTED per Request mencegah konversi/revisi ganda.
 
 Baseline V1 mengalokasikan kapasitas setelah penawaran diterima dan jadwal ditetapkan. Penahanan slot sementara sebelum persetujuan belum termasuk dan dapat ditambahkan setelah kebijakan operasional dikonfirmasi.
 
