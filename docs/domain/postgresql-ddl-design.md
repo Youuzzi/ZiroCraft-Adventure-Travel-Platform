@@ -188,7 +188,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`), UNIQUE (`obligation_code`), UNIQUE (`id`, `booking_id`, `currency`); amount_due > 0; FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = 50% amount_due; balance is remainder untuk plan DP; status CHECK ditahan sampai allowlist final (OVERDUE diturunkan, bukan state tersimpan) |
+| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`), UNIQUE (`obligation_code`), UNIQUE (`id`, `booking_id`, `currency`); amount_due > 0; FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2); balance is remainder untuk plan DP; status CHECK ditahan sampai allowlist final (OVERDUE diturunkan, bukan state tersimpan) |
 | `payment_instructions` | `payment_obligation_id → payment_obligations` | amount_expected > 0; payment_stage allowlist; index obligation/status |
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; status CHECK ditahan sampai allowlist final; ACCEPTED harus atomik dengan verifikasi dan PaymentTransaction; index status/submitted_at |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
@@ -283,7 +283,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Kapasitas: total/allocated >= 0 dan allocated <= total.
 - Offer/snapshot total aritmetis valid sesuai model; gunakan CHECK untuk rumus dalam satu row saja.
 - Booking: tepat satu sumber harga, participant_count > 0, grand_total >= 0.
-- Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = 50% amount_due dan balance = 50% sisanya.
+- Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2) dan balance = 50% sisanya.
 - Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
 - Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
 - Media: size_bytes >= 0; status visibility/scan allowlist.
