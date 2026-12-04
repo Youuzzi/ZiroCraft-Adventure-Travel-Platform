@@ -77,14 +77,32 @@ Prisma ORM 7 merupakan jalur stabil untuk kebutuhan MySQL/MariaDB pada tanggal e
 
 ## Basis data relasional
 
-### Kandidat
+<badge color="success">Diputuskan: PostgreSQL</badge>
 
-- MySQL 8.x
-- PostgreSQL
+PostgreSQL menjadi basis data relasional utama proyek. Keputusan ini berlaku untuk pengembangan lokal, CI, dan instalasi klien, kecuali ada keputusan arsitektur baru yang terdokumentasi.
 
-Keduanya dapat mendukung kebutuhan katalog, jadwal, kapasitas, pemesanan, pembayaran, operasional, dan Finance. Pemilihan harus mempertimbangkan kemampuan transaksi dan locking, JSON, indeks, tooling, biaya hosting, kemampuan backup/restore, dan pengalaman operasional tim.
+Alasan pemilihan:
+- Dapat dijalankan sebagai layanan lokal melalui Docker Compose sehingga pengembang tidak perlu memasang server database secara manual.
+- Struktur database dan perubahan skema disimpan sebagai migration files di repository; database aktual tetap berjalan sebagai service/container atau layanan terkelola.
+- Mendukung transaksi, constraint, indeks, JSONB, dan kebutuhan relasional untuk katalog, jadwal, kapasitas, booking, payment, operations, serta finance.
+- Dapat dijalankan secara self-hosted atau menggunakan penyedia PostgreSQL terkelola.
 
-**Status:** belum diputuskan. Buat uji teknis untuk transaksi alokasi kapasitas, constraint, migrasi, pencarian/filter katalog, backup/restore, serta deployment pada penyedia yang realistis.
+MySQL juga dapat dijalankan melalui Docker Compose; jadi perbedaan kemudahan lokal bukan karena MySQL harus diekspor. PostgreSQL dipilih sebagai keputusan standar proyek, bukan karena ekspor database merupakan kebutuhan MySQL.
+
+Untuk Prisma ORM 7, gunakan provider PostgreSQL dan driver adapter resmi `@prisma/adapter-pg` dengan driver `pg`. Prisma ORM 7 mewajibkan driver adapter untuk koneksi langsung. Versi Prisma dan adapter harus disejajarkan pada versi mayor yang sama.
+
+Referensi konektor dan adapter PostgreSQL: https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql
+
+## Pengelolaan database dalam repository
+
+Repository menyimpan definisi dan cara menjalankan database, bukan salinan data database aktif:
+- Docker Compose untuk service PostgreSQL lokal.
+- File environment contoh tanpa secret.
+- Prisma schema dan migration files sebagai sumber kebenaran struktur.
+- Seed data development yang aman dan deterministik.
+- Perintah terdokumentasi untuk start, migrate, seed, reset lokal, backup, dan restore.
+
+Data aktual disimpan pada Docker volume atau layanan database, bukan di-commit ke Git. File dump hanya digunakan untuk backup, pemindahan data, atau pemulihan yang memang diperlukan.
 
 ## Kontrak API
 
