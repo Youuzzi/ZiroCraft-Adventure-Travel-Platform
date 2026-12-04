@@ -163,4 +163,4 @@ Belum membuat migration SQL atau Prisma schema. Setelah semua relasi, constraint
 
 ## 9. Kesimpulan audit
 
-Fondasi policy snapshot dan batas refund terhadap uang masuk sudah benar secara arah. Gap utama bukan angka policy, melainkan belum adanya pemisahan record cancellation case, refund obligation/decision, dan payout aktual. Rekomendasi adalah memperbaiki model konseptual tersebut sebelum migration pertama, sambil tetap menunda angka dan keputusan bisnis yang menunggu owner.
+Fondasi pemisahan cancellation case, refund obligation/decision, payout aktual, dan payment facts sudah tercermin pada schema. Gap yang tersisa adalah enforcement lintas-record melalui lock kanonis dan pengujian concurrency, serta keputusan bisnis yang memang milik NUN. Audit ini tidak mengaktifkan angka contoh atau kebijakan payout.
