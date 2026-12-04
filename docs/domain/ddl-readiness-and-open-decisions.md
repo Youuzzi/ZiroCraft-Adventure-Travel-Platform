@@ -4,9 +4,9 @@
 
 ## 1. Kondisi desain saat ini
 
-- Skema logis dan data dictionary mencakup 77 tabel setelah penambahan `package_inclusions` dan `itinerary_variants`.
-- Data dictionary mendefinisikan 545 kolom eksplisit setelah rekonsiliasi.
-- Rancangan DDL mencakup 77 tabel; audit silang statis ulang masih diperlukan sebelum DDL readiness final.
+- Skema logis dan data dictionary mencakup 78 tabel setelah penambahan `product_media`, `package_inclusions`, dan `itinerary_variants`.
+- Data dictionary mendefinisikan 553 kolom eksplisit setelah rekonsiliasi media produk, paket, dan Meeting Point.
+- Rancangan DDL mencakup 78 tabel; audit silang statis ulang masih diperlukan sebelum DDL readiness final.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
 - Add-on hanya untuk layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -109,8 +109,8 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] 77 tabel logical schema tercakup pada DDL design.
-- [x] Audit silang cakupan 77 tabel dan 545 kolom eksplisit telah diperbarui; review constraint komposit tetap berjalan.
+- [x] 78 tabel logical schema tercakup pada DDL design.
+- [x] Audit silang cakupan 78 tabel dan 553 kolom eksplisit telah diperbarui; review constraint komposit tetap berjalan.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
