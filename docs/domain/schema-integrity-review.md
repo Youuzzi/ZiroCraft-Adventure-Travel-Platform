@@ -107,10 +107,13 @@ Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booki
 
 Audit lanjutan menemukan bahwa model saat ini belum memiliki record cancellation request/review yang berdiri sendiri. `booking_status_history` hanya mencatat transisi status dan tidak dapat menggantikan pengajuan yang ditolak/ditarik beserta pihak pengaju, alasan, reviewer, dan snapshot penilaian.
 
-Tabel `refunds` saat ini menggabungkan permintaan, persetujuan, pemrosesan, serta referensi payout. Ini belum memisahkan kewajiban refund dari fakta transfer aktual. Rekomendasi audit:
-- Evaluasi `booking_cancellation_requests` sebagai aggregate pengajuan dan keputusan pembatalan; satu Booking dapat memiliki riwayat request, tetapi maksimal satu request aktif menunggu review.
-- Pertahankan `refunds` sebagai keputusan/kewajiban finansial yang menunjuk sumber PaymentTransaction dan, bila relevan, cancellation request.
-- Evaluasi `refund_payouts` sebagai record percobaan payout yang terpisah. Payout sukses menjadi fakta uang keluar; kegagalan transfer tidak boleh mengubah sumber pembayaran atau otomatis menyelesaikan Refund.
+Model Cancellation/Refund dipisahkan menjadi empat record:
+- `booking_cancellation_requests` merekam pemohon, alasan, review, keputusan, dan snapshot evaluasi; maksimal satu request menunggu review per Booking.
+- `refunds` merekam kewajiban/keputusan refund dan menunjuk PaymentObligation + PaymentTransaction sumber; relasi cancellation request nullable untuk refund non-cancellation.
+- `refund_payouts` hanya merekam uang yang benar-benar berhasil dikirim.
+- `refund_payout_attempts` merekam percobaan transfer, termasuk kegagalan dan retry; attempt gagal tidak dihitung sebagai payout.
+
+Payout sebagian didukung struktur data tetapi tidak diaktifkan sampai kebijakan NUN dikonfirmasi.
 - Jika payout sebagian atau beberapa percobaan diperlukan, jumlah payout sukses dan retry harus dapat diaudit. Kebijakan apakah payout boleh sebagian masih terbuka.
 - Jangan menganggap `Refund.FAILED` sebagai kegagalan satu transfer. Jika satu transfer gagal tetapi kewajiban refund masih harus dibayar, Refund tetap PROCESSING dan kegagalan dicatat pada attempt payout. Makna terminal FAILED harus diputuskan.
 - Actor, kategori pembatalan, alasan review, payout evidence, dan lifecycle masing-masing harus memiliki allowlist/validasi sebelum CHECK final dibuat.
