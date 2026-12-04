@@ -1,0 +1,177 @@
+# Data Dictionary PostgreSQL V1
+
+> Status: spesifikasi tipe data dan nullability untuk review sebelum DDL. Dokumen ini melengkapi `postgresql-logical-schema.md`; belum menjadi migration SQL. Kolom yang belum memiliki keputusan bisnis final ditandai sebagai konfigurasi atau keputusan terbuka, bukan diberi nilai default bisnis secara spekulatif.
+
+## 1. Konvensi umum
+
+| Konsep | Tipe PostgreSQL | Aturan |
+|---|---|---|
+| Primary key internal | `uuid` | Dibuat aplikasi atau `gen_random_uuid()`; satu strategi dipilih konsisten |
+| Foreign key | `uuid` | Tipe harus sama dengan PK yang dirujuk |
+| Waktu absolut | `timestamptz` | Simpan UTC; API mengirim ISO-8601 offset-aware |
+| Tanggal kalender bisnis | `date` | Untuk tanggal tanpa jam, misalnya requested departure date |
+| Waktu lokal berulang | `time` | Hanya jika benar-benar jam lokal tanpa tanggal |
+| Uang | `numeric(14,2)` | Tidak boleh float/double; selalu disertai `char(3)` currency |
+| Persentase | `numeric(7,4)` | Rentang divalidasi sesuai konteks; jangan gunakan float |
+| Kuantitas | `integer` | CHECK positif/nonnegatif sesuai konteks |
+| Counter besar | `bigint` | Untuk ukuran byte atau penghitung berpotensi besar |
+| Kode/slug | `varchar(n)` | Batas panjang eksplisit dan unique index sesuai normalisasi |
+| Teks bebas | `text` | Validasi ukuran maksimum di aplikasi bila dibutuhkan |
+| Status | `varchar(32)` | CHECK constraint; transisi divalidasi domain |
+| Metadata fleksibel | `jsonb` | Hanya metadata/snapshot; bukan pengganti relasi inti |
+| Hash/hex digest | `varchar(128)` atau `bytea` | Pilih satu representasi dan konsisten |
+| Boolean | `boolean` | NOT NULL jika tidak ada makna bisnis untuk unknown |
+
+Kolom umum:
+- Tabel master yang dapat dinonaktifkan: `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz NOT NULL DEFAULT now()`, `status varchar(32) NOT NULL` atau `is_active boolean NOT NULL DEFAULT true`.
+- Tabel append-only/transaksi: `created_at timestamptz NOT NULL DEFAULT now()`; perubahan dilakukan melalui record keputusan/riwayat baru bila diperlukan.
+- Aktor staf: `*_by_user_id uuid NULL REFERENCES users(id) ON DELETE RESTRICT`; NULL diperbolehkan untuk proses sistem/guest bila konteksnya sah.
+- FK historis memakai `ON DELETE RESTRICT` secara default. Jangan gunakan cascade untuk Booking, Payment, Refund, Finance, Audit, atau transaksi.
+- Kolom `updated_at` bukan bukti audit. Perubahan sensitif tetap menghasilkan history/audit event.
+
+## 2. Identity and Access
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `users` | `id uuid`, `email varchar(320)`, `normalized_email varchar(320)`, `display_name varchar(160)`, `password_hash text`, `status varchar(32)`, `email_verified_at timestamptz`, `last_login_at timestamptz`, `created_at timestamptz`, `updated_at timestamptz` | Semua NOT NULL kecuali dua timestamp opsional; waktu dibuat default now() | PK id; UNIQUE normalized_email; CHECK status sah |
+| `roles` | `id uuid`, `code varchar(64)`, `name varchar(120)`, `description text`, `is_system boolean`, timestamps | description nullable; is_system default false | PK; UNIQUE code |
+| `permissions` | `id uuid`, `code varchar(100)`, `description text`, `created_at timestamptz` | description nullable | PK; UNIQUE code |
+| `user_roles` | `user_id uuid`, `role_id uuid`, `assigned_by_user_id uuid`, `created_at timestamptz` | assigned_by nullable untuk bootstrap | PK (user_id, role_id); FK ke users/roles |
+| `role_permissions` | `role_id uuid`, `permission_id uuid` | NOT NULL | PK gabungan; FK ke roles/permissions |
+| `sessions` | `id uuid`, `user_id uuid`, `token_hash varchar(128)`, `expires_at timestamptz`, `revoked_at timestamptz`, `device_metadata jsonb`, `created_at timestamptz` | revoked_at/device_metadata nullable | UNIQUE token_hash; FK user; CHECK expires_at > created_at |
+| `mfa_credentials` | `id uuid`, `user_id uuid`, `type varchar(32)`, `secret_ciphertext text`, `verified_at timestamptz`, `revoked_at timestamptz`, `created_at timestamptz` | verified_at/revoked_at nullable | FK user; CHECK type allowlist; secret tidak boleh plaintext |
+| `recovery_codes` | `id uuid`, `user_id uuid`, `code_hash varchar(128)`, `used_at timestamptz`, `created_at timestamptz` | used_at nullable | FK user; UNIQUE (user_id, code_hash) |
+
+## 3. CMS, media, dan katalog
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `pages` | `id uuid`, `slug varchar(180)`, `title varchar(240)`, `content jsonb`, `status varchar(24)`, `seo_title varchar(240)`, `seo_description varchar(320)`, `published_at timestamptz`, timestamps | SEO dan published_at nullable | UNIQUE lower(slug); CHECK status |
+| `page_revisions` | `id uuid`, `page_id uuid`, `revision_number integer`, `content_snapshot jsonb`, `edited_by_user_id uuid`, `created_at timestamptz` | editor nullable untuk import sistem | UNIQUE (page_id, revision_number); FK page |
+| `articles` | `id uuid`, `slug varchar(180)`, `title varchar(240)`, `excerpt text`, `content jsonb`, `status varchar(24)`, `published_at timestamptz`, `author_user_id uuid`, timestamps | excerpt/published_at nullable; author nullable bila import | UNIQUE lower(slug); FK author |
+| `article_categories` | `id uuid`, `name varchar(120)`, `slug varchar(160)`, timestamps | NOT NULL | UNIQUE lower(slug) |
+| `article_category_assignments` | `article_id uuid`, `category_id uuid` | NOT NULL | PK gabungan; FK keduanya |
+| `faq_items` | `id uuid`, `question varchar(500)`, `answer text`, `category varchar(100)`, `sort_order integer`, `is_published boolean`, timestamps | category nullable; sort_order default 0; is_published default false | CHECK sort_order >= 0 |
+| `navigation_menus` | `id uuid`, `code varchar(64)`, `name varchar(120)`, timestamps | NOT NULL | UNIQUE code |
+| `navigation_items` | `id uuid`, `menu_id uuid`, `parent_id uuid`, `label varchar(160)`, `target_type varchar(32)`, `target_value varchar(500)`, `sort_order integer`, `is_active boolean`, timestamps | parent nullable; sort_order default 0; is_active true | FK menu dan self-reference; CHECK sort_order >= 0; validasi siklus tree di aplikasi |
+| `media_assets` | `id uuid`, `storage_key varchar(500)`, `original_filename varchar(255)`, `mime_type varchar(160)`, `size_bytes bigint`, `checksum varchar(128)`, `visibility varchar(24)`, `scan_status varchar(24)`, `uploaded_by_user_id uuid`, `created_at timestamptz` | uploaded_by nullable untuk import sistem | UNIQUE storage_key; CHECK size_bytes >= 0; FK uploader |
+| `gallery_albums` | `id uuid`, `slug varchar(180)`, `title varchar(240)`, `description text`, `status varchar(24)`, timestamps | description nullable | UNIQUE lower(slug) |
+| `gallery_items` | `id uuid`, `album_id uuid`, `media_asset_id uuid`, `caption text`, `sort_order integer`, `created_at timestamptz` | caption nullable; sort_order default 0 | FK album/media; CHECK sort_order >= 0 |
+| `slug_redirects` | `id uuid`, `entity_type varchar(40)`, `old_slug varchar(180)`, `target_path varchar(500)`, `created_at timestamptz` | NOT NULL | UNIQUE (entity_type, lower(old_slug)); target_path bukan FK |
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `destinations` | `id uuid`, `slug varchar(180)`, `name varchar(180)`, `description text`, `region varchar(160)`, `status varchar(24)`, timestamps | description/region nullable | UNIQUE lower(slug) |
+| `experience_categories` | `id uuid`, `slug varchar(120)`, `name varchar(120)`, `description text`, `status varchar(24)`, timestamps | description nullable | UNIQUE lower(slug) |
+| `travel_products` | `id uuid`, `slug varchar(180)`, `name varchar(200)`, `participation_type varchar(24)`, `summary text`, `description text`, `difficulty varchar(32)`, `status varchar(24)`, `published_at timestamptz`, timestamps | summary/description/difficulty/published_at nullable | UNIQUE lower(slug); CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP') |
+| `product_destinations` | `travel_product_id uuid`, `destination_id uuid` | NOT NULL | PK gabungan; FK keduanya |
+| `product_experiences` | `travel_product_id uuid`, `experience_category_id uuid` | NOT NULL | PK gabungan; FK keduanya |
+| `itinerary_days` | `id uuid`, `travel_product_id uuid`, `day_number integer`, `title varchar(200)`, `description text` | description nullable | UNIQUE (travel_product_id, day_number); CHECK day_number > 0 |
+| `itinerary_items` | `id uuid`, `itinerary_day_id uuid`, `sort_order integer`, `time_label varchar(80)`, `title varchar(200)`, `description text` | time_label/description nullable; sort_order default 0 | FK day; CHECK sort_order >= 0 |
+| `product_facilities` | `id uuid`, `travel_product_id uuid`, `name varchar(180)`, `description text`, `is_included boolean` | description nullable; is_included default true | FK product |
+| `product_requirements` | `id uuid`, `travel_product_id uuid`, `title varchar(180)`, `description text`, `is_mandatory boolean` | description nullable; is_mandatory default true | FK product |
+| `product_safety_notices` | `id uuid`, `travel_product_id uuid`, `title varchar(180)`, `content text`, `severity varchar(24)` | NOT NULL | FK product; CHECK severity allowlist |
+
+## 4. Pricing dan Scheduling
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `price_packages` | `id uuid`, `travel_product_id uuid`, `code varchar(64)`, `name varchar(180)`, `pricing_mode varchar(24)`, `pricing_unit varchar(24)`, `min_participants integer`, `max_participants integer`, `base_amount numeric(14,2)`, `currency char(3)`, `is_public boolean`, `is_active boolean`, `valid_from timestamptz`, `valid_until timestamptz`, timestamps | max_participants/valid_until nullable; is_public false; is_active true | UNIQUE (travel_product_id, code); CHECK min > 0, max >= min bila terisi, amount >= 0, valid_until > valid_from |
+| `meeting_points` | `id uuid`, `code varchar(64)`, `name varchar(180)`, `description text`, `address text`, `is_active boolean`, timestamps | description/address nullable; active true | UNIQUE code |
+| `package_meeting_point_prices` | `id uuid`, `price_package_id uuid`, `meeting_point_id uuid`, `amount numeric(14,2)`, `currency char(3)` | NOT NULL | UNIQUE (price_package_id, meeting_point_id); CHECK amount >= 0 |
+| `add_ons` | `id uuid`, `code varchar(64)`, `name varchar(180)`, `description text`, `pricing_unit varchar(24)`, `base_amount numeric(14,2)`, `currency char(3)`, `is_active boolean`, timestamps | description nullable; active true | UNIQUE code; CHECK base_amount >= 0 |
+| `product_add_ons` | `id uuid`, `travel_product_id uuid`, `add_on_id uuid`, `price_override numeric(14,2)`, `is_available boolean`, `min_quantity integer`, `max_quantity integer` | price_override/max_quantity nullable; available true; min_quantity 0 | UNIQUE (travel_product_id, add_on_id); CHECK quantities valid and override >= 0 |
+| `departures` | `id uuid`, `travel_product_id uuid`, `price_package_id uuid`, `starts_at timestamptz`, `ends_at timestamptz`, `booking_opens_at timestamptz`, `booking_closes_at timestamptz`, `status varchar(24)`, `capacity_unit varchar(24)`, `capacity_total integer`, `capacity_allocated integer`, timestamps | package nullable only if product rules allow; allocated default 0 | FK product; composite FK (price_package_id, travel_product_id) to package; CHECK ends > starts, closes <= starts, opens < closes, capacity valid |
+| `departure_meeting_points` | `id uuid`, `departure_id uuid`, `meeting_point_id uuid`, `price_adjustment numeric(14,2)`, `currency char(3)` | adjustment default 0 | UNIQUE (departure_id, meeting_point_id); FK both |
+| `capacity_allocations` | `id uuid`, `departure_id uuid`, `booking_id uuid`, `allocation_sequence integer`, `capacity_units integer`, `participant_count integer`, `status varchar(24)`, `allocated_at timestamptz`, `released_at timestamptz` | released_at nullable | FK departure/booking; UNIQUE (booking_id, allocation_sequence); partial UNIQUE (booking_id) WHERE status='ACTIVE'; CHECK units/count > 0; CHECK released_at sesuai status |
+
+## 5. Booking dan Private Trip
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `bookers` | `id uuid`, `full_name varchar(180)`, `email varchar(320)`, `phone varchar(40)`, `created_at timestamptz` | email/phone nullable sesuai setidaknya satu kontak terverifikasi | PK; CHECK minimal satu kanal kontak melalui aplikasi atau CHECK |
+| `private_trip_requests` | `id uuid`, `booker_id uuid`, `travel_product_id uuid`, `requested_start_date date`, `requested_end_date date`, `participant_count integer`, `requirements jsonb`, `status varchar(24)`, `reviewed_by_user_id uuid`, timestamps | end_date/reviewed_by nullable; requirements default {} | FK booker/product/reviewer; CHECK count > 0 dan end >= start |
+| `private_trip_offers` | `id uuid`, `private_trip_request_id uuid`, `offer_code varchar(64)`, `revision_number integer`, `status varchar(24)`, `currency char(3)`, `subtotal numeric(14,2)`, `discount_total numeric(14,2)`, `grand_total numeric(14,2)`, `terms text`, `valid_until timestamptz`, `accepted_at timestamptz`, `created_by_user_id uuid`, `created_at timestamptz` | accepted_at nullable | UNIQUE offer_code; UNIQUE (request_id, revision_number); CHECK monetary values >= 0 and total arithmetic consistent |
+| `private_trip_offer_lines` | `id uuid`, `private_trip_offer_id uuid`, `description varchar(500)`, `quantity numeric(12,3)`, `unit_amount numeric(14,2)`, `line_total numeric(14,2)`, `sort_order integer` | NOT NULL | FK offer; CHECK quantity > 0, unit_amount/line_total >= 0 |
+| `bookings` | `id uuid`, `booking_code varchar(32)`, `booker_id uuid`, `travel_product_id uuid`, `departure_id uuid`, `price_package_id uuid`, `private_trip_offer_id uuid`, `meeting_point_id uuid`, `status varchar(24)`, `participation_type_snapshot varchar(24)`, `participant_count integer`, `currency char(3)`, `grand_total numeric(14,2)`, `confirmed_at timestamptz`, `cancelled_at timestamptz`, timestamps | price_package/offer/meeting point/confirmed/cancelled nullable sesuai lifecycle | UNIQUE booking_code; UNIQUE partial private_trip_offer_id WHERE not null; CHECK tepat satu sumber harga; CHECK participant_count > 0 dan grand_total >= 0; composite FK untuk product/departure/package consistency |
+| `booking_participants` | `id uuid`, `booking_id uuid`, `full_name varchar(180)`, `identity_reference varchar(120)`, `phone varchar(40)`, `emergency_contact_name varchar(180)`, `emergency_contact_phone varchar(40)`, `special_notes text`, `status varchar(24)`, timestamps | data identitas/kontak opsional sesuai kebutuhan; status default ACTIVE | FK booking; jangan simpan data kesehatan sensitif kecuali ada kebutuhan dan dasar yang jelas |
+| `booking_add_ons` | `id uuid`, `booking_id uuid`, `add_on_id uuid`, `description_snapshot varchar(240)`, `quantity integer`, `unit_amount numeric(14,2)`, `line_total numeric(14,2)`, `currency char(3)` | NOT NULL | FK booking/add_on; CHECK quantity > 0 dan amount >= 0 |
+| `booking_price_snapshots` | `id uuid`, `booking_id uuid`, `currency char(3)`, `subtotal numeric(14,2)`, `discount_total numeric(14,2)`, `fee_total numeric(14,2)`, `tax_total numeric(14,2)`, `grand_total numeric(14,2)`, `snapshot_data jsonb`, `created_at timestamptz` | tax default 0; fee/discount default 0 | UNIQUE booking_id; CHECK amount >= 0 dan aritmetika total konsisten |
+| `booking_price_snapshot_lines` | `id uuid`, `price_snapshot_id uuid`, `line_type varchar(32)`, `source_reference_id uuid`, `description varchar(500)`, `quantity numeric(12,3)`, `unit_amount numeric(14,2)`, `line_total numeric(14,2)` | source_reference nullable bila item custom | FK snapshot; CHECK quantity > 0, amount >= 0 |
+| `booking_refund_policy_snapshots` | `id uuid`, `booking_id uuid`, `refund_policy_id uuid`, `policy_code_snapshot varchar(64)`, `policy_version_snapshot integer`, `rules_snapshot jsonb`, `captured_at timestamptz` | policy id nullable jika tidak ada policy aktif dan mekanisme belum ditetapkan; snapshot tetap menjelaskan NONE | UNIQUE booking_id; FK policy bila ada |
+| `booking_status_history` | `id uuid`, `booking_id uuid`, `from_status varchar(24)`, `to_status varchar(24)`, `reason text`, `changed_by_user_id uuid`, `created_at timestamptz` | from_status null untuk status awal; actor nullable untuk system | FK booking/actor; append-only |
+| `booking_idempotency_records` | `id uuid`, `scope varchar(100)`, `idempotency_key varchar(200)`, `request_hash varchar(128)`, `response_reference uuid`, `expires_at timestamptz`, `created_at timestamptz` | expires_at nullable jika retention tak terbatas | UNIQUE (scope, idempotency_key); CHECK key/hash nonempty |
+
+## 6. Payment, Refund, Finance
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `payment_obligations` | `id uuid`, `booking_id uuid`, `obligation_code varchar(64)`, `currency char(3)`, `amount_due numeric(14,2)`, `payment_plan varchar(32)`, `deposit_amount numeric(14,2)`, `deposit_due_at timestamptz`, `balance_due_at timestamptz`, `status varchar(24)`, `created_at timestamptz` | deposit fields null untuk FULL; deadline dapat null sesuai kebijakan | UNIQUE booking_id/obligation_code; CHECK amount_due > 0; CHECK FULL atau DP valid |
+| `payment_instructions` | `id uuid`, `payment_obligation_id uuid`, `payment_stage varchar(16)`, `amount_expected numeric(14,2)`, `destination_name varchar(180)`, `destination_account varchar(120)`, `valid_until timestamptz`, `status varchar(24)`, timestamps | valid_until nullable | FK obligation; CHECK amount_expected > 0; tahap sesuai payment plan |
+| `payment_submissions` | `id uuid`, `payment_obligation_id uuid`, `payment_stage varchar(16)`, `submitted_amount numeric(14,2)`, `transfer_reference varchar(160)`, `transferred_at timestamptz`, `proof_media_asset_id uuid`, `status varchar(24)`, `submitted_at timestamptz` | transfer_reference/transferred_at/proof nullable sesuai kanal dan kebijakan | FK obligation/media; CHECK submitted_amount > 0 |
+| `payment_verifications` | `id uuid`, `payment_submission_id uuid`, `decision varchar(24)`, `verified_amount numeric(14,2)`, `reason text`, `verified_by_user_id uuid`, `verified_at timestamptz` | verified_amount nullable untuk REJECTED; actor wajib untuk keputusan staf | FK submission/user; satu keputusan final per submission |
+| `payment_transactions` | `id uuid`, `payment_obligation_id uuid`, `payment_submission_id uuid`, `payment_stage varchar(16)`, `amount numeric(14,2)`, `currency char(3)`, `provider_reference varchar(180)`, `received_at timestamptz`, `recorded_by_user_id uuid`, `created_at timestamptz` | provider_reference/actor nullable sesuai metode | UNIQUE payment_submission_id; unique provider reference bila non-null; CHECK amount > 0; FK obligation/submission |
+| `refunds` | `id uuid`, `payment_obligation_id uuid`, `payment_transaction_id uuid`, `requested_amount numeric(14,2)`, `approved_amount numeric(14,2)`, `currency char(3)`, `reason text`, `status varchar(24)`, `requested_at timestamptz`, `approved_by_user_id uuid`, `completed_at timestamptz`, `payout_reference varchar(180)` | approved fields nullable sebelum approval | FK obligation/transaction/actor; CHECK requested > 0 dan approved >= 0; completed butuh payout reference atau bukti setara |
+| `refund_policies` | `id uuid`, `code varchar(64)`, `name varchar(160)`, `version integer`, `status varchar(24)`, `effective_from timestamptz`, `effective_until timestamptz`, timestamps | effective_until nullable | UNIQUE (code, version); CHECK valid period |
+| `refund_policy_rules` | `id uuid`, `refund_policy_id uuid`, `min_days_before_departure integer`, `max_days_before_departure integer`, `refund_percentage numeric(7,4)`, `fixed_deduction numeric(14,2)`, `sort_order integer` | max_days nullable untuk rentang terbuka; deduction default 0 | FK policy; CHECK days valid, percentage 0..100, deduction >= 0; exclusion constraint atau validasi aktivasi untuk rentang overlap |
+| `expense_categories` | `id uuid`, `code varchar(64)`, `name varchar(160)`, `is_active boolean`, timestamps | active true | UNIQUE code |
+| `expenses` | `id uuid`, `expense_category_id uuid`, `amount numeric(14,2)`, `currency char(3)`, `occurred_at timestamptz`, `description text`, `status varchar(24)`, `attachment_media_asset_id uuid`, `created_by_user_id uuid`, timestamps | attachment nullable; description nullable | FK category/media/actor; CHECK amount > 0 |
+| `finance_adjustments` | `id uuid`, `reference_type varchar(40)`, `reference_id uuid`, `amount numeric(14,2)`, `currency char(3)`, `reason text`, `created_by_user_id uuid`, `created_at timestamptz` | actor wajib kecuali sistem | FK actor; append-only; reference_type/reference_id adalah pointer audit non-FK dan harus dinyatakan demikian |
+| `reconciliation_records` | `id uuid`, `payment_transaction_id uuid`, `reconciled_amount numeric(14,2)`, `reconciled_at timestamptz`, `reference_note text`, `reconciled_by_user_id uuid` | note nullable | FK transaction/actor; CHECK amount > 0; batas total rekonsiliasi dijaga transaksi |
+
+## 7. Operations, notification, audit
+
+| Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
+|---|---|---|---|
+| `trip_executions` | `id uuid`, `departure_id uuid`, `status varchar(24)`, `started_at timestamptz`, `completed_at timestamptz`, `summary text`, timestamps | started/completed/summary nullable | UNIQUE departure_id; FK departure; completed >= started |
+| `operational_checklists` | `id uuid`, `name varchar(160)`, `scope varchar(32)`, `is_active boolean`, timestamps | active true | CHECK scope allowlist |
+| `checklist_items` | `id uuid`, `operational_checklist_id uuid`, `label varchar(240)`, `sort_order integer`, `is_required boolean` | sort_order 0; required true | FK checklist; CHECK sort_order >= 0 |
+| `checklist_records` | `id uuid`, `trip_execution_id uuid`, `checklist_item_id uuid`, `status varchar(24)`, `notes text`, `completed_by_user_id uuid`, `completed_at timestamptz` | notes/actor/time nullable | UNIQUE (trip_execution_id, checklist_item_id); FK execution/item/user |
+| `crew_profiles` | `id uuid`, `full_name varchar(180)`, `public_bio text`, `phone_private varchar(40)`, `status varchar(24)`, timestamps | bio/phone nullable | data privat dibatasi; bukan user login |
+| `crew_assignments` | `id uuid`, `trip_execution_id uuid`, `crew_profile_id uuid`, `assignment_role varchar(64)`, `notes text`, timestamps | notes nullable | FK execution/profile; unique sesuai kebijakan role assignment |
+| `operational_notes` | `id uuid`, `trip_execution_id uuid`, `category varchar(40)`, `content text`, `created_by_user_id uuid`, `created_at timestamptz` | actor nullable untuk system | FK execution/actor; akses terbatas |
+| `outbox_messages` | `id uuid`, `event_type varchar(120)`, `aggregate_type varchar(80)`, `aggregate_id uuid`, `payload jsonb`, `status varchar(24)`, `attempt_count integer`, `available_at timestamptz`, `processed_at timestamptz`, `created_at timestamptz` | processed_at nullable; attempt 0; available now() | CHECK attempt_count >= 0; indeks worker (status, available_at) |
+| `notification_templates` | `id uuid`, `code varchar(80)`, `channel varchar(24)`, `subject_template text`, `body_template text`, `is_active boolean`, timestamps | subject nullable untuk kanal non-email; active true | UNIQUE (code, channel) |
+| `notification_deliveries` | `id uuid`, `outbox_message_id uuid`, `recipient varchar(320)`, `channel varchar(24)`, `status varchar(24)`, `provider_reference varchar(180)`, `attempted_at timestamptz`, `delivered_at timestamptz`, timestamps | provider/time nullable | FK outbox; retry attempt dicatat terpisah atau melalui tabel attempts—pilih satu model sebelum DDL |
+| `audit_events` | `id uuid`, `actor_user_id uuid`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `request_id varchar(120)`, `before_data jsonb`, `after_data jsonb`, `created_at timestamptz` | actor/before/after nullable untuk system/create | append-only; redaksi data sensitif |
+| `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret |
+
+## 8. Keputusan skema yang perlu ditutup sebelum DDL
+
+1. **Package untuk Departure:** tentukan apakah `price_package_id` wajib untuk semua Departure. Rekomendasi: wajib untuk Departure standar; Private Trip custom dapat memiliki Departure yang merujuk penawaran melalui Booking, sehingga jangan memaksakan package publik pada custom offer.
+2. **Composite FK:** untuk menjamin paket dan produk cocok, tambahkan UNIQUE (id, travel_product_id) pada price_packages dan FK komposit dari departures. Untuk Booking, tambahkan UNIQUE (id, travel_product_id) pada departures dan gunakan FK komposit (departure_id, travel_product_id).
+3. **Booking source of price:** CHECK tepat satu dari price_package_id/private_trip_offer_id terisi. Tambahkan FK komposit dan validasi jenis produk serta status offer pada transaksi.
+4. **Participants:** jumlah peserta aktif dan participant_count adalah invariant lintas baris. Mutasi peserta wajib melalui use case yang memperbarui count dan capacity allocation dalam transaksi; sediakan reconciliation test.
+5. **Money arithmetic:** CHECK total aritmetika per baris dapat dibuat; penjumlahan antarbaris snapshot/offer memerlukan transaksi aplikasi atau reconciliation.
+6. **Payment stages:** unique partial index per stage tidak cukup untuk melarang FULL bercampur dengan DEPOSIT/BALANCE. Lock payment_obligation dan validasi himpunan tahap saat transaksi.
+7. **Refund ceiling:** jumlah refund approved/completed terhadap satu payment_transaction tidak dapat dijamin CHECK biasa; lock transaksi asal saat approval dan validasi akumulasi.
+8. **Policy overlap:** PostgreSQL exclusion constraint untuk rentang integer memerlukan representasi range dan extension btree_gist; alternatifnya validasi overlap ketika policy diaktifkan dengan lock pada policy.
+9. **Notification retry:** tentukan apakah notification_deliveries adalah satu record per penerima dengan status terkini atau setiap percobaan. Rekomendasi: delivery parent + notification_delivery_attempts child agar riwayat retry utuh.
+10. **Participant PII:** tentukan field wajib dan retention. Jangan mengumpulkan data kesehatan atau identitas pemerintah tanpa kebutuhan operasional yang disetujui.
+
+## 9. Batas jaminan PostgreSQL dan aplikasi
+
+| Invariant | PostgreSQL | Aplikasi/transaksi |
+|---|---|---|
+| PK/FK/unique sederhana | Ya | Tetap tangani conflict |
+| Nilai kolom positif dan rentang lokal | CHECK | Validasi pesan error domain |
+| Sumber harga tepat satu | CHECK | Validasi konsistensi konteks produk |
+| Satu offer menjadi satu booking | UNIQUE partial | Lock dan konversi atomik |
+| Kuota tidak terlampaui | Conditional UPDATE + CHECK | Orkestrasi booking dan retry |
+| Counter sama dengan allocation ledger | Tidak dengan CHECK biasa | Update atomik + reconciliation |
+| Jumlah peserta sama dengan participant aktif | Tidak dengan CHECK biasa | Mutasi atomik + reconciliation |
+| FULL eksklusif dari DEPOSIT/BALANCE | Tidak cukup dengan unique per stage | Lock obligation + invariant stage |
+| Satu submission satu transaksi | UNIQUE | Verifikasi atomik |
+| Refund kumulatif <= transaksi asal | Tidak dengan CHECK biasa | Lock payment transaction + validasi akumulasi |
+| Snapshot immutable | Trigger/privilege opsional | Domain hanya insert; koreksi melalui adjustment/audit |
+| Status transition valid | Tidak cukup dengan CHECK | State machine domain dan history |
+
+## 10. Kriteria review data dictionary
+
+- Semua tabel pada skema logis tercakup; nama dan tipe konsisten.
+- Setiap kolom nullable memiliki alasan bisnis.
+- Semua nominal uang memakai numeric dan currency eksplisit.
+- Setiap FK memiliki kebijakan delete/update yang eksplisit.
+- Setiap unique/check/partial index dapat diturunkan menjadi DDL tanpa asumsi tersembunyi.
+- Tidak ada secret/token mentah atau bukti pembayaran privat pada tabel publik.
+- Seluruh invariant lintas baris mempunyai transaksi atomik dan reconciliation test.
