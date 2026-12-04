@@ -262,6 +262,9 @@ Status PaymentObligation diturunkan dari amount_due, PaymentTransaction yang dia
 ## 8. Pembatalan dan refund
 
 ### 8.1 Pembatalan Booking
+V1 tidak menyediakan public refund request form. Pelanggan menghubungi Admin melalui kanal resmi (telepon/WhatsApp); Admin memeriksa Booking dan pembayaran lalu mencatat Refund request/decision di Dashboard. Admin mencatat alasan, nominal yang diminta/disetujui, aktor, dan bukti transfer. Status PAID hanya ditetapkan setelah transfer sukses, payout_reference dan proof_media_asset_id tersedia, serta agregat payout memenuhi approved_amount.
+
+
 
 Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan tidak otomatis mengubah status Booking, melepas kapasitas, atau membuat payout.
 
@@ -302,7 +305,7 @@ Saat menyetujui:
 4. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
 5. Simpan aktor, alasan, nominal, dan status persetujuan.
 
-Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan referensi/bukti payout dicatat sesuai kebijakan. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
+Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan setiap payout sukses memiliki payout_reference serta proof_media_asset_id. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
 
 ### 8.4 Pembatalan Departure oleh NUN
 
@@ -311,7 +314,7 @@ Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, kare
 1. Admin berwenang mencatat alasan dan membatalkan Departure melalui transisi yang sah.
 2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
 3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
-4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Karena satu Booking dapat memiliki transaksi DP dan BALANCE terpisah, sistem membuat satu Refund per PaymentTransaction sumber yang perlu dikembalikan; seluruh Refund ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan bukti/referensi tercatat.
+4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Karena satu Booking dapat memiliki transaksi DP dan BALANCE terpisah, sistem membuat satu Refund per PaymentTransaction sumber yang perlu dikembalikan; seluruh Refund ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan payout_reference serta proof_media_asset_id tercatat.
 5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
 6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
 
