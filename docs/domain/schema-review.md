@@ -11,7 +11,8 @@ Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan 
 | Area | Risiko | Ketentuan sebelum DDL |
 |---|---|---|
 | Booking dan sumber harga | Booking dapat mengacu ke paket dan quotation sekaligus, atau tidak ke keduanya | CHECK tepat satu sumber harga; UNIQUE offer pada Booking |
-| Konversi Private Trip Offer | Penawaran diterima dapat dipakai berulang | Lock offer dan konversi atomik; satu offer maksimal satu Booking |
+| Konversi Private Trip Offer | Offer dapat berasal dari produk berbeda dari Booking yang dibuat | Simpan travel_product_id pada Offer; composite FK Offer→Request dan Booking→Offer menjaga product/currency; lock dan konversi atomik; satu offer maksimal satu Booking |
+| Jadwal Private Trip Offer | Offer belum menyimpan jadwal, Meeting Point, atau itinerary khusus yang disepakati | Audit terpisah diperlukan untuk menentukan snapshot offer dan pemetaan ke Departure; jangan mengarang relasi satu Departure per rombongan sebelum keputusan operasi |
 | Capacity Allocation | Counter dan baris alokasi dapat berbeda saat request bersamaan | Conditional update/locking, transaksi atomik, reconciliation test |
 | Reschedule | Slot asal dilepas padahal slot tujuan gagal | Alokasikan tujuan dahulu dalam transaksi yang sama |
 | Payment stage | FULL dapat bercampur dengan DEPOSIT/BALANCE | Validasi kombinasi tahap dengan lock PaymentObligation dan unique index |
@@ -23,7 +24,7 @@ Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan 
 
 ## Keputusan yang sudah menjadi baseline
 
-Audit khusus Meeting Point, variasi paket, inclusion per paket, dan itinerary variant tersedia pada [audit skema Meeting Point dan variasi paket](./meeting-point-and-package-variation-schema-review.md). Audit khusus pembatalan dan refund tersedia pada [audit skema Cancellation dan Refund](./refund-cancellation-schema-review.md). Audit tersebut mencatat gap model cancellation case, refund decision, dan payout aktual; rekomendasi perubahan masih perlu direkonsiliasi ke seluruh dokumen sebelum DDL.
+Audit khusus Meeting Point, variasi paket, inclusion per paket, dan itinerary variant tersedia pada [audit skema Meeting Point dan variasi paket](./meeting-point-and-package-variation-schema-review.md). Audit khusus pembatalan dan refund tersedia pada [audit skema Cancellation dan Refund](./refund-cancellation-schema-review.md); modelnya kini sudah direkonsiliasi ke logical schema, data dictionary, dan DDL design.
 
 - Satu instalasi klien menggunakan database PostgreSQL sendiri.
 - Satu Booking V1 berisi satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
