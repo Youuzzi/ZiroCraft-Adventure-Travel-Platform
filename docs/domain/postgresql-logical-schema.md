@@ -126,7 +126,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 |---|---|---|
 | `bookers` | `id`, `full_name`, `email`, `phone`, `created_at` | Kontak pemesan tamu; data pribadi dibatasi |
 | `private_trip_requests` | `id`, `booker_id`, `travel_product_id`, `requested_start_date`, `requested_end_date`, `participant_count`, `requirements`, `status`, `reviewed_by_user_id` | Permintaan belum menjadi Booking dan belum mengunci kapasitas |
-| `private_trip_offers` | `id`, `private_trip_request_id`, `offer_code`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `valid_until`, `accepted_at`, `created_by_user_id` | `offer_code` unik; satu request dapat memiliki riwayat beberapa penawaran/revisi; penawaran yang diterima ditandai atomik dan hanya dapat dikonversi sekali |
+| `private_trip_offers` | `id`, `private_trip_request_id`, `offer_code`, `revision_number`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `valid_until`, `accepted_at`, `created_by_user_id` | `offer_code` unik; UNIQUE (`private_trip_request_id`, `revision_number`); satu request dapat memiliki beberapa revisi; hanya satu offer pada request yang dapat diterima dan dikonversi |
 | `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian transportasi, penginapan, layanan, atau penyesuaian khusus |
 | `bookings` | `id`, `booking_code`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id` (nullable untuk quotation khusus), `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | `booking_code` unik dan acak; satu produk utama dan satu departure; offer nullable untuk booking standar |
 | `booking_participants` | `id`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes` | FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
@@ -135,9 +135,9 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | `booking_price_snapshot_lines` | `id`, `price_snapshot_id`, `line_type`, `source_reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian produk utama, titik kumpul, add-on, diskon, atau biaya |
 | `booking_refund_policy_snapshots` | `id`, `booking_id`, `refund_policy_id`, `policy_code_snapshot`, `policy_version_snapshot`, `rules_snapshot`, `captured_at` | UNIQUE (`booking_id`); membekukan kebijakan yang berlaku saat Booking dibuat, tanpa mengaktifkan kebijakan contoh yang belum disetujui |
 | `booking_status_history` | `id`, `booking_id`, `from_status`, `to_status`, `reason`, `changed_by_user_id`, `created_at` | Append-only |
-| `booking_idempotency_records` | `id`, `scope`, `idempotency_key`, `request_hash`, `response_reference`, `expires_at`, `created_at` | UNIQUE (`scope`, `idempotency_key`); payload berbeda dengan key sama ditolak |
+| `idempotency_records` | `id`, `scope`, `idempotency_key`, `request_hash`, `response_reference`, `expires_at`, `created_at` | Berlaku lintas use case mutatif; scope mencakup operasi dan identitas pemanggil; UNIQUE (`scope`, `idempotency_key`); response_reference adalah referensi hasil non-FK; payload berbeda dengan key sama ditolak |
 
-Untuk satu Booking V1, constraint aplikasi dan database memastikan `participant_count` sama dengan jumlah peserta aktif yang didaftarkan, kecuali model peserta minimal belum mengumpulkan identitas lengkap saat checkout. `price_package_id` dapat null untuk quotation khusus yang tidak berasal dari paket publik. Perubahan peserta setelah booking harus melalui use case yang memperbarui kapasitas secara atomik.
+Tepat satu dari `price_package_id` dan `private_trip_offer_id` wajib terisi pada Booking. Departure standar mengacu ke PricePackage; Departure Private Trip khusus boleh tidak memiliki `price_package_id` dan sumber harga khususnya tetap ditautkan melalui Booking ke PrivateTripOffer. Untuk satu Booking V1, constraint aplikasi dan database memastikan `participant_count` sama dengan jumlah peserta aktif yang didaftarkan, kecuali model peserta minimal belum mengumpulkan identitas lengkap saat checkout. `price_package_id` dapat null untuk quotation khusus yang tidak berasal dari paket publik. Perubahan peserta setelah booking harus melalui use case yang memperbarui kapasitas secara atomik.
 
 ### Private Trip dan Booking
 
@@ -229,11 +229,11 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 6. UNIQUE partial index pada `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`; riwayat alokasi lama tetap disimpan saat reschedule atau pelepasan kapasitas.
 7. UNIQUE komposit yang diperlukan sebagai target FK: `departures(id, travel_product_id)`, `price_packages(id, travel_product_id)`, dan `bookings(id, departure_id)`.
 8. FK komposit memastikan paket pada Departure milik produk yang sama, Departure pada Booking milik produk yang sama, serta pasangan Departure–Booking pada CapacityAllocation benar.
-9. UNIQUE partial index pada `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL` agar satu penawaran tidak menghasilkan dua Booking.
+9. UNIQUE (`private_trip_request_id`, `revision_number`) pada `private_trip_offers` dan UNIQUE partial index pada `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'` agar satu request hanya memiliki satu penawaran diterima; UNIQUE partial index pada `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL` agar satu penawaran tidak menghasilkan dua Booking.
 10. UNIQUE `payment_verifications(payment_submission_id)` dan `payment_transactions(payment_submission_id)` agar satu submission hanya memiliki satu keputusan final dan tidak menghasilkan transaksi uang ganda.
 11. UNIQUE partial index pada `(payment_obligation_id, payment_stage)` untuk transaksi yang diakui; validasi transaksi memastikan tahap sesuai `payment_plan`.
 12. UNIQUE `booking_price_snapshots.booking_id` dan `payment_obligations.booking_id` pada V1.
-13. UNIQUE (`scope`, `idempotency_key`) pada idempotensi.
+13. UNIQUE (`scope`, `idempotency_key`) pada `idempotency_records` lintas use case mutatif.
 14. FK dan aturan ON DELETE RESTRICT untuk transaksi, pembayaran, audit, dan master yang sudah direferensikan. Jangan cascade-delete data keuangan atau pemesanan.
 15. UNIQUE (`booking_refund_policy_snapshots.booking_id`) agar snapshot kebijakan refund per Booking tidak tergandakan.
 16. CHECK `deposit_amount > 0 AND deposit_amount < amount_due` untuk rencana DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount.
@@ -281,8 +281,8 @@ Dalam satu transaksi setelah penawaran disetujui:
 
 ### Verifikasi pembayaran
 
-Dalam satu transaksi:
-1. Kunci PaymentSubmission dan PaymentObligation.
+Dalam satu transaksi, lock mengikuti urutan Booking → PaymentObligation → PaymentSubmission:
+1. Kunci Booking, PaymentObligation, lalu PaymentSubmission.
 2. Pastikan submission belum diputuskan.
 3. Catat keputusan verifikasi.
 4. Jika diterima, buat PaymentTransaction dan validasi batas tahap/nominal.
