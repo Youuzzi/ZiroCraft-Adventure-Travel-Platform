@@ -62,6 +62,8 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `private_trip_requests(id, travel_product_id)` sebagai target untuk menjaga produk pada request.
 - `private_trip_offers(id, travel_product_id, currency)` sebagai target Booking agar offer, produk, dan currency tidak dapat tertukar.
 - `price_packages(id, currency)` sebagai target FK konsistensi currency paket.
+- `price_packages(id, travel_product_id, currency)` sebagai target FK agar Booking hanya memakai paket produk/currency yang benar.
+- `bookings(id, travel_product_id, currency, grand_total)` sebagai target FK agar PriceSnapshot identik dengan total/currency Booking.
 - `departures(id, travel_product_id)` dan `departures(id, travel_product_id, price_package_id)` sebagai target relasi produk/paket Departure.
 - `itinerary_variants(id, travel_product_id, price_package_id)` sebagai target itinerary produk+paket.
 - `bookings(id, departure_id)` sebagai target pasangan booking/keberangkatan.
@@ -80,6 +82,7 @@ Gunakan FK komposit:
 - `bookings(departure_id, travel_product_id)` → `departures(id, travel_product_id)`.
 - `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`; FK departure terpisah redundant.
 - `bookings(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; nullable untuk Booking Private Trip khusus.
+- `bookings(price_package_id, travel_product_id, currency)` → `price_packages(id, travel_product_id, currency)`; nullable untuk Booking Private Trip khusus.
 - `private_trip_offers(private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
 - `bookings(private_trip_offer_id, travel_product_id, currency)` → `private_trip_offers(id, travel_product_id, currency)`; nullable untuk Booking paket publik.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
@@ -149,7 +152,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `price_packages` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `code`), UNIQUE (`id`, `travel_product_id`), UNIQUE (`id`, `currency`); CHECK code IN ('A','B','C'); CHECK min_participants > 0; max >= min bila ada; base_amount >= 0; valid_until > valid_from bila keduanya terisi |
+| `price_packages` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`,`code`), UNIQUE (`id`,`travel_product_id`), UNIQUE (`id`,`currency`), UNIQUE (`id`,`travel_product_id`,`currency`); CHECK code IN ('A','B','C'); CHECK min_participants > 0; max >= min bila ada; base_amount >= 0; valid_until > valid_from bila keduanya terisi |
 | `package_inclusions` | `price_package_id → price_packages` | CHECK sort_order >= 0; index (`price_package_id`, `is_active`, `sort_order`); content copied into Booking snapshot |
 | `meeting_points` | — | UNIQUE `code`; latitude/longitude nullable as a pair; range checks; map_url/instructions optional |
 | `package_meeting_point_prices` | `price_package_id → price_packages`, `meeting_point_id → meeting_points`; composite FK (`price_package_id`, `currency`) → `price_packages(id, currency)` | UNIQUE (`price_package_id`, `meeting_point_id`); row wajib sebagai eligibility paket+Meeting Point; amount nullable dan bila terisi merupakan harga penuh override; NULL memakai base_amount; currency enforced by FK |
@@ -167,10 +170,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | UNIQUE (`id`, `travel_product_id`); participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
 | `private_trip_offers` | composite FK (`private_trip_request_id`, `travel_product_id`) → `private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); UNIQUE (`id`, `travel_product_id`, `currency`); partial UNIQUE request_id WHERE status='ACCEPTED'; revision > 0; nilai uang >= 0; immutable after sent |
 | `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | CHECK `line_category IN ('TRIP_SERVICE','TRANSPORT','LODGING')`; quantity > 0; unit_amount/line_total >= 0; sort_order >= 0; validasi use case memastikan TRANSPORT hanya dicatat sebagai komponen quotation Private Trip (bukan rental mandiri), sedangkan LODGING hanya untuk quotation Private Trip Camping |
-| `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; composite FK (`private_trip_offer_id`, `travel_product_id`, `currency`) → `private_trip_offers`; composite FK (`departure_id`, `meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
+| `bookings` | `booker_id → bookers`; FK komposit departure/product; composite FK (`price_package_id`,`travel_product_id`,`currency`) → `price_packages`; composite FK (`private_trip_offer_id`,`travel_product_id`,`currency`) → `private_trip_offers`; composite FK (`departure_id`,`meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_code; UNIQUE (`id`,`departure_id`); UNIQUE target (`id`,`travel_product_id`,`currency`,`grand_total`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
 | `booking_participants` | `booking_id → bookings` | status allowlist; index (`booking_id`, `status`); PII minimal |
 | `booking_add_ons` | `booking_id → bookings`, `add_on_id → add_ons` | quantity > 0; amount/line_total >= 0; currency konsisten dengan snapshot melalui transaksi |
-| `booking_price_snapshots` | `booking_id → bookings` | UNIQUE booking_id; semua total >= 0; snapshot_data NOT NULL JSONB |
+| `booking_price_snapshots` | composite FK (`booking_id`,`currency`,`grand_total`) → `bookings(id,currency,grand_total)` | UNIQUE booking_id; totals >= 0; snapshot_data NOT NULL JSONB; immutable setelah Booking resmi dibuat |
 | `booking_price_snapshot_lines` | `price_snapshot_id → booking_price_snapshots` | quantity > 0; amount/line_total >= 0; source_reference_id nullable untuk custom line |
 | `booking_refund_policy_snapshots` | `booking_id → bookings`, `refund_policy_id → refund_policies` nullable | UNIQUE booking_id; rules_snapshot wajib merepresentasikan policy yang disetujui atau eksplisit NONE |
 | `booking_status_history` | `booking_id → bookings`, `changed_by_user_id → users` nullable | append-only; index (`booking_id`, `created_at`) |
