@@ -152,7 +152,7 @@ Tepat satu dari `price_package_id` dan `private_trip_offer_id` wajib terisi pada
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `payment_obligations` | `id`, `booking_id`, `obligation_code`, `currency`, `amount_due`, `payment_plan`, `deposit_amount`, `deposit_due_at`, `balance_due_at`, `status`, `created_at` | UNIQUE (`booking_id`) untuk V1; `payment_plan`: FULL atau DEPOSIT_AND_BALANCE |
+| `payment_obligations` | `id`, `booking_id`, `obligation_code`, `currency`, `amount_due`, `payment_plan`, `deposit_amount`, `deposit_due_at`, `balance_due_at`, `status`, `created_at` | UNIQUE (`booking_id`) dan UNIQUE (`obligation_code`); `payment_plan`: FULL atau DEPOSIT_AND_BALANCE |
 | `payment_instructions` | `id`, `payment_obligation_id`, `payment_stage`, `amount_expected`, `destination_name`, `destination_account`, `valid_until`, `status` | Tahap FULL, DEPOSIT, atau BALANCE; instruksi tidak menjadi fakta pembayaran |
 | `payment_submissions` | `id`, `payment_obligation_id`, `payment_stage`, `submitted_amount`, `transfer_reference`, `transferred_at`, `proof_media_asset_id`, `status`, `submitted_at` | Bukti/klaim pemesan; dapat memiliki beberapa percobaan untuk tahap yang sama jika sebelumnya ditolak |
 | `payment_verifications` | `id`, `payment_submission_id`, `decision`, `verified_amount`, `reason`, `verified_by_user_id`, `verified_at` | Keputusan append-only; hanya satu keputusan final yang berhasil untuk submission |
