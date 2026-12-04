@@ -18,4 +18,4 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 
 Pekerjaan dilanjutkan secara berurutan berdasarkan dependensi keputusan: arsitektur dan teknologi, pemodelan domain dan data, keamanan dan kontrol akses, fondasi repository, implementasi backend, lalu integrasi dan rilis.
 
-Evaluasi teknologi dan rancangan arsitektur awal tersedia di [docs/architecture](./docs/architecture/). Keputusan runtime, framework, pengelola workspace, ORM, dan basis data masih menunggu penutupan evaluasi serta validasi kebutuhan deployment sebelum fondasi repository dibuat.
+Evaluasi teknologi dan rancangan arsitektur awal tersedia di [docs/architecture](./docs/architecture/). PostgreSQL telah ditetapkan. Runtime, framework, pengelola workspace, ORM, dan target deployment masih harus ditutup melalui evaluasi arsitektur sebelum fondasi repository dibuat.
