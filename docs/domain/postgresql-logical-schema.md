@@ -107,7 +107,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `departures` | `id`, `travel_product_id`, `price_package_id`, `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | FK komposit memastikan paket milik produk yang sama; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
+| `departures` | `id`, `travel_product_id`, `price_package_id` (nullable untuk Departure Private Trip khusus), `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | Jika package terisi, FK komposit memastikan paket milik produk yang sama; package null hanya untuk jadwal Private Trip khusus yang terikat ke offer melalui Booking; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
 | `departure_meeting_points` | `id`, `departure_id`, `meeting_point_id`, `price_adjustment`, `currency` | UNIQUE (`departure_id`, `meeting_point_id`) |
 | `capacity_allocations` | `id`, `departure_id`, `booking_id`, `allocation_sequence`, `capacity_units`, `participant_count`, `status`, `allocated_at`, `released_at` | FK komposit memastikan departure sama dengan departure milik Booking; satu alokasi aktif per Booking; unit dan jumlah peserta disimpan terpisah; riwayat dipertahankan saat reschedule |
 
@@ -210,9 +210,10 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `outbox_messages` | `id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `processed_at` | Indeks worker pada status dan available_at; payload tidak memuat rahasia |
+| `outbox_messages` | `id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `lease_owner`, `lease_until`, `last_error`, `processed_at`, `dead_lettered_at` | Worker memakai lease dan `SKIP LOCKED`; indeks status/available_at; payload tidak memuat rahasia |
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
-| `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `channel`, `status`, `provider_reference`, `attempted_at`, `delivered_at` | Retry dapat menghasilkan beberapa delivery attempt yang dapat ditelusuri |
+| `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; UNIQUE sesuai kombinasi identitas delivery |
+| `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
 | `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `request_id`, `before_data`, `after_data`, `created_at` | Append-only; redaksi data sensitif |
 | `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
 
