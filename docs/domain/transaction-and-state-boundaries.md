@@ -37,7 +37,7 @@ Baris transaksi harus disesuaikan bila aturan DP, multi-invoice, atau pembayaran
 
 ## Pembuatan Booking dan alokasi kapasitas
 
-Pembuatan Booking Open Trip merupakan operasi integritas paling kritis.
+Pembuatan Booking Open Trip merupakan operasi integritas paling kritis. V1 membatasi satu Booking pada satu produk perjalanan utama, satu Departure, satu paket harga, dan nol atau lebih add-on.
 
 ### Urutan konseptual
 
@@ -62,7 +62,7 @@ Gunakan salah satu strategi PostgreSQL yang diuji:
 
 Strategi akhir dipilih berdasarkan bentuk skema dan pengujian beban. Jangan mengandalkan pola baca jumlah peserta lalu menulis jumlah baru tanpa lock/constraint karena dua request dapat membaca sisa kuota yang sama.
 
-Sistem harus menyimpan unit kapasitas yang dialokasikan. Unit tersebut tidak boleh diasumsikan selalu sama dengan jumlah peserta sebelum keputusan kapasitas bisnis ditetapkan.
+Sistem menyimpan unit kapasitas pada Departure dan CapacityAllocation. Departure Open Trip menggunakan PARTICIPANT sehingga tiga peserta mengalokasikan tiga unit. Departure Private Trip dapat menggunakan GROUP sehingga satu rombongan mengalokasikan satu unit, sementara jumlah peserta aktual tetap dicatat.
 
 ## Idempotensi dan request berulang
 
@@ -103,7 +103,7 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 
 ## Private Trip
 
-PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
+PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. Private Trip dapat menggunakan harga standar publik yang tersedia pada paket atau penawaran khusus untuk kebutuhan di luar paket publik. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, rincian harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
 
 Saat penawaran disetujui:
 - Sistem memvalidasi penawaran masih berlaku dan belum digunakan.
@@ -112,7 +112,7 @@ Saat penawaran disetujui:
 - Sistem membuat kewajiban pembayaran sesuai ketentuan penawaran.
 - Penawaran tidak dapat dikonversi menjadi Booking lebih dari sekali.
 
-Apakah penawaran menyimpan slot sementara atau baru mengalokasikan kapasitas saat persetujuan masih menjadi keputusan bisnis terbuka.
+Baseline V1 mengalokasikan kapasitas setelah penawaran diterima dan jadwal ditetapkan. Penahanan slot sementara sebelum persetujuan belum termasuk dan dapat ditambahkan setelah kebijakan operasional dikonfirmasi.
 
 ## State dan pemilik transisi
 
@@ -135,6 +135,8 @@ Apakah penawaran menyimpan slot sementara atau baru mengalokasikan kapasitas saa
 - COMPLETED
 
 Daftar ini belum menjadi enum final. Transisi dari PENDING_PAYMENT ke CONFIRMED harus mengikuti aturan pembayaran/DP yang disepakati. Penanganan pembatalan setelah pembayaran, perubahan jadwal, dan status menunggu penawaran perlu ditentukan.
+
+V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. Nilai DP dan deadline dikonfigurasi sesuai kebijakan klien yang belum difinalkan.
 
 ### Kandidat status kewajiban pembayaran
 
@@ -198,10 +200,9 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 
 ## Keputusan yang masih terbuka
 
-- Kebijakan DP, pelunasan, tenggat, dan pembayaran terlambat.
-- Kebijakan pembatalan dan refund.
-- Unit kapasitas serta mekanisme penahanan slot Private Trip.
-- Jumlah kewajiban pembayaran per Booking.
+- Persentase/nilai DP default, tenggat DP/pelunasan, dan penanganan pembayaran terlambat.
+- Kebijakan pembatalan dan refund final.
+- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Strategi isolation/locking final setelah skema kapasitas dibuat.
 - Retensi idempotency record dan outbox.
 - Versi PostgreSQL yang dipatok dan parameter koneksi/pool.
