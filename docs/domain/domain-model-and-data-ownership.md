@@ -95,7 +95,7 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PricePackage | Paket penawaran untuk TravelProduct |
+| PricePackage | Paket standar untuk TravelProduct, termasuk mode harga tetap/quotation dan unit harga per peserta/per rombongan |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
 | PackageMeetingPointPrice | Harga atau penyesuaian harga paket berdasarkan titik kumpul |
 | AddOn | Opsi tambahan berbayar atau gratis |
@@ -109,11 +109,11 @@ Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksp
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| Departure | Keberangkatan produk dengan tanggal/waktu, status, dan kebijakan kapasitas |
-| CapacityAllocation | Catatan alokasi kapasitas yang terkait dengan pemesanan dan dapat dilepas melalui proses resmi |
+| Departure | Keberangkatan produk dengan tanggal/waktu, status, unit kapasitas, dan total kapasitas |
+| CapacityAllocation | Catatan alokasi kapasitas yang terkait dengan pemesanan; unit kapasitas dan jumlah peserta disimpan terpisah |
 | DepartureMeetingPoint | Titik kumpul yang tersedia untuk keberangkatan tertentu bila berbeda dari konfigurasi produk |
 
-Kapasitas dimiliki Scheduling, bukan Booking. Model unit kapasitas—per peserta, per rombongan, atau kombinasi—masih menunggu keputusan bisnis. Karena itu, CapacityAllocation perlu menyimpan jumlah unit kapasitas yang dialokasikan tanpa mengasumsikan selalu identik dengan jumlah baris peserta.
+Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per peserta. Private Trip menggunakan konfigurasi tersendiri dan dapat menghitung kapasitas per rombongan. CapacityAllocation menyimpan unit kapasitas yang dialokasikan dan jumlah peserta aktual secara terpisah. Unit ditetapkan pada Departure agar tidak disimpulkan dari jumlah peserta.
 
 ### Booking
 
@@ -122,13 +122,14 @@ Kapasitas dimiliki Scheduling, bukan Booking. Model unit kapasitas—per peserta
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
 | PrivateTripOffer | Penawaran harga dan ketentuan dengan masa berlaku |
-| Booking | Pemesanan resmi dengan kode publik unik, sumber, model partisipasi, dan status |
+| Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | BookingParticipant | Data peserta yang terikat pada Booking |
-| BookingItem | Rincian produk/paket/add-on yang dipesan bila dibutuhkan untuk multi-item |
+| BookingAddOn | Add-on untuk satu produk utama pada Booking |
+| PriceSnapshot | Rincian harga produk utama dan add-on yang dibekukan pada Booking |
 | BookingStatusHistory | Riwayat transisi status pemesanan |
 | BookingIdempotencyRecord | Kunci idempotensi dan hasil operasi pembuatan pemesanan |
 
-Booking menyimpan referensi ke Departure, PriceSnapshot, dan CapacityAllocation melalui identifier/kontrak. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan.
+Booking V1 memiliki satu produk perjalanan utama, satu Departure, satu paket harga, satu PriceSnapshot, dan nol atau lebih add-on. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
 
 ### Payment
 
@@ -218,15 +219,20 @@ Diagram menunjukkan relasi konseptual. Kardinalitas tepat, nullable, dan kemungk
 
 ## Keputusan bisnis yang masih memengaruhi skema
 
-Hal berikut belum boleh dikunci sebagai aturan final:
-1. Kapasitas dihitung per peserta, per rombongan, atau kombinasi.
-2. Private Trip memakai harga tetap, kalkulasi dinamis, atau penawaran manual.
-3. Satu Booking dapat memiliki satu atau beberapa kewajiban pembayaran (DP/pelunasan).
-4. Aturan nominal DP, tenggat, pembayaran terlambat, dan pembatalan.
-5. Kebijakan refund penuh/sebagian dan biaya pembatalan.
-6. Data peserta wajib, termasuk kebutuhan kontak darurat/kesehatan yang benar-benar relevan.
-7. Apakah rekonsiliasi kas/bank masuk V1.
-8. Apakah satu produk/booking dapat memiliki beberapa item atau V1 dibatasi satu produk per booking.
+Keputusan berikut telah ditetapkan sebagai baseline V1:
+1. Open Trip menghitung kapasitas per peserta.
+2. Private Trip menggunakan konfigurasi kapasitas tersendiri dan dapat menghitung per rombongan.
+3. Private Trip mendukung harga standar publik dan penawaran khusus untuk kebutuhan di luar paket publik.
+4. Satu Booking memiliki satu kewajiban pembayaran dengan pilihan FULL atau DEPOSIT_AND_BALANCE; tidak ada cicilan bertahap.
+5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
+
+Hal berikut masih terbuka:
+1. Persentase/nilai DP default dan tenggat DP/pelunasan.
+2. Kebijakan refund final, biaya pembatalan, cuaca ekstrem, dan pembatalan oleh operator.
+3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
+4. Data peserta wajib, termasuk kebutuhan kontak darurat/kesehatan yang benar-benar relevan.
+5. Apakah rekonsiliasi kas/bank masuk V1.
+6. Apakah penyesuaian harga titik kumpul berlaku per peserta atau per booking.
 
 ## Kriteria penerimaan model
 
