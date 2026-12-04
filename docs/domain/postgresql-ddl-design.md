@@ -78,6 +78,10 @@ Gunakan FK komposit:
 - `bookings(price_package_id, travel_product_id)` perlu target komposit ke `price_packages(id, travel_product_id)` agar paket booking standar tidak berasal dari produk lain. FK ini nullable ketika package NULL.
 - `payment_submissions(id, payment_obligation_id, payment_stage)` diberi UNIQUE komposit; `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` merujuk ke target tersebut. Dengan demikian submission tidak dapat dipasangkan ke kewajiban atau tahap yang berbeda.
 - `payment_transactions(id, payment_obligation_id)` diberi UNIQUE komposit; `refunds(payment_transaction_id, payment_obligation_id)` merujuk ke pasangan tersebut agar refund tidak dapat menunjuk transaksi dari kewajiban lain.
+- `payment_obligations(id, currency)` dan `payment_transactions(id, payment_obligation_id, currency)` menjadi target komposit; Refund wajib menunjuk kewajiban/transaksi dari currency yang sama.
+- `refunds(id, currency)` menjadi target payout dan payout attempt agar currency tidak dapat berbeda dari kewajiban refund.
+- `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses hanya menunjuk payout untuk refund dan currency yang sama.
+- `booking_cancellation_requests(booking_id)` memiliki partial UNIQUE untuk satu request aktif yang masih menunggu review.
 - FK sederhana lain tetap digunakan untuk entitas induk.
 
 **Catatan implementasi:** kolom FK komposit harus nullable/NOT NULL sesuai relasi. CHECK sumber harga pada Booking memastikan tepat satu dari `price_package_id` dan `private_trip_offer_id` terisi. FK komposit saja tidak memastikan offer/request/product cocok; validasi itu tetap bagian transaksi penerimaan offer.
@@ -162,6 +166,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `booking_price_snapshot_lines` | `price_snapshot_id → booking_price_snapshots` | quantity > 0; amount/line_total >= 0; source_reference_id nullable untuk custom line |
 | `booking_refund_policy_snapshots` | `booking_id → bookings`, `refund_policy_id → refund_policies` nullable | UNIQUE booking_id; rules_snapshot wajib merepresentasikan policy yang disetujui atau eksplisit NONE |
 | `booking_status_history` | `booking_id → bookings`, `changed_by_user_id → users` nullable | append-only; index (`booking_id`, `created_at`) |
+| `booking_cancellation_requests` | `booking_id → bookings`, requester/reviewer → users nullable | partial UNIQUE (`booking_id`) untuk status SUBMITTED/UNDER_REVIEW; CHECK requester type; reviewer/time/reason konsisten dengan keputusan; snapshot evaluasi kebijakan immutable setelah diputuskan |
 | `idempotency_records` | — | UNIQUE (`scope`, `idempotency_key`); scope/key/hash nonempty; index expires_at bila retention memiliki expiry |
 
 ### 4.6 Payment, refund, dan finance
@@ -173,7 +178,9 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; index status/submitted_at |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
 | `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; UNIQUE (payment_obligation_id, payment_stage); amount > 0; composite FK submission/obligation/stage menjaga submission berasal dari obligation dan stage yang sama |
-| `refunds` | `payment_obligation_id → payment_obligations`, `payment_transaction_id → payment_transactions`, `approved_by_user_id → users` nullable | composite FK (payment_transaction_id, payment_obligation_id) memastikan transaksi sumber milik obligation yang sama; requested > 0; approved >= 0 dan <= requested; payout reference wajib saat COMPLETED; index status/requested_at |
+| `refunds` | FK obligation/transaction/cancellation request nullable/user; composite FK transaction+obligation+currency memastikan sumber uang yang sama | UNIQUE (`id`, `currency`); requested > 0; approved NULL atau 0..requested; decision fields konsisten; refund tidak menyimpan payout reference/completed_at |
+| `refund_payouts` | `refund_id → refunds`, `proof_media_asset_id → media_assets` nullable, `recorded_by_user_id → users` nullable | UNIQUE (`refund_id`, `payout_sequence`); composite FK (`refund_id`, `currency`) → refunds; amount > 0; hanya payout sukses/uang keluar; immutable |
+| `refund_payout_attempts` | `refund_id → refunds`, `initiated_by_user_id → users` nullable, `payout_id → refund_payouts` nullable | UNIQUE (`refund_id`, `attempt_number`), UNIQUE (`payout_id`); composite FK (`payout_id`, `refund_id`, `currency`) → refund_payouts; status allowlist; SUCCESS wajib payout_id; FAILED wajib failure detail |
 | `refund_policies` | — | UNIQUE (code, version); version > 0; valid period |
 | `refund_policy_rules` | `refund_policy_id → refund_policies` | days valid; percentage 0..100; deduction >= 0; rentang overlap divalidasi saat aktivasi policy dalam transaksi |
 | `expense_categories` | — | UNIQUE code |
@@ -211,7 +218,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
-- UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`.
+- UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`, dan partial UNIQUE satu cancellation request aktif per Booking.
 
 ### 5.2 Indeks akses operasional
 
@@ -230,6 +237,9 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `payment_submissions` | (`status, submitted_at`) |
 | `payment_transactions` | (`payment_obligation_id, received_at`) |
 | `refunds` | (`status, requested_at`) |
+| `booking_cancellation_requests` | (`booking_id, requested_at DESC`), partial index status menunggu review |
+| `refund_payouts` | (`refund_id, paid_at`) |
+| `refund_payout_attempts` | (`refund_id, attempted_at DESC`), partial index attempt gagal yang perlu retry |
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
 | `audit_events` | (`entity_type, entity_id, created_at DESC`), (`request_id`) |
@@ -292,8 +302,8 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 7. **Scheduling:** departures, package_meeting_point_prices, departure_meeting_points, trip_executions.
 8. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
 9. **Booking root:** bookings setelah PrivateTripOffer tersedia, sehingga FK offer dibuat langsung dan tidak memerlukan siklus.
-10. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, capacity_allocations, idempotency_records.
-11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds.
+10. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, booking_cancellation_requests, capacity_allocations, idempotency_records.
+11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds, refund_payouts, refund_payout_attempts.
 12. **Finance:** expenses, finance_adjustments, reconciliation_records.
 13. **Operations children:** checklist_records, crew_assignments, operational_notes.
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
@@ -308,7 +318,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 4. **Capacity allocation:** FK komposit ke `bookings(id, departure_id)` membutuhkan UNIQUE komposit tersebut; sudah diwajibkan pada bagian 3.
 5. **Konsistensi pembayaran:** tambahkan UNIQUE target `(payment_submissions(id, payment_obligation_id, payment_stage))`; FK komposit pada PaymentTransaction harus memastikan submission, obligation, dan payment_stage sama. Tambahkan UNIQUE target `(payment_transactions(id, payment_obligation_id))` dan FK komposit dari Refund agar refund tidak dapat menunjuk transaksi milik kewajiban lain.
 6. **Notification recipient uniqueness:** `recipient_normalized varchar(320) NOT NULL` sudah menjadi kolom eksplisit pada logical schema dan data dictionary; normalisasi harus mempertimbangkan channel (email lowercase/trim; nomor telepon format kanonis).
-7. **Refund completion:** payout_reference saat ini dianggap wajib saat COMPLETED; klien harus menyetujui apakah bukti payout berupa reference string cukup atau perlu media attachment.
+7. **Refund payout evidence:** bukti payout berada pada `refund_payouts`; reference dan media evidence dapat nullable sesuai keputusan owner. Refund tidak boleh dianggap selesai hanya dari status approval; jumlah payout sukses harus memenuhi approved_amount.
 8. **Payment transactions:** gunakan UNIQUE biasa pada (payment_obligation_id, payment_stage), karena payment_transactions hanya menyimpan fakta uang yang diakui dan tidak memiliki status voided/ignored.
 9. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
 10. **Departure Private Trip:** apakah satu departure selalu dibuat per booking atau dapat dipakai beberapa group belum diputuskan. Jangan mengunci UNIQUE departure per booking maupun menghapusnya tanpa keputusan.
