@@ -119,7 +119,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `pages` | — | UNIQUE index `lower(slug)`; CHECK status |
+| `pages` | — | UNIQUE index `lower(slug)`; fixed template_key; draft content separate from published_content; publication lifecycle CHECK |
+| `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0; explicit draft/publish revision state |
 | `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0 |
 | `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; CHECK status |
 | `article_categories` | — | UNIQUE index `lower(slug)` |
@@ -138,7 +139,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 |---|---|---|
 | `destinations` | — | UNIQUE index `lower(slug)`; CHECK status |
 | `experience_categories` | — | UNIQUE index `lower(slug)`; CHECK status |
-| `travel_products` | — | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status |
+| `travel_products` | `published_revision_id → travel_product_revisions` nullable until first publish | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status |
+| `travel_product_revisions` | `travel_product_id → travel_products`, `edited_by_user_id → users` nullable | UNIQUE (`travel_product_id`, `revision_number`); revision > 0; immutable content snapshot; publish applies structured relations atomically |
 | `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
 | `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
 | `product_media` | `travel_product_id → travel_products`, `media_asset_id → media_assets` | UNIQUE (`travel_product_id`, `media_asset_id`); partial UNIQUE (`travel_product_id`) WHERE usage_role='COVER'; CHECK role COVER/GALLERY and sort_order >= 0; index (`travel_product_id`, `usage_role`, `sort_order`); publish only clean public media |
@@ -317,20 +319,20 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK siklik/komposit ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama.
 
 1. **Identity:** users, roles, permissions.
-2. **CMS root:** pages, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
-3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
-4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes.
-5. **CMS children:** page_revisions, article_category_assignments, navigation_items, gallery_items.
-6. **Catalog children:** product_destinations, product_experiences, product_media, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
-7. **Scheduling:** departures, package_meeting_point_prices, departure_meeting_points, trip_executions.
-8. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
-9. **Booking root:** bookings setelah PrivateTripOffer tersedia, sehingga FK offer dibuat langsung dan tidak memerlukan siklus.
-10. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, booking_cancellation_requests, capacity_allocations, idempotency_records.
-11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds, refund_payouts, refund_payout_attempts, departure_cancellation_resolutions (FK refund ditambahkan setelah tabel refunds tersedia).
-12. **Finance:** expenses, finance_adjustments, reconciliation_records.
-13. **Operations children:** checklist_records, crew_assignments, operational_notes.
-14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
-15. **Departure history/evidence:** departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
+3. **CMS root:** pages, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
+4. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
+5. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes.
+6. **CMS children:** page_revisions, travel_product_revisions, article_category_assignments, navigation_items, gallery_items.
+7. **Catalog children:** product_destinations, product_experiences, product_media, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
+8. **Scheduling:** departures, package_meeting_point_prices, departure_meeting_points, trip_executions.
+9. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
+10. **Booking root:** bookings setelah PrivateTripOffer tersedia, sehingga FK offer dibuat langsung dan tidak memerlukan siklus.
+11. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, booking_cancellation_requests, capacity_allocations, idempotency_records.
+12. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds, refund_payouts, refund_payout_attempts, departure_cancellation_resolutions (FK refund ditambahkan setelah tabel refunds tersedia).
+13. **Finance:** expenses, finance_adjustments, reconciliation_records.
+14. **Operations children:** checklist_records, crew_assignments, operational_notes.
+15. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
+16. **Departure history/evidence:** departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
 
 Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer tidak menyimpan booking_id. Buat Offer sebelum Booking dan deklarasikan FK langsung.
 
