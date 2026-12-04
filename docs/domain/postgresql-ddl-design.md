@@ -76,7 +76,7 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 
 Gunakan FK komposit:
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
-- `departure_meeting_points(departure_id, travel_product_id, price_package_id)` → `departures(id, travel_product_id, price_package_id)`.
+- `departure_meeting_points(departure_id, travel_product_id)` → `departures(id, travel_product_id)`; this remains enforceable for all mapped Open Trip rows.
 - `departure_meeting_points(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; `price_package_id` is NOT NULL because this mapping is Open Trip/package-backed only.\n- `departure_meeting_points(itinerary_variant_id, travel_product_id, price_package_id)` → `itinerary_variants(id, travel_product_id, price_package_id)`; MATCH SIMPLE membolehkan itinerary NULL during configuration.
 - `departure_meeting_points(price_package_id, meeting_point_id)` → `package_meeting_point_prices(price_package_id, meeting_point_id)`; Meeting Point harus diizinkan pada paket.
 - `package_meeting_point_prices(price_package_id, currency)` dan `departure_meeting_points(price_package_id, currency)` → `price_packages(id, currency)`.
@@ -85,7 +85,7 @@ Gunakan FK komposit:
 - `bookings(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; nullable untuk Booking Private Trip khusus.
 - `bookings(price_package_id, travel_product_id, currency)` → `price_packages(id, travel_product_id, currency)`; nullable untuk Booking Private Trip khusus.
 - `private_trip_offers(private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
-- `bookings(private_trip_offer_id, travel_product_id, currency)` → `private_trip_offers(id, travel_product_id, currency)`; nullable untuk Booking paket publik.
+- `bookings(private_trip_offer_id, travel_product_id, currency)` → `private_trip_offers(id, travel_product_id, currency)`; nullable untuk Booking paket publik.\n- `bookings(private_trip_offer_id, meeting_point_id)` → `private_trip_offers(id, meeting_point_id)`; Private Trip Meeting Point harus sama dengan Offer. Open Trip Meeting Point membership divalidasi di transaksi terhadap `departure_meeting_points`.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
 - `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
 - `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
@@ -100,7 +100,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77 tabel, 545 kolom setelah rekonsiliasi paket, itinerary, dan Meeting Point). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90 tabel, 757 kolom setelah audit Departure, Trip Execution, dan checklist snapshots). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
