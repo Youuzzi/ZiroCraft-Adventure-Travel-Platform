@@ -7,7 +7,9 @@ Contoh domain untuk implementasi NUN ADVENTURE:
 - Website publik: https://nunadventure.com
 - Portal internal: https://admin.nunadventure.com
 - Area Finance berada di dalam portal yang sama, misalnya /finance.
-- API backend memakai alamat yang ditetapkan pada perancangan arsitektur dan deployment.
+- API backend: https://api.nunadventure.com.
+
+Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan aplikasi/subdomain terpisah pada V1. Origin di atas merupakan konfigurasi deployment NUN ADVENTURE, bukan domain yang diasumsikan sudah aktif. Rincian batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
 
 Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint.
 
@@ -56,10 +58,13 @@ Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode r
 | /cms/posts | CMS | Artikel |
 | /cms/media | CMS | Media |
 | /cms/navigation | CMS | Navigasi |
-| /finance | Finance | Ringkasan keuangan |
-| /finance/transactions | Finance | Referensi transaksi |
+| /finance/dashboard | Finance | Ringkasan keuangan |
+| /finance/transactions | Finance | Referensi transaksi dan pembayaran yang diakui |
+| /finance/income | Finance | Pemasukan dan klasifikasi laporan |
 | /finance/expenses | Finance | Biaya |
-| /finance/reports | Finance | Laporan |
+| /finance/refunds | Finance | Pemantauan refund dan payout |
+| /finance/reports | Finance | Laporan periode/kategori |
+| /finance/reconciliation | Finance | Rekonsiliasi transaksi dan kas/bank |
 | /team/users | Pengguna | Akun pengguna |
 | /team/roles | Akses | Peran dan izin |
 | /settings | Pengaturan | Konfigurasi instalasi |
