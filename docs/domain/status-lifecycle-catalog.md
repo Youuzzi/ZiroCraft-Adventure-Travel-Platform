@@ -106,6 +106,7 @@ Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumbe
 - `departures.status`
 - `private_trip_requests.status`
 - `bookings.status` (nilai awal tercatat, transisi final masih terbuka)
+- `booking_participants.status` (status peserta perlu dibedakan dari status Booking; allowlist belum disetujui)
 - `payment_obligations.status` (candidate di atas, overdue storage vs derived belum final)
 - `payment_instructions.status`
 - `payment_submissions.status` (candidate di atas)
