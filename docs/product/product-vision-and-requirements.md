@@ -119,8 +119,8 @@ Kecuali diputuskan kemudian, V1 tidak mencakup marketplace multi-operator, aplik
 
 ## 11. Dokumen terkait
 
-- `./product/v1-feature-scope.md`
-- `./business/business-workflows.md`
-- `./api/api-and-integration-requirements.md`
-- `./reference-research/tiga-dewa-adventure-analysis.md`
-- `./website/public-website-information-architecture.md`
+- `./v1-feature-scope.md`
+- `../business/business-workflows.md`
+- `../api/api-and-integration-requirements.md`
+- `../reference-research/tiga-dewa-adventure-analysis.md`
+- `../website/public-website-information-architecture.md`
