@@ -109,8 +109,8 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] 75 tabel logical schema tercakup pada DDL design.
-- [x] Audit silang 75 tabel/523 kolom selesai secara statis.
+- [x] 77 tabel logical schema tercakup pada DDL design.
+- [x] Audit silang cakupan 77 tabel dan 545 kolom eksplisit telah diperbarui; review constraint komposit tetap berjalan.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
