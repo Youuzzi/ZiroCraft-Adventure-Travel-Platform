@@ -120,10 +120,9 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
 2. Tetapkan field peserta/PII minimal dan kebutuhan bukti payout refund.
-3. Finalisasi katalog status dan transisi; lihat [katalog status dan lifecycle domain](./status-lifecycle-catalog.md).
-4. Verifikasi versi PostgreSQL dan strategi privilege pada lingkungan uji.
-5. Selesaikan katalog status per aggregate, lalu rekonsiliasi data dictionary, API contract, dan DDL.
-6. Rekonsiliasi ulang data dictionary dan DDL setelah keputusan tersebut.
-7. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
+3. Finalisasi state machine dan allowlist per aggregate; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md) sebagai satu sumber review.
+4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi provider, dan uji privilege database runtime.
+5. Rekonsiliasi data dictionary, API contract, serta DDL terhadap keputusan yang sudah ditutup.
+6. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
 
 Tidak ada migration SQL yang dibuat oleh dokumen ini. Keputusan bisnis yang belum disetujui tidak boleh diubah menjadi default aktif.
