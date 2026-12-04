@@ -17,6 +17,8 @@ jobs:
   quality:
     name: Build, lint, typecheck and test
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/zirocraft_travel?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,6 +38,12 @@ jobs:
       - name: Install dependencies
         # Bootstrap mode until the first generated pnpm-lock.yaml is committed.
         run: pnpm install --no-frozen-lockfile
+
+      - name: Validate Prisma schema
+        run: pnpm --filter @zirocraft/database prisma:validate
+
+      - name: Generate Prisma client
+        run: pnpm --filter @zirocraft/database prisma:generate
 
       - name: Lint
         run: pnpm lint
