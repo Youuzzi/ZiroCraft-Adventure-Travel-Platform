@@ -35,7 +35,7 @@ Prinsip penting:
 
 ### 2.2 Snapshot dan sumber kebenaran
 
-Harga, nama produk/paket/add-on, kuantitas, titik kumpul, dan komponen biaya yang telah disetujui harus dibekukan pada snapshot transaksi. Snapshot tidak berubah ketika master katalog atau harga berubah.
+Harga, nama produk/paket/add-on, kuantitas, titik kumpul, dan komponen biaya yang telah disetujui harus dibekukan pada snapshot transaksi. Snapshot tidak berubah ketika master katalog atau harga berubah. Snapshot Booking juga memuat konten paket, inclusion, Meeting Point (alamat/koordinat/map/instruksi), harga efektif, dan itinerary variant beserta hari/item yang ditampilkan saat transaksi.
 
 Status Booking, status kewajiban pembayaran, status bukti pembayaran, status refund, dan status keberangkatan merupakan fakta yang berbeda. Jangan membuat satu kolom status gabungan untuk semua proses.
 
@@ -82,7 +82,8 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 | `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik |
 | `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
 | `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan; kategori pengalaman tidak dicampur dengan tipe partisipasi |
-| `itinerary_days` | `id`, `travel_product_id`, `day_number`, `title`, `description` | UNIQUE (`travel_product_id`, `day_number`) |
+| `itinerary_variants` | `id`, `travel_product_id`, `price_package_id`, `title`, `summary`, `duration_days`, `is_active`, timestamps | Satu variant milik satu produk dan paket; UNIQUE (`id`, `travel_product_id`, `price_package_id`); dapat dipakai ulang pada beberapa opsi Meeting Point/Departure; tidak dibuat per tanggal |
+| `itinerary_days` | `id`, `itinerary_variant_id`, `day_number`, `title`, `description` | UNIQUE (`itinerary_variant_id`, `day_number`); setiap hari milik satu variant |
 | `itinerary_items` | `id`, `itinerary_day_id`, `sort_order`, `time_label`, `title`, `description` | Indeks urutan per hari |
 | `product_facilities` | `id`, `travel_product_id`, `name`, `description`, `is_included` | FK ke produk |
 | `product_requirements` | `id`, `travel_product_id`, `title`, `description`, `is_mandatory` | FK ke produk |
@@ -94,14 +95,17 @@ Open Trip/Private Trip adalah `participation_type`; Camping dan One Day Trip/Tek
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `price_packages` | `id`, `travel_product_id`, `code`, `name`, `pricing_mode`, `pricing_unit`, `min_participants`, `max_participants`, `base_amount`, `currency`, `is_public`, `is_active`, `valid_from`, `valid_until` | `pricing_mode`: FIXED atau QUOTATION_REQUIRED; `pricing_unit`: PER_PERSON atau PER_GROUP; UNIQUE (`travel_product_id`, `code`) |
-| `meeting_points` | `id`, `code`, `name`, `description`, `address`, `is_active` | `code` unik |
-| `package_meeting_point_prices` | `id`, `price_package_id`, `meeting_point_id`, `amount`, `currency` | UNIQUE (`price_package_id`, `meeting_point_id`) |
+| `price_packages` | `id`, `travel_product_id`, `code`, `name`, `description`, `terms`, `pricing_mode`, `pricing_unit`, `min_participants`, `max_participants`, `base_amount`, `currency`, `is_public`, `is_active`, `valid_from`, `valid_until` | `code` dibatasi A/B/C dan UNIQUE (`travel_product_id`, `code`); NUN mengisi nama, deskripsi, harga, inclusion, dan ketentuan; A/B/C tidak memiliki arti harga/tingkatan bawaan; `pricing_mode`: FIXED atau QUOTATION_REQUIRED; `pricing_unit`: PER_PERSON atau PER_GROUP |
+| `package_inclusions` | `id`, `price_package_id`, `title`, `description`, `sort_order`, `is_active`, timestamps | Inclusion khusus paket; snapshot disalin saat Booking; urutan dikelola per paket |
+| `meeting_points` | `id`, `code`, `name`, `description`, `address`, `latitude`, `longitude`, `map_url`, `meeting_instructions`, `is_active` | `code` unik; koordinat dan map/instruksi opsional; latitude/longitude harus berpasangan dan berada dalam rentang valid |
+| `package_meeting_point_prices` | `id`, `price_package_id`, `meeting_point_id`, `amount`, `currency` | UNIQUE (`price_package_id`, `meeting_point_id`); `amount` adalah harga penuh paket pada Meeting Point (override), bukan tambahan; bila baris tidak ada gunakan `price_packages.base_amount`; currency sama dengan paket |
 | `add_ons` | `id`, `code`, `name`, `description`, `pricing_unit`, `base_amount`, `currency`, `is_active` | `code` unik; hanya layanan pelengkap perjalanan, tanpa stok/inventaris atau siklus rental |
 | `product_add_ons` | `id`, `travel_product_id`, `add_on_id`, `price_override`, `is_available`, `min_quantity`, `max_quantity` | UNIQUE (`travel_product_id`, `add_on_id`); hanya add-on yang melekat pada produk perjalanan |
+Semantik harga: `price_packages.base_amount` adalah harga dasar penuh; `package_meeting_point_prices.amount` bila tersedia adalah harga penuh (override) untuk kombinasi paket+Meeting Point; `departure_meeting_points.price_adjustment` ditambahkan satu kali. Harga efektif = (override Meeting Point atau base amount) + adjustment Departure. Semua currency harus sama. Tanda adjustment masih menjadi open decision dan belum diberi CHECK.
+
 Perhitungan harga checkout standar dapat dilakukan sebagai kalkulasi aplikasi dan dibekukan ke `booking_price_snapshots`. Penawaran Private Trip persisten disimpan pada `private_trip_offers` dan `private_trip_offer_lines`. Tabel generik `price_quotes` dengan pasangan `context_type`/`context_id` polimorfik tidak digunakan pada V1 karena tidak dapat menjamin foreign key ke pemilik konteks.
 
-Harga standar Private Trip menggunakan paket `FIXED` yang dapat ditampilkan publik. Permintaan di luar paket publik menggunakan proses Private Trip Request/Offer dan tidak harus mempunyai paket katalog baru.
+Harga standar Private Trip menggunakan paket `FIXED` yang dapat ditampilkan publik. Setiap produk hanya menyediakan slot A/B/C; NUN mengisi konten bisnis pada slot yang dipakai, sedangkan platform menyediakan struktur, validasi, dan alur publikasi. Permintaan di luar paket publik menggunakan proses Private Trip Request/Offer dan tidak harus mempunyai paket katalog baru.
 
 Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang peserta pada paket menjadi batas kelayakan paket, bukan unit kapasitas Open Trip. Jika harga khusus disusun manual, rincian penawaran disimpan pada `private_trip_offer_lines`; harga yang disetujui kemudian dibekukan ke snapshot Booking.
 
@@ -110,7 +114,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
 | `departures` | `id`, `travel_product_id`, `price_package_id` (nullable untuk Departure Private Trip khusus), `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | Jika package terisi, FK komposit memastikan paket milik produk yang sama; package null hanya untuk jadwal Private Trip khusus yang terikat ke offer melalui Booking; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
-| `departure_meeting_points` | `id`, `departure_id`, `meeting_point_id`, `price_adjustment`, `currency` | UNIQUE (`departure_id`, `meeting_point_id`) |
+| `departure_meeting_points` | `id`, `departure_id`, `meeting_point_id`, `travel_product_id`, `price_package_id`, `itinerary_variant_id`, `price_adjustment`, `currency` | UNIQUE (`departure_id`, `meeting_point_id`); relasi eksplisit opsi Meeting Point per Departure; variant nullable bila belum dikonfigurasi, bila terisi harus cocok dengan produk+paket Departure; variant sama dapat dipakai ulang pada banyak opsi/tanggal |
 | `capacity_allocations` | `id`, `departure_id`, `booking_id`, `allocation_sequence`, `capacity_units`, `participant_count`, `status`, `allocated_at`, `released_at` | FK komposit memastikan departure sama dengan departure milik Booking; satu alokasi aktif per Booking; unit dan jumlah peserta disimpan terpisah; riwayat dipertahankan saat reschedule |
 
 ### Aturan unit kapasitas
