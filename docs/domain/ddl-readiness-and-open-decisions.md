@@ -112,7 +112,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Inventaris awal kolom status dan nilai eksplisit dibuat.
 - [ ] Daftar status final seluruh tabel disetujui.
 - [x] Baseline mayor PostgreSQL 18 dan patch awal 18.7 dipilih berdasarkan versi stabil yang didukung.
-- [ ] Image 18.7 dijalankan pada CI/dev dan kompatibilitas provider diverifikasi.
+- [ ] Image PostgreSQL 18.7 dijalankan pada CI/dev dan kompatibilitas Prisma/provider diverifikasi.
 - [ ] Model immutable/privilege diuji pada role database runtime.
 - [ ] DDL dieksekusi pada database PostgreSQL kosong.
 - [ ] Prisma schema/migration tervalidasi dan integration tests lulus.
@@ -123,7 +123,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
 2. Tetapkan field peserta/PII minimal dan kebutuhan bukti payout refund.
 3. Finalisasi state machine dan allowlist per aggregate; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md) sebagai satu sumber review.
-4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi provider, dan uji privilege database runtime.
+4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi kompatibilitas Prisma/provider, dan uji privilege database runtime.
 5. Rekonsiliasi data dictionary, API contract, serta DDL terhadap keputusan yang sudah ditutup.
 6. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
 
