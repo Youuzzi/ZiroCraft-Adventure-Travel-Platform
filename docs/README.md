@@ -21,3 +21,5 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - Penomoran hanya digunakan jika memiliki makna teknis atau kebutuhan referensi yang nyata.
 - Dokumen menjelaskan kondisi dan keputusan aktual; hal yang belum diputuskan harus ditandai sebagai terbuka.
 - Perubahan kontrak API, domain, keamanan, dan alur bisnis harus diikuti pembaruan dokumentasi terkait.
+
+- [Hasil review teknis skema PostgreSQL](domain/schema-review.md)
