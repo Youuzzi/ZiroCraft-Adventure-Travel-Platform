@@ -147,6 +147,14 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 |---|---|---|
 | Relasi | Booking memakai Departure produk lain | Ditolak oleh FK/constraint |
 | Relasi | Allocation memakai Departure yang bukan milik Booking | Ditolak oleh FK/constraint |
+| Katalog | Package code selain A/B/C atau slot duplikat pada produk yang sama | Ditolak oleh CHECK/UNIQUE |
+| Katalog | Inclusion Paket A muncul pada Paket B tanpa konfigurasi | Tidak terjadi; inclusion terikat ke package_id |
+| Harga | Meeting Point memiliki override harga | Dipakai sebagai harga penuh, bukan ditambahkan ke base_amount |
+| Harga | Currency harga paket, override, dan adjustment berbeda | Ditolak oleh validasi transaksi |
+| Meeting Point | Booking memilih Meeting Point yang tidak tersedia pada Departure | Ditolak oleh composite FK |
+| Itinerary | Departure memasangkan variant dari produk/paket berbeda | Ditolak oleh composite FK |
+| Itinerary | Dua Meeting Point pada Departure sama memakai itinerary berbeda | Masing-masing menampilkan variant yang ditautkan pada opsi Meeting Point |
+| Snapshot | Konten paket, inclusion, Meeting Point, atau itinerary berubah setelah Booking | Snapshot historis tidak berubah |
 | Kapasitas | Dua booking berebut slot terakhir | Hanya yang memenuhi kapasitas berhasil |
 | Kapasitas | Counter berbeda dari total alokasi aktif | Rekonsiliasi mendeteksi mismatch |
 | Private Trip | Dua request mengonversi satu offer bersamaan | Hanya satu Booking berhasil |
