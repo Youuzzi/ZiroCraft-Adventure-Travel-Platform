@@ -8,6 +8,7 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md) — tabel, kolom, relasi, constraint, indeks, dan batas transaksi V1.
 - [Hasil review teknis skema PostgreSQL](./schema-review.md) — ringkasan temuan, invariant utama, dan kriteria lanjut ke DDL.
 - [Review integritas skema PostgreSQL](./schema-integrity-review.md) — analisis rinci FK, kapasitas, konversi penawaran, pembayaran, refund, dan matriks pengujian.
+- [Audit skema Cancellation dan Refund](./refund-cancellation-schema-review.md) — gap cancellation case, refund decision, payout aktual, dan rekomendasi fondasi skema.
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
 - [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 75 tabel/522 kolom serta daftar temuan dan koreksi konsistensi.
