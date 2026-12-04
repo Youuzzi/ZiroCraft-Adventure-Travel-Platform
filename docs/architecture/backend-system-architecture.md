@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Rancangan arsitektur konseptual. Batas modul final mengikuti pemodelan domain dan keputusan teknologi.
+> Status: Rancangan arsitektur konseptual. Batas modul final mengikuti pemodelan domain dan validasi implementasi. PostgreSQL telah ditetapkan sebagai basis data relasional proyek.
 
 ## Gaya arsitektur
 
