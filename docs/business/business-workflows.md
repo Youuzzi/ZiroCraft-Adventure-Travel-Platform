@@ -36,7 +36,7 @@ Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebel
 
 ## 4. Pemesanan Private Trip
 
-Rincian transportasi atau penginapan pihak ketiga dapat dimasukkan ke paket/quotation untuk perjalanan dengan klasifikasi pengalaman Camping apabila memang dibutuhkan oleh itinerary. Komponen tersebut bukan add-on generik untuk One Day Trip/Tektok dan bukan transaksi penyewaan kendaraan atau penginapan mandiri. Untuk One Day Trip/Tektok, jangan menambahkan biaya transportasi/penginapan sebagai layanan standar tanpa keputusan produk khusus yang terpisah.
+Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam paket One Day Trip/Tektok maupun Camping, termasuk dicantumkan dalam harga paket atau quotation jika sesuai itinerary. Ini tidak berarti NUN ADVENTURE membuka layanan rental kendaraan mandiri. Penginapan dapat dicantumkan sebagai komponen quotation Private Trip Camping bila diperlukan itinerary; pengelolaan inventaris/reservasi penginapan mandiri tetap di luar V1. One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua jenis produk dengan aturan berbeda.
 
 1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta/rombongan, dan titik kumpul.
 2. Jika kebutuhan sesuai paket standar publik dan jadwal tersedia, pelanggan dapat melanjutkan pemesanan dengan harga yang ditampilkan.
