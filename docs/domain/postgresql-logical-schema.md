@@ -134,6 +134,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | `booking_add_ons` | `id`, `booking_id`, `add_on_id`, `description_snapshot`, `quantity`, `unit_amount`, `line_total`, `currency` | Add-on hanya untuk produk utama pada Booking tersebut |
 | `booking_price_snapshots` | `id`, `booking_id`, `currency`, `subtotal`, `discount_total`, `fee_total`, `tax_total`, `grand_total`, `snapshot_data`, `created_at` | UNIQUE (`booking_id`); snapshot tidak dapat diedit setelah Booking resmi dibuat |
 | `booking_price_snapshot_lines` | `id`, `price_snapshot_id`, `line_type`, `source_reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian produk utama, titik kumpul, add-on, diskon, atau biaya |
+| `booking_refund_policy_snapshots` | `id`, `booking_id`, `refund_policy_id`, `policy_code_snapshot`, `policy_version_snapshot`, `rules_snapshot`, `captured_at` | UNIQUE (`booking_id`); membekukan kebijakan yang berlaku saat Booking dibuat, tanpa mengaktifkan kebijakan contoh yang belum disetujui |
 | `booking_status_history` | `id`, `booking_id`, `from_status`, `to_status`, `reason`, `changed_by_user_id`, `created_at` | Append-only |
 | `booking_idempotency_records` | `id`, `scope`, `idempotency_key`, `request_hash`, `response_reference`, `expires_at`, `created_at` | UNIQUE (`scope`, `idempotency_key`); payload berbeda dengan key sama ditolak |
 
@@ -168,12 +169,13 @@ Untuk satu Booking V1, constraint aplikasi dan database memastikan `participant_
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
 - Nilai DP ditentukan sebagai nominal atau persentase pada kebijakan produk/penawaran; persentase default belum dikunci. Admin dapat mengatur nilai yang diizinkan.
 - Untuk rencana DP, `deposit_amount` harus lebih besar dari nol dan lebih kecil dari `amount_due`.
-- Pembayaran yang diakui untuk tahap DEPOSIT tidak boleh melebihi nilai DP yang diwajibkan; pembayaran BALANCE tidak boleh melebihi sisa kewajiban.
+- Pembayaran yang diterima untuk tahap DEPOSIT harus sesuai nominal DP yang diwajibkan; pembayaran BALANCE harus sesuai sisa kewajiban. Nominal kurang/lebih masuk proses review dan tidak otomatis dianggap sebagai tahap selesai.
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
 - Constraint unik parsial atau validasi transaksi memastikan maksimal satu PaymentTransaction yang diakui untuk masing-masing tahap FULL/DEPOSIT/BALANCE per kewajiban. Percobaan bukti yang ditolak tetap dapat berulang.
 - Status kewajiban dihitung dari amount_due, transaksi yang diakui, dan refund yang benar-benar selesai; jangan mempercayai angka yang dikirim frontend.
 - Booking dikonfirmasi sesuai kebijakan setelah pembayaran penuh atau DP yang sah diverifikasi. Pelunasan tetap memiliki deadline dan status tersendiri.
+- Kebijakan refund yang berlaku saat Booking dibuat dibekukan pada `booking_refund_policy_snapshots`; perubahan kebijakan baru tidak mengubah transaksi lama.
 - Pembayaran terlambat atau melebihi tagihan masuk proses review; tidak otomatis menghidupkan Booking yang sudah kedaluwarsa/dibatalkan.
 
 ### Refund belum final
@@ -229,8 +231,9 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 8. UNIQUE (`scope`, `idempotency_key`) pada idempotensi.
 9. UNIQUE tahap pembayaran yang diakui per PaymentObligation; implementasikan sebagai partial unique index setelah status dan aturan transaksi difinalkan.
 10. FK dan aturan ON DELETE RESTRICT untuk transaksi, pembayaran, audit, dan master yang sudah direferensikan. Jangan cascade-delete data keuangan atau pemesanan.
-11. CHECK `deposit_amount > 0 AND deposit_amount < amount_due` untuk rencana DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount.
-12. CHECK rentang tanggal, masa berlaku penawaran, dan jumlah minimum/maksimum peserta valid.
+11. UNIQUE (`booking_refund_policy_snapshots.booking_id`) agar snapshot kebijakan refund per Booking tidak tergandakan.
+12. CHECK `deposit_amount > 0 AND deposit_amount < amount_due` untuk rencana DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount.
+13. CHECK rentang tanggal, masa berlaku penawaran, dan jumlah minimum/maksimum peserta valid.
 
 Indeks query utama:
 - `departures(travel_product_id, starts_at, status)`.
