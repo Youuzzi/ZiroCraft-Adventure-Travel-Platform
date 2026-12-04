@@ -162,9 +162,9 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 Dalam satu transaksi:
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripOffer.
-3. Validasi bahwa penawaran milik request yang benar, berstatus SENT, belum kedaluwarsa, belum diterima, dan pelanggan berhak menerimanya.
+3. Validasi bahwa penawaran milik request yang benar, berstatus SENT, belum kedaluwarsa, belum diterima, pelanggan berhak menerimanya, serta jadwal dan Meeting Point yang disepakati sudah terisi pada snapshot.
 4. Kunci Departure yang ditetapkan untuk penawaran, jika sudah dibuat; validasi produk, tanggal, status, dan kapasitas.
-5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; jika Meeting Point dan itinerary telah disepakati, salin ke opsi Departure dan Booking snapshot. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
+5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; salin Meeting Point reference/snapshot dan itinerary snapshot ke Departure/Booking sesuai model, tanpa mengubah snapshot Offer. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
 6. Buat Booking dengan referensi offer sebagai satu-satunya sumber harga khusus.
 7. Buat peserta, snapshot harga dari offer, snapshot syarat, satu PaymentObligation, dan CapacityAllocation.
 8. Ubah status offer menjadi ACCEPTED dan isi accepted_at. Status ACCEPTED berarti pelanggan telah menyetujui offer dan konversi Booking berhasil dalam transaksi yang sama; tidak ada status CONVERTED terpisah.
