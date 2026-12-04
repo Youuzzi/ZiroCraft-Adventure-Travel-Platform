@@ -42,9 +42,10 @@ Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebel
 4. Backend mencatat permintaan tanpa mengalokasikan kapasitas.
 5. Petugas meninjau kebutuhan dan membuat penawaran khusus berisi rincian, harga, ketentuan, dan masa berlaku.
 6. Pemesan menyetujui atau menolak penawaran.
-7. Setelah paket/penawaran disetujui dan jadwal ditetapkan, sistem mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
-8. Sistem membuat Booking resmi dan snapshot harga yang disetujui.
-9. Pembayaran mengikuti pilihan FULL atau DP + satu kali pelunasan.
+7. Penerimaan penawaran mengunci revisi yang dipilih dan memastikan belum ada revisi lain pada request yang sama berstatus diterima.
+8. Setelah jadwal ditetapkan, sistem mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
+9. Dalam transaksi yang sama, sistem membuat Booking resmi, snapshot harga/kebijakan, dan satu PaymentObligation. Penawaran diterima hanya dapat dikonversi satu kali.
+10. Pembayaran mengikuti pilihan FULL atau DP + satu kali pelunasan.
 
 PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
 
