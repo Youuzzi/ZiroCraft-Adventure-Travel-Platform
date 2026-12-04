@@ -47,7 +47,8 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ## 4. Keputusan bisnis yang masih harus ditutup sebelum DDL final
 
 ### 4.1 Model Departure Private Trip
-- [ ] Apakah satu Departure Private Trip dibuat khusus untuk satu Booking/rombongan, atau satu Departure dapat menampung beberapa rombongan?
+- [x] Model mendukung satu atau beberapa rombongan per Departure tanpa kardinalitas hardcoded.
+- `capacity_unit=GROUP`; `capacity_total=1` untuk jadwal khusus satu rombongan, atau lebih besar bila beberapa rombongan boleh berbagi jadwal. Satu Booking mengalokasikan satu unit GROUP dan participant_count menyimpan jumlah orang.
 - [ ] Apakah PrivateTripOffer harus mengunci tanggal/jam, Meeting Point, dan itinerary final sebelum pelanggan menerima offer, atau boleh disepakati setelah acceptance?
 - [ ] Jika satu Departure dapat dipakai beberapa rombongan, apa batas dan unit kapasitasnya?
 - Rekomendasi awal: pertahankan konfigurasi `capacity_unit` dan jangan menambahkan UNIQUE satu Departure per Booking sampai model operasi dikonfirmasi.
@@ -97,7 +98,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ## 6. Hal yang tidak boleh ditunda sampai setelah DDL
 
 Hal berikut harus jelas agar constraint dan relasi tidak salah:
-1. Model kardinalitas Departure Private Trip dan kapan jadwal/Meeting Point/itinerary final dibekukan pada Offer.
+1. Kapan jadwal/Meeting Point/itinerary final dibekukan pada Offer; struktur mendukung jadwal dibuat saat Offer diterima dan dikonversi.
 2. Aturan tanda `price_adjustment` titik kumpul.
 3. Allowlist status final untuk seluruh tabel yang diberi CHECK.
 4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
