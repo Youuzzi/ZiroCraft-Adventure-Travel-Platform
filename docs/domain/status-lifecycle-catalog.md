@@ -103,13 +103,13 @@ Aturan:
 - Historical roster membedakan `was_present` dan `actually_departed`; keduanya dapat belum diketahui sampai roster difinalisasi.
 - Departure history revision bersifat append-only; koreksi membuat revision baru. Identitas personal tidak disalin sebagai NIK/nama ke snapshot.
 
-| `data_retention_policies.status` | `DRAFT`, `ACTIVE`, `RETIRED`; ACTIVE wajib memiliki retention_days dan approver | Durasi dan kategori data ditetapkan setelah dasar hukum/operasional diverifikasi |
-| `data_retention_policies.retention_action` | `DELETE`, `ANONYMIZE`, `ARCHIVE` | Worker tidak boleh menjalankan tindakan jika policy belum ACTIVE atau subject berada dalam Legal Hold |
-
 ## 3. Status/unit yang sudah memiliki aturan lokal
 
 | Tabel/kolom | Nilai/aturan yang sudah jelas | Yang belum final |
 |---|---|---|
+| `data_retention_policies.status` | `DRAFT`, `ACTIVE`, `RETIRED`; ACTIVE wajib memiliki retention_days dan approver | Durasi dan kategori data ditetapkan setelah dasar hukum/operasional diverifikasi |
+| `data_retention_policies.retention_action` | `DELETE`, `ANONYMIZE`, `ARCHIVE` | Worker tidak boleh menjalankan tindakan jika policy belum ACTIVE atau subject berada dalam Legal Hold |
+
 | `capacity_allocations.status` | `ACTIVE`, `RELEASED`; maksimal satu ACTIVE per Booking | Apakah ada status terminal lain untuk audit? Rekomendasi: tidak, riwayat cukup lewat allocation baru |
 | `travel_products.participation_type` | `OPEN_TRIP`, `PRIVATE_TRIP` | Tidak dicampur dengan kategori pengalaman Camping atau One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format yang sama |
 | `departures.capacity_unit` | `PARTICIPANT` untuk Open Trip; `GROUP` dapat digunakan Private Trip | Daftar unit tambahan tidak boleh dibuat tanpa kebutuhan |
