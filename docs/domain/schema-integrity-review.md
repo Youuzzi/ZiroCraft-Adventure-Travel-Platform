@@ -117,6 +117,30 @@ Tabel `refunds` saat ini menggabungkan permintaan, persetujuan, pemrosesan, sert
 
 Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocation sesuai kebijakan operasional, tetapi status DP/refund/payout tidak menentukan pelepasan slot secara otomatis.
 
+### 11. Katalog paket yang dikelola NUN
+
+- Platform hanya menyediakan tiga identitas slot paket: A, B, dan C. Constraint membatasi `price_packages.code` ke allowlist tersebut dan UNIQUE per produk.
+- Nama tampilan, deskripsi, harga, ketentuan, status publikasi, serta daftar inclusion diisi oleh NUN melalui dashboard. Sistem tidak memberi arti harga/tingkatan bawaan pada kode A/B/C.
+- `package_inclusions` menyimpan inclusion spesifik paket; `product_facilities` tetap untuk fasilitas umum yang berlaku pada produk. Inclusion tidak boleh dicampur dengan add-on.
+- Paket/inclusion yang pernah dipakai transaksi dinonaktifkan/diarsipkan, bukan dihapus. Booking membekukan konten paket dan inclusion yang dijanjikan.
+
+### 12. Harga Paket, Meeting Point, dan Departure
+
+- `price_packages.base_amount` adalah harga dasar penuh paket.
+- `package_meeting_point_prices.amount`, bila tersedia, adalah harga penuh override untuk paket+Meeting Point, bukan biaya tambahan.
+- `departure_meeting_points.price_adjustment` ditambahkan satu kali setelah harga dasar/override. Semua sumber harus menggunakan currency yang sama.
+- Rumus efektif: (harga override Meeting Point atau base_amount) + adjustment Departure. Tanda adjustment masih open decision dan tidak boleh diberi CHECK sebelum diputuskan.
+- Booking snapshot menyimpan base/override, adjustment, currency, dan harga final agar audit dapat merekonstruksi harga transaksi.
+
+### 13. Meeting Point dan Itinerary Variant
+
+- `meeting_points` adalah master reusable; koordinat harus berpasangan dan tervalidasi, sedangkan map URL dan instruksi berkumpul opsional.
+- `departure_meeting_points` adalah daftar opsi Meeting Point yang benar-benar tersedia untuk satu Departure. Composite FK Booking ke pasangan (departure_id, meeting_point_id) mencegah pemesanan dengan Meeting Point yang tidak tersedia.
+- `itinerary_variants` dimiliki oleh satu kombinasi produk+paket. `itinerary_days` mengacu ke variant, bukan langsung ke produk.
+- Setiap opsi `departure_meeting_points` dapat menunjuk itinerary variant yang berlaku. Satu variant dapat digunakan ulang oleh beberapa Meeting Point/Departure; Meeting Point berbeda dalam Departure yang sama dapat menunjuk itinerary berbeda.
+- Composite FK menjaga variant cocok dengan produk+paket Departure. Booking snapshot membekukan judul, durasi, hari, dan item itinerary.
+- Private Trip yang itinerary-nya disusun khusus untuk permintaan pelanggan menyimpan itinerary yang disepakati pada snapshot offer/Booking, bukan dipaksakan ke itinerary katalog publik.
+
 ## Matriks skenario pengujian sebelum migration dinyatakan siap
 
 | Area | Skenario | Hasil wajib |
