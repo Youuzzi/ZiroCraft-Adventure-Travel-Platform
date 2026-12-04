@@ -99,11 +99,11 @@ V1 menggunakan satu backend API per instalasi klien. Website publik dan Admin Da
 
 Pemisahan subdomain Finance tidak diperlukan untuk mendapatkan isolasi permission. Bila kelak kebutuhan organisasi, compliance, atau deployment membenarkan aplikasi Finance tersendiri, keputusan itu harus dibuat sebagai perubahan arsitektur terpisah dan tidak mengubah batas kepemilikan domain Finance.
 
-## 8. Hubungan Camping dan komponen transportasi/penginapan
+## 8. Komponen transportasi dan penginapan
 
-Transportasi atau penginapan dapat menjadi rincian biaya/layanan dalam paket perjalanan atau Private Trip Offer **untuk perjalanan Camping yang memang memerlukannya**. Komponen ini tidak berlaku sebagai add-on generik untuk One Day Trip/Tektok dan tidak membentuk produk transportasi, rental kendaraan, atau penginapan mandiri.
+Transportasi dapat menjadi fasilitas atau komponen layanan dalam paket maupun Private Trip Offer untuk format perjalanan apa pun bila sesuai itinerary. Penginapan dapat menjadi komponen Private Trip Offer untuk Camping bila memang diperlukan itinerary. One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama; tidak ada aturan berbeda hanya karena penamaannya.
 
-Komponen tersebut dicatat sebagai rincian paket/quotation dan snapshot transaksi. Sistem tidak mengelola armada, kendaraan, pengemudi, inventaris penginapan, atau transaksi rental tersendiri.
+Komponen tersebut dicatat sebagai rincian paket/quotation dan snapshot transaksi. Batas ini tidak membuka lini usaha rental mandiri: sistem V1 tidak mengelola armada, kendaraan, pengemudi, inventaris penginapan, atau transaksi sewa tersendiri.
 
 ## 9. Konsekuensi keputusan
 
