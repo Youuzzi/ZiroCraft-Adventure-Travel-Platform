@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Rancangan arsitektur konseptual. Batas modul final mengikuti pemodelan domain dan validasi implementasi. PostgreSQL telah ditetapkan sebagai basis data relasional proyek.
+> Status: Rancangan arsitektur konseptual. Domain, kepemilikan data, dan batas transaksi telah dimodelkan secara awal; validasi akhir mengikuti desain skema dan implementasi. PostgreSQL telah ditetapkan sebagai basis data relasional proyek.
 
 ## Gaya arsitektur
 
@@ -18,54 +18,70 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 - Controller menangani transport HTTP; aturan bisnis berada pada application/domain layer.
 - Integrasi eksternal ditempatkan di adapter/integration layer, bukan tersebar dalam domain.
 - Operasi lintas domain harus memiliki batas transaksi dan strategi konsistensi yang eksplisit.
+- Satu use case aplikasi boleh mengorkestrasi beberapa domain dalam transaction context yang sama jika seluruh perubahan wajib atomik.
 
-## Domain kandidat
+## Domain dan kepemilikan data
 
 | Domain | Tanggung jawab |
 |---|---|
 | Identity and Access | Akun staf, autentikasi, sesi, role, permission, MFA |
 | CMS and Media | Halaman, artikel, navigasi, FAQ, media, publikasi |
-| Destination Catalog | Destinasi, kategori, produk perjalanan, atribut pengalaman |
-| Pricing | Paket, meeting point, add-on, kalkulasi, snapshot harga |
+| Destination Catalog | Destinasi, produk perjalanan, kategori pengalaman, itinerary, fasilitas, persyaratan |
+| Pricing | Paket, titik kumpul, add-on, kalkulasi, kutipan dan snapshot harga |
 | Scheduling | Keberangkatan, ketersediaan, kapasitas, alokasi |
-| Booking | Pemesan, peserta, permintaan Private Trip, pemesanan resmi |
-| Payment | Tagihan, instruksi, bukti, verifikasi, refund |
+| Booking | Pemesan, peserta, permintaan dan penawaran Private Trip, pemesanan, transisi status |
+| Payment | Kewajiban, instruksi, bukti, verifikasi, transaksi yang diakui, refund |
 | Operations | Manifest, checklist, pelaksanaan, penugasan perjalanan |
 | Crew | Profil kru dan relasi penugasan |
-| Finance | Biaya, kas/bank bila disepakati, rekonsiliasi, laporan |
-| Notification | Template dan pengiriman notifikasi |
+| Finance | Biaya, penyesuaian, rekonsiliasi dan laporan yang disepakati |
+| Notification | Template, outbox, dan pengiriman notifikasi |
 | Audit | Catatan tindakan sensitif dan perubahan penting |
 
-Daftar ini adalah batas tanggung jawab awal, bukan kewajiban membuat satu package untuk setiap baris. Domain yang sangat terkait dapat tetap berada dalam satu modul selama kepemilikan dan kontraknya jelas.
+Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu package untuk setiap baris. Entitas dan relasi terperinci berada di [model domain dan kepemilikan data](../domain/domain-model-and-data-ownership.md).
 
 ## Aturan lintas domain
 
 - Open Trip/Private Trip merupakan model partisipasi; Camping/Tektok merupakan klasifikasi pengalaman.
-- Harga memiliki aturan dan snapshot sendiri.
+- Pricing memiliki aturan harga dan menyimpan snapshot transaksi.
 - Scheduling menjadi pemilik kapasitas keberangkatan.
-- Booking meminta alokasi kapasitas melalui operasi resmi Scheduling.
-- Payment menjadi pemilik status dan fakta pembayaran.
-- Booking tidak mengubah status pembayaran secara langsung.
-- Finance mengonsumsi fakta pembayaran dan mencatat transaksi keuangan; Finance tidak mengambil alih status Booking atau Payment.
+- Booking meminta alokasi dan pelepasan kapasitas melalui operasi resmi Scheduling.
+- Payment menjadi pemilik kewajiban dan fakta pembayaran.
+- PaymentSubmission (bukti/klaim) berbeda dari PaymentTransaction (pembayaran yang diakui).
+- Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
+- Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Crew profile publik, kru yang ditugaskan, dan akun staf merupakan konsep berbeda.
 - Identity and Access menyediakan keputusan autentikasi/otorisasi, bukan aturan bisnis domain.
+- Setiap klien memiliki database terpisah; tabel tidak membutuhkan tenant_id untuk isolasi antarinstalasi.
 
 ## Struktur kode konseptual
 
-Struktur final menunggu keputusan workspace dan tooling. Bentuk logis yang diharapkan:
+Bentuk logis yang diharapkan:
 
 ```text
 apps/
   api/
+    src/
+      modules/
+        identity-access/
+        cms/
+        catalog/
+        pricing/
+        scheduling/
+        booking/
+        payment/
+        operations/
+        crew/
+        finance/
+        notification/
+        audit/
 packages/
   configuration/
   contracts/
   database/
-  shared-kernel/
   testing/
 ```
 
-Modul domain sebaiknya berada di dalam aplikasi API pada awal pengembangan. Package bersama hanya dibuat ketika ada kebutuhan penggunaan ulang yang nyata; jangan membuat package untuk setiap utilitas kecil.
+Struktur tersebut merupakan peta tanggung jawab, bukan instruksi membuat seluruh folder kosong sekaligus. Modul domain berada dalam aplikasi API pada awal pengembangan. Package bersama hanya dibuat ketika ada kebutuhan penggunaan ulang yang nyata; jangan membuat package untuk setiap utilitas kecil.
 
 ## Alur request
 
@@ -75,24 +91,28 @@ Modul domain sebaiknya berada di dalam aplikasi API pada awal pengembangan. Pack
 4. Application use case menjalankan orkestrasi.
 5. Domain menerapkan invariant dan aturan bisnis.
 6. Repository atau adapter menyimpan perubahan dengan transaksi yang sesuai.
-7. Domain event/outbox mencatat pekerjaan lanjutan yang harus diproses setelah commit.
+7. Outbox mencatat pekerjaan lanjutan yang harus diproses setelah commit.
 8. Response dipetakan ke kontrak API yang stabil.
 
-## Integritas dan konsistensi
+## Transaksi dan konsistensi
 
 - Gunakan transaksi basis data untuk perubahan yang harus berhasil atau gagal bersama.
-- Alokasi kapasitas harus aman terhadap request bersamaan.
-- Operasi pembayaran dan webhook harus idempoten.
+- Pembuatan Booking dan alokasi kapasitas harus atomik serta aman terhadap request bersamaan.
+- Operasi kritis yang dapat diulang harus idempoten.
+- Bukti transfer, keputusan verifikasi, dan transaksi pembayaran yang diakui adalah entitas berbeda.
+- Pembatalan/kedaluwarsa melepas kapasitas melalui operasi resmi dan idempoten.
 - Efek eksternal seperti email tidak boleh dijalankan sebelum transaksi utama berhasil commit.
-- Gunakan outbox atau pola setara ketika pengiriman event setelah commit tidak boleh hilang.
-- Perubahan status harus mengikuti transisi yang sah dan tercatat.
-- Hindari mengandalkan validasi frontend untuk menjaga invariant.
+- Gunakan transactional outbox ketika pengiriman event setelah commit tidak boleh hilang.
+- Audit tindakan sensitif ditulis bersama perubahan yang diaudit.
+- Finance tidak mengubah fakta sumber Booking atau Payment.
 
-## Hal yang belum ditetapkan
+Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario pengujian berada di [batas transaksi dan konsistensi](../domain/transaction-and-state-boundaries.md).
 
-- Batas modul final dan model dependensi.
+## Hal yang masih perlu diputuskan
+
+- Detail skema, kolom, constraint, indeks, dan migration PostgreSQL.
+- Batas transaksi final setelah kebijakan DP, refund, kapasitas, dan Private Trip dikonfirmasi.
 - Apakah shared kernel diperlukan atau cukup tipe kontrak.
-- Strategi event internal dan outbox.
-- Batas transaksi Booking, Scheduling, Pricing, dan Payment.
 - Strategi penyimpanan media.
 - Strategi job/queue dan scheduler.
+- Model audit, retensi, dan observability operasional.
