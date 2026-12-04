@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +17,8 @@ jobs:
   quality:
     name: Build, lint, typecheck and test
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/zirocraft_travel?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,6 +37,23 @@ jobs:
       - name: Install dependencies
         # Bootstrap mode until the first generated pnpm-lock.yaml is committed.
         run: pnpm install --no-frozen-lockfile
+
+      - name: Commit initial workspace lockfile on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: add pnpm workspace lockfile"
+            git push
+          fi
+
+      - name: Validate Prisma schema
+        run: pnpm --filter @zirocraft/database prisma:validate
+
+      - name: Generate Prisma client
+        run: pnpm --filter @zirocraft/database prisma:generate
 
       - name: Lint
         run: pnpm lint
