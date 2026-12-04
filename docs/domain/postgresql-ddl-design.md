@@ -4,7 +4,7 @@
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
-- V1 tidak membuat tabel, FK, index, API, atau alur untuk penjualan merchandise, inventaris/penyewaan alat mandiri, maupun pengelolaan armada/rental transportasi. `add_ons` hanya untuk layanan pelengkap perjalanan; `private_trip_offer_lines` hanya merinci biaya/layanan dalam satu paket perjalanan, bukan transaksi rental mandiri.
+- V1 tidak membuat tabel, FK, index, API, atau alur untuk penjualan merchandise, inventaris/penyewaan alat mandiri, maupun pengelolaan armada/rental transportasi. `add_ons` hanya untuk layanan pelengkap perjalanan; `private_trip_offer_lines` hanya merinci biaya/layanan dalam satu paket perjalanan; rincian transportasi/penginapan pihak ketiga hanya untuk Camping yang memerlukannya, bukan One Day Trip/Tektok dan bukan transaksi rental mandiri.
 
 - Satu deployment dan satu database PostgreSQL khusus untuk setiap klien. Tidak ada `tenant_id` untuk isolasi antar-klien.
 - Semua tabel menggunakan schema `public` pada baseline, kecuali keputusan deployment kemudian menetapkan schema terpisah.
