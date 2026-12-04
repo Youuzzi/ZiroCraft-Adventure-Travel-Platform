@@ -252,7 +252,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 - Unique expression index `lower(slug)` untuk pages, articles, article_categories, gallery_albums, destinations, experience_categories, travel_products.
 - Unique expression index `(entity_type, lower(old_slug))` untuk slug_redirects.
 - Partial unique index:
-  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
+  - `page_revisions(page_id) WHERE publication_state = 'DRAFT'`
+  - `travel_product_revisions(travel_product_id) WHERE publication_state = 'DRAFT'`
+  - `site_configuration_revisions(site_configuration_id) WHERE publication_state = 'DRAFT'`
+  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
@@ -265,6 +268,13 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 | `sessions` | (`user_id, expires_at`), (`expires_at`) untuk cleanup |
 | `recovery_codes` | (`user_id`, `used_at`) |
 | `navigation_items` | (`menu_id, parent_id, sort_order`) |
+| `page_revisions` | (`page_id, revision_number DESC`) |
+| `travel_product_revisions` | (`travel_product_id, revision_number DESC`) |
+| `site_configuration_revisions` | (`site_configuration_id, revision_number DESC`) |
+| `page_revision_media` | (`page_revision_id, sort_order`) |
+| `travel_product_revision_media` | (`travel_product_revision_id, sort_order`) |
+| `site_configuration_revision_media` | (`site_configuration_revision_id, sort_order`) |
+| `media_assets` | (`scan_status, visibility`) |
 | `gallery_items` | (`album_id, sort_order`) |
 | `itinerary_items` | (`itinerary_day_id, sort_order`) |
 | `departures` | (`travel_product_id, starts_at, status`), (`status, booking_closes_at`) |
@@ -300,7 +310,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2) dan balance = 50% sisanya.
 - Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
 - Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
-- Media: size_bytes >= 0; status visibility/scan allowlist.
+- Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.\n- Media: size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED. Public revision media requires CLEAN + PUBLIC.
 
 ### 6.2 Invariant lintas baris yang bukan CHECK biasa
 
@@ -314,13 +324,13 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - jumlah reconciliation tidak melampaui payment transaction;
 - refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
 - add-on dipilih hanya jika tersedia untuk travel product terkait;
-- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten.
+- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;\n- public CMS API reads only owner.published_revision_id while status=PUBLISHED; Admin preview reads current_draft_revision_id only; Booking pricing resolves the published TravelProduct snapshot, never mutable draft tables.
 
 Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak menjamin integritas lintas baris dengan pola tersebut.
 
 ## 7. Strategi immutable dan audit
 
-- Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
+- Published Page/TravelProduct/SiteConfiguration revisions and their revision-media associations are immutable; a content edit creates a new DRAFT revision.\n- Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
 - Untuk memperkuat immutable, gunakan role database runtime tanpa hak UPDATE/DELETE pada tabel append-only dan/atau trigger penolak mutasi. Pilih satu mekanisme standar saat desain privilege selesai.
 - Koreksi transaksi dilakukan dengan adjustment/reversal baru, bukan mengubah fakta historis.
 - Audit payload harus disanitasi: jangan simpan password hash, token, MFA secret, recovery code, bukti pembayaran, NIK penuh, atau PII peserta berlebihan. Catat actor/action/entity/time/private_trip_request_id dan reason/legal basis untuk akses/disclosure sensitif.
