@@ -1,0 +1,124 @@
+# Kesiapan DDL dan Keputusan Terbuka
+
+> Status: Gerbang review sebelum migration, 4 Desember 2026. Dokumen ini memisahkan keputusan yang dapat dimodelkan secara konfigurabel dari keputusan bisnis/teknis yang benar-benar harus ditutup sebelum DDL atau sebelum go-live. Belum ada migration SQL.
+
+## 1. Kondisi desain saat ini
+
+- Skema logis dan data dictionary mencakup 75 tabel.
+- Data dictionary mendefinisikan 522 kolom eksplisit.
+- Rancangan DDL mencakup 75/75 tabel dan telah melalui audit silang statis.
+- Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
+- Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
+- Add-on hanya untuk layanan pelengkap perjalanan. Rincian transportasi/penginapan pihak ketiga hanya dapat menjadi komponen quotation/paket perjalanan Camping yang memerlukannya, bukan layanan generik One Day Trip/Tektok.
+
+## 2. Keputusan yang sudah cukup untuk menjadi baseline desain
+
+| Area | Baseline yang dipakai | Catatan |
+|---|---|---|
+| Arsitektur aplikasi | Modular monolith, satu backend API per instalasi klien | Public website dan Admin Dashboard adalah frontend/origin berbeda |
+| Admin dan Finance | Satu Admin Dashboard; Finance modul tersendiri dengan permission independen | Tidak ada subdomain Finance pada V1 |
+| Database | PostgreSQL, satu database per instalasi klien | Versi mayor final harus diverifikasi sebelum migration |
+| PK | UUID dengan `gen_random_uuid()` bila tersedia pada versi target | Tidak menambah extension hanya untuk UUID pada versi yang mendukung fungsi bawaan |
+| Waktu | `timestamptz` untuk waktu absolut, `date` untuk tanggal kalender | Simpan dan bandingkan waktu secara konsisten |
+| Uang | `numeric(14,2)` dan kode mata uang eksplisit | Hindari floating point |
+| Persentase | `numeric(7,4)` | Batas nilai tetap diperiksa domain/constraint |
+| Status | `varchar` dengan CHECK allowlist | Tidak menggunakan PostgreSQL ENUM pada V1 |
+| FK/delete | RESTRICT sebagai default; tidak ada CASCADE global | Penghapusan hanya melalui use case dan relasi yang aman |
+| Transaksi | READ COMMITTED + conditional UPDATE/row-level lock | SERIALIZABLE bukan default; retry hanya untuk kasus yang dirancang |
+| Kapasitas | Alokasi dan Booking atomik; operasi idempoten | Open Trip per peserta; Private Trip mengikuti capacity unit Departure |
+| Immutable | Snapshot, payment facts, history, audit, dan finance adjustment append-only | Runtime DB role tidak diberi UPDATE/DELETE pada tabel append-only |
+| Integrasi eksternal | Transactional outbox setelah commit | Jangan panggil email/webhook saat transaksi utama belum commit |
+
+## 3. Keputusan bisnis yang dapat dikonfigurasi dan tidak memblokir bentuk dasar DDL
+
+Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktur dapat menyimpannya sebagai konfigurasi/policy dan snapshot.
+
+| Keputusan | Perlakuan skema | Gerbang sebelum produksi |
+|---|---|---|
+| Nominal/persentase DP | Kolom nominal/persentase pada konfigurasi paket/penawaran dan PaymentObligation | NUN ADVENTURE menetapkan nilai, tahap, dan produk yang mengizinkan DP |
+| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Tetapkan tenggat dan aturan pembayaran terlambat |
+| Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
+| Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
+| Pilihan FULL/DP | Payment plan tersimpan pada kewajiban | Tetapkan apakah kedua pilihan tersedia untuk semua produk |
+| Booking expiry | `expires_at`/deadline nullable dan status terpisah | Tetapkan kapan Booking unpaid/DP kedaluwarsa dan efek pembayaran terlambat |
+| Private Trip temporary hold | Tidak ada hold default; request/offer tidak menahan kapasitas | Jika ingin hold, tentukan durasi, trigger, pelepasan, dan expiry sebelum fitur diaktifkan |
+| Laporan Finance | Catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan | Definisikan kas/akrual, pengakuan pendapatan, periode, pajak, dan format laporan sebelum menyebutnya laporan akuntansi formal |
+
+## 4. Keputusan bisnis yang masih harus ditutup sebelum DDL final
+
+### 4.1 Model Departure Private Trip
+- [ ] Apakah satu Departure Private Trip dibuat khusus untuk satu Booking/rombongan, atau satu Departure dapat menampung beberapa rombongan?
+- [ ] Jika satu Departure dapat dipakai beberapa rombongan, apa batas dan unit kapasitasnya?
+- Rekomendasi awal: pertahankan konfigurasi `capacity_unit` dan jangan menambahkan UNIQUE satu Departure per Booking sampai model operasi dikonfirmasi.
+
+### 4.2 Komposisi biaya paket Camping
+- [ ] Konfirmasi jenis biaya transportasi/penginapan yang perlu dicatat pada paket Camping.
+- [ ] Tentukan apakah komponen tersebut hanya deskripsi + kuantitas + harga pada quotation, atau perlu kategori biaya khusus untuk laporan internal.
+- [ ] Pastikan komponen tersebut tidak tersedia sebagai add-on One Day Trip/Tektok secara generik.
+- Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
+
+### 4.3 Penyesuaian harga titik kumpul
+- [ ] Apakah `departure_meeting_points.adjustment_amount` boleh negatif (diskon), atau hanya nol/positif (biaya tambahan)?
+- Keputusan ini memengaruhi CHECK constraint DDL dan kalkulasi harga.
+
+### 4.4 Peserta dan PII
+- [ ] Tetapkan field wajib peserta untuk operasional dan keselamatan.
+- [ ] Tetapkan apakah emergency contact wajib untuk semua peserta atau hanya peserta tertentu.
+- [ ] Tetapkan data sensitif yang benar-benar diperlukan, siapa yang boleh melihat, serta retensi/penghapusannya.
+- Rekomendasi: minimalkan PII; jangan menambahkan identitas sensitif hanya untuk kemungkinan penggunaan di masa depan.
+
+### 4.5 Pembayaran dan refund
+- [ ] Apakah pembayaran DP harus tepat sesuai nominal, atau kurang/lebih boleh masuk proses review/penyesuaian?
+- [ ] Apakah bukti payout refund berupa reference string cukup atau wajib lampiran bukti?
+- [ ] Apakah checkout boleh dibuka sebelum kebijakan refund resmi tersedia dan ditampilkan untuk persetujuan?
+- Angka kebijakan tidak boleh diisi dengan contoh atau asumsi.
+
+## 5. Keputusan teknis yang perlu diverifikasi sebelum migration
+
+| Area | Rekomendasi | Syarat penutupan |
+|---|---|---|
+| Versi PostgreSQL | Pilih versi mayor yang didukung provider dan tersedia pada CI lokal/otomatis; gunakan satu versi target eksplisit | Catat versi target dan image/container digest/tag yang dipakai pengujian |
+| Locking kapasitas | READ COMMITTED dengan conditional UPDATE atau row-level lock pada Departure | Uji dua request bersamaan pada kuota terakhir dan reconciliation counter |
+| Locking pembayaran/refund | Ikuti urutan lock kanonis pada spesifikasi transaksi | Uji submission/verifikasi/refund paralel dan ceiling refund |
+| Immutable | Runtime role tidak memiliki UPDATE/DELETE pada tabel append-only; operasi administratif terpisah dan diaudit | Uji privilege dengan role runtime nyata; trigger tambahan hanya jika diperlukan sebagai defense-in-depth |
+| `updated_at` | Aplikasi memperbarui kolom pada setiap mutasi | Uji semua repository/use case yang melakukan update |
+| Status allowlist | Susun daftar status final per tabel dari state machine dan API contract | Tidak boleh menebak status untuk mengisi CHECK |
+| Urutan migration | Buat tabel berdasarkan urutan topologis; FK siklik/komposit ditambahkan setelah target tersedia | Jalankan migration dari database kosong dan upgrade path |
+| Prisma | Prisma schema/migrations menjadi sumber kebenaran repository; SQL khusus untuk constraint/locking hanya bila diperlukan dan diuji | Validasi schema, migrate deploy, generate, dan integration tests |
+
+## 6. Hal yang tidak boleh ditunda sampai setelah DDL
+
+Hal berikut harus jelas agar constraint dan relasi tidak salah:
+1. Model kardinalitas Departure Private Trip.
+2. Aturan tanda `adjustment_amount` titik kumpul.
+3. Allowlist status final untuk seluruh tabel yang diberi CHECK.
+4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
+5. Apakah bukti payout refund perlu media attachment atau referensi saja.
+
+Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
+
+## 7. Gerbang kesiapan DDL
+
+- [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
+- [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
+- [x] 75 tabel logical schema tercakup pada DDL design.
+- [x] Audit silang 75 tabel/522 kolom selesai secara statis.
+- [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
+- [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
+- [ ] Daftar status final seluruh tabel disetujui.
+- [ ] Versi PostgreSQL target diverifikasi.
+- [ ] Model immutable/privilege diuji pada role database runtime.
+- [ ] DDL dieksekusi pada database PostgreSQL kosong.
+- [ ] Prisma schema/migration tervalidasi dan integration tests lulus.
+- [ ] Uji konkurensi kapasitas, pembayaran, konversi offer, expiry, dan refund lulus.
+
+## 8. Urutan kerja berikutnya
+
+1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
+2. Tetapkan field peserta/PII minimal dan kebutuhan bukti payout refund.
+3. Susun katalog status final per tabel dan permission/domain action yang berkaitan.
+4. Verifikasi versi PostgreSQL dan strategi privilege pada lingkungan uji.
+5. Rekonsiliasi ulang data dictionary dan DDL setelah keputusan tersebut.
+6. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
+
+Tidak ada migration SQL yang dibuat oleh dokumen ini. Keputusan bisnis yang belum disetujui tidak boleh diubah menjadi default aktif.
