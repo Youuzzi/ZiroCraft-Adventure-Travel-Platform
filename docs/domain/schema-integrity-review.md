@@ -29,7 +29,7 @@ Wajib ada rekonsiliasi yang membandingkan `capacity_allocated` dengan jumlah `ca
 Aturan:
 - OPEN_TRIP: `capacity_units` sama dengan jumlah peserta yang dialokasikan.
 - PRIVATE_TRIP dengan unit GROUP: satu rombongan memakai satu unit GROUP; `participant_count` tetap menyimpan jumlah orang.
-- Pembatalan, kedaluwarsa, perubahan jumlah peserta, dan reschedule wajib mengubah alokasi secara idempoten.
+- Pembatalan, kedaluwarsa, perubahan jumlah peserta, dan reschedule wajib mengubah alokasi secara idempoten setelah transisi bisnisnya disetujui. Waktu pelepasan alokasi pada pembatalan pelanggan harus dikonfirmasi terpisah dari kebijakan DP hangus/refund.
 
 ### 3. Konversi Private Trip Offer menjadi Booking
 
@@ -70,7 +70,7 @@ Penguatan:
 - Refund selesai hanya setelah payout benar-benar dilakukan dan referensinya dicatat.
 - Pembatalan Booking tidak otomatis menyelesaikan refund.
 
-Kebijakan refund bisnis masih belum final. Tidak ada persentase atau contoh kebijakan yang boleh dijadikan seed aktif.
+Kebijakan refund bisnis masih belum final. Tidak ada persentase atau contoh kebijakan yang boleh dijadikan seed aktif. Keputusan apakah slot dilepas saat pembatalan pelanggan diterima juga belum dikonfirmasi; DP hangus tidak otomatis berarti slot tetap ditahan atau otomatis dilepas.
 
 ### 6. Harga dan referensi penawaran
 
