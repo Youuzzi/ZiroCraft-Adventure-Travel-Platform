@@ -197,7 +197,6 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
   - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
-  - `payment_transactions(payment_obligation_id, payment_stage)` untuk transaksi yang diakui; karena tabel ini hanya menyimpan transaksi diakui, UNIQUE biasa lebih tepat kecuali kelak ada status void/ignored pada tabel tersebut.
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
 - UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`.
 
