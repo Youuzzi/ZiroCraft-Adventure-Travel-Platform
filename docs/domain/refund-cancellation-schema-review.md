@@ -10,7 +10,7 @@ Temuan utama:
 
 1. `booking_refund_policy_snapshots` sudah menyediakan fondasi snapshot kebijakan per Booking. Snapshot harus menyimpan versi dan aturan yang benar-benar disetujui; tidak boleh mengaktifkan angka contoh.
 2. `booking_status_history` mencatat transisi status Booking, tetapi tidak menggantikan record proses permintaan pembatalan, pihak yang mengajukan, alasan, keputusan review, dan snapshot keputusan.
-3. `refunds` saat ini menggabungkan permintaan, persetujuan, status pemrosesan, dan hasil payout. Kolom `payout_reference` dan `completed_at` belum memberi riwayat payout yang terpisah dan immutable.
+3. `refunds` sebelumnya menggabungkan permintaan, persetujuan, dan payout. Model terbaru memisahkan keputusan refund, payout aktual, dan histori attempt.
 4. Refund terhubung ke `payment_obligations` dan `payment_transactions`, tetapi belum memiliki relasi eksplisit ke proses pembatalan yang melatarbelakanginya.
 5. Aturan kapasitas sudah dipisahkan secara konseptual: DP hangus tidak menentukan apakah `capacity_allocations` tetap ACTIVE atau dilepas. Keputusan pelepasan tetap terbuka.
 6. State machine Refund sudah memiliki alur utama, tetapi detail penolakan, alasan keputusan, payout gagal, percobaan ulang, dan payout sebagian belum cukup terdefinisi.
@@ -24,7 +24,7 @@ Temuan utama:
 | Policy | `refund_policies`, `refund_policy_rules` | Fondasi versi dan aturan tersedia; finalisasi isi dan aktivasi menunggu owner |
 | Snapshot | `booking_refund_policy_snapshots` | Sudah tepat sebagai snapshot per Booking; perlu memastikan snapshot mencakup konteks persetujuan dan aturan efektif |
 | Payment | `payment_obligations`, `payment_submissions`, `payment_verifications`, `payment_transactions` | Pemisahan klaim pembayaran dan uang yang diakui sudah benar |
-| Refund | `refunds` | Belum memisahkan request/decision dari fakta payout |
+| Refund | `refunds`, `refund_payouts`, `refund_payout_attempts` | Kewajiban/keputusan terpisah dari payout sukses dan percobaan transfer |
 | Capacity | `capacity_allocations` | Sudah mendukung ACTIVE/RELEASED dan pelepasan idempoten; pemicu bisnis pembatalan masih perlu keputusan |
 
 ## 3. Gap matrix
