@@ -19,6 +19,15 @@ Prinsip wajib:
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
 10. DP V1 tepat 50% dan FULL 100%; tenggat pembayaran dan kebijakan refund peserta tetap menunggu NUN.
 
+### Identifier dan pencarian lintas transaksi
+
+- Saat Booking dibuat, backend menghasilkan `booking_reference` yang unik; reference tidak menunggu pembayaran.
+- Setiap row peserta mendapat `participant_reference` unik dan stabil, independen dari nama, NIK, atau pembayaran.
+- Setiap PaymentTransaction yang diakui mendapat `transaction_reference` tersendiri; DP dan BALANCE adalah transaksi berbeda.
+- Setiap Departure memiliki `departure_reference` tersendiri.
+- UUID tetap menjadi primary key relasional; reference bisnis hanya identifier pencarian yang unik dan tidak boleh dipakai sebagai FK.
+- Admin yang berwenang dapat menelusuri Booking → peserta → transaksi pembayaran → Departure. Akses sensitif/ekspor/disclosure harus melewati permission check, verifikasi kewenangan/dasar hukum, dan audit event. Jangan menggunakan payment reference sebagai participant identity.
+
 ## 2. Batas transaksi, isolation, dan locking
 
 ### 2.1 Isolation level
