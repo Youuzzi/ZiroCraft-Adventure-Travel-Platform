@@ -49,14 +49,20 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Destinasi, produk perjalanan, tipe partisipasi, dan kategori pengalaman merupakan dimensi berbeda.
 - Detail perjalanan memuat deskripsi, itinerary, fasilitas, persyaratan, informasi keselamatan, paket, jadwal, dan harga.
 - Harga dapat berbeda menurut paket, titik kumpul, dan opsi tambahan.
+- Private Trip mendukung harga standar yang tampil publik dan penawaran khusus untuk kebutuhan di luar paket publik.
+- Open Trip menggunakan kapasitas per peserta; Private Trip dapat memakai unit kapasitas rombongan yang dikonfigurasi.
 - Perubahan harga tidak boleh mengubah snapshot harga transaksi yang sudah dibuat.
 
 ### 3.3 Pemesanan dan pembayaran
 - Pemesanan tamu tanpa akun pelanggan wajib.
 - Data pemesan dan setiap peserta disimpan sesuai kebutuhan operasional.
 - Backend memvalidasi jadwal, kapasitas, harga, dan aturan sebelum transaksi dibuat.
-- Sistem membuat referensi unik dan tagihan/instruksi pembayaran.
+- Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on.
+- Sistem membuat referensi unik dan satu kewajiban pembayaran total.
+- Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
+- Nilai/persentase DP dan tenggat dapat dikonfigurasi setelah kebijakan klien ditetapkan.
 - Transfer manual, unggah bukti, verifikasi, penolakan, dan pencatatan refund menjadi alur awal.
+- Kebijakan refund disiapkan agar dapat dikonfigurasi; angka dan kondisi refund belum menjadi aturan resmi sebelum dikonfirmasi klien.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
 
 ### 3.4 Operasional dan Finance
@@ -91,13 +97,21 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Backup, pemulihan, migrasi, audit, dan pengujian keamanan dasar terdokumentasi.
 
 ## 6. Keputusan bisnis yang masih perlu dikonfirmasi
-1. Aturan DP, pelunasan, tenggat pembayaran, dan pembatalan.
-2. Private Trip memakai harga tetap atau penawaran khusus.
-3. Kapasitas dihitung per peserta, per rombongan, atau kombinasi.
-4. Kebijakan refund dan biaya pembatalan.
-5. Kebutuhan Finance untuk kas/bank, kategori biaya, lampiran, dan ekspor.
-6. Data peserta wajib dan informasi darurat yang relevan untuk keselamatan.
-7. Apakah kru akan login atau hanya dicatat sebagai data penugasan.
-8. Kanal notifikasi dan penyedia email.
+
+Keputusan yang sudah disepakati untuk V1:
+- Kapasitas Open Trip dihitung per peserta.
+- Private Trip menggunakan konfigurasi kapasitas tersendiri dan dapat dihitung per rombongan.
+- Private Trip memiliki harga standar publik dan penawaran khusus untuk permintaan di luar paket publik.
+- Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
+- Pembayaran berupa FULL atau DP + satu kali pelunasan; tidak ada cicilan bertahap.
+
+Hal yang masih perlu dikonfirmasi:
+1. Persentase/nilai DP default dan tenggat DP/pelunasan.
+2. Kebijakan refund final dan biaya pembatalan.
+3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
+4. Kebutuhan Finance untuk kas/bank, kategori biaya, lampiran, dan ekspor.
+5. Data peserta wajib dan informasi darurat yang relevan untuk keselamatan.
+6. Apakah kru akan login atau hanya dicatat sebagai data penugasan.
+7. Kanal notifikasi dan penyedia email.
 
 Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
