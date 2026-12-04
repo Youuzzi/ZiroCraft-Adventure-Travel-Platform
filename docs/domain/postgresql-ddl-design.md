@@ -65,6 +65,7 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `departures(id, travel_product_id, price_package_id)` sebagai target relasi opsi Meeting Point.
 - `itinerary_variants(id, travel_product_id, price_package_id)` sebagai target itinerary produk+paket.
 - `bookings(id, departure_id)` sebagai target pasangan booking/keberangkatan.
+- `booking_cancellation_requests(id, booking_id)` sebagai target FK agar cancellation case pada Refund berasal dari Booking yang sama.
 
 Gunakan FK komposit:
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
@@ -77,14 +78,11 @@ Gunakan FK komposit:
 - `capacity_allocations(departure_id)` tetap FK ke `departures(id)` tidak diperlukan jika FK komposit di atas sudah mencakupnya; hindari FK redundant.
 - `bookings(price_package_id, travel_product_id)` perlu target komposit ke `price_packages(id, travel_product_id)` agar paket booking standar tidak berasal dari produk lain. FK ini nullable ketika package NULL.
 - `payment_submissions(id, payment_obligation_id, payment_stage)` diberi UNIQUE komposit; `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` merujuk ke target tersebut. Dengan demikian submission tidak dapat dipasangkan ke kewajiban atau tahap yang berbeda.
-- `payment_obligations(id, booking_id, currency)` menjadi target komposit untuk memastikan refund berasal dari booking dan currency yang benar.
-- `payment_transactions(id, payment_obligation_id, currency)` diberi UNIQUE komposit; `refunds(payment_transaction_id, payment_obligation_id, currency)` merujuk ke pasangan tersebut agar refund tidak dapat menunjuk transaksi atau currency yang berbeda.
-- `payment_obligations(id, booking_id, currency)` menjadi target komposit; `refunds` menyimpan booking_id agar obligation, booking, dan cancellation request harus berasal dari Booking yang sama.
-- `payment_transactions(id, payment_obligation_id, currency)` menjadi target komposit; Refund wajib menunjuk transaksi dari obligation dan currency yang sama.
-- `refunds(id, currency)` menjadi target payout dan payout attempt agar currency tidak dapat berbeda dari kewajiban refund.
-- `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses hanya menunjuk payout untuk refund dan currency yang sama.
-- `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses hanya menunjuk payout untuk refund dan currency yang sama.
-- `booking_cancellation_requests(booking_id)` memiliki partial UNIQUE untuk satu request aktif yang masih menunggu review; tambahkan UNIQUE (`id`, `booking_id`) sebagai target FK komposit dari Refund.
+- `payment_obligations(id, booking_id, currency)` menjadi target komposit agar refund berasal dari Booking dan currency yang benar.
+- `payment_transactions(id, payment_obligation_id, currency)` menjadi target komposit; Refund harus menunjuk transaksi dari obligation dan currency yang sama.
+- `refunds(id, currency)` menjadi target payout dan payout attempt agar currency tidak berbeda.
+- `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses menunjuk payout untuk refund dan currency yang sama.
+- `booking_cancellation_requests(id, booking_id)` menjadi target FK agar cancellation case pada Refund berasal dari Booking yang sama.
 - FK sederhana lain tetap digunakan untuk entitas induk.
 
 **Catatan implementasi:** kolom FK komposit harus nullable/NOT NULL sesuai relasi. CHECK sumber harga pada Booking memastikan tepat satu dari `price_package_id` dan `private_trip_offer_id` terisi. FK komposit saja tidak memastikan offer/request/product cocok; validasi itu tetap bagian transaksi penerimaan offer.
@@ -169,7 +167,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `booking_price_snapshot_lines` | `price_snapshot_id → booking_price_snapshots` | quantity > 0; amount/line_total >= 0; source_reference_id nullable untuk custom line |
 | `booking_refund_policy_snapshots` | `booking_id → bookings`, `refund_policy_id → refund_policies` nullable | UNIQUE booking_id; rules_snapshot wajib merepresentasikan policy yang disetujui atau eksplisit NONE |
 | `booking_status_history` | `booking_id → bookings`, `changed_by_user_id → users` nullable | append-only; index (`booking_id`, `created_at`) |
-| `booking_cancellation_requests` | `booking_id → bookings`, requester/reviewer → users nullable | partial UNIQUE (`booking_id`) untuk status SUBMITTED/UNDER_REVIEW; CHECK requester type; reviewer/time/reason konsisten dengan keputusan; snapshot evaluasi kebijakan immutable setelah diputuskan |
+| `booking_cancellation_requests` | `booking_id → bookings`, requester/reviewer → users nullable | UNIQUE (`id`, `booking_id`); partial UNIQUE (`booking_id`) untuk status SUBMITTED/UNDER_REVIEW; CHECK requester type; reviewer/time/reason konsisten dengan keputusan; snapshot evaluasi kebijakan immutable setelah diputuskan |
 | `idempotency_records` | — | UNIQUE (`scope`, `idempotency_key`); scope/key/hash nonempty; index expires_at bila retention memiliki expiry |
 
 ### 4.6 Payment, refund, dan finance
