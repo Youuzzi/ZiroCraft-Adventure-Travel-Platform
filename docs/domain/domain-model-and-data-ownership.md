@@ -121,11 +121,13 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 |---|---|
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
-| PrivateTripOffer | Penawaran harga dan ketentuan dengan masa berlaku |
+| PrivateTripOffer | Revisi penawaran harga dan ketentuan dengan masa berlaku |
+| PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
-| BookingPriceSnapshot | Header dan baris rincian harga produk utama/add-on yang dibekukan pada Booking |
+| BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
+| BookingPriceSnapshotLine | Baris rincian harga pada snapshot Booking |
 | BookingRefundPolicySnapshot | Salinan aturan kebijakan refund yang berlaku saat Booking dibuat |
 | BookingStatusHistory | Riwayat transisi status pemesanan |
 | IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; bukan hanya pembuatan Booking |
