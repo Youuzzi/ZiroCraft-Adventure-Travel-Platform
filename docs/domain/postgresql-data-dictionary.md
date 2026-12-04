@@ -17,7 +17,7 @@
 | Counter besar | `bigint` | Untuk ukuran byte atau penghitung berpotensi besar |
 | Kode/slug | `varchar(n)` | Batas panjang eksplisit dan unique index sesuai normalisasi |
 | Teks bebas | `text` | Validasi ukuran maksimum di aplikasi bila dibutuhkan |
-| Status | `varchar(32)` | CHECK constraint; transisi divalidasi domain |
+| Status | `varchar(n)` | Panjang ditetapkan per kolom pada tabel; gunakan panjang eksplisit di data dictionary dan CHECK allowlist; jangan menganggap `varchar(32)` sebagai override |
 | Metadata fleksibel | `jsonb` | Hanya metadata/snapshot; bukan pengganti relasi inti |
 | Hash/hex digest | `varchar(128)` atau `bytea` | Pilih satu representasi dan konsisten |
 | Boolean | `boolean` | NOT NULL jika tidak ada makna bisnis untuk unknown |
@@ -132,7 +132,7 @@ Kolom umum:
 | `operational_notes` | `id uuid`, `trip_execution_id uuid`, `category varchar(40)`, `content text`, `created_by_user_id uuid`, `created_at timestamptz` | actor nullable untuk system | FK execution/actor; akses terbatas |
 | `outbox_messages` | `id uuid`, `event_type varchar(120)`, `aggregate_type varchar(80)`, `aggregate_id uuid`, `payload jsonb`, `status varchar(24)`, `attempt_count integer`, `available_at timestamptz`, `lease_owner varchar(120)`, `lease_until timestamptz`, `last_error text`, `processed_at timestamptz`, `dead_lettered_at timestamptz`, `created_at timestamptz` | lease/error/processed/dead-letter nullable; attempt 0; available now() | CHECK attempt_count >= 0; indeks worker (status, available_at); lease kedaluwarsa dapat diklaim ulang |
 | `notification_templates` | `id uuid`, `code varchar(80)`, `channel varchar(24)`, `subject_template text`, `body_template text`, `is_active boolean`, timestamps | subject nullable untuk kanal non-email; active true | UNIQUE (code, channel) |
-| `notification_deliveries` | `id uuid`, `outbox_message_id uuid`, `recipient varchar(320)`, `channel varchar(24)`, `status varchar(24)`, `provider_reference varchar(180)`, `delivered_at timestamptz`, timestamps | provider/delivered nullable | FK outbox; UNIQUE (outbox_message_id, recipient, channel) setelah normalisasi recipient |
+| `notification_deliveries` | `id uuid`, `outbox_message_id uuid`, `recipient varchar(320)`, `recipient_normalized varchar(320)`, `channel varchar(24)`, `status varchar(24)`, `provider_reference varchar(180)`, `delivered_at timestamptz`, timestamps | provider/delivered nullable | FK outbox; recipient_normalized NOT NULL berisi bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id uuid`, `notification_delivery_id uuid`, `attempt_number integer`, `status varchar(24)`, `provider_reference varchar(180)`, `error_code varchar(120)`, `error_detail text`, `attempted_at timestamptz`, `next_attempt_at timestamptz` | provider/error/next attempt nullable | FK delivery; UNIQUE (notification_delivery_id, attempt_number); append-only |
 | `audit_events` | `id uuid`, `actor_user_id uuid`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `request_id varchar(120)`, `before_data jsonb`, `after_data jsonb`, `created_at timestamptz` | actor/before/after nullable untuk system/create | append-only; redaksi data sensitif |
 | `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret |
