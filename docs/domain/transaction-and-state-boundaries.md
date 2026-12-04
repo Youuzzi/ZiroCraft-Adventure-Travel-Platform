@@ -96,8 +96,8 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 - `booking_cancellation_requests` menyimpan pengajuan, actor type, alasan, status review, keputusan, dan snapshot evaluasi kebijakan; pengajuan tidak otomatis mengubah status Booking.
 - Maksimal satu request SUBMITTED/UNDER_REVIEW per Booking; request ditolak/ditarik tetap menjadi histori.
 - Keputusan pembatalan yang diterima mentransisikan Booking melalui operasi domain resmi dan menghasilkan history/audit.
-- `refunds` menyimpan kewajiban/keputusan refund, dengan relasi nullable ke cancellation request untuk refund non-cancellation.
-- `refund_payouts` hanya mencatat uang yang benar-benar keluar; `refund_payout_attempts` mencatat seluruh percobaan termasuk gagal/retry.
+- `refunds` menyimpan keputusan refund dan mengacu ke satu PaymentTransaction sumber; sumber dapat berupa cancellation request peserta atau operator cancellation resolution, tidak keduanya sekaligus.
+- `refund_payouts` hanya mencatat uang yang benar-benar keluar dan wajib memiliki payout_reference serta proof_media_asset_id; `refund_payout_attempts` mencatat seluruh percobaan termasuk gagal/retry.
 - Refund harus menunjuk PaymentObligation dan PaymentTransaction sumber; payout sukses tidak disimpulkan dari approval atau status Booking.
 - Persetujuan refund mengikuti urutan lock kanonis lengkap pada `transaction-specifications.md`: Booking → PaymentObligation → PaymentTransaction sumber → Refund. Hitung pembayaran bersih, payout sukses, dan refund approved/committed sebelum commit. Agregat ini tidak dapat ditegakkan CHECK per baris.
 - Payout attempts hanya mencatat percobaan; hanya `refund_payouts` menambah total uang keluar. Payout sebagian belum menjadi alur operasional sampai NUN mengizinkannya.
@@ -108,10 +108,10 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 
 ## Private Trip
 
-PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. PrivateTripOffer yang belum diterima juga tidak membuat PaymentObligation. Private Trip dapat menggunakan harga standar publik yang tersedia pada paket atau penawaran khusus untuk kebutuhan di luar paket publik. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, rincian harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
+PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. PrivateTripOffer yang belum diterima juga tidak membuat PaymentObligation. Offer menyimpan proposed schedule, Meeting Point reference/snapshot, dan itinerary snapshot; saat ACCEPTED schedule dan Meeting Point wajib final. Private Trip dapat menggunakan harga standar publik yang tersedia pada paket atau penawaran khusus untuk kebutuhan di luar paket publik. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, rincian harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
 
 Saat penawaran disetujui:
-- Sistem memvalidasi penawaran masih berlaku dan belum pernah dikonversi.
+- Sistem memvalidasi penawaran masih berlaku dan belum pernah dikonversi, serta schedule dan Meeting Point telah disepakati dan tersimpan pada snapshot.
 - Produk Offer harus sama dengan produk Request; produk dan currency Offer harus sama dengan Booking.
 - Departure ditetapkan/dibuat sebelum Booking dikomit; tanggalnya sesuai rentang permintaan atau pengecualian dicatat.
 - `capacity_unit=GROUP`; `capacity_total=1` untuk satu rombongan atau lebih besar jika beberapa rombongan boleh berbagi Departure. Satu Booking mengalokasikan satu unit GROUP; participant_count tetap mencatat jumlah orang.
@@ -144,7 +144,7 @@ Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tun
 
 Daftar ini belum menjadi enum final. Transisi dari PENDING_PAYMENT ke CONFIRMED harus mengikuti aturan pembayaran/DP yang disepakati. Penanganan pembatalan setelah pembayaran, perubahan jadwal, dan status menunggu penawaran perlu ditentukan.
 
-V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. Nilai DP dan deadline dikonfigurasi sesuai kebijakan klien yang belum difinalkan.
+V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. DP ditetapkan 50% (ROUND ke dua desimal); balance adalah sisa kewajiban. Deadline dan produk yang mengizinkan DP ditetapkan sesuai konfigurasi NUN.
 
 ### Kandidat status kewajiban pembayaran
 
@@ -206,9 +206,10 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 
 ## Keputusan yang masih terbuka
 
-- Persentase/nilai DP default, tenggat DP/pelunasan, dan penanganan pembayaran terlambat.
-- Kebijakan pembatalan dan refund final.
+- Tenggat DP/pelunasan, penanganan pembayaran kurang/lebih, dan kebijakan pembayaran terlambat.
+- Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Strategi isolation/locking final setelah skema kapasitas dibuat.
 - Retensi idempotency record dan outbox.
-- Versi PostgreSQL yang dipatok dan parameter koneksi/pool.
+- Retensi per kategori dan konfigurasi policy; durasi belum ditetapkan.
+- Versi PostgreSQL telah dipatok pada major 18, patch awal 18.7; parameter koneksi/pool masih perlu diuji.

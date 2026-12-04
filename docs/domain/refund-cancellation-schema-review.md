@@ -1,3 +1,5 @@
+> **Status: Historical review.** Rekomendasi awal dalam dokumen ini telah direkonsiliasi. Jangan gunakan dokumen ini sebagai kontrak schema aktif; rujuk [Logical Schema](./postgresql-logical-schema.md), [Data Dictionary](./postgresql-data-dictionary.md), [DDL Design](./postgresql-ddl-design.md), dan [Schema Integrity Review](./schema-integrity-review.md).
+
 # Audit Skema Cancellation dan Refund
 
 > Status: rekonsiliasi desain terhadap `main`, 4 Desember 2026. Model cancellation/refund telah dimasukkan ke logical schema, data dictionary, dan DDL design. Belum ada migration SQL atau implementasi; kebijakan bisnis NUN tetap belum ditetapkan.

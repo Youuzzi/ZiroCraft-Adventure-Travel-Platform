@@ -1,0 +1,13 @@
+node_modules/
+.pnpm-store/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.idea/
+.vscode/
+generated/
+src/generated/

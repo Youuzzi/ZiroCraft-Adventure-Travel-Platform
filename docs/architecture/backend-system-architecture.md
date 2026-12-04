@@ -51,7 +51,7 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
 - Satu Booking memiliki satu kewajiban pembayaran dengan skema FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung.
-- Refund diproses terpisah dari pembatalan dan kebijakan final menunggu konfirmasi klien.
+- Refund diproses terpisah dari keputusan pembatalan. Pembatalan oleh NUN memberi pilihan refund 100% dana diterima atau reschedule tanpa biaya; kebijakan pembatalan/refund peserta tetap menunggu NUN.
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Finance adalah modul domain tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1; permission Finance tidak otomatis diberikan oleh akses CMS.
 - Website publik, Admin Dashboard, dan Backend API menggunakan origin/domain terpisah sesuai konfigurasi instalasi; API publik dan admin memiliki kontrak serta otorisasi berbeda.
@@ -118,11 +118,11 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 ## Hal yang masih perlu diputuskan
 
 - Review teknis dan uji rancangan skema logis PostgreSQL sebelum migration.
-- Nilai/persentase DP default dan tenggat pelunasan.
-- Kebijakan refund final dan biaya pembatalan.
+- Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan produk yang mengizinkan FULL/DP.
+- Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Strategi locking final setelah implementasi dan pengujian kapasitas.
 - Apakah shared kernel diperlukan atau cukup tipe kontrak.
 - Strategi penyimpanan media.
 - Strategi job/queue dan scheduler.
-- Model audit, retensi, dan observability operasional.
+- Durasi retensi per kategori dan observability operasional; mekanisme audit/retention/Legal Hold telah dimodelkan.

@@ -12,7 +12,7 @@ Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan 
 |---|---|---|
 | Booking dan sumber harga | Booking dapat mengacu ke paket dan quotation sekaligus, atau tidak ke keduanya | CHECK tepat satu sumber harga; UNIQUE offer pada Booking |
 | Konversi Private Trip Offer | Offer dapat berasal dari produk berbeda dari Booking yang dibuat | Simpan travel_product_id pada Offer; composite FK Offer→Request dan Booking→Offer menjaga product/currency; lock dan konversi atomik; satu offer maksimal satu Booking |
-| Jadwal Private Trip Offer | Offer belum menyimpan jadwal, Meeting Point, atau itinerary khusus yang disepakati | Audit terpisah diperlukan untuk menentukan snapshot offer dan pemetaan ke Departure; jangan mengarang relasi satu Departure per rombongan sebelum keputusan operasi |
+| Jadwal Private Trip Offer | Offer menyimpan proposed schedule, Meeting Point reference/snapshot, dan itinerary snapshot; Departure dibuat/ditetapkan saat acceptance | Acceptance mewajibkan jadwal dan Meeting Point final; tidak ada departure_id pada Offer |
 | Capacity Allocation | Counter dan baris alokasi dapat berbeda saat request bersamaan | Conditional update/locking, transaksi atomik, reconciliation test |
 | Reschedule | Slot asal dilepas padahal slot tujuan gagal | Alokasikan tujuan dahulu dalam transaksi yang sama |
 | Payment stage | FULL dapat bercampur dengan DEPOSIT/BALANCE | Validasi kombinasi tahap dengan lock PaymentObligation dan unique index |
@@ -32,7 +32,10 @@ Audit khusus Meeting Point, variasi paket, inclusion per paket, dan itinerary va
 - Private Trip menggunakan unit kapasitas terkonfigurasi; mode GROUP dapat mengalokasikan satu unit per booking rombongan.
 - Private Trip mendukung paket standar publik dan quotation khusus.
 - Satu quotation yang diterima hanya boleh dikonversi menjadi satu Booking.
-- Pembayaran V1 adalah FULL atau DEPOSIT lalu BALANCE; cicilan bertahap tidak didukung.
+- Pembayaran V1 adalah FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50% dan balance sisa; cicilan bertahap tidak didukung.
+- Booking/Participant/Payment Transaction/Departure Reference terpisah; setiap peserta memiliki record dan ID stabil sendiri.
+- Pembatalan oleh NUN terpisah dari pembatalan peserta: refund 100% dana diterima atau reschedule tanpa biaya tambahan.
+- Departure history, restricted evidence, versioned retention policy, dan Legal Hold memiliki model terpisah.
 - Refund policy harus versioned dan snapshot per Booking; angka kebijakan belum final.
 
 ## Keputusan teknis yang direkomendasikan
@@ -46,8 +49,8 @@ Audit khusus Meeting Point, variasi paket, inclusion per paket, dan itinerary va
 
 ## Hal yang masih terbuka
 
-- Nilai/persentase DP default dan deadline pembayaran.
-- Kebijakan refund, pembatalan, cuaca ekstrem, dan reschedule.
+- Tenggat pembayaran dan penanganan pembayaran kurang/lebih.
+- Kebijakan refund/pembatalan peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip memerlukan temporary capacity hold sebelum offer diterima.
 - Detail data peserta yang wajib dan retensi data pribadi.
 - Detail rekonsiliasi Finance V1.

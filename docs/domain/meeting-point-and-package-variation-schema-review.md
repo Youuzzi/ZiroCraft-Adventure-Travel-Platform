@@ -1,3 +1,5 @@
+> **Status: Historical review.** Kontrak Meeting Point, package variation, itinerary, dan Booking snapshot telah diperbarui. Rujuk [Logical Schema](./postgresql-logical-schema.md), [Data Dictionary](./postgresql-data-dictionary.md), dan [DDL Design](./postgresql-ddl-design.md) sebagai sumber kebenaran aktif.
+
 # Audit Meeting Point, Paket, dan Variasi Keberangkatan
 
 > Status: Audit desain konseptual berdasarkan referensi katalog perjalanan. Dokumen ini bukan persetujuan DDL dan tidak menambah migration. Tujuannya memastikan schema dapat mendukung katalog fleksibel yang dikelola NUN melalui CMS.

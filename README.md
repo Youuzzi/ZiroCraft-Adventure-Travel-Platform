@@ -19,12 +19,23 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 - Runtime: Node.js 26 LTS.
 - Bahasa dan framework: TypeScript, NestJS 12, dan ESM.
 - Workspace: PNPM Workspace.
-- Database: PostgreSQL.
-- ORM: Prisma ORM 7 dengan driver adapter PostgreSQL.
+- Database: PostgreSQL 18.7.
+- ORM: Prisma ORM 7 dengan driver adapter PostgreSQL (`@prisma/adapter-pg`).
 - Pengujian: Vitest dan integration test menggunakan PostgreSQL.
 
-Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan teknologi](./docs/architecture/technology-selection.md). Versi mayor PostgreSQL, penyedia deployment, object storage, queue, dan observability masih perlu ditetapkan.
+Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan teknologi](./docs/architecture/technology-selection.md). PostgreSQL 18.7 menjadi baseline; penyedia deployment, object storage, queue, dan observability akan dipilih terpisah.
 
 ## Rencana rekayasa
 
-Pekerjaan dilanjutkan berdasarkan dependensi: pemodelan domain dan data, keamanan dan kontrol akses, fondasi repository, implementasi backend, lalu integrasi dan rilis. Fondasi teknologi dipilih lebih dahulu; implementasi domain dimulai setelah konfigurasi repository, CI, dan pemeriksaan kompatibilitas terbukti.
+Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 90 tabel dan 750 kolom eksplisit. Fondasi workspace NestJS sudah dibuat; Prisma Schema, migration, domain modules, dan integration tests menjadi pekerjaan berikutnya. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+
+## Local development
+
+1. Install Node.js 26 dan aktifkan Corepack/PNPM sesuai `packageManager`.
+2. Salin `.env.example` menjadi `.env`, lalu ubah password lokal.
+3. Jalankan PostgreSQL: `docker compose up -d postgres`.
+4. Install dependencies: `pnpm install`.
+5. Jalankan API: `pnpm --filter @zirocraft/travel-api start:dev`.
+
+API liveness: `GET /api/v1/health/live`.
+
