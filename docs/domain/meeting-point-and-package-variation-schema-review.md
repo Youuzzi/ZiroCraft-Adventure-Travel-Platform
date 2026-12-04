@@ -116,6 +116,70 @@ Booking sudah menyimpan `meeting_point_id`; snapshot harga memiliki JSONB dan ba
 
 Snapshot harus immutable setelah Booking resmi dibuat. Referensi master tetap dipertahankan untuk audit, tetapi tidak boleh menjadi satu-satunya sumber tampilan historis.
 
+
+## Klarifikasi keputusan produk: slot Paket A/B/C
+
+Paket dalam platform V1 bukan daftar paket tanpa batas. Setiap TravelProduct menyediakan tepat tiga slot identitas paket yang telah ditentukan platform: `A`, `B`, dan `C`. Ketiganya opsional untuk diisi/diaktifkan; satu produk boleh hanya memakai A, A+B, atau A+B+C. Paket yang tidak digunakan tidak ditampilkan untuk publik dan tidak dapat dipilih pada Booking baru.
+
+- `code` adalah identitas slot tetap dan dibatasi ke A/B/C, unik per `travel_product_id`.
+- NUN mengisi nama tampilan, deskripsi, harga, inclusion, syarat, dan status aktif/publikasi setiap slot melalui dashboard.
+- Platform tidak menetapkan arti bisnis A/B/C. A tidak otomatis paling murah, B tidak otomatis menengah, dan C tidak otomatis paling lengkap.
+- NUN bebas mengisi isi paket sesuai jenis trip. Contoh One Day Trip Papandayan dapat hanya mengaktifkan Paket A; trip lain dapat memakai A, B, dan C.
+- Tidak ada slot D atau mekanisme membuat paket keempat pada V1. Penambahan jumlah slot di masa depan memerlukan perubahan scope/keputusan produk.
+- Paket yang sudah pernah digunakan Booking tidak dihapus secara fisik; nonaktifkan/arsipkan dan pertahankan snapshot historis.
+
+Dengan batas ini, `price_packages` tetap dapat digunakan, tetapi validasi code harus berupa allowlist A/B/C, bukan kode teks bebas. UI CMS hanya menyediakan tiga slot tetap dan memungkinkan NUN membiarkan slot yang tidak dipakai kosong/nonaktif.
+
+## Klarifikasi desain inclusion per paket
+
+Gunakan relasi `package_inclusions` untuk inclusion yang berlaku khusus pada slot paket. Setiap baris menyimpan label, deskripsi/ketentuan, urutan tampilan, dan status/visibilitas; kategori dan kuantitas opsional hanya ditambahkan bila diperlukan katalog/operasional. Jangan memaksa inclusion menjadi katalog produk terpisah jika hanya berupa teks fasilitas paket.
+
+- `product_facilities` boleh tetap dipakai untuk fasilitas umum yang berlaku pada keseluruhan produk.
+- `package_inclusions` menyatakan apa yang benar-benar termasuk pada Paket A/B/C tertentu.
+- `add_ons` tetap berbeda: pilihan tambahan yang tidak otomatis termasuk dalam harga paket.
+- Booking menyimpan snapshot inclusion yang ditawarkan ketika transaksi dibuat.
+
+## Desain Itinerary Variant
+
+Itinerary harus mendukung beberapa rute/durasi untuk produk yang sama, tanpa meminta pelanggan memilih itinerary sebagai langkah checkout tersendiri.
+
+Model yang direkomendasikan:
+- Tambahkan `itinerary_variants` sebagai parent itinerary dengan `travel_product_id`, `price_package_id`, `meeting_point_id`, nama internal/judul tampilan, ringkasan, `duration_days`, dan status aktif.
+- Satu variant mewakili itinerary untuk kombinasi satu produk, satu slot paket, dan satu Meeting Point. Kombinasi ini mencegah satu itinerary lima hari dari Jakarta salah digunakan untuk peserta yang memilih Meeting Point Basecamp.
+- Pindahkan relasi hari dari `itinerary_days.travel_product_id` menjadi `itinerary_days.itinerary_variant_id`; `itinerary_items` tetap menjadi anak dari itinerary day.
+- Departure memilih satu `itinerary_variant_id` yang berlaku. Validasi transaksi memastikan variant tersebut cocok dengan produk, paket, dan salah satu Meeting Point yang tersedia pada Departure.
+- Untuk setiap kombinasi yang ditawarkan, NUN dapat membuat variant sendiri. Kombinasi yang tidak digunakan tidak perlu dibuat.
+- Variant dapat digunakan ulang oleh beberapa Departure selama rute dan itinerary-nya sama.
+- Booking menyimpan snapshot judul, durasi, hari, dan item itinerary yang ditampilkan saat pelanggan memesan; perubahan CMS tidak mengubah perjalanan yang telah dibeli.
+- Jika itinerary belum berbeda antar Meeting Point, NUN dapat menghubungkan beberapa Departure ke variant yang sama. Hindari duplikasi variant hanya karena tanggal keberangkatan berbeda.
+- Private Trip quotation khusus yang itinerary-nya disusun per permintaan harus menyimpan itinerary/layanan yang disepakati pada snapshot offer/Booking; jangan memaksanya memakai itinerary publik yang tidak sesuai.
+
+Relasi package dan Meeting Point pada variant adalah scope yang disengaja untuk V1. Bila suatu produk memang memiliki itinerary identik untuk beberapa Meeting Point, variant dapat direferensikan ulang melalui Departure yang berbeda; kita tidak perlu menambahkan wildcard atau inheritance otomatis yang membuat pemilihan itinerary ambigu.
+
+## Alur CMS dan Booking yang menjadi acuan
+
+1. NUN membuat TravelProduct dan mengisi konten umum.
+2. NUN mengisi slot Paket A, B, dan/atau C yang dibutuhkan; tiap slot punya harga, deskripsi, dan inclusion sendiri.
+3. NUN memilih master Meeting Point yang tersedia untuk tiap paket.
+4. NUN membuat Itinerary Variant untuk kombinasi paket dan Meeting Point yang memang berbeda rute/durasinya.
+5. NUN membuat Departure, menetapkan paket, tanggal, kapasitas, Meeting Point yang tersedia, penyesuaian harga bila berlaku, dan Itinerary Variant.
+6. API publik hanya menampilkan kombinasi produk/paket/Departure/Meeting Point yang aktif, valid, dan dapat dipesan.
+7. Pelanggan memilih Departure dan Meeting Point. Sistem memperoleh itinerary variant dari konfigurasi Departure, menghitung harga, lalu membuat Booking.
+8. Booking menyimpan referensi pilihan dan snapshot immutable untuk paket, harga, Meeting Point, inclusion, add-on, serta itinerary.
+
+## Test cases tambahan untuk Paket A/B/C dan Itinerary Variant
+
+1. Produk dapat mengaktifkan hanya Paket A tanpa mewajibkan B/C.
+2. Produk dapat mengaktifkan A+B atau A+B+C.
+3. Backend menolak package code selain A, B, atau C dan menolak duplikasi slot dalam satu produk.
+4. Paket nonaktif/tidak dipublikasikan tidak dapat dipesan, tetapi Booking historis tetap dapat dibaca.
+5. Inclusion Paket A tidak otomatis muncul di Paket B/C dan sebaliknya.
+6. Add-on tidak tercampur dengan inclusion yang sudah termasuk.
+7. Produk yang sama dapat memiliki itinerary 5 hari untuk Meeting Point Jakarta dan 3 hari untuk Meeting Point Malang.
+8. Departure tidak dapat memilih itinerary variant dari produk, paket, atau Meeting Point yang tidak cocok.
+9. Beberapa Departure dapat memakai variant yang sama bila itinerary-nya memang sama.
+10. Perubahan itinerary di CMS tidak mengubah snapshot Booking yang sudah dibuat.
+
 ## Rekomendasi model konseptual
 
 Model konseptual yang perlu direkonsiliasi sebelum DDL:
