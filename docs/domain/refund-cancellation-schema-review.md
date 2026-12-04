@@ -121,7 +121,14 @@ Invariant yang wajib dipertahankan:
 9. Booking CANCELLED tidak otomatis berarti Refund COMPLETED.
 10. Koreksi payout atau kesalahan pencatatan harus menghasilkan jejak audit/reversal, bukan menghapus fakta historis.
 
-## 6. Keputusan bisnis yang tetap ditunda
+## 6. Pengamanan lintas-record yang wajib pada implementasi
+
+- Refund ceiling diperiksa dalam transaksi dengan lock PaymentObligation lalu PaymentTransaction dalam urutan konsisten. Hitung pembayaran bersih, payout sukses, dan refund yang telah disetujui/berkomitmen sebelum keputusan commit.
+- Payout attempt gagal tidak menambah total payout; hanya `refund_payouts` merupakan fakta uang keluar. Payout sebagian tetap tidak aktif sampai owner menyetujuinya.
+- V1 mengakui satu PaymentTransaction per tahap FULL/DEPOSIT/BALANCE. Nominal transfer kurang/lebih dari kewajiban tahap masuk exception/review dan tidak boleh otomatis mengubah PaymentObligation menjadi PAID.
+- Booking dan PriceSnapshot harus memiliki currency serta grand_total identik; sumber harga package/offer harus cocok dengan produk dan currency Booking.
+
+## 7. Keputusan bisnis yang tetap ditunda
 
 Hal-hal berikut tidak boleh ditentukan oleh desain teknis:
 
@@ -138,7 +145,7 @@ Hal-hal berikut tidak boleh ditentukan oleh desain teknis:
 
 Interpretasi H-7/H-3 yang pernah dibahas tidak diperlakukan sebagai policy final sampai owner mengonfirmasi secara tertulis.
 
-## 7. Rencana rekonsiliasi dokumen
+## 8. Rencana rekonsiliasi dokumen
 
 Setelah model disetujui secara teknis, perubahan harus diselaraskan pada:
 
@@ -154,6 +161,6 @@ Setelah model disetujui secara teknis, perubahan harus diselaraskan pada:
 
 Belum membuat migration SQL atau Prisma schema. Setelah semua relasi, constraint, lifecycle, lock order, dan keputusan yang memengaruhi DDL direkonsiliasi, barulah migration dapat dibuat dan diuji terhadap PostgreSQL nyata.
 
-## 8. Kesimpulan audit
+## 9. Kesimpulan audit
 
 Fondasi policy snapshot dan batas refund terhadap uang masuk sudah benar secara arah. Gap utama bukan angka policy, melainkan belum adanya pemisahan record cancellation case, refund obligation/decision, dan payout aktual. Rekomendasi adalah memperbaiki model konseptual tersebut sebelum migration pertama, sambil tetap menunda angka dan keputusan bisnis yang menunggu owner.
