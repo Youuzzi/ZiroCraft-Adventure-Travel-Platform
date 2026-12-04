@@ -1,3 +1,5 @@
+// Generated from the canonical Data Dictionary. SQL-only functional/partial indexes, CHECKs, and full FK contracts are tracked in DDL Design.
+// Scalar columns, primary keys, and representable UNIQUE constraints are included in this first pass.
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
@@ -7,3 +9,1195 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model User {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email String @db.VarChar(320)
+  normalized_email String @db.VarChar(320)
+  display_name String @db.VarChar(160)
+  password_hash String @db.Text
+  status String @db.VarChar(32)
+  email_verified_at DateTime? @db.Timestamptz(6)
+  last_login_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([normalized_email])
+  @@map("users")
+}
+
+model Role {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  name String @db.VarChar(120)
+  description String? @db.Text
+  is_system Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code])
+  @@map("roles")
+}
+
+model Permission {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(100)
+  description String? @db.Text
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([code])
+  @@map("permissions")
+}
+
+model UserRole {
+  user_id String @db.Uuid
+  role_id String @db.Uuid
+  assigned_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@id([user_id, role_id])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  role_id String @db.Uuid
+  permission_id String @db.Uuid
+  @@id([role_id, permission_id])
+  @@map("role_permissions")
+}
+
+model Session {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  token_hash String @db.VarChar(128)
+  expires_at DateTime @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+  device_metadata Json?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([token_hash])
+  @@map("sessions")
+}
+
+model MFACredential {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  type String @db.VarChar(32)
+  secret_ciphertext String @db.Text
+  verified_at DateTime? @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("mfa_credentials")
+}
+
+model RecoveryCode {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  code_hash String @db.VarChar(128)
+  used_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([user_id, code_hash])
+  @@map("recovery_codes")
+}
+
+model Page {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @db.VarChar(180)
+  title String @db.VarChar(240)
+  template_key String @db.VarChar(80)
+  content Json
+  published_content Json?
+  status String @db.VarChar(24)
+  seo_title String? @db.VarChar(240)
+  seo_description String? @db.VarChar(320)
+  published_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("pages")
+}
+
+model PageRevision {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page_id String @db.Uuid
+  revision_number Int
+  content_snapshot Json
+  publication_state String @db.VarChar(24)
+  edited_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  published_at DateTime? @db.Timestamptz(6)
+  @@unique([page_id, revision_number])
+  @@map("page_revisions")
+}
+
+model Article {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @db.VarChar(180)
+  title String @db.VarChar(240)
+  excerpt String? @db.Text
+  content Json
+  status String @db.VarChar(24)
+  published_at DateTime? @db.Timestamptz(6)
+  author_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("articles")
+}
+
+model ArticleCategory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String @db.VarChar(120)
+  slug String @db.VarChar(160)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("article_categories")
+}
+
+model ArticleCategoryAssignment {
+  article_id String @db.Uuid
+  category_id String @db.Uuid
+  @@id([article_id, category_id])
+  @@map("article_category_assignments")
+}
+
+model FaqItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question String @db.VarChar(500)
+  answer String @db.Text
+  category String? @db.VarChar(100)
+  sort_order Int @default(0)
+  is_published Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("faq_items")
+}
+
+model NavigationMenu {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  name String @db.VarChar(120)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code])
+  @@map("navigation_menus")
+}
+
+model NavigationItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  menu_id String @db.Uuid
+  parent_id String? @db.Uuid
+  label String @db.VarChar(160)
+  target_type String @db.VarChar(32)
+  target_value String @db.VarChar(500)
+  sort_order Int @default(0)
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("navigation_items")
+}
+
+model MediaAsset {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storage_key String @db.VarChar(500)
+  original_filename String @db.VarChar(255)
+  mime_type String @db.VarChar(160)
+  size_bytes BigInt
+  checksum String @db.VarChar(128)
+  visibility String @db.VarChar(24)
+  scan_status String @db.VarChar(24)
+  uploaded_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([storage_key])
+  @@map("media_assets")
+}
+
+model GalleryAlbum {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @db.VarChar(180)
+  title String @db.VarChar(240)
+  description String? @db.Text
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("gallery_albums")
+}
+
+model GalleryItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  album_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  caption String? @db.Text
+  sort_order Int @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("gallery_items")
+}
+
+model SlugRedirect {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type String @db.VarChar(40)
+  old_slug String @db.VarChar(180)
+  target_path String @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("slug_redirects")
+}
+
+model Destination {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @db.VarChar(180)
+  name String @db.VarChar(180)
+  description String? @db.Text
+  region String? @db.VarChar(160)
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("destinations")
+}
+
+model ExperienceCategory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @db.VarChar(120)
+  name String @db.VarChar(120)
+  description String? @db.Text
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("experience_categories")
+}
+
+model TravelProduct {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  published_revision_id String? @db.Uuid
+  slug String @db.VarChar(180)
+  name String @db.VarChar(200)
+  participation_type String @db.VarChar(24)
+  summary String? @db.Text
+  description String? @db.Text
+  difficulty String? @db.VarChar(32)
+  status String @db.VarChar(24)
+  published_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("travel_products")
+}
+
+model TravelProductRevision {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  revision_number Int
+  content_snapshot Json
+  publication_state String @db.VarChar(24)
+  edited_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  published_at DateTime? @db.Timestamptz(6)
+  @@unique([travel_product_id, revision_number])
+  @@unique([id, travel_product_id])
+  @@map("travel_product_revisions")
+}
+
+model ProductDestination {
+  travel_product_id String @db.Uuid
+  destination_id String @db.Uuid
+  @@id([travel_product_id, destination_id])
+  @@map("product_destinations")
+}
+
+model ProductExperience {
+  travel_product_id String @db.Uuid
+  experience_category_id String @db.Uuid
+  @@id([travel_product_id, experience_category_id])
+  @@map("product_experiences")
+}
+
+model ProductMedia {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  usage_role String @db.VarChar(16)
+  sort_order Int @default(0)
+  caption String? @db.VarChar(500)
+  alt_text String? @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([travel_product_id, media_asset_id])
+  @@unique([travel_product_id])
+  @@map("product_media")
+}
+
+model ItineraryVariant {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  price_package_id String @db.Uuid
+  title String @db.VarChar(200)
+  summary String? @db.Text
+  duration_days Int
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([id, travel_product_id, price_package_id])
+  @@map("itinerary_variants")
+}
+
+model ItineraryDay {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itinerary_variant_id String @db.Uuid
+  day_number Int
+  title String @db.VarChar(200)
+  description String? @db.Text
+  @@unique([itinerary_variant_id, day_number])
+  @@map("itinerary_days")
+}
+
+model ItineraryItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itinerary_day_id String @db.Uuid
+  sort_order Int @default(0)
+  time_label String? @db.VarChar(80)
+  title String @db.VarChar(200)
+  description String? @db.Text
+  @@map("itinerary_items")
+}
+
+model ProductFacility {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  name String @db.VarChar(180)
+  description String? @db.Text
+  is_included Boolean @default(true)
+  @@map("product_facilities")
+}
+
+model ProductRequirement {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  title String @db.VarChar(180)
+  description String? @db.Text
+  is_mandatory Boolean @default(true)
+  @@map("product_requirements")
+}
+
+model ProductSafetyNotice {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  title String @db.VarChar(180)
+  content String @db.Text
+  severity String @db.VarChar(24)
+  @@map("product_safety_notices")
+}
+
+model PricePackage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  code String @db.VarChar(1)
+  name String @db.VarChar(180)
+  description String? @db.Text
+  terms String? @db.Text
+  pricing_mode String @db.VarChar(24)
+  pricing_unit String @db.VarChar(24)
+  min_participants Int
+  max_participants Int?
+  base_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  is_public Boolean @default(false)
+  is_active Boolean @default(true)
+  valid_from DateTime @db.Timestamptz(6)
+  valid_until DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([travel_product_id, code])
+  @@unique([id, currency])
+  @@unique([id, travel_product_id, currency])
+  @@unique([id, travel_product_id])
+  @@map("price_packages")
+}
+
+model PackageInclusion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  price_package_id String @db.Uuid
+  title String @db.VarChar(180)
+  description String? @db.Text
+  sort_order Int @default(0)
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("package_inclusions")
+}
+
+model MeetingPoint {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  name String @db.VarChar(180)
+  description String? @db.Text
+  address String @db.Text
+  latitude Decimal? @db.Decimal(9, 6)
+  longitude Decimal? @db.Decimal(9, 6)
+  map_url String? @db.VarChar(1000)
+  meeting_instructions String? @db.Text
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code])
+  @@map("meeting_points")
+}
+
+model PackageMeetingPointPrice {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  price_package_id String @db.Uuid
+  meeting_point_id String @db.Uuid
+  amount Decimal? @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  @@unique([price_package_id, meeting_point_id])
+  @@map("package_meeting_point_prices")
+}
+
+model AddOn {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  name String @db.VarChar(180)
+  description String? @db.Text
+  pricing_unit String @db.VarChar(24)
+  base_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code])
+  @@map("add_ons")
+}
+
+model ProductAddOn {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_id String @db.Uuid
+  add_on_id String @db.Uuid
+  price_override Decimal? @db.Decimal(14, 2)
+  is_available Boolean @default(true)
+  min_quantity Int @default(0)
+  max_quantity Int?
+  @@unique([travel_product_id, add_on_id])
+  @@map("product_add_ons")
+}
+
+model Departure {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_reference String @db.VarChar(40)
+  travel_product_id String @db.Uuid
+  price_package_id String? @db.Uuid
+  starts_at DateTime @db.Timestamptz(6)
+  ends_at DateTime @db.Timestamptz(6)
+  booking_opens_at DateTime @db.Timestamptz(6)
+  booking_closes_at DateTime @db.Timestamptz(6)
+  status String @db.VarChar(24)
+  capacity_unit String @db.VarChar(24)
+  capacity_total Int
+  capacity_allocated Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([id, travel_product_id, price_package_id])
+  @@unique([departure_reference])
+  @@unique([id, travel_product_id])
+  @@map("departures")
+}
+
+model DepartureMeetingPoint {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_id String @db.Uuid
+  meeting_point_id String @db.Uuid
+  travel_product_id String @db.Uuid
+  price_package_id String? @db.Uuid
+  itinerary_variant_id String? @db.Uuid
+  price_adjustment Decimal @default(0) @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  @@unique([departure_id, meeting_point_id])
+  @@map("departure_meeting_points")
+}
+
+model DepartureCancellationEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_id String @db.Uuid
+  event_reference String @db.VarChar(64)
+  reason_category String @db.VarChar(40)
+  reason String @db.Text
+  status String @db.VarChar(24)
+  cancelled_at DateTime? @db.Timestamptz(6)
+  cancelled_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([event_reference])
+  @@unique([departure_id])
+  @@map("departure_cancellation_events")
+}
+
+model DepartureCancellationResolution {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_cancellation_event_id String @db.Uuid
+  booking_id String @db.Uuid
+  customer_choice String @db.VarChar(24)
+  status String @db.VarChar(24)
+  target_departure_id String? @db.Uuid
+  resolved_by_user_id String? @db.Uuid
+  resolved_at DateTime? @db.Timestamptz(6)
+  no_additional_charge Boolean @default(true)
+  @@unique([departure_cancellation_event_id, booking_id])
+  @@unique([id, booking_id])
+  @@map("departure_cancellation_resolutions")
+}
+
+model CapacityAllocation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_id String @db.Uuid
+  booking_id String @db.Uuid
+  allocation_sequence Int
+  capacity_units Int
+  participant_count Int
+  status String @db.VarChar(24)
+  allocated_at DateTime @db.Timestamptz(6)
+  released_at DateTime? @db.Timestamptz(6)
+  @@unique([booking_id, allocation_sequence])
+  @@unique([booking_id])
+  @@map("capacity_allocations")
+}
+
+model Booker {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name String @db.VarChar(180)
+  email String? @db.VarChar(320)
+  phone String? @db.VarChar(40)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("bookers")
+}
+
+model PrivateTripRequest {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booker_id String @db.Uuid
+  travel_product_id String @db.Uuid
+  requested_start_date DateTime @db.Date
+  requested_end_date DateTime? @db.Date
+  participant_count Int
+  requirements Json @default('{}')
+  status String @db.VarChar(24)
+  reviewed_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([id, travel_product_id])
+  @@map("private_trip_requests")
+}
+
+model PrivateTripOffer {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  private_trip_private_trip_request_id String @db.Uuid
+  travel_product_id String @db.Uuid
+  offer_code String @db.VarChar(64)
+  revision_number Int
+  status String @db.VarChar(24)
+  currency String @db.Char(3)
+  subtotal Decimal @db.Decimal(14, 2)
+  discount_total Decimal @db.Decimal(14, 2)
+  grand_total Decimal @db.Decimal(14, 2)
+  terms String @db.Text
+  proposed_start_at DateTime? @db.Timestamptz(6)
+  proposed_end_at DateTime? @db.Timestamptz(6)
+  meeting_point_id String? @db.Uuid
+  meeting_point_snapshot Json?
+  itinerary_snapshot Json
+  valid_until DateTime @db.Timestamptz(6)
+  accepted_at DateTime? @db.Timestamptz(6)
+  created_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([private_trip_request_id, revision_number])
+  @@unique([id, travel_product_id, currency])
+  @@unique([offer_code])
+  @@map("private_trip_offers")
+}
+
+model PrivateTripOfferLine {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  private_trip_offer_id String @db.Uuid
+  line_category String @db.VarChar(32)
+  description String @db.VarChar(500)
+  quantity Decimal @db.Decimal(12, 3)
+  unit_amount Decimal @db.Decimal(14, 2)
+  line_total Decimal @db.Decimal(14, 2)
+  sort_order Int
+  @@map("private_trip_offer_lines")
+}
+
+model Booking {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_reference String @db.VarChar(40)
+  booker_id String @db.Uuid
+  travel_product_id String @db.Uuid
+  departure_id String @db.Uuid
+  price_package_id String? @db.Uuid
+  private_trip_offer_id String? @db.Uuid
+  meeting_point_id String @db.Uuid
+  status String @db.VarChar(24)
+  participation_type_snapshot String @db.VarChar(24)
+  participant_count Int
+  currency String @db.Char(3)
+  grand_total Decimal @db.Decimal(14, 2)
+  confirmed_at DateTime? @db.Timestamptz(6)
+  cancelled_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([id, travel_product_id, currency, grand_total])
+  @@unique([booking_reference])
+  @@unique([id, departure_id])
+  @@unique([id, currency, grand_total])
+  @@map("bookings")
+}
+
+model BookingParticipant {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  participant_reference String @db.VarChar(40)
+  booking_id String @db.Uuid
+  full_name String @db.VarChar(180)
+  identity_reference_ciphertext Bytes?
+  phone String? @db.VarChar(40)
+  emergency_contact_name String? @db.VarChar(180)
+  emergency_contact_phone String? @db.VarChar(40)
+  special_notes String? @db.Text
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([participant_reference])
+  @@map("booking_participants")
+}
+
+model BookingAddOn {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  add_on_id String @db.Uuid
+  description_snapshot String @db.VarChar(240)
+  quantity Int
+  unit_amount Decimal @db.Decimal(14, 2)
+  line_total Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  @@map("booking_add_ons")
+}
+
+model BookingPriceSnapshot {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  currency String @db.Char(3)
+  subtotal Decimal @db.Decimal(14, 2)
+  discount_total Decimal @default(0) @db.Decimal(14, 2)
+  fee_total Decimal @default(0) @db.Decimal(14, 2)
+  tax_total Decimal @default(0) @db.Decimal(14, 2)
+  grand_total Decimal @db.Decimal(14, 2)
+  snapshot_data Json
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([booking_id])
+  @@map("booking_price_snapshots")
+}
+
+model BookingPriceSnapshotLine {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  price_snapshot_id String @db.Uuid
+  line_type String @db.VarChar(32)
+  source_reference_id String? @db.Uuid
+  description String @db.VarChar(500)
+  quantity Decimal @db.Decimal(12, 3)
+  unit_amount Decimal @db.Decimal(14, 2)
+  line_total Decimal @db.Decimal(14, 2)
+  @@map("booking_price_snapshot_lines")
+}
+
+model BookingRefundPolicySnapshot {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  refund_policy_id String? @db.Uuid
+  policy_code_snapshot String @db.VarChar(64)
+  policy_version_snapshot Int
+  rules_snapshot Json
+  captured_at DateTime @db.Timestamptz(6)
+  @@unique([booking_id])
+  @@map("booking_refund_policy_snapshots")
+}
+
+model BookingStatusHistory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  from_status String? @db.VarChar(24)
+  to_status String @db.VarChar(24)
+  reason String @db.Text
+  changed_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("booking_status_history")
+}
+
+model BookingCancellationRequest {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  requested_by_type String @db.VarChar(24)
+  requested_by_user_id String? @db.Uuid
+  reason_category String? @db.VarChar(40)
+  reason String? @db.Text
+  status String @db.VarChar(24)
+  requested_at DateTime @db.Timestamptz(6)
+  reviewed_by_user_id String? @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  decision_reason String? @db.Text
+  policy_evaluation_snapshot Json
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([id, booking_id])
+  @@unique([booking_id])
+  @@map("booking_cancellation_requests")
+}
+
+model IdempotencyRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope String @db.VarChar(160)
+  idempotency_key String @db.VarChar(200)
+  request_hash String @db.VarChar(128)
+  response_reference String @db.Uuid
+  expires_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([scope, idempotency_key])
+  @@map("idempotency_records")
+}
+
+model PaymentObligation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  obligation_code String @db.VarChar(64)
+  currency String @db.Char(3)
+  amount_due Decimal @db.Decimal(14, 2)
+  payment_plan String @db.VarChar(32)
+  deposit_amount Decimal? @db.Decimal(14, 2)
+  deposit_due_at DateTime? @db.Timestamptz(6)
+  balance_due_at DateTime? @db.Timestamptz(6)
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([id, booking_id, currency])
+  @@unique([booking_id])
+  @@unique([obligation_code])
+  @@unique([id, currency])
+  @@map("payment_obligations")
+}
+
+model PaymentInstruction {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_obligation_id String @db.Uuid
+  payment_stage String @db.VarChar(16)
+  amount_expected Decimal @db.Decimal(14, 2)
+  destination_name String @db.VarChar(180)
+  destination_account String @db.VarChar(120)
+  valid_until DateTime? @db.Timestamptz(6)
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("payment_instructions")
+}
+
+model PaymentSubmission {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_obligation_id String @db.Uuid
+  payment_stage String @db.VarChar(16)
+  submitted_amount Decimal @db.Decimal(14, 2)
+  transfer_reference String? @db.VarChar(160)
+  transferred_at DateTime? @db.Timestamptz(6)
+  proof_media_asset_id String? @db.Uuid
+  status String @db.VarChar(24)
+  submitted_at DateTime @db.Timestamptz(6)
+  @@unique([id, payment_obligation_id, payment_stage])
+  @@map("payment_submissions")
+}
+
+model PaymentVerification {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_submission_id String @db.Uuid
+  decision String @db.VarChar(24)
+  verified_amount Decimal? @db.Decimal(14, 2)
+  reason String @db.Text
+  verified_by_user_id String @db.Uuid
+  verified_at DateTime @db.Timestamptz(6)
+  @@map("payment_verifications")
+}
+
+model PaymentTransaction {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  transaction_reference String @db.VarChar(40)
+  payment_obligation_id String @db.Uuid
+  payment_submission_id String? @db.Uuid
+  payment_stage String @db.VarChar(16)
+  amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  provider_reference String? @db.VarChar(180)
+  received_at DateTime @db.Timestamptz(6)
+  recorded_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([payment_obligation_id, payment_stage])
+  @@unique([id, payment_obligation_id, currency])
+  @@unique([transaction_reference])
+  @@unique([payment_submission_id])
+  @@map("payment_transactions")
+}
+
+model Refund {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id String @db.Uuid
+  payment_obligation_id String @db.Uuid
+  payment_transaction_id String @db.Uuid
+  booking_cancellation_request_id String? @db.Uuid
+  departure_cancellation_resolution_id String? @db.Uuid
+  requested_by_type String @db.VarChar(24)
+  requested_by_user_id String? @db.Uuid
+  requested_amount Decimal @db.Decimal(14, 2)
+  approved_amount Decimal? @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  reason String @db.Text
+  status String @db.VarChar(24)
+  requested_at DateTime @db.Timestamptz(6)
+  decided_by_user_id String? @db.Uuid
+  decided_at DateTime? @db.Timestamptz(6)
+  decision_reason String? @db.Text
+  @@unique([id, currency])
+  @@map("refunds")
+}
+
+model RefundPayout {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refund_id String @db.Uuid
+  payout_sequence Int
+  amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  payout_reference String @db.VarChar(180)
+  proof_media_asset_id String @db.Uuid
+  paid_at DateTime @db.Timestamptz(6)
+  recorded_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([refund_id, payout_sequence])
+  @@unique([id, refund_id, currency])
+  @@unique([payout_reference])
+  @@map("refund_payouts")
+}
+
+model RefundPayoutAttempt {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refund_id String @db.Uuid
+  attempt_number Int
+  intended_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  status String @db.VarChar(24)
+  attempted_at DateTime @db.Timestamptz(6)
+  external_reference String @db.VarChar(180)
+  failure_code String? @db.VarChar(80)
+  failure_reason String? @db.Text
+  initiated_by_user_id String? @db.Uuid
+  payout_id String? @db.Uuid
+  @@unique([refund_id, attempt_number])
+  @@unique([payout_id])
+  @@map("refund_payout_attempts")
+}
+
+model RefundPolicy {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  name String @db.VarChar(160)
+  version Int
+  status String @db.VarChar(24)
+  effective_from DateTime @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code, version])
+  @@map("refund_policies")
+}
+
+model RefundPolicyRule {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refund_policy_id String @db.Uuid
+  min_days_before_departure Int
+  max_days_before_departure Int?
+  refund_percentage Decimal @db.Decimal(7, 4)
+  fixed_deduction Decimal @default(0) @db.Decimal(14, 2)
+  sort_order Int
+  @@map("refund_policy_rules")
+}
+
+model ExpenseCategory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  name String @db.VarChar(160)
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code])
+  @@map("expense_categories")
+}
+
+model Expense {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expense_category_id String @db.Uuid
+  amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  occurred_at DateTime @db.Timestamptz(6)
+  description String? @db.Text
+  status String @db.VarChar(24)
+  attachment_media_asset_id String? @db.Uuid
+  created_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("expenses")
+}
+
+model FinanceAdjustment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reference_type String @db.VarChar(40)
+  reference_id String @db.Uuid
+  amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  reason String @db.Text
+  created_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("finance_adjustments")
+}
+
+model ReconciliationRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_transaction_id String @db.Uuid
+  reconciled_amount Decimal @db.Decimal(14, 2)
+  reconciled_at DateTime @db.Timestamptz(6)
+  reference_note String? @db.Text
+  reconciled_by_user_id String? @db.Uuid
+  @@map("reconciliation_records")
+}
+
+model DepartureHistoryRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_id String @db.Uuid
+  trip_execution_id String? @db.Uuid
+  revision_number Int
+  snapshot_data Json
+  captured_at DateTime @db.Timestamptz(6)
+  captured_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([departure_id, revision_number])
+  @@map("departure_history_records")
+}
+
+model DepartureHistoryParticipant {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_history_record_id String @db.Uuid
+  participant_id String? @db.Uuid
+  participant_reference_snapshot String @db.VarChar(40)
+  booking_reference_snapshot String @db.VarChar(40)
+  was_present Boolean?
+  actually_departed Boolean?
+  attendance_recorded_at DateTime? @db.Timestamptz(6)
+  @@unique([departure_history_record_id, participant_reference_snapshot])
+  @@map("departure_history_participants")
+}
+
+model DataRetentionPolicy {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  data_category String @db.VarChar(80)
+  policy_version Int
+  retention_basis String @db.VarChar(500)
+  retention_days Int?
+  retention_action String @db.VarChar(24)
+  effective_from DateTime @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  status String @default('DRAFT') @db.VarChar(24)
+  approved_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([data_category, policy_version])
+  @@unique([data_category])
+  @@map("data_retention_policies")
+}
+
+model RestrictedEvidenceRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  participant_id String? @db.Uuid
+  booking_id String? @db.Uuid
+  evidence_type String @db.VarChar(40)
+  storage_key String @db.VarChar(500)
+  encryption_key_reference String @db.VarChar(240)
+  checksum String @db.VarChar(128)
+  retention_policy_id String @db.Uuid
+  retention_basis String @db.VarChar(500)
+  retained_until DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  created_by_user_id String? @db.Uuid
+  @@unique([storage_key])
+  @@map("restricted_evidence_records")
+}
+
+model LegalHoldCase {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  case_reference String @db.VarChar(100)
+  reason String @db.Text
+  authority_reference String? @db.VarChar(240)
+  status String @db.VarChar(24)
+  opened_at DateTime @db.Timestamptz(6)
+  opened_by_user_id String @db.Uuid
+  closed_at DateTime? @db.Timestamptz(6)
+  closed_by_user_id String? @db.Uuid
+  @@unique([case_reference])
+  @@map("legal_hold_cases")
+}
+
+model LegalHoldSubject {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  legal_hold_case_id String @db.Uuid
+  subject_type String @db.VarChar(40)
+  subject_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([legal_hold_case_id, subject_type, subject_id])
+  @@map("legal_hold_subjects")
+}
+
+model TripExecution {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_id String @db.Uuid
+  status String @db.VarChar(24)
+  started_at DateTime? @db.Timestamptz(6)
+  completed_at DateTime? @db.Timestamptz(6)
+  summary String? @db.Text
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([departure_id])
+  @@map("trip_executions")
+}
+
+model OperationalChecklist {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String @db.VarChar(160)
+  scope String @db.VarChar(32)
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("operational_checklists")
+}
+
+model ChecklistItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operational_checklist_id String @db.Uuid
+  label String @db.VarChar(240)
+  sort_order Int @default(0)
+  is_required Boolean @default(true)
+  @@map("checklist_items")
+}
+
+model ChecklistRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trip_execution_id String @db.Uuid
+  checklist_item_id String @db.Uuid
+  status String @db.VarChar(24)
+  notes String? @db.Text
+  completed_by_user_id String? @db.Uuid
+  completed_at DateTime? @db.Timestamptz(6)
+  @@unique([trip_execution_id, checklist_item_id])
+  @@map("checklist_records")
+}
+
+model CrewProfile {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name String @db.VarChar(180)
+  public_bio String? @db.Text
+  phone_private String? @db.VarChar(40)
+  status String @db.VarChar(24)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("crew_profiles")
+}
+
+model CrewAssignment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trip_execution_id String @db.Uuid
+  crew_profile_id String @db.Uuid
+  assignment_role String @db.VarChar(64)
+  notes String? @db.Text
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@map("crew_assignments")
+}
+
+model OperationalNote {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trip_execution_id String @db.Uuid
+  category String @db.VarChar(40)
+  content String @db.Text
+  created_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("operational_notes")
+}
+
+model OutboxMessage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event_type String @db.VarChar(120)
+  aggregate_type String @db.VarChar(80)
+  aggregate_id String @db.Uuid
+  payload Json
+  status String @db.VarChar(24)
+  attempt_count Int @default(0)
+  available_at DateTime @default(now()) @db.Timestamptz(6)
+  lease_owner String? @db.VarChar(120)
+  lease_until DateTime? @db.Timestamptz(6)
+  last_error String? @db.Text
+  processed_at DateTime? @db.Timestamptz(6)
+  dead_lettered_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("outbox_messages")
+}
+
+model NotificationTemplate {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(80)
+  channel String @db.VarChar(24)
+  subject_template String? @db.Text
+  body_template String @db.Text
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([code, channel])
+  @@map("notification_templates")
+}
+
+model NotificationDelivery {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  outbox_message_id String @db.Uuid
+  recipient String @db.VarChar(320)
+  recipient_normalized String @db.VarChar(320)
+  channel String @db.VarChar(24)
+  status String @db.VarChar(24)
+  provider_reference String? @db.VarChar(180)
+  delivered_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([outbox_message_id, recipient_normalized, channel])
+  @@map("notification_deliveries")
+}
+
+model NotificationDeliveryAttempt {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notification_delivery_id String @db.Uuid
+  attempt_number Int
+  status String @db.VarChar(24)
+  provider_reference String? @db.VarChar(180)
+  error_code String? @db.VarChar(120)
+  error_detail String? @db.Text
+  attempted_at DateTime @db.Timestamptz(6)
+  next_attempt_at DateTime? @db.Timestamptz(6)
+  @@unique([notification_delivery_id, attempt_number])
+  @@map("notification_delivery_attempts")
+}
+
+model AuditEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_user_id String? @db.Uuid
+  action String @db.VarChar(120)
+  entity_type String @db.VarChar(80)
+  entity_id String @db.Uuid
+  private_trip_request_id String @db.VarChar(120)
+  reason String? @db.Text
+  legal_basis_reference String? @db.VarChar(240)
+  before_data Json?
+  after_data Json?
+  metadata Json?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("audit_events")
+}
+
+model AppSetting {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  setting_key String @db.VarChar(120)
+  setting_value Json
+  updated_by_user_id String? @db.Uuid
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([setting_key])
+  @@map("app_settings")
+}
+
