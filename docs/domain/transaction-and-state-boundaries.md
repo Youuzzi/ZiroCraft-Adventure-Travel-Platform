@@ -146,7 +146,6 @@ V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL a
 - PAID
 - OVERDUE
 - CANCELLED
-- (Status refund tidak disimpan di PaymentObligation; ringkasan refund diturunkan dari aggregate Refund dan payout.)
 
 Ini adalah kandidat lifecycle kewajiban pembayaran, bukan pengganti status PaymentSubmission atau Refund. Nilai final diturunkan dari jumlah kewajiban dan transaksi yang diakui. Refund tidak mengubah PaymentObligation menjadi REFUNDED; ringkasan refund dihitung terpisah.
 
