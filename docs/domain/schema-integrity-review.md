@@ -119,6 +119,8 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 
 ### 11. Media katalog produk
 
+**Kepemilikan konten:** tidak ada seed bisnis NUN yang diwajibkan oleh schema. NUN mengisi sendiri katalog, teks, kategori, foto, fasilitas, paket, harga, inclusion, Meeting Point, dan itinerary melalui wadah CMS/dashboard; platform hanya menyediakan struktur dan enforcement.
+
 - `product_media` menghubungkan Travel Product dengan `media_assets` untuk foto cover dan galeri.
 - Satu produk hanya boleh memiliki satu relasi media ber-role COVER; galeri dapat memiliki beberapa media dengan urutan dan caption/alt text yang dikelola NUN.
 - Media publik hanya boleh ditampilkan setelah lolos pemeriksaan scan dan visibility; validasi ini dilakukan pada alur publikasi, bukan hanya karena FK media tersedia.
