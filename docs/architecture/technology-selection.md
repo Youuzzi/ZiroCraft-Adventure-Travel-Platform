@@ -1,6 +1,6 @@
 # Evaluasi dan Keputusan Teknologi
 
-> Status: Evaluasi awal. Belum menjadi keputusan final sampai kebutuhan operasional dan deployment dikonfirmasi.
+> Status: Keputusan fondasi awal. PostgreSQL, Node.js, TypeScript, NestJS, PNPM Workspace, dan Prisma ORM 7 dipilih untuk fondasi awal. Kompatibilitas dan alur build akan dibuktikan melalui pemeriksaan repository dan CI sebelum implementasi domain dimulai.
 > Tanggal evaluasi: 4 Desember 2026.
 
 ## Tujuan
@@ -16,9 +16,11 @@ Menetapkan fondasi teknologi backend yang stabil, mudah dipelihara, aman, dapat 
 
 ### Penilaian
 
-Node.js 26 telah memasuki Active LTS pada Oktober 2026 dan memiliki jadwal dukungan hingga 2029. Node.js 24 berada pada Maintenance LTS dan memiliki jadwal akhir dukungan lebih awal. Node.js 27 masih berada pada jalur Alpha pada tanggal evaluasi sehingga tidak layak menjadi runtime produksi.
+Pada tanggal evaluasi, Node.js 26 berada pada status Active LTS dengan jadwal akhir dukungan April 2029. Node.js 24 telah memasuki Maintenance LTS dengan jadwal akhir dukungan April 2028. Node.js 27 masih berada pada jalur Alpha sehingga tidak digunakan untuk produksi.
 
-**Rekomendasi:** gunakan Node.js 26 LTS untuk proyek baru, selama seluruh framework, ORM, driver, dan alat build yang dipilih telah kompatibel. Versi runtime harus dipatok konsisten pada mesin pengembang, CI, dan image deployment.
+Node.js 26 memberikan masa dukungan aktif yang lebih panjang. NestJS 12 CLI mendukung Node.js 26, dan Prisma ORM 7 menyatakan dukungan serta pengujian terhadap rilis Node.js yang berada pada status Active LTS maupun Maintenance LTS.
+
+**Keputusan:** gunakan Node.js 26 LTS. Patok versi major dan versi package manager pada konfigurasi repository, mesin pengembang, CI, dan image deployment. Versi patch dapat diperbarui secara terkontrol setelah pemeriksaan kompatibilitas.
 
 ## Bahasa dan framework backend
 
@@ -30,9 +32,11 @@ Node.js 26 telah memasuki Active LTS pada Oktober 2026 dan memiliki jadwal dukun
 
 ### Penilaian
 
-Platform membutuhkan banyak domain dengan aturan bisnis, validasi, autentikasi, otorisasi, transaksi, integrasi, dan pengujian yang jelas. NestJS menyediakan pola module/provider untuk mengelompokkan kemampuan, serta ekosistem integrasi backend yang luas. Framework minimal memberi kontrol lebih besar tetapi mengharuskan lebih banyak keputusan dan infrastruktur dirakit sendiri.
+Platform membutuhkan banyak domain dengan aturan bisnis, validasi, autentikasi, otorisasi, transaksi, integrasi, dan pengujian yang jelas. NestJS menyediakan pola module/provider untuk mengelompokkan kemampuan, dependency injection, integrasi testing, dan struktur aplikasi yang konsisten. Framework minimal memberi kontrol lebih besar tetapi mengharuskan lebih banyak keputusan dan infrastruktur dirakit sendiri.
 
-**Rekomendasi:** TypeScript dengan NestJS sebagai kandidat utama. Gunakan arsitektur modular monolith; jangan memecah domain menjadi microservices hanya karena framework mendukungnya.
+NestJS 12 telah dirilis pada Agustus 2026. Paket inti NestJS 12 menggunakan ESM. CLI dan generator NestJS 12 memerlukan Node.js yang lebih baru daripada batas minimum untuk menjalankan aplikasi; Node.js 26 memenuhi persyaratan tersebut. Untuk proyek ESM baru, dokumentasi NestJS menggunakan Vitest sebagai default testing stack.
+
+**Keputusan:** gunakan TypeScript dengan NestJS 12. Gunakan modular monolith; jangan memecah domain menjadi microservices hanya karena framework mendukungnya. Gunakan ESM untuk aplikasi baru dan Vitest sebagai runner pengujian awal. Seluruh paket NestJS harus menggunakan major version yang selaras.
 
 ## Pengelola workspace dan monorepo
 
@@ -40,40 +44,42 @@ Platform membutuhkan banyak domain dengan aturan bisnis, validasi, autentikasi, 
 
 | Kriteria | Rush dengan PNPM | PNPM Workspace |
 |---|---|---|
-| Pengelolaan banyak package | Sangat terstruktur | Terstruktur, lebih sederhana |
-| Dependency graph | Dikelola eksplisit oleh Rush | Dikelola workspace dan tooling |
-| Incremental build | Fitur bawaan Rush | Memerlukan orkestrasi tambahan bila dibutuhkan |
-| Kebijakan repository | Konfigurasi Rush lebih ketat | Lebih fleksibel, perlu aturan tambahan |
+| Pengelolaan banyak package | Sangat terstruktur | Terstruktur dan lebih sederhana |
+| Dependency graph | Dikelola dan digunakan Rush | Selektor dependensi tersedia melalui filter |
+| Build incremental | Fitur bawaan Rush | Perlu orkestrasi tambahan jika dibutuhkan |
+| Kebijakan repository | Konfigurasi dan kebijakan lebih ketat | Ditetapkan melalui konfigurasi dan CI |
 | Kompleksitas awal | Lebih tinggi | Lebih rendah |
-| Penggunaan package manager | Mengikuti workflow Rush | PNPM langsung |
+| Alur package manager | Mengikuti perintah Rush | PNPM langsung |
 
-Rush mendukung PNPM, dependency graph, build incremental, dan build cache. Namun, pada repository Rush, perintah instalasi dan pengelolaan dependency harus mengikuti workflow Rush. Untuk PNPM yang dikelola Rush, gunakan `rush-pnpm` alih-alih menjalankan PNPM secara langsung pada konteks yang tidak didukung.
+Rush memberikan pengelolaan project graph, build incremental, build cache, kebijakan versi dependency, serta workflow repository yang lebih opinionated. Ketika PNPM digunakan bersama Rush, instalasi dan pengelolaan dependency harus mengikuti konteks Rush; gunakan `rush-pnpm` untuk perintah PNPM yang didukung.
 
-PNPM Workspace sendiri sudah menyediakan mekanisme monorepo melalui `pnpm-workspace.yaml` dan workspace protocol.
+PNPM Workspace menyediakan workspace monorepo melalui `pnpm-workspace.yaml`, workspace protocol, serta filter untuk menjalankan perintah pada package tertentu dan dependensinya. Kebutuhan saat ini adalah satu aplikasi backend dengan sejumlah package internal yang jumlah dan batasnya akan tumbuh berdasarkan kebutuhan nyata.
 
-### Rekomendasi awal
+### Penilaian untuk repository ini
 
-Pertahankan Rush sebagai kandidat serius karena Core direncanakan berkembang menjadi kumpulan package backend yang dipakai lintas domain. Namun, jangan mengadopsinya hanya demi terlihat ketat. Rush harus dibuktikan manfaatnya melalui struktur package, dependency graph, build, test, dan pengalaman pengembang.
+Rush akan bernilai ketika repository memiliki banyak aplikasi/package dengan dependency graph kompleks, kebutuhan build incremental/cache yang nyata, kebijakan dependency lintas banyak tim, atau workflow rilis package yang terkelola. Saat ini belum ada kebutuhan publikasi package independen atau banyak aplikasi yang membuat overhead Rush menjadi kebutuhan.
 
-Sebelum keputusan final, buat prototipe kecil yang membandingkan:
-- Satu aplikasi API dan beberapa package internal.
-- Instalasi bersih dan reproduksibilitas lockfile.
-- Build dan test package berdasarkan dependency.
-- Perubahan satu package dan dampaknya terhadap aplikasi.
-- Pengalaman onboarding pada Windows dan Linux CI.
-- Dokumentasi perintah yang harus dipatuhi pengembang.
+PNPM Workspace sudah cukup untuk memisahkan aplikasi API dan package internal. Aturan dependency, lint, test, dan build dapat ditegakkan melalui konfigurasi repository dan CI. Task runner tambahan tidak perlu dipasang sebelum ada masalah orkestrasi yang terukur.
 
-Jika manfaat Rush tidak sebanding dengan overhead, pilih PNPM Workspace.
+**Keputusan:** gunakan PNPM Workspace sebagai fondasi awal. Jangan gunakan Rush pada saat ini. Evaluasi ulang hanya jika jumlah aplikasi/package, waktu build, atau kebutuhan tata kelola dependency menunjukkan batas nyata PNPM Workspace. Pemilihan ini tidak menghalangi migrasi ke Rush di masa depan.
 
 ## ORM dan akses data
 
 ### Kandidat
 
-Prisma ORM dan akses SQL terkelola melalui query builder atau driver langsung.
+- Prisma ORM 7
+- Prisma ORM 8
+- Akses SQL melalui driver atau query builder
 
-Prisma ORM 7 merupakan jalur stabil untuk kebutuhan MySQL/MariaDB pada tanggal evaluasi. Prisma ORM 8 masih Release Candidate; dokumentasi rilisnya menyatakan PostgreSQL Generally Available, sedangkan MySQL dan MariaDB masih Early Access. Karena itu, jangan mengadopsi Prisma ORM 8 untuk produksi MySQL sebelum status dukungannya matang dan seluruh kebutuhan proyek terverifikasi.
+### Penilaian
 
-**Rekomendasi:** Prisma ORM 7 menjadi kandidat utama jika MySQL dipilih. Gunakan driver adapter sesuai database dan uji transaksi, locking, migrasi, indeks, serta query kritis. Jangan memilih versi mayor hanya karena lebih baru.
+Prisma ORM 7 merupakan rilis stabil dan masih mendapat dukungan. Prisma ORM 7 mendukung PostgreSQL serta menggunakan driver adapter untuk koneksi langsung melalui driver seperti `pg` dan `@prisma/adapter-pg`. Prisma ORM 7 juga mengharuskan konfigurasi datasource URL melalui `prisma.config.ts` dan output generator client yang ditentukan.
+
+Pada tanggal evaluasi, Prisma ORM 8 masih berstatus Release Candidate. Dokumentasi Prisma menyatakan API release candidate dapat berubah dan kompatibilitas antar-release candidate tidak dijamin. Karena platform ini memerlukan fondasi produksi yang dapat direproduksi, release candidate tidak dipilih untuk implementasi awal.
+
+**Keputusan:** gunakan Prisma ORM 7 versi stabil dengan PostgreSQL, `pg`, dan `@prisma/adapter-pg`. Selaraskan versi mayor package Prisma. Sebelum implementasi domain, buktikan pada CI bahwa generate, migrate, seed, transaksi, query PostgreSQL, dan pengujian integrasi berjalan dengan Node.js 26 serta konfigurasi ESM yang dipilih.
+
+Prisma tidak boleh menjadi alasan untuk mengabaikan kemampuan SQL PostgreSQL. Query khusus dapat menggunakan SQL terparameterisasi jika dibutuhkan, terutama untuk locking, alokasi kapasitas, pelaporan, dan operasi yang harus atomik. Semua query khusus wajib diuji dan tetap berada di dalam batas kepemilikan modul.
 
 ## Basis data relasional
 
@@ -89,9 +95,7 @@ Alasan pemilihan:
 
 MySQL juga dapat dijalankan melalui Docker Compose; jadi perbedaan kemudahan lokal bukan karena MySQL harus diekspor. PostgreSQL dipilih sebagai keputusan standar proyek, bukan karena ekspor database merupakan kebutuhan MySQL.
 
-Untuk Prisma ORM 7, gunakan provider PostgreSQL dan driver adapter resmi `@prisma/adapter-pg` dengan driver `pg`. Prisma ORM 7 mewajibkan driver adapter untuk koneksi langsung. Versi Prisma dan adapter harus disejajarkan pada versi mayor yang sama.
-
-Referensi konektor dan adapter PostgreSQL: https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql
+Untuk Prisma ORM 7, gunakan provider PostgreSQL dan driver adapter `@prisma/adapter-pg` dengan driver `pg`. Prisma ORM 7 mewajibkan driver adapter untuk koneksi langsung. Versi Prisma dan adapter harus disejajarkan pada versi mayor yang sama.
 
 ## Pengelolaan database dalam repository
 
@@ -106,27 +110,40 @@ Data aktual disimpan pada Docker volume atau layanan database, bukan di-commit k
 
 ## Kontrak API
 
-**Rekomendasi:** REST API berversi dengan spesifikasi OpenAPI sebagai kontrak yang dapat dibaca mesin. Skema request/response, validasi, format error, autentikasi, otorisasi, paginasi, idempotensi, dan contoh integrasi harus menjadi bagian dari kontrak.
+**Keputusan:** gunakan REST API berversi dengan spesifikasi OpenAPI sebagai kontrak yang dapat dibaca mesin. Skema request/response, validasi, format error, autentikasi, otorisasi, paginasi, idempotensi, dan contoh integrasi harus menjadi bagian dari kontrak.
 
-## Keputusan yang harus ditutup sebelum implementasi
+Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa bergantung pada implementasi internal backend. Perubahan kontrak harus ditinjau dan diuji untuk mencegah perubahan yang merusak integrasi.
 
-- [ ] Runtime Node.js dan rentang versi yang didukung.
-- [ ] NestJS atau framework alternatif.
-- [ ] Rush atau PNPM Workspace.
-- [ ] MySQL atau PostgreSQL.
-- [ ] Prisma ORM dan versi mayor yang stabil untuk database terpilih.
-- [ ] Strategi OpenAPI dan validasi kontrak.
-- [ ] Strategi build, test, lint, dan dependency management.
-- [ ] Target deployment dan batasan hosting.
+## Strategi build, kualitas, dan pengujian
+
+- PNPM menjadi satu-satunya package manager repository; patok versinya dan commit lockfile.
+- Gunakan filter workspace untuk menjalankan lint, typecheck, test, dan build pada package yang relevan.
+- Gunakan Vitest untuk unit test dan integration test awal.
+- Integration test menggunakan PostgreSQL sungguhan dengan versi yang sama seperti target deployment, bukan SQLite sebagai pengganti.
+- Jalankan pemeriksaan format, lint, typecheck, unit test, integration test, dan build di CI.
+- Tambahkan task runner atau build cache hanya jika durasi dan dependensi build sudah menunjukkan kebutuhan terukur.
+- Versi Node.js, PNPM, NestJS, Prisma, adapter, dan toolchain harus dipatok dan diperbarui secara terkontrol.
+
+## Keputusan yang masih terbuka
+
+- [ ] Versi mayor PostgreSQL yang akan dipatok untuk development, CI, dan deployment.
+- [ ] Strategi penyimpanan media dan object storage.
+- [ ] Strategi job/queue dan scheduler.
+- [ ] Penyedia deployment dan pilihan self-hosted atau managed.
+- [ ] Strategi observability, log, metrics, tracing, dan alerting.
+- [ ] Strategi backup, retensi, serta uji pemulihan per instalasi klien.
 
 ## Referensi resmi
 
 - Node.js release schedule: https://nodejs.org/en/about/previous-releases
+- NestJS version compatibility: https://docs.nestjs.com/faq/versions
+- NestJS 12 migration guide: https://docs.nestjs.com/migration-guide
 - NestJS modules: https://docs.nestjs.com/modules
-- NestJS workspace modes: https://docs.nestjs.com/v11/cli/monorepo
-- Rush setup: https://rushjs.io/pages/maintainer/setup_new_repo/
+- Rush incremental builds: https://rushjs.io/pages/advanced/incremental_builds/
 - Rush package managers: https://rushjs.io/pages/maintainer/package_managers/
 - Rush PNPM integration: https://rushjs.io/pages/commands/rush-pnpm/
 - PNPM workspaces: https://pnpm.io/workspaces/
-- Prisma ORM release and support status: https://www.prisma.io/docs/orm
-- Prisma ORM 7 MySQL connector: https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/mysql
+- PNPM filtering: https://pnpm.io/filtering
+- Prisma ORM release status: https://www.prisma.io/docs/orm/release-status
+- Prisma ORM 7 system requirements: https://www.prisma.io/docs/orm/v7/reference/system-requirements
+- Prisma ORM 7 PostgreSQL connector: https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql
