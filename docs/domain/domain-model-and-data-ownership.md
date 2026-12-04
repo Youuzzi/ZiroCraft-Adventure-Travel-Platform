@@ -39,6 +39,8 @@ Setiap instalasi klien berdiri sendiri. Karena itu, tabel bisnis tidak memerluka
 
 Domain tersebut merupakan batas tanggung jawab logis di dalam aplikasi API. Tidak berarti setiap domain harus menjadi package terpisah sejak hari pertama.
 
+Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard. CMS, Booking, Payment, Operations, Crew, dan Finance adalah modul peer dengan batas domain dan permission masing-masing. Finance tidak berada di bawah CMS dan tidak memiliki subdomain/aplikasi tersendiri pada V1. Akses Finance harus diperiksa backend secara independen. Lihat [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
+
 ## Katalog entitas konseptual
 
 ### Identity and Access
