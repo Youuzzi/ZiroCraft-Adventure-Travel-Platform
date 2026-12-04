@@ -11,7 +11,7 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Audit skema Cancellation dan Refund](./refund-cancellation-schema-review.md) — gap cancellation case, refund decision, payout aktual, dan rekomendasi fondasi skema.
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
-- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 75 tabel/522 kolom serta daftar temuan dan koreksi konsistensi.
+- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 75 tabel/523 kolom serta daftar temuan dan koreksi konsistensi.
 - [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan keputusan bisnis, baseline teknis, blocker DDL, dan gerbang migration.
 - [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — konsolidasi state yang telah ditetapkan, kandidat, dan allowlist yang masih terbuka.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
