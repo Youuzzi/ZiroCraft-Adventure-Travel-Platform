@@ -11,10 +11,10 @@
 | Tabel pada rancangan DDL fisik | 75 |
 | Tabel dictionary yang tidak ditemukan di skema logis | 0 |
 | Tabel dictionary yang tidak tercakup di rancangan DDL | 0 |
-| Definisi kolom eksplisit pada data dictionary | 522 |
+| Definisi kolom eksplisit pada data dictionary | 523 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
 
-Rancangan DDL fisik tidak menyalin ulang 522 definisi kolom. Data type, panjang, nullability, dan default tiap kolom tetap mengikuti data dictionary; DDL design menambahkan kontrak FK, UNIQUE, CHECK, index, dan urutan pembuatan. Karena itu, setiap perubahan kolom wajib diselaraskan pada logical schema, data dictionary, dan DDL design.
+Rancangan DDL fisik tidak menyalin ulang 523 definisi kolom. Data type, panjang, nullability, dan default tiap kolom tetap mengikuti data dictionary; DDL design menambahkan kontrak FK, UNIQUE, CHECK, index, dan urutan pembuatan. Karena itu, setiap perubahan kolom wajib diselaraskan pada logical schema, data dictionary, dan DDL design.
 
 ## 2. Daftar tabel yang terverifikasi
 
@@ -79,7 +79,7 @@ Keputusan yang belum tersedia tidak boleh diisi dengan angka, status, atau defau
 
 ## 6. Perubahan scope NUN ADVENTURE per 4 Desember 2026
 
-Merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dinyatakan di luar V1. Audit skema tetap mencakup 75 tabel yang sudah ada; tidak ada tabel khusus stok/penjualan barang, unit aset sewaan, kontrak rental, jadwal armada, kendaraan, atau pengemudi. Tabel `add_ons` hanya untuk layanan pelengkap perjalanan yang melekat pada produk/Booking. Baris `private_trip_offer_lines` dapat merinci biaya transportasi atau penginapan pihak ketiga di dalam satu paket perjalanan bila diperlukan, tetapi tidak mengelola armada atau transaksi transportasi mandiri.
+Merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dinyatakan di luar V1. Audit skema tetap mencakup 75 tabel yang sudah ada; tidak ada tabel khusus stok/penjualan barang, unit aset sewaan, kontrak rental, jadwal armada, kendaraan, atau pengemudi. Tabel `add_ons` hanya untuk layanan pelengkap perjalanan yang melekat pada produk/Booking. Baris `private_trip_offer_lines` memiliki `line_category` terstruktur (`TRIP_SERVICE`, `TRANSPORT`, `LODGING`); kategori TRANSPORT/LODGING hanya valid untuk produk Camping melalui validasi use case, dan tidak mengelola armada atau transaksi transportasi mandiri.
 
 ## 7. Batas audit dan gerbang berikutnya
 
