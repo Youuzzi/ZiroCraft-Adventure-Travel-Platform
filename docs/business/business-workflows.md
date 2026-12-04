@@ -36,17 +36,17 @@ Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebel
 
 ## 4. Pemesanan Private Trip
 
-1. Pengunjung memilih Private Trip dan mengirim tanggal/rentang tanggal, jumlah rombongan, kebutuhan, dan kontak.
-2. Backend memvalidasi dan mencatat permintaan tanpa mengalokasikan kapasitas.
-3. Petugas berwenang meninjau kebutuhan.
-4. Jika kebutuhan sesuai paket Private Trip yang ditampilkan publik, pelanggan dapat menggunakan harga standar tersebut.
-5. Permintaan di luar paket publik diproses sebagai penawaran khusus. Petugas menyusun rincian, harga, ketentuan, dan masa berlaku penawaran.
+1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta/rombongan, dan titik kumpul.
+2. Jika kebutuhan sesuai paket standar publik dan jadwal tersedia, pelanggan dapat melanjutkan pemesanan dengan harga yang ditampilkan.
+3. Jika pelanggan meminta layanan, fasilitas, itinerary, tanggal, atau konfigurasi di luar paket publik, pelanggan mengirim PrivateTripRequest.
+4. Backend mencatat permintaan tanpa mengalokasikan kapasitas.
+5. Petugas meninjau kebutuhan dan membuat penawaran khusus berisi rincian, harga, ketentuan, dan masa berlaku.
 6. Pemesan menyetujui atau menolak penawaran.
-7. Setelah disetujui, sistem menetapkan jadwal dan mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
+7. Setelah paket/penawaran disetujui dan jadwal ditetapkan, sistem mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
 8. Sistem membuat Booking resmi dan snapshot harga yang disetujui.
 9. Pembayaran mengikuti pilihan FULL atau DP + satu kali pelunasan.
 
-Permintaan atau penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
+PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
 
 ## 5. Pembayaran transfer manual
 
