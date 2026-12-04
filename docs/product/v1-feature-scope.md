@@ -16,7 +16,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | CMS | Halaman, artikel, FAQ, galeri, tim, media | V1 | Draf/terbit, slug, metadata |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan |
 | Produk perjalanan | Katalog, detail, Open Trip, Private Trip | V1 | Tipe partisipasi terpisah dari kategori pengalaman |
-| Pengalaman | Camping, Tektok, kategori lain | V1 | Taksonomi dapat berkembang |
+| Format/pengalaman perjalanan | Camping, One Day Trip/Tektok, kategori lain | V1 | One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
 | Harga | Paket, titik kumpul, biaya tambahan | V1 | Snapshot harga pada transaksi |
 | Jadwal | Keberangkatan, status, kapasitas | V1 | Alokasi kuota aman dan atomik |
 | Pemesanan | Pemesan tamu, peserta, referensi, status | V1 | Tidak mewajibkan akun pelanggan |
@@ -48,7 +48,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 ### 3.2 Katalog, produk, dan harga
 - Destinasi, produk perjalanan, tipe partisipasi, dan kategori pengalaman merupakan dimensi berbeda.
 - Detail perjalanan memuat deskripsi, itinerary, fasilitas, persyaratan, informasi keselamatan, paket, jadwal, dan harga.
-- Harga dapat berbeda menurut paket, titik kumpul, dan opsi tambahan yang merupakan pelengkap perjalanan, bukan penjualan barang atau penyewaan aset mandiri.
+- Harga dapat berbeda menurut paket, titik kumpul, dan opsi tambahan yang merupakan pelengkap perjalanan, bukan penjualan barang atau penyewaan aset mandiri. Transportasi boleh termasuk sebagai fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Rental kendaraan, armada, dan inventaris penginapan mandiri tetap di luar V1.
 - V1 tidak menyediakan inventaris/stok merchandise, inventaris dan siklus sewa alat, maupun manajemen armada/rental kendaraan.
 - Private Trip mendukung harga standar yang tampil publik dan penawaran khusus untuk kebutuhan di luar paket publik.
 - Open Trip menggunakan kapasitas per peserta; Private Trip dapat memakai unit kapasitas rombongan yang dikonfigurasi.
