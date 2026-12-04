@@ -93,10 +93,12 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 
 ## Pembatalan, kedaluwarsa, dan pelepasan kapasitas
 
-- Cancellation request/case adalah record proses; pengajuan tidak otomatis mengubah status Booking.
+- `booking_cancellation_requests` menyimpan pengajuan, actor type, alasan, status review, keputusan, dan snapshot evaluasi kebijakan; pengajuan tidak otomatis mengubah status Booking.
+- Maksimal satu request SUBMITTED/UNDER_REVIEW per Booking; request ditolak/ditarik tetap menjadi histori.
 - Keputusan pembatalan yang diterima mentransisikan Booking melalui operasi domain resmi dan menghasilkan history/audit.
-- Pembatalan, kewajiban refund, payout aktual, dan pelepasan CapacityAllocation adalah fakta/proses yang berbeda.
-- Refund harus menunjuk PaymentObligation dan PaymentTransaction sumber; payout sukses dicatat terpisah dari persetujuan refund.
+- `refunds` menyimpan kewajiban/keputusan refund, dengan relasi nullable ke cancellation request untuk refund non-cancellation.
+- `refund_payouts` hanya mencatat uang yang benar-benar keluar; `refund_payout_attempts` mencatat seluruh percobaan termasuk gagal/retry.
+- Refund harus menunjuk PaymentObligation dan PaymentTransaction sumber; payout sukses tidak disimpulkan dari approval atau status Booking.
 - Pelepasan kapasitas menggunakan referensi alokasi dan operasi idempoten. Alokasi yang sama tidak boleh dilepas dua kali.
 - DP hangus, status refund, atau payout belum selesai tidak dengan sendirinya menentukan apakah slot dipertahankan atau dilepas.
 - Pembayaran yang datang setelah Booking kedaluwarsa masuk proses pengecualian/review sesuai kebijakan; tidak otomatis menghidupkan Booking.
