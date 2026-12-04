@@ -110,11 +110,11 @@ Struktur tersebut merupakan peta tanggung jawab, bukan instruksi membuat seluruh
 - Audit tindakan sensitif ditulis bersama perubahan yang diaudit.
 - Finance tidak mengubah fakta sumber Booking atau Payment.
 
-Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario pengujian berada di [batas transaksi dan konsistensi](../domain/transaction-and-state-boundaries.md).
+Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis PostgreSQL](../domain/postgresql-logical-schema.md). Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario pengujian berada di [batas transaksi dan konsistensi](../domain/transaction-and-state-boundaries.md).
 
 ## Hal yang masih perlu diputuskan
 
-- Review rancangan skema logis PostgreSQL sebelum migration.
+- Review teknis dan uji rancangan skema logis PostgreSQL sebelum migration.
 - Nilai/persentase DP default dan tenggat pelunasan.
 - Kebijakan refund final dan biaya pembatalan.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
