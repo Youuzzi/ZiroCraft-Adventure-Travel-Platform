@@ -67,6 +67,11 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
 
 ### 3.4 Operasional dan Finance
+
+- Website publik, Admin Dashboard, dan API merupakan tiga origin sesuai konfigurasi deployment NUN ADVENTURE: `nunadventure.com`, `admin.nunadventure.com`, dan `api.nunadventure.com`.
+- Admin Dashboard adalah satu aplikasi internal dengan modul peer: CMS, Booking, Payments, Operations, Crew, dan Finance.
+- Finance berada di dalam Admin Dashboard, bukan di dalam CMS dan bukan subdomain/aplikasi tersendiri pada V1. Hak akses Finance ditetapkan melalui permission khusus dan ditegakkan backend; CMS Editor tidak otomatis dapat membaca laporan keuangan.
+- Struktur rute Finance dapat mencakup dashboard, transaksi, pemasukan, biaya, refund, laporan, dan rekonsiliasi. Rute UI bukan pengganti otorisasi API.
 - Daftar keberangkatan, manifest peserta, checklist persiapan, penugasan kru, dan catatan penyelesaian.
 - Finance membaca fakta transaksi/pembayaran, mencatat biaya, dan menyajikan rekap periode.
 - Koreksi keuangan dilakukan melalui penyesuaian yang memiliki alasan dan audit, bukan mengubah diam-diam transaksi sumber.
