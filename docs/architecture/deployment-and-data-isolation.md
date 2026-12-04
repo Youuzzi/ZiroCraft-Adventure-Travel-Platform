@@ -55,7 +55,7 @@ Owner wajib menyelesaikan aktivasi atau mengganti password sebelum menggunakan a
 ## Infrastruktur yang belum diputuskan
 
 - Penyedia hosting/container runtime.
-- Managed database atau database yang dikelola sendiri.
+- Managed database atau database yang dikelola sendiri. PostgreSQL telah ditetapkan; penyedia dan model operasionalnya belum dipilih.
 - Object storage untuk media dan bukti pembayaran.
 - Secret manager.
 - Domain, TLS, DNS, dan reverse proxy.
