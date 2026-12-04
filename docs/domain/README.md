@@ -5,8 +5,9 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 ## Dokumen
 
 - [Model domain dan kepemilikan data](./domain-model-and-data-ownership.md) — batas modul, katalog entitas, relasi utama, dan aturan kepemilikan.
+- [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md) — tabel, kolom, relasi, constraint, indeks, dan batas transaksi V1.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — transaksi atomik, konkurensi kapasitas, idempotensi, status, dan efek lanjutan.
 
 ## Cara membaca
 
-Dokumen ini merupakan rancangan konseptual untuk memandu desain skema PostgreSQL dan implementasi modular monolith. Nama entitas belum otomatis menjadi nama tabel final. Kolom, indeks, constraint, enum, dan migration ditetapkan setelah aturan bisnis terkait dikonfirmasi dan skema ditinjau.
+Model domain menjadi landasan konseptual; rancangan skema logis menerjemahkannya menjadi struktur tabel awal. Keduanya belum merupakan migration SQL. Kolom, indeks, constraint, dan transisi status final harus melalui review teknis serta pengujian sebelum implementasi.
