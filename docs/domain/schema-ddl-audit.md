@@ -106,4 +106,4 @@ Yang belum dilakukan:
 - Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
 - EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 90/90 tabel dan 758 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 789 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
