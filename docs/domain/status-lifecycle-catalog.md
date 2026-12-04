@@ -78,9 +78,8 @@ Aturan:
 - Kegagalan transfer dicatat sebagai `refund_payout_attempts.status = FAILED`; Refund tetap `PROCESSING` selama kewajiban belum selesai dan belum dibatalkan secara sah.
 - `PARTIALLY_PAID` hanya digunakan bila kebijakan owner mengizinkan payout sebagian; struktur mendukungnya tetapi fitur tidak aktif secara default.
 - `CANCELLED` harus memiliki alasan/aktor yang berwenang.
-- `CANCELLED` harus memiliki alasan/aktor yang berwenang.
 - Total refund yang selesai dan sudah berkomitmen tidak boleh melebihi pembayaran bersih yang diterima atau transaksi sumber.
-- Booking `CANCELLED` tidak otomatis membuat Refund `COMPLETED`.
+- Booking `CANCELLED` tidak otomatis membuat Refund `PAID`.
 
 ## 3. Status/unit yang sudah memiliki aturan lokal
 
