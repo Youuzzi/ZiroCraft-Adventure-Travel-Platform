@@ -1,6 +1,6 @@
 # Strategi Kualitas dan Rekayasa
 
-> Status: Standar rancangan untuk disempurnakan sebelum fondasi repository dibuat.
+> Status: Standar rancangan. Runtime, framework, workspace, database, ORM, dan runner pengujian awal telah dipilih; konfigurasi CI final akan diterapkan bersama fondasi repository.
 
 ## Prinsip
 
@@ -32,7 +32,14 @@ Kualitas tidak diukur dari jumlah alat yang dipasang. Setiap pemeriksaan harus m
 
 ## Pemeriksaan otomatis
 
-Tool final dipilih setelah runtime, framework, dan package manager ditetapkan. Pengujian integrasi wajib menggunakan PostgreSQL yang sama dengan database target, bukan menggantinya dengan SQLite. Kebutuhan pemeriksaan meliputi:
+Fondasi yang dipilih:
+- Node.js 26 LTS dan PNPM Workspace.
+- TypeScript dengan NestJS 12.
+- Vitest untuk unit dan integration test awal.
+- PostgreSQL sebagai database pengujian integrasi dan target deployment.
+- Prisma ORM 7 sebagai ORM awal.
+
+Pemeriksaan CI meliputi:
 - Format dan lint.
 - Type checking.
 - Unit dan integration tests.
@@ -44,6 +51,8 @@ Tool final dipilih setelah runtime, framework, dan package manager ditetapkan. P
 - Container/image scanning jika menggunakan container.
 - API dynamic security testing pada lingkungan terisolasi.
 - Validasi workflow CI dan dependency action.
+
+Pengujian integrasi wajib menggunakan PostgreSQL yang sama dengan database target, bukan menggantinya dengan SQLite. Versi database harus dipatok agar hasil lokal, CI, dan deployment konsisten.
 
 ## Kebijakan pull request
 
@@ -66,10 +75,10 @@ Tool final dipilih setelah runtime, framework, dan package manager ditetapkan. P
 
 ## Kriteria siap implementasi
 
-Fondasi repository baru boleh dibuat setelah:
-- Stack runtime/framework/package manager/database/ORM disetujui.
+Fondasi repository baru boleh digunakan untuk implementasi domain setelah:
+- Konfigurasi Node.js, PNPM, NestJS, TypeScript, dan Prisma tervalidasi.
 - Struktur package dan batas modul disepakati.
 - Strategi API dan kontrak ditentukan.
 - Strategi deployment dan isolasi data dapat dijalankan.
-- CI dan standar pengujian dirancang.
+- CI dan standar pengujian berjalan.
 - Konfigurasi keamanan dasar dan pengelolaan secret didefinisikan.
