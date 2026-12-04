@@ -35,7 +35,10 @@ Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 90 tab
 2. Salin `.env.example` menjadi `.env`, lalu ubah password lokal.
 3. Jalankan PostgreSQL: `docker compose up -d postgres`.
 4. Install dependencies: `pnpm install`.
-5. Jalankan API: `pnpm --filter @zirocraft/travel-api start:dev`.
+5. Generate Prisma Client: `pnpm --filter @zirocraft/database prisma:generate`.
+6. Jalankan API: `pnpm --filter @zirocraft/travel-api start:dev`.
 
-API liveness: `GET /api/v1/health/live`.
+API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
+
+Prisma Schema pass pertama memuat 90 model, 750 kolom, primary/unique keys, dan relasi FK satu kolom. Composite FK, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit; jangan menjalankan `migrate deploy` sebelum migration baseline dinyatakan siap.
 
