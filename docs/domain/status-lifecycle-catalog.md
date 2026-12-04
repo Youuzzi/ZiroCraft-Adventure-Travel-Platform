@@ -80,13 +80,28 @@ Aturan:
 - Total refund yang selesai dan sudah berkomitmen tidak boleh melebihi pembayaran bersih yang diterima atau transaksi sumber.
 - Booking `CANCELLED` tidak otomatis membuat Refund `PAID`.
 
-### 2.8 Pembatalan Departure oleh NUN
+### 2.8 CMS publication dan versioning
+
+- `pages` dan katalog `travel_products` memakai fixed template dan field terstruktur; CMS V1 bukan page builder.
+- Publication lifecycle untuk konten: `DRAFT` → `PUBLISHED`; `UNPUBLISHED` berarti konten tidak tampil publik tetapi tetap tersimpan. Preview adalah mode baca draft, bukan status tersendiri.
+- Edit pada konten yang sudah published membuat revision baru. Konten publik tetap memakai published snapshot sampai Admin melakukan publish eksplisit.
+- `page_revisions` dan `travel_product_revisions` menyimpan revision snapshot. Publish menerapkan snapshot terpilih secara atomik; media publik harus berstatus scan-clean dan public-visible.
+- Allowlist final dan transisi teknis diturunkan ke migration setelah CMS contract test, bukan ditebak dari UI toggle ON/OFF.
+
+### 2.9 Pembatalan Departure oleh NUN
 
 - `departure_cancellation_events` mencatat peristiwa pembatalan oleh operator pada Departure.
 - `departure_cancellation_resolutions` mencatat keputusan per Booking terdampak: `FULL_REFUND` atau `RESCHEDULE`.
 - FULL_REFUND berarti mengembalikan 100% dana yang telah diterima tanpa potongan; Refund baru PAID setelah payout sukses.
 - RESCHEDULE berarti pemindahan ke Departure lain tanpa biaya tambahan untuk reschedule; snapshot harga awal tidak ditulis ulang.
 - Status event/resolution dan transisinya harus ditetapkan sebagai state machine aplikasi sebelum CHECK final. Jangan menggunakan `booking_cancellation_requests` untuk operator cancellation.
+
+### TripExecution dan Departure history
+
+- Satu `trip_executions` per Departure; status execution terpisah dari status Departure.
+- TripExecution merekam operasi (mulai/selesai, checklist, kru, catatan); Departure History merekam snapshot final setelah selesai/dibatalkan.
+- Historical roster membedakan `was_present` dan `actually_departed`; keduanya dapat belum diketahui sampai roster difinalisasi.
+- Departure history revision bersifat append-only; koreksi membuat revision baru. Identitas personal tidak disalin sebagai NIK/nama ke snapshot.
 
 ## 3. Status/unit yang sudah memiliki aturan lokal
 
@@ -109,9 +124,9 @@ Aturan:
 
 Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumber belum menetapkan allowlist lengkap:
 - `users.status`
-- `pages.status`, `articles.status`, `gallery_albums.status`
+- `pages.status`, `page_revisions.publication_state`, `travel_product_revisions.publication_state`, `articles.status`, `gallery_albums.status`
 - `destinations.status`, `experience_categories.status`, `travel_products.status`
-- `departures.status`
+- `departures.status`, `departure_cancellation_events.status`, `departure_cancellation_resolutions.status`
 - `private_trip_requests.status`
 - `bookings.status` (nilai awal tercatat, transisi final masih terbuka)
 - `booking_participants.status` (status peserta perlu dibedakan dari status Booking; allowlist belum disetujui)
@@ -123,7 +138,7 @@ Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumbe
 - `refund_payout_attempts.status` (PENDING/SUCCEEDED/FAILED kandidat; allowlist final perlu review)
 - `refund_policies.status`
 - `expenses.status`
-- `trip_executions.status`
+- `trip_executions.status` (state machine terpisah dari Departure; snapshot history dibuat pada penutupan)
 - `checklist_records.status`
 - `crew_profiles.status`
 - `outbox_messages.status`
