@@ -138,8 +138,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 |---|---|---|
 | `destinations` | — | UNIQUE index `lower(slug)`; CHECK status |
 | `experience_categories` | — | UNIQUE index `lower(slug)`; CHECK status |
-| `travel_products` | `published_revision_id → travel_product_revisions` nullable until first publish | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status |
-| `travel_product_revisions` | `travel_product_id → travel_products`, `edited_by_user_id → users` nullable | UNIQUE (`travel_product_id`, `revision_number`); revision > 0; immutable content snapshot; publish applies structured relations atomically |
+| `travel_products` | `published_revision_id → travel_product_revisions` nullable until first publish | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status; composite FK (published_revision_id, id) → travel_product_revisions(id, travel_product_id) |
+| `travel_product_revisions` | `travel_product_id → travel_products`, `edited_by_user_id → users` nullable | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); revision > 0; immutable content snapshot; publish applies structured relations atomically |
 | `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
 | `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
 | `product_media` | `travel_product_id → travel_products`, `media_asset_id → media_assets` | UNIQUE (`travel_product_id`, `media_asset_id`); partial UNIQUE (`travel_product_id`) WHERE usage_role='COVER'; CHECK role COVER/GALLERY and sort_order >= 0; index (`travel_product_id`, `usage_role`, `sort_order`); publish only clean public media |
