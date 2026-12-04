@@ -140,12 +140,12 @@ Paket Private Trip standar yang tersedia untuk pembelian publik mengikuti jalur 
 
 ### 5.2 Penerbitan penawaran
 
-Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, mata uang, jadwal/rentang tanggal, jumlah peserta, kapasitas yang diperlukan, masa berlaku, syarat, dan kebijakan perubahan/pembatalan yang berlaku. Setiap `private_trip_offer_line` memiliki `line_category`: `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`. Kategori `TRANSPORT` dapat digunakan untuk format perjalanan apa pun bila sesuai itinerary; `LODGING` hanya digunakan pada Private Trip Camping bila diperlukan. Validasi konteks dilakukan pada use case karena CHECK row-local tidak dapat membaca relasi produk/kategori. Kategori tersebut tidak mewakili rental transportasi, armada, atau inventaris penginapan mandiri.
+Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, mata uang, jadwal/rentang tanggal (`proposed_start_at`/`proposed_end_at`), jumlah peserta, kapasitas yang diperlukan, masa berlaku, syarat, dan kebijakan perubahan/pembatalan yang berlaku. Bila Meeting Point dipilih, Offer menyimpan referensi master dan snapshot nama/alamat/instruksi. Itinerary khusus disimpan sebagai ordered `itinerary_snapshot` pada Offer, bukan dipaksakan menjadi itinerary katalog publik. Setiap `private_trip_offer_line` memiliki `line_category`: `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`. Kategori `TRANSPORT` dapat digunakan untuk format perjalanan apa pun bila sesuai itinerary; `LODGING` hanya digunakan pada Private Trip Camping bila diperlukan. Validasi konteks dilakukan pada use case karena CHECK row-local tidak dapat membaca relasi produk/kategori. Kategori tersebut tidak mewakili rental transportasi, armada, atau inventaris penginapan mandiri.
 
 - Setiap revisi memiliki `revision_number` unik dalam satu PrivateTripRequest. Maksimal satu revisi per request boleh berstatus ACCEPTED; unique partial index menjadi perlindungan database. Revisi penawaran yang telah dikirim/diterima tidak boleh diedit diam-diam. Perubahan material membuat revisi baru.
 - Revisi lama yang tidak lagi dapat diterima ditandai SUPERSEDED atau EXPIRED sesuai alasan.
 - Total penawaran harus sama dengan penjumlahan baris setelah diskon/biaya yang dinyatakan.
-- Penawaran yang dikirim adalah snapshot komersial yang dapat diterima pelanggan.
+- Penawaran yang dikirim adalah snapshot komersial yang dapat diterima pelanggan: line items, harga/currency, terms, jadwal yang ditawarkan, Meeting Point snapshot, dan itinerary snapshot dibekukan bersama revisi. Perubahan material membuat revisi baru.
 - Penawaran yang diterima tidak boleh diubah; perubahan berikutnya membutuhkan kesepakatan/revisi baru sesuai kebijakan.
 
 ### 5.3 Penerimaan dan konversi menjadi Booking
@@ -155,7 +155,7 @@ Dalam satu transaksi:
 2. Kunci PrivateTripOffer.
 3. Validasi bahwa penawaran milik request yang benar, berstatus SENT, belum kedaluwarsa, belum diterima, dan pelanggan berhak menerimanya.
 4. Kunci Departure yang ditetapkan untuk penawaran, jika sudah dibuat; validasi produk, tanggal, status, dan kapasitas.
-5. Buat atau tetapkan Departure Private Trip sesuai model operasional.
+5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; jika Meeting Point dan itinerary telah disepakati, salin ke opsi Departure dan Booking snapshot. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
 6. Buat Booking dengan referensi offer sebagai satu-satunya sumber harga khusus.
 7. Buat peserta, snapshot harga dari offer, snapshot syarat, satu PaymentObligation, dan CapacityAllocation.
 8. Ubah status offer menjadi ACCEPTED dan isi accepted_at. Status ACCEPTED berarti pelanggan telah menyetujui offer dan konversi Booking berhasil dalam transaksi yang sama; tidak ada status CONVERTED terpisah.
