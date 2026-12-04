@@ -184,7 +184,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; UNIQUE (payment_obligation_id, payment_stage); UNIQUE (`id`, `payment_obligation_id`, `currency`); composite FK (payment_obligation_id,currency) → payment_obligations; amount > 0; composite FK submission/obligation/stage |
 | `refunds` | composite FK (`payment_obligation_id`, `booking_id`, `currency`) → `payment_obligations`; composite FK (`payment_transaction_id`, `payment_obligation_id`, `currency`) → `payment_transactions`; composite FK (`cancellation_request_id`, `booking_id`) → `booking_cancellation_requests` nullable; actors → users | UNIQUE (`id`, `currency`); requested > 0; approved NULL atau 0..requested; decision fields konsisten; refund tidak menyimpan payout reference/completed_at |
 | `refund_payouts` | `refund_id → refunds`, `proof_media_asset_id → media_assets` nullable, `recorded_by_user_id → users` nullable | UNIQUE (`refund_id`, `payout_sequence`), UNIQUE (`id`, `refund_id`, `currency`); composite FK (`refund_id`, `currency`) → refunds; amount > 0; hanya payout sukses/uang keluar; immutable |
-| `refund_payout_attempts` | `refund_id → refunds`, `initiated_by_user_id → users` nullable, `payout_id → refund_payouts` nullable | UNIQUE (`refund_id`, `attempt_number`), UNIQUE (`payout_id`); composite FK (`refund_id`, `currency`) → refunds; composite FK (`payout_id`, `refund_id`, `currency`) → refund_payouts; status allowlist; SUCCESS wajib payout_id; FAILED wajib failure detail |
+| `refund_payout_attempts` | `refund_id → refunds`, `initiated_by_user_id → users` nullable, `payout_id → refund_payouts` nullable | UNIQUE (`refund_id`, `attempt_number`), UNIQUE (`payout_id`); composite FK (`refund_id`, `currency`) → refunds; composite FK (`payout_id`, `refund_id`, `currency`) → refund_payouts; status allowlist; SUCCEEDED wajib payout_id; FAILED wajib failure detail |
 | `refund_policies` | — | UNIQUE (code, version); version > 0; valid period |
 | `refund_policy_rules` | `refund_policy_id → refund_policies` | days valid; percentage 0..100; deduction >= 0; rentang overlap divalidasi saat aktivasi policy dalam transaksi |
 | `expense_categories` | — | UNIQUE code |
@@ -264,7 +264,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Offer/snapshot total aritmetis valid sesuai model; gunakan CHECK untuk rumus dalam satu row saja.
 - Booking: tepat satu sumber harga, participant_count > 0, grand_total >= 0.
 - Payment: FULL tidak memiliki deposit_amount; DEPOSIT_AND_BALANCE memiliki deposit_amount > 0 dan < amount_due.
-- Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; COMPLETED mensyaratkan completed_at dan payout_reference (atau bukti penyelesaian yang diputuskan).
+- Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
 - Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
 - Media: size_bytes >= 0; status visibility/scan allowlist.
 
