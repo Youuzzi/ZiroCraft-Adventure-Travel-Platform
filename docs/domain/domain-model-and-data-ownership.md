@@ -93,19 +93,23 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 
 ### Pricing
 
+Cakupan Pricing V1 hanya untuk harga produk perjalanan, paket, titik kumpul, serta layanan pelengkap yang melekat pada perjalanan. Tidak ada domain Merchandise/Inventory, EquipmentRental, Fleet/VehicleRental, atau transportasi mandiri pada model NUN ADVENTURE V1.
+
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | PricePackage | Paket harga standar publik untuk TravelProduct dengan aturan harga per peserta/per rombongan; quotation khusus dikelola Booking sebagai PrivateTripOffer |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
 | PackageMeetingPointPrice | Harga atau penyesuaian harga paket berdasarkan titik kumpul |
-| AddOn | Opsi tambahan berbayar atau gratis |
+| AddOn | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan |
 | ProductAddOn | Add-on yang tersedia untuk produk/paket |
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan khusus dan snapshot transaksi yang telah disetujui. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
+AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan khusus dan snapshot transaksi yang telah disetujui. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
 
 ### Scheduling
+
+Scheduling V1 hanya mengelola keberangkatan produk perjalanan dan kapasitas peserta/rombongan. Domain ini bukan penjadwalan armada atau kendaraan.
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
