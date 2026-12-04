@@ -89,7 +89,7 @@ Tiga konsep harus tetap terpisah:
 
 Mengunggah bukti tidak menambah jumlah pembayaran yang diakui. PaymentTransaction baru dicatat setelah verifikasi berhasil atau konfirmasi penyedia pembayaran yang sah. Penolakan menyimpan alasan dan aktor; pemesan dapat mengirim klaim baru sesuai aturan.
 
-Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan transisi Booking yang diizinkan dalam transaction context yang sama. Jika salah satu perubahan wajib gagal, keduanya rollback. Finance kemudian membaca fakta pembayaran yang telah diakui, bukan membuat transaksi pembayaran duplikat.
+Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan transisi Booking yang diizinkan dalam transaction context yang sama. Jika salah satu perubahan wajib gagal, keduanya rollback. V1 memiliki satu fakta PaymentTransaction per tahap FULL atau DEPOSIT dan BALANCE; submission ulang hanya membuat klaim baru setelah penolakan, bukan transaksi tambahan untuk tahap yang sudah diakui. Nominal kurang/lebih atau tahap yang tidak sesuai masuk exception/review dan tidak otomatis menambah pembayaran yang diakui. Finance membaca fakta pembayaran yang telah diakui, bukan membuat transaksi pembayaran duplikat.
 
 ## Pembatalan, kedaluwarsa, dan pelepasan kapasitas
 
