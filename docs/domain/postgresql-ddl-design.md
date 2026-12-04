@@ -188,7 +188,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`), UNIQUE (`obligation_code`), UNIQUE (`id`, `booking_id`, `currency`); amount_due > 0; FULL vs DEPOSIT_AND_BALANCE CHECK; DP amount > 0 dan < amount_due untuk plan DP; status CHECK ditahan sampai allowlist final (OVERDUE diturunkan, bukan state tersimpan) |
+| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`), UNIQUE (`obligation_code`), UNIQUE (`id`, `booking_id`, `currency`); amount_due > 0; FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = 50% amount_due; balance is remainder untuk plan DP; status CHECK ditahan sampai allowlist final (OVERDUE diturunkan, bukan state tersimpan) |
 | `payment_instructions` | `payment_obligation_id → payment_obligations` | amount_expected > 0; payment_stage allowlist; index obligation/status |
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; status CHECK ditahan sampai allowlist final; ACCEPTED harus atomik dengan verifikasi dan PaymentTransaction; index status/submitted_at |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
