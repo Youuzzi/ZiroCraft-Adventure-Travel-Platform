@@ -60,10 +60,14 @@
 Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
 - `departures(id, travel_product_id)` sebagai target pasangan keberangkatan/produk.
+- `departures(id, travel_product_id, price_package_id)` sebagai target relasi opsi Meeting Point.
+- `itinerary_variants(id, travel_product_id, price_package_id)` sebagai target itinerary produk+paket.
 - `bookings(id, departure_id)` sebagai target pasangan booking/keberangkatan.
 
 Gunakan FK komposit:
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
+- `departure_meeting_points(departure_id, travel_product_id, price_package_id)` → `departures(id, travel_product_id, price_package_id)`.
+- `departure_meeting_points(itinerary_variant_id, travel_product_id, price_package_id)` → `itinerary_variants(id, travel_product_id, price_package_id)`; MATCH SIMPLE membolehkan itinerary NULL.
 - `bookings(departure_id, travel_product_id)` → `departures(id, travel_product_id)`.
 - `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`.
 - `capacity_allocations(departure_id)` tetap FK ke `departures(id)` tidak diperlukan jika FK komposit di atas sudah mencakupnya; hindari FK redundant.
@@ -76,7 +80,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75 tabel, 523 kolom yang dirinci pada audit terbaru). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77 tabel, 545 kolom setelah rekonsiliasi paket, itinerary, dan Meeting Point). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -117,7 +121,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 | `travel_products` | — | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status |
 | `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
 | `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
-| `itinerary_days` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `day_number`); day_number > 0 |
+| `itinerary_variants` | `travel_product_id → travel_products`; FK komposit (`price_package_id`, `travel_product_id`) → `price_packages(id, travel_product_id)` | UNIQUE (`id`, `travel_product_id`, `price_package_id`); duration_days > 0; reusable across Departure/Meeting Point options |
+| `itinerary_days` | `itinerary_variant_id → itinerary_variants` | UNIQUE (`itinerary_variant_id`, `day_number`); day_number > 0 |
 | `itinerary_items` | `itinerary_day_id → itinerary_days` | CHECK sort_order >= 0; index (`itinerary_day_id`, `sort_order`) |
 | `product_facilities` | `travel_product_id → travel_products` | CHECK boolean NOT NULL |
 | `product_requirements` | `travel_product_id → travel_products` | CHECK boolean NOT NULL |
@@ -127,13 +132,14 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `price_packages` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `code`) dan UNIQUE (`id`, `travel_product_id`); CHECK min_participants > 0; max >= min bila ada; base_amount >= 0; valid_until > valid_from bila keduanya terisi |
-| `meeting_points` | — | UNIQUE `code` |
-| `package_meeting_point_prices` | `price_package_id → price_packages`, `meeting_point_id → meeting_points` | UNIQUE (`price_package_id`, `meeting_point_id`); amount >= 0 |
+| `price_packages` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `code`) dan UNIQUE (`id`, `travel_product_id`); CHECK code IN ('A','B','C'); CHECK min_participants > 0; max >= min bila ada; base_amount >= 0; valid_until > valid_from bila keduanya terisi |
+| `package_inclusions` | `price_package_id → price_packages` | CHECK sort_order >= 0; index (`price_package_id`, `is_active`, `sort_order`); content copied into Booking snapshot |
+| `meeting_points` | — | UNIQUE `code`; latitude/longitude nullable as a pair; range checks; map_url/instructions optional |
+| `package_meeting_point_prices` | `price_package_id → price_packages`, `meeting_point_id → meeting_points` | UNIQUE (`price_package_id`, `meeting_point_id`); amount >= 0; amount is full-price override; currency equals package currency |
 | `add_ons` | — | UNIQUE `code`; base_amount >= 0; tidak menyimpan stock, asset_unit, rental_period, handover, atau return |
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
 | `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
-| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, `price_adjustment numeric(14,2)`, `currency char(3)` | UNIQUE (`departure_id`, `meeting_point_id`); `price_adjustment` mengikuti aturan tanda yang belum diputuskan |
+| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, composite FK (`departure_id`, `travel_product_id`, `price_package_id`) → `departures`; composite FK (`itinerary_variant_id`, `travel_product_id`, `price_package_id`) → `itinerary_variants` | UNIQUE (`departure_id`, `meeting_point_id`); variant nullable when not configured; when set must match product+package; adjustment applied once; currency consistent |
 | `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
 
 ### 4.5 Booking dan Private Trip
@@ -144,7 +150,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 | `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
 | `private_trip_offers` | `private_trip_request_id → private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); partial UNIQUE `private_trip_request_id WHERE status='ACCEPTED'`; revision > 0; nilai uang >= 0 |
 | `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | CHECK `line_category IN ('TRIP_SERVICE','TRANSPORT','LODGING')`; quantity > 0; unit_amount/line_total >= 0; sort_order >= 0; validasi use case memastikan TRANSPORT hanya dicatat sebagai komponen quotation Private Trip (bukan rental mandiri), sedangkan LODGING hanya untuk quotation Private Trip Camping |
-| `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; `private_trip_offer_id → private_trip_offers`; `meeting_point_id → meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
+| `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; `private_trip_offer_id → private_trip_offers`; composite FK (`departure_id`, `meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
 | `booking_participants` | `booking_id → bookings` | status allowlist; index (`booking_id`, `status`); PII minimal |
 | `booking_add_ons` | `booking_id → bookings`, `add_on_id → add_ons` | quantity > 0; amount/line_total >= 0; currency konsisten dengan snapshot melalui transaksi |
 | `booking_price_snapshots` | `booking_id → bookings` | UNIQUE booking_id; semua total >= 0; snapshot_data NOT NULL JSONB |
