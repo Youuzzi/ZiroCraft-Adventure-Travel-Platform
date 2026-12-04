@@ -50,7 +50,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 6. PaymentTransaction.
 7. Refund.
 
-Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
+Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
 - Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Keputusan cancellation mengunci Departure, Booking, BookingCancellationRequest, lalu PaymentObligation bila ada. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
@@ -162,7 +162,7 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 Dalam satu transaksi:
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripRequest, lalu PrivateTripOffer.
-3. Kunci PrivateTripRequest terlebih dahulu, lalu PrivateTripOffer; validasi bahwa Offer milik Request yang benar, Request belum CONVERTED/CANCELLED/CLOSED, Offer berstatus SENT, belum kedaluwarsa, belum diterima, pelanggan berhak menerimanya, serta jadwal, agreed participant_count, Meeting Point, dan itinerary yang disepakati sudah terisi pada snapshot.
+3. Validasi bahwa Offer milik Request yang benar, Request belum CONVERTED/CANCELLED/CLOSED, Offer berstatus SENT, belum kedaluwarsa, belum diterima, pelanggan berhak menerimanya, serta jadwal, agreed participant_count, Meeting Point, dan itinerary yang disepakati sudah terisi pada snapshot.
 4. Kunci Departure yang ditetapkan untuk penawaran, jika sudah dibuat; validasi produk, tanggal, status, capacity_unit GROUP, dan kapasitas.
 5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; salin Meeting Point reference/snapshot dan itinerary snapshot ke Departure/Booking sesuai model, tanpa mengubah snapshot Offer. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
 6. Buat Booking dengan referensi Offer sebagai satu-satunya sumber harga khusus; product, currency, grand_total, participant_count, dan Meeting Point Booking harus sama persis dengan Offer.
