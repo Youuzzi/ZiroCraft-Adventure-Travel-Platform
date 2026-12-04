@@ -31,18 +31,16 @@ Jangan menggunakan SELECT biasa untuk membaca kapasitas lalu melakukan INSERT al
 
 ### 2.2 Urutan lock kanonis
 
-Untuk mengurangi deadlock, jalur yang mengunci beberapa resource harus mengikuti urutan:
+Urutan lock normal untuk resource yang saling terkait adalah:
 
 1. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
 2. Booking.
-3. PrivateTripOffer hanya pada konversi quotation. Jalur lain tidak boleh mengambil lock Offer setelah lock Departure/Booking.
-4. PaymentObligation.
-5. PaymentSubmission.
-6. PaymentTransaction.
-7. Refund.
+3. PaymentObligation.
+4. PaymentSubmission.
+5. PaymentTransaction.
+6. Refund.
 
-Catatan penting:
-- Konversi penawaran khusus adalah satu-satunya pengecualian: kunci PrivateTripOffer terlebih dahulu, lalu Departure, kemudian buat Booking dan PaymentObligation. Jalur lain tidak boleh mengambil lock Offer, sehingga tidak ada siklus lock balik.
+Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
 - Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
@@ -154,12 +152,12 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 Dalam satu transaksi:
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripOffer.
-3. Validasi bahwa penawaran milik request yang benar, berstatus dapat diterima, belum kedaluwarsa, belum diterima/dikonversi, dan pelanggan berhak menerimanya.
+3. Validasi bahwa penawaran milik request yang benar, berstatus SENT, belum kedaluwarsa, belum diterima, dan pelanggan berhak menerimanya.
 4. Kunci Departure yang ditetapkan untuk penawaran, jika sudah dibuat; validasi produk, tanggal, status, dan kapasitas.
 5. Buat atau tetapkan Departure Private Trip sesuai model operasional.
 6. Buat Booking dengan referensi offer sebagai satu-satunya sumber harga khusus.
 7. Buat peserta, snapshot harga dari offer, snapshot syarat, satu PaymentObligation, dan CapacityAllocation.
-8. Ubah status offer menjadi ACCEPTED/CONVERTED sesuai pemisahan state final yang ditetapkan.
+8. Ubah status offer menjadi ACCEPTED dan isi accepted_at. Status ACCEPTED berarti pelanggan telah menyetujui offer dan konversi Booking berhasil dalam transaksi yang sama; tidak ada status CONVERTED terpisah.
 9. Buat history, audit, outbox, dan hasil idempotensi.
 10. Commit.
 
