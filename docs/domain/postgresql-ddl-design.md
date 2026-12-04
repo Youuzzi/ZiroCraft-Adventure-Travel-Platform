@@ -60,6 +60,7 @@
 Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
 - `departures(id, travel_product_id)` sebagai target pasangan keberangkatan/produk.
+- `departures(id, travel_product_id, price_package_id)` sebagai target pasangan Departure+paket untuk opsi Meeting Point.
 - `departures(id, travel_product_id, price_package_id)` sebagai target relasi opsi Meeting Point.
 - `itinerary_variants(id, travel_product_id, price_package_id)` sebagai target itinerary produk+paket.
 - `bookings(id, departure_id)` sebagai target pasangan booking/keberangkatan.
@@ -138,7 +139,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `package_meeting_point_prices` | `price_package_id → price_packages`, `meeting_point_id → meeting_points` | UNIQUE (`price_package_id`, `meeting_point_id`); amount >= 0; amount is full-price override; currency equals package currency |
 | `add_ons` | — | UNIQUE `code`; base_amount >= 0; tidak menyimpan stock, asset_unit, rental_period, handover, atau return |
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
-| `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
+| `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`), UNIQUE (`id`, `travel_product_id`, `price_package_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
 | `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, composite FK (`departure_id`, `travel_product_id`, `price_package_id`) → `departures`; composite FK (`itinerary_variant_id`, `travel_product_id`, `price_package_id`) → `itinerary_variants` | UNIQUE (`departure_id`, `meeting_point_id`); variant nullable when not configured; when set must match product+package; adjustment applied once; currency consistent |
 | `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
 
@@ -283,7 +284,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
 4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes.
 5. **CMS children:** page_revisions, article_category_assignments, navigation_items, gallery_items.
-6. **Catalog children:** product_destinations, product_experiences, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, product_add_ons, refund_policy_rules, checklist_items.
+6. **Catalog children:** product_destinations, product_experiences, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
 7. **Scheduling:** departures, package_meeting_point_prices, departure_meeting_points, trip_executions.
 8. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
 9. **Booking root:** bookings setelah PrivateTripOffer tersedia, sehingga FK offer dibuat langsung dan tidak memerlukan siklus.
