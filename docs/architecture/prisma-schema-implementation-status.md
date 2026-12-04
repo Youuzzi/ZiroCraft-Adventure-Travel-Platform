@@ -2,13 +2,13 @@
 
 ## Current baseline
 
-The first Prisma schema pass is generated from the canonical PostgreSQL Data Dictionary.
+The first Prisma schema pass is generated from the canonical PostgreSQL Data Dictionary and includes the Departure/Trip Execution audit's reschedule and checklist snapshots.
 
 - 90 Prisma models.
-- 750 scalar columns.
+- 757 scalar columns.
 - 85 single-column primary keys and 5 composite primary keys.
 - 136 single-column FK relations represented in Prisma.
-- 76 representable unique constraints.
+- 78 representable unique constraints.
 - PostgreSQL provider with Prisma 7's `prisma-client` generator and `@prisma/adapter-pg`.
 
 The schema uses database-native PostgreSQL types for UUID, VARCHAR, CHAR, NUMERIC, TIMESTAMPTZ, DATE, JSONB, BYTEA, INET, and SMALLINT.

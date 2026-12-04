@@ -61,6 +61,7 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
 - `private_trip_requests(id, travel_product_id)` sebagai target untuk menjaga produk pada request.
 - `private_trip_offers(id, travel_product_id, currency)` sebagai target Booking agar offer, produk, dan currency tidak dapat tertukar.
+- `private_trip_offers(id, meeting_point_id)` sebagai target agar Meeting Point Booking Private Trip identik dengan Meeting Point pada Offer.
 - `private_trip_offers.meeting_point_id` → `meeting_points`; snapshot lokasi pada Offer membekukan nama/alamat/instruksi saat penawaran dikirim.
 - `price_packages(id, currency)` sebagai target FK konsistensi currency paket.
 - `price_packages(id, travel_product_id, currency)` sebagai target FK agar Booking hanya memakai paket produk/currency yang benar.
@@ -76,8 +77,9 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 
 Gunakan FK komposit:
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
-- `departure_meeting_points(departure_id, travel_product_id, price_package_id)` → `departures(id, travel_product_id, price_package_id)`.
-- `departure_meeting_points(itinerary_variant_id, travel_product_id, price_package_id)` → `itinerary_variants(id, travel_product_id, price_package_id)`; MATCH SIMPLE membolehkan itinerary NULL.
+- `departure_meeting_points(departure_id, travel_product_id)` → `departures(id, travel_product_id)`; this remains enforceable for all mapped Open Trip rows.
+- `departure_meeting_points(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; `price_package_id` is NOT NULL because this mapping is Open Trip/package-backed only.
+- `departure_meeting_points(itinerary_variant_id, travel_product_id, price_package_id)` → `itinerary_variants(id, travel_product_id, price_package_id)`; MATCH SIMPLE membolehkan itinerary NULL during configuration.
 - `departure_meeting_points(price_package_id, meeting_point_id)` → `package_meeting_point_prices(price_package_id, meeting_point_id)`; Meeting Point harus diizinkan pada paket.
 - `package_meeting_point_prices(price_package_id, currency)` dan `departure_meeting_points(price_package_id, currency)` → `price_packages(id, currency)`.
 - `bookings(departure_id, travel_product_id)` → `departures(id, travel_product_id)`.
@@ -86,6 +88,7 @@ Gunakan FK komposit:
 - `bookings(price_package_id, travel_product_id, currency)` → `price_packages(id, travel_product_id, currency)`; nullable untuk Booking Private Trip khusus.
 - `private_trip_offers(private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
 - `bookings(private_trip_offer_id, travel_product_id, currency)` → `private_trip_offers(id, travel_product_id, currency)`; nullable untuk Booking paket publik.
+- `bookings(private_trip_offer_id, meeting_point_id)` → `private_trip_offers(id, meeting_point_id)`; Private Trip Meeting Point harus sama dengan Offer. Open Trip Meeting Point membership divalidasi di transaksi terhadap `departure_meeting_points`.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
 - `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
 - `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
@@ -100,7 +103,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77 tabel, 545 kolom setelah rekonsiliasi paket, itinerary, dan Meeting Point). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90 tabel, 757 kolom setelah audit Departure, Trip Execution, dan checklist snapshots). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -161,10 +164,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `add_ons` | — | UNIQUE `code`; base_amount >= 0; tidak menyimpan stock, asset_unit, rental_period, handover, atau return |
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
 | `departures` | UNIQUE `departure_reference`; `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`), UNIQUE (`id`, `travel_product_id`, `price_package_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
-| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, composite FK (`departure_id`, `travel_product_id`, `price_package_id`) → `departures`; composite FK (`price_package_id`, `meeting_point_id`) → `package_meeting_point_prices`; composite FK (`price_package_id`, `currency`) → `price_packages(id, currency)`; composite FK (`itinerary_variant_id`, `travel_product_id`, `price_package_id`) → `itinerary_variants` | UNIQUE (`departure_id`, `meeting_point_id`); variant nullable when not configured; all selected meeting points must be package-eligible; when set variant must match product+package; adjustment applied once |
+| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, composite FK (`departure_id`, `travel_product_id`) → `departures`; composite FK (`price_package_id`, `travel_product_id`) → `price_packages`; composite FK (`price_package_id`, `meeting_point_id`) → `package_meeting_point_prices`; composite FK (`price_package_id`, `currency`) → `price_packages(id, currency)`; composite FK (`itinerary_variant_id`, `travel_product_id`, `price_package_id`) → `itinerary_variants` | UNIQUE (`departure_id`, `meeting_point_id`); package-backed Open Trip mapping only; price_package_id NOT NULL; variant nullable during configuration, required before booking; Private Trip special Departure does not create this mapping; adjustment applied once |
 | `departure_cancellation_events` | `departure_id → departures`, `cancelled_by_user_id → users` nullable | UNIQUE event_reference; UNIQUE departure_id; reason/status allowlist; actor/time konsisten dengan keputusan |
-| `departure_cancellation_resolutions` | `departure_cancellation_event_id → departure_cancellation_events`, `booking_id → bookings`, `target_departure_id → departures` nullable, `resolved_by_user_id → users` nullable | UNIQUE (event_id, booking_id), UNIQUE (id, booking_id); choice FULL_REFUND/RESCHEDULE; RESCHEDULE wajib target; no_additional_charge=true |
-| `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
+| `departure_cancellation_resolutions` | `departure_cancellation_event_id → departure_cancellation_events`, `booking_id → bookings`, `target_departure_id → departures` nullable, `resolved_by_user_id → users` nullable | UNIQUE (departure_cancellation_event_id, booking_id), UNIQUE (id, booking_id); customer_choice FULL_REFUND/RESCHEDULE; FULL_REFUND has no target/schedule snapshot; RESCHEDULE requires target and target_schedule_snapshot; no_additional_charge=true; Booking grand_total/payment obligation remain unchanged |
+| `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; capacity_units/participant_count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
 
 ### 4.5 Booking dan Private Trip
 
@@ -172,9 +175,9 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 |---|---|---|
 | `bookers` | — | CHECK setidaknya salah satu dari email/phone tidak NULL dan tidak kosong; verifikasi kanal tetap divalidasi aplikasi karena bergantung pada proses verifikasi, bukan CHECK lokal |
 | `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | UNIQUE (`id`, `travel_product_id`); participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
-| `private_trip_offers` | composite FK (`private_trip_request_id`, `travel_product_id`) → `private_trip_requests(id, travel_product_id)`, `meeting_point_id → meeting_points` nullable, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); UNIQUE (`id`, `travel_product_id`, `currency`); partial UNIQUE private_trip_request_id WHERE status='ACCEPTED'; revision > 0; proposed_end_at > proposed_start_at bila keduanya terisi; Meeting Point reference+snapshot harus sama-sama NULL/terisi pada draft; sebelum ACCEPTED schedule dan Meeting Point wajib final; itinerary/meeting point/schedule snapshot immutable setelah SENT; money >= 0; grand_total = subtotal - discount_total |
+| `private_trip_offers` | composite FK (`private_trip_request_id`, `travel_product_id`) → `private_trip_requests(id, travel_product_id)`, `meeting_point_id → meeting_points` nullable, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); UNIQUE (`id`, `travel_product_id`, `currency`); UNIQUE (`id`, `meeting_point_id`); partial UNIQUE private_trip_request_id WHERE status='ACCEPTED'; revision > 0; proposed_end_at > proposed_start_at bila keduanya terisi; Meeting Point reference+snapshot harus sama-sama NULL/terisi pada draft; sebelum ACCEPTED schedule dan Meeting Point wajib final; itinerary/meeting point/schedule snapshot immutable setelah SENT; money >= 0; grand_total = subtotal - discount_total |
 | `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | CHECK `line_category IN ('TRIP_SERVICE','TRANSPORT','LODGING')`; quantity > 0; unit_amount/line_total >= 0; sort_order >= 0; validasi use case memastikan TRANSPORT hanya dicatat sebagai komponen quotation Private Trip (bukan rental mandiri), sedangkan LODGING hanya untuk quotation Private Trip Camping |
-| `bookings` | `booker_id → bookers`; FK komposit departure/product; composite FK (`price_package_id`,`travel_product_id`,`currency`) → `price_packages`; composite FK (`private_trip_offer_id`,`travel_product_id`,`currency`) → `private_trip_offers`; composite FK (`departure_id`,`meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_reference; UNIQUE (`id`,`departure_id`); UNIQUE target (`id`,`travel_product_id`,`currency`,`grand_total`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
+| `bookings` | `booker_id → bookers`; FK komposit departure/product; composite FK (`price_package_id`,`travel_product_id`,`currency`) → `price_packages`; composite FK (`private_trip_offer_id`,`travel_product_id`,`currency`) → `private_trip_offers`; composite FK (`private_trip_offer_id`,`meeting_point_id`) → `private_trip_offers(id, meeting_point_id)`; `meeting_point_id → meeting_points` | UNIQUE booking_reference; UNIQUE (`id`,`departure_id`); UNIQUE target (`id`,`travel_product_id`,`currency`,`grand_total`); partial UNIQUE offer id IS NOT NULL; CHECK OPEN_TRIP requires package/no offer and PRIVATE_TRIP requires offer/no package; Open Trip Meeting Point membership validated in booking transaction; participant_count > 0; grand_total >= 0 |
 | `booking_participants` | `booking_id → bookings` | UNIQUE `participant_reference`; UUID internal + reference stabil; identity_reference_ciphertext dienkripsi dengan key terkelola; status allowlist; index (`booking_id`, `status`); PII minimal |
 | `booking_add_ons` | `booking_id → bookings`, `add_on_id → add_ons` | quantity > 0; amount/line_total >= 0; currency konsisten dengan snapshot melalui transaksi |
 | `booking_price_snapshots` | composite FK (`booking_id`,`currency`,`grand_total`) → `bookings(id,currency,grand_total)` | UNIQUE booking_id; totals >= 0; snapshot_data NOT NULL JSONB; immutable setelah Booking resmi dibuat |
@@ -214,10 +217,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `trip_executions` | `departure_id → departures` | UNIQUE departure_id; completed_at >= started_at bila keduanya ada; operasional, bukan arsip final |
+| `trip_executions` | `departure_id → departures` | UNIQUE departure_id; started_at NOT NULL; status begins IN_PROGRESS and ends COMPLETED/ABORTED; completed_at >= started_at; created only when Departure actually starts; cancelled-before-start Departure has no TripExecution; operational record, not final archive |
 | `operational_checklists` | — | CHECK scope allowlist |
 | `checklist_items` | `operational_checklist_id → operational_checklists` | sort_order >= 0; index (checklist_id, sort_order) |
-| `checklist_records` | `trip_execution_id → trip_executions`, `checklist_item_id → checklist_items`, `completed_by_user_id → users` nullable | UNIQUE (trip_execution_id, checklist_item_id) |
+| `checklist_records` | `trip_execution_id → trip_executions`, `checklist_item_id → checklist_items`, `completed_by_user_id → users` nullable | UNIQUE (trip_execution_id, checklist_item_id); required checklist/template snapshots (name, scope, item label, sort order, required flag) preserve history if templates change |
 | `crew_profiles` | — | bukan akun login; akses phone_private dibatasi |
 | `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | index execution; UNIQUE assignment sesuai aturan role final, jangan dipaksakan sebelum diputuskan |
 | `operational_notes` | `trip_execution_id → trip_executions`, `created_by_user_id → users` nullable | index (execution_id, created_at); akses terbatas |
