@@ -58,15 +58,13 @@ Tidak memiliki kolom status. Baris hanya dibuat untuk uang yang telah diakui. FU
 
 ### 2.6 PrivateTripOffer
 
-Nilai yang sudah disebut oleh aturan transisi:
-- `DRAFT`: revisi disusun dan belum dikirim.
+Nilai yang disebut eksplisit oleh aturan transisi:
 - `SENT`: penawaran telah dikirim dan dapat diterima sampai valid_until.
 - `ACCEPTED`: pelanggan menerima penawaran dan konversi Booking berhasil atomik.
-- `REJECTED`: pelanggan menolak penawaran.
 - `SUPERSEDED`: revisi lama digantikan revisi baru.
 - `EXPIRED`: masa berlaku habis sebelum diterima.
 
-`ACCEPTED` hanya satu revisi per PrivateTripRequest dan tidak boleh diedit. Revisi baru dibuat untuk perubahan material. `SUPERSEDED` dan `EXPIRED` merupakan status terminal untuk revisi tersebut.
+Status sebelum pengiriman (misalnya draft) dan penolakan eksplisit oleh pelanggan belum didefinisikan sebagai state tersendiri pada kontrak saat ini; jangan masukkan ke CHECK sebelum keputusan. `ACCEPTED` hanya satu revisi per PrivateTripRequest dan tidak boleh diedit. Revisi baru dibuat untuk perubahan material. `SUPERSEDED` dan `EXPIRED` merupakan status terminal untuk revisi tersebut.
 
 ### 2.7 Refund
 
