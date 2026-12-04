@@ -84,13 +84,13 @@ Gunakan FK komposit:
 - `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`; FK departure terpisah redundant.
 - `bookings(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; nullable untuk Booking Private Trip khusus.
 - `bookings(price_package_id, travel_product_id, currency)` → `price_packages(id, travel_product_id, currency)`; nullable untuk Booking Private Trip khusus.
-- `private_trip_offers(private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
+- `private_trip_offers(private_trip_private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
 - `bookings(private_trip_offer_id, travel_product_id, currency)` → `private_trip_offers(id, travel_product_id, currency)`; nullable untuk Booking paket publik.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
 - `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
 - `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
 - `refunds(payment_transaction_id, payment_obligation_id, currency)` → `payment_transactions(id, payment_obligation_id, currency)`.
-- `refunds(cancellation_request_id, booking_id)` → `booking_cancellation_requests(id, booking_id)`; `refunds(departure_cancellation_resolution_id, booking_id)` → `departure_cancellation_resolutions(id, booking_id)`; kedua source nullable dan mutually exclusive.
+- `refunds(cancellation_private_trip_request_id, booking_id)` → `booking_cancellation_requests(id, booking_id)`; `refunds(departure_cancellation_resolution_id, booking_id)` → `departure_cancellation_resolutions(id, booking_id)`; kedua source nullable dan mutually exclusive.
 - `refund_payouts(refund_id, currency)` → `refunds(id, currency)`.
 - `refund_payout_attempts(refund_id, currency)` → `refunds(id, currency)`.
 - `refund_payout_attempts(payout_id, refund_id, currency)` → `refund_payouts(id, refund_id, currency)`.
@@ -172,7 +172,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 |---|---|---|
 | `bookers` | — | CHECK setidaknya salah satu dari email/phone tidak NULL dan tidak kosong; verifikasi kanal tetap divalidasi aplikasi karena bergantung pada proses verifikasi, bukan CHECK lokal |
 | `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | UNIQUE (`id`, `travel_product_id`); participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
-| `private_trip_offers` | composite FK (`private_trip_request_id`, `travel_product_id`) → `private_trip_requests(id, travel_product_id)`, `meeting_point_id → meeting_points` nullable, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); UNIQUE (`id`, `travel_product_id`, `currency`); partial UNIQUE request_id WHERE status='ACCEPTED'; revision > 0; proposed_end_at > proposed_start_at bila keduanya terisi; Meeting Point reference+snapshot harus sama-sama NULL/terisi pada draft; sebelum ACCEPTED schedule dan Meeting Point wajib final; itinerary/meeting point/schedule snapshot immutable setelah SENT; money >= 0; grand_total = subtotal - discount_total |
+| `private_trip_offers` | composite FK (`private_trip_private_trip_request_id`, `travel_product_id`) → `private_trip_requests(id, travel_product_id)`, `meeting_point_id → meeting_points` nullable, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_private_trip_request_id`, `revision_number`); UNIQUE (`id`, `travel_product_id`, `currency`); partial UNIQUE private_trip_request_id WHERE status='ACCEPTED'; revision > 0; proposed_end_at > proposed_start_at bila keduanya terisi; Meeting Point reference+snapshot harus sama-sama NULL/terisi pada draft; sebelum ACCEPTED schedule dan Meeting Point wajib final; itinerary/meeting point/schedule snapshot immutable setelah SENT; money >= 0; grand_total = subtotal - discount_total |
 | `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | CHECK `line_category IN ('TRIP_SERVICE','TRANSPORT','LODGING')`; quantity > 0; unit_amount/line_total >= 0; sort_order >= 0; validasi use case memastikan TRANSPORT hanya dicatat sebagai komponen quotation Private Trip (bukan rental mandiri), sedangkan LODGING hanya untuk quotation Private Trip Camping |
 | `bookings` | `booker_id → bookers`; FK komposit departure/product; composite FK (`price_package_id`,`travel_product_id`,`currency`) → `price_packages`; composite FK (`private_trip_offer_id`,`travel_product_id`,`currency`) → `private_trip_offers`; composite FK (`departure_id`,`meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_reference; UNIQUE (`id`,`departure_id`); UNIQUE target (`id`,`travel_product_id`,`currency`,`grand_total`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
 | `booking_participants` | `booking_id → bookings` | UNIQUE `participant_reference`; UUID internal + reference stabil; identity_reference_ciphertext dienkripsi dengan key terkelola; status allowlist; index (`booking_id`, `status`); PII minimal |
@@ -193,7 +193,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; status CHECK ditahan sampai allowlist final; ACCEPTED harus atomik dengan verifikasi dan PaymentTransaction; index status/submitted_at |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
 | `payment_transactions` | UNIQUE `transaction_reference`; `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; UNIQUE (payment_obligation_id, payment_stage) karena V1 satu FULL atau satu DEPOSIT + satu BALANCE; UNIQUE (`id`, `payment_obligation_id`, `currency`); composite FK (payment_obligation_id,currency) → payment_obligations; amount > 0; composite FK submission/obligation/stage; nominal mismatch masuk exception/review, tidak otomatis diakui |
-| `refunds` | composite FK (`payment_obligation_id`, `booking_id`, `currency`) → `payment_obligations`; composite FK (`payment_transaction_id`, `payment_obligation_id`, `currency`) → `payment_transactions`; composite FK (`cancellation_request_id`, `booking_id`) → `booking_cancellation_requests` nullable; composite FK (`departure_cancellation_resolution_id`, `booking_id`) → `departure_cancellation_resolutions` nullable; actors → users | UNIQUE (`id`, `currency`); requested > 0; approved NULL atau 0..requested; decision fields konsisten; status CHECK ditahan sampai allowlist final; PAID ditentukan oleh agregat payout sukses, bukan keputusan approval; cancellation_request_id dan departure_cancellation_resolution_id mutually exclusive; refund tidak menyimpan payout reference/completed_at |
+| `refunds` | composite FK (`payment_obligation_id`, `booking_id`, `currency`) → `payment_obligations`; composite FK (`payment_transaction_id`, `payment_obligation_id`, `currency`) → `payment_transactions`; composite FK (`cancellation_private_trip_request_id`, `booking_id`) → `booking_cancellation_requests` nullable; composite FK (`departure_cancellation_resolution_id`, `booking_id`) → `departure_cancellation_resolutions` nullable; actors → users | UNIQUE (`id`, `currency`); requested > 0; approved NULL atau 0..requested; decision fields konsisten; status CHECK ditahan sampai allowlist final; PAID ditentukan oleh agregat payout sukses, bukan keputusan approval; cancellation_private_trip_request_id dan departure_cancellation_resolution_id mutually exclusive; refund tidak menyimpan payout reference/completed_at |
 | `refund_payouts` | `refund_id → refunds`, `proof_media_asset_id → media_assets`, `recorded_by_user_id → users` nullable | UNIQUE (`refund_id`, `payout_sequence`), UNIQUE (`id`, `refund_id`, `currency`), UNIQUE (`payout_reference`); composite FK (`refund_id`, `currency`) → refunds; amount > 0; payout_reference dan proof_media_asset_id NOT NULL; hanya payout sukses/uang keluar; immutable |
 | `refund_payout_attempts` | `refund_id → refunds`, `initiated_by_user_id → users` nullable, `payout_id → refund_payouts` nullable | UNIQUE (`refund_id`, `attempt_number`), UNIQUE (`payout_id`); composite FK (`refund_id`, `currency`) → refunds; composite FK (`payout_id`, `refund_id`, `currency`) → refund_payouts; status allowlist; SUCCEEDED wajib payout_id; FAILED wajib failure detail |
 | `refund_policies` | — | UNIQUE (code, version); version > 0; valid period |
@@ -225,7 +225,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `notification_templates` | — | UNIQUE (code, channel) |
 | `notification_deliveries` | `outbox_message_id → outbox_messages` | `recipient_normalized varchar(320) NOT NULL` adalah kolom eksplisit di data dictionary; nilainya kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0 |
-| `audit_events` | `actor_user_id → users` nullable | append-only; index (entity_type, entity_id, created_at) dan request_id |
+| `audit_events` | `actor_user_id → users` nullable | append-only; index (entity_type, entity_id, created_at) dan private_trip_request_id |
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
 
 ## 5. Indeks yang wajib dibuat
@@ -240,7 +240,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 - Unique expression index `(entity_type, lower(old_slug))` untuk slug_redirects.
 - Partial unique index:
   - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
-  - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
+  - `private_trip_offers(private_trip_private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
 - UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`, dan partial UNIQUE satu cancellation request aktif per Booking.
@@ -267,7 +267,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `refund_payout_attempts` | (`refund_id, attempted_at DESC`), partial index attempt gagal yang perlu retry |
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
-| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`request_id`) |
+| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`private_trip_request_id`) |
 | `expenses` | (`status, occurred_at`) |
 | `reconciliation_records` | (`payment_transaction_id, reconciled_at`) |
 
@@ -310,7 +310,7 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 - Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
 - Untuk memperkuat immutable, gunakan role database runtime tanpa hak UPDATE/DELETE pada tabel append-only dan/atau trigger penolak mutasi. Pilih satu mekanisme standar saat desain privilege selesai.
 - Koreksi transaksi dilakukan dengan adjustment/reversal baru, bukan mengubah fakta historis.
-- Audit payload harus disanitasi: jangan simpan password hash, token, MFA secret, recovery code, bukti pembayaran, NIK penuh, atau PII peserta berlebihan. Catat actor/action/entity/time/request_id dan reason/legal basis untuk akses/disclosure sensitif.
+- Audit payload harus disanitasi: jangan simpan password hash, token, MFA secret, recovery code, bukti pembayaran, NIK penuh, atau PII peserta berlebihan. Catat actor/action/entity/time/private_trip_request_id dan reason/legal basis untuk akses/disclosure sensitif.
 - `finance_adjustments.reference_type/reference_id` dan `audit_events.entity_type/entity_id` adalah pointer audit non-FK yang dinyatakan secara eksplisit, bukan relasi yang dijamin database.
 - `idempotency_records.response_reference` juga pointer non-FK agar dapat dipakai lintas use case; hasil harus diotorisasi ulang saat replay.
 
