@@ -311,7 +311,7 @@ Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, kare
 1. Admin berwenang mencatat alasan dan membatalkan Departure melalui transisi yang sah.
 2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
 3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
-4. `FULL_REFUND` membuat refund 100% melalui alur Refund/Payout yang sama. Status PAID hanya setelah dana benar-benar dikirim dan bukti/referensi tercatat.
+4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Karena satu Booking dapat memiliki transaksi DP dan BALANCE terpisah, sistem membuat satu Refund per PaymentTransaction sumber yang perlu dikembalikan; seluruh Refund ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan bukti/referensi tercatat.
 5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
 6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
 
