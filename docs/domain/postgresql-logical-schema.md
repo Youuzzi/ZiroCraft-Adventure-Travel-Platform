@@ -312,3 +312,79 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 - Submission, verification, transaction, dan refund tidak tercampur.
 - Refund dapat dikonfigurasi dan tidak mengunci angka kebijakan yang belum disetujui.
 - FK, CHECK, UNIQUE, indeks, retensi, dan aturan transaksi dapat diuji.
+
+
+## 14. Penguatan integritas sebelum DDL
+
+Bagian ini merupakan hasil review teknis terhadap rancangan logis. Ketentuan berikut wajib diterjemahkan menjadi constraint, indeks, dan transaksi yang dapat diuji sebelum migration awal disetujui.
+
+### 14.1 Sumber harga Booking
+
+- Booking standar harus memiliki referensi paket harga dan tidak memiliki referensi penawaran khusus.
+- Booking hasil Private Trip quotation harus memiliki referensi penawaran yang telah diterima dan tidak menggunakan paket harga publik sebagai sumber total transaksi.
+- Terapkan CHECK pada baris Booking untuk memastikan tepat satu sumber harga: `(price_package_id IS NOT NULL) <> (private_trip_offer_id IS NOT NULL)`. Jika ada jenis booking khusus lain, modelkan eksplisit sebelum melonggarkan aturan ini.
+- Tambahkan UNIQUE pada `bookings.private_trip_offer_id` dengan kondisi tidak NULL agar satu penawaran tidak menghasilkan lebih dari satu Booking.
+- Validasi bahwa produk, tipe partisipasi, paket, keberangkatan, dan penawaran saling cocok dilakukan dalam use case transaksi; FK biasa tidak cukup untuk memvalidasi kesesuaian lintas entitas.
+- Konversi penawaran menjadi Booking harus mengunci baris penawaran, memeriksa status ACCEPTED dan masa berlaku, lalu membuat Booking, snapshot harga, kewajiban pembayaran, dan alokasi kapasitas dalam transaksi atomik.
+
+### 14.2 Kapasitas dan konkurensi
+
+- Pilih satu sumber kebenaran operasional. Untuk V1, `departures.capacity_allocated` boleh dipakai sebagai counter terdenormalisasi hanya jika setiap perubahan counter dan `capacity_allocations` selalu berada dalam transaksi database yang sama.
+- Pola alokasi wajib melakukan conditional update: tambah unit hanya jika `capacity_allocated + requested_units <= capacity_total`; jika tidak ada baris yang diperbarui, pemesanan gagal karena kuota tidak tersedia.
+- Baris Departure harus dikunci atau diperbarui secara atomik sebelum membuat alokasi aktif. Jangan menghitung sisa kuota dengan SELECT biasa lalu INSERT tanpa locking/conditional update.
+- Tambahkan CHECK bahwa `capacity_unit` hanya bernilai PARTICIPANT atau GROUP, dan `capacity_allocated <= capacity_total`. Konsistensi nilai `capacity_allocated` dengan jumlah alokasi aktif merupakan invariant lintas baris yang dijaga transaksi dan diverifikasi oleh reconciliation test/job.
+- Partial unique index satu alokasi aktif per Booking tetap diperlukan. Tambahkan indeks yang mendukung pencarian alokasi aktif berdasarkan Departure.
+- Reschedule harus mengalokasikan kuota Departure tujuan sebelum melepas kuota asal, dalam satu transaksi. Jika alokasi tujuan gagal, alokasi asal tidak boleh berubah.
+- Perubahan jumlah peserta harus menghitung ulang unit sesuai capacity_unit Departure dan memperbarui peserta serta counter dalam satu transaksi.
+- Validasi lintas tabel bahwa OPEN_TRIP memakai PARTICIPANT dan PRIVATE_TRIP memakai unit konfigurasi yang diizinkan dilakukan oleh domain Scheduling saat Departure dibuat/diubah.
+
+### 14.3 Pembayaran dan kewajiban
+
+- Satu PaymentObligation V1 per Booking tetap menjadi batas model. Tahap pembayaran yang sah adalah FULL saja, atau DEPOSIT lalu BALANCE saja; FULL tidak boleh bercampur dengan DEPOSIT/BALANCE.
+- Partial unique index per tahap saja tidak cukup untuk mencegah kombinasi FULL dengan DEPOSIT/BALANCE. Terapkan invariant kombinasi tahap di dalam transaksi yang mengunci PaymentObligation, selain unique index per tahap.
+- Setiap transaksi pembayaran yang diakui harus merujuk submission yang telah disetujui, dan submission tidak boleh menghasilkan lebih dari satu PaymentTransaction yang diakui. Tambahkan UNIQUE pada `payment_transactions.payment_submission_id` jika satu submission hanya dapat diakui sekali.
+- Verifikasi pembayaran harus atomik: kunci kewajiban dan submission, validasi tahap/nominal/sisa kewajiban, tulis keputusan, tulis PaymentTransaction bila disetujui, perbarui status turunan, lalu commit.
+- Untuk FULL, jumlah yang diakui harus melunasi seluruh kewajiban. Untuk DEPOSIT, jumlah harus sama dengan DP yang ditetapkan. Untuk BALANCE, jumlah harus sama dengan sisa kewajiban. Selisih masuk review/penyesuaian eksplisit, bukan dianggap lunas otomatis.
+- Submission yang ditolak dapat dicoba ulang melalui submission baru. Submission yang sudah diterima tidak boleh diverifikasi ulang atau menghasilkan transaksi kedua.
+- Status kewajiban dapat disimpan sebagai cache operasional, tetapi nilai terutang harus dapat direkonsiliasi dari amount_due, transaksi pembayaran yang diakui, dan refund selesai.
+
+### 14.4 Refund dan pembatalan
+
+- Total refund selesai terhadap satu PaymentTransaction tidak boleh melebihi nilai transaksi tersebut. Karena ini lintas baris, penegakan dilakukan dengan mengunci PaymentTransaction saat menyetujui/menyelesaikan refund dan menghitung seluruh refund yang telah disetujui/selesai sesuai definisi akuntansi yang dipilih.
+- Refund yang diminta, disetujui, diproses, gagal, dan selesai harus dibedakan. Hanya refund yang benar-benar selesai mengurangi nilai bersih dana yang diterima.
+- Simpan keputusan, aktor, waktu, alasan, referensi payout, dan bukti penyelesaian. Jangan mengubah atau menghapus PaymentTransaction asal.
+- Satu pembatalan tidak otomatis menyelesaikan refund. Pembatalan Booking, pelepasan kapasitas, persetujuan refund, dan pengembalian dana merupakan operasi berbeda yang dapat diorkestrasi.
+- Refund policy snapshot harus menyimpan seluruh aturan yang berlaku, bukan hanya nomor versi. Jangan mengaktifkan kebijakan contoh sebelum klien menyetujuinya.
+
+### 14.5 Referensi polimorfik dan constraint referensial
+
+- Kolom pasangan seperti `entity_type/entity_id`, `context_type/context_id`, dan `reference_type/reference_id` tidak mendapat jaminan FK ke tabel target. Hindari penggunaannya untuk relasi inti yang harus selalu valid.
+- Untuk `price_quotes`, gunakan relasi bertipe atau tabel quote khusus per konteks (misalnya Private Trip Offer) jika hanya satu konteks V1 yang didukung. Jangan mengandalkan ID polimorfik tanpa pemeriksaan integritas.
+- Untuk `finance_adjustments`, gunakan FK ke entitas sumber yang jelas atau modelkan sebagai jurnal penyesuaian dengan referensi audit yang tidak diklaim sebagai FK.
+- Untuk `slug_redirects`, validasi target melalui service CMS dan simpan target path sebagai nilai navigasi, bukan menganggapnya FK entitas.
+- Semua relasi transaksi utama wajib memiliki FK eksplisit dan kebijakan ON DELETE RESTRICT.
+
+### 14.6 Normalisasi identitas, harga, dan data transaksi
+
+- Normalisasi email sebelum penyimpanan dan gunakan unique index pada nilai normalisasi (atau citext dengan keputusan eksplisit). Jangan mengandalkan validasi case-sensitive aplikasi saja.
+- Slug harus unik dengan aturan case-insensitive yang konsisten, misalnya unique index pada lower(slug), bila URL tidak membedakan kapitalisasi.
+- Nilai uang wajib memiliki mata uang dan menggunakan numeric; CHECK positif/nonnegatif diterapkan sesuai semantik kolom.
+- Snapshot harga harus memuat deskripsi, kuantitas, unit price, subtotal, diskon/biaya, mata uang, dan sumber kalkulasi yang cukup untuk menjelaskan nilai historis tanpa membaca master yang dapat berubah.
+- Data identitas peserta dan kontak darurat harus dikumpulkan seminimal mungkin, memiliki kebijakan akses/retensi, serta tidak dimasukkan ke audit payload atau log umum.
+
+### 14.7 Kriteria kelulusan desain sebelum migration
+
+Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki rancangan dan test yang jelas:
+1. Dua transaksi bersamaan memperebutkan slot terakhir: tepat satu yang berhasil.
+2. Request booking yang sama diulang dengan idempotency key sama: tidak membuat booking/alokasi/tagihan ganda.
+3. Reschedule gagal: alokasi asal tetap aktif.
+4. Satu Private Trip Offer tidak dapat menghasilkan dua Booking.
+5. Booking tidak dapat memiliki dua sumber harga atau tanpa sumber harga.
+6. FULL tidak dapat bercampur dengan DEPOSIT/BALANCE.
+7. Submission yang sama tidak dapat menghasilkan dua transaksi pembayaran.
+8. Jumlah pembayaran tahap tidak dapat melebihi kewajiban tanpa proses pengecualian yang tercatat.
+9. Akumulasi refund tidak dapat melebihi transaksi asal.
+10. Perubahan master harga/paket tidak mengubah snapshot Booking.
+11. Relasi transaksi utama tidak dapat menunjuk record yang tidak ada.
+12. Proses pembatalan/kedaluwarsa berulang tidak melepas kapasitas lebih dari sekali.
+
