@@ -76,7 +76,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75 tabel, 522 kolom yang dirinci pada baseline audit). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75 tabel, 523 kolom yang dirinci pada audit terbaru). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -143,7 +143,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 | `bookers` | — | CHECK setidaknya salah satu dari email/phone tidak NULL dan tidak kosong; verifikasi kanal tetap divalidasi aplikasi karena bergantung pada proses verifikasi, bukan CHECK lokal |
 | `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
 | `private_trip_offers` | `private_trip_request_id → private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); partial UNIQUE `private_trip_request_id WHERE status='ACCEPTED'`; revision > 0; nilai uang >= 0 |
-| `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | quantity > 0; unit_amount/line_total >= 0; sort_order >= 0 |
+| `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | CHECK `line_category IN ('TRIP_SERVICE','TRANSPORT','LODGING')`; quantity > 0; unit_amount/line_total >= 0; sort_order >= 0; TRANSPORT/LODGING hanya untuk Camping divalidasi oleh use case karena melibatkan relasi produk/kategori |
 | `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; `private_trip_offer_id → private_trip_offers`; `meeting_point_id → meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
 | `booking_participants` | `booking_id → bookings` | status allowlist; index (`booking_id`, `status`); PII minimal |
 | `booking_add_ons` | `booking_id → bookings`, `add_on_id → add_ons` | quantity > 0; amount/line_total >= 0; currency konsisten dengan snapshot melalui transaksi |
