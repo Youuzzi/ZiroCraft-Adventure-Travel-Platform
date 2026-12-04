@@ -1,0 +1,55 @@
+# Hasil Review Teknis Skema PostgreSQL
+
+> Status: Review desain logis. Belum merupakan persetujuan DDL/migration. Review ini memperjelas invariant yang harus dipenuhi oleh skema dan transaksi V1.
+
+## Kesimpulan
+
+Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan keputusan bisnis V1. Namun, rancangan belum boleh langsung diterjemahkan menjadi migration sebelum invariant lintas baris, transaksi bersamaan, dan relasi referensial diperjelas. Rincian penguatan telah ditambahkan pada bagian 14 dokumen [rancangan skema PostgreSQL](postgresql-logical-schema.md).
+
+## Temuan yang harus ditutup
+
+| Area | Risiko | Ketentuan sebelum DDL |
+|---|---|---|
+| Booking dan sumber harga | Booking dapat mengacu ke paket dan quotation sekaligus, atau tidak ke keduanya | CHECK tepat satu sumber harga; UNIQUE offer pada Booking |
+| Konversi Private Trip Offer | Penawaran diterima dapat dipakai berulang | Lock offer dan konversi atomik; satu offer maksimal satu Booking |
+| Capacity Allocation | Counter dan baris alokasi dapat berbeda saat request bersamaan | Conditional update/locking, transaksi atomik, reconciliation test |
+| Reschedule | Slot asal dilepas padahal slot tujuan gagal | Alokasikan tujuan dahulu dalam transaksi yang sama |
+| Payment stage | FULL dapat bercampur dengan DEPOSIT/BALANCE | Validasi kombinasi tahap dengan lock PaymentObligation dan unique index |
+| Payment submission | Satu bukti dapat menghasilkan transaksi lebih dari sekali | Unique payment_submission_id dan verifikasi atomik |
+| Refund | Akumulasi refund dapat melebihi pembayaran | Lock transaksi asal dan validasi jumlah refund kumulatif |
+| Relasi polimorfik | ID target tidak dijamin ada oleh FK | Ganti relasi inti dengan FK bertipe eksplisit atau nyatakan sebagai referensi non-FK |
+| Identitas dan slug | Unique case-sensitive dapat menerima duplikasi beda kapitalisasi | Normalisasi dan unique index konsisten |
+| Data pribadi | Informasi peserta/kontak darurat dapat tersebar ke log | Minimasi, pembatasan akses, redaksi, dan retensi |
+
+## Keputusan yang sudah menjadi baseline
+
+- Satu instalasi klien menggunakan database PostgreSQL sendiri.
+- Satu Booking V1 berisi satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
+- Open Trip mengalokasikan kapasitas per peserta.
+- Private Trip menggunakan unit kapasitas terkonfigurasi; mode GROUP dapat mengalokasikan satu unit per booking rombongan.
+- Private Trip mendukung paket standar publik dan quotation khusus.
+- Satu quotation yang diterima hanya boleh dikonversi menjadi satu Booking.
+- Pembayaran V1 adalah FULL atau DEPOSIT lalu BALANCE; cicilan bertahap tidak didukung.
+- Refund policy harus versioned dan snapshot per Booking; angka kebijakan belum final.
+
+## Keputusan teknis yang direkomendasikan
+
+1. Gunakan conditional UPDATE pada baris Departure sebagai mekanisme utama pengambilan kapasitas, bukan pola read-then-write.
+2. Pertahankan capacity counter hanya sebagai nilai terdenormalisasi yang diperbarui dalam transaksi yang sama dengan allocation ledger. Siapkan reconciliation query/test.
+3. Gunakan lock pada PaymentObligation saat verifikasi pembayaran dan pada PaymentTransaction saat persetujuan/penyelesaian refund.
+4. Gunakan unique index untuk mencegah duplikasi offer conversion, active allocation, submission recognition, dan payment stage.
+5. Jangan gunakan polymorphic reference untuk relasi inti yang memerlukan integritas FK.
+6. Simpan snapshot harga dan kebijakan secara immutable setelah Booking resmi dibuat.
+
+## Hal yang masih terbuka
+
+- Nilai/persentase DP default dan deadline pembayaran.
+- Kebijakan refund, pembatalan, cuaca ekstrem, dan reschedule.
+- Apakah Private Trip memerlukan temporary capacity hold sebelum offer diterima.
+- Detail data peserta yang wajib dan retensi data pribadi.
+- Detail rekonsiliasi Finance V1.
+- Pilihan final strategi locking setelah uji integrasi PostgreSQL.
+
+## Kriteria lanjut ke DDL
+
+Desain dapat masuk tahap DDL setelah semua invariant pada bagian 14 skema mempunyai definisi constraint/transaction yang konkret, tipe dan nullability seluruh kolom disepakati, serta skenario konkurensi dan idempotensi memiliki test plan. Kebijakan bisnis yang masih terbuka dapat tetap dikonfigurasi; tidak perlu menahan desain teknis yang tidak bergantung pada nilainya.
