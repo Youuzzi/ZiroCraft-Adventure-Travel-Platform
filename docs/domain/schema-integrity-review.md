@@ -101,7 +101,7 @@ Tabel generik `price_quotes` memakai `context_type` dan `context_id` polimorfik,
 
 Skema menyimpan snapshot versi kebijakan jika kebijakan resmi telah tersedia pada saat Booking dibuat. Sistem dilarang mengaktifkan angka contoh sebagai kebijakan NUN ADVENTURE. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah pemesanan boleh diterima ketika belum ada kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
 
-Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund. Konversi PrivateTripOffer menjadi Booking adalah pengecualian yang mengunci Offer terlebih dahulu, lalu Departure; tidak ada jalur lain yang mengambil lock Offer setelah Departure/Booking.
+Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund. Konversi PrivateTripOffer menjadi Booking adalah pengecualian yang mengunci PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation; tidak ada jalur lain yang mengambil lock Request/Offer setelah Departure/Booking.
 
 ### 10. Pemisahan cancellation case, refund decision, dan payout
 

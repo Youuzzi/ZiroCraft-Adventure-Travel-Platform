@@ -784,6 +784,7 @@ model PrivateTripOffer {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   private_trip_request_id String @db.Uuid
   travel_product_id String @db.Uuid
+  participant_count Int
   offer_code String @db.VarChar(64)
   revision_number Int
   status String @db.VarChar(24)
@@ -811,7 +812,9 @@ model PrivateTripOffer {
   rel_bookings_private_trip_offer_id Booking[] @relation("R_bookings_private_trip_offer_id")
   @@unique([private_trip_request_id, revision_number])
   @@unique([id, travel_product_id, currency])
+  @@unique([id, travel_product_id, currency, grand_total])
   @@unique([id, meeting_point_id])
+  @@unique([id, participant_count])
   @@unique([offer_code])
   @@map("private_trip_offers")
 }

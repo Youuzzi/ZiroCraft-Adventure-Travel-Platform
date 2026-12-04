@@ -8,7 +8,7 @@
 |---|---:|
 | Tabel pada Logical Schema | 90 |
 | Tabel pada Data Dictionary | 90 |
-| Definisi kolom eksplisit pada Data Dictionary | 757 |
+| Definisi kolom eksplisit pada Data Dictionary | 758 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
 | Tabel Data Dictionary yang tidak tercakup pada DDL Design | 0 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
@@ -96,7 +96,7 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema first pass dibuat: 90 model, 757 kolom, 136 relasi FK satu kolom; Prisma validation dan client generation lulus CI.
+- Prisma Schema first pass dibuat: 90 model, 758 kolom, 136 relasi FK satu kolom; Prisma validation dan client generation lulus CI.
 
 Yang belum dilakukan:
 - Membuat dan menjalankan baseline migration SQL.
@@ -106,4 +106,4 @@ Yang belum dilakukan:
 - Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
 - EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 90/90 tabel dan 757 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 90/90 tabel dan 758 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
