@@ -13,3 +13,5 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 ## Cara membaca
 
 Model domain menjadi landasan konseptual; rancangan skema logis menerjemahkannya menjadi struktur tabel awal. Keduanya belum merupakan migration SQL. Kolom, indeks, constraint, dan transisi status final harus melalui review teknis serta pengujian sebelum implementasi.
+
+- [Data dictionary PostgreSQL V1](postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
