@@ -77,7 +77,11 @@ Audit menemukan cakupan dokumentasi lengkap, tetapi beberapa aturan belum dapat 
 
 Keputusan yang belum tersedia tidak boleh diisi dengan angka, status, atau default bisnis hasil asumsi.
 
-## 6. Batas audit dan gerbang berikutnya
+## 6. Perubahan scope NUN ADVENTURE per 4 Desember 2026
+
+Merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dinyatakan di luar V1. Audit skema tetap mencakup 75 tabel yang sudah ada; tidak ada tabel khusus stok/penjualan barang, unit aset sewaan, kontrak rental, jadwal armada, kendaraan, atau pengemudi. Tabel `add_ons` hanya untuk layanan pelengkap perjalanan yang melekat pada produk/Booking. Baris `private_trip_offer_lines` dapat merinci biaya transportasi atau penginapan pihak ketiga di dalam satu paket perjalanan bila diperlukan, tetapi tidak mengelola armada atau transaksi transportasi mandiri.
+
+## 7. Batas audit dan gerbang berikutnya
 
 Yang sudah diverifikasi:
 - Kesamaan nama tabel antara logical schema dan data dictionary.
