@@ -59,30 +59,33 @@
 
 Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
-- `price_packages(id, currency)` sebagai target FK untuk menegakkan konsistensi currency pada harga Meeting Point dan opsi Departure.
-- `departures(id, travel_product_id)` sebagai target pasangan keberangkatan/produk.
-- `departures(id, travel_product_id, price_package_id)` sebagai target pasangan Departure+paket untuk opsi Meeting Point.
-- `departures(id, travel_product_id, price_package_id)` sebagai target relasi opsi Meeting Point.
+- `price_packages(id, currency)` sebagai target FK konsistensi currency paket.
+- `departures(id, travel_product_id)` dan `departures(id, travel_product_id, price_package_id)` sebagai target relasi produk/paket Departure.
 - `itinerary_variants(id, travel_product_id, price_package_id)` sebagai target itinerary produk+paket.
 - `bookings(id, departure_id)` sebagai target pasangan booking/keberangkatan.
-- `booking_cancellation_requests(id, booking_id)` sebagai target FK agar cancellation case pada Refund berasal dari Booking yang sama.
+- `booking_cancellation_requests(id, booking_id)` agar cancellation case pada Refund berasal dari Booking yang sama.
+- `payment_obligations(id, booking_id, currency)` agar sumber kewajiban cocok dengan Booking dan currency.
+- `payment_transactions(id, payment_obligation_id, currency)` agar sumber transaksi cocok dengan kewajiban dan currency.
+- `refunds(id, currency)` sebagai target payout/attempt.
+- `refund_payouts(id, refund_id, currency)` sebagai target attempt sukses.
 
 Gunakan FK komposit:
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
 - `departure_meeting_points(departure_id, travel_product_id, price_package_id)` → `departures(id, travel_product_id, price_package_id)`.
 - `departure_meeting_points(itinerary_variant_id, travel_product_id, price_package_id)` → `itinerary_variants(id, travel_product_id, price_package_id)`; MATCH SIMPLE membolehkan itinerary NULL.
-- `departure_meeting_points(price_package_id, meeting_point_id)` → `package_meeting_point_prices(price_package_id, meeting_point_id)`; untuk Departure paket standar, opsi titik kumpul harus lebih dulu diizinkan pada paket.
-- `package_meeting_point_prices(price_package_id, currency)` dan `departure_meeting_points(price_package_id, currency)` → `price_packages(id, currency)`; untuk Departure paket standar, currency harus sama dengan paket.
+- `departure_meeting_points(price_package_id, meeting_point_id)` → `package_meeting_point_prices(price_package_id, meeting_point_id)`; Meeting Point harus diizinkan pada paket.
+- `package_meeting_point_prices(price_package_id, currency)` dan `departure_meeting_points(price_package_id, currency)` → `price_packages(id, currency)`.
 - `bookings(departure_id, travel_product_id)` → `departures(id, travel_product_id)`.
-- `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`.
-- `capacity_allocations(departure_id)` tetap FK ke `departures(id)` tidak diperlukan jika FK komposit di atas sudah mencakupnya; hindari FK redundant.
-- `bookings(price_package_id, travel_product_id)` perlu target komposit ke `price_packages(id, travel_product_id)` agar paket booking standar tidak berasal dari produk lain. FK ini nullable ketika package NULL.
-- `payment_submissions(id, payment_obligation_id, payment_stage)` diberi UNIQUE komposit; `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` merujuk ke target tersebut. Dengan demikian submission tidak dapat dipasangkan ke kewajiban atau tahap yang berbeda.
-- `payment_obligations(id, booking_id, currency)` menjadi target komposit agar refund berasal dari Booking dan currency yang benar.
-- `payment_transactions(id, payment_obligation_id, currency)` menjadi target komposit; Refund harus menunjuk transaksi dari obligation dan currency yang sama.
-- `refunds(id, currency)` menjadi target payout dan payout attempt agar currency tidak berbeda.
-- `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses menunjuk payout untuk refund dan currency yang sama.
-- `booking_cancellation_requests(id, booking_id)` menjadi target FK agar cancellation case pada Refund berasal dari Booking yang sama.
+- `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`; FK departure terpisah redundant.
+- `bookings(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; nullable untuk Booking Private Trip khusus.
+- `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
+- `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
+- `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
+- `refunds(payment_transaction_id, payment_obligation_id, currency)` → `payment_transactions(id, payment_obligation_id, currency)`.
+- `refunds(cancellation_request_id, booking_id)` → `booking_cancellation_requests(id, booking_id)`; cancellation_request_id nullable untuk refund non-cancellation.
+- `refund_payouts(refund_id, currency)` → `refunds(id, currency)`.
+- `refund_payout_attempts(refund_id, currency)` → `refunds(id, currency)`.
+- `refund_payout_attempts(payout_id, refund_id, currency)` → `refund_payouts(id, refund_id, currency)`.
 - FK sederhana lain tetap digunakan untuk entitas induk.
 
 **Catatan implementasi:** kolom FK komposit harus nullable/NOT NULL sesuai relasi. CHECK sumber harga pada Booking memastikan tepat satu dari `price_package_id` dan `private_trip_offer_id` terisi. FK komposit saja tidak memastikan offer/request/product cocok; validasi itu tetap bagian transaksi penerimaan offer.
