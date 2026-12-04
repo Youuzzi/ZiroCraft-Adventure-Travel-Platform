@@ -79,7 +79,7 @@ Keputusan yang belum tersedia tidak boleh diisi dengan angka, status, atau defau
 
 ## 6. Perubahan scope NUN ADVENTURE per 4 Desember 2026
 
-Merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dinyatakan di luar V1. Audit skema tetap mencakup 75 tabel yang sudah ada; tidak ada tabel khusus stok/penjualan barang, unit aset sewaan, kontrak rental, jadwal armada, kendaraan, atau pengemudi. Tabel `add_ons` hanya untuk layanan pelengkap perjalanan yang melekat pada produk/Booking. Baris `private_trip_offer_lines` memiliki `line_category` terstruktur (`TRIP_SERVICE`, `TRANSPORT`, `LODGING`); kategori TRANSPORT/LODGING hanya valid untuk produk Camping melalui validasi use case, dan tidak mengelola armada atau transaksi transportasi mandiri.
+Merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dinyatakan di luar V1. Audit skema tetap mencakup 75 tabel yang sudah ada; tidak ada tabel khusus stok/penjualan barang, unit aset sewaan, kontrak rental, jadwal armada, kendaraan, atau pengemudi. Tabel `add_ons` hanya untuk layanan pelengkap perjalanan yang melekat pada produk/Booking. Baris `private_trip_offer_lines` memiliki `line_category` terstruktur (`TRIP_SERVICE`, `TRANSPORT`, `LODGING`). TRANSPORT dapat menjadi komponen paket/quotation semua format perjalanan sesuai itinerary; LODGING menjadi komponen quotation Private Trip Camping. Validasi use case mencegah rental mandiri dan tidak mengelola armada.
 
 ## 7. Batas audit dan gerbang berikutnya
 
