@@ -17,7 +17,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. Tidak ada angka DP, tenggat pembayaran, atau persentase refund default yang ditetapkan dokumen ini.
+10. DP V1 tepat 50% dan FULL 100%; tenggat pembayaran dan kebijakan refund peserta tetap menunggu NUN.
 
 ## 2. Batas transaksi, isolation, dan locking
 
@@ -212,11 +212,11 @@ Mismatch menghasilkan temuan audit/alert. Koreksi dilakukan melalui use case adm
 
 Satu Booking memiliki satu PaymentObligation. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
-- `DEPOSIT_AND_BALANCE`: satu transaksi DP dan satu transaksi pelunasan.
+- `DEPOSIT_AND_BALANCE`: satu transaksi DP 50% dan satu transaksi pelunasan 50%.
 
-Cicilan bertahap di luar dua tahap tersebut tidak didukung. Nominal atau persentase DP, deadline, dan pilihan yang diizinkan berasal dari konfigurasi bisnis/produk atau syarat penawaran. Tidak ada nilai default yang diasumsikan oleh spesifikasi ini.
+Cicilan bertahap di luar dua tahap tersebut tidak didukung. Backend menetapkan `deposit_amount = amount_due * 0.50` dan balance sebagai sisa 50%; pelanggan tidak dapat mengirim nominal DP arbitrer. Deadline dan apakah FULL/DP tersedia pada produk tertentu tetap configurable sesuai keputusan NUN.
 
-Untuk rencana DP, nilai DP harus lebih besar dari nol dan lebih kecil dari amount_due. Sisa BALANCE = amount_due - deposit_amount. Semua nilai menggunakan mata uang yang sama.
+Untuk rencana DP, nilai DP tepat 50% amount_due dan sisa BALANCE tepat 50% amount_due. Semua nilai menggunakan mata uang yang sama.
 
 ### 7.2 Pengiriman bukti
 
@@ -277,8 +277,8 @@ Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payou
 ### 8.2 Kebijakan refund
 
 - Kebijakan yang berlaku saat pelanggan menyetujui Booking dibekukan pada booking_refund_policy_snapshots.
-- Persentase, batas waktu, biaya, dan perlakuan DP belum final sampai dikonfirmasi NUN ADVENTURE.
-- Perbedaan pembatalan pelanggan, operator, kondisi cuaca/keselamatan, reschedule, dan pengecualian harus dapat direpresentasikan dalam alasan dan keputusan.
+- Kelayakan, nominal, potongan, batas waktu, dan perlakuan DP untuk pembatalan peserta belum final sampai dikonfirmasi NUN ADVENTURE.
+- Pembatalan peserta dan pembatalan oleh NUN adalah aggregate/proses terpisah. Pembatalan Departure oleh NUN memberi setiap Booking terdampak pilihan refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan.
 - Bila tidak ada kebijakan aktif, sistem tidak boleh mengarang angka refund. Keputusan harus masuk review/manual sesuai aturan go-live yang disetujui.
 - Kebijakan yang diubah berlaku ke Booking baru sesuai effective period; jangan mengubah snapshot Booking lama.
 
@@ -294,6 +294,19 @@ Saat menyetujui:
 5. Simpan aktor, alasan, nominal, dan status persetujuan.
 
 Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan referensi/bukti payout dicatat sesuai kebijakan. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
+
+### 8.4 Pembatalan Departure oleh NUN
+
+Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, karena tabel tersebut merekam permintaan pembatalan pelanggan. Operator cancellation dimulai dari satu `departure_cancellation_events` pada Departure, lalu satu `departure_cancellation_resolutions` per Booking terdampak.
+
+1. Admin berwenang mencatat alasan dan membatalkan Departure melalui transisi yang sah.
+2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
+3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
+4. `FULL_REFUND` membuat refund 100% melalui alur Refund/Payout yang sama. Status PAID hanya setelah dana benar-benar dikirim dan bukti/referensi tercatat.
+5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
+6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
+
+Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi). Ini tidak menetapkan kelayakan/nominal refund untuk pembatalan yang diminta peserta.
 
 ## 9. Reschedule Booking
 
@@ -383,15 +396,15 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 Tidak boleh diisi dengan asumsi implementasi:
 
-1. Nilai/persentase DP, deadline DP dan pelunasan, serta apakah pelanggan boleh memilih FULL/DP pada semua produk.
-2. Kebijakan refund final, termasuk DP, pembatalan pelanggan/operator, cuaca/keselamatan, dan pengecualian.
+1. Deadline DP/pelunasan, aturan pembayaran terlambat, serta apakah pelanggan boleh memilih FULL/DP pada semua produk.
+2. Kebijakan refund peserta, termasuk DP, pembatalan oleh peserta, cuaca/keselamatan, dan pengecualian. Operator cancellation 100% refund atau reschedule tanpa biaya sudah disepakati.
 3. Apakah slot Private Trip perlu ditahan sementara sebelum offer diterima.
 4. Status Booking final untuk menunggu pembayaran, konfirmasi DP, pelunasan, dan pembayaran terlambat.
 5. Kebijakan reschedule, biaya/selisih harga, batas waktu, dan batas frekuensi.
 6. Apakah Booking unpaid memiliki hold expiry; durasi dan perilaku setelah deadline.
 7. Apakah kapasitas GROUP selalu satu unit per booking atau perlu unit konfigurasi yang lebih fleksibel.
-8. Field peserta yang wajib dan masa retensi PII.
-9. Retensi idempotency record, outbox, dan audit.
+8. Field peserta yang wajib dan durasi retensi per kategori PII/evidence.
+9. Retensi idempotency record, outbox, audit, dan proses erasure/anonymization.
 10. Provider pembayaran dan kanal notifikasi yang akan digunakan.
 
 ## 15. Kriteria selesai sebelum migration
