@@ -6,7 +6,7 @@
 
 - Skema logis dan data dictionary mencakup 81 tabel setelah penambahan `product_media`, `package_inclusions`, `itinerary_variants`, `booking_cancellation_requests`, `refund_payouts`, dan `refund_payout_attempts`.
 - Data dictionary mendefinisikan 593 kolom eksplisit setelah rekonsiliasi media katalog, paket, Meeting Point, Cancellation, dan Refund.
-- Rancangan DDL mencakup 81 tabel; audit silang statis ulang masih diperlukan sebelum DDL readiness final.
+- Rancangan DDL mencakup 81 tabel; cakupan nama tabel sudah cocok, tetapi audit komposit dan konsistensi kolom tetap dilanjutkan.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
 - Add-on hanya untuk layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -112,7 +112,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] 81 tabel logical schema tercakup pada DDL design.
-- [x] Audit silang cakupan 81 tabel dan 593 kolom eksplisit telah diperbarui; review constraint komposit tetap berjalan.
+- [x] Audit silang jumlah 81 tabel dan 593 kolom eksplisit telah diperbarui; pemeriksaan FK komposit masih berjalan.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
