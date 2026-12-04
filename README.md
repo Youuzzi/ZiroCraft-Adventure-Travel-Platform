@@ -14,8 +14,17 @@ Platform backend untuk operator wisata petualangan yang dibangun di atas Core ne
 
 Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokkan berdasarkan bidang produk, bisnis, API, riset referensi, website, dan arsitektur.
 
+## Fondasi teknologi
+
+- Runtime: Node.js 26 LTS.
+- Bahasa dan framework: TypeScript, NestJS 12, dan ESM.
+- Workspace: PNPM Workspace.
+- Database: PostgreSQL.
+- ORM: Prisma ORM 7 dengan driver adapter PostgreSQL.
+- Pengujian: Vitest dan integration test menggunakan PostgreSQL.
+
+Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan teknologi](./docs/architecture/technology-selection.md). Versi mayor PostgreSQL, penyedia deployment, object storage, queue, dan observability masih perlu ditetapkan.
+
 ## Rencana rekayasa
 
-Pekerjaan dilanjutkan secara berurutan berdasarkan dependensi keputusan: arsitektur dan teknologi, pemodelan domain dan data, keamanan dan kontrol akses, fondasi repository, implementasi backend, lalu integrasi dan rilis.
-
-Evaluasi teknologi dan rancangan arsitektur awal tersedia di [docs/architecture](./docs/architecture/). PostgreSQL telah ditetapkan. Runtime, framework, pengelola workspace, ORM, dan target deployment masih harus ditutup melalui evaluasi arsitektur sebelum fondasi repository dibuat.
+Pekerjaan dilanjutkan berdasarkan dependensi: pemodelan domain dan data, keamanan dan kontrol akses, fondasi repository, implementasi backend, lalu integrasi dan rilis. Fondasi teknologi dipilih lebih dahulu; implementasi domain dimulai setelah konfigurasi repository, CI, dan pemeriksaan kompatibilitas terbukti.
