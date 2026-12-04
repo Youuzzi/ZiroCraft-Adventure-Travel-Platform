@@ -70,10 +70,12 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [ ] Tetapkan data sensitif yang benar-benar diperlukan, siapa yang boleh melihat, serta retensi/penghapusannya.
 - Rekomendasi: minimalkan PII; jangan menambahkan identitas sensitif hanya untuk kemungkinan penggunaan di masa depan.
 
-### 4.5 Pembayaran dan refund
+### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 - [ ] Apakah pembayaran DP harus tepat sesuai nominal, atau kurang/lebih boleh masuk proses review/penyesuaian?
 - [ ] Apakah bukti payout refund berupa reference string cukup atau wajib lampiran bukti?
 - [ ] Apakah checkout boleh dibuka sebelum kebijakan refund resmi tersedia dan ditampilkan untuk persetujuan?
+- [ ] Saat pembatalan pelanggan diterima, apakah alokasi kapasitas langsung dilepas untuk dijual kembali, termasuk ketika DP/biaya pembatalan hangus, atau ada kondisi slot tetap ditahan?
+- Aturan uang (hangus/refund) dan aturan kapasitas (tetap ditahan/dilepas) adalah keputusan terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
 - Angka kebijakan tidak boleh diisi dengan contoh atau asumsi.
 
 ## 5. Keputusan teknis yang perlu diverifikasi sebelum migration
@@ -97,6 +99,7 @@ Hal berikut harus jelas agar constraint dan relasi tidak salah:
 3. Allowlist status final untuk seluruh tabel yang diberi CHECK.
 4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
 5. Apakah bukti payout refund perlu media attachment atau referensi saja.
+6. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
 
@@ -121,7 +124,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 ## 8. Urutan kerja berikutnya
 
 1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
-2. Tetapkan field peserta/PII minimal dan kebutuhan bukti payout refund.
+2. Tetapkan field peserta/PII minimal, kebutuhan bukti payout refund, dan aturan pelepasan kapasitas saat pembatalan.
 3. Finalisasi state machine dan allowlist per aggregate; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md) sebagai satu sumber review.
 4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi kompatibilitas Prisma/provider, dan uji privilege database runtime.
 5. Rekonsiliasi data dictionary, API contract, serta DDL terhadap keputusan yang sudah ditutup.
