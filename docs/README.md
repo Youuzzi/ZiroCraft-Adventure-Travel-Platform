@@ -25,3 +25,4 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Hasil review teknis skema PostgreSQL](domain/schema-review.md)
 - [Data dictionary PostgreSQL V1](domain/postgresql-data-dictionary.md)
 - [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
+- [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
