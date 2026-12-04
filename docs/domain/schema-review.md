@@ -4,7 +4,7 @@
 
 ## Kesimpulan
 
-Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan keputusan bisnis V1. Namun, rancangan belum boleh langsung diterjemahkan menjadi migration sebelum invariant lintas baris, transaksi bersamaan, dan relasi referensial diperjelas. Rincian penguatan telah ditambahkan pada bagian 14 dokumen [rancangan skema PostgreSQL](postgresql-logical-schema.md).
+Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan keputusan bisnis V1. Namun, rancangan belum boleh langsung diterjemahkan menjadi migration sebelum invariant lintas baris, transaksi bersamaan, dan relasi referensial diperjelas. Rincian penguatan telah ditambahkan pada Lampiran A dokumen [rancangan skema PostgreSQL](postgresql-logical-schema.md).
 
 ## Temuan yang harus ditutup
 
