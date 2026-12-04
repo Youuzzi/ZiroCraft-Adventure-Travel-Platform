@@ -65,7 +65,7 @@ Dua permintaan refund yang disetujui bersamaan dapat membuat total refund melebi
 Penguatan:
 - Persetujuan refund mengunci PaymentObligation atau transaksi sumber.
 - Hitung total refund yang telah selesai dan yang sudah disetujui/menunggu payout.
-- Total komitmen refund tidak boleh melebihi pembayaran bersih yang diterima.
+- Total komitmen refund pada tingkat PaymentObligation tidak boleh melebihi total pembayaran bersih yang diterima, dan akumulasi refund pada satu PaymentTransaction tidak boleh melebihi nominal transaksi tersebut.
 - `approved_amount` tidak boleh melebihi `requested_amount`.
 - Refund selesai hanya setelah payout benar-benar dilakukan dan referensinya dicatat.
 - Pembatalan Booking tidak otomatis menyelesaikan refund.
@@ -99,6 +99,8 @@ Tabel generik `price_quotes` memakai `context_type` dan `context_id` polimorfik,
 ### 9. Kebijakan refund yang belum dikonfirmasi
 
 Skema menyimpan snapshot versi kebijakan jika kebijakan resmi telah tersedia pada saat Booking dibuat. Sistem dilarang mengaktifkan angka contoh sebagai kebijakan NUN ADVENTURE. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah pemesanan boleh diterima ketika belum ada kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
+
+Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund. Konversi PrivateTripOffer menjadi Booking adalah pengecualian yang mengunci Offer terlebih dahulu, lalu Departure; tidak ada jalur lain yang mengambil lock Offer setelah Departure/Booking.
 
 ## Matriks skenario pengujian sebelum migration dinyatakan siap
 
