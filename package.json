@@ -19,5 +19,11 @@
     "eslint": "9.39.2",
     "prettier": "3.7.4",
     "typescript-eslint": "8.48.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma"
+    ]
   }
 }
