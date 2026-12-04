@@ -80,6 +80,14 @@ Aturan:
 - Total refund yang selesai dan sudah berkomitmen tidak boleh melebihi pembayaran bersih yang diterima atau transaksi sumber.
 - Booking `CANCELLED` tidak otomatis membuat Refund `PAID`.
 
+### 2.8 Pembatalan Departure oleh NUN
+
+- `departure_cancellation_events` mencatat peristiwa pembatalan oleh operator pada Departure.
+- `departure_cancellation_resolutions` mencatat keputusan per Booking terdampak: `FULL_REFUND` atau `RESCHEDULE`.
+- FULL_REFUND berarti mengembalikan 100% dana yang telah diterima tanpa potongan; Refund baru PAID setelah payout sukses.
+- RESCHEDULE berarti pemindahan ke Departure lain tanpa biaya tambahan untuk reschedule; snapshot harga awal tidak ditulis ulang.
+- Status event/resolution dan transisinya harus ditetapkan sebagai state machine aplikasi sebelum CHECK final. Jangan menggunakan `booking_cancellation_requests` untuk operator cancellation.
+
 ## 3. Status/unit yang sudah memiliki aturan lokal
 
 | Tabel/kolom | Nilai/aturan yang sudah jelas | Yang belum final |
@@ -139,7 +147,7 @@ Tabel tanpa kolom status tidak perlu diberi status buatan. Boolean `is_active` a
 
 1. Finalisasi status Booking pada skenario DP: apakah Booking menjadi CONFIRMED setelah DP atau hanya setelah lunas.
 2. Putuskan apakah PaymentObligation `OVERDUE` disimpan atau diturunkan dari deadline dan saldo.
-3. Tetapkan status lengkap Departure, PrivateTripRequest, PaymentInstruction, RefundPolicy, Expense, TripExecution, ChecklistRecord, CrewProfile, dan media scan.
+3. Tetapkan status lengkap Departure, DepartureCancellationEvent/Resolution, PrivateTripRequest, PaymentInstruction, RefundPolicy, Expense, TripExecution, ChecklistRecord, CrewProfile, dan media scan.
 4. Tetapkan lifecycle outbox/delivery berdasarkan worker nyata, termasuk retryable vs permanent failure.
 5. Tetapkan user account lifecycle dan CMS publication lifecycle.
 6. Susun tabel transisi yang diizinkan per state machine dan uji semua transisi terminal/konkurensi.
