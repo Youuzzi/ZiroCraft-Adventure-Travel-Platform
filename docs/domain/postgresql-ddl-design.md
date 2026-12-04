@@ -4,6 +4,8 @@
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
+- V1 tidak membuat tabel, FK, index, API, atau alur untuk penjualan merchandise, inventaris/penyewaan alat mandiri, maupun pengelolaan armada/rental transportasi. `add_ons` hanya untuk layanan pelengkap perjalanan; `private_trip_offer_lines` hanya merinci biaya/layanan dalam satu paket perjalanan, bukan transaksi rental mandiri.
+
 - Satu deployment dan satu database PostgreSQL khusus untuk setiap klien. Tidak ada `tenant_id` untuk isolasi antar-klien.
 - Semua tabel menggunakan schema `public` pada baseline, kecuali keputusan deployment kemudian menetapkan schema terpisah.
 - Nama tabel jamak dan kolom `snake_case`; nama constraint/index eksplisit dan stabil.
@@ -128,7 +130,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 | `price_packages` | `travel_product_id → travel_products` | UNIQUE (`travel_product_id`, `code`) dan UNIQUE (`id`, `travel_product_id`); CHECK min_participants > 0; max >= min bila ada; base_amount >= 0; valid_until > valid_from bila keduanya terisi |
 | `meeting_points` | — | UNIQUE `code` |
 | `package_meeting_point_prices` | `price_package_id → price_packages`, `meeting_point_id → meeting_points` | UNIQUE (`price_package_id`, `meeting_point_id`); amount >= 0 |
-| `add_ons` | — | UNIQUE `code`; base_amount >= 0 |
+| `add_ons` | — | UNIQUE `code`; base_amount >= 0; tidak menyimpan stock, asset_unit, rental_period, handover, atau return |
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
 | `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
 | `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points` | UNIQUE (`departure_id`, `meeting_point_id`); adjustment dapat negatif hanya bila aturan bisnis mengizinkan—keputusan ini harus dipastikan sebelum DDL |
