@@ -1,6 +1,6 @@
 # Audit Skema Cancellation dan Refund
 
-> Status: audit desain terhadap `main`, 4 Desember 2026. Ini adalah hasil audit dan rekomendasi perubahan model. Belum mengubah DDL, belum membuat migration, dan belum menetapkan kebijakan bisnis NUN ADVENTURE.
+> Status: rekonsiliasi desain terhadap `main`, 4 Desember 2026. Model cancellation/refund telah dimasukkan ke logical schema, data dictionary, dan DDL design. Belum ada migration SQL atau implementasi; kebijakan bisnis NUN tetap belum ditetapkan.
 
 ## 1. Ringkasan hasil
 
@@ -11,18 +11,18 @@ Temuan utama:
 1. `booking_refund_policy_snapshots` sudah menyediakan fondasi snapshot kebijakan per Booking. Snapshot harus menyimpan versi dan aturan yang benar-benar disetujui; tidak boleh mengaktifkan angka contoh.
 2. `booking_status_history` mencatat transisi status Booking, tetapi tidak menggantikan record proses permintaan pembatalan, pihak yang mengajukan, alasan, keputusan review, dan snapshot keputusan.
 3. `refunds` sebelumnya menggabungkan permintaan, persetujuan, dan payout. Model terbaru memisahkan keputusan refund, payout aktual, dan histori attempt.
-4. Refund terhubung ke `payment_obligations` dan `payment_transactions`, tetapi belum memiliki relasi eksplisit ke proses pembatalan yang melatarbelakanginya.
+4. Refund kini memiliki relasi nullable ke `booking_cancellation_requests` dan composite FK memastikan request, Booking, PaymentObligation, PaymentTransaction, dan currency cocok.
 5. Aturan kapasitas sudah dipisahkan secara konseptual: DP hangus tidak menentukan apakah `capacity_allocations` tetap ACTIVE atau dilepas. Keputusan pelepasan tetap terbuka.
-6. State machine Refund sudah memiliki alur utama, tetapi detail penolakan, alasan keputusan, payout gagal, percobaan ulang, dan payout sebagian belum cukup terdefinisi.
+6. Struktur status Refund, payout aktual, dan payout attempt sudah dipisahkan. Allowlist final dan kebijakan payout sebagian masih perlu persetujuan owner.
 7. Belum ada kebijakan owner yang terkonfirmasi untuk nominal/tenggat refund, pembatalan oleh operator, force majeure/cuaca/keselamatan, penggantian peserta, maupun slot setelah pembatalan. Tidak ada nilai yang boleh di-hardcode.
 
 ## 2. Model yang sudah tersedia
 
 | Area | Struktur saat ini | Penilaian |
 |---|---|---|
-| Booking | `bookings.status`, `cancelled_at`, `booking_status_history` | Cukup untuk status dan histori transisi, belum cukup untuk workflow cancellation request/review |
+| Booking | `bookings.status`, `cancelled_at`, `booking_status_history`, `booking_cancellation_requests` | Status/history dan workflow request/review tercakup; status transisi final masih menunggu lifecycle review |
 | Policy | `refund_policies`, `refund_policy_rules` | Fondasi versi dan aturan tersedia; finalisasi isi dan aktivasi menunggu owner |
-| Snapshot | `booking_refund_policy_snapshots` | Sudah tepat sebagai snapshot per Booking; perlu memastikan snapshot mencakup konteks persetujuan dan aturan efektif |
+| Snapshot | `booking_refund_policy_snapshots`, `booking_cancellation_requests.policy_evaluation_snapshot` | Snapshot policy saat booking dan konteks evaluasi saat cancellation dipisahkan |
 | Payment | `payment_obligations`, `payment_submissions`, `payment_verifications`, `payment_transactions` | Pemisahan klaim pembayaran dan uang yang diakui sudah benar |
 | Refund | `refunds`, `refund_payouts`, `refund_payout_attempts` | Kewajiban/keputusan terpisah dari payout sukses dan percobaan transfer |
 | Capacity | `capacity_allocations` | Sudah mendukung ACTIVE/RELEASED dan pelepasan idempoten; pemicu bisnis pembatalan masih perlu keputusan |
@@ -31,22 +31,22 @@ Temuan utama:
 
 | Kebutuhan | Kondisi saat ini | Gap / risiko |
 |---|---|---|
-| Siapa yang meminta pembatalan | Booking history punya actor, tetapi bukan request record | Tidak ada satu record yang menyatukan pihak pemohon, alasan, dan waktu permintaan |
+| Siapa yang meminta pembatalan | `booking_cancellation_requests.requested_by_type`, `requested_by_user_id`, `requested_at` | Terstruktur; taksonomi actor final masih perlu owner review |
 | Kategori pembatalan | Disebut di transaction specification | Belum ada field terstruktur yang konsisten pada model persisten |
-| Review/keputusan pembatalan | Booking status history mencatat transisi akhir | Tidak jelas siapa reviewer, kapan diputuskan, alasan keputusan, atau apakah request ditolak |
-| Snapshot dasar keputusan | Snapshot refund policy tersedia | Perlu mengikat versi policy dan hasil penilaian pada cancellation case, bukan hanya mengandalkan master policy saat ini |
-| Refund akibat pembatalan | Refund terhubung ke kewajiban dan transaksi | Belum ada relasi eksplisit ke cancellation case |
+| Review/keputusan pembatalan | `booking_cancellation_requests.reviewed_by_user_id`, `reviewed_at`, `decision_reason`, `status` | Tercakup; allowlist status dan kewenangan reviewer masih perlu finalisasi |
+| Snapshot dasar keputusan | `policy_evaluation_snapshot` pada cancellation request | Konteks aturan dan hasil evaluasi dibekukan pada request/keputusan |
+| Refund akibat pembatalan | `refunds.cancellation_request_id` nullable | Terhubung langsung; nullable untuk refund yang bukan akibat cancellation |
 | Pihak pemohon refund | Belum ada field khusus | Tidak dapat membedakan permintaan customer, staff/operator, atau sistem secara eksplisit |
-| Keputusan refund | `approved_by_user_id` tersedia | Alasan keputusan, waktu review, dan actor penolakan belum jelas |
-| Payout aktual | `payout_reference` dan `completed_at` berada di `refunds` | Payout tidak menjadi record finansial terpisah; histori lebih dari satu payout tidak dapat dicatat |
-| Payout gagal/ulang | State Refund menyebut FAILED | Tidak ada catatan percobaan payout dan kegagalannya yang terstruktur |
-| Payout sebagian | Tidak ditentukan | Skema belum menyatakan apakah satu Refund boleh dibayar dalam beberapa transfer |
+| Keputusan refund | `refunds.decided_by_user_id`, `decided_at`, `decision_reason`, `status` | Keputusan/penolakan dan alasan dapat diaudit |
+| Payout aktual | `refund_payouts` | Fakta transfer sukses terpisah dan immutable; dapat mencatat urutan payout |
+| Payout gagal/ulang | `refund_payout_attempts` | Setiap attempt dan kegagalan/retry tercatat tanpa dianggap sebagai uang keluar |
+| Payout sebagian | `refund_payouts` mendukung beberapa payout per Refund | Struktur siap; penggunaan sebagian tetap menunggu kebijakan owner |
 | Batas total refund | Sudah ditentukan pada review integritas | Harus mengunci sumber pembayaran dan menghitung seluruh refund yang sudah dibayar serta yang masih menjadi komitmen |
 | Pelepasan kapasitas | Dipisahkan dari DP/refund | Kebijakan kapan slot dilepas masih terbuka dan tidak boleh disimpulkan dari status uang |
 
-## 4. Rekomendasi pemisahan model
+## 4. Model canonical yang direkonsiliasi
 
-Rekomendasi desain adalah memisahkan tiga fakta berikut. Ini adalah rekomendasi teknis, bukan penetapan kebijakan bisnis.
+Model memisahkan cancellation request, refund obligation/decision, payout sukses, dan payout attempt. Ini adalah baseline struktur teknis, bukan penetapan kebijakan bisnis.
 
 ### 4.1 Cancellation request/case
 
