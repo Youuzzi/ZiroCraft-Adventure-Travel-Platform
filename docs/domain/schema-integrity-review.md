@@ -127,7 +127,7 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 ### 12. Harga Paket, Meeting Point, dan Departure
 
 - `price_packages.base_amount` adalah harga dasar penuh paket.
-- `package_meeting_point_prices.amount`, bila tersedia, adalah harga penuh override untuk paket+Meeting Point, bukan biaya tambahan.
+- Baris `package_meeting_point_prices` wajib ada untuk mengizinkan Meeting Point pada paket; `amount` nullable dan bila terisi adalah harga penuh override, bukan biaya tambahan. Jika NULL, gunakan base_amount.
 - `departure_meeting_points.price_adjustment` ditambahkan satu kali setelah harga dasar/override. Semua sumber harus menggunakan currency yang sama.
 - Rumus efektif: (harga override Meeting Point atau base_amount) + adjustment Departure. Tanda adjustment masih open decision dan tidak boleh diberi CHECK sebelum diputuskan.
 - Booking snapshot menyimpan base/override, adjustment, currency, dan harga final agar audit dapat merekonstruksi harga transaksi.
@@ -135,7 +135,8 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 ### 13. Meeting Point dan Itinerary Variant
 
 - `meeting_points` adalah master reusable; koordinat harus berpasangan dan tervalidasi, sedangkan map URL dan instruksi berkumpul opsional.
-- `departure_meeting_points` adalah daftar opsi Meeting Point yang benar-benar tersedia untuk satu Departure. Composite FK Booking ke pasangan (departure_id, meeting_point_id) mencegah pemesanan dengan Meeting Point yang tidak tersedia.
+- `package_meeting_point_prices` mengizinkan Meeting Point pada satu paket dan dapat menyimpan harga penuh override opsional. `departure_meeting_points` hanya dapat menunjuk pasangan paket+Meeting Point yang diizinkan.
+- Composite FK Booking ke pasangan (departure_id, meeting_point_id) mencegah pemesanan dengan Meeting Point yang tidak tersedia.
 - `itinerary_variants` dimiliki oleh satu kombinasi produk+paket. `itinerary_days` mengacu ke variant, bukan langsung ke produk.
 - Setiap opsi `departure_meeting_points` dapat menunjuk itinerary variant yang berlaku. Satu variant dapat digunakan ulang oleh beberapa Meeting Point/Departure; Meeting Point berbeda dalam Departure yang sama dapat menunjuk itinerary berbeda.
 - Composite FK menjaga variant cocok dengan produk+paket Departure. Booking snapshot membekukan judul, durasi, hari, dan item itinerary.
@@ -150,6 +151,8 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 | Katalog | Package code selain A/B/C atau slot duplikat pada produk yang sama | Ditolak oleh CHECK/UNIQUE |
 | Katalog | Inclusion Paket A muncul pada Paket B tanpa konfigurasi | Tidak terjadi; inclusion terikat ke package_id |
 | Harga | Meeting Point memiliki override harga | Dipakai sebagai harga penuh, bukan ditambahkan ke base_amount |
+| Harga | Meeting Point diizinkan tetapi override amount NULL | Gunakan base_amount sebagai harga penuh paket |
+| Katalog | Meeting Point tidak diizinkan pada paket | Departure tidak dapat membuka opsi tersebut karena composite FK |
 | Harga | Currency harga paket, override, dan adjustment berbeda | Ditolak oleh validasi transaksi |
 | Meeting Point | Booking memilih Meeting Point yang tidak tersedia pada Departure | Ditolak oleh composite FK |
 | Itinerary | Departure memasangkan variant dari produk/paket berbeda | Ditolak oleh composite FK |
