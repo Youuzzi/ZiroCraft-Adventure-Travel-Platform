@@ -95,7 +95,7 @@ Pisahkan fakta payout sukses pada `refund_payouts` dan histori percobaan transfe
 
 Setiap `refund_payout_attempts` menyimpan nomor percobaan, nominal yang dicoba, status, waktu, referensi eksternal, dan alasan gagal. Attempt SUCCESS wajib menunjuk satu `refund_payouts`; attempt FAILED tidak boleh membuat record payout sukses.
 
-Record payout hanya dibuat ketika uang benar-benar keluar. Persetujuan refund tidak sama dengan payout. Refund baru berstatus PAID/COMPLETED ketika agregat payout sukses memenuhi approved_amount. Beberapa payout didukung secara struktural, tetapi penggunaan payout sebagian harus tetap dinonaktifkan sampai kebijakan NUN mengizinkannya. Percobaan gagal dicatat di `refund_payout_attempts` dan tidak menambah total payout.
+Record payout hanya dibuat ketika uang benar-benar keluar. Persetujuan refund tidak sama dengan payout. Refund baru berstatus PAID ketika agregat payout sukses memenuhi approved_amount. Beberapa payout didukung secara struktural, tetapi penggunaan payout sebagian harus tetap dinonaktifkan sampai kebijakan NUN mengizinkannya. Percobaan gagal dicatat di `refund_payout_attempts` dan tidak menambah total payout.
 
 ### 4.4 Capacity allocation tetap independen
 
