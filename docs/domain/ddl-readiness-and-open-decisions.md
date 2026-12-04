@@ -73,6 +73,8 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 - [ ] Apakah pembayaran DP harus tepat sesuai nominal, atau kurang/lebih boleh masuk proses review/penyesuaian?
 - [ ] Apakah bukti payout refund berupa reference string cukup atau wajib lampiran bukti?
+- [ ] Apakah payout sebagian/beberapa transfer diizinkan atau wajib satu transfer penuh?
+- [ ] Taksonomi actor dan kategori alasan cancellation yang dipakai NUN; kode dapat dikelola konfigurabel tanpa seed asumsi.
 - [ ] Apakah checkout boleh dibuka sebelum kebijakan refund resmi tersedia dan ditampilkan untuk persetujuan?
 - [ ] Saat pembatalan pelanggan diterima, apakah alokasi kapasitas langsung dilepas untuk dijual kembali, termasuk ketika DP/biaya pembatalan hangus, atau ada kondisi slot tetap ditahan?
 - Aturan uang (hangus/refund) dan aturan kapasitas (tetap ditahan/dilepas) adalah keputusan terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
@@ -100,7 +102,8 @@ Hal berikut harus jelas agar constraint dan relasi tidak salah:
 4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
 5. Apakah bukti payout refund perlu media attachment atau referensi saja.
 6. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
-7. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer, bagaimana retry payout gagal dicatat, dan apa arti terminal FAILED pada Refund.
+7. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer; struktur attempt/payout sudah dipisahkan, tetapi aturan operasionalnya tetap menunggu owner.
+8. Taksonomi kategori alasan cancellation, serta siapa yang boleh memutus pembatalan oleh operator/force majeure.
 8. Kategori actor dan alasan pembatalan serta siapa yang boleh menyetujui pembatalan operator/force majeure.
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
