@@ -23,6 +23,8 @@ Rancangan logis sudah mencakup domain inti Adventure Tour Operator Platform dan 
 
 ## Keputusan yang sudah menjadi baseline
 
+Audit khusus pembatalan dan refund tersedia pada [audit skema Cancellation dan Refund](./refund-cancellation-schema-review.md). Audit tersebut mencatat gap model cancellation case, refund decision, dan payout aktual; rekomendasi perubahan masih perlu direkonsiliasi ke seluruh dokumen sebelum DDL.
+
 - Satu instalasi klien menggunakan database PostgreSQL sendiri.
 - Satu Booking V1 berisi satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
 - Open Trip mengalokasikan kapasitas per peserta.
