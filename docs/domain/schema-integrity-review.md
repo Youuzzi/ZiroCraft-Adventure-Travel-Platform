@@ -186,6 +186,16 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - RESCHEDULE memindahkan Booking ke Departure lain tanpa biaya tambahan untuk reschedule; Booking price snapshot historis tidak ditulis ulang.
 - Alur operator tidak memakai `booking_cancellation_requests` dan tidak mengubah kebijakan cancellation peserta.
 
+### 14A. CMS fixed-template publication dan content versioning
+
+- CMS V1 tidak menyimpan arbitrary page-builder blocks. `pages.template_key` memilih template tetap; `content` hanya berisi field terstruktur yang diizinkan template.
+- `page_revisions` menyimpan snapshot draft/published. Perubahan draft tidak mengubah `published_content`; hanya operasi Publish eksplisit yang mengganti snapshot publik.
+- Katalog perjalanan memakai `travel_product_revisions` untuk snapshot seluruh konten/relasi terstruktur (produk, media, fasilitas, requirements, safety notices, packages/inclusions, Meeting Points, itinerary).
+- `travel_products.published_revision_id` menunjuk revision publik yang aktif. Composite FK memastikan revision berasal dari produk yang sama.
+- Publish katalog menerapkan revision dan relasi normalisasi dalam satu transaksi; jika satu bagian gagal, published pointer dan data publik tidak berubah.
+- Public API hanya membaca published revision/snapshot dan media yang scan-clean serta public-visible. Unpublish menyembunyikan konten tanpa menghapus data.
+- Edit pada konten published membuat draft revision baru; tidak ada perubahan publik sebelum publish ulang.
+
 ## 15. Konsistensi lifecycle lintas aggregate
 
 Lifecycle tidak boleh disimpulkan dari satu status lintas domain. State machine aplikasi menjadi pengendali transisi; CHECK database hanya membatasi allowlist final yang sudah disepakati.
