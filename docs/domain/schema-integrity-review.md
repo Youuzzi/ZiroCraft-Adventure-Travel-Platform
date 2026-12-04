@@ -117,14 +117,21 @@ Tabel `refunds` saat ini menggabungkan permintaan, persetujuan, pemrosesan, sert
 
 Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocation sesuai kebijakan operasional, tetapi status DP/refund/payout tidak menentukan pelepasan slot secara otomatis.
 
-### 11. Katalog paket yang dikelola NUN
+### 11. Media katalog produk
+
+- `product_media` menghubungkan Travel Product dengan `media_assets` untuk foto cover dan galeri.
+- Satu produk hanya boleh memiliki satu relasi media ber-role COVER; galeri dapat memiliki beberapa media dengan urutan dan caption/alt text yang dikelola NUN.
+- Media publik hanya boleh ditampilkan setelah lolos pemeriksaan scan dan visibility; validasi ini dilakukan pada alur publikasi, bukan hanya karena FK media tersedia.
+- Booking snapshot dapat menyimpan URL/key dan metadata media yang relevan bila dibutuhkan untuk bukti historis; katalog gambar yang berubah tidak boleh mengubah transaksi.
+
+### 12. Katalog paket yang dikelola NUN
 
 - Platform hanya menyediakan tiga identitas slot paket: A, B, dan C. Constraint membatasi `price_packages.code` ke allowlist tersebut dan UNIQUE per produk.
 - Nama tampilan, deskripsi, harga, ketentuan, status publikasi, serta daftar inclusion diisi oleh NUN melalui dashboard. Sistem tidak memberi arti harga/tingkatan bawaan pada kode A/B/C.
 - `package_inclusions` menyimpan inclusion spesifik paket; `product_facilities` tetap untuk fasilitas umum yang berlaku pada produk. Inclusion tidak boleh dicampur dengan add-on.
 - Paket/inclusion yang pernah dipakai transaksi dinonaktifkan/diarsipkan, bukan dihapus. Booking membekukan konten paket dan inclusion yang dijanjikan.
 
-### 12. Harga Paket, Meeting Point, dan Departure
+### 13. Harga Paket, Meeting Point, dan Departure
 
 - `price_packages.base_amount` adalah harga dasar penuh paket.
 - Baris `package_meeting_point_prices` wajib ada untuk mengizinkan Meeting Point pada paket; `amount` nullable dan bila terisi adalah harga penuh override, bukan biaya tambahan. Jika NULL, gunakan base_amount.
@@ -132,7 +139,7 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Rumus efektif: (harga override Meeting Point atau base_amount) + adjustment Departure. Tanda adjustment masih open decision dan tidak boleh diberi CHECK sebelum diputuskan.
 - Booking snapshot menyimpan base/override, adjustment, currency, dan harga final agar audit dapat merekonstruksi harga transaksi.
 
-### 13. Meeting Point dan Itinerary Variant
+### 14. Meeting Point dan Itinerary Variant
 
 - `meeting_points` adalah master reusable; koordinat harus berpasangan dan tervalidasi, sedangkan map URL dan instruksi berkumpul opsional.
 - `package_meeting_point_prices` mengizinkan Meeting Point pada satu paket dan dapat menyimpan harga penuh override opsional. `departure_meeting_points` hanya dapat menunjuk pasangan paket+Meeting Point yang diizinkan.
