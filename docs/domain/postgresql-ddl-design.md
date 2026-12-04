@@ -119,9 +119,9 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `pages` | — | UNIQUE index `lower(slug)`; fixed template_key; draft content separate from published_content; publication lifecycle CHECK |
-| `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0; explicit draft/publish revision state |
-| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; CHECK status |
+| `pages` | — | UNIQUE index `lower(slug)`; template_key constrained to code-defined fixed templates; content schema validated against template; draft content separate from published_content; status DRAFT/PUBLISHED/UNPUBLISHED |
+| `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0; publication_state DRAFT/PUBLISHED; explicit draft/publish revision state |
+| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED') |
 | `article_categories` | — | UNIQUE index `lower(slug)` |
 | `article_category_assignments` | `article_id → articles`, `category_id → article_categories` | PK (`article_id`, `category_id`) |
 | `faq_items` | — | CHECK sort_order >= 0 |
@@ -138,7 +138,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 |---|---|---|
 | `destinations` | — | UNIQUE index `lower(slug)`; CHECK status |
 | `experience_categories` | — | UNIQUE index `lower(slug)`; CHECK status |
-| `travel_products` | `published_revision_id → travel_product_revisions` nullable until first publish | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status; composite FK (published_revision_id, id) → travel_product_revisions(id, travel_product_id) |
+| `travel_products` | `published_revision_id → travel_product_revisions` nullable until first publish | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); composite FK (published_revision_id, id) → travel_product_revisions(id, travel_product_id) |
 | `travel_product_revisions` | `travel_product_id → travel_products`, `edited_by_user_id → users` nullable | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); revision > 0; immutable content snapshot; publish applies structured relations atomically |
 | `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
 | `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
