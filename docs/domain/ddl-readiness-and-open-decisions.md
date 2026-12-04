@@ -4,9 +4,9 @@
 
 ## 1. Kondisi desain saat ini
 
-- Skema logis dan data dictionary mencakup 75 tabel.
-- Data dictionary mendefinisikan 523 kolom eksplisit.
-- Rancangan DDL mencakup 75/75 tabel dan telah melalui audit silang statis.
+- Skema logis dan data dictionary mencakup 77 tabel setelah penambahan `package_inclusions` dan `itinerary_variants`.
+- Data dictionary mendefinisikan 545 kolom eksplisit setelah rekonsiliasi.
+- Rancangan DDL mencakup 77 tabel; audit silang statis ulang masih diperlukan sebelum DDL readiness final.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
 - Add-on hanya untuk layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
