@@ -283,7 +283,7 @@ Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCES
 Saat menyetujui:
 1. Kunci PaymentTransaction sumber (serta PaymentObligation mengikuti urutan lock).
 2. Hitung jumlah refund yang sudah selesai dan jumlah yang sudah disetujui/berkomitmen tetapi belum selesai.
-3. Pastikan total komitmen refund tidak melebihi pembayaran bersih yang dapat dikembalikan.
+3. Pastikan total komitmen refund pada PaymentObligation tidak melebihi total pembayaran bersih yang diterima dan akumulasi refund pada PaymentTransaction sumber tidak melebihi nominal transaksi tersebut.
 4. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
 5. Simpan aktor, alasan, nominal, dan status persetujuan.
 
