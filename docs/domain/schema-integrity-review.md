@@ -103,6 +103,20 @@ Skema menyimpan snapshot versi kebijakan jika kebijakan resmi telah tersedia pad
 
 Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund. Konversi PrivateTripOffer menjadi Booking adalah pengecualian yang mengunci Offer terlebih dahulu, lalu Departure; tidak ada jalur lain yang mengambil lock Offer setelah Departure/Booking.
 
+### 10. Pemisahan cancellation case, refund decision, dan payout
+
+Audit lanjutan menemukan bahwa model saat ini belum memiliki record cancellation request/review yang berdiri sendiri. `booking_status_history` hanya mencatat transisi status dan tidak dapat menggantikan pengajuan yang ditolak/ditarik beserta pihak pengaju, alasan, reviewer, dan snapshot penilaian.
+
+Tabel `refunds` saat ini menggabungkan permintaan, persetujuan, pemrosesan, serta referensi payout. Ini belum memisahkan kewajiban refund dari fakta transfer aktual. Rekomendasi audit:
+- Evaluasi `booking_cancellation_requests` sebagai aggregate pengajuan dan keputusan pembatalan; satu Booking dapat memiliki riwayat request, tetapi maksimal satu request aktif menunggu review.
+- Pertahankan `refunds` sebagai keputusan/kewajiban finansial yang menunjuk sumber PaymentTransaction dan, bila relevan, cancellation request.
+- Evaluasi `refund_payouts` sebagai record percobaan payout yang terpisah. Payout sukses menjadi fakta uang keluar; kegagalan transfer tidak boleh mengubah sumber pembayaran atau otomatis menyelesaikan Refund.
+- Jika payout sebagian atau beberapa percobaan diperlukan, jumlah payout sukses dan retry harus dapat diaudit. Kebijakan apakah payout boleh sebagian masih terbuka.
+- Jangan menganggap `Refund.FAILED` sebagai kegagalan satu transfer. Jika satu transfer gagal tetapi kewajiban refund masih harus dibayar, Refund tetap PROCESSING dan kegagalan dicatat pada attempt payout. Makna terminal FAILED harus diputuskan.
+- Actor, kategori pembatalan, alasan review, payout evidence, dan lifecycle masing-masing harus memiliki allowlist/validasi sebelum CHECK final dibuat.
+
+Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocation sesuai kebijakan operasional, tetapi status DP/refund/payout tidak menentukan pelepasan slot secara otomatis.
+
 ## Matriks skenario pengujian sebelum migration dinyatakan siap
 
 | Area | Skenario | Hasil wajib |
@@ -118,6 +132,9 @@ Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booki
 | Pembayaran | Dua transaksi BALANCE diakui | Ditolak |
 | Refund | Dua refund bersamaan melampaui pembayaran bersih | Salah satu ditolak/ditahan |
 | Refund | Booking dibatalkan | Tidak otomatis menandai refund selesai |
+| Cancellation | Request pembatalan ditolak/ditarik | Booking tetap pada status sebelumnya; case tetap menjadi riwayat |
+| Payout | Percobaan transfer refund gagal | Tidak dicatat sebagai payout sukses; Refund tetap dapat diproses ulang sesuai kewenangan |
+| Refund | Dua payout sukses paralel untuk satu Refund | Total payout sukses tidak boleh melebihi approved_amount |
 | Harga | Paket berubah setelah booking | Snapshot historis tidak berubah |
 | Add-on | Add-on tidak terkait produk dipilih | Ditolak |
 
