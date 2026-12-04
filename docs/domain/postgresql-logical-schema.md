@@ -81,7 +81,8 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 | `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori/aturan bisnis berbeda; `slug` unik |
 | `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik |
 | `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
-| `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan; kategori pengalaman tidak dicampur dengan tipe partisipasi |
+| `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan |
+| `product_media` | `id`, `travel_product_id`, `media_asset_id`, `usage_role`, `sort_order`, `caption`, `alt_text`, `created_at` | Relasi foto cover/gallery produk ke media asset; satu cover aktif per produk; UNIQUE (`travel_product_id`, `media_asset_id`); role COVER/GALLERY |
 | `itinerary_variants` | `id`, `travel_product_id`, `price_package_id`, `title`, `summary`, `duration_days`, `is_active`, timestamps | Satu variant milik satu produk dan paket; UNIQUE (`id`, `travel_product_id`, `price_package_id`); dapat dipakai ulang pada beberapa opsi Meeting Point/Departure; tidak dibuat per tanggal |
 | `itinerary_days` | `id`, `itinerary_variant_id`, `day_number`, `title`, `description` | UNIQUE (`itinerary_variant_id`, `day_number`); setiap hari milik satu variant |
 | `itinerary_items` | `id`, `itinerary_day_id`, `sort_order`, `time_label`, `title`, `description` | Indeks urutan per hari |
