@@ -31,7 +31,7 @@
 
 - Email login disimpan dalam `email varchar(320)` untuk tampilan dan `normalized_email varchar(320)` untuk pencarian/keunikan. Normalisasi dilakukan secara deterministik di aplikasi; UNIQUE pada `normalized_email`.
 - Slug menggunakan `varchar` sesuai data dictionary dan unique expression index `lower(slug)`. Semua query lookup slug harus memakai normalisasi yang sama.
-- Kode bisnis seperti booking_code, offer_code, role code, dan setting_key memakai UNIQUE biasa setelah normalisasi di aplikasi bila diperlukan.
+- Kode bisnis seperti booking_reference, offer_code, role code, dan setting_key memakai UNIQUE biasa setelah normalisasi di aplikasi bila diperlukan.
 - Status menggunakan `varchar(24)` atau panjang yang dinyatakan data dictionary; setiap tabel memiliki CHECK allowlist yang diturunkan dari state machine domain. Jangan menebak status tambahan ketika state machine belum ditentukan.
 - Kolom JSONB hanya untuk dokumen konten, snapshot, metadata, konfigurasi non-secret, dan payload outbox yang dibatasi. Relasi inti tetap FK relasional.
 - `checksum`, `token_hash`, `code_hash`, `request_hash` menggunakan representasi hex `varchar(128)` sesuai kamus data; validasi panjang/format di CHECK bila algoritma final dipilih. Jangan mencampur hex dan bytea.
@@ -161,6 +161,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
 | `departures` | UNIQUE `departure_reference`; `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`), UNIQUE (`id`, `travel_product_id`, `price_package_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
 | `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, composite FK (`departure_id`, `travel_product_id`, `price_package_id`) → `departures`; composite FK (`price_package_id`, `meeting_point_id`) → `package_meeting_point_prices`; composite FK (`price_package_id`, `currency`) → `price_packages(id, currency)`; composite FK (`itinerary_variant_id`, `travel_product_id`, `price_package_id`) → `itinerary_variants` | UNIQUE (`departure_id`, `meeting_point_id`); variant nullable when not configured; all selected meeting points must be package-eligible; when set variant must match product+package; adjustment applied once |
+| `departure_cancellation_events` | `departure_id → departures`, `cancelled_by_user_id → users` nullable | UNIQUE event_reference; UNIQUE departure_id; reason/status allowlist; actor/time konsisten dengan keputusan |
+| `departure_cancellation_resolutions` | `departure_cancellation_event_id → departure_cancellation_events`, `booking_id → bookings`, `target_departure_id → departures` nullable, `refund_id → refunds` nullable, `resolved_by_user_id → users` nullable | UNIQUE (event_id, booking_id); choice FULL_REFUND/RESCHEDULE; RESCHEDULE wajib target; refund melalui alur payout normal; no_additional_charge=true |
 | `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
 
 ### 4.5 Booking dan Private Trip
@@ -225,6 +227,9 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
 
 ## 5. Indeks yang wajib dibuat
+
+- UNIQUE `departure_cancellation_events(departure_id)` dan `departure_cancellation_events(event_reference)`.
+- UNIQUE (`departure_cancellation_event_id`, `booking_id`) pada `departure_cancellation_resolutions`; indeks `target_departure_id` dan `refund_id` bila non-null.
 
 ### 5.1 Indeks unik
 
