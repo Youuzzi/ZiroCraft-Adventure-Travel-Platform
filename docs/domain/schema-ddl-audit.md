@@ -1,99 +1,106 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit dokumentasi statis, 4 Desember 2026. Audit ini membandingkan daftar tabel dan kontrak kolom pada tiga dokumen skema. Ini bukan validasi parser SQL, migration execution, atau pengujian PostgreSQL.
+> Status: audit dokumentasi statis setelah rekonsiliasi 5 Desember 2026. Dokumen ini memeriksa kesamaan tabel dan cakupan DDL; bukan bukti bahwa migration SQL atau Prisma sudah dieksekusi.
 
 ## 1. Hasil cakupan
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Tabel pada data dictionary | 75 |
-| Tabel pada skema logis | 75 |
-| Tabel pada rancangan DDL fisik | 75 |
-| Tabel dictionary yang tidak ditemukan di skema logis | 0 |
-| Tabel dictionary yang tidak tercakup di rancangan DDL | 0 |
-| Definisi kolom eksplisit pada data dictionary | 523 |
+| Tabel pada Logical Schema | 90 |
+| Tabel pada Data Dictionary | 90 |
+| Definisi kolom eksplisit pada Data Dictionary | 692 |
+| Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
+| Tabel Data Dictionary yang tidak tercakup pada DDL Design | 0 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
 
-Rancangan DDL fisik tidak menyalin ulang 523 definisi kolom. Data type, panjang, nullability, dan default tiap kolom tetap mengikuti data dictionary; DDL design menambahkan kontrak FK, UNIQUE, CHECK, index, dan urutan pembuatan. Karena itu, setiap perubahan kolom wajib diselaraskan pada logical schema, data dictionary, dan DDL design.
+Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design memetakan seluruh tabel Data Dictionary dan menambahkan kontrak FK, UNIQUE, CHECK, partial index, kebijakan delete, serta urutan pembuatan. Tipe data, nullability, dan default kolom tetap mengikuti Data Dictionary.
 
-## 2. Daftar tabel yang terverifikasi
+## 2. Daftar tabel terverifikasi
 
-### Identity and access (8)
+### Identity and Access (8)
 `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `sessions`, `mfa_credentials`, `recovery_codes`.
 
-### CMS and media (12)
+### CMS and Media (12)
 `pages`, `page_revisions`, `articles`, `article_categories`, `article_category_assignments`, `faq_items`, `navigation_menus`, `navigation_items`, `media_assets`, `gallery_albums`, `gallery_items`, `slug_redirects`.
 
-### Destination catalog (10)
-`destinations`, `experience_categories`, `travel_products`, `product_destinations`, `product_experiences`, `itinerary_days`, `itinerary_items`, `product_facilities`, `product_requirements`, `product_safety_notices`.
+### Destination Catalog (13)
+`destinations`, `experience_categories`, `travel_products`, `travel_product_revisions`, `product_destinations`, `product_experiences`, `product_media`, `itinerary_variants`, `itinerary_days`, `itinerary_items`, `product_facilities`, `product_requirements`, `product_safety_notices`.
 
-### Pricing and scheduling (9)
-`price_packages`, `meeting_points`, `package_meeting_point_prices`, `add_ons`, `product_add_ons`, `departures`, `departure_meeting_points`, `capacity_allocations`, `trip_executions`.
+### Pricing (6)
+`price_packages`, `package_inclusions`, `meeting_points`, `package_meeting_point_prices`, `add_ons`, `product_add_ons`.
 
-### Booking and Private Trip (13)
-`bookers`, `private_trip_requests`, `private_trip_offers`, `private_trip_offer_lines`, `bookings`, `booking_participants`, `booking_add_ons`, `booking_price_snapshots`, `booking_price_snapshot_lines`, `booking_refund_policy_snapshots`, `booking_status_history`, `idempotency_records`, `payment_obligations`.
+### Scheduling and Capacity (5)
+`departures`, `departure_meeting_points`, `departure_cancellation_events`, `departure_cancellation_resolutions`, `capacity_allocations`.
 
-### Payment and finance (11)
-`payment_instructions`, `payment_submissions`, `payment_verifications`, `payment_transactions`, `refunds`, `refund_policies`, `refund_policy_rules`, `expense_categories`, `expenses`, `finance_adjustments`, `reconciliation_records`.
+### Booking (13)
+`bookers`, `private_trip_requests`, `private_trip_offers`, `private_trip_offer_lines`, `bookings`, `booking_participants`, `booking_add_ons`, `booking_price_snapshots`, `booking_price_snapshot_lines`, `booking_refund_policy_snapshots`, `booking_status_history`, `booking_cancellation_requests`, `idempotency_records`.
 
-### Operations, notification, and audit (12)
-`operational_checklists`, `checklist_items`, `checklist_records`, `crew_profiles`, `crew_assignments`, `operational_notes`, `outbox_messages`, `notification_templates`, `notification_deliveries`, `notification_delivery_attempts`, `audit_events`, `app_settings`.
+### Payment (10)
+`payment_obligations`, `payment_instructions`, `payment_submissions`, `payment_verifications`, `payment_transactions`, `refunds`, `refund_payouts`, `refund_payout_attempts`, `refund_policies`, `refund_policy_rules`.
 
-Total: 8 + 12 + 10 + 9 + 13 + 11 + 12 = 75 tabel.
+### Operations and Crew (7)
+`trip_executions`, `operational_checklists`, `checklist_items`, `checklist_records`, `crew_profiles`, `crew_assignments`, `operational_notes`.
 
-## 3. Temuan audit dan koreksi
+### Departure History, Restricted Evidence, and Legal Hold (6)
+`departure_history_records`, `departure_history_participants`, `data_retention_policies`, `restricted_evidence_records`, `legal_hold_cases`, `legal_hold_subjects`.
 
-1. **Normalisasi recipient notification:** UNIQUE delivery membutuhkan identitas penerima yang kanonis. Ditambahkan `recipient_normalized varchar(320) NOT NULL` ke `notification_deliveries` di logical schema dan data dictionary; DDL memakai UNIQUE (`outbox_message_id`, `recipient_normalized`, `channel`). Normalisasi ditentukan sesuai channel, bukan sekadar lower-case untuk semua jenis alamat.
-2. **Payment transaction stage uniqueness:** `payment_transactions` hanya menyimpan fakta pembayaran yang telah diakui dan tidak memiliki status void/ignored. UNIQUE (`payment_obligation_id`, `payment_stage`) harus berupa unique constraint biasa, bukan partial index. Kontrak logical schema, data dictionary, dan DDL diselaraskan.
-3. **Payment obligation cardinality:** V1 menetapkan satu PaymentObligation per Booking. UNIQUE (`booking_id`) dan UNIQUE (`obligation_code`) ditulis eksplisit; kode kewajiban unik global.
-4. **Submission-to-transaction ownership:** FK sederhana ke submission dan obligation tidak menjamin keduanya berasal dari kewajiban yang sama. DDL menambahkan UNIQUE target (`payment_submissions.id, payment_obligation_id, payment_stage`) dan FK komposit dari PaymentTransaction.
-5. **Refund source ownership:** refund harus menunjuk PaymentTransaction dari PaymentObligation yang sama. DDL menambahkan UNIQUE target (`payment_transactions.id, payment_obligation_id`) dan FK komposit dari Refund.
-6. **Booker contact validation:** database hanya dapat memastikan minimal satu email/phone terisi dan tidak kosong. Verifikasi kanal adalah proses aplikasi; tidak dapat disimpulkan hanya dari nilai kolom kontak.
-7. **Status type convention:** konvensi umum diubah menjadi `varchar(n)`; panjang aktual mengikuti deklarasi eksplisit tiap kolom di data dictionary, misalnya `varchar(24)`. Tidak ada override global yang bertentangan dengan tipe per tabel.
-8. **Private Trip Offer creation order:** tidak ada siklus FK karena Offer tidak menyimpan `booking_id`. Offer dibuat sebelum Booking sehingga FK Booking ke Offer dapat dibuat langsung.
+### Finance (4)
+`expense_categories`, `expenses`, `finance_adjustments`, `reconciliation_records`.
 
-## 4. Relasi komposit yang harus dipertahankan
+### Notification, Audit, and Platform Support (6)
+`outbox_messages`, `notification_templates`, `notification_deliveries`, `notification_delivery_attempts`, `audit_events`, `app_settings`.
 
-- Departure package harus dimiliki TravelProduct yang sama.
-- Booking departure dan price package harus cocok dengan TravelProduct Booking.
+## 3. Invariant yang sudah direkonsiliasi
+
+1. **Identifier independen:** Booking Reference dibuat saat Booking dibuat; Participant Reference stabil per peserta; Payment Transaction Reference dibuat per transaksi yang diakui; Departure Reference mengidentifikasi jadwal. UUID tetap menjadi PK dan payment reference bukan identitas peserta.
+2. **Participant privacy:** identitas sensitif disimpan terenkripsi; data peserta hanya diakses melalui permission backend; manifest tidak menyalin NIK/dokumen; akses, ekspor, dan disclosure dicatat.
+3. **Payment plan:** FULL = 100%; DEPOSIT_AND_BALANCE DP = ROUND(amount_due × 50%, 2), balance adalah sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah.
+4. **Operator cancellation:** dipisahkan dari cancellation request peserta. Satu event per Departure dan resolution per Booking; FULL_REFUND mengembalikan 100% dana yang diterima tanpa potongan, satu Refund per transaksi sumber; RESCHEDULE tanpa biaya tambahan.
+5. **Private Trip Offer:** snapshot jadwal, Meeting Point, itinerary, product, line items, currency, dan terms. Saat ACCEPTED, schedule dan Meeting Point harus final; konversi Offer → Departure → Booking atomik.
+6. **CMS publication:** fixed templates, bukan page builder. Draft revisions tidak mengubah konten publik; Publish menerapkan snapshot secara eksplisit. Travel Product revisions mencakup relasi katalog dan paket.
+7. **Departure history:** manifest operasional berbeda dari historical roster. Snapshot membedakan `was_present` dan `actually_departed`, immutable dan dapat direvisi secara append-only.
+8. **Retention:** Operational Database, Departure Historical Records, dan Restricted Evidence Archive terpisah. Retention policy versioned per kategori; tidak ada auto-delete sebelum policy ACTIVE, durasi/approver tersedia, dan tidak ada Legal Hold.
+9. **Finance dan Outbox:** Finance tidak mengubah fakta sumber Booking/Payment. Outbox ditulis dalam transaksi domain; worker memproses setelah commit dengan idempotensi; payload tidak membawa PII/evidence/secret.
+10. **Refund payout:** setiap payout sukses wajib memiliki `payout_reference` dan `proof_media_asset_id`; Refund PAID bergantung pada agregat payout sukses, bukan approval.
+
+## 4. Relasi komposit dan constraint yang wajib dipertahankan
+
+- Departure dan PricePackage harus berasal dari TravelProduct yang sama.
+- Booking, Departure, PricePackage, Offer, dan currency harus konsisten.
 - CapacityAllocation harus memakai pasangan Booking–Departure yang benar.
-- PaymentTransaction dan PaymentSubmission harus memiliki PaymentObligation serta payment_stage yang sama.
-- Refund dan PaymentTransaction sumber harus memiliki PaymentObligation yang sama.
+- PaymentSubmission dan PaymentTransaction harus berasal dari PaymentObligation/payment_stage yang sama.
+- Refund harus mengacu ke PaymentTransaction sumber yang benar dan ke salah satu sumber cancellation yang valid; customer cancellation request dan operator resolution tidak boleh terisi bersamaan.
+- `travel_products.published_revision_id` harus menunjuk revision milik produk yang sama.
+- Operator cancellation resolution dapat memiliki beberapa Refund, tetapi masing-masing Refund hanya mengembalikan satu PaymentTransaction sumber.
+- Target UNIQUE komposit dibuat sebelum FK yang menggunakannya; FK opsional memakai NULL yang disengaja, bukan dummy reference.
 
-Target UNIQUE komposit wajib dibuat sebelum FK yang menggunakannya. FK opsional menggunakan perilaku NULL yang disengaja; jangan membuat dummy reference.
+## 5. Keputusan yang masih terbuka dan tidak memblokir baseline teknis
 
-## 5. Hal yang belum menjadi keputusan final
+- Makna/tanda `price_adjustment` Meeting Point dan apakah berlaku per peserta atau per Booking.
+- Field peserta wajib dan kebutuhan dokumen khusus per perjalanan.
+- Penanganan bisnis pembayaran kurang/lebih.
+- Kebijakan pembatalan peserta, kelayakan/nominal refund peserta, dan pelepasan kapasitas setelah pembatalan peserta.
+- Payout sebagian tetap tidak diaktifkan sampai NUN menyetujuinya.
+- Durasi retensi per kategori data dan dasar hukum/operasionalnya.
+- Kategori alasan operasional dan detail laporan Finance.
+- Beberapa status domain masih memerlukan finalisasi state machine sebelum CHECK final.
 
-Audit menemukan cakupan dokumentasi lengkap, tetapi beberapa aturan belum dapat difinalisasi tanpa keputusan bisnis/operasional:
+Keputusan di atas ditandai sebagai policy/configuration atau pending business rule. Tidak ada angka, status, atau konsekuensi bisnis yang diisi berdasarkan asumsi.
 
-1. Versi PostgreSQL minimum dan strategi UUID/migration.
-2. Kebijakan refund resmi, persetujuan pelanggan, dan bukti payout yang diterima.
-3. Nilai/aturan DP, deadline DP/pelunasan, dan penanganan pembayaran kurang/lebih.
-4. Field peserta yang wajib, emergency contact, dan retensi PII.
-5. Apakah Departure Private Trip dibuat per Booking atau dapat dipakai beberapa rombongan.
-6. Apakah penyesuaian harga meeting point boleh bernilai negatif.
-7. Detail status final untuk setiap state machine dan kebijakan expiry/hold.
-8. Strategi immutable append-only melalui privilege database atau trigger.
+## 6. Batas audit dan gerbang berikutnya
 
-Keputusan yang belum tersedia tidak boleh diisi dengan angka, status, atau default bisnis hasil asumsi.
-
-## 6. Perubahan scope NUN ADVENTURE per 4 Desember 2026
-
-Merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dinyatakan di luar V1. Audit skema tetap mencakup 75 tabel yang sudah ada; tidak ada tabel khusus stok/penjualan barang, unit aset sewaan, kontrak rental, jadwal armada, kendaraan, atau pengemudi. Tabel `add_ons` hanya untuk layanan pelengkap perjalanan yang melekat pada produk/Booking. Baris `private_trip_offer_lines` memiliki `line_category` terstruktur (`TRIP_SERVICE`, `TRANSPORT`, `LODGING`). TRANSPORT dapat menjadi komponen paket/quotation semua format perjalanan sesuai itinerary; LODGING menjadi komponen quotation Private Trip Camping. Validasi use case mencegah rental mandiri dan tidak mengelola armada.
-
-## 7. Batas audit dan gerbang berikutnya
-
-Yang sudah diverifikasi:
-- Kesamaan nama tabel antara logical schema dan data dictionary.
-- Cakupan semua tabel data dictionary di DDL design.
-- Konsistensi perubahan recipient normalization dan unique key pembayaran yang dicatat di dokumen.
-- Urutan PrivateTripOffer sebelum Booking.
+Yang sudah diverifikasi secara statis:
+- Kesamaan nama tabel Logical Schema dan Data Dictionary.
+- Cakupan seluruh tabel Data Dictionary pada DDL Design.
+- Referensi Booking/Participant/Payment/Departure terpisah.
+- Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang belum dilakukan:
-- Menjalankan SQL DDL terhadap PostgreSQL.
-- Memeriksa seluruh FK/constraint melalui catalog PostgreSQL.
-- Menguji migration up/down dan rollback.
-- Menguji race condition kapasitas, konversi offer, payment, refund, serta reconciliation.
-- Memvalidasi performa index menggunakan EXPLAIN ANALYZE pada query nyata.
+- Membuat/menjalankan Prisma Schema dan migration.
+- Menjalankan DDL pada PostgreSQL 18.
+- Memvalidasi seluruh constraint melalui catalog PostgreSQL.
+- Menguji migration dari database kosong dan upgrade path.
+- Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
+- EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** cakupan tabel dokumentasi lengkap pada 75/75 tabel. Rancangan fisik sudah lebih konsisten, tetapi belum boleh disebut migration-ready sampai keputusan terbuka diselesaikan dan DDL aktual lolos validasi PostgreSQL serta pengujian integrasi.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 90/90 tabel dan 692 kolom eksplisit. Tahap berikutnya adalah memvalidasi fondasi repository, menghasilkan Prisma Schema dari Data Dictionary, lalu menguji migration awal pada PostgreSQL 18.
