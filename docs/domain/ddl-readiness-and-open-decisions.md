@@ -50,8 +50,6 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] Model mendukung satu atau beberapa rombongan per Departure tanpa kardinalitas hardcoded.
 - `capacity_unit=GROUP`; `capacity_total=1` untuk jadwal khusus satu rombongan, atau lebih besar bila beberapa rombongan boleh berbagi jadwal. Satu Booking mengalokasikan satu unit GROUP dan participant_count menyimpan jumlah orang.
 - [ ] Apakah PrivateTripOffer harus mengunci tanggal/jam, Meeting Point, dan itinerary final sebelum pelanggan menerima offer, atau boleh disepakati setelah acceptance?
-- [ ] Jika satu Departure dapat dipakai beberapa rombongan, apa batas dan unit kapasitasnya?
-- Rekomendasi awal: pertahankan konfigurasi `capacity_unit` dan jangan menambahkan UNIQUE satu Departure per Booking sampai model operasi dikonfirmasi.
 
 ### 4.2 Komponen transportasi dan penginapan dalam paket/quotation
 - [x] Transportasi sebagai fasilitas/komponen paket atau quotation dapat digunakan untuk semua format perjalanan jika sesuai itinerary.
