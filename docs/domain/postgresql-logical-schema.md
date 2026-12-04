@@ -272,6 +272,8 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 17. CHECK rentang tanggal, masa berlaku penawaran, dan jumlah minimum/maksimum peserta valid.
 18. CHECK `approved_amount <= requested_amount` dan `approved_amount >= 0`; total refund yang selesai dan sudah disetujui tidak boleh melebihi pembayaran bersih yang diterima. Pemeriksaan agregat dilakukan dalam transaksi dengan mengunci kewajiban/transaksi terkait.
 19. CHECK `payment_stage` terhadap `payment_plan`: FULL hanya untuk FULL, DEPOSIT/BALANCE hanya untuk DEPOSIT_AND_BALANCE.
+20. UNIQUE (`data_category`, `policy_version`) dan partial UNIQUE satu ACTIVE policy per `data_category` pada `data_retention_policies`.
+21. UNIQUE (`travel_product_id`, `revision_number`) dan UNIQUE (`id`, `travel_product_id`) pada `travel_product_revisions`; published_revision_id harus berasal dari produk yang sama.
 
 Indeks query utama:
 - `departures(travel_product_id, starts_at, status)`.
