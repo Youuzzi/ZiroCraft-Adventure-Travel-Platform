@@ -165,7 +165,7 @@ Unique partial index pada `bookings.private_trip_offer_id` memastikan satu offer
 
 ### 5.4 Unit kapasitas Private Trip
 
-Untuk Departure dengan `capacity_unit = GROUP`, satu rombongan/Booking memakai satu unit GROUP. Jumlah orang tetap disimpan pada `participant_count` dan digunakan untuk manifest, keselamatan, dan batas paket. Bila kapasitas operasional memerlukan unit selain satu grup per Booking, konfigurasi Departure menentukan unit yang dialokasikan; jangan menyimpulkan dari participant_count.
+Untuk Departure dengan `capacity_unit = GROUP`, satu Booking/rombongan memakai satu unit GROUP. `capacity_total=1` berarti jadwal khusus satu rombongan; nilai lebih besar memungkinkan beberapa rombongan berbagi Departure bila NUN memilihnya. Jumlah orang tetap disimpan pada `participant_count` dan digunakan untuk manifest, keselamatan, serta batas paket; jangan menyimpulkan unit GROUP dari participant_count.
 
 ## 6. Capacity allocation, release, dan rekonsiliasi
 
@@ -253,18 +253,18 @@ Status PaymentObligation diturunkan dari amount_due, PaymentTransaction yang dia
 
 ### 8.1 Pembatalan Booking
 
-Pembatalan adalah perubahan status Booking dan pelepasan kapasitas, bukan bukti bahwa uang telah dikembalikan.
+Pembatalan adalah perubahan status Booking dan keputusan terpisah tentang pelepasan kapasitas; pembatalan bukan bukti bahwa uang telah dikembalikan.
 
 Dalam satu transaksi:
 1. Baca departure_id, kunci Departure, lalu kunci Booking dan PaymentObligation jika ada.
 2. Validasi status Booking, kewenangan aktor, waktu keberangkatan, dan aturan pembatalan.
 3. Catat alasan/kategori: permintaan pelanggan, pembatalan operator, cuaca/keselamatan, atau pengecualian admin.
-4. Transisikan Booking ke CANCELLED.
-5. Lepaskan CapacityAllocation secara idempoten dan perbarui counter.
-6. Buat permintaan/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
+4. Transisikan Booking ke CANCELLED setelah keputusan yang berwenang.
+5. Terapkan keputusan kapasitas dari policy/operational rule: RELEASED untuk slot yang boleh dijual kembali, atau tetap ACTIVE sementara bila NUN secara eksplisit harus menahan slot. Jangan menyimpulkan dari DP hangus atau status refund. Setiap perubahan allocation/counter tetap idempoten dan atomik.
+6. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 7. Simpan status history, snapshot keputusan kebijakan, audit, outbox, lalu commit.
 
-Pelepasan kapasitas tidak menunggu payout refund. Kegagalan proses payout tidak boleh mengembalikan Booking menjadi aktif.
+Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payout refund. Kegagalan payout tidak boleh mengembalikan Booking menjadi aktif.
 
 ### 8.2 Kebijakan refund
 
@@ -276,7 +276,7 @@ Pelepasan kapasitas tidak menunggu payout refund. Kegagalan proses payout tidak 
 
 ### 8.3 Persetujuan dan payout refund
 
-Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCESSING → COMPLETED atau FAILED/CANCELLED sesuai kebijakan final.
+Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCESSING → PAID atau CANCELLED sesuai kebijakan final. Kegagalan transfer adalah status attempt, bukan kegagalan terminal kewajiban Refund.
 
 Saat menyetujui:
 1. Kunci PaymentTransaction sumber (serta PaymentObligation mengikuti urutan lock).
@@ -285,7 +285,7 @@ Saat menyetujui:
 4. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
 5. Simpan aktor, alasan, nominal, dan status persetujuan.
 
-Refund baru COMPLETED setelah payout benar-benar dilakukan dan bukti/referensi payout dicatat. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
+Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan referensi/bukti payout dicatat sesuai kebijakan. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
 
 ## 9. Reschedule Booking
 
