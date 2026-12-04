@@ -66,6 +66,8 @@ Gunakan FK komposit:
 - `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`.
 - `capacity_allocations(departure_id)` tetap FK ke `departures(id)` tidak diperlukan jika FK komposit di atas sudah mencakupnya; hindari FK redundant.
 - `bookings(price_package_id, travel_product_id)` perlu target komposit ke `price_packages(id, travel_product_id)` agar paket booking standar tidak berasal dari produk lain. FK ini nullable ketika package NULL.
+- `payment_submissions(id, payment_obligation_id, payment_stage)` diberi UNIQUE komposit; `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` merujuk ke target tersebut. Dengan demikian submission tidak dapat dipasangkan ke kewajiban atau tahap yang berbeda.
+- `payment_transactions(id, payment_obligation_id)` diberi UNIQUE komposit; `refunds(payment_transaction_id, payment_obligation_id)` merujuk ke pasangan tersebut agar refund tidak dapat menunjuk transaksi dari kewajiban lain.
 - FK sederhana lain tetap digunakan untuk entitas induk.
 
 **Catatan implementasi:** kolom FK komposit harus nullable/NOT NULL sesuai relasi. CHECK sumber harga pada Booking memastikan tepat satu dari `price_package_id` dan `private_trip_offer_id` terisi. FK komposit saja tidak memastikan offer/request/product cocok; validasi itu tetap bagian transaksi penerimaan offer.
@@ -276,14 +278,15 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 5. **CMS children:** page_revisions, article_category_assignments, navigation_items, gallery_items.
 6. **Catalog children:** product_destinations, product_experiences, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, product_add_ons, refund_policy_rules, checklist_items.
 7. **Scheduling:** departures, package_meeting_point_prices, departure_meeting_points, trip_executions.
-8. **Booking roots:** bookers, private_trip_requests, bookings (FK offer dapat ditambahkan setelah offer dibuat jika urutan siklus memerlukan), private_trip_offers, private_trip_offer_lines.
-9. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, capacity_allocations, idempotency_records.
-10. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds.
-11. **Finance:** expenses, finance_adjustments, reconciliation_records.
-12. **Operations children:** checklist_records, crew_assignments, operational_notes.
-13. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
+8. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
+9. **Booking root:** bookings setelah PrivateTripOffer tersedia, sehingga FK offer dibuat langsung dan tidak memerlukan siklus.
+10. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, capacity_allocations, idempotency_records.
+11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, refunds.
+12. **Finance:** expenses, finance_adjustments, reconciliation_records.
+13. **Operations children:** checklist_records, crew_assignments, operational_notes.
+14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
 
-Jika FK Booking ↔ PrivateTripOffer menyebabkan siklus, buat kedua tabel terlebih dahulu dengan kolom referensi yang nullable pada DDL awal lalu tambahkan FK setelah keduanya dibuat. Jangan menghilangkan FK demi mempermudah urutan.
+Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer tidak menyimpan booking_id. Buat Offer sebelum Booking dan deklarasikan FK langsung.
 
 ## 9. Ketidaksesuaian yang harus diselesaikan sebelum migration
 
