@@ -671,14 +671,14 @@ model DepartureMeetingPoint {
   departure_id String @db.Uuid
   meeting_point_id String @db.Uuid
   travel_product_id String @db.Uuid
-  price_package_id String? @db.Uuid
+  price_package_id String @db.Uuid
   itinerary_variant_id String? @db.Uuid
   price_adjustment Decimal @default(0) @db.Decimal(14, 2)
   currency String @db.Char(3)
 
   rel_departure_id Departure @relation("R_departure_meeting_points_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_meeting_point_id MeetingPoint @relation("R_departure_meeting_points_meeting_point_id", fields: [meeting_point_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_price_package_id PricePackage? @relation("R_departure_meeting_points_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_price_package_id PricePackage @relation("R_departure_meeting_points_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_itinerary_variant_id ItineraryVariant? @relation("R_departure_meeting_points_itinerary_variant_id", fields: [itinerary_variant_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_travel_product_id TravelProduct @relation("R_departure_meeting_points_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@unique([departure_id, meeting_point_id])
@@ -712,6 +712,7 @@ model DepartureCancellationResolution {
   customer_choice String @db.VarChar(24)
   status String @db.VarChar(24)
   target_departure_id String? @db.Uuid
+  target_schedule_snapshot Json?
   resolved_by_user_id String? @db.Uuid
   resolved_at DateTime? @db.Timestamptz(6)
   no_additional_charge Boolean @default(true)
@@ -810,6 +811,7 @@ model PrivateTripOffer {
   rel_bookings_private_trip_offer_id Booking[] @relation("R_bookings_private_trip_offer_id")
   @@unique([private_trip_request_id, revision_number])
   @@unique([id, travel_product_id, currency])
+  @@unique([id, meeting_point_id])
   @@unique([offer_code])
   @@map("private_trip_offers")
 }
@@ -1392,7 +1394,7 @@ model TripExecution {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   departure_id String @db.Uuid
   status String @db.VarChar(24)
-  started_at DateTime? @db.Timestamptz(6)
+  started_at DateTime @db.Timestamptz(6)
   completed_at DateTime? @db.Timestamptz(6)
   summary String? @db.Text
   created_at DateTime @default(now()) @db.Timestamptz(6)
@@ -1437,10 +1439,16 @@ model ChecklistRecord {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   trip_execution_id String @db.Uuid
   checklist_item_id String @db.Uuid
+  checklist_name_snapshot String @db.VarChar(160)
+  scope_snapshot String @db.VarChar(32)
+  item_label_snapshot String @db.VarChar(240)
+  sort_order_snapshot Int
+  is_required_snapshot Boolean
   status String @db.VarChar(24)
   notes String? @db.Text
   completed_by_user_id String? @db.Uuid
   completed_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_trip_execution_id TripExecution @relation("R_checklist_records_trip_execution_id", fields: [trip_execution_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_checklist_item_id ChecklistItem @relation("R_checklist_records_checklist_item_id", fields: [checklist_item_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
