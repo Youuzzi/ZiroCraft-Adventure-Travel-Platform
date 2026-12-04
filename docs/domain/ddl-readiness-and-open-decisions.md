@@ -4,9 +4,9 @@
 
 ## 1. Kondisi desain saat ini
 
-- Skema logis dan data dictionary mencakup 81 tabel setelah penambahan `product_media`, `package_inclusions`, `itinerary_variants`, `booking_cancellation_requests`, `refund_payouts`, dan `refund_payout_attempts`.
-- Data dictionary mendefinisikan 601 kolom eksplisit setelah rekonsiliasi media katalog, paket, Meeting Point, Cancellation, Refund, dan product-bound Private Trip Offer.
-- Rancangan DDL mencakup 81 tabel; cakupan nama tabel sudah cocok, tetapi audit komposit dan konsistensi kolom tetap dilanjutkan.
+- Logical Schema dan Data Dictionary saat ini konsisten pada 90 tabel.
+- Data Dictionary mendefinisikan 692 kolom eksplisit.
+- DDL Design mencakup seluruh 90 tabel Data Dictionary; audit statis lintas nama tabel telah lulus. Validasi SQL/Prisma dan migration execution belum dilakukan.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
 - Add-on hanya untuk layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -35,7 +35,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
-| Nominal/persentase DP | Kolom nominal/persentase pada konfigurasi paket/penawaran dan PaymentObligation | NUN ADVENTURE menetapkan nilai, tahap, dan produk yang mengizinkan DP |
+| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50% dan balance sisa; nominal DP dihitung backend | NUN menentukan produk mana yang mengizinkan pilihan FULL/DP dan tenggat pembayaran |
 | Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Tetapkan tenggat dan aturan pembayaran terlambat |
 | Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
 | Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
@@ -61,24 +61,31 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
 
 ### 4.3 Penyesuaian harga titik kumpul
-- [ ] Apakah `departure_meeting_points.price_adjustment` boleh negatif (diskon), atau hanya nol/positif (biaya tambahan)?
-- Keputusan ini memengaruhi CHECK constraint DDL dan kalkulasi harga.
+- [x] Kolom `price_adjustment` memakai numeric bertanda agar dapat menyimpan nilai positif, nol, atau negatif tanpa mengunci arti bisnis.
+- Arti nilai dan apakah penyesuaian berlaku per peserta atau per Booking ditetapkan NUN; tidak menjadi CHECK sign di database.
 
 ### 4.4 Peserta dan PII
 - [ ] Tetapkan field wajib peserta untuk operasional dan keselamatan.
 - [ ] Tetapkan apakah emergency contact wajib untuk semua peserta atau hanya peserta tertentu.
-- [ ] Tetapkan data sensitif yang benar-benar diperlukan, siapa yang boleh melihat, serta retensi/penghapusannya.
-- Rekomendasi: minimalkan PII; jangan menambahkan identitas sensitif hanya untuk kemungkinan penggunaan di masa depan.
+- [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
+- [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
+- [x] Retention policy versioned dan Legal Hold sudah dimodelkan; durasi per kategori tetap menunggu dasar hukum/operasional.
+- [ ] Field wajib peserta, emergency contact, dan dokumen khusus perjalanan ditetapkan NUN; schema baseline mendukung field opsional/minimal.
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
-- [ ] Apakah pembayaran DP harus tepat sesuai nominal, atau kurang/lebih boleh masuk proses review/penyesuaian?
-- [ ] Apakah bukti payout refund berupa reference string cukup atau wajib lampiran bukti?
-- [ ] Apakah payout sebagian/beberapa transfer diizinkan atau wajib satu transfer penuh?
-- [ ] Taksonomi actor dan kategori alasan cancellation yang dipakai NUN; kode dapat dikelola konfigurabel tanpa seed asumsi.
-- [ ] Apakah checkout boleh dibuka sebelum kebijakan refund resmi tersedia dan ditampilkan untuk persetujuan?
-- [ ] Saat pembatalan pelanggan diterima, apakah alokasi kapasitas langsung dilepas untuk dijual kembali, termasuk ketika DP/biaya pembatalan hangus, atau ada kondisi slot tetap ditahan?
-- Aturan uang (hangus/refund) dan aturan kapasitas (tetap ditahan/dilepas) adalah keputusan terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
-- Angka kebijakan tidak boleh diisi dengan contoh atau asumsi.
+
+- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (ROUND ke dua desimal) dan balance adalah sisa kewajiban.
+- [x] Nominal tahap dihitung backend; pelanggan tidak dapat mengirim nominal DP arbitrer.
+- [ ] Penanganan bisnis pembayaran kurang/lebih dari nominal tahap; secara teknis masuk exception/review dan tidak otomatis dianggap lunas.
+- [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
+- [ ] Payout sebagian/beberapa transfer tidak diaktifkan sampai NUN menyetujuinya. Model attempt dan payout tetap mendukung pencatatan percobaan gagal serta payout sukses.
+- [ ] Kebijakan pembatalan peserta: kelayakan, nominal refund/DP, alasan, tenggat, dan pengecualian.
+- [ ] Saat pembatalan peserta diterima, kapan capacity allocation dilepas; keputusan kapasitas terpisah dari uang yang hangus/refund.
+- [x] Pembatalan oleh NUN dipisahkan dari pembatalan peserta. Pilihan pelanggan adalah refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan.
+- [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dicatat manual dengan bukti transfer dan reference.
+- [ ] Kategori alasan pembatalan operasional, aktor yang boleh memutus, dan SLA 7 hari (termasuk titik mulai perhitungan) ditetapkan NUN bila ingin menjadi kebijakan formal.
+- [ ] Apakah checkout boleh dibuka sebelum kebijakan refund peserta resmi tersedia dan ditampilkan untuk persetujuan.
+- Aturan uang dan aturan kapasitas tetap terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
 
 ## 5. Keputusan teknis yang perlu diverifikasi sebelum migration
 
@@ -97,14 +104,13 @@ Untuk PaymentObligation, baseline desain yang dipakai adalah `UNPAID`, `PARTIALL
 
 ## 6. Hal yang tidak boleh ditunda sampai setelah DDL
 
-Hal berikut harus jelas agar constraint dan relasi tidak salah:
-1. Aturan tanda `price_adjustment` titik kumpul.
-2. Allowlist status final untuk seluruh tabel yang diberi CHECK.
-3. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
-4. Apakah bukti payout refund perlu media attachment atau referensi saja.
-5. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
-6. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer; struktur attempt/payout sudah dipisahkan, tetapi aturan operasionalnya tetap menunggu owner.
-7. Taksonomi kategori alasan cancellation, serta siapa yang boleh memutus pembatalan oleh operator/force majeure.
+Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan policy terkait, tetapi tidak memblokir baseline Prisma:
+1. Makna bisnis penyesuaian harga Meeting Point dan cakupan per peserta/per Booking; database menerima numeric bertanda.
+2. Field peserta wajib, emergency contact, dan dokumen khusus perjalanan.
+3. Kelayakan/nominal refund peserta, deadline, force majeure, serta pelepasan kapasitas setelah pembatalan peserta.
+4. Apakah payout sebagian diaktifkan; sampai disetujui, fitur partial payout tetap disabled.
+5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
+6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
 
@@ -112,10 +118,10 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] 81 tabel logical schema tercakup pada DDL design.
-- [x] Audit silang jumlah 81 tabel dan 601 kolom eksplisit telah diperbarui; pemeriksaan FK komposit masih berjalan.
+- [x] 90 tabel Logical Schema tercakup pada DDL Design.
+- [x] Audit silang 90 tabel dan 692 kolom eksplisit telah diperbarui; seluruh tabel Data Dictionary memiliki pemetaan DDL.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
-- [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
+- [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
 - [x] Inventaris awal kolom status dan nilai eksplisit dibuat.
 - [ ] Daftar status final seluruh tabel disetujui.
@@ -128,11 +134,11 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 ## 8. Urutan kerja berikutnya
 
-1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
-2. Finalisasi model cancellation request, refund decision, payout attempt, field peserta/PII minimal, kebutuhan bukti payout, dan aturan pelepasan kapasitas saat pembatalan.
-3. Finalisasi state machine dan allowlist per aggregate; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md) sebagai satu sumber review.
-4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi kompatibilitas Prisma/provider, dan uji privilege database runtime.
-5. Rekonsiliasi data dictionary, API contract, serta DDL terhadap keputusan yang sudah ditutup.
-6. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
+1. Finalisasi state machine teknis dan allowlist yang menjadi tanggung jawab engineering; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md).
+2. Siapkan fondasi repository Node.js 26, NestJS 12, PNPM Workspace, Prisma ORM 7, dan PostgreSQL 18.7.
+3. Turunkan Prisma Schema dari Data Dictionary 90 tabel; pertahankan composite FK/partial index/CHECK yang belum didukung langsung melalui migration SQL teruji.
+4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi Prisma adapter, dan uji privilege database runtime.
+5. Buat migration awal, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
+6. Implementasikan modul backend berdasarkan dependensi domain; keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration dan dibawa ke pertemuan klien.
 
 Tidak ada migration SQL yang dibuat oleh dokumen ini. Keputusan bisnis yang belum disetujui tidak boleh diubah menjadi default aktif.
