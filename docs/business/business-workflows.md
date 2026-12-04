@@ -68,12 +68,19 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak didukung. Submission yang ditolak tidak menghasilkan PaymentTransaction; pemesan dapat mengirim bukti baru sesuai aturan.
 
 ## 6. Pembatalan dan kedaluwarsa
-- Pembatalan mengikuti kebijakan produk atau penawaran.
-- Sistem memeriksa pembayaran yang telah diterima serta kewajiban refund/biaya pembatalan.
-- Pelepasan kuota hanya melalui transisi resmi dan tercatat.
-- Pemesanan dapat kedaluwarsa setelah tenggat bila kebijakan mengaktifkannya.
-- Proses kedaluwarsa harus idempoten agar pengulangan tidak menggandakan pelepasan kapasitas.
-- Pembayaran yang masuk setelah kedaluwarsa harus masuk proses pengecualian/review, bukan otomatis mengonfirmasi pemesanan.
+
+1. Customer atau petugas berwenang mengajukan pembatalan dengan pihak pengaju, alasan, dan waktu yang tercatat.
+2. Sistem membuat cancellation request/case; pengajuan belum otomatis mengubah Booking menjadi CANCELLED.
+3. Sistem menilai snapshot kebijakan Booking, kategori pembatalan, waktu terhadap Departure, pembayaran yang benar-benar diakui, serta pengecualian yang disetujui.
+4. Petugas berwenang menerima/menolak permintaan atau mencatat keputusan pembatalan operator/keselamatan sesuai kewenangan.
+5. Hanya keputusan pembatalan yang diterima yang mentransisikan Booking ke CANCELLED. Keputusan dan alasan dicatat secara audit.
+6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber pembayaran dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
+7. Payout dicatat sebagai fakta tersendiri setelah transfer benar-benar dilakukan. Status Refund selesai hanya setelah jumlah payout sukses memenuhi jumlah yang disetujui.
+8. Pelepasan CapacityAllocation diputuskan terpisah dari DP hangus/refund dan dilakukan secara idempoten sesuai kebijakan operasional.
+9. Pemesanan dapat kedaluwarsa setelah tenggat bila kebijakan mengaktifkannya. Expiry bukan cancellation request dan harus memiliki transisi serta pelepasan kapasitas yang idempoten.
+10. Pembayaran yang masuk setelah kedaluwarsa harus masuk proses pengecualian/review, bukan otomatis mengonfirmasi pemesanan.
+
+Kebijakan nominal/tenggat refund, force majeure, cuaca/keselamatan, penggantian peserta, dan waktu pelepasan slot belum ditetapkan.
 
 ## 7. Operasional perjalanan
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
@@ -129,7 +136,7 @@ Status berikut adalah kandidat konseptual, bukan enum final.
 - PARTIALLY_PAID — DP yang sah telah diakui dan masih ada pelunasan.
 - PAID — kewajiban pembayaran terpenuhi.
 - OVERDUE — tenggat kewajiban terlewati.
-- REFUND_PENDING / PARTIALLY_REFUNDED / REFUNDED — status refund dihitung dari proses refund tersendiri.
+- Status Refund tidak menjadi status PaymentObligation. Ringkasan REFUND_PENDING / PARTIALLY_REFUNDED / REFUNDED, bila dibutuhkan untuk tampilan, diturunkan dari aggregate Refund dan payout, bukan disimpan sebagai lifecycle kewajiban pembayaran.
 
 ### Bukti pembayaran
 - PENDING_VERIFICATION — menunggu pemeriksaan.
