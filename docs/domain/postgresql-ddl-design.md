@@ -61,7 +61,8 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
 - `private_trip_requests(id, travel_product_id)` sebagai target untuk menjaga produk pada request.
 - `private_trip_offers(id, travel_product_id, currency)` sebagai target Booking agar offer, produk, dan currency tidak dapat tertukar.
-- `private_trip_offers(id, meeting_point_id)` sebagai target agar Meeting Point Booking Private Trip identik dengan Meeting Point pada Offer.\n- `private_trip_offers(id, participant_count)` dan `private_trip_offers(id, travel_product_id, currency, grand_total)` sebagai target untuk memastikan Booking memakai jumlah peserta dan total komersial yang disepakati pada Offer.
+- `private_trip_offers(id, meeting_point_id)` sebagai target agar Meeting Point Booking Private Trip identik dengan Meeting Point pada Offer.
+- `private_trip_offers(id, participant_count)` dan `private_trip_offers(id, travel_product_id, currency, grand_total)` sebagai target untuk memastikan Booking memakai jumlah peserta dan total komersial yang disepakati pada Offer.
 - `private_trip_offers.meeting_point_id` → `meeting_points`; snapshot lokasi pada Offer membekukan nama/alamat/instruksi saat penawaran dikirim.
 - `price_packages(id, currency)` sebagai target FK konsistensi currency paket.
 - `price_packages(id, travel_product_id, currency)` sebagai target FK agar Booking hanya memakai paket produk/currency yang benar.
@@ -87,7 +88,8 @@ Gunakan FK komposit:
 - `bookings(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; nullable untuk Booking Private Trip khusus.
 - `bookings(price_package_id, travel_product_id, currency)` → `price_packages(id, travel_product_id, currency)`; nullable untuk Booking Private Trip khusus.
 - `private_trip_offers(private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
-- `bookings(private_trip_offer_id, travel_product_id, currency, grand_total)` → `private_trip_offers(id, travel_product_id, currency, grand_total)`; nullable untuk Booking Open Trip.\n- `bookings(private_trip_offer_id, participant_count)` → `private_trip_offers(id, participant_count)`; nullable untuk Booking Open Trip.
+- `bookings(private_trip_offer_id, travel_product_id, currency, grand_total)` → `private_trip_offers(id, travel_product_id, currency, grand_total)`; nullable untuk Booking Open Trip.
+- `bookings(private_trip_offer_id, participant_count)` → `private_trip_offers(id, participant_count)`; nullable untuk Booking Open Trip.
 - `bookings(private_trip_offer_id, meeting_point_id)` → `private_trip_offers(id, meeting_point_id)`; Private Trip Meeting Point harus sama dengan Offer. Open Trip Meeting Point membership divalidasi di transaksi terhadap `departure_meeting_points`.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
 - `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
