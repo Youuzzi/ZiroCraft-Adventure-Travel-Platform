@@ -133,7 +133,7 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 - Jika tidak ada baris yang berubah, kembalikan hasil kuota tidak tersedia.
 - `participant_count`, jumlah peserta aktif, `capacity_units`, dan counter harus konsisten setelah commit.
 
-Harga per peserta, add-on, diskon, biaya, dan pajak dibekukan pada snapshot. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
+Setiap peserta harus mengisi data miliknya sendiri pada record peserta masing-masing; data satu peserta tidak boleh disalin otomatis untuk memenuhi peserta lain. Harga per peserta, add-on, diskon, biaya, dan pajak dibekukan pada snapshot. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
 ## 5. Private Trip: request, quotation, acceptance
 
