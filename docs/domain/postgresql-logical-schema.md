@@ -58,8 +58,8 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `pages` | `id`, `slug`, `title`, `content`, `status`, `seo_title`, `seo_description`, `published_at` | `slug` unik |
-| `page_revisions` | `id`, `page_id`, `revision_number`, `content_snapshot`, `edited_by_user_id` | UNIQUE (`page_id`, `revision_number`) |
+| `pages` | `id`, `slug`, `title`, `template_key`, `content`, `published_content`, `status`, `seo_title`, `seo_description`, `published_at` | Fixed template; field terstruktur; published_content hanya berubah saat publish; status DRAFT/PUBLISHED/UNPUBLISHED; slug unik |
+| `page_revisions` | `id`, `page_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `published_at` | UNIQUE (`page_id`, `revision_number`); draft baru tidak mengubah konten publik sampai publish eksplisit |
 | `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | `slug` unik |
 | `article_categories` | `id`, `name`, `slug` | `slug` unik |
 | `article_category_assignments` | `article_id`, `category_id` | PK gabungan |
@@ -79,7 +79,7 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 |---|---|---|
 | `destinations` | `id`, `slug`, `name`, `description`, `region`, `status` | `slug` unik |
 | `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori/aturan bisnis berbeda; `slug` unik |
-| `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik |
+| `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at`, `published_revision_id` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik; master fields mewakili versi publik aktif |\n| `travel_product_revisions` | `id`, `travel_product_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | UNIQUE (`travel_product_id`, `revision_number`); snapshot mencakup produk dan relasi CMS terstruktur (media, fasilitas, requirements, safety, packages/inclusions, Meeting Points, itinerary); publish menerapkan revisi atomik |
 | `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
 | `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan |
 | `product_media` | `id`, `travel_product_id`, `media_asset_id`, `usage_role`, `sort_order`, `caption`, `alt_text`, `created_at` | Relasi foto cover/gallery produk ke media asset; satu cover aktif per produk; UNIQUE (`travel_product_id`, `media_asset_id`); role COVER/GALLERY |
