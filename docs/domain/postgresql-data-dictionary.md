@@ -137,20 +137,29 @@ Kolom umum:
 | `audit_events` | `id uuid`, `actor_user_id uuid`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `request_id varchar(120)`, `before_data jsonb`, `after_data jsonb`, `created_at timestamptz` | actor/before/after nullable untuk system/create | append-only; redaksi data sensitif |
 | `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret |
 
-## 8. Keputusan skema yang perlu ditutup sebelum DDL
+## 8. Keputusan skema sebelum DDL
 
-1. **Package untuk Departure — diputuskan:** `price_package_id` wajib untuk Departure standar dan boleh null hanya untuk Departure Private Trip khusus yang sumber harganya adalah PrivateTripOffer pada Booking.
-2. **Composite FK:** untuk menjamin paket dan produk cocok, tambahkan UNIQUE (id, travel_product_id) pada price_packages dan FK komposit dari departures. Untuk Booking, tambahkan UNIQUE (id, travel_product_id) pada departures dan gunakan FK komposit (departure_id, travel_product_id).
-3. **Booking source of price:** CHECK tepat satu dari price_package_id/private_trip_offer_id terisi. Tambahkan FK komposit dan validasi jenis produk serta status offer pada transaksi.
-4. **Participants:** jumlah peserta aktif dan participant_count adalah invariant lintas baris. Mutasi peserta wajib melalui use case yang memperbarui count dan capacity allocation dalam transaksi; sediakan reconciliation test.
-5. **Money arithmetic:** CHECK total aritmetika per baris dapat dibuat; penjumlahan antarbaris snapshot/offer memerlukan transaksi aplikasi atau reconciliation.
-6. **Payment stages:** unique partial index per stage tidak cukup untuk melarang FULL bercampur dengan DEPOSIT/BALANCE. Lock payment_obligation dan validasi himpunan tahap saat transaksi.
-7. **Refund ceiling:** jumlah refund approved/completed terhadap satu payment_transaction tidak dapat dijamin CHECK biasa; lock transaksi asal saat approval dan validasi akumulasi.
-8. **Policy overlap:** PostgreSQL exclusion constraint untuk rentang integer memerlukan representasi range dan extension btree_gist; alternatifnya validasi overlap ketika policy diaktifkan dengan lock pada policy.
-9. **Notification retry — diputuskan:** `notification_deliveries` adalah parent satu delivery per pesan/penerima/kanal; setiap percobaan disimpan append-only pada `notification_delivery_attempts`.
-10. **Participant PII:** tentukan field wajib dan retention. Jangan mengumpulkan data kesehatan atau identitas pemerintah tanpa kebutuhan operasional yang disetujui.
+### Keputusan yang sudah ditetapkan
 
-10. **Offer revision:** `revision_number` wajib unik per `private_trip_request_id`; hanya satu revisi pada satu request boleh berstatus ACCEPTED. Offer yang telah diterima tidak boleh diedit; perubahan material membuat revisi baru.
+1. **Package untuk Departure:** `price_package_id` wajib untuk Departure standar dan boleh null hanya untuk Departure Private Trip khusus yang sumber harganya adalah PrivateTripOffer pada Booking.
+2. **Composite FK:** gunakan UNIQUE komposit pada pasangan ID/produk dan FK komposit untuk memastikan Departure, paket, Booking, dan CapacityAllocation saling cocok.
+3. **Sumber harga Booking:** CHECK tepat satu dari `price_package_id` atau `private_trip_offer_id`; validasi transaksi memastikan tipe produk, pemilik, status offer, dan jadwal cocok.
+4. **Jumlah peserta:** `participant_count` harus sama dengan jumlah BookingParticipant berstatus ACTIVE. Mutasi peserta memperbarui peserta, allocation, dan counter dalam satu transaksi; reconciliation memeriksa konsistensinya.
+5. **Aritmetika uang:** CHECK lokal digunakan untuk nilai/rumus per baris; penjumlahan lintas baris snapshot/offer dijaga use case dan reconciliation.
+6. **Payment stages:** FULL eksklusif dari DEPOSIT/BALANCE. Lock PaymentObligation dan validasi himpunan tahap tetap diperlukan selain unique index.
+7. **Refund ceiling:** persetujuan mengunci PaymentObligation dan PaymentTransaction sumber. Total refund yang sudah disetujui/selesai dibatasi terhadap pembayaran bersih pada tingkat kewajiban dan tidak boleh melampaui transaksi sumber.
+8. **Rentang kebijakan:** validasi tumpang tindih dilakukan saat aktivasi kebijakan dengan lock pada policy; belum memerlukan extension PostgreSQL tambahan.
+9. **Notification retry:** `notification_deliveries` adalah parent satu delivery per pesan/penerima/kanal; setiap percobaan disimpan append-only pada `notification_delivery_attempts`.
+10. **Idempotensi:** gunakan `idempotency_records` lintas use case mutatif, dengan scope operasi + identitas pemanggil dan UNIQUE (scope, idempotency_key).
+11. **Offer revision:** `revision_number` unik per `private_trip_request_id`; hanya satu revisi pada satu request boleh berstatus ACCEPTED. Offer yang telah diterima tidak boleh diedit; perubahan material membuat revisi baru.
+12. **Manifest:** V1 menggunakan query/view dari peserta aktif, bukan tabel salinan persisten.
+
+### Hal yang masih terbuka
+
+1. Field peserta yang wajib, kebutuhan kontak darurat, dan masa retensi PII.
+2. Kebijakan refund final serta apakah checkout wajib ditahan sampai kebijakan resmi tersedia.
+3. Detail nominal/aturan pembayaran terlambat, DP, dan pelunasan yang bergantung pada keputusan NUN ADVENTURE.
+4. Versi PostgreSQL yang dipatok dan strategi locking final setelah pengujian integrasi.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
