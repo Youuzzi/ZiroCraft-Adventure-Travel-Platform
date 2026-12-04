@@ -119,9 +119,9 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `pages` | — | UNIQUE index `lower(slug)`; template_key constrained to code-defined fixed templates; content schema validated against template; draft content separate from published_content; status DRAFT/PUBLISHED/UNPUBLISHED |
+| `pages` | — | UNIQUE index `lower(slug)`; template_key constrained to code-defined fixed templates; content schema validated against template; draft content separate from published_content; CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED') |
 | `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0; publication_state DRAFT/PUBLISHED; explicit draft/publish revision state |
-| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED') |
+| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; status allowlist remains pending lifecycle review |
 | `article_categories` | — | UNIQUE index `lower(slug)` |
 | `article_category_assignments` | `article_id → articles`, `category_id → article_categories` | PK (`article_id`, `category_id`) |
 | `faq_items` | — | CHECK sort_order >= 0 |
