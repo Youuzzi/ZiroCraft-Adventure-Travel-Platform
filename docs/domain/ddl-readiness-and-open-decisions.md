@@ -5,7 +5,7 @@
 ## 1. Kondisi desain saat ini
 
 - Logical Schema dan Data Dictionary saat ini konsisten pada 90 tabel.
-- Data Dictionary mendefinisikan 692 kolom eksplisit.
+- Data Dictionary mendefinisikan 750 kolom eksplisit.
 - DDL Design mencakup seluruh 90 tabel Data Dictionary; audit statis lintas nama tabel telah lulus. Validasi SQL/Prisma dan migration execution belum dilakukan.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
@@ -119,7 +119,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] 90 tabel Logical Schema tercakup pada DDL Design.
-- [x] Audit silang 90 tabel dan 692 kolom eksplisit telah diperbarui; seluruh tabel Data Dictionary memiliki pemetaan DDL.
+- [x] Audit silang 90 tabel dan 750 kolom eksplisit telah diperbarui; seluruh tabel Data Dictionary memiliki pemetaan DDL.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
