@@ -90,7 +90,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 Hal berikut harus jelas agar constraint dan relasi tidak salah:
 1. Model kardinalitas Departure Private Trip.
-2. Aturan tanda `adjustment_amount` titik kumpul.
+2. Aturan tanda `price_adjustment` titik kumpul.
 3. Allowlist status final untuk seluruh tabel yang diberi CHECK.
 4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
 5. Apakah bukti payout refund perlu media attachment atau referensi saja.
