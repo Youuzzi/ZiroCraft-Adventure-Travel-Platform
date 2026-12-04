@@ -124,8 +124,8 @@ Aturan:
 
 Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumber belum menetapkan allowlist lengkap:
 - `users.status`
-- `pages.status`, `page_revisions.publication_state`, `travel_product_revisions.publication_state`, `articles.status`, `gallery_albums.status`
-- `destinations.status`, `experience_categories.status`, `travel_products.status`
+- `articles.status`, `gallery_albums.status`
+- `destinations.status`, `experience_categories.status`
 - `departures.status`, `departure_cancellation_events.status`, `departure_cancellation_resolutions.status`
 - `private_trip_requests.status`
 - `bookings.status` (nilai awal tercatat, transisi final masih terbuka)
