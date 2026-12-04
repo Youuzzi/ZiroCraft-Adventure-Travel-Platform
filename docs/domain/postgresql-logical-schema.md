@@ -1,0 +1,311 @@
+# Rancangan Skema Logis PostgreSQL
+
+> Status: Rancangan logis V1 berdasarkan keputusan bisnis yang telah disepakati pada 4 Desember 2026. Ini belum merupakan migration SQL atau kontrak API final. Nama kolom dan constraint dapat disempurnakan setelah review skema dan pengujian.
+
+## 1. Tujuan dan batas
+
+Dokumen ini menerjemahkan model domain menjadi rancangan tabel, kolom penting, relasi, constraint, dan indeks PostgreSQL untuk satu instalasi klien.
+
+Setiap klien memiliki deployment dan database sendiri. Skema ini tidak menggunakan `tenant_id` untuk memisahkan klien. Data organisasi/cabang internal, bila kelak diperlukan, merupakan unit bisnis di dalam satu instalasi.
+
+Prinsip penting:
+- Satu Booking V1 memiliki tepat satu produk perjalanan utama, satu jadwal keberangkatan, satu paket harga, dan nol atau lebih add-on.
+- Open Trip mengalokasikan kapasitas berdasarkan jumlah peserta.
+- Private Trip memakai konfigurasi kapasitas tersendiri; satu booking Private Trip dapat mengalokasikan satu unit rombongan, sementara jumlah peserta aktual tetap dicatat.
+- Private Trip dapat menggunakan harga standar yang ditampilkan publik atau penawaran khusus yang dibuat admin untuk kebutuhan di luar paket publik.
+- Satu Booking memiliki satu kewajiban pembayaran total. Pelanggan memilih bayar penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak termasuk V1.
+- Refund menggunakan kebijakan yang dapat dikonfigurasi. Persentase dan tenggat belum ditetapkan sampai dikonfirmasi oleh NUN ADVENTURE.
+- Satu produk perjalanan utama dapat memiliki beberapa add-on. Pembelian beberapa produk perjalanan utama dalam satu Booking tidak termasuk V1.
+
+## 2. Konvensi skema
+
+### 2.1 Tipe dan penamaan
+
+- Nama tabel dan kolom menggunakan `snake_case`, tabel berbentuk tunggal atau jamak secara konsisten; rancangan ini menggunakan bentuk jamak.
+- Primary key internal menggunakan `uuid`.
+- Waktu absolut menggunakan `timestamptz` dalam UTC. Zona waktu bisnis instalasi disimpan pada konfigurasi aplikasi.
+- Nominal uang menggunakan `numeric(14,2)` dan kode mata uang `char(3)`; jangan menggunakan floating point.
+- Kuantitas peserta/unit menggunakan integer positif.
+- Teks status menggunakan `varchar` dengan CHECK constraint atau tabel referensi bila nilainya perlu dikelola. Hindari PostgreSQL ENUM untuk status yang diperkirakan berkembang cepat.
+- Tabel transaksional memiliki `created_at`; `updated_at` ditambahkan jika record dapat diperbarui. Tambahkan `created_by_user_id`/aktor hanya ketika relevan.
+- Penghapusan master data yang telah dipakai transaksi menggunakan arsip/nonaktif, bukan hard delete.
+- Semua FK diberi nama constraint yang konsisten dan indeks pada sisi referencing jika pola query membutuhkannya.
+
+### 2.2 Snapshot dan sumber kebenaran
+
+Harga, nama produk/paket/add-on, kuantitas, titik kumpul, dan komponen biaya yang telah disetujui harus dibekukan pada snapshot transaksi. Snapshot tidak berubah ketika master katalog atau harga berubah.
+
+Status Booking, status kewajiban pembayaran, status bukti pembayaran, status refund, dan status keberangkatan merupakan fakta yang berbeda. Jangan membuat satu kolom status gabungan untuk semua proses.
+
+## 3. Identity and Access
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `users` | `id`, `email`, `display_name`, `password_hash`, `status`, `email_verified_at`, `last_login_at`, timestamps | `email` unik setelah normalisasi; akun staf instalasi, bukan pelanggan booking |
+| `roles` | `id`, `code`, `name`, `description`, `is_system` | `code` unik; contoh Owner, Admin, Finance, Content Editor, Operations |
+| `permissions` | `id`, `code`, `description` | `code` unik |
+| `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; FK ke users dan roles |
+| `role_permissions` | `role_id`, `permission_id` | PK gabungan |
+| `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, metadata perangkat | Token mentah tidak disimpan; indeks `user_id`, `expires_at` |
+| `mfa_credentials` | `id`, `user_id`, `type`, `secret_ciphertext`, `verified_at`, `revoked_at` | Secret dienkripsi; jangan pernah dicatat di log |
+| `recovery_codes` | `id`, `user_id`, `code_hash`, `used_at` | Hash kode unik per user; kode sekali pakai |
+
+Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun pelanggan ditambahkan di masa depan, itu merupakan domain terpisah.
+
+## 4. CMS and Media
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `pages` | `id`, `slug`, `title`, `content`, `status`, `seo_title`, `seo_description`, `published_at` | `slug` unik |
+| `page_revisions` | `id`, `page_id`, `revision_number`, `content_snapshot`, `edited_by_user_id` | UNIQUE (`page_id`, `revision_number`) |
+| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | `slug` unik |
+| `article_categories` | `id`, `name`, `slug` | `slug` unik |
+| `article_category_assignments` | `article_id`, `category_id` | PK gabungan |
+| `faq_items` | `id`, `question`, `answer`, `category`, `sort_order`, `is_published` | Indeks publikasi dan urutan |
+| `navigation_menus` | `id`, `code`, `name` | `code` unik |
+| `navigation_items` | `id`, `menu_id`, `parent_id`, `label`, `target_type`, `target_value`, `sort_order`, `is_active` | FK self-reference untuk menu bertingkat |
+| `media_assets` | `id`, `storage_key`, `original_filename`, `mime_type`, `size_bytes`, `checksum`, `visibility`, `scan_status`, `uploaded_by_user_id` | Storage key unik; binary berada di object storage |
+| `gallery_albums` | `id`, `slug`, `title`, `description`, `status` | `slug` unik |
+| `gallery_items` | `id`, `album_id`, `media_asset_id`, `caption`, `sort_order` | FK ke album dan media |
+| `slug_redirects` | `id`, `entity_type`, `old_slug`, `target_path`, `created_at` | UNIQUE (`entity_type`, `old_slug`) |
+
+Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pada jalur media publik.
+
+## 5. Destination Catalog
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `destinations` | `id`, `slug`, `name`, `description`, `region`, `status` | `slug` unik |
+| `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan Tektok; `slug` unik |
+| `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik |
+| `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
+| `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan; kategori pengalaman tidak dicampur dengan tipe partisipasi |
+| `itinerary_days` | `id`, `travel_product_id`, `day_number`, `title`, `description` | UNIQUE (`travel_product_id`, `day_number`) |
+| `itinerary_items` | `id`, `itinerary_day_id`, `sort_order`, `time_label`, `title`, `description` | Indeks urutan per hari |
+| `product_facilities` | `id`, `travel_product_id`, `name`, `description`, `is_included` | FK ke produk |
+| `product_requirements` | `id`, `travel_product_id`, `title`, `description`, `is_mandatory` | FK ke produk |
+| `product_safety_notices` | `id`, `travel_product_id`, `title`, `content`, `severity` | FK ke produk |
+
+Open Trip/Private Trip adalah `participation_type`; Camping/Tektok adalah relasi kategori pengalaman yang independen.
+
+## 6. Pricing
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `price_packages` | `id`, `travel_product_id`, `code`, `name`, `pricing_mode`, `pricing_unit`, `min_participants`, `max_participants`, `base_amount`, `currency`, `is_public`, `is_active`, `valid_from`, `valid_until` | `pricing_mode`: FIXED atau QUOTATION_REQUIRED; `pricing_unit`: PER_PERSON atau PER_GROUP; UNIQUE (`travel_product_id`, `code`) |
+| `meeting_points` | `id`, `code`, `name`, `description`, `address`, `is_active` | `code` unik |
+| `package_meeting_point_prices` | `id`, `price_package_id`, `meeting_point_id`, `amount`, `currency` | UNIQUE (`price_package_id`, `meeting_point_id`) |
+| `add_ons` | `id`, `code`, `name`, `description`, `pricing_unit`, `base_amount`, `currency`, `is_active` | `code` unik |
+| `product_add_ons` | `id`, `travel_product_id`, `add_on_id`, `price_override`, `is_available`, `min_quantity`, `max_quantity` | UNIQUE (`travel_product_id`, `add_on_id`) |
+| `price_quotes` | `id`, `context_type`, `context_id`, `currency`, `subtotal`, `discount_total`, `fee_total`, `grand_total`, `expires_at`, `created_at` | Kalkulasi sementara atau hasil penawaran; bukan sumber transaksi historis |
+| `price_quote_lines` | `id`, `price_quote_id`, `line_type`, `reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian kalkulasi |
+
+Harga standar Private Trip menggunakan paket `FIXED` yang dapat ditampilkan publik. Permintaan di luar paket publik menggunakan proses Private Trip Request/Offer dan tidak harus mempunyai paket katalog baru.
+
+Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang peserta pada paket menjadi batas kelayakan paket, bukan unit kapasitas Open Trip. Jika harga khusus disusun manual, rincian penawaran disimpan pada `private_trip_offer_lines`; harga yang disetujui kemudian dibekukan ke snapshot Booking.
+
+## 7. Scheduling and Capacity
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `departures` | `id`, `travel_product_id`, `price_package_id`, `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | FK produk dan paket; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
+| `departure_meeting_points` | `id`, `departure_id`, `meeting_point_id`, `price_adjustment`, `currency` | UNIQUE (`departure_id`, `meeting_point_id`) |
+| `capacity_allocations` | `id`, `departure_id`, `booking_id`, `capacity_units`, `participant_count`, `status`, `allocated_at`, `released_at` | Satu alokasi aktif per Booking; unit dan jumlah peserta disimpan terpisah |
+
+### Aturan unit kapasitas
+
+- Departure OPEN_TRIP menggunakan `capacity_unit = PARTICIPANT`. Ketika Booking memuat tiga peserta, alokasi adalah tiga unit.
+- Departure PRIVATE_TRIP dapat menggunakan `capacity_unit = GROUP`. Satu Booking rombongan mengalokasikan satu unit, sementara `participant_count` menyimpan jumlah orang aktual. Kapasitas dapat disesuaikan dengan kebutuhan operasional produk.
+- Unit kapasitas ditentukan pada Departure, bukan disimpulkan dari jumlah peserta saat query.
+- `capacity_allocated` adalah penghitung operasional yang diperbarui secara atomik bersama baris `capacity_allocations`. Keduanya harus konsisten dan diuji.
+- Permintaan Private Trip belum mengalokasikan kapasitas. Slot dialokasikan saat penawaran diterima dan Booking resmi dibuat, kecuali kelak ada kebijakan hold sementara.
+- Pengalokasian dan pelepasan harus idempoten serta berada dalam transaksi yang sama dengan perubahan Booking.
+
+## 8. Booking
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `bookers` | `id`, `full_name`, `email`, `phone`, `created_at` | Kontak pemesan tamu; data pribadi dibatasi |
+| `private_trip_requests` | `id`, `booker_id`, `travel_product_id`, `requested_start_date`, `requested_end_date`, `participant_count`, `requirements`, `status`, `reviewed_by_user_id` | Permintaan belum menjadi Booking dan belum mengunci kapasitas |
+| `private_trip_offers` | `id`, `private_trip_request_id`, `offer_code`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `valid_until`, `accepted_at`, `created_by_user_id` | `offer_code` unik; satu request dapat memiliki riwayat beberapa penawaran/revisi |
+| `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian transportasi, penginapan, layanan, atau penyesuaian khusus |
+| `bookings` | `id`, `booking_code`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id`, `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | `booking_code` unik dan acak; satu produk utama dan satu departure; offer nullable untuk booking standar |
+| `booking_participants` | `id`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes` | FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
+| `booking_add_ons` | `id`, `booking_id`, `add_on_id`, `description_snapshot`, `quantity`, `unit_amount`, `line_total`, `currency` | Add-on hanya untuk produk utama pada Booking tersebut |
+| `booking_price_snapshots` | `id`, `booking_id`, `currency`, `subtotal`, `discount_total`, `fee_total`, `tax_total`, `grand_total`, `snapshot_data`, `created_at` | UNIQUE (`booking_id`); snapshot tidak dapat diedit setelah Booking resmi dibuat |
+| `booking_price_snapshot_lines` | `id`, `price_snapshot_id`, `line_type`, `source_reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian produk utama, titik kumpul, add-on, diskon, atau biaya |
+| `booking_status_history` | `id`, `booking_id`, `from_status`, `to_status`, `reason`, `changed_by_user_id`, `created_at` | Append-only |
+| `booking_idempotency_records` | `id`, `scope`, `idempotency_key`, `request_hash`, `response_reference`, `expires_at`, `created_at` | UNIQUE (`scope`, `idempotency_key`); payload berbeda dengan key sama ditolak |
+
+Untuk satu Booking V1, constraint aplikasi dan database memastikan `participant_count` sama dengan jumlah peserta aktif yang didaftarkan, kecuali model peserta minimal belum mengumpulkan identitas lengkap saat checkout. Perubahan peserta setelah booking harus melalui use case yang memperbarui kapasitas secara atomik.
+
+### Private Trip dan Booking
+
+- `private_trip_request` menyimpan kebutuhan awal pelanggan.
+- Admin dapat menerbitkan penawaran standar atau khusus.
+- Penawaran yang diterima hanya dapat dikonversi satu kali menjadi Booking.
+- Booking yang berasal dari penawaran menyimpan referensi `private_trip_offer_id` dan snapshot total/line item yang disetujui.
+- Jadwal Private Trip dibuat atau ditetapkan sebelum alokasi kapasitas dan konversi Booking selesai.
+- Permintaan atau penawaran yang belum diterima bukan Booking dan tidak muncul sebagai transaksi resmi.
+
+## 9. Payment
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `payment_obligations` | `id`, `booking_id`, `obligation_code`, `currency`, `amount_due`, `payment_plan`, `deposit_amount`, `deposit_due_at`, `balance_due_at`, `status`, `created_at` | UNIQUE (`booking_id`) untuk V1; `payment_plan`: FULL atau DEPOSIT_AND_BALANCE |
+| `payment_instructions` | `id`, `payment_obligation_id`, `payment_stage`, `amount_expected`, `destination_name`, `destination_account`, `valid_until`, `status` | Tahap FULL, DEPOSIT, atau BALANCE; instruksi tidak menjadi fakta pembayaran |
+| `payment_submissions` | `id`, `payment_obligation_id`, `payment_stage`, `submitted_amount`, `transfer_reference`, `transferred_at`, `proof_media_asset_id`, `status`, `submitted_at` | Bukti/klaim pemesan; dapat memiliki beberapa percobaan untuk tahap yang sama jika sebelumnya ditolak |
+| `payment_verifications` | `id`, `payment_submission_id`, `decision`, `verified_amount`, `reason`, `verified_by_user_id`, `verified_at` | Keputusan append-only; hanya satu keputusan final yang berhasil untuk submission |
+| `payment_transactions` | `id`, `payment_obligation_id`, `payment_submission_id`, `payment_stage`, `amount`, `currency`, `provider_reference`, `received_at`, `recorded_by_user_id` | Fakta uang yang diakui; referensi eksternal unik bila tersedia |
+| `refunds` | `id`, `payment_obligation_id`, `payment_transaction_id`, `requested_amount`, `approved_amount`, `currency`, `reason`, `status`, `requested_at`, `approved_by_user_id`, `completed_at`, `payout_reference` | Refund terpisah dari pembatalan; penyelesaian harus memiliki bukti/referensi |
+| `refund_policies` | `id`, `code`, `name`, `version`, `status`, `effective_from`, `effective_until` | Versi kebijakan; aturan belum diaktifkan sampai dikonfirmasi klien |
+| `refund_policy_rules` | `id`, `refund_policy_id`, `min_days_before_departure`, `max_days_before_departure`, `refund_percentage`, `fixed_deduction`, `sort_order` | Constraint rentang tidak tumpang tindih perlu divalidasi; angka final menunggu keputusan bisnis |
+
+### Aturan pembayaran V1
+
+- Setiap Booking memiliki satu PaymentObligation untuk total tagihannya.
+- `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
+- `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
+- Nilai DP ditentukan sebagai nominal atau persentase pada kebijakan produk/penawaran; persentase default belum dikunci. Admin dapat mengatur nilai yang diizinkan.
+- Untuk rencana DP, `deposit_amount` harus lebih besar dari nol dan lebih kecil dari `amount_due`.
+- Pembayaran yang diakui untuk tahap DEPOSIT tidak boleh melebihi nilai DP yang diwajibkan; pembayaran BALANCE tidak boleh melebihi sisa kewajiban.
+- Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
+- Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
+- Constraint unik parsial atau validasi transaksi memastikan maksimal satu PaymentTransaction yang diakui untuk masing-masing tahap FULL/DEPOSIT/BALANCE per kewajiban. Percobaan bukti yang ditolak tetap dapat berulang.
+- Status kewajiban dihitung dari amount_due, transaksi yang diakui, dan refund yang benar-benar selesai; jangan mempercayai angka yang dikirim frontend.
+- Booking dikonfirmasi sesuai kebijakan setelah pembayaran penuh atau DP yang sah diverifikasi. Pelunasan tetap memiliki deadline dan status tersendiri.
+- Pembayaran terlambat atau melebihi tagihan masuk proses review; tidak otomatis menghidupkan Booking yang sudah kedaluwarsa/dibatalkan.
+
+### Refund belum final
+
+Skema mendukung kebijakan berbasis rentang waktu dan pengecualian admin, tetapi persentase, biaya potongan, aturan pembatalan oleh operator, cuaca ekstrem, dan penjadwalan ulang belum ditetapkan. Kebijakan aktif harus memiliki versi. Booking menyimpan referensi versi kebijakan dan/atau snapshot aturan yang berlaku saat transaksi, agar perubahan kebijakan baru tidak mengubah hak transaksi lama. Tidak boleh mengaktifkan seed refund contoh sebagai kebijakan resmi.
+
+## 10. Operations and Crew
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `trip_executions` | `id`, `departure_id`, `status`, `started_at`, `completed_at`, `summary` | UNIQUE (`departure_id`) bila satu eksekusi per keberangkatan |
+| `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist |
+| `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required` | Item template |
+| `checklist_records` | `id`, `trip_execution_id`, `checklist_item_id`, `status`, `notes`, `completed_by_user_id`, `completed_at` | UNIQUE (`trip_execution_id`, `checklist_item_id`) |
+| `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status` | Profil profesional, bukan akun login |
+| `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes` | FK ke eksekusi dan profil kru |
+| `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id` | Catatan operasional dengan akses terbatas |
+
+Manifest peserta sebaiknya menjadi query/view dari BookingParticipant aktif untuk Departure, bukan salinan data peserta yang dapat diedit terpisah. Bila snapshot manifest diperlukan untuk arsip pelaksanaan, buat snapshot immutable dengan waktu pembentukan.
+
+## 11. Finance
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `expense_categories` | `id`, `code`, `name`, `is_active` | `code` unik |
+| `expenses` | `id`, `expense_category_id`, `amount`, `currency`, `occurred_at`, `description`, `status`, `attachment_media_asset_id`, `created_by_user_id` | FK kategori; nominal positif |
+| `finance_adjustments` | `id`, `reference_type`, `reference_id`, `amount`, `currency`, `reason`, `created_by_user_id`, `created_at` | Append-only; tidak mengubah sumber Booking/Payment |
+| `reconciliation_records` | `id`, `payment_transaction_id`, `reconciled_amount`, `reconciled_at`, `reference_note`, `reconciled_by_user_id` | Satu transaksi dapat memiliki pencatatan rekonsiliasi sesuai desain; tidak menggandakan pendapatan |
+
+Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar akuntansi, payroll, atau sistem pajak.
+
+## 12. Notification, Audit, and Platform Support
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `outbox_messages` | `id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `processed_at` | Indeks worker pada status dan available_at; payload tidak memuat rahasia |
+| `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
+| `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `channel`, `status`, `provider_reference`, `attempted_at`, `delivered_at` | Retry dapat menghasilkan beberapa delivery attempt yang dapat ditelusuri |
+| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `request_id`, `before_data`, `after_data`, `created_at` | Append-only; redaksi data sensitif |
+| `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
+
+## 13. Constraint dan indeks penting
+
+Constraint berikut wajib ada atau memiliki perlindungan setara di application transaction:
+
+1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_code`, `users.email` setelah normalisasi.
+2. UNIQUE (`travel_product_id`, `code`) pada `price_packages).
+3. UNIQUE (`departure_id`, `meeting_point_id`) pada titik kumpul keberangkatan.
+4. CHECK `capacity_total >= 0`, `capacity_allocated >= 0`, dan `capacity_allocated <= capacity_total`.
+5. CHECK `participant_count > 0`, `capacity_units > 0`, kuantitas item > 0, dan nominal transaksi/refund tidak negatif.
+6. UNIQUE `capacity_allocations.booking_id` untuk model satu alokasi per Booking; jika riwayat alokasi dibutuhkan, gunakan unique partial index hanya untuk alokasi aktif.
+7. UNIQUE `booking_price_snapshots.booking_id` dan `payment_obligations.booking_id` pada V1.
+8. UNIQUE (`scope`, `idempotency_key`) pada idempotensi.
+9. UNIQUE tahap pembayaran yang diakui per PaymentObligation; implementasikan sebagai partial unique index setelah status dan aturan transaksi difinalkan.
+10. FK dan aturan ON DELETE RESTRICT untuk transaksi, pembayaran, audit, dan master yang sudah direferensikan. Jangan cascade-delete data keuangan atau pemesanan.
+11. CHECK `deposit_amount > 0 AND deposit_amount < amount_due` untuk rencana DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount.
+12. CHECK rentang tanggal, masa berlaku penawaran, dan jumlah minimum/maksimum peserta valid.
+
+Indeks query utama:
+- `departures(travel_product_id, starts_at, status)`.
+- `departures(status, booking_closes_at)` untuk pencarian keberangkatan yang menerima booking.
+- `capacity_allocations(departure_id, status)`.
+- `bookings(booker_id, created_at DESC)`, `bookings(departure_id, status)`, dan `bookings(status, created_at DESC)`.
+- `booking_participants(booking_id)`.
+- `payment_obligations(status, balance_due_at)`.
+- `payment_submissions(status, submitted_at)`.
+- `payment_transactions(payment_obligation_id, received_at)`.
+- `refunds(status, requested_at)`.
+- `outbox_messages(status, available_at)`.
+- Indeks unik slug dan kode yang telah disebutkan.
+
+Indeks tambahan harus didasarkan pada query nyata dan EXPLAIN ANALYZE, bukan dibuat untuk setiap kolom secara otomatis.
+
+## 14. Transaksi dan konkurensi yang wajib
+
+### Booking Open Trip
+
+Dalam satu transaksi:
+1. Validasi idempotency key dan payload.
+2. Ambil ulang harga/keberangkatan yang masih berlaku.
+3. Alokasikan jumlah peserta melalui conditional update atau row lock pada Departure.
+4. Buat Booking, peserta, add-on, snapshot harga, satu PaymentObligation, dan CapacityAllocation.
+5. Simpan status history, audit, serta outbox.
+6. Commit.
+
+Jika satu langkah wajib gagal, seluruh perubahan termasuk kapasitas rollback.
+
+### Booking Private Trip
+
+Dalam satu transaksi setelah penawaran disetujui:
+1. Kunci penawaran dan pastikan belum digunakan/kedaluwarsa.
+2. Pastikan jadwal dan konfigurasi kapasitas tersedia.
+3. Alokasikan unit GROUP atau unit yang dikonfigurasi pada Departure.
+4. Buat Booking dan peserta, snapshot penawaran, PaymentObligation, CapacityAllocation, serta perubahan status penawaran.
+5. Commit dan kirim notifikasi melalui outbox.
+
+### Verifikasi pembayaran
+
+Dalam satu transaksi:
+1. Kunci PaymentSubmission dan PaymentObligation.
+2. Pastikan submission belum diputuskan.
+3. Catat keputusan verifikasi.
+4. Jika diterima, buat PaymentTransaction dan validasi batas tahap/nominal.
+5. Hitung ulang status kewajiban dari transaksi dan refund yang selesai.
+6. Jalankan transisi Booking yang diizinkan.
+7. Simpan audit dan outbox.
+8. Commit.
+
+### Pembatalan dan refund
+
+Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund merupakan proses berbeda. Pelepasan kapasitas terjadi pada transisi pembatalan yang sah dan idempoten. Refund baru berstatus selesai setelah dana benar-benar dikembalikan dan referensinya dicatat.
+
+## 15. Hal yang tetap terbuka
+
+- Persentase/nilai DP default dan tenggat DP/pelunasan.
+- Kebijakan refund final, biaya pembatalan, kondisi cuaca, dan pembatalan oleh operator.
+- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
+- Data peserta wajib dan informasi keselamatan yang benar-benar diperlukan.
+- Apakah penyesuaian harga titik kumpul berlaku per peserta atau per booking untuk semua produk.
+- Apakah rekonsiliasi kas/bank rinci masuk V1.
+- Versi PostgreSQL final, collation, connection pooling, serta strategi migration.
+- Strategi penyimpanan dan retensi bukti pembayaran/media.
+
+## 16. Kriteria review sebelum migration
+
+- Seluruh keputusan yang sudah disepakati tercermin konsisten di tabel dan transaksi.
+- Tidak ada tabel `tenant_id` untuk isolasi antarinstalasi.
+- Open Trip menghitung unit kapasitas dari peserta; Private Trip dapat menghitung unit rombongan.
+- Satu Booking hanya memiliki satu produk perjalanan utama dan satu jadwal pada V1.
+- Add-on menjadi baris terpisah dan masuk ke snapshot harga.
+- Private Trip standar dan quotation khusus memiliki jalur harga yang jelas.
+- Satu kewajiban pembayaran mendukung FULL atau DEPOSIT_AND_BALANCE, tanpa cicilan bertahap.
+- Submission, verification, transaction, dan refund tidak tercampur.
+- Refund dapat dikonfigurasi dan tidak mengunci angka kebijakan yang belum disetujui.
+- FK, CHECK, UNIQUE, indeks, retensi, dan aturan transaksi dapat diuji.
