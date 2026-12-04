@@ -11,3 +11,5 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 ## Cara membaca
 
 Model domain menjadi landasan konseptual; rancangan skema logis menerjemahkannya menjadi struktur tabel awal. Keduanya belum merupakan migration SQL. Kolom, indeks, constraint, dan transisi status final harus melalui review teknis serta pengujian sebelum implementasi.
+
+- [Hasil review teknis skema PostgreSQL](schema-review.md) — temuan integritas, invariant transaksi, dan kriteria sebelum DDL.
