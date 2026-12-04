@@ -4,7 +4,7 @@
 
 ## 1. Ringkasan hasil
 
-Fondasi pembayaran dan refund sudah ada, tetapi belum cukup untuk merepresentasikan seluruh siklus pembatalan dan pengembalian dana secara terpisah.
+Model direkonsiliasi untuk memisahkan cancellation request, refund decision/obligation, payout sukses, dan payout attempt. Nilai kebijakan refund, perlakuan DP, bukti payout, dan pelepasan kapasitas tetap merupakan keputusan owner.
 
 Temuan utama:
 
@@ -50,7 +50,7 @@ Rekomendasi desain adalah memisahkan tiga fakta berikut. Ini adalah rekomendasi 
 
 ### 4.1 Cancellation request/case
 
-Tambahkan satu aggregate persisten untuk setiap pengajuan pembatalan, misalnya `booking_cancellation_requests`.
+Gunakan aggregate persisten `booking_cancellation_requests` untuk setiap pengajuan pembatalan.
 
 Record ini perlu dapat menjelaskan:
 
@@ -83,7 +83,7 @@ Refund dapat juga berasal dari penyesuaian/reschedule yang sah, sehingga relasi 
 
 ### 4.3 Payout sebagai fakta terpisah
 
-Tambahkan record payout terpisah, misalnya `refund_payouts`, untuk mencatat uang yang benar-benar dikirim:
+Pisahkan fakta payout sukses pada `refund_payouts` dan histori percobaan transfer pada `refund_payout_attempts`:
 
 - refund induk;
 - jumlah dan currency;
@@ -91,9 +91,11 @@ Tambahkan record payout terpisah, misalnya `refund_payouts`, untuk mencatat uang
 - media bukti payout privat bila diwajibkan;
 - waktu payout aktual;
 - actor yang mencatat payout;
-- nomor urut bila satu refund dapat dibayar lebih dari sekali.
+- nomor urut payout untuk satu Refund.
 
-Record payout hanya dibuat ketika uang benar-benar keluar. Persetujuan refund tidak sama dengan payout. Status Refund menjadi COMPLETED hanya ketika jumlah payout sukses memenuhi jumlah yang disetujui. Percobaan transfer yang gagal tidak boleh dicatat sebagai payout sukses; jika percobaan gagal perlu histori persisten, model payout-attempt harus dirancang terpisah dari payout aktual.
+Setiap `refund_payout_attempts` menyimpan nomor percobaan, nominal yang dicoba, status, waktu, referensi eksternal, dan alasan gagal. Attempt SUCCESS wajib menunjuk satu `refund_payouts`; attempt FAILED tidak boleh membuat record payout sukses.
+
+Record payout hanya dibuat ketika uang benar-benar keluar. Persetujuan refund tidak sama dengan payout. Refund baru berstatus PAID/COMPLETED ketika agregat payout sukses memenuhi approved_amount. Beberapa payout didukung secara struktural, tetapi penggunaan payout sebagian harus tetap dinonaktifkan sampai kebijakan NUN mengizinkannya. Percobaan gagal dicatat di `refund_payout_attempts` dan tidak menambah total payout.
 
 ### 4.4 Capacity allocation tetap independen
 
