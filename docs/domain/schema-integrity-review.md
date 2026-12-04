@@ -77,7 +77,7 @@ Kebijakan refund bisnis masih belum final. Tidak ada persentase atau contoh kebi
 Tabel generik `price_quotes` memakai `context_type` dan `context_id` polimorfik, sehingga PostgreSQL tidak dapat menjamin FK ke entitas pemilik. Untuk V1 tabel ini tidak diperlukan:
 - Kalkulasi checkout standar dapat dilakukan tanpa menyimpan quote sementara.
 - Penawaran Private Trip persisten disimpan pada `private_trip_offers` dan `private_trip_offer_lines`.
-- `private_trip_offer_lines.line_category` dibatasi ke `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`. Kategori TRANSPORT/LODGING hanya diizinkan jika produk request diklasifikasikan Camping; validasi dilakukan pada use case saat menyimpan/mengirim offer, bukan CHECK lintas tabel.
+- `private_trip_offer_lines.line_category` dibatasi ke `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`. TRANSPORT dapat dicatat sebagai komponen paket/quotation untuk semua format perjalanan sesuai itinerary; LODGING dapat dicatat pada quotation Private Trip Camping. Validasi dilakukan pada use case, bukan CHECK lintas tabel, dan tidak membuka rental mandiri.
 - Harga transaksi resmi selalu dibekukan ke `booking_price_snapshots` dan barisnya.
 
 ### 7. Konsistensi harga, mata uang, dan kuantitas
@@ -127,6 +127,6 @@ Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booki
 2. Apakah perubahan peserta setelah Booking dikonfirmasi diperbolehkan, dan sampai kapan?
 3. Apakah DP harus dibayar dalam satu transfer dengan nominal tepat, atau pembayaran kurang/lebih boleh diselesaikan melalui proses penyesuaian manual?
 4. Apakah checkout boleh dibuka sebelum kebijakan refund resmi dikonfirmasi?
-5. Versi PostgreSQL dan strategi locking final setelah skema fisik disusun.
+5. Verifikasi PostgreSQL 18.7 pada CI/dev dan provider Prisma; strategi locking kapasitas/pembayaran harus dibuktikan melalui integration/concurrency test.
 
 Pertanyaan di atas tidak mengubah keputusan bisnis yang sudah disepakati. Ini adalah detail operasional dan integritas yang harus jelas sebelum migration.
