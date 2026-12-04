@@ -76,6 +76,7 @@ Lifecycle terdokumentasi:
 Aturan:
 - `COMPLETED` hanya setelah payout benar-benar dilakukan dan referensi/bukti payout dicatat.
 - `FAILED` tidak berarti pembayaran asal terhapus atau otomatis boleh dicoba ulang tanpa keputusan operasional.
+- Kegagalan satu transfer payout tidak otomatis membuat kewajiban Refund terminal FAILED. Bila kewajiban masih harus dibayar, kegagalan dicatat pada payout attempt dan Refund tetap PROCESSING; makna terminal FAILED harus dibedakan dan diputuskan sebelum allowlist final.
 - `CANCELLED` harus memiliki alasan/aktor yang berwenang.
 - Total refund yang selesai dan sudah berkomitmen tidak boleh melebihi pembayaran bersih yang diterima atau transaksi sumber.
 - Booking `CANCELLED` tidak otomatis membuat Refund `COMPLETED`.
