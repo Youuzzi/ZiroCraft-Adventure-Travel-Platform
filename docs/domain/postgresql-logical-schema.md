@@ -9,7 +9,7 @@ Dokumen ini menerjemahkan model domain menjadi rancangan tabel, kolom penting, r
 Setiap klien memiliki deployment dan database sendiri. Skema ini tidak menggunakan `tenant_id` untuk memisahkan klien. Data organisasi/cabang internal, bila kelak diperlukan, merupakan unit bisnis di dalam satu instalasi.
 
 Prinsip penting:
-- Satu Booking V1 memiliki tepat satu produk perjalanan utama, satu jadwal keberangkatan, satu paket harga, dan nol atau lebih add-on.
+- Satu Booking V1 memiliki tepat satu produk perjalanan utama, satu jadwal keberangkatan, tepat satu sumber harga (paket publik atau Private Trip Offer yang diterima), dan nol atau lebih add-on.
 - Open Trip mengalokasikan kapasitas berdasarkan jumlah peserta.
 - Private Trip memakai konfigurasi kapasitas tersendiri; satu booking Private Trip dapat mengalokasikan satu unit rombongan, sementara jumlah peserta aktual tetap dicatat.
 - Private Trip dapat menggunakan harga standar yang ditampilkan publik atau penawaran khusus yang dibuat admin untuk kebutuhan di luar paket publik.
@@ -179,7 +179,7 @@ Untuk satu Booking V1, constraint aplikasi dan database memastikan `participant_
 
 ### Refund belum final
 
-Skema mendukung kebijakan berbasis rentang waktu dan pengecualian admin, tetapi persentase, biaya potongan, aturan pembatalan oleh operator, cuaca ekstrem, dan penjadwalan ulang belum ditetapkan. Kebijakan aktif harus memiliki versi. Saat Booking dibuat, sistem menyimpan `booking_refund_policy_snapshots` yang mengikat versi kebijakan dan aturan yang berlaku; perubahan kebijakan baru tidak mengubah hak transaksi lama. Tidak boleh mengaktifkan seed refund contoh sebagai kebijakan resmi.
+Skema mendukung kebijakan berbasis rentang waktu dan pengecualian admin, tetapi persentase, biaya potongan, aturan pembatalan oleh operator, cuaca ekstrem, dan penjadwalan ulang belum ditetapkan. Kebijakan aktif harus memiliki versi. Jika kebijakan resmi tersedia saat Booking dibuat, sistem menyimpan `booking_refund_policy_snapshots` yang mengikat versi dan aturan tersebut; perubahan kebijakan baru tidak mengubah transaksi lama. Jika belum ada kebijakan resmi, sistem tidak boleh membuat snapshot dengan angka contoh. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah checkout boleh berjalan tanpa kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
 
 ## 10. Operations and Crew
 
