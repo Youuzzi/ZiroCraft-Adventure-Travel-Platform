@@ -10,7 +10,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 | [business](./business/) | Alur bisnis dan aturan operasional |
 | [api](./api/) | Kebutuhan API dan integrasi frontend |
 | [reference-research](./reference-research/) | Analisis produk referensi |
-| [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |
+| [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |\n| [architecture](./architecture/) | Evaluasi teknologi, arsitektur backend, isolasi deployment, dan strategi kualitas |
 
 ## Prinsip dokumentasi
 
