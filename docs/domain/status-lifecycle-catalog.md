@@ -68,15 +68,16 @@ Status sebelum pengiriman (misalnya draft) dan penolakan eksplisit oleh pelangga
 
 ### 2.7 Refund
 
-Lifecycle terdokumentasi:
+Lifecycle konseptual Refund:
 - `REQUESTED` → `APPROVED` atau `REJECTED`.
-- `APPROVED` → `PROCESSING`.
-- `PROCESSING` → `COMPLETED`, `FAILED`, atau `CANCELLED`.
+- `APPROVED` → `PROCESSING` atau `CANCELLED`.
+- `PROCESSING` → `PARTIALLY_PAID` atau `PAID`; dapat menjadi `CANCELLED` hanya melalui keputusan berwenang.
 
 Aturan:
-- `COMPLETED` hanya setelah payout benar-benar dilakukan dan referensi/bukti payout dicatat.
-- `FAILED` tidak berarti pembayaran asal terhapus atau otomatis boleh dicoba ulang tanpa keputusan operasional.
-- Kegagalan satu transfer payout tidak otomatis membuat kewajiban Refund terminal FAILED. Bila kewajiban masih harus dibayar, kegagalan dicatat pada payout attempt dan Refund tetap PROCESSING; makna terminal FAILED harus dibedakan dan diputuskan sebelum allowlist final.
+- `PAID` hanya setelah agregat payout sukses memenuhi approved_amount; approval bukan bukti transfer.
+- Kegagalan transfer dicatat sebagai `refund_payout_attempts.status = FAILED`; Refund tetap `PROCESSING` selama kewajiban belum selesai dan belum dibatalkan secara sah.
+- `PARTIALLY_PAID` hanya digunakan bila kebijakan owner mengizinkan payout sebagian; struktur mendukungnya tetapi fitur tidak aktif secara default.
+- `CANCELLED` harus memiliki alasan/aktor yang berwenang.
 - `CANCELLED` harus memiliki alasan/aktor yang berwenang.
 - Total refund yang selesai dan sudah berkomitmen tidak boleh melebihi pembayaran bersih yang diterima atau transaksi sumber.
 - Booking `CANCELLED` tidak otomatis membuat Refund `COMPLETED`.
