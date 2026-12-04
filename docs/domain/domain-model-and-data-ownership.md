@@ -166,7 +166,7 @@ Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak 
 | CrewAssignment | Penugasan CrewProfile ke TripExecution/Departure beserta fungsi dan rentang tugas |
 | OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
 
-Manifest V1 merupakan query/view dari BookingParticipant aktif untuk Departure, bukan tabel persisten atau salinan yang dapat diedit terpisah. Snapshot manifest immutable hanya ditambahkan bila kebutuhan arsip operasional telah disetujui. CrewAssignment tidak otomatis membuat akun aplikasi.
+Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant immutable yang membedakan peserta terdaftar, hadir, dan benar-benar berangkat. Snapshot tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
 
 ### Finance
 
@@ -218,7 +218,7 @@ erDiagram
 
 Diagram menunjukkan relasi konseptual V1. CapacityAllocation dapat memiliki beberapa baris riwayat untuk satu Booking, tetapi maksimal satu berstatus ACTIVE pada satu waktu. Satu Booking memiliki satu PaymentObligation total; skema FULL atau DEPOSIT_AND_BALANCE direpresentasikan pada kewajiban tersebut, sedangkan pembayaran yang diakui dicatat sebagai satu atau dua PaymentTransaction. Satu Booking memiliki satu produk utama dan dapat memiliki beberapa add-on.
 
-PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest juga merupakan view/query V1. Entitas persisten yang ditampilkan dalam model harus dapat dipetakan ke tabel pada rancangan skema; BookingPriceSnapshot dan BookingRefundPolicySnapshot dipetakan ke tabel header/snapshot tersendiri.
+PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasional adalah view/query, sedangkan departure history merupakan snapshot persisten. Entitas persisten yang ditampilkan dalam model harus dapat dipetakan ke tabel pada rancangan skema; BookingPriceSnapshot dan BookingRefundPolicySnapshot dipetakan ke tabel header/snapshot tersendiri.
 
 ## Aturan data PostgreSQL awal
 
@@ -243,12 +243,12 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 
 Hal berikut masih terbuka:
-1. Persentase/nilai DP default dan tenggat DP/pelunasan.
-2. Kebijakan refund final, biaya pembatalan, cuaca ekstrem, dan pembatalan oleh operator.
+1. Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan pilihan FULL/DP per produk.
+2. Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-4. Data peserta wajib, termasuk kebutuhan kontak darurat/kesehatan yang benar-benar relevan.
+4. Field peserta wajib, emergency contact, dan dokumen khusus perjalanan.
 5. Apakah rekonsiliasi kas/bank masuk V1.
-6. Apakah penyesuaian harga titik kumpul berlaku per peserta atau per booking.
+6. Makna bisnis penyesuaian harga titik kumpul dan apakah berlaku per peserta atau per Booking.
 
 ## Kriteria penerimaan model
 
