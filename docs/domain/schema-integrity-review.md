@@ -203,6 +203,16 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Public API hanya membaca published revision/snapshot dan media yang scan-clean serta public-visible. Unpublish menyembunyikan konten tanpa menghapus data.
 - Edit pada konten published membuat draft revision baru; tidak ada perubahan publik sebelum publish ulang.
 
+### 14B. Finance, reconciliation, dan transactional outbox
+
+- Finance V1 membaca fakta Booking/Payment tanpa mengubah status atau nominal sumber. Biaya dan finance adjustment adalah record terpisah/append-only; koreksi dibuat sebagai adjustment baru.
+- `reconciliation_records` selalu menunjuk PaymentTransaction yang diakui. Total rekonsiliasi tidak boleh melebihi transaksi sumber; agregat dijaga dalam transaksi dengan lock pada sumber.
+- `finance_adjustments.reference_type/reference_id` adalah polymorphic audit pointer, bukan FK. Service wajib memvalidasi tipe/entitas, actor, currency, dan reason sebelum insert.
+- OutboxMessage dibuat dalam transaksi yang sama dengan perubahan domain. Tidak ada panggilan provider/email/WhatsApp/object storage di dalam transaksi bisnis.
+- Worker memakai lease dan `SKIP LOCKED`, retry terbatas/backoff, serta dead-letter/manual review. Redelivery tidak boleh menggandakan efek; notification delivery unik per pesan/penerima/kanal.
+- Payload outbox hanya membawa event dan identifier minimum; tidak menyimpan NIK, data peserta, bukti pembayaran, dokumen, token, atau secret. Worker mengambil detail melalui jalur internal yang terotorisasi.
+- Kegagalan notifikasi/provider setelah commit tidak membatalkan Booking, pembayaran, refund, cancellation, atau reschedule.
+
 ## 15. Konsistensi lifecycle lintas aggregate
 
 Lifecycle tidak boleh disimpulkan dari satu status lintas domain. State machine aplikasi menjadi pengendali transisi; CHECK database hanya membatasi allowlist final yang sudah disepakati.
