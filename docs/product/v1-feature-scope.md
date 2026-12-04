@@ -6,7 +6,7 @@
 
 V1 berfokus pada kebutuhan inti operator wisata petualangan: publikasi informasi, katalog perjalanan, jadwal dan kapasitas, pemesanan, pembayaran, operasional perjalanan, kru, dan pencatatan keuangan dasar. Fitur tambahan tidak otomatis masuk hanya karena tersedia pada produk referensi.
 
-Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti alur dasar tersedia dengan batasan; **Ditunda** berarti bukan syarat rilis awal.
+Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti alur dasar tersedia dengan batasan; **Di luar V1** berarti tidak dibangun, tidak dimodelkan sebagai modul, dan tidak menjadi kriteria rilis. Penambahan kembali harus melalui keputusan scope baru.
 
 ## 2. Matriks fitur
 
@@ -32,9 +32,9 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Akun pelanggan | Registrasi dan riwayat mandiri | Ditunda | Guest booking cukup |
 | Aplikasi native | Android/iOS | Ditunda | Website responsif dahulu |
 | Marketplace | Banyak operator dalam satu instalasi | Ditunda | Tidak sesuai model instalasi |
-| Rental mandiri | Inventaris dan transaksi rental | Ditunda | Perlu konfirmasi klien |
-| Merchandise | Katalog dan penjualan barang | Ditunda | Bukan kebutuhan inti |
-| Transportasi mandiri | Armada dan rental transportasi | Ditunda | Perlu konfirmasi klien |
+| Penyewaan alat mandiri | Inventaris alat, ketersediaan unit, tarif durasi, serah-terima, pengembalian, dan transaksi rental | Di luar V1 | NUN ADVENTURE belum siap menjalankan lini rental alat |
+| Merchandise | Katalog barang, stok, keranjang, dan penjualan barang | Di luar V1 | NUN ADVENTURE belum siap menjual merchandise |
+| Transportasi mandiri | Data armada/kendaraan, jadwal armada, pengemudi, penyewaan, dan transaksi transportasi mandiri | Di luar V1 | NUN ADVENTURE belum siap menjalankan lini transportasi mandiri seperti operator referensi |
 | Payroll/akuntansi penuh | Buku besar, pajak, penggajian | Ditunda | Di luar Finance V1 |
 
 ## 3. Rincian batas V1
@@ -48,7 +48,8 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 ### 3.2 Katalog, produk, dan harga
 - Destinasi, produk perjalanan, tipe partisipasi, dan kategori pengalaman merupakan dimensi berbeda.
 - Detail perjalanan memuat deskripsi, itinerary, fasilitas, persyaratan, informasi keselamatan, paket, jadwal, dan harga.
-- Harga dapat berbeda menurut paket, titik kumpul, dan opsi tambahan.
+- Harga dapat berbeda menurut paket, titik kumpul, dan opsi tambahan yang merupakan pelengkap perjalanan, bukan penjualan barang atau penyewaan aset mandiri.
+- V1 tidak menyediakan inventaris/stok merchandise, inventaris dan siklus sewa alat, maupun manajemen armada/rental kendaraan.
 - Private Trip mendukung harga standar yang tampil publik dan penawaran khusus untuk kebutuhan di luar paket publik.
 - Open Trip menggunakan kapasitas per peserta; Private Trip dapat memakai unit kapasitas rombongan yang dikonfigurasi.
 - Perubahan harga tidak boleh mengubah snapshot harga transaksi yang sudah dibuat.
@@ -57,7 +58,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Pemesanan tamu tanpa akun pelanggan wajib.
 - Data pemesan dan setiap peserta disimpan sesuai kebutuhan operasional.
 - Backend memvalidasi jadwal, kapasitas, harga, dan aturan sebelum transaksi dibuat.
-- Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on.
+- Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on layanan yang melekat pada perjalanan. Add-on bukan mekanisme untuk menjual barang, menyewakan alat, atau membuat transaksi transportasi mandiri.
 - Sistem membuat referensi unik dan satu kewajiban pembayaran total.
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
 - Nilai/persentase DP dan tenggat dapat dikonfigurasi setelah kebijakan klien ditetapkan.
@@ -113,5 +114,7 @@ Hal yang masih perlu dikonfirmasi:
 5. Data peserta wajib dan informasi darurat yang relevan untuk keselamatan.
 6. Apakah kru akan login atau hanya dicatat sebagai data penugasan.
 7. Kanal notifikasi dan penyedia email.
+
+Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
 Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
