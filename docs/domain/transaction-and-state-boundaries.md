@@ -27,8 +27,8 @@ Semua domain berjalan dalam satu aplikasi modular monolith dan satu PostgreSQL d
 | Menyetujui Private Trip Offer | Persetujuan penawaran, pembekuan harga, pembuatan Booking, alokasi kapasitas bila diperlukan, kewajiban pembayaran | Pemberitahuan pemesan |
 | Mengirim bukti transfer | PaymentSubmission dan metadata berkas privat | Notifikasi petugas verifikasi |
 | Memverifikasi pembayaran | Keputusan verifikasi, PaymentTransaction atau penolakan, perhitungan kewajiban, transisi Booking yang diizinkan, audit | Pemberitahuan pemesan dan Finance |
-| Membatalkan Booking | Transisi Booking, pelepasan alokasi kapasitas, kewajiban/refund yang harus dibuat sesuai kebijakan | Pemberitahuan dan proses refund bila eksternal |
-| Mengakhiri masa Booking | Transisi menjadi EXPIRED, pelepasan alokasi satu kali, audit | Pemberitahuan dan tindak lanjut pembayaran terlambat |
+| Memutus pembatalan Booking | Keputusan cancellation, transisi Booking, perubahan alokasi hanya bila kebijakan operasional memerintahkannya, dan record refund bila relevan | Pemberitahuan dan proses payout refund bila eksternal |
+| Mengakhiri masa Booking | Transisi menjadi EXPIRED dan pelepasan alokasi satu kali bila expiry policy menyatakan slot dilepas, audit | Pemberitahuan dan tindak lanjut pembayaran terlambat |
 | Menerbitkan konten | Status publikasi, revisi/slug aktif, redirect slug lama, audit | Cache/index invalidation bila digunakan |
 | Mencatat biaya Finance | Expense atau FinanceAdjustment dan audit | Pembaruan laporan/cache bila diperlukan |
 | Menyelesaikan perjalanan | Status TripExecution, checklist/manifest/penugasan yang relevan, audit | Pemberitahuan dan ringkasan operasional |
@@ -99,7 +99,7 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 - `refunds` menyimpan kewajiban/keputusan refund, dengan relasi nullable ke cancellation request untuk refund non-cancellation.
 - `refund_payouts` hanya mencatat uang yang benar-benar keluar; `refund_payout_attempts` mencatat seluruh percobaan termasuk gagal/retry.
 - Refund harus menunjuk PaymentObligation dan PaymentTransaction sumber; payout sukses tidak disimpulkan dari approval atau status Booking.
-- Saat refund disetujui, lock PaymentObligation lalu PaymentTransaction dalam urutan konsisten; hitung pembayaran bersih, payout sukses, dan refund approved/committed sebelum commit. Agregat ini tidak dapat ditegakkan CHECK per baris.
+- Persetujuan refund mengikuti urutan lock kanonis lengkap pada `transaction-specifications.md`: Booking → PaymentObligation → PaymentTransaction sumber → Refund. Hitung pembayaran bersih, payout sukses, dan refund approved/committed sebelum commit. Agregat ini tidak dapat ditegakkan CHECK per baris.
 - Payout attempts hanya mencatat percobaan; hanya `refund_payouts` menambah total uang keluar. Payout sebagian belum menjadi alur operasional sampai NUN mengizinkannya.
 - Pelepasan kapasitas menggunakan referensi alokasi dan operasi idempoten. Alokasi yang sama tidak boleh dilepas dua kali.
 - DP hangus, status refund, atau payout belum selesai tidak dengan sendirinya menentukan apakah slot dipertahankan atau dilepas.
@@ -121,6 +121,8 @@ Saat penawaran disetujui:
 Baseline V1 mengalokasikan kapasitas setelah penawaran diterima dan jadwal ditetapkan. Penahanan slot sementara sebelum persetujuan belum termasuk dan dapat ditambahkan setelah kebijakan operasional dikonfirmasi.
 
 ## State dan pemilik transisi
+
+Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tunggal pada `transaction-specifications.md` bagian 2.2. Dokumen ini tidak mendefinisikan urutan lock alternatif.
 
 | State/konsep | Pemilik | Catatan |
 |---|---|---|
@@ -149,10 +151,10 @@ V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL a
 - UNPAID
 - PARTIALLY_PAID
 - PAID
-- OVERDUE
-- CANCELLED
 
-Ini adalah kandidat lifecycle kewajiban pembayaran, bukan pengganti status PaymentSubmission atau Refund. Nilai final diturunkan dari jumlah kewajiban dan transaksi yang diakui. Refund tidak mengubah PaymentObligation menjadi REFUNDED; ringkasan refund dihitung terpisah.
+`OVERDUE` direkomendasikan sebagai kondisi turunan dari deadline yang terlewati dan saldo yang masih ada, bukan status tersimpan. `CANCELLED` tidak ditambahkan sebagai state PaymentObligation pada baseline ini; pembatalan Booking, kewajiban pembayaran, dan Refund tetap merupakan lifecycle terpisah. Jika kelak dibutuhkan penutupan kewajiban yang belum lunas, maknanya harus ditentukan eksplisit agar tidak mencampur pembatalan Booking dengan penghapusan utang atau refund.
+
+Status ini bukan pengganti status PaymentSubmission atau Refund. Nilai pembayaran diturunkan dari amount_due dan PaymentTransaction yang diakui. Refund tidak mengubah PaymentObligation menjadi REFUNDED; ringkasan refund dihitung terpisah.
 
 ### Kandidat status PaymentSubmission
 
