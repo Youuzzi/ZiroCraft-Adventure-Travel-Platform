@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm --recursive --if-present build",
     "lint": "pnpm --recursive --if-present lint",
-    "typecheck": "pnpm --recursive --if-present typecheck",
+    "typecheck": "pnpm --recursive --if-present build && pnpm --recursive --if-present typecheck",
     "test": "pnpm --recursive --if-present test",
     "format:check": "prettier --check .",
     "format:write": "prettier --write ."
