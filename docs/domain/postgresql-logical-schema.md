@@ -212,7 +212,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 |---|---|---|
 | `outbox_messages` | `id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `lease_owner`, `lease_until`, `last_error`, `processed_at`, `dead_lettered_at` | Worker memakai lease dan `SKIP LOCKED`; indeks status/available_at; payload tidak memuat rahasia |
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
-| `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; UNIQUE sesuai kombinasi identitas delivery |
+| `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `recipient_normalized`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; recipient_normalized menyimpan bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
 | `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `request_id`, `before_data`, `after_data`, `created_at` | Append-only; redaksi data sensitif |
 | `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
@@ -231,7 +231,7 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 8. FK komposit memastikan paket pada Departure milik produk yang sama, Departure pada Booking milik produk yang sama, serta pasangan Departure–Booking pada CapacityAllocation benar.
 9. UNIQUE (`private_trip_request_id`, `revision_number`) pada `private_trip_offers` dan UNIQUE partial index pada `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'` agar satu request hanya memiliki satu penawaran diterima; UNIQUE partial index pada `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL` agar satu penawaran tidak menghasilkan dua Booking.
 10. UNIQUE `payment_verifications(payment_submission_id)` dan `payment_transactions(payment_submission_id)` agar satu submission hanya memiliki satu keputusan final dan tidak menghasilkan transaksi uang ganda.
-11. UNIQUE partial index pada `(payment_obligation_id, payment_stage)` untuk transaksi yang diakui; validasi transaksi memastikan tahap sesuai `payment_plan`.
+11. UNIQUE `(payment_obligation_id, payment_stage)` pada `payment_transactions`; tabel ini hanya menyimpan transaksi yang sudah diakui, sehingga tidak memerlukan predicate status. Validasi transaksi memastikan tahap sesuai `payment_plan`.
 12. UNIQUE `booking_price_snapshots.booking_id` dan `payment_obligations.booking_id` pada V1.
 13. UNIQUE (`scope`, `idempotency_key`) pada `idempotency_records` lintas use case mutatif.
 14. FK dan aturan ON DELETE RESTRICT untuk transaksi, pembayaran, audit, dan master yang sudah direferensikan. Jangan cascade-delete data keuangan atau pemesanan.
