@@ -72,7 +72,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability mengikuti `postgresql-data-dictionary.md`. Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75 tabel, 521 kolom yang dirinci pada baseline audit). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -84,7 +84,7 @@ Tipe dan nullability mengikuti `postgresql-data-dictionary.md`. Daftar di bawah 
 | `user_roles` | `user_id → users`, `role_id → roles`, `assigned_by_user_id → users` nullable | PK (`user_id`, `role_id`); FK RESTRICT |
 | `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`) |
 | `sessions` | `user_id → users` | UNIQUE `token_hash`; CHECK `expires_at > created_at`; index `(user_id, expires_at)` |
-| `mfa_credentials` | `user_id → users` | CHECK type allowlist; secret_ciphertext bukan secret plaintext; index user + status lifecycle |
+| `mfa_credentials` | `user_id → users` | CHECK type allowlist; secret_ciphertext bukan secret plaintext; index (`user_id`, `revoked_at`) untuk lifecycle credential |
 | `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan |
 
 ### 4.2 CMS dan media
@@ -136,7 +136,7 @@ Tipe dan nullability mengikuti `postgresql-data-dictionary.md`. Daftar di bawah 
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `bookers` | — | CHECK setidaknya satu kanal kontak terisi; validasi kanal terverifikasi di aplikasi |
+| `bookers` | — | CHECK setidaknya salah satu dari email/phone tidak NULL dan tidak kosong; verifikasi kanal tetap divalidasi aplikasi karena bergantung pada proses verifikasi, bukan CHECK lokal |
 | `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
 | `private_trip_offers` | `private_trip_request_id → private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); partial UNIQUE `private_trip_request_id WHERE status='ACCEPTED'`; revision > 0; nilai uang >= 0 |
 | `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | quantity > 0; unit_amount/line_total >= 0; sort_order >= 0 |
@@ -153,12 +153,12 @@ Tipe dan nullability mengikuti `postgresql-data-dictionary.md`. Daftar di bawah 
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `payment_obligations` | `booking_id → bookings` | UNIQUE booking_id dan obligation_code; amount_due > 0; FULL vs DEPOSIT_AND_BALANCE CHECK; DP amount > 0 dan < amount_due untuk plan DP |
+| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`) untuk satu kewajiban per Booking V1; UNIQUE (`obligation_code`) bila kode dimaksudkan global; amount_due > 0; FULL vs DEPOSIT_AND_BALANCE CHECK; DP amount > 0 dan < amount_due untuk plan DP |
 | `payment_instructions` | `payment_obligation_id → payment_obligations` | amount_expected > 0; payment_stage allowlist; index obligation/status |
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; index status/submitted_at |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
-| `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; partial UNIQUE (obligation, stage); amount > 0 |
-| `refunds` | `payment_obligation_id → payment_obligations`, `payment_transaction_id → payment_transactions`, `approved_by_user_id → users` nullable | requested > 0; approved >= 0 dan <= requested; payout reference wajib saat COMPLETED; index status/requested_at |
+| `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; UNIQUE (payment_obligation_id, payment_stage); amount > 0; composite FK submission/obligation/stage menjaga submission berasal dari obligation dan stage yang sama |
+| `refunds` | `payment_obligation_id → payment_obligations`, `payment_transaction_id → payment_transactions`, `approved_by_user_id → users` nullable | composite FK (payment_transaction_id, payment_obligation_id) memastikan transaksi sumber milik obligation yang sama; requested > 0; approved >= 0 dan <= requested; payout reference wajib saat COMPLETED; index status/requested_at |
 | `refund_policies` | — | UNIQUE (code, version); version > 0; valid period |
 | `refund_policy_rules` | `refund_policy_id → refund_policies` | days valid; percentage 0..100; deduction >= 0; rentang overlap divalidasi saat aktivasi policy dalam transaksi |
 | `expense_categories` | — | UNIQUE code |
@@ -179,7 +179,7 @@ Tipe dan nullability mengikuti `postgresql-data-dictionary.md`. Daftar di bawah 
 | `operational_notes` | `trip_execution_id → trip_executions`, `created_by_user_id → users` nullable | index (execution_id, created_at); akses terbatas |
 | `outbox_messages` | — | attempt_count >= 0; status allowlist; index worker partial untuk status siap; lease fields harus konsisten |
 | `notification_templates` | — | UNIQUE (code, channel) |
-| `notification_deliveries` | `outbox_message_id → outbox_messages` | UNIQUE (outbox_message_id, recipient_normalized, channel); jika recipient_normalized belum ada sebagai kolom, tambahkan kolom hasil normalisasi atau gunakan expression unique index |
+| `notification_deliveries` | `outbox_message_id → outbox_messages` | `recipient_normalized varchar(320) NOT NULL` adalah kolom eksplisit di data dictionary; nilainya kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0 |
 | `audit_events` | `actor_user_id → users` nullable | append-only; index (entity_type, entity_id, created_at) dan request_id |
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
@@ -291,14 +291,15 @@ Jika FK Booking ↔ PrivateTripOffer menyebabkan siklus, buat kedua tabel terleb
 2. **Konsistensi penawaran dan jadwal:** model saat ini tidak mencantumkan `departure_id` pada `private_trip_offers`; jadwal khusus harus ditetapkan/di-create dalam transaksi penerimaan dan disimpan pada Booking. Jika penawaran harus menampilkan jadwal spesifik sebelum diterima, tambahkan keputusan/model field sebelum migration.
 3. **Booking source FK:** selain CHECK XOR, FK komposit Booking package/product wajib. Penawaran harus divalidasi terhadap request product di service karena model belum menaruh travel_product_id langsung pada Offer.
 4. **Capacity allocation:** FK komposit ke `bookings(id, departure_id)` membutuhkan UNIQUE komposit tersebut; sudah diwajibkan pada bagian 3.
-5. **Notification recipient uniqueness:** data dictionary menyebut normalisasi recipient tetapi tidak mendefinisikan kolomnya. Tambahkan `recipient_normalized varchar(320) NOT NULL` atau expression unique index yang dinyatakan eksplisit. Pilihan direkomendasikan: kolom normalisasi agar aturan sama untuk email/nomor telepon per channel.
-6. **Refund completion:** payout_reference saat ini dianggap wajib saat COMPLETED; klien harus menyetujui apakah bukti payout berupa reference string cukup atau perlu media attachment.
-7. **Payment transactions:** jika payment_transactions hanya menyimpan fakta uang yang diakui, gunakan UNIQUE biasa pada (payment_obligation_id, payment_stage), bukan partial unique index. Jika kelak ada row voided/ignored, definisikan status sebelum mengubah index.
-8. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
-9. **Departure Private Trip:** apakah satu departure selalu dibuat per booking atau dapat dipakai beberapa group belum diputuskan. Jangan mengunci UNIQUE departure per booking maupun menghapusnya tanpa keputusan.
-10. **Check-in/out and participant PII:** status peserta, field wajib, dan retensi belum final. Jangan menambahkan data sensitif atau constraint wajib yang belum dikonfirmasi.
-11. **Default UUID/PG version:** tetapkan versi PostgreSQL minimum sebelum migration; `gen_random_uuid()` dipakai jika tersedia pada versi target.
-12. **Status allowlist:** setiap tabel perlu state list final dari domain/API sebelum DDL. Dokumen ini tidak membuat state baru untuk mengisi kekosongan.
+5. **Konsistensi pembayaran:** tambahkan UNIQUE target `(payment_submissions(id, payment_obligation_id, payment_stage))`; FK komposit pada PaymentTransaction harus memastikan submission, obligation, dan payment_stage sama. Tambahkan UNIQUE target `(payment_transactions(id, payment_obligation_id))` dan FK komposit dari Refund agar refund tidak dapat menunjuk transaksi milik kewajiban lain.
+6. **Notification recipient uniqueness:** `recipient_normalized varchar(320) NOT NULL` sudah menjadi kolom eksplisit pada logical schema dan data dictionary; normalisasi harus mempertimbangkan channel (email lowercase/trim; nomor telepon format kanonis).
+7. **Refund completion:** payout_reference saat ini dianggap wajib saat COMPLETED; klien harus menyetujui apakah bukti payout berupa reference string cukup atau perlu media attachment.
+8. **Payment transactions:** gunakan UNIQUE biasa pada (payment_obligation_id, payment_stage), karena payment_transactions hanya menyimpan fakta uang yang diakui dan tidak memiliki status voided/ignored.
+9. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
+10. **Departure Private Trip:** apakah satu departure selalu dibuat per booking atau dapat dipakai beberapa group belum diputuskan. Jangan mengunci UNIQUE departure per booking maupun menghapusnya tanpa keputusan.
+11. **Check-in/out and participant PII:** status peserta, field wajib, dan retensi belum final. Jangan menambahkan data sensitif atau constraint wajib yang belum dikonfirmasi.
+12. **Default UUID/PG version:** tetapkan versi PostgreSQL minimum sebelum migration; `gen_random_uuid()` dipakai jika tersedia pada versi target.
+13. **Status allowlist:** setiap tabel perlu state list final dari domain/API sebelum DDL. Dokumen ini tidak membuat state baru untuk mengisi kekosongan.
 
 ## 10. Kriteria review rancangan fisik
 
