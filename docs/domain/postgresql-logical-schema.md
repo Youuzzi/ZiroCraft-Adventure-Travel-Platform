@@ -90,7 +90,9 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 | `product_requirements` | `id`, `travel_product_id`, `title`, `description`, `is_mandatory` | FK ke produk |
 | `product_safety_notices` | `id`, `travel_product_id`, `title`, `content`, `severity` | FK ke produk |
 
-Open Trip/Private Trip adalah `participation_type`; Camping dan One Day Trip/Tektok adalah klasifikasi format/pengalaman yang independen dari model partisipasi. One Day Trip dan Tektok adalah sinonim/label alternatif untuk format yang sama, bukan dua kategori terpisah.
+Open Trip/Private Trip adalah `participation_type`;
+
+**Kepemilikan konten katalog:** platform hanya menyediakan field, relasi, validasi, upload/media, publikasi, dan lifecycle. NUN mengisi sendiri nama, slug, deskripsi, ringkasan, detail, kategori pengalaman, foto, fasilitas, persyaratan, safety notice, paket A/B/C, harga, inclusion, Meeting Point, dan itinerary. Tidak ada katalog produk/trip, harga, inclusion, atau itinerary bisnis NUN yang di-hardcode atau diaktifkan sebagai seed bawaan. `participation_type` adalah struktur platform (OPEN_TRIP/PRIVATE_TRIP), sedangkan kategori/label pengalaman adalah data katalog yang dikelola NUN. Camping dan One Day Trip/Tektok adalah klasifikasi format/pengalaman yang independen dari model partisipasi. One Day Trip dan Tektok adalah sinonim/label alternatif untuk format yang sama, bukan dua kategori terpisah.
 
 ## 6. Pricing
 
