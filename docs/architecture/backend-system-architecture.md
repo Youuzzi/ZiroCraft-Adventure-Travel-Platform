@@ -42,12 +42,16 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 ## Aturan lintas domain
 
 - Open Trip/Private Trip merupakan model partisipasi; Camping/Tektok merupakan klasifikasi pengalaman.
-- Pricing memiliki aturan harga dan menyimpan snapshot transaksi.
+- Open Trip mengalokasikan kapasitas per peserta; Private Trip dapat memakai unit kapasitas rombongan yang dikonfigurasi pada Departure.
+- Pricing memiliki harga standar dan jalur penawaran khusus Private Trip serta menyimpan snapshot transaksi.
 - Scheduling menjadi pemilik kapasitas keberangkatan.
 - Booking meminta alokasi dan pelepasan kapasitas melalui operasi resmi Scheduling.
 - Payment menjadi pemilik kewajiban dan fakta pembayaran.
 - PaymentSubmission (bukti/klaim) berbeda dari PaymentTransaction (pembayaran yang diakui).
 - Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
+- Satu Booking V1 memiliki satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
+- Satu Booking memiliki satu kewajiban pembayaran dengan skema FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung.
+- Refund diproses terpisah dari pembatalan dan kebijakan final menunggu konfirmasi klien.
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Crew profile publik, kru yang ditugaskan, dan akun staf merupakan konsep berbeda.
 - Identity and Access menyediakan keputusan autentikasi/otorisasi, bukan aturan bisnis domain.
@@ -110,8 +114,11 @@ Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario peng
 
 ## Hal yang masih perlu diputuskan
 
-- Detail skema, kolom, constraint, indeks, dan migration PostgreSQL.
-- Batas transaksi final setelah kebijakan DP, refund, kapasitas, dan Private Trip dikonfirmasi.
+- Review rancangan skema logis PostgreSQL sebelum migration.
+- Nilai/persentase DP default dan tenggat pelunasan.
+- Kebijakan refund final dan biaya pembatalan.
+- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
+- Strategi locking final setelah implementasi dan pengujian kapasitas.
 - Apakah shared kernel diperlukan atau cukup tipe kontrak.
 - Strategi penyimpanan media.
 - Strategi job/queue dan scheduler.
