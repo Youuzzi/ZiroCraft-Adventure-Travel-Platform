@@ -35,15 +35,16 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 
 1. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
 2. Booking.
-3. PaymentObligation.
-4. PaymentSubmission.
-5. PaymentTransaction.
-6. Refund.
+3. BookingCancellationRequest bila use case memutuskan cancellation.
+4. PaymentObligation.
+5. PaymentSubmission.
+6. PaymentTransaction.
+7. Refund.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
+- Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Keputusan cancellation mengunci Departure, Booking, BookingCancellationRequest, lalu PaymentObligation bila ada. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
 
