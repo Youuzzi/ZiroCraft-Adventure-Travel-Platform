@@ -81,7 +81,7 @@ Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | Destination | Destinasi yang dapat dihubungkan dengan satu atau lebih produk |
-| ExperienceCategory | Klasifikasi aktivitas seperti Camping atau Tektok |
+| ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
 | TravelProduct | Produk perjalanan yang dipublikasikan atau dikelola |
 | ProductDestination | Relasi produk dan destinasi |
 | ProductExperience | Relasi produk dan kategori pengalaman |
@@ -91,11 +91,11 @@ Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan 
 | ProductRequirement | Persyaratan dan perlengkapan yang harus diketahui peserta |
 | ProductSafetyNotice | Informasi keselamatan dan peringatan yang relevan |
 
-Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping/Tektok adalah dimensi terpisah. Jangan membuat satu enum gabungan yang mencampur dua konsep tersebut.
+Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping dan One Day Trip/Tektok adalah dimensi terpisah. One Day Trip dan Tektok merupakan sinonim/label alternatif untuk format perjalanan yang sama; jangan membuat dua kategori bisnis atau aturan terpisah hanya karena perbedaan nama. Jangan membuat satu enum gabungan yang mencampur model partisipasi dan kategori pengalaman.
 
 ### Pricing
 
-Cakupan Pricing V1 hanya untuk harga produk perjalanan, paket, titik kumpul, serta layanan pelengkap yang melekat pada perjalanan. Tidak ada domain Merchandise/Inventory, EquipmentRental, Fleet/VehicleRental, atau transportasi mandiri pada model NUN ADVENTURE V1.
+Cakupan Pricing V1 meliputi harga produk perjalanan, paket, titik kumpul, serta layanan pelengkap yang melekat pada perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan bila sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada domain Merchandise/Inventory, EquipmentRental, Fleet/VehicleRental, rental kendaraan, atau pengelolaan penginapan mandiri pada model NUN ADVENTURE V1.
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
