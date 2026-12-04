@@ -100,8 +100,8 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 | PackageMeetingPointPrice | Harga atau penyesuaian harga paket berdasarkan titik kumpul |
 | AddOn | Opsi tambahan berbayar atau gratis |
 | ProductAddOn | Add-on yang tersedia untuk produk/paket |
-| PriceQuote | Hasil kalkulasi untuk konteks pemesanan atau penawaran Private Trip |
-| PriceSnapshot | Nilai dan rincian harga yang dibekukan pada transaksi |
+| PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
+| BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
 Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
 
@@ -125,22 +125,25 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
-| PriceSnapshot | Rincian harga produk utama dan add-on yang dibekukan pada Booking |
+| BookingPriceSnapshot | Header dan baris rincian harga produk utama/add-on yang dibekukan pada Booking |
+| BookingRefundPolicySnapshot | Salinan aturan kebijakan refund yang berlaku saat Booking dibuat |
 | BookingStatusHistory | Riwayat transisi status pemesanan |
-| BookingIdempotencyRecord | Kunci idempotensi dan hasil operasi pembuatan pemesanan |
+| IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; bukan hanya pembuatan Booking |
 
-Booking V1 memiliki satu produk perjalanan utama, satu Departure, satu paket harga, satu PriceSnapshot, dan nol atau lebih add-on. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
+Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sumber harga (PricePackage publik atau PrivateTripOffer khusus), satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih add-on. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
 
 ### Payment
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PaymentObligation | Kewajiban pembayaran yang terkait dengan Booking atau penawaran yang disetujui |
+| PaymentObligation | Satu kewajiban pembayaran total yang hanya terkait dengan Booking resmi |
 | PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
 | PaymentSubmission | Klaim pembayaran/bukti yang dikirim pemesan; dapat ditolak atau dikirim ulang |
 | PaymentTransaction | Fakta pembayaran yang telah diakui setelah verifikasi atau konfirmasi penyedia |
 | PaymentVerification | Keputusan verifikasi oleh aktor berizin beserta alasan dan waktu |
-| Refund | Permintaan dan fakta pengembalian dana yang ditelusuri terpisah |
+| Refund | Permintaan, keputusan, dan fakta pengembalian dana yang ditelusuri terpisah |
+| RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
+| RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
 Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. Status kewajiban pembayaran dihitung/dikelola dari fakta transaksi dan refund melalui aturan Payment.
 
@@ -149,14 +152,13 @@ Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | TripExecution | Catatan pelaksanaan untuk Departure yang dijalankan |
-| Manifest | Daftar peserta operasional untuk suatu keberangkatan; sumber relasi tetap BookingParticipant |
 | OperationalChecklist | Template checklist persiapan/pelaksanaan |
 | ChecklistRecord | Hasil checklist pada TripExecution |
 | CrewProfile | Profil Guide, Assistant, Porter, dokumenter, atau peran lapangan lain |
 | CrewAssignment | Penugasan CrewProfile ke TripExecution/Departure beserta fungsi dan rentang tugas |
 | OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
 
-Manifest merupakan tampilan/artefak operasional yang merujuk peserta terdaftar, bukan salinan bebas yang dapat mengubah Booking. CrewAssignment tidak otomatis membuat akun aplikasi.
+Manifest V1 merupakan query/view dari BookingParticipant aktif untuk Departure, bukan tabel persisten atau salinan yang dapat diedit terpisah. Snapshot manifest immutable hanya ditambahkan bila kebutuhan arsip operasional telah disetujui. CrewAssignment tidak otomatis membuat akun aplikasi.
 
 ### Finance
 
@@ -175,7 +177,8 @@ Finance membaca fakta pembayaran melalui kontrak Payment. Pendapatan tidak boleh
 |---|---|
 | OutboxMessage | Pesan kejadian yang ditulis bersama transaksi domain untuk diproses setelah commit |
 | NotificationTemplate | Template pesan email atau notifikasi portal |
-| NotificationDelivery | Percobaan dan hasil pengiriman ke penerima |
+| NotificationDelivery | Satu delivery logis per pesan, penerima, dan kanal; menyimpan status terkini |
+| NotificationDeliveryAttempt | Riwayat append-only setiap percobaan pengiriman |
 | AuditEvent | Aktor, tindakan, objek, waktu, request ID, dan metadata perubahan yang aman |
 
 AuditEvent berbeda dari log teknis. Data sensitif seperti password, token, bukti pembayaran mentah, dan rahasia tidak boleh disimpan dalam audit payload.
@@ -191,8 +194,11 @@ erDiagram
   DEPARTURE ||--o{ CAPACITY_ALLOCATION : menampung
   BOOKER ||--o{ BOOKING : membuat
   BOOKING ||--|{ BOOKING_PARTICIPANT : memuat
-  BOOKING ||--|| PRICE_SNAPSHOT : membekukan
-  BOOKING ||--o| CAPACITY_ALLOCATION : mengalokasikan
+  BOOKING ||--|| BOOKING_PRICE_SNAPSHOT : membekukan
+  BOOKING ||--o{ CAPACITY_ALLOCATION : memiliki_riwayat_alokasi
+  BOOKING ||--o| BOOKING_REFUND_POLICY_SNAPSHOT : membekukan_kebijakan
+  PRIVATE_TRIP_REQUEST ||--o{ PRIVATE_TRIP_OFFER : menerima_revisi
+  PRIVATE_TRIP_OFFER ||--o| BOOKING : dikonversi
   BOOKING ||--|| PAYMENT_OBLIGATION : memiliki
   PAYMENT_OBLIGATION ||--o{ PAYMENT_SUBMISSION : menerima
   PAYMENT_OBLIGATION ||--o{ PAYMENT_TRANSACTION : mencatat
@@ -202,7 +208,9 @@ erDiagram
   CREW_PROFILE ||--o{ CREW_ASSIGNMENT : menjalankan
 ```
 
-Diagram menunjukkan relasi konseptual V1. Satu Booking memiliki satu PaymentObligation total; skema FULL atau DEPOSIT_AND_BALANCE direpresentasikan pada kewajiban tersebut, sedangkan pembayaran yang diakui dicatat sebagai satu atau dua PaymentTransaction. Satu Booking memiliki satu produk utama dan dapat memiliki beberapa add-on.
+Diagram menunjukkan relasi konseptual V1. CapacityAllocation dapat memiliki beberapa baris riwayat untuk satu Booking, tetapi maksimal satu berstatus ACTIVE pada satu waktu. Satu Booking memiliki satu PaymentObligation total; skema FULL atau DEPOSIT_AND_BALANCE direpresentasikan pada kewajiban tersebut, sedangkan pembayaran yang diakui dicatat sebagai satu atau dua PaymentTransaction. Satu Booking memiliki satu produk utama dan dapat memiliki beberapa add-on.
+
+PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest juga merupakan view/query V1. Entitas persisten yang ditampilkan dalam model harus dapat dipetakan ke tabel pada rancangan skema; BookingPriceSnapshot dan BookingRefundPolicySnapshot dipetakan ke tabel header/snapshot tersendiri.
 
 ## Aturan data PostgreSQL awal
 
