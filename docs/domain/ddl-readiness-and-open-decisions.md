@@ -90,6 +90,8 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Immutable | Runtime role tidak memiliki UPDATE/DELETE pada tabel append-only; operasi administratif terpisah dan diaudit | Uji privilege dengan role runtime nyata; trigger tambahan hanya jika diperlukan sebagai defense-in-depth |
 | `updated_at` | Aplikasi memperbarui kolom pada setiap mutasi | Uji semua repository/use case yang melakukan update |
 | Status allowlist | Susun daftar status final per tabel dari state machine dan API contract | Tidak boleh menebak status untuk mengisi CHECK |
+
+Untuk PaymentObligation, baseline desain yang dipakai adalah `UNPAID`, `PARTIALLY_PAID`, dan `PAID` sebagai kandidat state tersimpan; `OVERDUE` diturunkan dari deadline + saldo, bukan status tersimpan, dan `CANCELLED` tidak termasuk state PaymentObligation. Allowlist final tetap harus disetujui sebelum CHECK dibuat.
 | Urutan migration | Buat tabel berdasarkan urutan topologis; FK siklik/komposit ditambahkan setelah target tersedia | Jalankan migration dari database kosong dan upgrade path |
 | Prisma | Prisma schema/migrations menjadi sumber kebenaran repository; SQL khusus untuk constraint/locking hanya bila diperlukan dan diuji | Validasi schema, migrate deploy, generate, dan integration tests |
 
