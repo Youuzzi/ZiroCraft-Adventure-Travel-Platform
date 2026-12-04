@@ -151,6 +151,7 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Composite FK menjaga variant cocok dengan produk+paket Departure. Booking snapshot membekukan judul, durasi, hari, dan item itinerary.
 - Private Trip yang itinerary-nya disusun khusus untuk permintaan pelanggan menyimpan itinerary yang disepakati pada snapshot offer/Booking, bukan dipaksakan ke itinerary katalog publik.
 
+- Private Trip Offer: offer yang menunjuk Request produk A tidak dapat dipakai untuk Booking produk B atau currency berbeda (composite FK).
 - Cancellation: dua request SUBMITTED/UNDER_REVIEW untuk Booking yang sama harus ditolak; request historis REJECTED/WITHDRAWN tetap dapat disimpan.
 - Cancellation: request dibuat tidak otomatis mengubah Booking status atau melepaskan CapacityAllocation.
 - Refund source: cancellation_request_id, booking_id, PaymentObligation, PaymentTransaction, dan currency yang tidak saling cocok harus ditolak oleh composite FK.
