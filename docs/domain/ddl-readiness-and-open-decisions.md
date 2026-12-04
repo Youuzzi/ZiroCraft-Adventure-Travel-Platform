@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: Gerbang review sebelum migration, 4 Desember 2026. Dokumen ini memisahkan keputusan yang dapat dimodelkan secara konfigurabel dari keputusan bisnis/teknis yang benar-benar harus ditutup sebelum DDL atau sebelum go-live. Belum ada migration SQL.
+> Status: Gerbang review sebelum migration, 5 Desember 2026. Dokumen ini memisahkan keputusan yang dapat dimodelkan secara konfigurabel dari keputusan bisnis/teknis yang benar-benar harus ditutup sebelum DDL atau sebelum go-live. Belum ada migration SQL.
 
 ## 1. Kondisi desain saat ini
 
@@ -44,7 +44,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Private Trip temporary hold | Tidak ada hold default; request/offer tidak menahan kapasitas | Jika ingin hold, tentukan durasi, trigger, pelepasan, dan expiry sebelum fitur diaktifkan |
 | Laporan Finance | Catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan | Definisikan kas/akrual, pengakuan pendapatan, periode, pajak, dan format laporan sebelum menyebutnya laporan akuntansi formal |
 
-## 4. Keputusan bisnis yang masih harus ditutup sebelum DDL final
+## 4. Keputusan bisnis yang masih harus ditutup sebelum go-live
 
 ### 4.1 Model Departure Private Trip
 - [x] Model mendukung satu atau beberapa rombongan per Departure tanpa kardinalitas hardcoded.
