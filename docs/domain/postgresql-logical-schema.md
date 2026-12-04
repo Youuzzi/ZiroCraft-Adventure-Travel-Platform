@@ -118,6 +118,8 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 |---|---|---|
 | `departures` | `id`, `departure_reference`, `travel_product_id`, `price_package_id` (nullable untuk Departure Private Trip khusus), `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | Jika package terisi, FK komposit memastikan paket milik produk yang sama; package null hanya untuk jadwal Private Trip khusus yang terikat ke offer melalui Booking; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
 | `departure_meeting_points` | `id`, `departure_id`, `meeting_point_id`, `travel_product_id`, `price_package_id`, `itinerary_variant_id`, `price_adjustment`, `currency` | UNIQUE (`departure_id`, `meeting_point_id`); relasi eksplisit opsi Meeting Point per Departure; variant nullable bila belum dikonfigurasi, bila terisi harus cocok dengan produk+paket Departure; variant sama dapat dipakai ulang pada banyak opsi/tanggal |
+| `departure_cancellation_events` | `id`, `departure_id`, `event_reference`, `reason_category`, `reason`, `status`, `cancelled_at`, `cancelled_by_user_id`, `created_at` | Peristiwa pembatalan oleh NUN pada tingkat Departure; terpisah dari cancellation request peserta; satu event final per Departure |
+| `departure_cancellation_resolutions` | `id`, `departure_cancellation_event_id`, `booking_id`, `customer_choice`, `status`, `target_departure_id`, `refund_id`, `resolved_by_user_id`, `resolved_at`, `no_additional_charge` | Satu resolution per Booking terdampak; pilihan FULL_REFUND atau RESCHEDULE; RESCHEDULE wajib punya target Departure; refund 100% melalui alur payout normal; tanpa biaya tambahan |
 | `capacity_allocations` | `id`, `departure_id`, `booking_id`, `allocation_sequence`, `capacity_units`, `participant_count`, `status`, `allocated_at`, `released_at` | FK komposit memastikan departure sama dengan departure milik Booking; satu alokasi aktif per Booking; unit dan jumlah peserta disimpan terpisah; riwayat dipertahankan saat reschedule |
 
 ### Aturan unit kapasitas
@@ -138,7 +140,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | `private_trip_offers` | `id`, `private_trip_request_id`, `travel_product_id`, `offer_code`, `revision_number`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `proposed_start_at`, `proposed_end_at`, `meeting_point_id`, `meeting_point_snapshot`, `itinerary_snapshot`, `valid_until`, `accepted_at`, `created_by_user_id` | Offer snapshot membekukan jadwal, Meeting Point, itinerary khusus, line, harga, dan terms yang ditawarkan; meeting point nullable bila belum ditentukan; UNIQUE request+revision dan product/currency |
 | `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `line_category`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian layanan/biaya pada Private Trip Offer; line_category TRIP_SERVICE, TRANSPORT, atau LODGING; TRANSPORT boleh dicantumkan pada quotation Private Trip untuk format perjalanan apa pun jika sesuai itinerary; LODGING diperbolehkan sebagai komponen quotation Private Trip Camping; transportasi juga boleh termasuk dalam paket publik Open Trip maupun Private Trip; keduanya bukan transaksi rental mandiri |
 | `bookings` | `id`, `booking_reference`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id`, `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | tepat satu sumber harga; composite FK menjaga produk dan currency Package/Offer sama dengan Booking |
-| `booking_participants` | `id`, `participant_reference`, `booking_id`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, timestamps | Status ACTIVE/REMOVED mengatur peserta yang dihitung pada kapasitas; FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
+| `booking_participants` | `id`, `participant_reference`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, timestamps | Status ACTIVE/REMOVED mengatur peserta yang dihitung pada kapasitas; FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
 | `booking_add_ons` | `id`, `booking_id`, `add_on_id`, `description_snapshot`, `quantity`, `unit_amount`, `line_total`, `currency` | Add-on hanya untuk produk utama pada Booking tersebut |
 | `booking_price_snapshots` | `id`, `booking_id`, `currency`, `subtotal`, `discount_total`, `fee_total`, `tax_total`, `grand_total`, `snapshot_data`, `created_at` | UNIQUE (`booking_id`); composite FK booking+currency+grand_total sama dengan Booking; immutable setelah Booking dibuat |
 | `booking_price_snapshot_lines` | `id`, `price_snapshot_id`, `line_type`, `source_reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian produk utama, titik kumpul, add-on, diskon, atau biaya |
@@ -249,7 +251,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 
 Constraint berikut wajib ada atau memiliki perlindungan setara di application transaction:
 
-1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_code`, dan `users.normalized_email`.
+1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_reference`, dan `users.normalized_email`.
 2. UNIQUE (`travel_product_id`, `code`) pada `price_packages`.
 3. UNIQUE (`departure_id`, `meeting_point_id`) pada titik kumpul keberangkatan.
 4. CHECK `capacity_total >= 0`, `capacity_allocated >= 0`, dan `capacity_allocated <= capacity_total`.
@@ -325,14 +327,14 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 ## 15. Hal yang tetap terbuka
 
-- Persentase/nilai DP default dan tenggat DP/pelunasan.
-- Kebijakan refund final, biaya pembatalan, kondisi cuaca, dan pembatalan oleh operator.
+- Tenggat pembayaran DP/pelunasan dan aturan pembayaran terlambat.
+- Kebijakan refund peserta, biaya pembatalan peserta, dan pelepasan kapasitas setelah pembatalan peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Data peserta wajib dan informasi keselamatan yang benar-benar diperlukan.
 - Apakah penyesuaian harga titik kumpul berlaku per peserta atau per booking untuk semua produk.
 - Apakah rekonsiliasi kas/bank rinci masuk V1.
 - Versi PostgreSQL final, collation, connection pooling, serta strategi migration.
-- Strategi penyimpanan dan retensi bukti pembayaran/media.
+- Durasi retensi per kategori data/PII/evidence dan mekanisme pemenuhan hak subjek data.
 
 ## 16. Kriteria review sebelum migration
 
