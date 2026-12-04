@@ -23,5 +23,5 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - Perubahan kontrak API, domain, keamanan, dan alur bisnis harus diikuti pembaruan dokumentasi terkait.
 
 - [Hasil review teknis skema PostgreSQL](domain/schema-review.md)
-
 - [Data dictionary PostgreSQL V1](domain/postgresql-data-dictionary.md)
+- [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
