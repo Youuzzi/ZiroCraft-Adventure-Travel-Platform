@@ -161,6 +161,14 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Payout: jumlah payout sukses tidak boleh melebihi approved_amount; total payout + refund lain yang sudah committed tidak boleh melebihi pembayaran bersih yang dapat dikembalikan.
 - Payout sebagian hanya boleh diproses jika kebijakan owner mengaktifkannya; struktur dapat menampung beberapa payout tanpa mengaktifkan perilaku itu.
 
+### Identity, access control, dan participant PII
+
+- Data BookingParticipant dan Restricted Evidence hanya dapat diakses oleh Admin/Operations roles yang memiliki permission eksplisit; public API dan customer-facing API tidak pernah mengembalikan record peserta atau dokumen identitas.
+- Backend memeriksa authorization pada setiap request/use case. Menyembunyikan tombol/menu di frontend bukan kontrol keamanan.
+- Akses ke data identitas terenkripsi dan akses ke manifest operasional adalah permission terpisah. Dekripsi identity_reference_ciphertext hanya melalui service terotorisasi; tidak boleh diekspos melalui query/list umum.
+- Role/permission assignments, session revocation, MFA, dan audit sensitif memiliki lifecycle tersendiri. Perubahan hak akses dan akses/ekspor/disclosure participant PII menghasilkan audit event.
+- NIK bukan primary key, participant reference, booking reference, atau payment reference. Jangan masukkan NIK penuh ke manifest umum, log aplikasi, outbox, atau audit payload.
+
 ### Identifier dan penelusuran lintas domain
 
 - `booking_reference` dibuat saat Booking dibuat, bukan saat pembayaran.
