@@ -220,7 +220,7 @@ Manifest operasional dapat berupa query/view peserta aktif pada Departure. Saat 
 |---|---|---|
 | `departure_history_records` | `id`, `departure_id`, `trip_execution_id`, `revision_number`, `snapshot_data`, `captured_at`, `captured_by_user_id`, `created_at` | Snapshot final jadwal, produk/format, Meeting Point, itinerary, kru, dan fakta operasional; UNIQUE (`departure_id`, `revision_number`); append-only |
 | `departure_history_participants` | `id`, `departure_history_record_id`, `participant_id`, `participant_reference_snapshot`, `booking_reference_snapshot`, `was_present`, `actually_departed`, `attendance_recorded_at` | Roster snapshot; `was_present` dan `actually_departed` nullable sampai finalisasi; tidak menyimpan nama/NIK/dokumen identitas |
-| `restricted_evidence_records` | `id`, `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, `retention_basis`, `retained_until`, `created_at`, `created_by_user_id` | Bukti sensitif di encrypted private object storage; akses sangat terbatas; bukan media CMS publik; retensi harus punya dasar terdokumentasi |
+| `restricted_evidence_records` | `id`, `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, `retention_basis`, `retained_until`, `created_at`, `created_by_user_id` | Bukti sensitif di encrypted private object storage; FK peserta/Booking ON DELETE RESTRICT sampai bukti dihapus/anonymized secara sah; akses sangat terbatas; bukan media CMS publik; retensi harus punya dasar terdokumentasi |
 | `legal_hold_cases` | `id`, `case_reference`, `reason`, `authority_reference`, `status`, `opened_at`, `opened_by_user_id`, `closed_at`, `closed_by_user_id` | Legal Hold menangguhkan penghapusan hanya untuk data yang tercakup; alasan/dasar, aktor, dan penutupan tercatat |
 | `legal_hold_subjects` | `id`, `legal_hold_case_id`, `subject_type`, `subject_id`, `created_at` | Subject pointer divalidasi aplikasi; hanya record tertaut yang ditahan; setiap perubahan diaudit |
 
@@ -252,7 +252,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 
 Constraint berikut wajib ada atau memiliki perlindungan setara di application transaction:
 
-1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_reference`, dan `users.normalized_email`.
+1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_reference`, `booking_participants.participant_reference`, `payment_transactions.transaction_reference`, `departures.departure_reference`, dan `users.normalized_email`.
 2. UNIQUE (`travel_product_id`, `code`) pada `price_packages`.
 3. UNIQUE (`departure_id`, `meeting_point_id`) pada titik kumpul keberangkatan.
 4. CHECK `capacity_total >= 0`, `capacity_allocated >= 0`, dan `capacity_allocated <= capacity_total`.
