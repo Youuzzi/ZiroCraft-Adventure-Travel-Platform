@@ -104,7 +104,6 @@ Hal berikut harus jelas agar constraint dan relasi tidak salah:
 6. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
 7. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer; struktur attempt/payout sudah dipisahkan, tetapi aturan operasionalnya tetap menunggu owner.
 8. Taksonomi kategori alasan cancellation, serta siapa yang boleh memutus pembatalan oleh operator/force majeure.
-8. Kategori actor dan alasan pembatalan serta siapa yang boleh menyetujui pembatalan operator/force majeure.
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
 
