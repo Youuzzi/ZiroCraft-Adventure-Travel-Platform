@@ -4,7 +4,7 @@
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
-- V1 tidak membuat tabel, FK, index, API, atau alur untuk penjualan merchandise, inventaris/penyewaan alat mandiri, maupun pengelolaan armada/rental transportasi. `add_ons` hanya untuk layanan pelengkap perjalanan; `private_trip_offer_lines` merinci biaya/layanan dalam satu paket perjalanan. Transportasi boleh menjadi komponen paket/quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Keduanya bukan transaksi rental mandiri.
+- V1 tidak membuat tabel, FK, index, API, atau alur untuk penjualan merchandise, inventaris/penyewaan alat mandiri, maupun pengelolaan armada/rental transportasi. `add_ons` hanya untuk layanan pelengkap perjalanan; `private_trip_offer_lines` merinci biaya/layanan dalam satu paket perjalanan. Transportasi boleh menjadi fasilitas/komponen paket Open Trip maupun Private Trip. Pada `private_trip_offer_lines`, TRANSPORT dapat dipakai dalam quotation Private Trip format apa pun sesuai itinerary; LODGING hanya untuk quotation Private Trip Camping. Keduanya bukan transaksi rental mandiri.
 
 - Satu deployment dan satu database PostgreSQL khusus untuk setiap klien. Tidak ada `tenant_id` untuk isolasi antar-klien.
 - Semua tabel menggunakan schema `public` pada baseline, kecuali keputusan deployment kemudian menetapkan schema terpisah.
