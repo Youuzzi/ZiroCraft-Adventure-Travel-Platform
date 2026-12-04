@@ -575,7 +575,7 @@ model PrivateTripRequest {
 
 model PrivateTripOffer {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  private_trip_private_trip_request_id String @db.Uuid
+  private_trip_request_id String @db.Uuid
   travel_product_id String @db.Uuid
   offer_code String @db.VarChar(64)
   revision_number Int
