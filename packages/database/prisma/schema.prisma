@@ -1083,6 +1083,7 @@ model PaymentVerification {
   rel_payment_submission_id PaymentSubmission @relation("R_payment_verifications_payment_submission_id", fields: [payment_submission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_verified_by_user_id User @relation("R_payment_verifications_verified_by_user_id", fields: [verified_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@map("payment_verifications")
+  @@unique([payment_submission_id])
 }
 
 model PaymentTransaction {
