@@ -116,7 +116,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `departures` | `id`, `travel_product_id`, `price_package_id` (nullable untuk Departure Private Trip khusus), `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | Jika package terisi, FK komposit memastikan paket milik produk yang sama; package null hanya untuk jadwal Private Trip khusus yang terikat ke offer melalui Booking; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
+| `departures` | `id`, `departure_reference`, `travel_product_id`, `price_package_id` (nullable untuk Departure Private Trip khusus), `starts_at`, `ends_at`, `booking_opens_at`, `booking_closes_at`, `status`, `capacity_unit`, `capacity_total`, `capacity_allocated` | Jika package terisi, FK komposit memastikan paket milik produk yang sama; package null hanya untuk jadwal Private Trip khusus yang terikat ke offer melalui Booking; `capacity_unit`: PARTICIPANT atau GROUP; CHECK kapasitas nonnegatif dan allocated tidak melebihi total |
 | `departure_meeting_points` | `id`, `departure_id`, `meeting_point_id`, `travel_product_id`, `price_package_id`, `itinerary_variant_id`, `price_adjustment`, `currency` | UNIQUE (`departure_id`, `meeting_point_id`); relasi eksplisit opsi Meeting Point per Departure; variant nullable bila belum dikonfigurasi, bila terisi harus cocok dengan produk+paket Departure; variant sama dapat dipakai ulang pada banyak opsi/tanggal |
 | `capacity_allocations` | `id`, `departure_id`, `booking_id`, `allocation_sequence`, `capacity_units`, `participant_count`, `status`, `allocated_at`, `released_at` | FK komposit memastikan departure sama dengan departure milik Booking; satu alokasi aktif per Booking; unit dan jumlah peserta disimpan terpisah; riwayat dipertahankan saat reschedule |
 
@@ -137,8 +137,8 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | `private_trip_requests` | `id`, `booker_id`, `travel_product_id`, `requested_start_date`, `requested_end_date`, `participant_count`, `requirements`, `status`, `reviewed_by_user_id` | UNIQUE (`id`, `travel_product_id`); permintaan belum menjadi Booking dan belum mengunci kapasitas |
 | `private_trip_offers` | `id`, `private_trip_request_id`, `travel_product_id`, `offer_code`, `revision_number`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `proposed_start_at`, `proposed_end_at`, `meeting_point_id`, `meeting_point_snapshot`, `itinerary_snapshot`, `valid_until`, `accepted_at`, `created_by_user_id` | Offer snapshot membekukan jadwal, Meeting Point, itinerary khusus, line, harga, dan terms yang ditawarkan; meeting point nullable bila belum ditentukan; UNIQUE request+revision dan product/currency |
 | `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `line_category`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian layanan/biaya pada Private Trip Offer; line_category TRIP_SERVICE, TRANSPORT, atau LODGING; TRANSPORT boleh dicantumkan pada quotation Private Trip untuk format perjalanan apa pun jika sesuai itinerary; LODGING diperbolehkan sebagai komponen quotation Private Trip Camping; transportasi juga boleh termasuk dalam paket publik Open Trip maupun Private Trip; keduanya bukan transaksi rental mandiri |
-| `bookings` | `id`, `booking_code`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id`, `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | tepat satu sumber harga; composite FK menjaga produk dan currency Package/Offer sama dengan Booking |
-| `booking_participants` | `id`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, timestamps | Status ACTIVE/REMOVED mengatur peserta yang dihitung pada kapasitas; FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
+| `bookings` | `id`, `booking_reference`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id`, `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | tepat satu sumber harga; composite FK menjaga produk dan currency Package/Offer sama dengan Booking |
+| `booking_participants` | `id`, `participant_reference`, `booking_id`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, timestamps | Status ACTIVE/REMOVED mengatur peserta yang dihitung pada kapasitas; FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
 | `booking_add_ons` | `id`, `booking_id`, `add_on_id`, `description_snapshot`, `quantity`, `unit_amount`, `line_total`, `currency` | Add-on hanya untuk produk utama pada Booking tersebut |
 | `booking_price_snapshots` | `id`, `booking_id`, `currency`, `subtotal`, `discount_total`, `fee_total`, `tax_total`, `grand_total`, `snapshot_data`, `created_at` | UNIQUE (`booking_id`); composite FK booking+currency+grand_total sama dengan Booking; immutable setelah Booking dibuat |
 | `booking_price_snapshot_lines` | `id`, `price_snapshot_id`, `line_type`, `source_reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian produk utama, titik kumpul, add-on, diskon, atau biaya |
@@ -166,20 +166,24 @@ Tepat satu dari `price_package_id` dan `private_trip_offer_id` wajib terisi pada
 | `payment_instructions` | `id`, `payment_obligation_id`, `payment_stage`, `amount_expected`, `destination_name`, `destination_account`, `valid_until`, `status` | Tahap FULL, DEPOSIT, atau BALANCE; instruksi tidak menjadi fakta pembayaran |
 | `payment_submissions` | `id`, `payment_obligation_id`, `payment_stage`, `submitted_amount`, `transfer_reference`, `transferred_at`, `proof_media_asset_id`, `status`, `submitted_at` | Bukti/klaim pemesan; dapat memiliki beberapa percobaan untuk tahap yang sama jika sebelumnya ditolak |
 | `payment_verifications` | `id`, `payment_submission_id`, `decision`, `verified_amount`, `reason`, `verified_by_user_id`, `verified_at` | Keputusan append-only; hanya satu keputusan final yang berhasil untuk submission |
-| `payment_transactions` | `id`, `payment_obligation_id`, `payment_submission_id`, `payment_stage`, `amount`, `currency`, `provider_reference`, `received_at`, `recorded_by_user_id` | Fakta uang yang diakui; UNIQUE (`id`, `payment_obligation_id`, `currency`) dan composite FK obligation+currency; referensi eksternal unik bila tersedia |
+| `payment_transactions` | `id`, `transaction_reference`, `payment_obligation_id`, `payment_submission_id`, `payment_stage`, `amount`, `currency`, `provider_reference`, `received_at`, `recorded_by_user_id` | Fakta uang yang diakui; UNIQUE (`id`, `payment_obligation_id`, `currency`) dan composite FK obligation+currency; referensi eksternal unik bila tersedia |
 | `refunds` | `id`, `booking_id`, `payment_obligation_id`, `payment_transaction_id`, `cancellation_request_id`, `requested_by_type`, `requested_by_user_id`, `requested_amount`, `approved_amount`, `currency`, `reason`, `status`, `requested_at`, `decided_by_user_id`, `decided_at`, `decision_reason` | Kewajiban refund/keputusan; FK komposit memastikan booking, obligation, transaction, cancellation request dan currency cocok; cancellation_request nullable untuk refund non-cancellation; bukan bukti payout |
 | `refund_payouts` | `id`, `refund_id`, `payout_sequence`, `amount`, `currency`, `payout_reference`, `proof_media_asset_id`, `paid_at`, `recorded_by_user_id`, `created_at` | Hanya fakta uang yang benar-benar berhasil dikirim; immutable |
 | `refund_payout_attempts` | `id`, `refund_id`, `attempt_number`, `intended_amount`, `currency`, `status`, `attempted_at`, `external_reference`, `failure_code`, `failure_reason`, `initiated_by_user_id`, `payout_id` | Histori percobaan sukses/gagal dan retry; attempt sukses menunjuk satu payout aktual; attempt gagal tidak menjadi payout |
 | `refund_policies` | `id`, `code`, `name`, `version`, `status`, `effective_from`, `effective_until` | Versi kebijakan; aturan belum diaktifkan sampai dikonfirmasi klien |
 | `refund_policy_rules` | `id`, `refund_policy_id`, `min_days_before_departure`, `max_days_before_departure`, `refund_percentage`, `fixed_deduction`, `sort_order` | Constraint rentang tidak tumpang tindih perlu divalidasi; angka final menunggu keputusan bisnis |
 
+### Pembatalan oleh NUN
+
+Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan pelanggan. Setiap Booking terdampak memiliki resolution yang merekam pilihan pelanggan: refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan. Refund selesai hanya setelah payout aktual tercatat; reschedule tidak menambah biaya pelanggan.
+
 ### Aturan pembayaran V1
 
 - Setiap Booking memiliki satu PaymentObligation untuk total tagihannya.
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
-- Nilai DP ditentukan sebagai nominal atau persentase pada kebijakan produk/penawaran; persentase default belum dikunci. Admin dapat mengatur nilai yang diizinkan.
-- Untuk rencana DP, `deposit_amount` harus lebih besar dari nol dan lebih kecil dari `amount_due`.
+- DP `DEPOSIT_AND_BALANCE` tepat 50% dari grand total dan pelunasan 50% sisanya; tidak ada rentang DP configurable.
+- Untuk rencana DP, `deposit_amount = amount_due * 0.50`; `balance_amount = amount_due - deposit_amount`.
 - Pembayaran yang diterima untuk tahap DEPOSIT harus sesuai nominal DP yang diwajibkan; pembayaran BALANCE harus sesuai sisa kewajiban. Nominal kurang/lebih masuk proses review dan tidak otomatis dianggap sebagai tahap selesai.
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
@@ -191,7 +195,7 @@ Tepat satu dari `price_package_id` dan `private_trip_offer_id` wajib terisi pada
 
 ### Refund belum final
 
-Skema mendukung kebijakan berbasis rentang waktu dan pengecualian admin, tetapi persentase, biaya potongan, aturan pembatalan oleh operator, cuaca ekstrem, dan penjadwalan ulang belum ditetapkan. Kebijakan aktif harus memiliki versi. Jika kebijakan resmi tersedia saat Booking dibuat, sistem menyimpan `booking_refund_policy_snapshots` yang mengikat versi dan aturan tersebut; perubahan kebijakan baru tidak mengubah transaksi lama. Jika belum ada kebijakan resmi, sistem tidak boleh membuat snapshot dengan angka contoh. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah checkout boleh berjalan tanpa kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
+Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, dan pelepasan kapasitas) tetap menunggu NUN. Pembatalan oleh NUN terpisah: pelanggan memilih refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan aktif harus memiliki versi. Jika kebijakan resmi tersedia saat Booking dibuat, sistem menyimpan `booking_refund_policy_snapshots` yang mengikat versi dan aturan tersebut; perubahan kebijakan baru tidak mengubah transaksi lama. Jika belum ada kebijakan resmi, sistem tidak boleh membuat snapshot dengan angka contoh. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah checkout boleh berjalan tanpa kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
 
 ## 10. Operations and Crew
 
@@ -205,9 +209,21 @@ Skema mendukung kebijakan berbasis rentang waktu dan pengecualian admin, tetapi 
 | `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes` | FK ke eksekusi dan profil kru |
 | `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id` | Catatan operasional dengan akses terbatas |
 
-Manifest peserta sebaiknya menjadi query/view dari BookingParticipant aktif untuk Departure, bukan salinan data peserta yang dapat diedit terpisah. Bila snapshot manifest diperlukan untuk arsip pelaksanaan, buat snapshot immutable dengan waktu pembentukan.
+Manifest operasional dapat berupa query/view peserta aktif pada Departure. Saat Departure ditutup selesai/dibatalkan, sistem membuat `departure_history_records` immutable beserta `departure_history_participants` yang membedakan peserta terdaftar dari peserta yang benar-benar hadir/berangkat. Koreksi historis dibuat sebagai revisi append-only.
 
-## 11. Finance
+## 11. Departure History, Restricted Evidence, and Legal Hold
+
+| Tabel | Kolom penting | Relasi dan aturan |
+|---|---|---|
+| `departure_history_records` | `id`, `departure_id`, `trip_execution_id`, `revision_number`, `snapshot_data`, `captured_at`, `captured_by_user_id`, `created_at` | Snapshot final jadwal, produk/format, Meeting Point, itinerary, kru, dan fakta operasional; UNIQUE (`departure_id`, `revision_number`); append-only |
+| `departure_history_participants` | `id`, `departure_history_record_id`, `participant_id`, `participant_reference_snapshot`, `booking_reference_snapshot`, `display_name_snapshot`, `was_present`, `attendance_recorded_at` | Roster snapshot; `was_present` nullable sampai attendance ditetapkan; tidak menyimpan NIK penuh/dokumen identitas |
+| `restricted_evidence_records` | `id`, `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, `retention_basis`, `retained_until`, `created_at`, `created_by_user_id` | Bukti sensitif di encrypted private object storage; akses sangat terbatas; bukan media CMS publik; retensi harus punya dasar terdokumentasi |
+| `legal_hold_cases` | `id`, `case_reference`, `reason`, `authority_reference`, `status`, `opened_at`, `opened_by_user_id`, `closed_at`, `closed_by_user_id` | Legal Hold menangguhkan penghapusan hanya untuk data yang tercakup; alasan/dasar, aktor, dan penutupan tercatat |
+| `legal_hold_subjects` | `id`, `legal_hold_case_id`, `subject_type`, `subject_id`, `created_at` | Subject pointer divalidasi aplikasi; hanya record tertaut yang ditahan; setiap perubahan diaudit |
+
+Tiga lapisan: Operational Database, Departure Historical Records, dan Restricted Evidence Archive. Audit log terpisah dan bukan salinan data peserta. Setelah tujuan/kewajiban berakhir, data pribadi dihapus atau dianonimkan secara terkontrol. Backup memiliki siklus retensi terbatas dan bukan arsip permanen. Legal Hold hanya berlaku pada subject dan periode yang tercatat.
+
+## 12. Finance
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -226,7 +242,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
 | `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `recipient_normalized`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; recipient_normalized menyimpan bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
-| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `request_id`, `before_data`, `after_data`, `created_at` | Append-only; redaksi data sensitif |
+| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `request_id`, `reason`, `legal_basis_reference`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; perubahan, akses sensitif, ekspor, disclosure dicatat; metadata disanitasi |
 | `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
 
 ## 13. Constraint dan indeks penting
