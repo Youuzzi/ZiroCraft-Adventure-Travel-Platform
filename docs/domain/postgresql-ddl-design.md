@@ -207,7 +207,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | `departure_history_records` | `departure_id → departures`, `trip_execution_id → trip_executions` nullable, `captured_by_user_id → users` nullable | UNIQUE (departure_id, revision_number); snapshot immutable; koreksi sebagai revisi append-only |
 | `departure_history_participants` | `departure_history_record_id → departure_history_records`, `participant_id → booking_participants` nullable ON DELETE SET NULL | UNIQUE (departure_history_record_id, participant_reference_snapshot); was_present dan actually_departed nullable sampai finalisasi; tanpa nama/NIK/dokumen identitas |
-| `restricted_evidence_records` | `participant_id → booking_participants` nullable, `booking_id → bookings` nullable, `created_by_user_id → users` nullable | encrypted private object storage; FK peserta/Booking ON DELETE RESTRICT sampai evidence dihapus/anonymized secara sah; retention_basis terdokumentasi; akses dicatat audit |
+| `data_retention_policies` | `approved_by_user_id → users` nullable | UNIQUE (data_category, policy_version); retention_days >= 0 bila terisi; ACTIVE wajib punya duration dan approver; no automated deletion before activation |
+| `restricted_evidence_records` | `participant_id → booking_participants` nullable, `booking_id → bookings` nullable, `retention_policy_id → data_retention_policies` nullable, `created_by_user_id → users` nullable | encrypted private object storage; FK peserta/Booking ON DELETE RESTRICT sampai evidence dihapus/anonymized secara sah; retention_basis terdokumentasi; akses dicatat audit |
 | `legal_hold_cases` | `opened_by_user_id → users`, `closed_by_user_id → users` nullable | UNIQUE case_reference; status allowlist; reason/authority dicatat |
 | `legal_hold_subjects` | `legal_hold_case_id → legal_hold_cases` | UNIQUE (case_id, subject_type, subject_id); subject pointer divalidasi service |
 
@@ -331,7 +332,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 12. **Finance:** expenses, finance_adjustments, reconciliation_records.
 13. **Operations children:** checklist_records, crew_assignments, operational_notes.
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
-15. **Departure history/evidence:** departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
+15. **Retention/history/evidence:** data_retention_policies, departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
 
 `travel_products.published_revision_id` FK ditambahkan setelah `travel_product_revisions` tersedia. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada langkah Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
 Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer tidak menyimpan booking_id. Buat Offer sebelum Booking dan deklarasikan FK langsung.
