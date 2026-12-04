@@ -35,17 +35,17 @@ Untuk mengurangi deadlock, jalur yang mengunci beberapa resource harus mengikuti
 
 1. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
 2. Booking.
-3. PrivateTripOffer (hanya pada alur yang memerlukannya; alur lain tidak boleh mengambil lock Offer setelah lock Departure/Booking).
+3. PrivateTripOffer hanya pada konversi quotation. Jalur lain tidak boleh mengambil lock Offer setelah lock Departure/Booking.
 4. PaymentObligation.
 5. PaymentSubmission.
 6. PaymentTransaction.
 7. Refund.
 
 Catatan penting:
-- Konversi penawaran khusus adalah pengecualian terdefinisi: kunci PrivateTripOffer terlebih dahulu untuk mencegah konversi ganda, kemudian kunci Departure, lalu buat Booking dan PaymentObligation. Tidak ada jalur lain yang boleh mengunci Offer setelah memegang lock Departure atau Booking.
+- Konversi penawaran khusus adalah satu-satunya pengecualian: kunci PrivateTripOffer terlebih dahulu, lalu Departure, kemudian buat Booking dan PaymentObligation. Jalur lain tidak boleh mengambil lock Offer, sehingga tidak ada siklus lock balik.
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Jika Booking tidak perlu berubah pada transisi tertentu, tetap gunakan urutan yang sama untuk menjaga konsistensi.
+- Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
 
@@ -65,7 +65,7 @@ Operasi mutatif dari klien publik atau provider wajib menerima/membentuk idempot
 - referensi hasil yang dapat dibaca ulang;
 - waktu pembuatan dan kebijakan retensi.
 
-Key yang sama dan hash payload sama mengembalikan hasil operasi pertama, bukan membuat transaksi baru. Key yang sama dengan hash berbeda ditolak sebagai konflik. Key tidak boleh digunakan lintas akun/scope untuk mengakses hasil milik pihak lain.
+Record disimpan pada tabel `idempotency_records`; scope mencakup jenis operasi dan identitas pemanggil, sedangkan response_reference adalah referensi hasil non-FK yang tidak boleh digunakan untuk melewati otorisasi. Key yang sama dan hash payload sama mengembalikan hasil operasi pertama, bukan membuat transaksi baru. Key yang sama dengan hash berbeda ditolak sebagai konflik. Key tidak boleh digunakan lintas akun/scope untuk mengakses hasil milik pihak lain.
 
 Pembuatan record key dan hasil bisnis harus berada pada transaksi yang sama. Jika proses perlu status IN_PROGRESS lintas transaksi, desain lease/timeout harus ditambahkan secara eksplisit; baseline V1 menghindari proses transaksi panjang.
 
@@ -143,7 +143,7 @@ Paket Private Trip standar yang tersedia untuk pembelian publik mengikuti jalur 
 
 Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, mata uang, jadwal/rentang tanggal, jumlah peserta, kapasitas yang diperlukan, masa berlaku, syarat, dan kebijakan perubahan/pembatalan yang berlaku.
 
-- Revisi penawaran yang telah dikirim/diterima tidak boleh diedit diam-diam. Perubahan material membuat revisi baru.
+- Setiap revisi memiliki `revision_number` unik dalam satu PrivateTripRequest. Maksimal satu revisi per request boleh berstatus ACCEPTED; unique partial index menjadi perlindungan database. Revisi penawaran yang telah dikirim/diterima tidak boleh diedit diam-diam. Perubahan material membuat revisi baru.
 - Revisi lama yang tidak lagi dapat diterima ditandai SUPERSEDED atau EXPIRED sesuai alasan.
 - Total penawaran harus sama dengan penjumlahan baris setelah diskon/biaya yang dinyatakan.
 - Penawaran yang dikirim adalah snapshot komersial yang dapat diterima pelanggan.
@@ -163,7 +163,7 @@ Dalam satu transaksi:
 9. Buat history, audit, outbox, dan hasil idempotensi.
 10. Commit.
 
-Unique partial index pada `bookings.private_trip_offer_id` memastikan satu offer tidak menghasilkan lebih dari satu Booking. Jika dua penerimaan bersamaan, hanya satu transaksi yang boleh berhasil; request duplikat dengan key sama menerima hasil pertama.
+Unique partial index pada `bookings.private_trip_offer_id` memastikan satu offer tidak menghasilkan lebih dari satu Booking. Jika dua penerimaan bersamaan, hanya satu transaksi yang boleh berhasil; partial unique index memastikan satu revisi diterima per request dan unique offer pada Booking memastikan tidak ada konversi ganda. Request duplikat dengan key sama menerima hasil pertama.
 
 ### 5.4 Unit kapasitas Private Trip
 
@@ -333,7 +333,7 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 - Worker mengklaim pesan tersedia dengan `FOR UPDATE SKIP LOCKED`, mencatat lease/attempt, lalu melakukan pengiriman di luar transaksi database utama.
 - Semantik pengiriman adalah at-least-once; duplikasi mungkin terjadi. Setiap consumer/provider call menggunakan event ID atau idempotency key agar efek ganda dicegah.
 - Kegagalan sementara dijadwalkan ulang menggunakan backoff dan batas retry. Kegagalan permanen masuk dead-letter/manual review.
-- NotificationDelivery adalah satu delivery per pesan, penerima, dan kanal; setiap percobaan disimpan pada tabel NotificationDeliveryAttempt agar riwayat retry tidak hilang.
+- NotificationDelivery adalah satu delivery per pesan, penerima, dan kanal; setiap percobaan disimpan append-only pada tabel NotificationDeliveryAttempt agar riwayat retry tidak hilang.
 - Outbox tidak menyimpan secret, bukti pembayaran, atau PII berlebihan. Payload membawa identifier dan data minimum; worker mengambil detail dengan otorisasi internal.
 - Email/WhatsApp gagal tidak membatalkan Booking, pembayaran, pembatalan, atau reschedule yang telah commit.
 
