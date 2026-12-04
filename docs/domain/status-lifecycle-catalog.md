@@ -111,7 +111,9 @@ Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumbe
 - `payment_obligations.status` (candidate di atas, overdue storage vs derived belum final)
 - `payment_instructions.status`
 - `payment_submissions.status` (candidate di atas)
-- `refunds.status` (transisi utama jelas, kegagalan/retry dan terminal rules perlu detail)
+- `booking_cancellation_requests.status` (SUBMITTED/UNDER_REVIEW/APPROVED/REJECTED/WITHDRAWN kandidat; allowlist final perlu review)
+- `refunds.status` (REQUESTED/APPROVED/PARTIALLY_PAID/PAID/REJECTED/CANCELLED kandidat; allowlist final perlu review)
+- `refund_payout_attempts.status` (PENDING/SUCCEEDED/FAILED kandidat; allowlist final perlu review)
 - `refund_policies.status`
 - `expenses.status`
 - `trip_executions.status`
