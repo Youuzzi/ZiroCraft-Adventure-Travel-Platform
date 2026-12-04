@@ -61,6 +61,7 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
 - `private_trip_requests(id, travel_product_id)` sebagai target untuk menjaga produk pada request.
 - `private_trip_offers(id, travel_product_id, currency)` sebagai target Booking agar offer, produk, dan currency tidak dapat tertukar.
+- `private_trip_offers(id, meeting_point_id)` sebagai target agar Meeting Point Booking Private Trip identik dengan Meeting Point pada Offer.
 - `private_trip_offers.meeting_point_id` → `meeting_points`; snapshot lokasi pada Offer membekukan nama/alamat/instruksi saat penawaran dikirim.
 - `price_packages(id, currency)` sebagai target FK konsistensi currency paket.
 - `price_packages(id, travel_product_id, currency)` sebagai target FK agar Booking hanya memakai paket produk/currency yang benar.
