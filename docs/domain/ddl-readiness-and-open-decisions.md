@@ -58,7 +58,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
 
 ### 4.3 Penyesuaian harga titik kumpul
-- [ ] Apakah `departure_meeting_points.adjustment_amount` boleh negatif (diskon), atau hanya nol/positif (biaya tambahan)?
+- [ ] Apakah `departure_meeting_points.price_adjustment` boleh negatif (diskon), atau hanya nol/positif (biaya tambahan)?
 - Keputusan ini memengaruhi CHECK constraint DDL dan kalkulasi harga.
 
 ### 4.4 Peserta dan PII
