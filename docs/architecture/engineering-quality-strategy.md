@@ -32,7 +32,7 @@ Kualitas tidak diukur dari jumlah alat yang dipasang. Setiap pemeriksaan harus m
 
 ## Pemeriksaan otomatis
 
-Tool final dipilih setelah runtime dan package manager ditetapkan. Kebutuhan pemeriksaan meliputi:
+Tool final dipilih setelah runtime, framework, dan package manager ditetapkan. Pengujian integrasi wajib menggunakan PostgreSQL yang sama dengan database target, bukan menggantinya dengan SQLite. Kebutuhan pemeriksaan meliputi:
 - Format dan lint.
 - Type checking.
 - Unit dan integration tests.
