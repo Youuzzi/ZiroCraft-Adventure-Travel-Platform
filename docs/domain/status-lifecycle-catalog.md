@@ -33,9 +33,8 @@ Transisi awal dan transisi pembatalan/expiry sudah dijelaskan. Aturan kapan DP c
 | `UNPAID` | Belum ada PaymentTransaction yang diakui |
 | `PARTIALLY_PAID` | Tahap DP telah diakui dan saldo masih ada |
 | `PAID` | Total kewajiban telah terpenuhi |
-| `OVERDUE` | Deadline yang disepakati terlewati dan kewajiban belum terpenuhi |
 
-Status di atas adalah kandidat workflow yang telah tertulis, tetapi perlu dipastikan apakah `OVERDUE` disimpan atau diturunkan dari deadline + saldo. Rekomendasi: jadikan overdue sebagai kondisi turunan/query, bukan status tersimpan, kecuali diperlukan event/audit khusus. Refund tidak mengganti status kewajiban menjadi REFUNDED; status refund dihitung dari lifecycle Refund terpisah dan nilai pembayaran bersih.
+`OVERDUE` bukan state tersimpan pada baseline: kondisi ini diturunkan dari deadline yang terlewati dan saldo yang masih ada. Jika kelak diperlukan event/audit overdue, catat sebagai kejadian tanpa menjadikannya status kewajiban yang dapat diedit. `CANCELLED` juga tidak ditambahkan sebagai state PaymentObligation; pembatalan Booking tidak dengan sendirinya menghapus kewajiban atau menyelesaikan Refund. Refund tidak mengganti status kewajiban menjadi REFUNDED; status refund dihitung dari lifecycle Refund terpisah dan nilai pembayaran bersih.
 
 ### 2.3 PaymentSubmission
 
@@ -108,7 +107,7 @@ Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumbe
 - `private_trip_requests.status`
 - `bookings.status` (nilai awal tercatat, transisi final masih terbuka)
 - `booking_participants.status` (status peserta perlu dibedakan dari status Booking; allowlist belum disetujui)
-- `payment_obligations.status` (candidate di atas, overdue storage vs derived belum final)
+- `payment_obligations.status` (kandidat tersimpan `UNPAID`/`PARTIALLY_PAID`/`PAID`; `OVERDUE` diturunkan, bukan disimpan; `CANCELLED` tidak termasuk baseline)
 - `payment_instructions.status`
 - `payment_submissions.status` (candidate di atas)
 - `booking_cancellation_requests.status` (SUBMITTED/UNDER_REVIEW/APPROVED/REJECTED/WITHDRAWN kandidat; allowlist final perlu review)
