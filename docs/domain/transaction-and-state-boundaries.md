@@ -93,11 +93,12 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 
 ## Pembatalan, kedaluwarsa, dan pelepasan kapasitas
 
-- Transisi Booking harus melalui operasi domain resmi.
-- Pelepasan kapasitas menggunakan referensi alokasi dan operasi idempoten.
-- Alokasi yang sama tidak boleh dilepas dua kali.
-- Pembatalan tidak otomatis berarti refund telah berhasil.
-- Refund memiliki proses dan fakta tersendiri.
+- Cancellation request/case adalah record proses; pengajuan tidak otomatis mengubah status Booking.
+- Keputusan pembatalan yang diterima mentransisikan Booking melalui operasi domain resmi dan menghasilkan history/audit.
+- Pembatalan, kewajiban refund, payout aktual, dan pelepasan CapacityAllocation adalah fakta/proses yang berbeda.
+- Refund harus menunjuk PaymentObligation dan PaymentTransaction sumber; payout sukses dicatat terpisah dari persetujuan refund.
+- Pelepasan kapasitas menggunakan referensi alokasi dan operasi idempoten. Alokasi yang sama tidak boleh dilepas dua kali.
+- DP hangus, status refund, atau payout belum selesai tidak dengan sendirinya menentukan apakah slot dipertahankan atau dilepas.
 - Pembayaran yang datang setelah Booking kedaluwarsa masuk proses pengecualian/review sesuai kebijakan; tidak otomatis menghidupkan Booking.
 - Job kedaluwarsa dapat berjalan berulang dan pada beberapa worker tanpa menggandakan perubahan.
 
@@ -121,7 +122,7 @@ Baseline V1 mengalokasikan kapasitas setelah penawaran diterima dan jadwal ditet
 | Status produk/publikasi | Catalog atau CMS | Hanya konten/produk yang memenuhi aturan dapat tampil publik |
 | Status Departure | Scheduling | Mengontrol apakah keberangkatan menerima alokasi |
 | Status Booking | Booking | Tidak disamakan dengan pembayaran |
-| Status PaymentObligation | Payment | Ditentukan oleh pembayaran yang diakui, kewajiban, dan refund |
+| Status PaymentObligation | Payment | Ditentukan oleh kewajiban dan pembayaran yang diakui; Refund merupakan aggregate terpisah |
 | Status PaymentSubmission | Payment | Menunggu verifikasi, diterima, atau ditolak |
 | Status TripExecution | Operations | Tidak mengubah status pembayaran |
 | Status Expense | Finance | Tidak mengubah fakta sumber Payment/Booking |
@@ -145,11 +146,9 @@ V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL a
 - PAID
 - OVERDUE
 - CANCELLED
-- REFUND_PENDING
-- PARTIALLY_REFUNDED
-- REFUNDED
+- (Status refund tidak disimpan di PaymentObligation; ringkasan refund diturunkan dari aggregate Refund dan payout.)
 
-Ini adalah kandidat model kewajiban, bukan pengganti status PaymentSubmission. Nilai final harus diturunkan dari jumlah kewajiban, transaksi yang diakui, dan refund yang selesai; jangan menjadikan satu enum sebagai satu-satunya sumber fakta uang.
+Ini adalah kandidat lifecycle kewajiban pembayaran, bukan pengganti status PaymentSubmission atau Refund. Nilai final diturunkan dari jumlah kewajiban dan transaksi yang diakui. Refund tidak mengubah PaymentObligation menjadi REFUNDED; ringkasan refund dihitung terpisah.
 
 ### Kandidat status PaymentSubmission
 
