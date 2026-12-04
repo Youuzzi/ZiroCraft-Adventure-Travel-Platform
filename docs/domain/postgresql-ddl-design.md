@@ -77,6 +77,9 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `refund_payouts(id, refund_id, currency)` sebagai target attempt sukses.
 
 Gunakan FK komposit:
+- `pages(current_draft_revision_id, id)` → `page_revisions(id, page_id)` and `pages(published_revision_id, id)` → the same target; both pointers must belong to that Page.
+- `travel_products(current_draft_revision_id, id)` and `travel_products(published_revision_id, id)` → `travel_product_revisions(id, travel_product_id)`.
+- `site_configurations(current_draft_revision_id, id)` and `site_configurations(published_revision_id, id)` → `site_configuration_revisions(id, site_configuration_id)`.
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
 - `departure_meeting_points(departure_id, travel_product_id)` → `departures(id, travel_product_id)`; this remains enforceable for all mapped Open Trip rows.
 - `departure_meeting_points(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; `price_package_id` is NOT NULL because this mapping is Open Trip/package-backed only.
@@ -105,7 +108,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90 tabel, 758 kolom setelah audit Departure, Trip Execution, checklist, dan Private Trip Offer snapshots). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95 tabel, 789 kolom setelah audit CMS revision pointers dan revision-scoped media). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
