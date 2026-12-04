@@ -100,6 +100,8 @@ Hal berikut harus jelas agar constraint dan relasi tidak salah:
 4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
 5. Apakah bukti payout refund perlu media attachment atau referensi saja.
 6. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
+7. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer, bagaimana retry payout gagal dicatat, dan apa arti terminal FAILED pada Refund.
+8. Kategori actor dan alasan pembatalan serta siapa yang boleh menyetujui pembatalan operator/force majeure.
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
 
@@ -124,7 +126,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 ## 8. Urutan kerja berikutnya
 
 1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
-2. Tetapkan field peserta/PII minimal, kebutuhan bukti payout refund, dan aturan pelepasan kapasitas saat pembatalan.
+2. Finalisasi model cancellation request, refund decision, payout attempt, field peserta/PII minimal, kebutuhan bukti payout, dan aturan pelepasan kapasitas saat pembatalan.
 3. Finalisasi state machine dan allowlist per aggregate; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md) sebagai satu sumber review.
 4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi kompatibilitas Prisma/provider, dan uji privilege database runtime.
 5. Rekonsiliasi data dictionary, API contract, serta DDL terhadap keputusan yang sudah ditutup.
