@@ -310,7 +310,8 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2) dan balance = 50% sisanya.
 - Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
 - Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
-- Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.\n- Media: size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED. Public revision media requires CLEAN + PUBLIC.
+- Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.
+- Media: size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED. Public revision media requires CLEAN + PUBLIC.
 
 ### 6.2 Invariant lintas baris yang bukan CHECK biasa
 
@@ -324,13 +325,15 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - jumlah reconciliation tidak melampaui payment transaction;
 - refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
 - add-on dipilih hanya jika tersedia untuk travel product terkait;
-- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;\n- public CMS API reads only owner.published_revision_id while status=PUBLISHED; Admin preview reads current_draft_revision_id only; Booking pricing resolves the published TravelProduct snapshot, never mutable draft tables.
+- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;
+- public CMS API reads only owner.published_revision_id while status=PUBLISHED; Admin preview reads current_draft_revision_id only; Booking pricing resolves the published TravelProduct snapshot, never mutable draft tables.
 
 Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak menjamin integritas lintas baris dengan pola tersebut.
 
 ## 7. Strategi immutable dan audit
 
-- Published Page/TravelProduct/SiteConfiguration revisions and their revision-media associations are immutable; a content edit creates a new DRAFT revision.\n- Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
+- Published Page/TravelProduct/SiteConfiguration revisions and their revision-media associations are immutable; a content edit creates a new DRAFT revision.
+- Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
 - Untuk memperkuat immutable, gunakan role database runtime tanpa hak UPDATE/DELETE pada tabel append-only dan/atau trigger penolak mutasi. Pilih satu mekanisme standar saat desain privilege selesai.
 - Koreksi transaksi dilakukan dengan adjustment/reversal baru, bukan mengubah fakta historis.
 - Audit payload harus disanitasi: jangan simpan password hash, token, MFA secret, recovery code, bukti pembayaran, NIK penuh, atau PII peserta berlebihan. Catat actor/action/entity/time/private_trip_request_id dan reason/legal basis untuk akses/disclosure sensitif.
