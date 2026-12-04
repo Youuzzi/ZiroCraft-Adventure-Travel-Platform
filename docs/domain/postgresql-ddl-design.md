@@ -77,11 +77,14 @@ Gunakan FK komposit:
 - `capacity_allocations(departure_id)` tetap FK ke `departures(id)` tidak diperlukan jika FK komposit di atas sudah mencakupnya; hindari FK redundant.
 - `bookings(price_package_id, travel_product_id)` perlu target komposit ke `price_packages(id, travel_product_id)` agar paket booking standar tidak berasal dari produk lain. FK ini nullable ketika package NULL.
 - `payment_submissions(id, payment_obligation_id, payment_stage)` diberi UNIQUE komposit; `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` merujuk ke target tersebut. Dengan demikian submission tidak dapat dipasangkan ke kewajiban atau tahap yang berbeda.
-- `payment_transactions(id, payment_obligation_id)` diberi UNIQUE komposit; `refunds(payment_transaction_id, payment_obligation_id)` merujuk ke pasangan tersebut agar refund tidak dapat menunjuk transaksi dari kewajiban lain.
-- `payment_obligations(id, currency)` dan `payment_transactions(id, payment_obligation_id, currency)` menjadi target komposit; Refund wajib menunjuk kewajiban/transaksi dari currency yang sama.
+- `payment_obligations(id, booking_id, currency)` menjadi target komposit untuk memastikan refund berasal dari booking dan currency yang benar.
+- `payment_transactions(id, payment_obligation_id, currency)` diberi UNIQUE komposit; `refunds(payment_transaction_id, payment_obligation_id, currency)` merujuk ke pasangan tersebut agar refund tidak dapat menunjuk transaksi atau currency yang berbeda.
+- `payment_obligations(id, booking_id, currency)` menjadi target komposit; `refunds` menyimpan booking_id agar obligation, booking, dan cancellation request harus berasal dari Booking yang sama.
+- `payment_transactions(id, payment_obligation_id, currency)` menjadi target komposit; Refund wajib menunjuk transaksi dari obligation dan currency yang sama.
 - `refunds(id, currency)` menjadi target payout dan payout attempt agar currency tidak dapat berbeda dari kewajiban refund.
 - `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses hanya menunjuk payout untuk refund dan currency yang sama.
-- `booking_cancellation_requests(booking_id)` memiliki partial UNIQUE untuk satu request aktif yang masih menunggu review.
+- `refund_payouts(id, refund_id, currency)` menjadi target agar attempt sukses hanya menunjuk payout untuk refund dan currency yang sama.
+- `booking_cancellation_requests(booking_id)` memiliki partial UNIQUE untuk satu request aktif yang masih menunggu review; tambahkan UNIQUE (`id`, `booking_id`) sebagai target FK komposit dari Refund.
 - FK sederhana lain tetap digunakan untuk entitas induk.
 
 **Catatan implementasi:** kolom FK komposit harus nullable/NOT NULL sesuai relasi. CHECK sumber harga pada Booking memastikan tepat satu dari `price_package_id` dan `private_trip_offer_id` terisi. FK komposit saja tidak memastikan offer/request/product cocok; validasi itu tetap bagian transaksi penerimaan offer.
@@ -173,14 +176,14 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`) untuk satu kewajiban per Booking V1; UNIQUE (`obligation_code`) bila kode dimaksudkan global; amount_due > 0; FULL vs DEPOSIT_AND_BALANCE CHECK; DP amount > 0 dan < amount_due untuk plan DP |
+| `payment_obligations` | `booking_id → bookings` | UNIQUE (`booking_id`), UNIQUE (`obligation_code`), UNIQUE (`id`, `booking_id`, `currency`); amount_due > 0; FULL vs DEPOSIT_AND_BALANCE CHECK; DP amount > 0 dan < amount_due untuk plan DP |
 | `payment_instructions` | `payment_obligation_id → payment_obligations` | amount_expected > 0; payment_stage allowlist; index obligation/status |
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | submitted_amount > 0; stage allowlist; index status/submitted_at |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision allowlist; verified_amount nullable hanya untuk REJECTED |
-| `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; UNIQUE (payment_obligation_id, payment_stage); amount > 0; composite FK submission/obligation/stage menjaga submission berasal dari obligation dan stage yang sama |
-| `refunds` | FK obligation/transaction/cancellation request nullable/user; composite FK transaction+obligation+currency memastikan sumber uang yang sama | UNIQUE (`id`, `currency`); requested > 0; approved NULL atau 0..requested; decision fields konsisten; refund tidak menyimpan payout reference/completed_at |
-| `refund_payouts` | `refund_id → refunds`, `proof_media_asset_id → media_assets` nullable, `recorded_by_user_id → users` nullable | UNIQUE (`refund_id`, `payout_sequence`); composite FK (`refund_id`, `currency`) → refunds; amount > 0; hanya payout sukses/uang keluar; immutable |
-| `refund_payout_attempts` | `refund_id → refunds`, `initiated_by_user_id → users` nullable, `payout_id → refund_payouts` nullable | UNIQUE (`refund_id`, `attempt_number`), UNIQUE (`payout_id`); composite FK (`payout_id`, `refund_id`, `currency`) → refund_payouts; status allowlist; SUCCESS wajib payout_id; FAILED wajib failure detail |
+| `payment_transactions` | `payment_obligation_id → payment_obligations`, `payment_submission_id → payment_submissions` nullable sesuai kanal; `recorded_by_user_id → users` nullable | UNIQUE payment_submission_id; UNIQUE partial provider_reference IS NOT NULL; UNIQUE (payment_obligation_id, payment_stage); UNIQUE (`id`, `payment_obligation_id`, `currency`); composite FK (payment_obligation_id,currency) → payment_obligations; amount > 0; composite FK submission/obligation/stage |
+| `refunds` | composite FK (`payment_obligation_id`, `booking_id`, `currency`) → `payment_obligations`; composite FK (`payment_transaction_id`, `payment_obligation_id`, `currency`) → `payment_transactions`; composite FK (`cancellation_request_id`, `booking_id`) → `booking_cancellation_requests` nullable; actors → users | UNIQUE (`id`, `currency`); requested > 0; approved NULL atau 0..requested; decision fields konsisten; refund tidak menyimpan payout reference/completed_at |
+| `refund_payouts` | `refund_id → refunds`, `proof_media_asset_id → media_assets` nullable, `recorded_by_user_id → users` nullable | UNIQUE (`refund_id`, `payout_sequence`), UNIQUE (`id`, `refund_id`, `currency`); composite FK (`refund_id`, `currency`) → refunds; amount > 0; hanya payout sukses/uang keluar; immutable |
+| `refund_payout_attempts` | `refund_id → refunds`, `initiated_by_user_id → users` nullable, `payout_id → refund_payouts` nullable | UNIQUE (`refund_id`, `attempt_number`), UNIQUE (`payout_id`); composite FK (`refund_id`, `currency`) → refunds; composite FK (`payout_id`, `refund_id`, `currency`) → refund_payouts; status allowlist; SUCCESS wajib payout_id; FAILED wajib failure detail |
 | `refund_policies` | — | UNIQUE (code, version); version > 0; valid period |
 | `refund_policy_rules` | `refund_policy_id → refund_policies` | days valid; percentage 0..100; deduction >= 0; rentang overlap divalidasi saat aktivasi policy dalam transaksi |
 | `expense_categories` | — | UNIQUE code |
