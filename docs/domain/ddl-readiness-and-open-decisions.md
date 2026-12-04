@@ -5,7 +5,7 @@
 ## 1. Kondisi desain saat ini
 
 - Skema logis dan data dictionary mencakup 75 tabel.
-- Data dictionary mendefinisikan 522 kolom eksplisit.
+- Data dictionary mendefinisikan 523 kolom eksplisit.
 - Rancangan DDL mencakup 75/75 tabel dan telah melalui audit silang statis.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
@@ -53,7 +53,8 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ### 4.2 Komposisi biaya paket Camping
 - [ ] Konfirmasi jenis biaya transportasi/penginapan yang perlu dicatat pada paket Camping.
-- [ ] Tentukan apakah komponen tersebut hanya deskripsi + kuantitas + harga pada quotation, atau perlu kategori biaya khusus untuk laporan internal.
+- [x] Kategori baris quotation sudah terstruktur sebagai `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`; baris menyimpan deskripsi, kuantitas, dan harga.
+- [ ] Konfirmasi rincian jenis biaya Camping yang benar-benar akan digunakan serta kebutuhan pengelompokan laporan Finance.
 - [ ] Pastikan komponen tersebut tidak tersedia sebagai add-on One Day Trip/Tektok secara generik.
 - Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
 
@@ -102,7 +103,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] 75 tabel logical schema tercakup pada DDL design.
-- [x] Audit silang 75 tabel/522 kolom selesai secara statis.
+- [x] Audit silang 75 tabel/523 kolom selesai secara statis.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
