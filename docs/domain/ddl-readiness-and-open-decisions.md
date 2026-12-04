@@ -5,7 +5,7 @@
 ## 1. Kondisi desain saat ini
 
 - Skema logis dan data dictionary mencakup 81 tabel setelah penambahan `product_media`, `package_inclusions`, `itinerary_variants`, `booking_cancellation_requests`, `refund_payouts`, dan `refund_payout_attempts`.
-- Data dictionary mendefinisikan 596 kolom eksplisit setelah rekonsiliasi media katalog, paket, Meeting Point, Cancellation, Refund, dan product-bound Private Trip Offer.
+- Data dictionary mendefinisikan 601 kolom eksplisit setelah rekonsiliasi media katalog, paket, Meeting Point, Cancellation, Refund, dan product-bound Private Trip Offer.
 - Rancangan DDL mencakup 81 tabel; cakupan nama tabel sudah cocok, tetapi audit komposit dan konsistensi kolom tetap dilanjutkan.
 - Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
 - Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
@@ -49,7 +49,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.1 Model Departure Private Trip
 - [x] Model mendukung satu atau beberapa rombongan per Departure tanpa kardinalitas hardcoded.
 - `capacity_unit=GROUP`; `capacity_total=1` untuk jadwal khusus satu rombongan, atau lebih besar bila beberapa rombongan boleh berbagi jadwal. Satu Booking mengalokasikan satu unit GROUP dan participant_count menyimpan jumlah orang.
-- [ ] Apakah PrivateTripOffer harus mengunci tanggal/jam, Meeting Point, dan itinerary final sebelum pelanggan menerima offer, atau boleh disepakati setelah acceptance?
+- [x] PrivateTripOffer menyimpan snapshot jadwal yang ditawarkan, Meeting Point (referensi + snapshot bila dipilih), itinerary khusus, line, harga, dan terms. Detail dapat disusun NUN; perubahan setelah SENT membuat revisi baru.
 
 ### 4.2 Komponen transportasi dan penginapan dalam paket/quotation
 - [x] Transportasi sebagai fasilitas/komponen paket atau quotation dapat digunakan untuk semua format perjalanan jika sesuai itinerary.
@@ -112,7 +112,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] 81 tabel logical schema tercakup pada DDL design.
-- [x] Audit silang jumlah 81 tabel dan 596 kolom eksplisit telah diperbarui; pemeriksaan FK komposit masih berjalan.
+- [x] Audit silang jumlah 81 tabel dan 601 kolom eksplisit telah diperbarui; pemeriksaan FK komposit masih berjalan.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
 - [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
