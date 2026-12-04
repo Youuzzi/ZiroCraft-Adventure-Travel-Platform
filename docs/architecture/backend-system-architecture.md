@@ -37,7 +37,7 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Notification | Template, outbox, dan pengiriman notifikasi |
 | Audit | Catatan tindakan sensitif dan perubahan penting |
 
-Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu package untuk setiap baris. Entitas dan relasi terperinci berada di [model domain dan kepemilikan data](../domain/domain-model-and-data-ownership.md).
+Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu package untuk setiap baris. Entitas dan relasi terperinci berada di [model domain dan kepemilikan data](../domain/domain-model-and-data-ownership.md). Topologi website publik, Admin Dashboard terpadu, API, dan posisi Finance dijelaskan pada [arsitektur website publik, admin, dan Finance](./public-admin-finance-architecture.md).
 
 ## Aturan lintas domain
 
@@ -53,6 +53,9 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - Satu Booking memiliki satu kewajiban pembayaran dengan skema FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung.
 - Refund diproses terpisah dari pembatalan dan kebijakan final menunggu konfirmasi klien.
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
+- Finance adalah modul domain tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1; permission Finance tidak otomatis diberikan oleh akses CMS.
+- Website publik, Admin Dashboard, dan Backend API menggunakan origin/domain terpisah sesuai konfigurasi instalasi; API publik dan admin memiliki kontrak serta otorisasi berbeda.
+- Transportasi/penginapan hanya dapat menjadi rincian biaya dalam paket atau Private Trip Offer untuk perjalanan Camping yang memerlukannya; bukan komponen umum One Day Trip/Tektok atau lini usaha mandiri.
 - Crew profile publik, kru yang ditugaskan, dan akun staf merupakan konsep berbeda.
 - Identity and Access menyediakan keputusan autentikasi/otorisasi, bukan aturan bisnis domain.
 - Setiap klien memiliki database terpisah; tabel tidak membutuhkan tenant_id untuk isolasi antarinstalasi.
