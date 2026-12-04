@@ -170,6 +170,13 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Keempat reference unik dan saling tertaut melalui FK/domain relation. Payment reference adalah salah satu kunci pencarian, bukan identitas peserta.
 - Akses, ekspor, dan disclosure data peserta/evidence dicatat pada audit log dengan actor, action, entity, timestamp, request/correlation reference, reason, dan legal basis bila relevan. Audit payload tidak menyimpan NIK penuh atau salinan dokumen.
 
+### Data retention policy
+
+- `data_retention_policies` menyimpan policy versioned per kategori data dengan basis retensi, durasi, tindakan akhir, effective period, status, dan approver.
+- Policy boleh dibuat sebagai DRAFT dengan `retention_days` kosong. Worker tidak melakukan penghapusan/anonymization otomatis sampai policy ACTIVE, memiliki durasi dan approver, serta tidak ada Legal Hold yang berlaku.
+- Perubahan durasi atau dasar membuat versi policy baru; policy lama tetap menjadi bukti konfigurasi yang berlaku pada periode sebelumnya.
+- Tidak ada durasi universal yang di-seed untuk semua PII. NUN menetapkan durasi per kategori setelah dasar hukum dan kebutuhan operasional diverifikasi.
+
 ### Departure history dan tiga lapisan penyimpanan
 
 - Manifest aktif adalah view operasional, bukan arsip permanen.
