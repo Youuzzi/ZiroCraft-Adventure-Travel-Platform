@@ -30,6 +30,7 @@ model User {
   rel_articles_author_user_id Article[] @relation("R_articles_author_user_id")
   rel_media_assets_uploaded_by_user_id MediaAsset[] @relation("R_media_assets_uploaded_by_user_id")
   rel_travel_product_revisions_edited_by_user_id TravelProductRevision[] @relation("R_travel_product_revisions_edited_by_user_id")
+  rel_site_configuration_revisions_edited_by_user_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_edited_by_user_id")
   rel_departure_cancellation_events_cancelled_by_user_id DepartureCancellationEvent[] @relation("R_departure_cancellation_events_cancelled_by_user_id")
   rel_departure_cancellation_resolutions_resolved_by_user_id DepartureCancellationResolution[] @relation("R_departure_cancellation_resolutions_resolved_by_user_id")
   rel_private_trip_requests_reviewed_by_user_id PrivateTripRequest[] @relation("R_private_trip_requests_reviewed_by_user_id")
