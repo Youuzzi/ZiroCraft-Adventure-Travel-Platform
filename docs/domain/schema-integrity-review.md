@@ -1,0 +1,117 @@
+# Hasil Review Integritas Skema PostgreSQL
+
+> Status: Review desain logis, 4 Desember 2026. Dokumen ini belum menggantikan migration SQL, implementasi, atau pengujian integrasi PostgreSQL.
+
+## Ringkasan
+
+Rancangan awal sudah mencerminkan keputusan bisnis V1. Review menemukan aturan yang perlu ditegaskan agar relasi lintas tabel tidak hanya bergantung pada validasi aplikasi. Fokus review adalah konsistensi referensi, idempotensi, kapasitas bersamaan, dan batas uang.
+
+## Temuan dan keputusan desain
+
+### 1. Konsistensi Booking, Departure, dan Capacity Allocation
+
+FK sederhana hanya membuktikan bahwa Departure dan Booking ada. FK tersebut belum membuktikan bahwa Departure yang dipilih Booking memang milik produk perjalanan yang sama, atau bahwa CapacityAllocation merujuk ke Departure yang tercantum pada Booking.
+
+Penguatan:
+- Tambahkan UNIQUE komposit yang diperlukan sebagai target FK.
+- `departures(price_package_id, travel_product_id)` harus merujuk ke paket yang benar-benar dimiliki produk tersebut.
+- `bookings(departure_id, travel_product_id)` harus cocok dengan Departure.
+- `capacity_allocations(booking_id, departure_id)` harus cocok dengan pasangan Booking–Departure.
+- Satu alokasi ACTIVE per Booking dijaga dengan partial unique index.
+- Perubahan jumlah peserta, departure, dan alokasi harus dilakukan melalui satu use case transaksional.
+
+### 2. Penghitung kapasitas
+
+`capacity_allocated` dipertahankan sebagai penghitung/cache untuk operasi cepat, tetapi bukan sumber kebenaran terpisah. Baris `capacity_allocations` adalah catatan alokasi. Perubahan keduanya harus atomik dan dikunci pada baris Departure.
+
+Wajib ada rekonsiliasi yang membandingkan `capacity_allocated` dengan jumlah `capacity_units` pada alokasi ACTIVE. Jangan memperbaiki selisih dengan update manual tanpa audit.
+
+Aturan:
+- OPEN_TRIP: `capacity_units` sama dengan jumlah peserta yang dialokasikan.
+- PRIVATE_TRIP dengan unit GROUP: satu rombongan memakai satu unit GROUP; `participant_count` tetap menyimpan jumlah orang.
+- Pembatalan, kedaluwarsa, perubahan jumlah peserta, dan reschedule wajib mengubah alokasi secara idempoten.
+
+### 3. Konversi Private Trip Offer menjadi Booking
+
+Pemeriksaan status penawaran di aplikasi saja rentan race condition jika dua request menerima penawaran secara bersamaan.
+
+Penguatan:
+- Kunci baris penawaran saat konversi.
+- Dalam transaksi yang sama, validasi status dan masa berlaku, buat Booking, alokasi, snapshot, kewajiban pembayaran, dan ubah status penawaran.
+- Tambahkan partial unique index pada `bookings(private_trip_offer_id)` untuk nilai non-null.
+- UNIQUE tersebut menjadi pertahanan database jika dua request berlomba.
+- Harga dan rincian yang disetujui disalin ke snapshot Booking; perubahan penawaran/katalog sesudahnya tidak mengubah Booking.
+
+### 4. Pembayaran FULL atau DP + BALANCE
+
+Satu submission yang diproses dua worker dapat menghasilkan dua transaksi, atau transaksi FULL bercampur dengan tahap DP.
+
+Penguatan:
+- `payment_verifications.payment_submission_id` unik.
+- `payment_transactions.payment_submission_id` unik.
+- `(payment_obligation_id, payment_stage)` unik untuk transaksi yang diakui.
+- Kunci PaymentSubmission dan PaymentObligation selama verifikasi.
+- Validasi `payment_stage` terhadap `payment_plan`.
+- FULL hanya untuk `FULL`; DEPOSIT dan BALANCE hanya untuk `DEPOSIT_AND_BALANCE`.
+- Nilai yang diterima harus sesuai nominal tahap. Kekurangan/kelebihan masuk proses pengecualian, bukan dianggap lunas otomatis.
+- Satu kewajiban tetap memiliki paling banyak dua transaksi yang diakui untuk skema DP, tanpa cicilan tambahan.
+
+### 5. Refund dan batas pengembalian
+
+Dua permintaan refund yang disetujui bersamaan dapat membuat total refund melebihi uang yang diterima jika setiap refund divalidasi sendiri-sendiri.
+
+Penguatan:
+- Persetujuan refund mengunci PaymentObligation atau transaksi sumber.
+- Hitung total refund yang telah selesai dan yang sudah disetujui/menunggu payout.
+- Total komitmen refund tidak boleh melebihi pembayaran bersih yang diterima.
+- `approved_amount` tidak boleh melebihi `requested_amount`.
+- Refund selesai hanya setelah payout benar-benar dilakukan dan referensinya dicatat.
+- Pembatalan Booking tidak otomatis menyelesaikan refund.
+
+Kebijakan refund bisnis masih belum final. Tidak ada persentase atau contoh kebijakan yang boleh dijadikan seed aktif.
+
+### 6. Harga dan referensi penawaran
+
+Tabel generik `price_quotes` memakai `context_type` dan `context_id` polimorfik, sehingga PostgreSQL tidak dapat menjamin FK ke entitas pemilik. Untuk V1 tabel ini tidak diperlukan:
+- Kalkulasi checkout standar dapat dilakukan tanpa menyimpan quote sementara.
+- Penawaran Private Trip persisten disimpan pada `private_trip_offers` dan `private_trip_offer_lines`.
+- Harga transaksi resmi selalu dibekukan ke `booking_price_snapshots` dan barisnya.
+
+### 7. Konsistensi harga, mata uang, dan kuantitas
+
+- Setiap baris harga dan total pada satu transaksi harus menggunakan mata uang yang sama.
+- Total snapshot harus sama dengan penjumlahan baris setelah diskon/biaya/pajak sesuai aturan pembulatan.
+- Add-on harus tersedia untuk produk utama pada saat checkout; jangan hanya memeriksa bahwa `add_on_id` ada.
+- Perubahan jumlah peserta harus menghitung ulang harga per peserta dan kapasitas dalam satu proses yang tervalidasi.
+- Harga yang sudah disetujui pada quotation tidak boleh dihitung ulang dari katalog.
+
+### 8. Kebijakan refund yang belum dikonfirmasi
+
+Skema menyimpan snapshot versi kebijakan jika kebijakan resmi telah tersedia pada saat Booking dibuat. Sistem dilarang mengaktifkan angka contoh sebagai kebijakan NUN ADVENTURE. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah pemesanan boleh diterima ketika belum ada kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
+
+## Matriks skenario pengujian sebelum migration dinyatakan siap
+
+| Area | Skenario | Hasil wajib |
+|---|---|---|
+| Relasi | Booking memakai Departure produk lain | Ditolak oleh FK/constraint |
+| Relasi | Allocation memakai Departure yang bukan milik Booking | Ditolak oleh FK/constraint |
+| Kapasitas | Dua booking berebut slot terakhir | Hanya yang memenuhi kapasitas berhasil |
+| Kapasitas | Counter berbeda dari total alokasi aktif | Rekonsiliasi mendeteksi mismatch |
+| Private Trip | Dua request mengonversi satu offer bersamaan | Hanya satu Booking berhasil |
+| Pembayaran | Dua worker memverifikasi submission yang sama | Satu keputusan/transaksi saja |
+| Pembayaran | FULL dan DEPOSIT tercatat untuk obligation sama | Ditolak |
+| Pembayaran | Dua transaksi BALANCE diakui | Ditolak |
+| Refund | Dua refund bersamaan melampaui pembayaran bersih | Salah satu ditolak/ditahan |
+| Refund | Booking dibatalkan | Tidak otomatis menandai refund selesai |
+| Harga | Paket berubah setelah booking | Snapshot historis tidak berubah |
+| Add-on | Add-on tidak terkait produk dipilih | Ditolak |
+
+## Hal yang masih perlu diputuskan sebelum DDL final
+
+1. Apakah Departure Private Trip selalu dibuat per pemesanan, atau ada jadwal/slot Private Trip yang dapat dipakai beberapa rombongan?
+2. Apakah perubahan peserta setelah Booking dikonfirmasi diperbolehkan, dan sampai kapan?
+3. Apakah DP harus dibayar dalam satu transfer dengan nominal tepat, atau pembayaran kurang/lebih boleh diselesaikan melalui proses penyesuaian manual?
+4. Apakah checkout boleh dibuka sebelum kebijakan refund resmi dikonfirmasi?
+5. Versi PostgreSQL dan strategi locking final setelah skema fisik disusun.
+
+Pertanyaan di atas tidak mengubah keputusan bisnis yang sudah disepakati. Ini adalah detail operasional dan integritas yang harus jelas sebelum migration.
