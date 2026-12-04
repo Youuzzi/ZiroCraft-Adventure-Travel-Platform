@@ -96,14 +96,13 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ## 6. Hal yang tidak boleh ditunda sampai setelah DDL
 
 Hal berikut harus jelas agar constraint dan relasi tidak salah:
-1. Kapan jadwal/Meeting Point/itinerary final dibekukan pada Offer; struktur mendukung jadwal dibuat saat Offer diterima dan dikonversi.
-2. Aturan tanda `price_adjustment` titik kumpul.
-3. Allowlist status final untuk seluruh tabel yang diberi CHECK.
-4. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
-5. Apakah bukti payout refund perlu media attachment atau referensi saja.
-6. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
-7. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer; struktur attempt/payout sudah dipisahkan, tetapi aturan operasionalnya tetap menunggu owner.
-8. Taksonomi kategori alasan cancellation, serta siapa yang boleh memutus pembatalan oleh operator/force majeure.
+1. Aturan tanda `price_adjustment` titik kumpul.
+2. Allowlist status final untuk seluruh tabel yang diberi CHECK.
+3. Kolom dan relasi yang benar-benar dibutuhkan untuk data peserta/PII.
+4. Apakah bukti payout refund perlu media attachment atau referensi saja.
+5. Kapan alokasi kapasitas dilepas setelah pembatalan pelanggan, terpisah dari perhitungan DP hangus/refund.
+6. Apakah satu Refund dapat memiliki payout sebagian/beberapa transfer; struktur attempt/payout sudah dipisahkan, tetapi aturan operasionalnya tetap menunggu owner.
+7. Taksonomi kategori alasan cancellation, serta siapa yang boleh memutus pembatalan oleh operator/force majeure.
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
 
