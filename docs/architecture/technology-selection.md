@@ -134,7 +134,7 @@ Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa b
 
 ## Keputusan yang masih terbuka
 
-- [ ] Versi mayor PostgreSQL yang akan dipatok untuk development, CI, dan deployment.
+- [x] Versi mayor PostgreSQL 18 dipatok untuk development, CI, dan deployment; patch awal 18.7 menjadi target validasi, lalu patch dapat diperbarui secara terkontrol.
 - [ ] Strategi penyimpanan media dan object storage.
 - [ ] Strategi job/queue dan scheduler.
 - [ ] Penyedia deployment dan pilihan self-hosted atau managed.
