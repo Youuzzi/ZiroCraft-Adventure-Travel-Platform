@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: rancangan fisik untuk review, 4 Desember 2026. Dokumen ini menerjemahkan data dictionary dan review integritas menjadi kontrak DDL yang dapat dieksekusi. Ini **belum migration SQL**. Versi PostgreSQL final, keputusan operasional yang masih terbuka, dan pengujian integrasi tetap menjadi gerbang sebelum migration dibuat.
+ > Status: rancangan fisik untuk review, 4 Desember 2026. Baseline target adalah PostgreSQL 18 (mulai diuji pada 18.7). Dokumen ini menerjemahkan data dictionary dan review integritas menjadi kontrak DDL yang dapat dieksekusi. Ini **belum migration SQL**. Keputusan operasional yang masih terbuka dan pengujian integrasi tetap menjadi gerbang sebelum migration dibuat.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
@@ -133,7 +133,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 | `add_ons` | — | UNIQUE `code`; base_amount >= 0; tidak menyimpan stock, asset_unit, rental_period, handover, atau return |
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
 | `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
-| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points` | UNIQUE (`departure_id`, `meeting_point_id`); adjustment dapat negatif hanya bila aturan bisnis mengizinkan—keputusan ini harus dipastikan sebelum DDL |
+| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points` | UNIQUE (`departure_id`, `meeting_point_id`); `price_adjustment` mengikuti aturan tanda yang belum diputuskan |
 | `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
 
 ### 4.5 Booking dan Private Trip
@@ -302,8 +302,8 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 9. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
 10. **Departure Private Trip:** apakah satu departure selalu dibuat per booking atau dapat dipakai beberapa group belum diputuskan. Jangan mengunci UNIQUE departure per booking maupun menghapusnya tanpa keputusan.
 11. **Check-in/out and participant PII:** status peserta, field wajib, dan retensi belum final. Jangan menambahkan data sensitif atau constraint wajib yang belum dikonfirmasi.
-12. **Default UUID/PG version:** tetapkan versi PostgreSQL minimum sebelum migration; `gen_random_uuid()` dipakai jika tersedia pada versi target.
-13. **Status allowlist:** setiap tabel perlu state list final dari domain/API sebelum DDL. Dokumen ini tidak membuat state baru untuk mengisi kekosongan.
+12. **Default UUID:** baseline PostgreSQL 18 mendukung strategi UUID yang dipilih; `gen_random_uuid()` dipakai tanpa extension tambahan.
+13. **Status allowlist:** gunakan [katalog status dan lifecycle](./status-lifecycle-catalog.md); setiap state yang belum disetujui harus ditutup sebelum CHECK final. Jangan membuat state baru untuk mengisi kekosongan.
 
 ## 10. Kriteria review rancangan fisik
 
@@ -316,7 +316,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 - [ ] Tabel append-only memiliki strategi privilege/trigger yang diputuskan.
 - [ ] Semua index memiliki query yang mendasari.
 - [ ] Semua keputusan bisnis yang memengaruhi uang, kapasitas, dan expiry sudah dikonfirmasi.
-- [ ] Versi PostgreSQL final dan strategi migration disepakati.
+- [x] Baseline PostgreSQL 18.7 ditetapkan pada [keputusan teknologi](../architecture/technology-selection.md); image dan patch yang dipakai tetap harus diverifikasi pada CI/provider.
 - [ ] Belum ada migration SQL dibuat sebelum review ini selesai.
 
 ## 11. Sumber desain
