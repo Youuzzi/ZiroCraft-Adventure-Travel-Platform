@@ -8,7 +8,7 @@
 |---|---:|
 | Tabel pada Logical Schema | 90 |
 | Tabel pada Data Dictionary | 90 |
-| Definisi kolom eksplisit pada Data Dictionary | 692 |
+| Definisi kolom eksplisit pada Data Dictionary | 750 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
 | Tabel Data Dictionary yang tidak tercakup pada DDL Design | 0 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
@@ -103,4 +103,4 @@ Yang belum dilakukan:
 - Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
 - EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 90/90 tabel dan 692 kolom eksplisit. Tahap berikutnya adalah memvalidasi fondasi repository, menghasilkan Prisma Schema dari Data Dictionary, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 90/90 tabel dan 750 kolom eksplisit. Tahap berikutnya adalah memvalidasi fondasi repository, menghasilkan Prisma Schema dari Data Dictionary, lalu menguji migration awal pada PostgreSQL 18.
