@@ -182,7 +182,7 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 
 - Satu `departure_cancellation_events` mencatat keputusan operator pada Departure.
 - `departure_cancellation_resolutions` mencatat pilihan tiap Booking terdampak: FULL_REFUND atau RESCHEDULE.
-- FULL_REFUND mengembalikan 100% dana yang telah diterima (tanpa potongan); payout aktual tetap melalui Refund/Payout.
+- FULL_REFUND mengembalikan 100% dana yang telah diterima (tanpa potongan). Satu resolution dapat memiliki beberapa Refund, satu untuk setiap PaymentTransaction sumber (misalnya DP dan BALANCE); setiap payout tetap diverifikasi dan dicatat melalui Refund/Payout.
 - RESCHEDULE memindahkan Booking ke Departure lain tanpa biaya tambahan untuk reschedule; Booking price snapshot historis tidak ditulis ulang.
 - Alur operator tidak memakai `booking_cancellation_requests` dan tidak mengubah kebijakan cancellation peserta.
 
