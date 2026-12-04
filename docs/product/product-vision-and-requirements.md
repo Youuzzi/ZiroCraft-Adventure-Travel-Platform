@@ -103,9 +103,17 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 - Aksesibilitas dan SEO: API publik menyediakan metadata dan konten yang dibutuhkan frontend untuk membangun halaman yang dapat dibagikan dan diindeks.
 - Observabilitas: log terstruktur, correlation/request ID, metrik operasional, dan pencatatan kejadian penting tanpa membocorkan rahasia.
 
-## 9. Bukan sasaran awal
+## 9. Bukan sasaran V1 dan batas lini bisnis NUN ADVENTURE
 
-Kecuali diputuskan kemudian, V1 tidak mencakup marketplace multi-operator, aplikasi seluler native, control plane SaaS lintas klien, sistem payroll penuh, akuntansi umum setara ERP, integrasi otomatis ke semua kanal pesan, serta lini bisnis rental/merchandise/transportasi mandiri yang tidak dikonfirmasi sebagai kebutuhan NUN ADVENTURE.
+Berdasarkan konfirmasi kebutuhan NUN ADVENTURE pada 4 Desember 2026, tiga lini bisnis berikut **secara eksplisit di luar V1** dan tidak akan dibangun sebagai modul, tabel, API, UI, atau alur transaksi:
+
+1. **Merchandise:** katalog barang, stok/inventaris, keranjang, dan penjualan barang.
+2. **Penyewaan alat mandiri:** inventaris alat, ketersediaan unit, tarif sewa, reservasi, serah-terima, pengembalian, dan transaksi rental.
+3. **Transportasi mandiri:** pengelolaan armada/kendaraan, jadwal armada, pengemudi, rental kendaraan, dan transaksi transportasi mandiri seperti lini usaha operator referensi.
+
+Transportasi atau penginapan yang menjadi komponen biaya/layanan dalam satu paket perjalanan atau Private Trip Offer tetap dapat dicatat sebagai rincian quotation bila diperlukan. Hal tersebut bukan modul transportasi mandiri, bukan pengelolaan armada, dan bukan produk rental terpisah. Add-on V1 hanya untuk layanan pelengkap perjalanan yang melekat pada Booking; bukan kanal untuk menyamarkan penjualan merchandise atau rental alat.
+
+Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler native, control plane SaaS lintas klien, sistem payroll penuh, akuntansi umum setara ERP, dan integrasi otomatis ke semua kanal pesan. Penambahan salah satu lini yang dikecualikan memerlukan keputusan scope baru dari klien dan evaluasi dampak domain, skema, API, UI, keamanan, serta operasional.
 
 ## 10. Kriteria penerimaan dokumen fondasi produk
 
