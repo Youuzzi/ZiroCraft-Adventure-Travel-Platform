@@ -17,7 +17,16 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. Tidak ada angka DP, tenggat pembayaran, atau persentase refund default yang ditetapkan dokumen ini.
+10. DP V1 tepat 50% dan FULL 100%; tenggat pembayaran dan kebijakan refund peserta tetap menunggu NUN.
+
+### Identifier dan pencarian lintas transaksi
+
+- Saat Booking dibuat, backend menghasilkan `booking_reference` yang unik; reference tidak menunggu pembayaran.
+- Setiap row peserta mendapat `participant_reference` unik dan stabil, independen dari nama, NIK, atau pembayaran.
+- Setiap PaymentTransaction yang diakui mendapat `transaction_reference` tersendiri; DP dan BALANCE adalah transaksi berbeda.
+- Setiap Departure memiliki `departure_reference` tersendiri.
+- UUID tetap menjadi primary key relasional; reference bisnis hanya identifier pencarian yang unik dan tidak boleh dipakai sebagai FK.
+- Admin yang berwenang dapat menelusuri Booking → peserta → transaksi pembayaran → Departure. Akses sensitif/ekspor/disclosure harus melewati permission check, verifikasi kewenangan/dasar hukum, dan audit event. Jangan menggunakan payment reference sebagai participant identity.
 
 ## 2. Batas transaksi, isolation, dan locking
 
@@ -124,7 +133,7 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 - Jika tidak ada baris yang berubah, kembalikan hasil kuota tidak tersedia.
 - `participant_count`, jumlah peserta aktif, `capacity_units`, dan counter harus konsisten setelah commit.
 
-Harga per peserta, add-on, diskon, biaya, dan pajak dibekukan pada snapshot. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
+Setiap peserta harus mengisi data miliknya sendiri pada record peserta masing-masing; data satu peserta tidak boleh disalin otomatis untuk memenuhi peserta lain. Harga per peserta, add-on, diskon, biaya, dan pajak dibekukan pada snapshot. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
 ## 5. Private Trip: request, quotation, acceptance
 
@@ -153,9 +162,9 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 Dalam satu transaksi:
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripOffer.
-3. Validasi bahwa penawaran milik request yang benar, berstatus SENT, belum kedaluwarsa, belum diterima, dan pelanggan berhak menerimanya.
+3. Validasi bahwa penawaran milik request yang benar, berstatus SENT, belum kedaluwarsa, belum diterima, pelanggan berhak menerimanya, serta jadwal dan Meeting Point yang disepakati sudah terisi pada snapshot.
 4. Kunci Departure yang ditetapkan untuk penawaran, jika sudah dibuat; validasi produk, tanggal, status, dan kapasitas.
-5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; jika Meeting Point dan itinerary telah disepakati, salin ke opsi Departure dan Booking snapshot. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
+5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; salin Meeting Point reference/snapshot dan itinerary snapshot ke Departure/Booking sesuai model, tanpa mengubah snapshot Offer. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
 6. Buat Booking dengan referensi offer sebagai satu-satunya sumber harga khusus.
 7. Buat peserta, snapshot harga dari offer, snapshot syarat, satu PaymentObligation, dan CapacityAllocation.
 8. Ubah status offer menjadi ACCEPTED dan isi accepted_at. Status ACCEPTED berarti pelanggan telah menyetujui offer dan konversi Booking berhasil dalam transaksi yang sama; tidak ada status CONVERTED terpisah.
@@ -212,11 +221,11 @@ Mismatch menghasilkan temuan audit/alert. Koreksi dilakukan melalui use case adm
 
 Satu Booking memiliki satu PaymentObligation. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
-- `DEPOSIT_AND_BALANCE`: satu transaksi DP dan satu transaksi pelunasan.
+- `DEPOSIT_AND_BALANCE`: satu transaksi DP 50% dan satu transaksi pelunasan 50%.
 
-Cicilan bertahap di luar dua tahap tersebut tidak didukung. Nominal atau persentase DP, deadline, dan pilihan yang diizinkan berasal dari konfigurasi bisnis/produk atau syarat penawaran. Tidak ada nilai default yang diasumsikan oleh spesifikasi ini.
+Cicilan bertahap di luar dua tahap tersebut tidak didukung. Backend menetapkan `deposit_amount = ROUND(amount_due * 0.50, 2)` dan balance sebagai sisa 50%; pelanggan tidak dapat mengirim nominal DP arbitrer. Deadline dan apakah FULL/DP tersedia pada produk tertentu tetap configurable sesuai keputusan NUN.
 
-Untuk rencana DP, nilai DP harus lebih besar dari nol dan lebih kecil dari amount_due. Sisa BALANCE = amount_due - deposit_amount. Semua nilai menggunakan mata uang yang sama.
+Untuk rencana DP, nilai DP dibulatkan ke 2 desimal dengan ROUND(amount_due * 0.50, 2); BALANCE adalah sisa amount_due setelah DP. Semua nilai menggunakan mata uang yang sama.
 
 ### 7.2 Pengiriman bukti
 
@@ -253,6 +262,9 @@ Status PaymentObligation diturunkan dari amount_due, PaymentTransaction yang dia
 ## 8. Pembatalan dan refund
 
 ### 8.1 Pembatalan Booking
+V1 tidak menyediakan public refund request form. Pelanggan menghubungi Admin melalui kanal resmi (telepon/WhatsApp); Admin memeriksa Booking dan pembayaran lalu mencatat Refund request/decision di Dashboard. Admin mencatat alasan, nominal yang diminta/disetujui, aktor, dan bukti transfer. Status PAID hanya ditetapkan setelah transfer sukses, payout_reference dan proof_media_asset_id tersedia, serta agregat payout memenuhi approved_amount.
+
+
 
 Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan tidak otomatis mengubah status Booking, melepas kapasitas, atau membuat payout.
 
@@ -277,8 +289,8 @@ Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payou
 ### 8.2 Kebijakan refund
 
 - Kebijakan yang berlaku saat pelanggan menyetujui Booking dibekukan pada booking_refund_policy_snapshots.
-- Persentase, batas waktu, biaya, dan perlakuan DP belum final sampai dikonfirmasi NUN ADVENTURE.
-- Perbedaan pembatalan pelanggan, operator, kondisi cuaca/keselamatan, reschedule, dan pengecualian harus dapat direpresentasikan dalam alasan dan keputusan.
+- Kelayakan, nominal, potongan, batas waktu, dan perlakuan DP untuk pembatalan peserta belum final sampai dikonfirmasi NUN ADVENTURE.
+- Pembatalan peserta dan pembatalan oleh NUN adalah aggregate/proses terpisah. Pembatalan Departure oleh NUN memberi setiap Booking terdampak pilihan refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan.
 - Bila tidak ada kebijakan aktif, sistem tidak boleh mengarang angka refund. Keputusan harus masuk review/manual sesuai aturan go-live yang disetujui.
 - Kebijakan yang diubah berlaku ke Booking baru sesuai effective period; jangan mengubah snapshot Booking lama.
 
@@ -293,7 +305,20 @@ Saat menyetujui:
 4. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
 5. Simpan aktor, alasan, nominal, dan status persetujuan.
 
-Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan referensi/bukti payout dicatat sesuai kebijakan. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
+Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan setiap payout sukses memiliki payout_reference serta proof_media_asset_id. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
+
+### 8.4 Pembatalan Departure oleh NUN
+
+Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, karena tabel tersebut merekam permintaan pembatalan pelanggan. Operator cancellation dimulai dari satu `departure_cancellation_events` pada Departure, lalu satu `departure_cancellation_resolutions` per Booking terdampak.
+
+1. Admin berwenang mencatat alasan dan membatalkan Departure melalui transisi yang sah.
+2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
+3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
+4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Karena satu Booking dapat memiliki transaksi DP dan BALANCE terpisah, sistem membuat satu Refund per PaymentTransaction sumber yang perlu dikembalikan; seluruh Refund ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan payout_reference serta proof_media_asset_id tercatat.
+5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
+6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
+
+Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi). Ini tidak menetapkan kelayakan/nominal refund untuk pembatalan yang diminta peserta.
 
 ## 9. Reschedule Booking
 
@@ -318,7 +343,22 @@ Dalam satu transaksi:
 
 Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap aktif. Satu Booking hanya boleh memiliki satu alokasi ACTIVE setelah commit.
 
-## 10. Booking expiry dan worker
+## 10. Departure execution dan historical roster
+
+`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. Checklist, crew assignment, dan operational notes menaut ke TripExecution.
+
+1. Sebelum perjalanan, manifest operasional dibentuk dari Booking/BookingParticipant yang memiliki allocation aktif pada Departure tersebut.
+2. Admin/Operations mencatat attendance tiap peserta secara individual. Sistem membedakan peserta terdaftar, hadir, dan benar-benar ikut berangkat; `was_present` dan `actually_departed` adalah fakta terpisah.
+3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
+4. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
+5. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
+6. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
+7. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
+8. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
+
+Status allowlist Departure dan TripExecution tetap ditutup setelah state machine lintas domain diaudit; aturan snapshot/attendance di atas tidak bergantung pada tebakan status.
+
+## 11. Booking expiry dan worker
 
 Expiry hanya berlaku pada Booking/hold yang memang memiliki expires_at atau payment deadline dan statusnya memenuhi aturan kedaluwarsa. Jangan menganggap semua Booking otomatis expired hanya karena belum lunas tanpa kebijakan eksplisit.
 
@@ -333,7 +373,7 @@ Worker:
 
 Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan alokasi harus idempoten. Gunakan indeks pada status dan deadline untuk menghindari scan seluruh tabel.
 
-## 11. Transactional Outbox dan notifikasi
+## 12. Transactional Outbox dan notifikasi
 
 - OutboxMessage ditulis dalam transaksi yang sama dengan perubahan domain yang menghasilkan event.
 - Worker mengklaim pesan tersedia dengan `FOR UPDATE SKIP LOCKED`, mencatat lease/attempt, lalu melakukan pengiriman di luar transaksi database utama.
@@ -343,7 +383,7 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 - Outbox tidak menyimpan secret, bukti pembayaran, atau PII berlebihan. Payload membawa identifier dan data minimum; worker mengambil detail dengan otorisasi internal.
 - Email/WhatsApp gagal tidak membatalkan Booking, pembayaran, pembatalan, atau reschedule yang telah commit.
 
-## 12. Matriks rollback dan hasil yang diharapkan
+## 13. Matriks rollback dan hasil yang diharapkan
 
 | Skenario | Hasil wajib |
 |---|---|
@@ -362,7 +402,7 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 | Webhook provider duplikat | Tidak ada PaymentTransaction kedua |
 | Harga katalog berubah | Snapshot transaksi lama tetap identik |
 
-## 13. Matriks pengujian konkurensi dan integrasi
+## 14. Matriks pengujian konkurensi dan integrasi
 
 Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi bersamaan; mock repository tidak cukup untuk membuktikan lock dan constraint.
 
@@ -379,22 +419,22 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
 12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
 
-## 14. Keputusan bisnis/teknis yang masih terbuka
+## 15. Keputusan bisnis/teknis yang masih terbuka
 
 Tidak boleh diisi dengan asumsi implementasi:
 
-1. Nilai/persentase DP, deadline DP dan pelunasan, serta apakah pelanggan boleh memilih FULL/DP pada semua produk.
-2. Kebijakan refund final, termasuk DP, pembatalan pelanggan/operator, cuaca/keselamatan, dan pengecualian.
+1. Deadline DP/pelunasan, aturan pembayaran terlambat, serta apakah pelanggan boleh memilih FULL/DP pada semua produk.
+2. Kebijakan refund peserta, termasuk DP, pembatalan oleh peserta, cuaca/keselamatan, dan pengecualian. Operator cancellation 100% refund atau reschedule tanpa biaya sudah disepakati.
 3. Apakah slot Private Trip perlu ditahan sementara sebelum offer diterima.
 4. Status Booking final untuk menunggu pembayaran, konfirmasi DP, pelunasan, dan pembayaran terlambat.
 5. Kebijakan reschedule, biaya/selisih harga, batas waktu, dan batas frekuensi.
 6. Apakah Booking unpaid memiliki hold expiry; durasi dan perilaku setelah deadline.
 7. Apakah kapasitas GROUP selalu satu unit per booking atau perlu unit konfigurasi yang lebih fleksibel.
-8. Field peserta yang wajib dan masa retensi PII.
-9. Retensi idempotency record, outbox, dan audit.
+8. Field peserta yang wajib dan durasi retensi per kategori PII/evidence.
+9. Retensi idempotency record, outbox, audit, dan proses erasure/anonymization.
 10. Provider pembayaran dan kanal notifikasi yang akan digunakan.
 
-## 15. Kriteria selesai sebelum migration
+## 16. Kriteria selesai sebelum migration
 
 - [ ] Seluruh use case di dokumen ini dipetakan ke tabel/kolom aktual.
 - [ ] Urutan lock tidak berlawanan antar-use case.

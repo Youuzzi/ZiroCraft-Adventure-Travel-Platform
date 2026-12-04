@@ -56,7 +56,7 @@ Penguatan:
 - Validasi `payment_stage` terhadap `payment_plan`.
 - FULL hanya untuk `FULL`; DEPOSIT dan BALANCE hanya untuk `DEPOSIT_AND_BALANCE`.
 - Nilai yang diterima harus sesuai nominal tahap. Kekurangan/kelebihan masuk proses pengecualian, bukan dianggap lunas otomatis.
-- Satu kewajiban tetap memiliki paling banyak dua transaksi yang diakui untuk skema DP, tanpa cicilan tambahan.
+- Satu kewajiban tetap memiliki paling banyak dua transaksi yang diakui untuk skema DP, tanpa cicilan tambahan. DP V1 tepat 50% dan FULL 100%; backend menghitung nominal, bukan menerima nominal arbitrer dari pelanggan.
 
 ### 5. Refund dan batas pengembalian
 
@@ -70,7 +70,7 @@ Penguatan:
 - Refund selesai hanya setelah payout benar-benar dilakukan dan referensinya dicatat.
 - Pembatalan Booking tidak otomatis menyelesaikan refund.
 
-Kebijakan refund bisnis masih belum final. Tidak ada persentase atau contoh kebijakan yang boleh dijadikan seed aktif. Keputusan apakah slot dilepas saat pembatalan pelanggan diterima juga belum dikonfirmasi; DP hangus tidak otomatis berarti slot tetap ditahan atau otomatis dilepas.
+Kebijakan refund peserta masih belum final. Tidak ada persentase atau contoh kebijakan peserta yang boleh dijadikan seed aktif. Pembatalan oleh NUN sudah disepakati sebagai proses terpisah: pelanggan memilih pengembalian 100% dari dana yang telah diterima atau reschedule tanpa biaya tambahan. Keputusan apakah slot dilepas saat pembatalan pelanggan diterima juga belum dikonfirmasi; DP hangus tidak otomatis berarti slot tetap ditahan atau otomatis dilepas.
 
 ### 6. Harga dan referensi penawaran
 
@@ -105,7 +105,7 @@ Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booki
 
 ### 10. Pemisahan cancellation case, refund decision, dan payout
 
-Model Cancellation/Refund yang kini tercermin dalam logical schema dan data dictionary dipisahkan menjadi empat record:
+Model Cancellation/Refund dipisahkan menurut sumber peristiwa. Pembatalan peserta tetap menggunakan request/decision; pembatalan Departure oleh NUN memakai `departure_cancellation_events` dan `departure_cancellation_resolutions` per Booking. Model Refund/Payout tetap dipisahkan menjadi record berikut:
 - `booking_cancellation_requests` merekam pemohon, alasan, review, keputusan, dan snapshot evaluasi; maksimal satu request menunggu review per Booking.
 - `refunds` merekam kewajiban/keputusan refund dan menunjuk PaymentObligation + PaymentTransaction sumber; relasi cancellation request nullable untuk refund non-cancellation.
 - `refund_payouts` hanya merekam uang yang benar-benar berhasil dikirim.
@@ -160,6 +160,66 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Payout: attempt SUCCEEDED wajib menunjuk satu payout aktual dengan refund dan currency yang sama.
 - Payout: jumlah payout sukses tidak boleh melebihi approved_amount; total payout + refund lain yang sudah committed tidak boleh melebihi pembayaran bersih yang dapat dikembalikan.
 - Payout sebagian hanya boleh diproses jika kebijakan owner mengaktifkannya; struktur dapat menampung beberapa payout tanpa mengaktifkan perilaku itu.
+
+### Identity, access control, dan participant PII
+
+- Data BookingParticipant dan Restricted Evidence hanya dapat diakses oleh Admin/Operations roles yang memiliki permission eksplisit; public API dan customer-facing API tidak pernah mengembalikan record peserta atau dokumen identitas.
+- Backend memeriksa authorization pada setiap request/use case. Menyembunyikan tombol/menu di frontend bukan kontrol keamanan.
+- Akses ke data identitas terenkripsi dan akses ke manifest operasional adalah permission terpisah. Dekripsi identity_reference_ciphertext hanya melalui service terotorisasi; tidak boleh diekspos melalui query/list umum.
+- Role/permission assignments, session revocation, MFA, dan audit sensitif memiliki lifecycle tersendiri. Perubahan hak akses dan akses/ekspor/disclosure participant PII menghasilkan audit event.
+- NIK bukan primary key, participant reference, booking reference, atau payment reference. Jangan masukkan NIK penuh ke manifest umum, log aplikasi, outbox, atau audit payload.
+
+### Identifier dan penelusuran lintas domain
+
+- `booking_reference` dibuat saat Booking dibuat, bukan saat pembayaran.
+- `participant_reference` adalah identitas stabil untuk setiap record peserta; tidak diturunkan dari nama, NIK, atau transaksi pembayaran.
+- `transaction_reference` dibuat untuk setiap PaymentTransaction yang diakui; DP dan pelunasan memiliki referensi berbeda.
+- `departure_reference` mengidentifikasi jadwal Departure.
+- Keempat reference unik dan saling tertaut melalui FK/domain relation. Payment reference adalah salah satu kunci pencarian, bukan identitas peserta.
+- Akses, ekspor, dan disclosure data peserta/evidence dicatat pada audit log dengan actor, action, entity, timestamp, request/correlation reference, reason, dan legal basis bila relevan. Audit payload tidak menyimpan NIK penuh atau salinan dokumen.
+
+### Data retention policy
+
+- `data_retention_policies` menyimpan policy versioned per kategori data dengan basis retensi, durasi, tindakan akhir, effective period, status, dan approver.
+- Policy boleh dibuat sebagai DRAFT dengan `retention_days` kosong. Worker tidak melakukan penghapusan/anonymization otomatis sampai policy ACTIVE, memiliki durasi dan approver, serta tidak ada Legal Hold yang berlaku.
+- Perubahan durasi atau dasar membuat versi policy baru; policy lama tetap menjadi bukti konfigurasi yang berlaku pada periode sebelumnya.
+- Tidak ada durasi universal yang di-seed untuk semua PII. NUN menetapkan durasi per kategori setelah dasar hukum dan kebutuhan operasional diverifikasi.
+
+### Departure history dan tiga lapisan penyimpanan
+
+- Manifest aktif adalah view operasional, bukan arsip permanen.
+- Setelah Departure ditutup, buat snapshot append-only pada `departure_history_records` dan `departure_history_participants`, membedakan roster terdaftar dari kehadiran aktual.
+- Snapshot historis menyimpan reference dan fakta attendance, bukan salinan NIK/dokumen identitas. Jika data personal perlu dianonimkan karena kewajiban erasure, jalankan proses privacy terkontrol dan audit; jangan menghapus fakta operasional yang memang wajib dipertahankan.
+- Data operasional, departure history, dan restricted evidence archive memiliki tujuan/akses/retensi berbeda. Legal Hold menangguhkan deletion hanya pada subject yang secara eksplisit tercakup dan selama case aktif.
+- Backup bukan arsip permanen; deletion/anonymization harus dipropagasikan sesuai siklus backup yang terdokumentasi.
+
+### Pembatalan Departure oleh NUN
+
+- Satu `departure_cancellation_events` mencatat keputusan operator pada Departure.
+- `departure_cancellation_resolutions` mencatat pilihan tiap Booking terdampak: FULL_REFUND atau RESCHEDULE.
+- FULL_REFUND mengembalikan 100% dana yang telah diterima (tanpa potongan). Satu resolution dapat memiliki beberapa Refund, satu untuk setiap PaymentTransaction sumber (misalnya DP dan BALANCE); setiap payout tetap diverifikasi dan dicatat melalui Refund/Payout.
+- RESCHEDULE memindahkan Booking ke Departure lain tanpa biaya tambahan untuk reschedule; Booking price snapshot historis tidak ditulis ulang.
+- Alur operator tidak memakai `booking_cancellation_requests` dan tidak mengubah kebijakan cancellation peserta.
+
+### 14A. CMS fixed-template publication dan content versioning
+
+- CMS V1 tidak menyimpan arbitrary page-builder blocks. `pages.template_key` memilih template tetap; `content` hanya berisi field terstruktur yang diizinkan template.
+- `page_revisions` menyimpan snapshot draft/published. Perubahan draft tidak mengubah `published_content`; hanya operasi Publish eksplisit yang mengganti snapshot publik.
+- Katalog perjalanan memakai `travel_product_revisions` untuk snapshot seluruh konten/relasi terstruktur (produk, media, fasilitas, requirements, safety notices, packages/inclusions, Meeting Points, itinerary).
+- `travel_products.published_revision_id` menunjuk revision publik yang aktif. Composite FK memastikan revision berasal dari produk yang sama.
+- Publish katalog menerapkan revision dan relasi normalisasi dalam satu transaksi; jika satu bagian gagal, published pointer dan data publik tidak berubah.
+- Public API hanya membaca published revision/snapshot dan media yang scan-clean serta public-visible. Unpublish menyembunyikan konten tanpa menghapus data.
+- Edit pada konten published membuat draft revision baru; tidak ada perubahan publik sebelum publish ulang.
+
+### 14B. Finance, reconciliation, dan transactional outbox
+
+- Finance V1 membaca fakta Booking/Payment tanpa mengubah status atau nominal sumber. Biaya dan finance adjustment adalah record terpisah/append-only; koreksi dibuat sebagai adjustment baru.
+- `reconciliation_records` selalu menunjuk PaymentTransaction yang diakui. Total rekonsiliasi tidak boleh melebihi transaksi sumber; agregat dijaga dalam transaksi dengan lock pada sumber.
+- `finance_adjustments.reference_type/reference_id` adalah polymorphic audit pointer, bukan FK. Service wajib memvalidasi tipe/entitas, actor, currency, dan reason sebelum insert.
+- OutboxMessage dibuat dalam transaksi yang sama dengan perubahan domain. Tidak ada panggilan provider/email/WhatsApp/object storage di dalam transaksi bisnis.
+- Worker memakai lease dan `SKIP LOCKED`, retry terbatas/backoff, serta dead-letter/manual review. Redelivery tidak boleh menggandakan efek; notification delivery unik per pesan/penerima/kanal.
+- Payload outbox hanya membawa event dan identifier minimum; tidak menyimpan NIK, data peserta, bukti pembayaran, dokumen, token, atau secret. Worker mengambil detail melalui jalur internal yang terotorisasi.
+- Kegagalan notifikasi/provider setelah commit tidak membatalkan Booking, pembayaran, refund, cancellation, atau reschedule.
 
 ## 15. Konsistensi lifecycle lintas aggregate
 
