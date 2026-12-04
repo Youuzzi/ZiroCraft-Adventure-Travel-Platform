@@ -77,7 +77,7 @@ Kebijakan refund bisnis masih belum final. Tidak ada persentase atau contoh kebi
 Tabel generik `price_quotes` memakai `context_type` dan `context_id` polimorfik, sehingga PostgreSQL tidak dapat menjamin FK ke entitas pemilik. Untuk V1 tabel ini tidak diperlukan:
 - Kalkulasi checkout standar dapat dilakukan tanpa menyimpan quote sementara.
 - Penawaran Private Trip persisten disimpan pada `private_trip_offers` dan `private_trip_offer_lines`.
-- `private_trip_offer_lines.line_category` dibatasi ke `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`. TRANSPORT dapat dicatat sebagai komponen paket/quotation untuk semua format perjalanan sesuai itinerary; LODGING dapat dicatat pada quotation Private Trip Camping. Validasi dilakukan pada use case, bukan CHECK lintas tabel, dan tidak membuka rental mandiri.
+- `private_trip_offer_lines.line_category` dibatasi ke `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`. Transportasi dapat menjadi fasilitas/komponen paket Open Trip maupun Private Trip. Pada `private_trip_offer_lines`, TRANSPORT dapat dipakai dalam quotation Private Trip format apa pun sesuai itinerary; LODGING dapat dicatat pada quotation Private Trip Camping. Validasi dilakukan pada use case, bukan CHECK lintas tabel, dan tidak membuka rental mandiri.
 - Harga transaksi resmi selalu dibekukan ke `booking_price_snapshots` dan barisnya.
 
 ### 7. Konsistensi harga, mata uang, dan kuantitas
