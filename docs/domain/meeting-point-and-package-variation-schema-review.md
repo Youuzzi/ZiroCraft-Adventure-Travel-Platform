@@ -49,7 +49,7 @@ Rekomendasi baseline untuk diuji:
 5. Currency harus sama pada ketiga sumber. Jangan menggabungkan mata uang berbeda.
 6. Definisi apakah adjustment boleh negatif masih menjadi open decision; jangan menetapkan CHECK tanda sebelum diputuskan.
 
-Alternatif yang lebih sederhana adalah menjadikan `package_meeting_point_prices.amount` satu-satunya harga penuh dan menghapus `base_amount`/penyesuaian jika tidak diperlukan. Pilihan final perlu dipastikan melalui rekonsiliasi model pricing, bukan diasumsikan.
+Keputusan kanonis: `price_packages.base_amount` adalah harga dasar penuh; `package_meeting_point_prices.amount` adalah harga penuh override untuk Meeting Point (bukan surcharge); `departure_meeting_points.price_adjustment` ditambahkan satu kali. Currency wajib sama. Tanda adjustment tetap open decision dan belum diberi CHECK.
 
 ### 3. Booking belum menjamin Meeting Point yang dipilih tersedia pada Departure
 
@@ -144,15 +144,11 @@ Gunakan relasi `package_inclusions` untuk inclusion yang berlaku khusus pada slo
 Itinerary harus mendukung beberapa rute/durasi untuk produk yang sama, tanpa meminta pelanggan memilih itinerary sebagai langkah checkout tersendiri.
 
 Model yang direkomendasikan:
-- Tambahkan `itinerary_variants` sebagai parent itinerary dengan `travel_product_id`, `price_package_id`, `meeting_point_id`, nama internal/judul tampilan, ringkasan, `duration_days`, dan status aktif.
-- Satu variant mewakili itinerary untuk kombinasi satu produk, satu slot paket, dan satu Meeting Point. Kombinasi ini mencegah satu itinerary lima hari dari Jakarta salah digunakan untuk peserta yang memilih Meeting Point Basecamp.
-- Pindahkan relasi hari dari `itinerary_days.travel_product_id` menjadi `itinerary_days.itinerary_variant_id`; `itinerary_items` tetap menjadi anak dari itinerary day.
-- Departure memilih satu `itinerary_variant_id` yang berlaku. Validasi transaksi memastikan variant tersebut cocok dengan produk, paket, dan salah satu Meeting Point yang tersedia pada Departure.
-- Untuk setiap kombinasi yang ditawarkan, NUN dapat membuat variant sendiri. Kombinasi yang tidak digunakan tidak perlu dibuat.
-- Variant dapat digunakan ulang oleh beberapa Departure selama rute dan itinerary-nya sama.
-- Booking menyimpan snapshot judul, durasi, hari, dan item itinerary yang ditampilkan saat pelanggan memesan; perubahan CMS tidak mengubah perjalanan yang telah dibeli.
-- Jika itinerary belum berbeda antar Meeting Point, NUN dapat menghubungkan beberapa Departure ke variant yang sama. Hindari duplikasi variant hanya karena tanggal keberangkatan berbeda.
-- Private Trip quotation khusus yang itinerary-nya disusun per permintaan harus menyimpan itinerary/layanan yang disepakati pada snapshot offer/Booking; jangan memaksanya memakai itinerary publik yang tidak sesuai.
+- `itinerary_variants` dimiliki oleh kombinasi Travel Product + Paket, bukan satu Meeting Point.
+- `itinerary_days` terhubung ke `itinerary_variant_id`; `itinerary_items` tetap menjadi anak hari.
+- Setiap baris `departure_meeting_points` menunjuk variant yang berlaku untuk Meeting Point tersebut. Satu variant dapat dipakai ulang untuk beberapa Meeting Point dan Departure, sedangkan Meeting Point berbeda dapat menunjuk itinerary berbeda pada Departure yang sama.
+- Composite FK menjaga kecocokan variant dengan produk+paket Departure. Booking memilih pasangan Departure+Meeting Point yang tersedia.
+- Booking membekukan judul, durasi, hari, dan item itinerary. Private Trip khusus menyimpan itinerary yang disepakati pada snapshot offer/Booking.
 
 Relasi package dan Meeting Point pada variant adalah scope yang disengaja untuk V1. Bila suatu produk memang memiliki itinerary identik untuk beberapa Meeting Point, variant dapat direferensikan ulang melalui Departure yang berbeda; kita tidak perlu menambahkan wildcard atau inheritance otomatis yang membuat pemilihan itinerary ambigu.
 
@@ -215,10 +211,10 @@ Tidak ada entitas rental kendaraan, armada, pengemudi, rental peralatan, atau in
 
 ## Status
 
-- Master Meeting Point reusable: **sudah terwakili secara konseptual**.
-- Harga paket per Meeting Point: **sudah ada, tetapi semantik harga belum jelas**.
-- Ketersediaan Meeting Point per Departure: **sudah ada, tetapi integritas Booking perlu diperkuat**.
-- Inclusion per paket: **gap schema yang perlu dimodelkan**.
-- Itinerary berbeda menurut titik keberangkatan: **gap/keputusan model yang perlu ditutup**.
-- Snapshot Meeting Point, inclusion, dan itinerary: **perlu spesifikasi eksplisit**.
+- Master Meeting Point reusable dan detail lokasi: **dimodelkan dalam schema kanonis**.
+- Semantik harga paket/Meeting Point/Departure: **ditetapkan; tanda adjustment masih open decision**.
+- Booking hanya dapat memakai Meeting Point yang tersedia pada Departure: **diperkuat dengan FK komposit**.
+- Inclusion per paket: **ditambahkan sebagai `package_inclusions`**.
+- Itinerary Variant reusable per produk+paket dan dipetakan per opsi Meeting Point: **ditambahkan ke schema kanonis**.
+- Snapshot konten paket, inclusion, Meeting Point, harga efektif, dan itinerary: **wajib pada Booking snapshot**.
 - Migration/Prisma implementation: **belum dibuat; audit ini bukan migration**.
