@@ -180,6 +180,13 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 | Kapasitas | Dua booking berebut slot terakhir | Hanya yang memenuhi kapasitas berhasil |
 | Kapasitas | Counter berbeda dari total alokasi aktif | Rekonsiliasi mendeteksi mismatch |
 | Private Trip | Dua request mengonversi satu offer bersamaan | Hanya satu Booking berhasil |
+| Private Trip | Offer memakai travel_product_id berbeda dari Request | Ditolak oleh composite FK |
+| Private Trip | Booking memakai Offer dari produk atau currency berbeda | Ditolak oleh composite FK |
+| Private Trip | Departure GROUP capacity_total=1 dan dua Booking mengalokasikan bersamaan | Hanya satu alokasi GROUP berhasil |
+| Snapshot | Currency atau grand_total PriceSnapshot berbeda dari Booking | Ditolak oleh composite FK |
+| Pembayaran | Satu stage dibayar dengan nominal kurang/lebih dari instruksi | Masuk exception/review; tidak diakui otomatis sebagai paid |
+| Pembayaran | Dua transaksi FULL untuk obligation yang sama | Ditolak oleh UNIQUE (payment_obligation_id, payment_stage) |
+| Refund | Approval refund paralel pada sumber yang sama | Lock kanonis mencegah total approved/committed melampaui pembayaran bersih |
 | Private Trip | Dua revisi offer pada request sama diterima bersamaan | Hanya satu offer berstatus ACCEPTED |
 | Pembayaran | Dua worker memverifikasi submission yang sama | Satu keputusan/transaksi saja |
 | Pembayaran | FULL dan DEPOSIT tercatat untuk obligation sama | Ditolak |
@@ -194,10 +201,11 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 
 ## Hal yang masih perlu diputuskan sebelum DDL final
 
-1. Apakah Departure Private Trip selalu dibuat per pemesanan, atau ada jadwal/slot Private Trip yang dapat dipakai beberapa rombongan?
-2. Apakah perubahan peserta setelah Booking dikonfirmasi diperbolehkan, dan sampai kapan?
-3. Apakah DP harus dibayar dalam satu transfer dengan nominal tepat, atau pembayaran kurang/lebih boleh diselesaikan melalui proses penyesuaian manual?
-4. Apakah checkout boleh dibuka sebelum kebijakan refund resmi dikonfirmasi?
-5. Verifikasi PostgreSQL 18.7 pada CI/dev dan provider Prisma; strategi locking kapasitas/pembayaran harus dibuktikan melalui integration/concurrency test.
+1. Apakah perubahan peserta setelah Booking dikonfirmasi diperbolehkan, dan sampai kapan?
+2. Apakah DP harus dibayar dalam satu transfer dengan nominal tepat, atau pembayaran kurang/lebih boleh diselesaikan melalui proses penyesuaian manual?
+3. Apakah checkout boleh dibuka sebelum kebijakan refund resmi dikonfirmasi?
+4. Verifikasi PostgreSQL 18.7 pada CI/dev dan provider Prisma; strategi locking kapasitas/pembayaran harus dibuktikan melalui integration/concurrency test.
+
+Departure Private Trip mendukung satu atau beberapa GROUP capacity unit. Satu jadwal untuk satu rombongan cukup memakai `capacity_total=1`; model tidak memaksa satu Departure per Booking.
 
 Pertanyaan di atas tidak mengubah keputusan bisnis yang sudah disepakati. Ini adalah detail operasional dan integritas yang harus jelas sebelum migration.
