@@ -103,7 +103,7 @@ Ketika pembayaran diverifikasi, use case mengorkestrasi perubahan Payment dan tr
 
 ## Private Trip
 
-PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. Private Trip dapat menggunakan harga standar publik yang tersedia pada paket atau penawaran khusus untuk kebutuhan di luar paket publik. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, rincian harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
+PrivateTripRequest bukan Booking dan tidak mengunci kapasitas secara otomatis. PrivateTripOffer yang belum diterima juga tidak membuat PaymentObligation. Private Trip dapat menggunakan harga standar publik yang tersedia pada paket atau penawaran khusus untuk kebutuhan di luar paket publik. Petugas dapat membuat PrivateTripOffer yang berisi ruang lingkup, rincian harga, jadwal/rentang tanggal, masa berlaku, dan ketentuan.
 
 Saat penawaran disetujui:
 - Sistem memvalidasi penawaran masih berlaku dan belum digunakan.
@@ -167,7 +167,8 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 ## Outbox, notifikasi, dan audit
 
 - OutboxMessage ditulis di transaksi domain yang menghasilkan kejadian.
-- Worker mengambil pesan yang belum selesai dan mengirimkannya di luar transaksi utama.
+- Worker mengklaim OutboxMessage dengan lease/`FOR UPDATE SKIP LOCKED` dalam transaksi singkat, lalu mengirimkannya di luar transaksi utama.
+- Satu NotificationDelivery mewakili satu pesan/penerima/kanal; setiap percobaan disimpan pada NotificationDeliveryAttempt.
 - Pengiriman memiliki retry terbatas, backoff, status, dan dead-letter/review untuk kegagalan permanen.
 - Consumer harus idempoten karena satu pesan dapat diproses lebih dari sekali.
 - Kegagalan email tidak membatalkan Booking yang sudah commit.
