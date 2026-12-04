@@ -214,9 +214,9 @@ Satu Booking memiliki satu PaymentObligation. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
 - `DEPOSIT_AND_BALANCE`: satu transaksi DP 50% dan satu transaksi pelunasan 50%.
 
-Cicilan bertahap di luar dua tahap tersebut tidak didukung. Backend menetapkan `deposit_amount = amount_due * 0.50` dan balance sebagai sisa 50%; pelanggan tidak dapat mengirim nominal DP arbitrer. Deadline dan apakah FULL/DP tersedia pada produk tertentu tetap configurable sesuai keputusan NUN.
+Cicilan bertahap di luar dua tahap tersebut tidak didukung. Backend menetapkan `deposit_amount = ROUND(amount_due * 0.50, 2)` dan balance sebagai sisa 50%; pelanggan tidak dapat mengirim nominal DP arbitrer. Deadline dan apakah FULL/DP tersedia pada produk tertentu tetap configurable sesuai keputusan NUN.
 
-Untuk rencana DP, nilai DP tepat 50% amount_due dan sisa BALANCE tepat 50% amount_due. Semua nilai menggunakan mata uang yang sama.
+Untuk rencana DP, nilai DP dibulatkan ke 2 desimal dengan ROUND(amount_due * 0.50, 2); BALANCE adalah sisa amount_due setelah DP. Semua nilai menggunakan mata uang yang sama.
 
 ### 7.2 Pengiriman bukti
 
