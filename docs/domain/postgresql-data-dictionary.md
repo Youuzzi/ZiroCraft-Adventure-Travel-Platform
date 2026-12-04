@@ -100,7 +100,7 @@ Kolom umum:
 | `booking_price_snapshot_lines` | `id uuid`, `price_snapshot_id uuid`, `line_type varchar(32)`, `source_reference_id uuid`, `description varchar(500)`, `quantity numeric(12,3)`, `unit_amount numeric(14,2)`, `line_total numeric(14,2)` | source_reference nullable bila item custom | FK snapshot; CHECK quantity > 0, amount >= 0 |
 | `booking_refund_policy_snapshots` | `id uuid`, `booking_id uuid`, `refund_policy_id uuid`, `policy_code_snapshot varchar(64)`, `policy_version_snapshot integer`, `rules_snapshot jsonb`, `captured_at timestamptz` | policy id nullable jika tidak ada policy aktif dan mekanisme belum ditetapkan; snapshot tetap menjelaskan NONE | UNIQUE booking_id; FK policy bila ada |
 | `booking_status_history` | `id uuid`, `booking_id uuid`, `from_status varchar(24)`, `to_status varchar(24)`, `reason text`, `changed_by_user_id uuid`, `created_at timestamptz` | from_status null untuk status awal; actor nullable untuk system | FK booking/actor; append-only |
-| `booking_idempotency_records` | `id uuid`, `scope varchar(100)`, `idempotency_key varchar(200)`, `request_hash varchar(128)`, `response_reference uuid`, `expires_at timestamptz`, `created_at timestamptz` | expires_at nullable jika retention tak terbatas | UNIQUE (scope, idempotency_key); CHECK key/hash nonempty |
+| `idempotency_records` | `id uuid`, `scope varchar(160)`, `idempotency_key varchar(200)`, `request_hash varchar(128)`, `response_reference uuid`, `expires_at timestamptz`, `created_at timestamptz` | expires_at nullable jika retention tak terbatas | UNIQUE (scope, idempotency_key); scope mengikat jenis operasi dan identitas pemanggil; response_reference bukan FK inti; CHECK key/hash nonempty |
 
 ## 6. Payment, Refund, Finance
 
@@ -139,7 +139,7 @@ Kolom umum:
 
 ## 8. Keputusan skema yang perlu ditutup sebelum DDL
 
-1. **Package untuk Departure:** tentukan apakah `price_package_id` wajib untuk semua Departure. Rekomendasi: wajib untuk Departure standar; Private Trip custom dapat memiliki Departure yang merujuk penawaran melalui Booking, sehingga jangan memaksakan package publik pada custom offer.
+1. **Package untuk Departure — diputuskan:** `price_package_id` wajib untuk Departure standar dan boleh null hanya untuk Departure Private Trip khusus yang sumber harganya adalah PrivateTripOffer pada Booking.
 2. **Composite FK:** untuk menjamin paket dan produk cocok, tambahkan UNIQUE (id, travel_product_id) pada price_packages dan FK komposit dari departures. Untuk Booking, tambahkan UNIQUE (id, travel_product_id) pada departures dan gunakan FK komposit (departure_id, travel_product_id).
 3. **Booking source of price:** CHECK tepat satu dari price_package_id/private_trip_offer_id terisi. Tambahkan FK komposit dan validasi jenis produk serta status offer pada transaksi.
 4. **Participants:** jumlah peserta aktif dan participant_count adalah invariant lintas baris. Mutasi peserta wajib melalui use case yang memperbarui count dan capacity allocation dalam transaksi; sediakan reconciliation test.
@@ -147,8 +147,10 @@ Kolom umum:
 6. **Payment stages:** unique partial index per stage tidak cukup untuk melarang FULL bercampur dengan DEPOSIT/BALANCE. Lock payment_obligation dan validasi himpunan tahap saat transaksi.
 7. **Refund ceiling:** jumlah refund approved/completed terhadap satu payment_transaction tidak dapat dijamin CHECK biasa; lock transaksi asal saat approval dan validasi akumulasi.
 8. **Policy overlap:** PostgreSQL exclusion constraint untuk rentang integer memerlukan representasi range dan extension btree_gist; alternatifnya validasi overlap ketika policy diaktifkan dengan lock pada policy.
-9. **Notification retry:** tentukan apakah notification_deliveries adalah satu record per penerima dengan status terkini atau setiap percobaan. Rekomendasi: delivery parent + notification_delivery_attempts child agar riwayat retry utuh.
+9. **Notification retry — diputuskan:** `notification_deliveries` adalah parent satu delivery per pesan/penerima/kanal; setiap percobaan disimpan append-only pada `notification_delivery_attempts`.
 10. **Participant PII:** tentukan field wajib dan retention. Jangan mengumpulkan data kesehatan atau identitas pemerintah tanpa kebutuhan operasional yang disetujui.
+
+10. **Offer revision:** `revision_number` wajib unik per `private_trip_request_id`; hanya satu revisi pada satu request boleh berstatus ACCEPTED. Offer yang telah diterima tidak boleh diedit; perubahan material membuat revisi baru.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
@@ -158,6 +160,7 @@ Kolom umum:
 | Nilai kolom positif dan rentang lokal | CHECK | Validasi pesan error domain |
 | Sumber harga tepat satu | CHECK | Validasi konsistensi konteks produk |
 | Satu offer menjadi satu booking | UNIQUE partial | Lock dan konversi atomik |
+| Satu request hanya satu offer diterima | UNIQUE partial pada request/status | Lock request/offer dan validasi revisi |
 | Kuota tidak terlampaui | Conditional UPDATE + CHECK | Orkestrasi booking dan retry |
 | Counter sama dengan allocation ledger | Tidak dengan CHECK biasa | Update atomik + reconciliation |
 | Jumlah peserta sama dengan participant aktif | Tidak dengan CHECK biasa | Mutasi atomik + reconciliation |
