@@ -85,7 +85,7 @@ Aturan:
 | Tabel/kolom | Nilai/aturan yang sudah jelas | Yang belum final |
 |---|---|---|
 | `capacity_allocations.status` | `ACTIVE`, `RELEASED`; maksimal satu ACTIVE per Booking | Apakah ada status terminal lain untuk audit? Rekomendasi: tidak, riwayat cukup lewat allocation baru |
-| `travel_products.participation_type` | `OPEN_TRIP`, `PRIVATE_TRIP` | Tidak dicampur dengan kategori pengalaman Camping/Tektok |
+| `travel_products.participation_type` | `OPEN_TRIP`, `PRIVATE_TRIP` | Tidak dicampur dengan kategori pengalaman Camping atau One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format yang sama |
 | `departures.capacity_unit` | `PARTICIPANT` untuk Open Trip; `GROUP` dapat digunakan Private Trip | Daftar unit tambahan tidak boleh dibuat tanpa kebutuhan |
 | `payment_instructions.payment_stage` | `FULL`, `DEPOSIT`, `BALANCE` dengan batasan payment plan | Lifecycle status instruksi belum ditetapkan |
 | `payment_submissions.payment_stage` | `FULL`, `DEPOSIT`, `BALANCE` | Aturan perubahan tahap mengikuti obligation |
