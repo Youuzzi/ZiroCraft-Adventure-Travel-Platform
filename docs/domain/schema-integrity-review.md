@@ -38,6 +38,8 @@ Pemeriksaan status penawaran di aplikasi saja rentan race condition jika dua req
 Penguatan:
 - Kunci baris penawaran saat konversi.
 - Dalam transaksi yang sama, validasi status dan masa berlaku, buat Booking, alokasi, snapshot, kewajiban pembayaran, dan ubah status penawaran.
+- Tambahkan UNIQUE (`private_trip_request_id`, `revision_number`) pada `private_trip_offers`.
+- Tambahkan partial unique index pada `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'` agar satu request hanya memiliki satu penawaran diterima.
 - Tambahkan partial unique index pada `bookings(private_trip_offer_id)` untuk nilai non-null.
 - UNIQUE tersebut menjadi pertahanan database jika dua request berlomba.
 - Harga dan rincian yang disetujui disalin ke snapshot Booking; perubahan penawaran/katalog sesudahnya tidak mengubah Booking.
@@ -85,7 +87,16 @@ Tabel generik `price_quotes` memakai `context_type` dan `context_id` polimorfik,
 - Perubahan jumlah peserta harus menghitung ulang harga per peserta dan kapasitas dalam satu proses yang tervalidasi.
 - Harga yang sudah disetujui pada quotation tidak boleh dihitung ulang dari katalog.
 
-### 8. Kebijakan refund yang belum dikonfirmasi
+### 8. Konsistensi model, skema, dan pemrosesan notifikasi
+
+- `PriceCalculation` dan Manifest adalah objek sementara/view, bukan tabel persisten V1.
+- `BookingPriceSnapshot` dipetakan ke `booking_price_snapshots` dan `booking_price_snapshot_lines`; `BookingRefundPolicySnapshot` dipetakan ke `booking_refund_policy_snapshots`.
+- `PaymentObligation` hanya dibuat untuk Booking resmi, bukan untuk PrivateTripRequest atau PrivateTripOffer yang belum diterima.
+- `idempotency_records` berlaku lintas operasi mutatif; unique business key/provider event tetap menjadi perlindungan tambahan.
+- `notification_deliveries` menyimpan satu delivery logis; retry disimpan pada `notification_delivery_attempts`.
+- `capacity_allocations` menyimpan riwayat; satu Booking boleh memiliki banyak allocation historis tetapi maksimal satu ACTIVE.
+
+### 9. Kebijakan refund yang belum dikonfirmasi
 
 Skema menyimpan snapshot versi kebijakan jika kebijakan resmi telah tersedia pada saat Booking dibuat. Sistem dilarang mengaktifkan angka contoh sebagai kebijakan NUN ADVENTURE. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah pemesanan boleh diterima ketika belum ada kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
 
@@ -98,6 +109,7 @@ Skema menyimpan snapshot versi kebijakan jika kebijakan resmi telah tersedia pad
 | Kapasitas | Dua booking berebut slot terakhir | Hanya yang memenuhi kapasitas berhasil |
 | Kapasitas | Counter berbeda dari total alokasi aktif | Rekonsiliasi mendeteksi mismatch |
 | Private Trip | Dua request mengonversi satu offer bersamaan | Hanya satu Booking berhasil |
+| Private Trip | Dua revisi offer pada request sama diterima bersamaan | Hanya satu offer berstatus ACCEPTED |
 | Pembayaran | Dua worker memverifikasi submission yang sama | Satu keputusan/transaksi saja |
 | Pembayaran | FULL dan DEPOSIT tercatat untuk obligation sama | Ditolak |
 | Pembayaran | Dua transaksi BALANCE diakui | Ditolak |
