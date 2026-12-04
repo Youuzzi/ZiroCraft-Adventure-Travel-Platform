@@ -20,44 +20,49 @@
 Kondisi gagal: slug tidak ditemukan, konten belum terbit, produk tidak aktif, atau jadwal tidak tersedia. Respons tidak boleh membocorkan data internal.
 
 ## 3. Pemesanan Open Trip oleh tamu
+
 Contoh: satu pemesan memilih tiga peserta.
 1. Pengunjung memilih produk, jadwal, paket, titik kumpul, opsi tambahan, dan jumlah peserta.
 2. Frontend meminta ketersediaan terbaru. Pemeriksaan ini belum menjadi reservasi permanen.
 3. Pemesan mengisi kontak dan data seluruh peserta.
 4. Backend memvalidasi produk, jadwal, harga, jumlah peserta, dan kapasitas.
-5. Dalam satu transaksi basis data, backend mengalokasikan kuota secara atomik, membuat pemesanan, menyimpan peserta, dan menyimpan snapshot harga.
-6. Sistem membuat kode pemesanan unik dan tagihan/instruksi pembayaran.
-7. Tenggat pembayaran diterapkan bila kebijakan bisnis mengaturnya.
+5. Backend mengalokasikan kapasitas per peserta. Dalam satu transaksi basis data, backend membuat Booking, menyimpan peserta, add-on, dan snapshot harga.
+6. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
+7. Pemesan memilih bayar penuh atau DP sesuai aturan yang berlaku. Jika DP dipilih, sistem menyimpan kewajiban pelunasan satu kali beserta tenggatnya.
 8. Pemesan menerima ringkasan dan instruksi pembayaran.
 9. Pemesanan terlihat pada modul Pemesanan portal admin.
 
-Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota sudah berubah sebelum komit, permintaan ditolak dan pemesan diminta memilih ulang. Tidak boleh terjadi kelebihan kapasitas.
+Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebelum commit, permintaan ditolak dan pemesan diminta memilih ulang. Tidak boleh terjadi kelebihan kapasitas.
 
 ## 4. Pemesanan Private Trip
-1. Pengunjung memilih Private Trip dan tujuan/produk.
-2. Pengunjung mengirim tanggal/rentang tanggal, jumlah rombongan, kebutuhan, dan kontak.
-3. Backend memvalidasi dan mencatat permintaan.
-4. Petugas berwenang meninjau kebutuhan.
-5. Jika diperlukan, petugas membuat penawaran harga dengan masa berlaku dan ketentuan.
-6. Pemesan menyetujui atau menolak penawaran.
-7. Setelah disetujui, sistem membuat pemesanan resmi dengan jadwal, kapasitas, dan snapshot harga.
-8. Pembayaran mengikuti ketentuan penawaran.
 
-Keputusan harga tetap atau penawaran khusus harus dikonfirmasi sebelum desain domain final.
+1. Pengunjung memilih Private Trip dan mengirim tanggal/rentang tanggal, jumlah rombongan, kebutuhan, dan kontak.
+2. Backend memvalidasi dan mencatat permintaan tanpa mengalokasikan kapasitas.
+3. Petugas berwenang meninjau kebutuhan.
+4. Jika kebutuhan sesuai paket Private Trip yang ditampilkan publik, pelanggan dapat menggunakan harga standar tersebut.
+5. Permintaan di luar paket publik diproses sebagai penawaran khusus. Petugas menyusun rincian, harga, ketentuan, dan masa berlaku penawaran.
+6. Pemesan menyetujui atau menolak penawaran.
+7. Setelah disetujui, sistem menetapkan jadwal dan mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
+8. Sistem membuat Booking resmi dan snapshot harga yang disetujui.
+9. Pembayaran mengikuti pilihan FULL atau DP + satu kali pelunasan.
+
+Permintaan atau penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
 
 ## 5. Pembayaran transfer manual
-1. Pemesan membuka instruksi pembayaran.
-2. Pemesan melakukan transfer di luar sistem.
-3. Pemesan mengirim referensi dan bukti pembayaran.
-4. Backend memvalidasi format, ukuran, kepemilikan pemesanan, dan status yang masih dapat menerima bukti.
-5. Sistem mencatat pembayaran menunggu verifikasi.
-6. Petugas berizin memeriksa nominal, tanggal, rekening tujuan, dan bukti.
-7. Petugas menyetujui atau menolak dengan alasan.
-8. Sistem memperbarui fakta pembayaran dan menjalankan transisi pemesanan yang sah sesuai kebijakan.
-9. Pemesan menerima pemberitahuan.
-10. Finance membaca fakta pembayaran untuk rekonsiliasi.
 
-Verifikasi tidak boleh dilakukan melalui perubahan basis data manual. Keputusan mencatat aktor, waktu, nominal, referensi, dan alasan.
+1. Pemesan memilih bayar penuh atau DP sesuai kebijakan paket/penawaran.
+2. Sistem membuat satu PaymentObligation untuk total Booking dan instruksi tahap FULL atau DEPOSIT.
+3. Pemesan melakukan transfer di luar sistem.
+4. Pemesan mengirim referensi dan bukti pembayaran.
+5. Backend memvalidasi format, ukuran, kepemilikan pemesanan, tahap pembayaran, dan status yang masih dapat menerima bukti.
+6. Sistem mencatat PaymentSubmission menunggu verifikasi.
+7. Petugas berizin memeriksa nominal, tanggal, rekening tujuan, dan bukti.
+8. Petugas menyetujui atau menolak dengan alasan.
+9. Jika DP diverifikasi, sistem mencatat sisa pelunasan dan tenggatnya. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
+10. Pemesan menerima pemberitahuan.
+11. Finance membaca fakta pembayaran untuk rekonsiliasi.
+
+V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak didukung. Submission yang ditolak tidak menghasilkan PaymentTransaction; pemesan dapat mengirim bukti baru sesuai aturan.
 
 ## 6. Pembatalan dan kedaluwarsa
 - Pembatalan mengikuti kebijakan produk atau penawaran.
@@ -108,21 +113,26 @@ Verifikasi tidak boleh dilakukan melalui perubahan basis data manual. Keputusan 
 Status berikut adalah kandidat konseptual, bukan enum final.
 
 ### Pemesanan
-- PENDING_PAYMENT — menunggu pembayaran.
+- PENDING_PAYMENT — menunggu pembayaran sesuai skema yang dipilih.
 - CONFIRMED — memenuhi syarat konfirmasi.
 - CANCELLED — dibatalkan melalui proses resmi.
 - EXPIRED — melewati masa berlaku.
 - COMPLETED — perjalanan selesai.
 
-### Pembayaran
+### Kewajiban pembayaran
 - UNPAID — belum ada pembayaran yang diakui.
-- PENDING_VERIFICATION — bukti menunggu pemeriksaan.
-- PARTIALLY_PAID — pembayaran sebagian diakui.
+- PARTIALLY_PAID — DP yang sah telah diakui dan masih ada pelunasan.
 - PAID — kewajiban pembayaran terpenuhi.
-- REJECTED — bukti/klaim ditolak.
-- REFUNDED — dana dikembalikan melalui proses resmi.
+- OVERDUE — tenggat kewajiban terlewati.
+- REFUND_PENDING / PARTIALLY_REFUNDED / REFUNDED — status refund dihitung dari proses refund tersendiri.
 
-Status final, transisi, DP/pelunasan, refund, dan pembayaran terlambat diputuskan pada desain domain.
+### Bukti pembayaran
+- PENDING_VERIFICATION — menunggu pemeriksaan.
+- ACCEPTED — diverifikasi dan menghasilkan transaksi pembayaran yang diakui.
+- REJECTED — ditolak dengan alasan.
+- WITHDRAWN — ditarik sesuai aturan.
+
+Status dan transisi final tetap divalidasi oleh domain. Pembatalan tidak otomatis berarti refund selesai.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
