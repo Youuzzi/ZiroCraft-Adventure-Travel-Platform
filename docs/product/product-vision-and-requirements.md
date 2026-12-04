@@ -74,7 +74,7 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 ## 6. Prinsip domain yang wajib dijaga
 
 - Open Trip dan Private Trip adalah model partisipasi/penjualan.
-- Camping, Tektok, dan aktivitas lain adalah klasifikasi pengalaman. Keduanya merupakan dimensi berbeda.
+- Camping dan One Day Trip/Tektok merupakan klasifikasi format/pengalaman yang berbeda dari model partisipasi Open Trip/Private Trip. One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori bisnis terpisah.
 - Status pemesanan dan status pembayaran tidak boleh digabung.
 - Domain harga memiliki aturan harga dan menyimpan snapshot harga saat transaksi dibuat.
 - Domain jadwal memiliki kapasitas keberangkatan. Alokasi kapasitas oleh pemesanan harus atomik agar tidak terjadi kelebihan kuota.
@@ -111,7 +111,7 @@ Berdasarkan konfirmasi kebutuhan NUN ADVENTURE pada 4 Desember 2026, tiga lini b
 2. **Penyewaan alat mandiri:** inventaris alat, ketersediaan unit, tarif sewa, reservasi, serah-terima, pengembalian, dan transaksi rental.
 3. **Transportasi mandiri:** pengelolaan armada/kendaraan, jadwal armada, pengemudi, rental kendaraan, dan transaksi transportasi mandiri seperti lini usaha operator referensi.
 
-Transportasi atau penginapan yang menjadi komponen biaya/layanan dalam satu paket perjalanan atau Private Trip Offer tetap dapat dicatat sebagai rincian quotation bila diperlukan. Hal tersebut bukan modul transportasi mandiri, bukan pengelolaan armada, dan bukan produk rental terpisah. Add-on V1 hanya untuk layanan pelengkap perjalanan yang melekat pada Booking; bukan kanal untuk menyamarkan penjualan merchandise atau rental alat.
+Transportasi boleh menjadi fasilitas atau komponen biaya/layanan dalam paket atau quotation untuk semua format perjalanan jika sesuai itinerary. Penginapan dapat dicatat sebagai komponen quotation Private Trip Camping bila diperlukan. Hal tersebut bukan modul transportasi mandiri, bukan pengelolaan armada, dan bukan produk rental/penginapan mandiri. Add-on V1 hanya untuk layanan pelengkap perjalanan yang melekat pada Booking; bukan kanal untuk menyamarkan penjualan merchandise atau rental alat.
 
 Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler native, control plane SaaS lintas klien, sistem payroll penuh, akuntansi umum setara ERP, dan integrasi otomatis ke semua kanal pesan. Penambahan salah satu lini yang dikecualikan memerlukan keputusan scope baru dari klien dan evaluasi dampak domain, skema, API, UI, keamanan, serta operasional.
 
