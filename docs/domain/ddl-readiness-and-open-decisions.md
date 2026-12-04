@@ -17,7 +17,7 @@
 |---|---|---|
 | Arsitektur aplikasi | Modular monolith, satu backend API per instalasi klien | Public website dan Admin Dashboard adalah frontend/origin berbeda |
 | Admin dan Finance | Satu Admin Dashboard; Finance modul tersendiri dengan permission independen | Tidak ada subdomain Finance pada V1 |
-| Database | PostgreSQL, satu database per instalasi klien | Versi mayor final harus diverifikasi sebelum migration |
+| Database | PostgreSQL 18.7 sebagai baseline V1; satu database per instalasi klien | Pin image mayor 18 dan patch yang diuji; evaluasi upgrade patch terjadwal |
 | PK | UUID dengan `gen_random_uuid()` bila tersedia pada versi target | Tidak menambah extension hanya untuk UUID pada versi yang mendukung fungsi bawaan |
 | Waktu | `timestamptz` untuk waktu absolut, `date` untuk tanggal kalender | Simpan dan bandingkan waktu secara konsisten |
 | Uang | `numeric(14,2)` dan kode mata uang eksplisit | Hindari floating point |
@@ -77,7 +77,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 | Area | Rekomendasi | Syarat penutupan |
 |---|---|---|
-| Versi PostgreSQL | Pilih versi mayor yang didukung provider dan tersedia pada CI lokal/otomatis; gunakan satu versi target eksplisit | Catat versi target dan image/container digest/tag yang dipakai pengujian |
+| Versi PostgreSQL | Baseline V1 PostgreSQL 18; mulai validasi dengan patch 18.7 | Pin image PostgreSQL 18.7 pada CI/dev; cek dukungan provider dan update patch sebelum produksi |
 | Locking kapasitas | READ COMMITTED dengan conditional UPDATE atau row-level lock pada Departure | Uji dua request bersamaan pada kuota terakhir dan reconciliation counter |
 | Locking pembayaran/refund | Ikuti urutan lock kanonis pada spesifikasi transaksi | Uji submission/verifikasi/refund paralel dan ceiling refund |
 | Immutable | Runtime role tidak memiliki UPDATE/DELETE pada tabel append-only; operasi administratif terpisah dan diaudit | Uji privilege dengan role runtime nyata; trigger tambahan hanya jika diperlukan sebagai defense-in-depth |
@@ -105,8 +105,10 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 - [x] Audit silang 75 tabel/522 kolom selesai secara statis.
 - [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
 - [ ] Keputusan bisnis penghambat DDL pada bagian 4 ditutup atau dimodelkan secara eksplisit.
+- [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
 - [ ] Daftar status final seluruh tabel disetujui.
-- [ ] Versi PostgreSQL target diverifikasi.
+- [x] Baseline mayor PostgreSQL 18 dan patch awal 18.7 dipilih berdasarkan versi stabil yang didukung.
+- [ ] Image 18.7 dijalankan pada CI/dev dan kompatibilitas provider diverifikasi.
 - [ ] Model immutable/privilege diuji pada role database runtime.
 - [ ] DDL dieksekusi pada database PostgreSQL kosong.
 - [ ] Prisma schema/migration tervalidasi dan integration tests lulus.
@@ -116,7 +118,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 1. Tutup keputusan kardinalitas Departure Private Trip dan tanda penyesuaian titik kumpul.
 2. Tetapkan field peserta/PII minimal dan kebutuhan bukti payout refund.
-3. Susun katalog status final per tabel dan permission/domain action yang berkaitan.
+3. Finalisasi katalog status dan transisi; lihat [katalog status dan lifecycle domain](./status-lifecycle-catalog.md).
 4. Verifikasi versi PostgreSQL dan strategi privilege pada lingkungan uji.
 5. Rekonsiliasi ulang data dictionary dan DDL setelah keputusan tersebut.
 6. Baru buat migration SQL/Prisma pertama, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
