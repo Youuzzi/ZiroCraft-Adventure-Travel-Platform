@@ -331,7 +331,22 @@ Dalam satu transaksi:
 
 Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap aktif. Satu Booking hanya boleh memiliki satu alokasi ACTIVE setelah commit.
 
-## 10. Booking expiry dan worker
+## 10. Departure execution dan historical roster
+
+`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. Checklist, crew assignment, dan operational notes menaut ke TripExecution.
+
+1. Sebelum perjalanan, manifest operasional dibentuk dari Booking/BookingParticipant yang memiliki allocation aktif pada Departure tersebut.
+2. Admin/Operations mencatat attendance tiap peserta secara individual. Sistem membedakan peserta terdaftar, hadir, dan benar-benar ikut berangkat; `was_present` dan `actually_departed` adalah fakta terpisah.
+3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
+4. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
+5. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
+6. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
+7. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
+8. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
+
+Status allowlist Departure dan TripExecution tetap ditutup setelah state machine lintas domain diaudit; aturan snapshot/attendance di atas tidak bergantung pada tebakan status.
+
+## 11. Booking expiry dan worker
 
 Expiry hanya berlaku pada Booking/hold yang memang memiliki expires_at atau payment deadline dan statusnya memenuhi aturan kedaluwarsa. Jangan menganggap semua Booking otomatis expired hanya karena belum lunas tanpa kebijakan eksplisit.
 
@@ -346,7 +361,7 @@ Worker:
 
 Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan alokasi harus idempoten. Gunakan indeks pada status dan deadline untuk menghindari scan seluruh tabel.
 
-## 11. Transactional Outbox dan notifikasi
+## 12. Transactional Outbox dan notifikasi
 
 - OutboxMessage ditulis dalam transaksi yang sama dengan perubahan domain yang menghasilkan event.
 - Worker mengklaim pesan tersedia dengan `FOR UPDATE SKIP LOCKED`, mencatat lease/attempt, lalu melakukan pengiriman di luar transaksi database utama.
@@ -356,7 +371,7 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 - Outbox tidak menyimpan secret, bukti pembayaran, atau PII berlebihan. Payload membawa identifier dan data minimum; worker mengambil detail dengan otorisasi internal.
 - Email/WhatsApp gagal tidak membatalkan Booking, pembayaran, pembatalan, atau reschedule yang telah commit.
 
-## 12. Matriks rollback dan hasil yang diharapkan
+## 13. Matriks rollback dan hasil yang diharapkan
 
 | Skenario | Hasil wajib |
 |---|---|
@@ -375,7 +390,7 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 | Webhook provider duplikat | Tidak ada PaymentTransaction kedua |
 | Harga katalog berubah | Snapshot transaksi lama tetap identik |
 
-## 13. Matriks pengujian konkurensi dan integrasi
+## 14. Matriks pengujian konkurensi dan integrasi
 
 Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi bersamaan; mock repository tidak cukup untuk membuktikan lock dan constraint.
 
@@ -392,7 +407,7 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
 12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
 
-## 14. Keputusan bisnis/teknis yang masih terbuka
+## 15. Keputusan bisnis/teknis yang masih terbuka
 
 Tidak boleh diisi dengan asumsi implementasi:
 
@@ -407,7 +422,7 @@ Tidak boleh diisi dengan asumsi implementasi:
 9. Retensi idempotency record, outbox, audit, dan proses erasure/anonymization.
 10. Provider pembayaran dan kanal notifikasi yang akan digunakan.
 
-## 15. Kriteria selesai sebelum migration
+## 16. Kriteria selesai sebelum migration
 
 - [ ] Seluruh use case di dokumen ini dipetakan ke tabel/kolom aktual.
 - [ ] Urutan lock tidak berlawanan antar-use case.
