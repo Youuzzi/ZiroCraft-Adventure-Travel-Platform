@@ -331,7 +331,7 @@ Bagian ini merupakan hasil review teknis terhadap rancangan logis. Ketentuan ber
 - Terapkan CHECK pada baris Booking untuk memastikan tepat satu sumber harga: `(price_package_id IS NOT NULL) <> (private_trip_offer_id IS NOT NULL)`. Jika ada jenis booking khusus lain, modelkan eksplisit sebelum melonggarkan aturan ini.
 - Tambahkan UNIQUE pada `bookings.private_trip_offer_id` dengan kondisi tidak NULL agar satu penawaran tidak menghasilkan lebih dari satu Booking.
 - Validasi bahwa produk, tipe partisipasi, paket, keberangkatan, dan penawaran saling cocok dilakukan dalam use case transaksi; FK biasa tidak cukup untuk memvalidasi kesesuaian lintas entitas.
-- Konversi penawaran menjadi Booking harus mengunci baris penawaran, memeriksa status ACCEPTED dan masa berlaku, lalu membuat Booking, snapshot harga, kewajiban pembayaran, dan alokasi kapasitas dalam transaksi atomik.
+- Konversi penawaran menjadi Booking harus mengunci baris penawaran yang masih berstatus SENT dan belum kedaluwarsa, memvalidasi hak pelanggan untuk menerima, lalu dalam transaksi atomik membuat Booking, snapshot harga, kewajiban pembayaran, alokasi kapasitas, serta mengubah status offer menjadi ACCEPTED dan mengisi accepted_at.
 
 ### A.2 Kapasitas dan konkurensi
 
