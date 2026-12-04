@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
- > Status: rancangan fisik untuk review, 4 Desember 2026. Baseline target adalah PostgreSQL 18 (mulai diuji pada 18.7). Dokumen ini menerjemahkan data dictionary dan review integritas menjadi kontrak DDL yang dapat dieksekusi. Ini **belum migration SQL**. Keputusan operasional yang masih terbuka dan pengujian integrasi tetap menjadi gerbang sebelum migration dibuat.
+> Status: rancangan fisik untuk review, 4 Desember 2026. Baseline target adalah PostgreSQL 18 (mulai diuji pada 18.7). Dokumen ini menerjemahkan data dictionary dan review integritas menjadi kontrak DDL yang dapat dieksekusi. Ini **belum migration SQL**. Keputusan operasional yang masih terbuka dan pengujian integrasi tetap menjadi gerbang sebelum migration dibuat.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
@@ -133,7 +133,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (75
 | `add_ons` | — | UNIQUE `code`; base_amount >= 0; tidak menyimpan stock, asset_unit, rental_period, handover, atau return |
 | `product_add_ons` | `travel_product_id → travel_products`, `add_on_id → add_ons` | UNIQUE (`travel_product_id`, `add_on_id`); min_quantity >= 0; max >= min bila ada; override >= 0 bila terisi |
 | `departures` | `travel_product_id → travel_products`; FK komposit package/product | UNIQUE (`id`, `travel_product_id`); ends_at > starts_at; booking_opens_at < booking_closes_at; booking_closes_at <= starts_at; kapasitas >= 0; allocated <= total; capacity_unit allowlist |
-| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points` | UNIQUE (`departure_id`, `meeting_point_id`); `price_adjustment` mengikuti aturan tanda yang belum diputuskan |
+| `departure_meeting_points` | `departure_id → departures`, `meeting_point_id → meeting_points`, `price_adjustment numeric(14,2)`, `currency char(3)` | UNIQUE (`departure_id`, `meeting_point_id`); `price_adjustment` mengikuti aturan tanda yang belum diputuskan |
 | `capacity_allocations` | FK komposit (`booking_id, departure_id`) → `bookings(id, departure_id)` | UNIQUE (`booking_id`, `allocation_sequence`); partial UNIQUE `booking_id WHERE status='ACTIVE'`; units/count > 0; status/released_at konsisten; index (`departure_id`, `status`) |
 
 ### 4.5 Booking dan Private Trip
