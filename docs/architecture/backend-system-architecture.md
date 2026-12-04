@@ -55,7 +55,7 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Finance adalah modul domain tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1; permission Finance tidak otomatis diberikan oleh akses CMS.
 - Website publik, Admin Dashboard, dan Backend API menggunakan origin/domain terpisah sesuai konfigurasi instalasi; API publik dan admin memiliki kontrak serta otorisasi berbeda.
-- Transportasi/penginapan hanya dapat menjadi rincian biaya dalam paket atau Private Trip Offer untuk perjalanan Camping yang memerlukannya; bukan komponen umum One Day Trip/Tektok atau lini usaha mandiri.
+- Transportasi dapat menjadi fasilitas/komponen paket atau Private Trip Offer untuk format perjalanan apa pun bila sesuai itinerary. Penginapan dapat menjadi komponen Private Trip Offer untuk Camping bila diperlukan. Keduanya bukan lini usaha rental mandiri; armada, kendaraan, pengemudi, dan inventaris penginapan tetap di luar V1.
 - Crew profile publik, kru yang ditugaskan, dan akun staf merupakan konsep berbeda.
 - Identity and Access menyediakan keputusan autentikasi/otorisasi, bukan aturan bisnis domain.
 - Setiap klien memiliki database terpisah; tabel tidak membutuhkan tenant_id untuk isolasi antarinstalasi.
