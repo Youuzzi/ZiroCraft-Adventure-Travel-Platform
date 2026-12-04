@@ -207,7 +207,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 
 | `departure_history_records` | `departure_id → departures`, `trip_execution_id → trip_executions` nullable, `captured_by_user_id → users` nullable | UNIQUE (departure_id, revision_number); snapshot immutable; koreksi sebagai revisi append-only |
 | `departure_history_participants` | `departure_history_record_id → departure_history_records`, `participant_id → booking_participants` nullable ON DELETE SET NULL | UNIQUE (departure_history_record_id, participant_reference_snapshot); was_present dan actually_departed nullable sampai finalisasi; tanpa nama/NIK/dokumen identitas |
-| `restricted_evidence_records` | `participant_id → booking_participants` nullable, `booking_id → bookings` nullable, `created_by_user_id → users` nullable | encrypted private object storage; retention_basis terdokumentasi; akses dicatat audit |
+| `restricted_evidence_records` | `participant_id → booking_participants` nullable, `booking_id → bookings` nullable, `created_by_user_id → users` nullable | encrypted private object storage; FK peserta/Booking ON DELETE RESTRICT sampai evidence dihapus/anonymized secara sah; retention_basis terdokumentasi; akses dicatat audit |
 | `legal_hold_cases` | `opened_by_user_id → users`, `closed_by_user_id → users` nullable | UNIQUE case_reference; status allowlist; reason/authority dicatat |
 | `legal_hold_subjects` | `legal_hold_case_id → legal_hold_cases` | UNIQUE (case_id, subject_type, subject_id); subject pointer divalidasi service |
 
