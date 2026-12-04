@@ -6,6 +6,8 @@
 Backend adalah sumber kebenaran data, aturan bisnis, otorisasi, status, dan kapasitas. Website publik serta portal admin merupakan aplikasi frontend terpisah yang mengonsumsi API. Kontrak harus memungkinkan frontend dibangun tanpa menebak struktur data.
 
 ## 2. Konsumen API
+
+Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nunadventure.com`, Admin Dashboard `https://admin.nunadventure.com`, dan API `https://api.nunadventure.com`. Domain/origin merupakan konfigurasi per instalasi klien, bukan nilai hardcode pada ZiroCraft Core. Website publik dan Admin Dashboard adalah frontend terpisah yang menggunakan API dengan kontrak akses berbeda. Finance merupakan modul domain di dalam Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1 dan bukan bagian dari CMS. Detail topologi dan batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
 | Konsumen | Kebutuhan |
 |---|---|
 | Website publik | Konten terbit, katalog, detail, jadwal, ketersediaan, pemesanan tamu, unggah bukti, pemeriksaan status |
@@ -64,11 +66,13 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 - Mengelola checklist, kesiapan, pelaksanaan, kru, dan penugasan.
 
 ### Finance
-- Membaca ringkasan transaksi/pembayaran.
+- Membaca ringkasan transaksi/pembayaran yang diakui.
 - Membuat dan mengubah entri biaya sesuai izin.
 - Membaca laporan per periode/kategori.
 - Membuat penyesuaian dengan alasan dan audit.
-- Tidak mengubah status pemesanan/pembayaran secara langsung.
+- Melakukan rekonsiliasi sesuai permission.
+- Tidak mengubah status pemesanan, keputusan verifikasi, atau fakta pembayaran secara langsung.
+- Permission Finance terpisah dari permission CMS; hak mengelola konten tidak memberikan akses Finance secara implisit.
 
 ### Identitas, administrasi, dan audit
 - Login, logout, pengelolaan sesi, dan identitas pengguna.
