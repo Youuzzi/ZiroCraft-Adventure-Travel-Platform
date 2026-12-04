@@ -59,6 +59,7 @@
 
 Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
+- `price_packages(id, currency)` sebagai target FK untuk menegakkan konsistensi currency pada harga Meeting Point dan opsi Departure.
 - `departures(id, travel_product_id)` sebagai target pasangan keberangkatan/produk.
 - `departures(id, travel_product_id, price_package_id)` sebagai target pasangan Departure+paket untuk opsi Meeting Point.
 - `departures(id, travel_product_id, price_package_id)` sebagai target relasi opsi Meeting Point.
