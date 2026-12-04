@@ -105,17 +105,14 @@ Urutan lock lintas use case mengikuti spesifikasi transaksi: Departure → Booki
 
 ### 10. Pemisahan cancellation case, refund decision, dan payout
 
-Audit lanjutan menemukan bahwa model saat ini belum memiliki record cancellation request/review yang berdiri sendiri. `booking_status_history` hanya mencatat transisi status dan tidak dapat menggantikan pengajuan yang ditolak/ditarik beserta pihak pengaju, alasan, reviewer, dan snapshot penilaian.
-
-Model Cancellation/Refund dipisahkan menjadi empat record:
+Model Cancellation/Refund yang kini tercermin dalam logical schema dan data dictionary dipisahkan menjadi empat record:
 - `booking_cancellation_requests` merekam pemohon, alasan, review, keputusan, dan snapshot evaluasi; maksimal satu request menunggu review per Booking.
 - `refunds` merekam kewajiban/keputusan refund dan menunjuk PaymentObligation + PaymentTransaction sumber; relasi cancellation request nullable untuk refund non-cancellation.
 - `refund_payouts` hanya merekam uang yang benar-benar berhasil dikirim.
 - `refund_payout_attempts` merekam percobaan transfer, termasuk kegagalan dan retry; attempt gagal tidak dihitung sebagai payout.
 
 Payout sebagian didukung struktur data tetapi tidak diaktifkan sampai kebijakan NUN dikonfirmasi.
-- Jika payout sebagian atau beberapa percobaan diperlukan, jumlah payout sukses dan retry harus dapat diaudit. Kebijakan apakah payout boleh sebagian masih terbuka.
-- Jangan menganggap `Refund.FAILED` sebagai kegagalan satu transfer. Jika satu transfer gagal tetapi kewajiban refund masih harus dibayar, Refund tetap PROCESSING dan kegagalan dicatat pada attempt payout. Makna terminal FAILED harus diputuskan.
+- Satu attempt gagal tidak mengubah kewajiban Refund menjadi gagal terminal; retry baru dibuat sebagai attempt berikutnya. Status Refund merepresentasikan lifecycle kewajiban, bukan hasil satu transfer.
 - Actor, kategori pembatalan, alasan review, payout evidence, dan lifecycle masing-masing harus memiliki allowlist/validasi sebelum CHECK final dibuat.
 
 Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocation sesuai kebijakan operasional, tetapi status DP/refund/payout tidak menentukan pelepasan slot secara otomatis.
@@ -153,6 +150,15 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 - Setiap opsi `departure_meeting_points` dapat menunjuk itinerary variant yang berlaku. Satu variant dapat digunakan ulang oleh beberapa Meeting Point/Departure; Meeting Point berbeda dalam Departure yang sama dapat menunjuk itinerary berbeda.
 - Composite FK menjaga variant cocok dengan produk+paket Departure. Booking snapshot membekukan judul, durasi, hari, dan item itinerary.
 - Private Trip yang itinerary-nya disusun khusus untuk permintaan pelanggan menyimpan itinerary yang disepakati pada snapshot offer/Booking, bukan dipaksakan ke itinerary katalog publik.
+
+- Cancellation: dua request SUBMITTED/UNDER_REVIEW untuk Booking yang sama harus ditolak; request historis REJECTED/WITHDRAWN tetap dapat disimpan.
+- Cancellation: request dibuat tidak otomatis mengubah Booking status atau melepaskan CapacityAllocation.
+- Refund source: cancellation_request_id, booking_id, PaymentObligation, PaymentTransaction, dan currency yang tidak saling cocok harus ditolak oleh composite FK.
+- Refund: approval saja tidak membuat payout sukses atau menandai Refund selesai.
+- Payout: attempt FAILED tidak menambah agregat payout; retry membuat attempt baru dan tidak mengubah attempt lama.
+- Payout: attempt SUCCEEDED wajib menunjuk satu payout aktual dengan refund dan currency yang sama.
+- Payout: jumlah payout sukses tidak boleh melebihi approved_amount; total payout + refund lain yang sudah committed tidak boleh melebihi pembayaran bersih yang dapat dikembalikan.
+- Payout sebagian hanya boleh diproses jika kebijakan owner mengaktifkannya; struktur dapat menampung beberapa payout tanpa mengaktifkan perilaku itu.
 
 ## Matriks skenario pengujian sebelum migration dinyatakan siap
 
