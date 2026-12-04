@@ -41,12 +41,12 @@ Status Booking, status kewajiban pembayaran, status bukti pembayaran, status ref
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `users` | `id`, `email`, `display_name`, `password_hash`, `status`, `email_verified_at`, `last_login_at`, timestamps | `email` unik setelah normalisasi; akun staf instalasi, bukan pelanggan booking |
+| `users` | `id`, `email`, `normalized_email`, `display_name`, `password_hash`, `status`, `email_verified_at`, `last_login_at`, timestamps | `normalized_email` menyimpan bentuk normalisasi untuk UNIQUE; akun staf instalasi, bukan pelanggan booking |
 | `roles` | `id`, `code`, `name`, `description`, `is_system` | `code` unik; contoh Owner, Admin, Finance, Content Editor, Operations |
 | `permissions` | `id`, `code`, `description` | `code` unik |
 | `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; FK ke users dan roles |
 | `role_permissions` | `role_id`, `permission_id` | PK gabungan |
-| `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, metadata perangkat | Token mentah tidak disimpan; indeks `user_id`, `expires_at` |
+| `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, `device_metadata`, `created_at` | Token mentah tidak disimpan; indeks `user_id`, `expires_at`; metadata perangkat dibatasi |
 | `mfa_credentials` | `id`, `user_id`, `type`, `secret_ciphertext`, `verified_at`, `revoked_at` | Secret dienkripsi; jangan pernah dicatat di log |
 | `recovery_codes` | `id`, `user_id`, `code_hash`, `used_at` | Hash kode unik per user; kode sekali pakai |
 
@@ -129,7 +129,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | `private_trip_offers` | `id`, `private_trip_request_id`, `offer_code`, `revision_number`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `valid_until`, `accepted_at`, `created_by_user_id` | `offer_code` unik; UNIQUE (`private_trip_request_id`, `revision_number`); satu request dapat memiliki beberapa revisi; hanya satu offer pada request yang dapat diterima dan dikonversi |
 | `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian transportasi, penginapan, layanan, atau penyesuaian khusus |
 | `bookings` | `id`, `booking_code`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id` (nullable untuk quotation khusus), `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | `booking_code` unik dan acak; satu produk utama dan satu departure; offer nullable untuk booking standar |
-| `booking_participants` | `id`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes` | FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
+| `booking_participants` | `id`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, timestamps | Status ACTIVE/REMOVED mengatur peserta yang dihitung pada kapasitas; FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
 | `booking_add_ons` | `id`, `booking_id`, `add_on_id`, `description_snapshot`, `quantity`, `unit_amount`, `line_total`, `currency` | Add-on hanya untuk produk utama pada Booking tersebut |
 | `booking_price_snapshots` | `id`, `booking_id`, `currency`, `subtotal`, `discount_total`, `fee_total`, `tax_total`, `grand_total`, `snapshot_data`, `created_at` | UNIQUE (`booking_id`); snapshot tidak dapat diedit setelah Booking resmi dibuat |
 | `booking_price_snapshot_lines` | `id`, `price_snapshot_id`, `line_type`, `source_reference_id`, `description`, `quantity`, `unit_amount`, `line_total` | Rincian produk utama, titik kumpul, add-on, diskon, atau biaya |
@@ -221,7 +221,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 
 Constraint berikut wajib ada atau memiliki perlindungan setara di application transaction:
 
-1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_code`, `users.email` setelah normalisasi.
+1. UNIQUE `travel_products.slug`, `destinations.slug`, `experience_categories.slug`, `bookings.booking_code`, dan `users.normalized_email`.
 2. UNIQUE (`travel_product_id`, `code`) pada `price_packages`.
 3. UNIQUE (`departure_id`, `meeting_point_id`) pada titik kumpul keberangkatan.
 4. CHECK `capacity_total >= 0`, `capacity_allocated >= 0`, dan `capacity_allocated <= capacity_total`.
