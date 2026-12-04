@@ -181,6 +181,8 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 | Kapasitas | Counter berbeda dari total alokasi aktif | Rekonsiliasi mendeteksi mismatch |
 | Private Trip | Dua request mengonversi satu offer bersamaan | Hanya satu Booking berhasil |
 | Private Trip | Offer memakai travel_product_id berbeda dari Request | Ditolak oleh composite FK |
+| Private Trip | Offer dikirim tanpa snapshot itinerary atau snapshot Meeting Point tidak cocok dengan meeting_point_id | Ditolak oleh validasi use case/CHECK |
+| Private Trip | Master Meeting Point berubah setelah Offer dikirim | Offer snapshot dan Booking hasil konversi tetap tidak berubah |
 | Private Trip | Booking memakai Offer dari produk atau currency berbeda | Ditolak oleh composite FK |
 | Private Trip | Departure GROUP capacity_total=1 dan dua Booking mengalokasikan bersamaan | Hanya satu alokasi GROUP berhasil |
 | Snapshot | Currency atau grand_total PriceSnapshot berbeda dari Booking | Ditolak oleh composite FK |
