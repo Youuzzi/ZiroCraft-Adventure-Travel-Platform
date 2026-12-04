@@ -6,7 +6,8 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 
 - [Model domain dan kepemilikan data](./domain-model-and-data-ownership.md) — batas modul, katalog entitas, relasi utama, dan aturan kepemilikan.
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md) — tabel, kolom, relasi, constraint, indeks, dan batas transaksi V1.
-- [Hasil review integritas skema PostgreSQL](./schema-integrity-review.md) — penguatan FK komposit, kapasitas, konversi penawaran, pembayaran, refund, dan skenario pengujian.
+- [Hasil review teknis skema PostgreSQL](./schema-review.md) — ringkasan temuan, invariant utama, dan kriteria lanjut ke DDL.
+- [Review integritas skema PostgreSQL](./schema-integrity-review.md) — analisis rinci FK, kapasitas, konversi penawaran, pembayaran, refund, dan matriks pengujian.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — transaksi atomik, konkurensi kapasitas, idempotensi, status, dan efek lanjutan.
 
 ## Cara membaca
