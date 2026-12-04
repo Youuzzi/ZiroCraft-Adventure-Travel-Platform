@@ -253,18 +253,25 @@ Status PaymentObligation diturunkan dari amount_due, PaymentTransaction yang dia
 
 ### 8.1 Pembatalan Booking
 
-Pembatalan adalah perubahan status Booking dan keputusan terpisah tentang pelepasan kapasitas; pembatalan bukan bukti bahwa uang telah dikembalikan.
+Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan tidak otomatis mengubah status Booking, melepas kapasitas, atau membuat payout.
 
-Dalam satu transaksi:
-1. Baca departure_id, kunci Departure, lalu kunci Booking dan PaymentObligation jika ada.
-2. Validasi status Booking, kewenangan aktor, waktu keberangkatan, dan aturan pembatalan.
-3. Catat alasan/kategori: permintaan pelanggan, pembatalan operator, cuaca/keselamatan, atau pengecualian admin.
-4. Transisikan Booking ke CANCELLED setelah keputusan yang berwenang.
-5. Terapkan keputusan kapasitas dari policy/operational rule: RELEASED untuk slot yang boleh dijual kembali, atau tetap ACTIVE sementara bila NUN secara eksplisit harus menahan slot. Jangan menyimpulkan dari DP hangus atau status refund. Setiap perubahan allocation/counter tetap idempoten dan atomik.
-6. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
-7. Simpan status history, snapshot keputusan kebijakan, audit, outbox, lalu commit.
+**Pengajuan cancellation:**
+1. Validasi Booking masih dapat dimintakan pembatalan dan pemohon berwenang.
+2. Buat `booking_cancellation_requests` dengan requester type, alasan/kategori, waktu, dan snapshot konteks kebijakan.
+3. Partial UNIQUE memastikan maksimal satu request SUBMITTED/UNDER_REVIEW per Booking.
+4. Booking dan CapacityAllocation tidak berubah hanya karena request dibuat.
 
-Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payout refund. Kegagalan payout tidak boleh mengembalikan Booking menjadi aktif.
+**Keputusan cancellation:**
+1. Baca departure_id Booking, kunci Departure, lalu kunci Booking dan validasi ulang departure_id/status.
+2. Kunci cancellation request yang diputuskan dan PaymentObligation bila ada, mengikuti urutan lock kanonis.
+3. Validasi kewenangan reviewer, status request, waktu keberangkatan, dan aturan pembatalan.
+4. Catat keputusan, aktor, waktu, alasan, dan evaluasi policy snapshot.
+5. Jika disetujui, transisikan Booking ke CANCELLED melalui use case Booking.
+6. Terapkan keputusan kapasitas dari policy/operational rule: RELEASED untuk slot yang boleh dijual kembali, atau tetap ACTIVE sementara bila NUN secara eksplisit harus menahan slot. Jangan menyimpulkan dari DP hangus atau status refund. Setiap perubahan allocation/counter tetap idempoten dan atomik.
+7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
+8. Simpan status history, audit, outbox, lalu commit.
+
+Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payout refund. Kegagalan payout tidak boleh mengembalikan Booking menjadi aktif. Request yang ditolak/ditarik tetap menjadi histori dan Booking tetap pada status sebelumnya.
 
 ### 8.2 Kebijakan refund
 
@@ -279,7 +286,7 @@ Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payou
 Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCESSING → PAID atau CANCELLED sesuai kebijakan final. Kegagalan transfer adalah status attempt, bukan kegagalan terminal kewajiban Refund.
 
 Saat menyetujui:
-1. Kunci PaymentTransaction sumber (serta PaymentObligation mengikuti urutan lock).
+1. Kunci Booking, lalu PaymentObligation, kemudian PaymentTransaction sumber, lalu Refund sesuai urutan lock kanonis.
 2. Hitung jumlah refund yang sudah selesai dan jumlah yang sudah disetujui/berkomitmen tetapi belum selesai.
 3. Pastikan total komitmen refund pada PaymentObligation tidak melebihi total pembayaran bersih yang diterima dan akumulasi refund pada PaymentTransaction sumber tidak melebihi nominal transaksi tersebut.
 4. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
