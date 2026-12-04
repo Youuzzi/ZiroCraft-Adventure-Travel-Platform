@@ -9,7 +9,7 @@ Dokumen ini menerjemahkan model domain menjadi rancangan tabel, kolom penting, r
 Setiap klien memiliki deployment dan database sendiri. Skema ini tidak menggunakan `tenant_id` untuk memisahkan klien. Data organisasi/cabang internal, bila kelak diperlukan, merupakan unit bisnis di dalam satu instalasi.
 
 Prinsip penting:
-- V1 tidak memodelkan merchandise, penyewaan alat mandiri, atau transportasi/armada mandiri. Tidak ada tabel stok barang, unit aset sewaan, jadwal armada, pengemudi, rental, atau pengembalian.
+- V1 tidak memodelkan merchandise, penyewaan alat mandiri, atau transportasi/armada mandiri. Tidak ada tabel stok barang, unit aset sewaan, jadwal armada, pengemudi, rental, atau pengembalian. Transportasi tetap boleh menjadi fasilitas/komponen layanan dalam paket perjalanan atau quotation untuk semua format perjalanan jika sesuai itinerary; yang dikecualikan hanya bisnis rental/transportasi mandiri. Penginapan dapat menjadi komponen quotation Private Trip Camping.
 - `add_ons` dan `product_add_ons` hanya mewakili layanan pelengkap yang melekat pada produk perjalanan; keduanya bukan katalog barang dagangan atau inventaris alat.
 - Satu Booking V1 memiliki tepat satu produk perjalanan utama, satu jadwal keberangkatan, tepat satu sumber harga (paket publik atau Private Trip Offer yang diterima), dan nol atau lebih add-on.
 - Open Trip mengalokasikan kapasitas berdasarkan jumlah peserta.
@@ -78,7 +78,7 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
 | `destinations` | `id`, `slug`, `name`, `description`, `region`, `status` | `slug` unik |
-| `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan Tektok; `slug` unik |
+| `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori/aturan bisnis berbeda; `slug` unik |
 | `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik |
 | `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
 | `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan; kategori pengalaman tidak dicampur dengan tipe partisipasi |
@@ -88,7 +88,7 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 | `product_requirements` | `id`, `travel_product_id`, `title`, `description`, `is_mandatory` | FK ke produk |
 | `product_safety_notices` | `id`, `travel_product_id`, `title`, `content`, `severity` | FK ke produk |
 
-Open Trip/Private Trip adalah `participation_type`; Camping/Tektok adalah relasi kategori pengalaman yang independen.
+Open Trip/Private Trip adalah `participation_type`; Camping dan One Day Trip/Tektok adalah klasifikasi format/pengalaman yang independen dari model partisipasi. One Day Trip dan Tektok adalah sinonim/label alternatif untuk format yang sama, bukan dua kategori terpisah.
 
 ## 6. Pricing
 
@@ -129,7 +129,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 | `bookers` | `id`, `full_name`, `email`, `phone`, `created_at` | Kontak pemesan tamu; data pribadi dibatasi |
 | `private_trip_requests` | `id`, `booker_id`, `travel_product_id`, `requested_start_date`, `requested_end_date`, `participant_count`, `requirements`, `status`, `reviewed_by_user_id` | Permintaan belum menjadi Booking dan belum mengunci kapasitas |
 | `private_trip_offers` | `id`, `private_trip_request_id`, `offer_code`, `revision_number`, `status`, `currency`, `subtotal`, `discount_total`, `grand_total`, `terms`, `valid_until`, `accepted_at`, `created_by_user_id` | `offer_code` unik; UNIQUE (`private_trip_request_id`, `revision_number`); satu request dapat memiliki beberapa revisi; hanya satu offer pada request yang dapat diterima dan dikonversi |
-| `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `line_category`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian layanan/biaya dalam satu paket perjalanan; line_category TRIP_SERVICE, TRANSPORT, atau LODGING; TRANSPORT/LODGING hanya boleh untuk produk dengan kategori pengalaman Camping yang memerlukannya, bukan One Day Trip/Tektok; bukan transaksi rental mandiri |
+| `private_trip_offer_lines` | `id`, `private_trip_offer_id`, `line_category`, `description`, `quantity`, `unit_amount`, `line_total`, `sort_order` | Rincian layanan/biaya dalam satu paket perjalanan; line_category TRIP_SERVICE, TRANSPORT, atau LODGING; TRANSPORT boleh menjadi komponen paket/quotation untuk semua format perjalanan jika sesuai itinerary; LODGING diperbolehkan sebagai komponen quotation Private Trip Camping; keduanya bukan transaksi rental mandiri |
 | `bookings` | `id`, `booking_code`, `booker_id`, `travel_product_id`, `departure_id`, `price_package_id` (nullable untuk quotation khusus), `private_trip_offer_id`, `meeting_point_id`, `status`, `participation_type_snapshot`, `participant_count`, `currency`, `grand_total`, `confirmed_at`, `cancelled_at` | `booking_code` unik dan acak; satu produk utama dan satu departure; offer nullable untuk booking standar |
 | `booking_participants` | `id`, `booking_id`, `full_name`, `identity_reference`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, timestamps | Status ACTIVE/REMOVED mengatur peserta yang dihitung pada kapasitas; FK ke Booking; data sensitif diminimalkan dan hanya dikumpulkan jika kebutuhan operasional/safety mengharuskan |
 | `booking_add_ons` | `id`, `booking_id`, `add_on_id`, `description_snapshot`, `quantity`, `unit_amount`, `line_total`, `currency` | Add-on hanya untuk produk utama pada Booking tersebut |
