@@ -36,6 +36,8 @@ Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebel
 
 ## 4. Pemesanan Private Trip
 
+Rincian transportasi atau penginapan pihak ketiga dapat dimasukkan ke paket/quotation untuk perjalanan dengan klasifikasi pengalaman Camping apabila memang dibutuhkan oleh itinerary. Komponen tersebut bukan add-on generik untuk One Day Trip/Tektok dan bukan transaksi penyewaan kendaraan atau penginapan mandiri. Untuk One Day Trip/Tektok, jangan menambahkan biaya transportasi/penginapan sebagai layanan standar tanpa keputusan produk khusus yang terpisah.
+
 1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta/rombongan, dan titik kumpul.
 2. Jika kebutuhan sesuai paket standar publik dan jadwal tersedia, pelanggan dapat melanjutkan pemesanan dengan harga yang ditampilkan.
 3. Jika pelanggan meminta layanan, fasilitas, itinerary, tanggal, atau konfigurasi di luar paket publik, pelanggan mengirim PrivateTripRequest.
@@ -93,6 +95,8 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 7. Publikasi, penghapusan, dan perubahan penting dicatat pada audit.
 
 ## 9. Finance
+
+Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/subdomain tersendiri pada V1. Aksesnya menggunakan permission Finance yang independen dari permission CMS. Rincian origin dan batas akses berada di [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
 1. Finance membaca transaksi dan pembayaran sesuai izin.
 2. Finance mencatat biaya operasional beserta kategori, tanggal, nominal, catatan, dan lampiran bila dibutuhkan.
 3. Sistem menyajikan ringkasan pemasukan, pengeluaran, dan selisih per periode.
