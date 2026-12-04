@@ -8,6 +8,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 |---|---|
 | [product](./product/) | Visi produk, kebutuhan, dan cakupan fitur |
 | [business](./business/) | Alur bisnis dan aturan operasional |
+| [domain](./domain/) | Pemodelan domain, kepemilikan data, relasi, transaksi, dan konsistensi |
 | [api](./api/) | Kebutuhan API dan integrasi frontend |
 | [reference-research](./reference-research/) | Analisis produk referensi |
 | [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |
