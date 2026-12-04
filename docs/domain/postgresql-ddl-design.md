@@ -90,7 +90,7 @@ Gunakan FK komposit:
 - `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
 - `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
 - `refunds(payment_transaction_id, payment_obligation_id, currency)` → `payment_transactions(id, payment_obligation_id, currency)`.
-- `refunds(cancellation_request_id, booking_id)` → `booking_cancellation_requests(id, booking_id)`; cancellation_request_id nullable untuk refund non-cancellation.
+- `refunds(cancellation_request_id, booking_id)` → `booking_cancellation_requests(id, booking_id)`; `refunds(departure_cancellation_resolution_id, booking_id)` → `departure_cancellation_resolutions(id, booking_id)`; kedua source nullable dan mutually exclusive.
 - `refund_payouts(refund_id, currency)` → `refunds(id, currency)`.
 - `refund_payout_attempts(refund_id, currency)` → `refunds(id, currency)`.
 - `refund_payout_attempts(payout_id, refund_id, currency)` → `refund_payouts(id, refund_id, currency)`.
