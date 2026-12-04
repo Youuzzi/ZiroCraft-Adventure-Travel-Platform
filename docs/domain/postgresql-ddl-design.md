@@ -59,6 +59,8 @@
 
 Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `price_packages(id, travel_product_id)` sebagai target pasangan paket/produk.
+- `private_trip_requests(id, travel_product_id)` sebagai target untuk menjaga produk pada request.
+- `private_trip_offers(id, travel_product_id, currency)` sebagai target Booking agar offer, produk, dan currency tidak dapat tertukar.
 - `price_packages(id, currency)` sebagai target FK konsistensi currency paket.
 - `departures(id, travel_product_id)` dan `departures(id, travel_product_id, price_package_id)` sebagai target relasi produk/paket Departure.
 - `itinerary_variants(id, travel_product_id, price_package_id)` sebagai target itinerary produk+paket.
@@ -78,6 +80,8 @@ Gunakan FK komposit:
 - `bookings(departure_id, travel_product_id)` → `departures(id, travel_product_id)`.
 - `capacity_allocations(booking_id, departure_id)` → `bookings(id, departure_id)`; FK departure terpisah redundant.
 - `bookings(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; nullable untuk Booking Private Trip khusus.
+- `private_trip_offers(private_trip_request_id, travel_product_id)` → `private_trip_requests(id, travel_product_id)`.
+- `bookings(private_trip_offer_id, travel_product_id, currency)` → `private_trip_offers(id, travel_product_id, currency)`; nullable untuk Booking paket publik.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
 - `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission.
 - `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
@@ -160,10 +164,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (77
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
 | `bookers` | — | CHECK setidaknya salah satu dari email/phone tidak NULL dan tidak kosong; verifikasi kanal tetap divalidasi aplikasi karena bergantung pada proses verifikasi, bukan CHECK lokal |
-| `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
-| `private_trip_offers` | `private_trip_request_id → private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); partial UNIQUE `private_trip_request_id WHERE status='ACCEPTED'`; revision > 0; nilai uang >= 0 |
+| `private_trip_requests` | `booker_id → bookers`, `travel_product_id → travel_products`, `reviewed_by_user_id → users` nullable | UNIQUE (`id`, `travel_product_id`); participant_count > 0; end_date >= start_date bila end_date ada; requirements default '{}'::jsonb |
+| `private_trip_offers` | composite FK (`private_trip_request_id`, `travel_product_id`) → `private_trip_requests`, `created_by_user_id → users` nullable | UNIQUE offer_code; UNIQUE (`private_trip_request_id`, `revision_number`); UNIQUE (`id`, `travel_product_id`, `currency`); partial UNIQUE request_id WHERE status='ACCEPTED'; revision > 0; nilai uang >= 0; immutable after sent |
 | `private_trip_offer_lines` | `private_trip_offer_id → private_trip_offers` | CHECK `line_category IN ('TRIP_SERVICE','TRANSPORT','LODGING')`; quantity > 0; unit_amount/line_total >= 0; sort_order >= 0; validasi use case memastikan TRANSPORT hanya dicatat sebagai komponen quotation Private Trip (bukan rental mandiri), sedangkan LODGING hanya untuk quotation Private Trip Camping |
-| `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; `private_trip_offer_id → private_trip_offers`; composite FK (`departure_id`, `meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
+| `bookings` | `booker_id → bookers`; FK komposit departure/product dan package/product; composite FK (`private_trip_offer_id`, `travel_product_id`, `currency`) → `private_trip_offers`; composite FK (`departure_id`, `meeting_point_id`) → `departure_meeting_points` | UNIQUE booking_code; UNIQUE (`id`, `departure_id`); partial UNIQUE offer id IS NOT NULL; CHECK XOR package vs offer; participant_count > 0; grand_total >= 0 |
 | `booking_participants` | `booking_id → bookings` | status allowlist; index (`booking_id`, `status`); PII minimal |
 | `booking_add_ons` | `booking_id → bookings`, `add_on_id → add_ons` | quantity > 0; amount/line_total >= 0; currency konsisten dengan snapshot melalui transaksi |
 | `booking_price_snapshots` | `booking_id → bookings` | UNIQUE booking_id; semua total >= 0; snapshot_data NOT NULL JSONB |
