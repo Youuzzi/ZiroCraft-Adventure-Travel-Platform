@@ -291,3 +291,6 @@ PR #17 may merge only after all of the following are closed:
 - Key manager/secret manager provider and break-glass rotation ownership.
 - Recovery reset identity verification and dual-control requirement.
 - MFA challenge delivery/notification policy (TOTP remains local authenticator).
+
+
+The proposed PostgreSQL rate-limit bucket and MFA challenge index decision are tracked in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), SG-005 and SG-006.
