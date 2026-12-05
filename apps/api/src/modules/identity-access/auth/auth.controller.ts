@@ -1,0 +1,65 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { ApiRequest, auditRequestContext } from '../../../common/request-context.js';
+import { AuthService } from './auth.service.js';
+import { CurrentUser } from './current-user.decorator.js';
+import type { AuthenticatedUser } from './auth.types.js';
+import { LoginDto } from './login.dto.js';
+import { buildSessionCookie, clearSessionCookie, readSessionToken } from './session-cookie.js';
+import { SessionAuthGuard } from './session-auth.guard.js';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  async login(
+    @Body() body: LoginDto,
+    @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string }> {
+    const session = await this.auth.login(body.email, body.password, auditRequestContext(request));
+    const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
+    response.setHeader('Set-Cookie', buildSessionCookie(session.token, maxAge));
+    return {
+      user: session.user,
+      expiresAt: session.expiresAt.toISOString(),
+    };
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(
+    @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const token = readSessionToken(request.headers.cookie);
+    await this.auth.logout(token, auditRequestContext(request));
+    response.setHeader('Set-Cookie', clearSessionCookie());
+  }
+
+  @Get('me')
+  @UseGuards(SessionAuthGuard)
+  getCurrentUser(
+    @CurrentUser() user: AuthenticatedUser,
+  ): { user: { id: string; email: string; displayName: string }; permissions: string[] } {
+    return {
+      user: {
+        id: user.userId,
+        email: user.email,
+        displayName: user.displayName,
+      },
+      permissions: user.permissions,
+    };
+  }
+}
