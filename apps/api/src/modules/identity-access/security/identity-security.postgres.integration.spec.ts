@@ -151,6 +151,21 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     const futureCounter = Math.floor(Date.now() / 30_000) + 1;
     await serviceA.verifyStepUp(user, totpCode(secret, futureCounter), { requestId: randomUUID() });
 
+    const oldRecoveryHash = createHash('sha256').update('existing-recovery-code-for-rollback').digest('hex');
+    await dbA.$executeRaw`
+      INSERT INTO recovery_codes (user_id, code_hash, created_at)
+      VALUES (${userId}::uuid, ${oldRecoveryHash}, NOW())
+    `;
+    const failingAudit = { record: async () => { throw new Error('injected audit failure'); } };
+    const failingService = new MfaService(dbA, failingAudit as never, encryption, totp);
+    await expect(failingService.rotateRecoveryCodes(user, { requestId: randomUUID() }))
+      .rejects.toThrow('injected audit failure');
+    const afterRollback = await dbA.$queryRaw<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM recovery_codes
+      WHERE user_id = ${userId}::uuid AND used_at IS NULL AND revoked_at IS NULL
+    `;
+    expect(afterRollback[0]?.count).toBe(1);
+
     const rotations = await Promise.allSettled([
       serviceA.rotateRecoveryCodes(user, { requestId: randomUUID() }),
       serviceB.rotateRecoveryCodes(user, { requestId: randomUUID() }),
