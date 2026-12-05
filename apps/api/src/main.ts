@@ -24,7 +24,7 @@ async function bootstrap(): Promise<void> {
 
   const trustProxy = process.env.TRUST_PROXY?.trim();
   if (trustProxy && trustProxy !== '0' && trustProxy !== 'false') {
-    app.set(
+    app.getHttpAdapter().getInstance().set(
       'trust proxy',
       /^\\d+$/.test(trustProxy)
         ? Number(trustProxy)
