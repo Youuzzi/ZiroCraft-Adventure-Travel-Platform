@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Post,
@@ -24,6 +25,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('login')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: LoginDto,
@@ -41,6 +43,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Req() request: ApiRequest,
@@ -52,6 +55,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard)
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
