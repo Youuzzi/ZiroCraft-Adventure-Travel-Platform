@@ -106,4 +106,4 @@ Yang belum dilakukan:
 - Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
 - EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 796 kolom eksplisit. Prisma Schema validation sudah lulus pada CI untuk commit PR terbaru; client generation, lint, typecheck, tests, dan build masih menunggu hasil CI. Tahap berikutnya adalah menyelesaikan composite FK domain lainnya, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 796 kolom eksplisit. CI PR #10 lulus seluruh tahap pada head yang digabung: install dependencies, Prisma validation, Prisma Client generation, lint, typecheck, tests, dan build. Belum ada migration SQL dibuat atau dijalankan. Tahap berikutnya adalah menyelesaikan composite FK domain lainnya, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
