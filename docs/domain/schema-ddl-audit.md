@@ -83,9 +83,8 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 - Payout sebagian tetap tidak diaktifkan sampai NUN menyetujuinya.
 - Durasi retensi per kategori data dan dasar hukum/operasionalnya.
 - Kategori alasan operasional dan detail laporan Finance.
-- Beberapa status domain masih memerlukan finalisasi state machine sebelum CHECK final.
 
-Keputusan di atas ditandai sebagai policy/configuration atau pending business rule. Tidak ada angka, status, atau konsekuensi bisnis yang diisi berdasarkan asumsi.
+Status teknis V1 dan transisi dasarnya sudah ditetapkan pada katalog lifecycle. Keputusan di atas tetap policy/configuration NUN dan tidak memblokir CHECK teknis yang tidak bergantung pada policy tersebut.
 
 ## 6. Batas audit dan gerbang berikutnya
 
