@@ -51,7 +51,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | PAY-004..005 | PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Booking, AuditEvent | Payment.Verification | POST /admin/payments/submissions/{id}/verify; provider webhook TBD | payment.submission.verify; provider identity | PAY-VERIFY-001..014 | Provider endpoint TBD |
 | PAY-006..008 | Refund, RefundPayout, RefundPayoutAttempt, PaymentTransaction, PaymentObligation | Payment.Refund | /admin/refunds/* | payment.refund.*; source-payment scope | PAY-REFUND-001..016 | Rancangan |
 | PAY-009 | PaymentTransaction, RefundPayout, ReconciliationRecord | Payment.ReconciliationRead | Admin query contract TBD | payment/refund read permission | PAY-RECON-001..008 | TBD |
-| OPS-001..003 | Departure, Booking, BookingParticipant, DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; attendance endpoint | operations.manifest.read, operations.attendance.manage, PII scopes | OPS-MANIFEST-001..014 | Rancangan |
+| OPS-001..003 | Departure, Booking, BookingParticipant, proposed DepartureParticipantAttendance (new schema model), DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; attendance endpoint | operations.manifest.read, operations.attendance.manage, PII scopes | OPS-MANIFEST-001..014 | Rancangan; live attendance requires schema migration |
 | OPS-004..006 | TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote | Operations.TripExecution | /admin/operations/* | operations.execution.manage, operations.checklist.* | OPS-EXECUTION-001..012 | Rancangan |
 | OPS-007 | CrewProfile, CrewAssignment | Crew.Assignment | GET /admin/crew; POST /admin/operations/departures/{id}/crew-assignments | crew.read, operations.crew.assign | CREW-ASSIGN-001..008 | Rancangan |
 | OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | Internal finalize/admin read endpoint TBD | Operations finalize/read permission TBD | OPS-HISTORY-001..010 | Endpoint TBD |
@@ -92,6 +92,8 @@ Before affected modules become Ready, expand these missing endpoint/worker contr
 - Operator Departure cancellation and reschedule.
 - Public cancellation request and secure Booking access/verification.
 - Participant-specific intake slots/tokens and delivery/verification contract (new schema model required).
+- Operational attendance table distinct from DepartureHistoryParticipant snapshot.
+- Departure-level planned crew assignments and PRE_TRIP checklist persistence before TripExecution starts.
 - Booking expiry and reschedule worker entry points.
 - Payment obligation creation and provider webhook (if gateway selected).
 - Payment/refund reconciliation read contract.
