@@ -46,6 +46,9 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
   const tokens = [randomBytes(32).toString('base64url'), randomBytes(32).toString('base64url')];
   const sessionIds = [randomUUID(), randomUUID()];
   const rateAction = `IT_${userId.slice(0, 8)}`;
+  let verifiedSessionId: string | undefined;
+  let verifiedToken: string | undefined;
+  let pendingToken: string | undefined;
 
   beforeAll(async () => {
     process.env.MFA_ENCRYPTION_KEY_V1 = randomBytes(32).toString('base64');
@@ -108,6 +111,69 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     `;
     expect(rows[0]?.last_accepted_counter).toBe(BigInt(counter));
     expect(rows[0]?.verified_sessions).toBe(1);
+    const verified = await dbA.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM sessions WHERE user_id = ${userId}::uuid AND device_metadata->>'auth_level' = 'MFA_VERIFIED' LIMIT 1
+    `;
+    verifiedSessionId = verified[0]?.id;
+    const verifiedIndex = sessionIds.indexOf(verifiedSessionId ?? '');
+    verifiedToken = verifiedIndex >= 0 ? tokens[verifiedIndex] : undefined;
+    pendingToken = tokens.find((token) => token !== verifiedToken);
+  });
+
+  it('rotates recovery codes once per fresh step-up and consumes a code only once', async () => {
+    expect(verifiedSessionId).toBeTruthy();
+    expect(verifiedToken).toBeTruthy();
+    expect(pendingToken).toBeTruthy();
+
+    const serviceA = new MfaService(dbA, audit, encryption, totp);
+    const serviceB = new MfaService(dbB, audit, encryption, totp);
+    const sessionRows = await dbA.$queryRaw<Array<{ mfa_verified_at: string }>>`
+      SELECT device_metadata->>'mfa_verified_at' AS mfa_verified_at
+      FROM sessions WHERE id = ${verifiedSessionId}::uuid
+    `;
+    const user = {
+      sessionId: verifiedSessionId!,
+      userId,
+      email,
+      displayName: 'MFA Integration',
+      permissions: [],
+      mfaEnabled: true,
+      mfaVerifiedAt: sessionRows[0]?.mfa_verified_at,
+    };
+    const futureCounter = Math.floor(Date.now() / 30_000) + 1;
+    await serviceA.verifyStepUp(user, totpCode(secret, futureCounter), { requestId: randomUUID() });
+
+    const rotations = await Promise.allSettled([
+      serviceA.rotateRecoveryCodes(user, { requestId: randomUUID() }),
+      serviceB.rotateRecoveryCodes(user, { requestId: randomUUID() }),
+    ]);
+    expect(rotations.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(rotations.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const successfulRotation = rotations.find((result) => result.status === 'fulfilled');
+    if (!successfulRotation || successfulRotation.status !== 'fulfilled') {
+      throw new Error('Expected one successful recovery-code rotation');
+    }
+    expect(successfulRotation.value.recoveryCodes).toHaveLength(10);
+
+    const activeCodes = await dbA.$queryRaw<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM recovery_codes
+      WHERE user_id = ${userId}::uuid AND used_at IS NULL AND revoked_at IS NULL
+    `;
+    expect(activeCodes[0]?.count).toBe(10);
+
+    const recoveryAttempts = await Promise.allSettled([
+      serviceA.verifyRecoveryCode(pendingToken, successfulRotation.value.recoveryCodes[0]!, { requestId: randomUUID() }),
+      serviceB.verifyRecoveryCode(pendingToken, successfulRotation.value.recoveryCodes[0]!, { requestId: randomUUID() }),
+    ]);
+    expect(recoveryAttempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(recoveryAttempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
+
+    const used = await dbA.$queryRaw<Array<{ used_at: Date | null }>>`
+      SELECT used_at FROM recovery_codes
+      WHERE user_id = ${userId}::uuid
+        AND code_hash = ${createHash('sha256').update(successfulRotation.value.recoveryCodes[0]!).digest('hex')}
+    `;
+    expect(used[0]?.used_at).toBeTruthy();
   });
 
   it('rejects expired MFA_PENDING challenges', async () => {
