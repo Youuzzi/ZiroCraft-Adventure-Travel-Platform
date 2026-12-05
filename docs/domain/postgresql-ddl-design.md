@@ -377,7 +377,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 8. **Payment transactions:** gunakan UNIQUE biasa pada (payment_obligation_id, payment_stage), karena payment_transactions hanya menyimpan fakta uang yang diakui dan tidak memiliki status voided/ignored.
 9. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
 10. **Departure Private Trip:** satu Departure dapat dipakai satu atau beberapa Booking GROUP sesuai capacity_total; tidak ada UNIQUE departure per Booking. Setiap Booking tetap memiliki satu alokasi aktif.
-11. **Check-in/out and participant PII:** status peserta, field wajib, dan retensi belum final. Jangan menambahkan data sensitif atau constraint wajib yang belum dikonfirmasi.
+11. **Check-in/out and participant PII:** status teknis BookingParticipant V1 dibatasi ACTIVE; field PII wajib dan dokumen tambahan tetap mengikuti minimum-necessary policy NUN. Jangan menambahkan data sensitif atau constraint field wajib yang belum dikonfirmasi.
 12. **Default UUID:** baseline PostgreSQL 18 mendukung strategi UUID yang dipilih; `gen_random_uuid()` dipakai tanpa extension tambahan.
 13. **Status allowlist:** gunakan [katalog status dan lifecycle](./status-lifecycle-catalog.md); setiap state yang belum disetujui harus ditutup sebelum CHECK final. Jangan membuat state baru untuk mengisi kekosongan.
 
