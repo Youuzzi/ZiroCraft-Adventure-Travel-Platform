@@ -77,6 +77,7 @@
 | `booking.read` | Membaca Booking | Field-level PII policy; booking scope sesuai tanggung jawab |
 | `booking.private_trip.read` | Membaca Private Trip Request/Offer | Kontak dan quotation dibatasi pada kebutuhan tugas |
 | `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
+| `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
 | `payment.obligation.read` | Membaca payment obligation | Read-only; tidak mengubah Booking |
 | `payment.submission.read` | Membaca submission metadata/evidence | Evidence download memerlukan scope/permission khusus jika diperlukan |
