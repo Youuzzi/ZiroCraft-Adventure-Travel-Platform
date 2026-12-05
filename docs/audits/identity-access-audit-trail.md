@@ -89,14 +89,16 @@ Tiga lapisan data tetap dipisahkan:
 | User/booker/participant/crew separation | Siap | Auth service dan relasi domain |
 | Normalized RBAC | Siap | Permission catalog, role seed, authorization tests |
 | CMS vs Finance separation | Siap | Negative tests untuk privilege escalation |
-| Session token hash/revocation | Siap | Secure cookie/session lifecycle tests |
-| TOTP + recovery code | Siap | KMS integration, encryption, single-use tests |
+| Password login/session cookie | Implementasi awal | MFA challenge, rate limit, invitation/provisioning, dan integration tests |
+| Session token hash/revocation | Implementasi awal | Secure cookie/session lifecycle tests dan revoke-all flows |
+| Normalized RBAC guard | Fondasi tersedia | Permission catalog/seed, endpoint coverage, authorization tests |
+| TOTP + recovery code | Belum diimplementasikan | Encryption adapter, enrollment/challenge, step-up, single-use recovery tests |
 | Participant identity encryption | Siap | KMS envelope encryption dan key rotation |
 | Sensitive read/disclosure audit | Siap secara kontrak | Audit interceptor/use case coverage |
 | Append-only AuditEvent | Trigger tersedia | Runtime DB grants dan tamper tests |
 | Restricted Evidence Archive | Siap secara struktur | Private object storage, authorization, retention |
 | Legal Hold/retention | Siap secara struktur | Retention worker, legal review, deletion propagation |
-| Audit data redaction | Belum implementasi | Event-specific allowlist dan leak tests |
+| Audit data redaction | Sanitizer dasar tersedia | Event-specific allowlist, request context, leak tests, dan runtime DB grants |
 
 ## 10. Batas keputusan bisnis yang tetap terbuka
 
@@ -106,4 +108,4 @@ Tiga lapisan data tetap dipisahkan:
 - Prosedur operasional verifikasi permintaan data pihak berwenang.
 - Kebijakan data-subject request dan kanal pengajuan yang akan dipakai.
 
-Tidak ada item di atas yang menghalangi penyelesaian implementasi fondasi Identity/Access, audit, encryption adapter, dan authorization middleware.
+Implementasi awal pada repository saat ini menyediakan login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, origin allowlist, dan AuditEvent writer dengan redaction dasar. Ini belum siap production: MFA TOTP/recovery/step-up, login rate limiting, initial Owner provisioning, password reset/invitation, PII/evidence encryption, sensitive-read coverage, runtime DB grants, dan integration tests harus diselesaikan sebelum membuka Admin Dashboard ke pengguna.
