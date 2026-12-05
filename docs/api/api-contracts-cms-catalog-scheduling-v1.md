@@ -112,7 +112,7 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
-| POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Slug unique; no arbitrary public binary URL |
+| POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
 | PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Each media must be CLEAN/PUBLIC before publication |
 
 Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint.
@@ -239,8 +239,11 @@ Itinerary variant is scoped to one TravelProduct and one PricePackage. A Departu
 | GET `/admin/scheduling/departures/{id}` | `scheduling.departure.read` | — | Departure, mappings, allocation summary | No unnecessary PII |
 | PUT `/admin/scheduling/departures/{id}` | `scheduling.departure.update` | `expectedUpdatedAt`, mutable schedule/status/capacity fields | Departure | Reject unsafe capacity reduction while allocations exist |
 | POST `/admin/scheduling/departures/{id}/cancel` | `scheduling.departure.cancel` + step-up | `reasonCategory`, `reason` | Operator cancellation event | NUN cancellation flow, not customer cancellation |
+| POST `/admin/scheduling/departure-cancellation-events/{eventId}/resolutions` | `scheduling.departure.cancel` + step-up | `bookingId`, `customerChoice` (`FULL_REFUND` or `RESCHEDULE`), `targetDepartureId?` | Cancellation resolution + orchestrated result | FULL_REFUND calculates 100% received funds; RESCHEDULE requires target Departure and no additional charge; no client-supplied refund amount |
 | GET `/public/departures` | Public | Query: `travelProductId`, `from`, `to`, `packageId?` | Bookable departures, available Meeting Points, indicative capacity | Availability is indicative; booking revalidates atomically |
 | GET `/public/departures/{departureId}` | Public | — | Safe schedule and available options | No participant/Booking details |
+
+Operator cancellation is distinct from customer cancellation. Each affected Booking receives one resolution. FULL_REFUND creates source-linked Refund records for 100% of received funds; RESCHEDULE transfers the allocation to the target Departure without additional charge and preserves the original price snapshot. The endpoint must not accept a client-calculated refund amount or bypass Payment payout proof requirements.
 
 Capacity allowlist follows the status/lifecycle contract: Open Trip uses PARTICIPANT; Private Trip uses GROUP. Public endpoints never expose internal allocation rows or participant identities.
 
