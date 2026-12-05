@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../audit/audit.service.js';
 import { MfaService } from '../auth/mfa.service.js';
+import { AuthService } from '../auth/auth.service.js';
+import { PasswordHasher } from '../security/password-hasher.js';
 import { hashSessionToken } from '../auth/session-token.js';
 import { MfaEncryptionService } from './mfa-encryption.service.js';
 import { RateLimitService } from './rate-limit.service.js';
@@ -118,6 +120,8 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     const verifiedIndex = sessionIds.indexOf(verifiedSessionId ?? '');
     verifiedToken = verifiedIndex >= 0 ? tokens[verifiedIndex] : undefined;
     pendingToken = tokens.find((token) => token !== verifiedToken);
+    const auth = new AuthService(dbA, new PasswordHasher(), audit);
+    await expect(auth.authenticateSession(pendingToken!)).rejects.toMatchObject({ status: 401 });
   });
 
   it('rotates recovery codes once per fresh step-up and consumes a code only once', async () => {
