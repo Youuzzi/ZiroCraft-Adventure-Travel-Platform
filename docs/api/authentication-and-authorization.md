@@ -72,7 +72,7 @@ MFA endpoints listed here are present only in the replacement implementation bra
 - Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
 - Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
 
-## 5. Gerbang keamanan sebelum production
+## 6. Gerbang keamanan sebelum production
 
 - Implementasikan TOTP enrollment/challenge dan MFA step-up; session password-only tidak boleh memperoleh akses setelah MFA aktif.
 - Implementasikan recovery code single-use dan audit untuk enrollment/revocation/recovery.
@@ -83,16 +83,16 @@ MFA endpoints listed here are present only in the replacement implementation bra
 - Uji permission negative cases, audit redaction/leak tests, runtime DB role, dan session lifecycle terhadap PostgreSQL.
 - Enkripsi PII dan Restricted Evidence melalui key manager/KMS; jangan memakai key material dari repository.
 
-## 6. Batas keputusan bisnis
+## 7. Batas keputusan bisnis
 
 Role mapping Owner/Admin/Content Editor/Finance, siapa yang memperoleh permission sensitif, dan prosedur pemulihan akun adalah konfigurasi/operasional NUN. Permission codes, session enforcement, audit integrity, dan MFA mechanisms merupakan tanggung jawab engineering ZiroCraft.
 
 
-## Spesifikasi implementasi security
+## 8. Spesifikasi implementasi security
 
 Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 belum merged; endpoint MFA yang tercantum sebagai rancangan tidak dianggap tersedia pada main sampai blocker security/CI ditutup.
 
 
-## 6. Security implementation status
+## 9. Security implementation status
 
 Replacement branch `fix/identity-mfa-security-foundation` adds matched-counter replay prevention, MFA_PENDING challenge expiry, recovery-code rotation, durable PostgreSQL rate limiting, strict Origin/Referer enforcement, and versioned AES-GCM key envelopes. These changes are not available on `main` until merged. PostgreSQL lifecycle/concurrency integration tests and operational key-rotation/restore exercises remain mandatory merge and production gates.
