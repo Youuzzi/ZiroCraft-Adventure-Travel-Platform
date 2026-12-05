@@ -100,7 +100,7 @@ OperationalNote harus terikat ke TripExecution, kategori allowlist, dan tidak me
 | GET `/admin/operations/departures/{departureId}/crew-assignments` | `crew.read` | — | Crew assignments |
 | PUT `/admin/operations/departures/{departureId}/crew-assignments` | `operations.crew.assign` | `items[]`: `crewProfileId`, `assignmentRole`, `notes?` | Assignment list |
 
-CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new assignment. Crew phone is private and requires appropriate access. CrewProfile does not create User/Admin login.
+CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new assignment. Crew phone is private; `crew.read` does not expose `phonePrivate`. Reading it requires `crew.pii.read` and assignment/Departure scope. CrewProfile does not create User/Admin login.
 
 **Blocking schema gap:** `CrewAssignment` currently requires `trip_execution_id`, but planned crew assignment normally happens before TripExecution starts. This cannot be represented cleanly with the current model. Before implementation, add a Departure-level planned assignment model or revise the relationship to distinguish planned assignment from actual execution assignment. Do not create a fake IN_PROGRESS TripExecution to work around it.
 
