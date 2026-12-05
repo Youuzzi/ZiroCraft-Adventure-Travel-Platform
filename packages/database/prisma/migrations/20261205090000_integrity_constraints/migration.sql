@@ -220,8 +220,7 @@ ALTER TABLE mfa_credentials
 ALTER TABLE pages
   ADD CONSTRAINT pages_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED')),
   ADD CONSTRAINT pages_revision_pointer_ck CHECK (
-    (status = 'DRAFT' AND current_draft_revision_id IS NOT NULL)
-    OR (status IN ('PUBLISHED', 'UNPUBLISHED') AND published_revision_id IS NOT NULL)
+    status = 'DRAFT' OR published_revision_id IS NOT NULL
   );
 
 ALTER TABLE page_revisions
@@ -269,7 +268,8 @@ ALTER TABLE site_configuration_revision_media
 
 ALTER TABLE travel_products
   ADD CONSTRAINT travel_products_participation_type_ck CHECK (participation_type IN ('OPEN_TRIP', 'PRIVATE_TRIP')),
-  ADD CONSTRAINT travel_products_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED'));
+  ADD CONSTRAINT travel_products_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED')),
+  ADD CONSTRAINT travel_products_revision_pointer_ck CHECK (status = 'DRAFT' OR published_revision_id IS NOT NULL);
 
 ALTER TABLE travel_product_revisions
   ADD CONSTRAINT travel_product_revisions_number_ck CHECK (revision_number > 0),
@@ -354,13 +354,14 @@ ALTER TABLE capacity_allocations
 ALTER TABLE private_trip_requests
   ADD CONSTRAINT private_trip_requests_status_ck CHECK (status IN ('SUBMITTED', 'UNDER_REVIEW', 'OFFERED', 'CONVERTED', 'CANCELLED', 'CLOSED')),
   ADD CONSTRAINT private_trip_requests_participants_ck CHECK (participant_count > 0),
-  ADD CONSTRAINT private_trip_requests_date_range_ck CHECK (requested_end_date IS NULL OR requested_end_date >= requested_start_date);
+  ADD CONSTRAINT private_trip_requests_date_range_ck CHECK (requested_end_date IS NULL OR (requested_start_date IS NOT NULL AND requested_end_date >= requested_start_date));
 
 ALTER TABLE private_trip_offers
   ADD CONSTRAINT private_trip_offers_status_ck CHECK (status IN ('DRAFT', 'SENT', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED', 'WITHDRAWN')),
   ADD CONSTRAINT private_trip_offers_participants_ck CHECK (participant_count > 0),
   ADD CONSTRAINT private_trip_offers_revision_ck CHECK (revision_number > 0),
-  ADD CONSTRAINT private_trip_offers_schedule_ck CHECK (proposed_end_at IS NULL OR proposed_start_at IS NULL OR proposed_end_at > proposed_start_at),
+  ADD CONSTRAINT private_trip_offers_schedule_pair_ck CHECK ((proposed_start_at IS NULL) = (proposed_end_at IS NULL)),
+  ADD CONSTRAINT private_trip_offers_schedule_ck CHECK (proposed_end_at IS NULL OR proposed_end_at > proposed_start_at),
   ADD CONSTRAINT private_trip_offers_meeting_point_snapshot_pair_ck CHECK ((meeting_point_id IS NULL) = (meeting_point_snapshot IS NULL)),
   ADD CONSTRAINT private_trip_offers_money_ck CHECK (subtotal >= 0 AND discount_total >= 0 AND grand_total >= 0 AND discount_total <= subtotal AND grand_total = subtotal - discount_total),
   ADD CONSTRAINT private_trip_offers_accepted_at_ck CHECK ((status = 'ACCEPTED') = (accepted_at IS NOT NULL)),
@@ -683,13 +684,22 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  IF OLD.publication_state <> 'DRAFT' THEN
-    RAISE EXCEPTION 'published or finalized revisions are immutable';
-  END IF;
   IF TG_OP = 'DELETE' THEN
+    IF OLD.publication_state <> 'DRAFT' THEN
+      RAISE EXCEPTION 'published or finalized revisions cannot be deleted';
+    END IF;
     RETURN OLD;
   END IF;
-  RETURN NEW;
+  IF OLD.publication_state = 'DRAFT' THEN
+    RETURN NEW;
+  END IF;
+  IF OLD.publication_state = 'PUBLISHED'
+     AND NEW.publication_state = 'SUPERSEDED'
+     AND (to_jsonb(NEW) - ARRAY['publication_state']) IS NOT DISTINCT FROM
+         (to_jsonb(OLD) - ARRAY['publication_state']) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'published or finalized revision content is immutable';
 END;
 $$;
 
