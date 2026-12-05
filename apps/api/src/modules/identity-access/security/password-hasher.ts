@@ -60,6 +60,10 @@ export class PasswordHasher {
       return false;
     }
 
+    if (!parts[3] || !parts[4]) {
+      return false;
+    }
+
     try {
       const salt = Buffer.from(parts[3], 'base64url');
       const expected = Buffer.from(parts[4], 'base64url');
