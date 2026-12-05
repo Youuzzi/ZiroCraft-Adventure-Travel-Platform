@@ -34,14 +34,7 @@ Request contract:
     "email": "optional",
     "phone": "optional"
   },
-  "participants": [
-    {
-      "fullName": "Nama peserta",
-      "phone": "optional",
-      "emergencyContactName": "optional",
-      "emergencyContactPhone": "optional"
-    }
-  ],
+  "participantCount": 2,
   "addOns": [
     { "addOnId": "uuid", "quantity": 1 }
   ],
@@ -50,7 +43,7 @@ Request contract:
 ```
 
 Rules:
-- `participants.length` menjadi participant_count; backend tidak menerima nilai count yang berbeda dari jumlah participant records.
+- `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. Backend membuat slot intake per peserta; Booker tidak mengirim data PII peserta lain.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
 - Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
@@ -58,7 +51,7 @@ Rules:
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; customer tidak memilih persentase/nominal DP.
 - Booking, participant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result harus berada dalam transaction boundary yang ditetapkan.
-- Setiap participant memasukkan data untuk dirinya sendiri. Payload di atas hanya bentuk data per record; mekanisme yang memastikan peserta benar-benar mengisi record miliknya sendiri wajib dirancang sebelum endpoint dianggap siap (lihat §2.4).
+- Setiap participant memasukkan data untuk dirinya sendiri. Request hanya membawa jumlah peserta; detail peserta disubmit satu per satu melalui participant intake token (lihat §2.3).
 
 Response example:
 
@@ -67,6 +60,10 @@ Response example:
   "bookingReference": "BK-2027-000001",
   "status": "PENDING_PAYMENT",
   "participantCount": 2,
+  "participantIntake": {
+    "requiredCount": 2,
+    "completedCount": 0
+  },
   "currency": "IDR",
   "grandTotal": "2000000.00",
   "paymentObligation": {
@@ -95,15 +92,17 @@ Public summary tidak boleh mengembalikan data semua participant. Participant mel
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Schema gap yang wajib diselesaikan sebelum implementasi participant intake:** Prisma schema saat ini belum memiliki token/invitation record untuk memastikan setiap participant mengisi data miliknya sendiri. Kontrak target yang perlu dirancang:
+**Schema gap yang wajib diselesaikan sebelum implementasi participant intake:** Prisma schema saat ini belum memiliki participant intake slot/token. Booking request hanya mengirim `participantCount`; sistem membuat satu intake slot per orang. Setiap orang mengisi record miliknya sendiri melalui access link/token yang berbeda. Booker tidak dapat mengisi atau mengubah PII peserta lain.
 
-- Participant-specific one-time intake link/token yang disimpan sebagai hash.
-- Token terikat satu BookingParticipant, memiliki expiry, revocation dan consumed timestamp.
-- GET/submit hanya dapat mengakses satu participant record yang ditautkan.
+Kontrak target:
+- `GET /public/participant-intake/{token}` menampilkan form untuk satu slot tanpa membocorkan Booking/participant lain.
+- `PUT /public/participant-intake/{token}` mengirim field participant untuk slot tersebut; server membuat satu BookingParticipant dengan stable reference.
+- Token disimpan sebagai hash, terikat ke satu Booking dan slot, memiliki expiry, revocation, consumed timestamp, serta rate limit.
 - Token tidak boleh digunakan untuk melihat/mengubah participant lain atau Booking/payment summary.
-- Audit hanya mencatat participant reference, actor/access context, waktu dan outcome; bukan full identity data.
+- Audit hanya mencatat participant reference, access context, waktu dan outcome; bukan full identity data.
+- Diperlukan model baru, misalnya `BookingParticipantIntake`, karena BookingParticipant.full_name saat ini NOT NULL dan tidak mendukung placeholder kosong.
 
-Target route dapat berupa `GET /public/participant-intake/{token}` dan `PUT /public/participant-intake/{token}`, tetapi token delivery channel, expiry, identity verification, required fields dan migration schema masih harus disepakati/dirancang. Jangan membuat public participant endpoint yang menerima participantId tanpa token/context. NIK dan dokumen tambahan per produk tetap open decision; jangan diwajibkan secara global.
+Delivery channel (dibagikan Booker, email, WhatsApp), identity verification/OTP, expiry, required fields dan migration schema harus diputuskan/dirancang sebelum implementasi. Jangan membuat public endpoint yang menerima participantId tanpa token/context. NIK dan dokumen tambahan per produk tetap open decision; jangan diwajibkan secara global.
 
 ### 2.4 Booking snapshot
 
