@@ -122,3 +122,8 @@ Yang belum dilakukan:
 ## 7. Security schema delta — Identity PR replacement
 
 Migration security menambah `sessions.challenge_expires_at`, `mfa_credentials.last_accepted_counter`, `recovery_codes.revoked_at`, serta tabel `rate_limit_buckets` (9 kolom). Total logical/data-dictionary baseline menjadi 96 tabel dan 808 kolom. `sessions_pending_challenge_expiry_idx` tidak dipertahankan karena tidak digunakan oleh request path atau cleanup worker; `rate_limit_buckets_expires_at_idx` mendukung cleanup bucket kedaluwarsa. Catalog assertions disesuaikan untuk 96 tabel, 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints.
+
+
+## Open schema gap after current main baseline
+
+MediaAsset has visibility and scan_status but no immutable purpose/domain classification. SG-008 is a blocking schema gap before CMS media listing/upload/attachment runtime. Do not treat PUBLIC/PRIVATE/RESTRICTED visibility as a substitute for domain ownership; see [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
