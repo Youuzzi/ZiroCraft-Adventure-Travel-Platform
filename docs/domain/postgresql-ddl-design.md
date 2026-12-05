@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: rancangan fisik V1 yang telah diwujudkan pada migration 0001 (Prisma baseline) dan 0002 (SQL integrity layer), 5 Desember 2026. Target PostgreSQL 18.7. Kedua migration berhasil diterapkan pada database kosong di CI. Run #135 pada PR #17 gagal setelah migration, tepatnya pada catalog assertion karena ekspektasi operational index 37 berbeda dari hasil aktual 38; ini bukan kegagalan migration deploy. Lint/typecheck/test/build dilewati pada run tersebut. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: rancangan fisik V1 yang diwujudkan pada migration 0001–0005: Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation. Target PostgreSQL 18.7. PR #17 lama gagal pada catalog assertion karena index challenge expiry yang tidak digunakan; replacement branch menghapusnya dan menguji index cleanup rate limit. CI penuh replacement branch masih menjadi gate. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
@@ -376,7 +376,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 
 ## 9. Status implementasi dan invariant yang perlu dipertahankan
 
-Seluruh relasi dan aturan di bawah telah diwujudkan pada Prisma baseline migration 0001 dan/atau SQL integrity migration 0002, serta diterapkan pada PostgreSQL 18.7 kosong di CI.
+Relasi dan aturan domain awal diwujudkan pada Prisma baseline migration 0001 dan SQL integrity migration 0002. Security delta diwujudkan pada migration 0003–0005; seluruh chain wajib diuji pada PostgreSQL 18.7 kosong sebelum merge.
 
 1. **FK Booking ke Offer:** Offer dibuat lebih dahulu; Booking dibuat saat acceptance. Tidak ada siklus FK.
 2. **Snapshot Offer:** jadwal, Meeting Point reference/snapshot, itinerary, product, line items, currency, dan terms dibekukan setelah SENT; perubahan material membuat revision baru.
