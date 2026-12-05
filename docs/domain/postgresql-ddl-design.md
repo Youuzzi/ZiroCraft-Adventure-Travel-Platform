@@ -309,7 +309,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Booking: tepat satu sumber harga, participant_count > 0, grand_total >= 0.
 - Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2) dan balance = 50% sisanya.
 - Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
-- Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
+- Outbox: event_version > 0; attempt_count >= 0; deduplication_key UNIQUE; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL; event payload immutable.
 - Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.
 - Media: size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED. Public revision media requires CLEAN + PUBLIC.
 
@@ -321,6 +321,8 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - total snapshot/offer lines = header total;
 - payment stages FULL eksklusif dari DEPOSIT/BALANCE;
 - total pembayaran yang diakui tidak melampaui kewajiban;
+- total reconciliation tidak melebihi PaymentTransaction sumber;
+- deduplication_key mencegah event Outbox yang sama dibuat dua kali; consumer idempotency menangani delivery at-least-once;
 - akumulasi refund approved/processing/completed tidak melampaui pembayaran bersih dan setiap transaksi sumber;
 - jumlah reconciliation tidak melampaui payment transaction;
 - refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
@@ -402,6 +404,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 
 - [Audit CMS publication, versioning, dan media](./cms-publication-versioning-media-audit.md)
 - [Audit identity, access control, dan audit trail](./identity-access-audit-trail-audit.md)
+- [Audit Finance, Outbox, dan integritas lintas domain](./finance-outbox-cross-domain-integrity-audit.md)
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md)
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
 - [Review integritas skema PostgreSQL](./schema-integrity-review.md)
