@@ -369,6 +369,7 @@ ALTER TABLE private_trip_offers
   ADD CONSTRAINT private_trip_offers_schedule_ck CHECK (proposed_end_at IS NULL OR proposed_end_at > proposed_start_at),
   ADD CONSTRAINT private_trip_offers_meeting_point_snapshot_pair_ck CHECK ((meeting_point_id IS NULL) = (meeting_point_snapshot IS NULL)),
   ADD CONSTRAINT private_trip_offers_money_ck CHECK (subtotal >= 0 AND discount_total >= 0 AND grand_total >= 0 AND discount_total <= subtotal AND grand_total = subtotal - discount_total),
+  ADD CONSTRAINT private_trip_offers_sent_snapshot_ck CHECK (status NOT IN ('SENT', 'ACCEPTED') OR (proposed_start_at IS NOT NULL AND proposed_end_at IS NOT NULL AND meeting_point_id IS NOT NULL AND meeting_point_snapshot IS NOT NULL AND itinerary_snapshot IS NOT NULL)),
   ADD CONSTRAINT private_trip_offers_accepted_at_ck CHECK ((status = 'ACCEPTED') = (accepted_at IS NOT NULL)),
   ADD CONSTRAINT private_trip_offers_valid_until_ck CHECK (valid_until > created_at);
 
