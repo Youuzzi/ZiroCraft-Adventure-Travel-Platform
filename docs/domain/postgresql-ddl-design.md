@@ -255,10 +255,15 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
   - `page_revisions(page_id) WHERE publication_state = 'DRAFT'`
   - `travel_product_revisions(travel_product_id) WHERE publication_state = 'DRAFT'`
   - `site_configuration_revisions(site_configuration_id) WHERE publication_state = 'DRAFT'`
-  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'
+  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
+  - `booking_cancellation_requests(booking_id) WHERE status IN ('SUBMITTED','UNDER_REVIEW')`
+  - `data_retention_policies(data_category) WHERE status = 'ACTIVE'`
+  - `refund_policies(code) WHERE status = 'ACTIVE'`
+  - `product_media(travel_product_id) WHERE usage_role = 'COVER'`
+  - `payment_instructions(payment_obligation_id, payment_stage) WHERE status = 'ACTIVE'`
 - UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`, dan partial UNIQUE satu cancellation request aktif per Booking.
 
 ### 5.2 Indeks akses operasional
@@ -334,11 +339,13 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 
 ## 7. Strategi immutable dan audit
 
-- Published Page/TravelProduct/SiteConfiguration revisions and their revision-media associations are immutable; a content edit creates a new DRAFT revision.
-- Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
-- Untuk memperkuat immutable, gunakan role database runtime tanpa hak UPDATE/DELETE pada tabel append-only dan/atau trigger penolak mutasi. Pilih satu mekanisme standar saat desain privilege selesai.
-- Koreksi transaksi dilakukan dengan adjustment/reversal baru, bukan mengubah fakta historis.
-- Audit payload harus disanitasi: jangan simpan password hash, token, MFA secret, recovery code, bukti pembayaran, NIK penuh, atau PII peserta berlebihan. Catat actor/action/entity/time/private_trip_request_id dan reason/legal basis untuk akses/disclosure sensitif.
+- Published Page/TravelProduct/SiteConfiguration revision content is immutable. The only permitted revision-state update after publish is PUBLISHED → SUPERSEDED; published media associations cannot be inserted, changed, or deleted.
+- PrivateTripOffer content and offer lines become immutable at SENT. Only the Offer lifecycle status and accepted_at may transition once from SENT to a terminal outcome.
+- PaymentTransaction, PaymentVerification, RefundPayout, BookingStatusHistory, BookingPriceSnapshot, BookingRefundPolicySnapshot, DepartureHistory, FinanceAdjustment, ReconciliationRecord, and AuditEvent are append-only.
+- RefundPayoutAttempt and NotificationDeliveryAttempt allow exactly one result finalization (PENDING/STARTED → SUCCEEDED/FAILED); attempt identity and amount are immutable and attempts cannot be deleted.
+- Outbox event identity and payload are immutable; only worker delivery metadata/status/lease/retry fields may change. Outbox rows cannot be deleted.
+- Enforce append-only tables with runtime database roles that lack UPDATE/DELETE and with defensive triggers. Corrections use a new adjustment/reversal/event, never overwrite historical facts.
+- Audit payload is sanitized: never store password hashes, tokens, MFA secrets, recovery codes, payment evidence bytes, full NIK, or excessive participant PII. Record actor, target entity, optional data subject, action/outcome/time, request correlation, and reason/legal basis for sensitive access/disclosure.
 - `finance_adjustments.reference_type/reference_id` dan `audit_events.entity_type/entity_id` adalah pointer audit non-FK yang dinyatakan secara eksplisit, bukan relasi yang dijamin database.
 - `idempotency_records.response_reference` juga pointer non-FK agar dapat dipakai lintas use case; hasil harus diotorisasi ulang saat replay.
 
@@ -347,11 +354,11 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK komposit/siklik ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama.
 
 1. **Identity:** users, roles, permissions.
-2. **CMS root:** pages, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
+2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
 3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
 4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes.
-5. **CMS children:** page_revisions, article_category_assignments, navigation_items, gallery_items.
-6. **Catalog children:** travel_product_revisions, product_destinations, product_experiences, product_media, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
+5. **CMS children:** page_revisions, site_configuration_revisions, page_revision_media, site_configuration_revision_media, article_category_assignments, navigation_items, gallery_items.
+6. **Catalog children:** travel_product_revisions, travel_product_revision_media, product_destinations, product_experiences, product_media, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
 7. **Scheduling:** departures, departure_cancellation_events, package_meeting_point_prices, departure_meeting_points, trip_executions.
 8. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
 9. **Booking root:** bookings setelah PrivateTripOffer tersedia.
@@ -362,7 +369,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
 15. **Retention/history/evidence:** data_retention_policies, departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
 
-`travel_products.published_revision_id` FK ditambahkan setelah `travel_product_revisions` tersedia. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada langkah Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
+CMS owner/revision composite FKs are created after owner and revision tables exist. The baseline migration creates the tables and Prisma-representable relations first; the integrity migration adds remaining cross-domain composite FKs. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada langkah Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
 Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer tidak menyimpan booking_id. Buat Offer sebelum Booking dan deklarasikan FK langsung.
 
 ## 9. Ketidaksesuaian yang harus diselesaikan sebelum migration
