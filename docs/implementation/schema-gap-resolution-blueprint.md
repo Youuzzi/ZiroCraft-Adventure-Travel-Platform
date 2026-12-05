@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: rancangan perubahan schema, belum diterapkan pada Prisma/migration. Tujuan dokumen ini adalah menutup gap yang ditemukan pada API/implementation blueprint sebelum domain terkait mulai dikodekan. Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 masih proposal dan belum diterapkan pada Prisma/migration. Setiap proposal tersisa harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -10,8 +10,8 @@
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
-| SG-005 | Identity | Durable multi-instance rate limiter belum ada | RateLimitBucket atau durable adapter yang setara | Ya, sebelum auth rate limiting |
-| SG-006 | MFA | sessions_pending_challenge_expiry_idx tidak dipakai query aktif | Hapus jika tidak ada cleanup worker, atau implementasikan worker yang menggunakan index | Ya, untuk menutup PR #17 CI assertion |
+| SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
+| SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
 
@@ -213,9 +213,9 @@ Constraints:
 - Changes after start are recorded against execution with actor/reason.
 - DepartureHistory snapshots planned and actual crew separately if the distinction is operationally needed.
 
-## 6. SG-005 — Durable RateLimitBucket
+## 6. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
-### 6.1 Model proposal
+### 6.1 Implemented schema and service contract
 
 Model: RateLimitBucket  
 Table: rate_limit_buckets
@@ -236,10 +236,10 @@ Constraints/indexes:
 - Index expires_at for cleanup.
 - CHECK attempt_count >= 0.
 - Atomic UPSERT/increment; concurrent API instances share the same counters.
-- HMAC key is a separate secret from MFA encryption key and rotates under explicit versioning.
+- HMAC key is a separate secret from MFA encryption key. Current V1 uses one active key; rotation resets active buckets and must occur after the maximum block window, or after a dual-key transition is implemented.
 - No raw email, phone, IP address, session token, or recovery code stored.
 
-Rate limit policy defines account + IP buckets, action, window, threshold, backoff, and Retry-After. Threshold values are deployment configuration, not hardcoded schema.
+Rate limit policy defines account + IP buckets, action, fixed window, threshold, block duration, and Retry-After. Current defaults are 5 requests per 300-second window with a 300-second block; values are bounded/configurable via `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_MAX_ATTEMPTS`, and `RATE_LIMIT_BLOCK_SECONDS`. It counts all requests for each action, not only failed attempts.
 
 ### 6.2 Tests
 
@@ -247,28 +247,24 @@ Rate limit policy defines account + IP buckets, action, window, threshold, backo
 - Two API instances observe same bucket.
 - Window rollover resets safely.
 - Expired cleanup does not remove active blocked bucket.
-- HMAC rotation supports a bounded transition.
+- HMAC key rotation is currently single-key; do not rotate during an active block window. Dual-key rotation is a future hardening item.
 - Rate limit DB outage follows explicit fail-safe policy.
 
-## 7. SG-006 — MFA challenge expiry index decision
+## 7. SG-006 — MFA challenge expiry index decision (resolved)
 
-PR #17 migration adds sessions_pending_challenge_expiry_idx. Current MFA challenge lookup resolves Session using unique token_hash and then checks challenge_expires_at. No cleanup worker currently consumes the new index.
+PR #17 awal menambahkan `sessions_pending_challenge_expiry_idx`, tetapi query challenge mencari Session melalui unique `token_hash` dan memeriksa `challenge_expires_at` pada row yang sama. Tidak ada cleanup worker yang menggunakan index tambahan tersebut.
 
-Two valid options:
-1. Remove the unused index from PR #17 migration. Keep challenge_expires_at field and server-side expiry checks; the existing token_hash unique index serves the request path.
-2. Implement a bounded cleanup worker that selects MFA_PENDING sessions with expired challenge_expires_at, revokes/cleans them safely, and uses this index. Worker needs idempotency, lock/lease strategy, audit and PostgreSQL tests.
+PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_expires_at` dan server-side expiry checks tetap dipertahankan. Catalog assertions memastikan index tersebut tidak ada dan expiry index rate-limit yang benar-benar digunakan cleanup job tersedia.
 
-Do not merely change catalog assertion expected count from 37 to 38 without explaining why the new index is operationally required. The assertion must reflect intentional indexes used by actual query plans/maintenance jobs.
 
 ## 8. Migration and implementation sequence
 
 Suggested order:
-1. PR #17 security fix: counter consumption, challenge enforcement, Origin, rate limit contract, recovery rotation, tests. Decide SG-006 index.
+1. PR #29 sudah menutup SG-005/SG-006, termasuk TOTP replay CAS, challenge enforcement, Origin, durable rate limit, recovery rotation, dan tests.
 2. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
 3. Schema PR for SG-002 DepartureParticipantAttendance.
 4. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
-5. Schema PR for SG-005 RateLimitBucket if durable adapter uses PostgreSQL.
-6. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each schema change.
+5. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
 
 Do not combine all schema gaps into one large migration unless migration ordering/foreign keys make that safer and the review remains bounded.
 
@@ -292,8 +288,7 @@ Do not combine all schema gaps into one large migration unless migration orderin
 5. Attendance correction authority and whether a second approver is needed.
 6. Whether crew may hold multiple assignment roles on one Departure.
 7. Whether pre-trip checklist skipped items require one or two approvals.
-8. Rate-limit threshold and fail-safe policy.
-9. Whether PR #17 should remove the challenge expiry index or include a cleanup worker.
+8. Rate-limit HMAC dual-key rotation is a future engineering hardening item; current single-key operational limits are documented in the Identity Security Specification.
 
 
 ## Sequencing dependency

@@ -27,7 +27,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 |---|---|---|
 | API bootstrap | Composition root, request pipeline, config, error mapping | Fondasi tersedia |
 | Health | Liveness dan readiness | Module tersedia |
-| Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Implementasi awal di PR #17; belum merged |
+| Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA security merged via PR #29; invitation/provisioning dan lifecycle lanjutan masih partial |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
 | CMS and Media | Structured content, revisions, publication, media lifecycle | Belum ada runtime module |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
@@ -82,7 +82,7 @@ Use case minimum: login/logout/me, session revoke/revoke-all, initial Owner prov
 
 ### Acceptance tests dan blocker
 
-Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race, recovery single-use race, revoke-all, credential replacement, step-up freshness, CSRF/Origin matrix, durable rate limit, permission deny, resource-scope deny, audit redaction, dan audit failure. PR #17 terakhir gagal pada PostgreSQL catalog assertion: skrip mengharapkan 37 operational indexes sementara katalog menunjukkan 38. Index ke-38 harus diidentifikasi sebelum assertion diperbaiki. Key provisioning/rotation, recovery rotation/revocation, dan integration tests harus ditutup sebelum production.
+Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race, recovery single-use/rotation/rollback, step-up freshness, CSRF/Origin matrix, durable rate limit, permission deny, resource-scope deny, audit redaction, dan audit failure. PR #29 menutup replay, challenge, recovery rotation, durable rate limit dan index catalog; CI #181/#182 lulus. Full browser E2E, session revocation lifecycle lanjutan, key provisioning/restore/rotation tetap production gates.
 
 ## 6. CMS and Media
 

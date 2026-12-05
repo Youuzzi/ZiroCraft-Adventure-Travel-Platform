@@ -8,7 +8,7 @@
 |---|---|
 | NestJS API foundation | Ada |
 | Health module | Runtime tersedia |
-| Identity & Access | Runtime fondasi awal tersedia; MFA hardening PR #17 belum merged |
+| Identity & Access | Identity runtime foundation and MFA security hardening are on main (PR #29; CI #181/#182 passed) |
 | Prisma/PostgreSQL | 95 Prisma models, migrations, constraints/indexes dan catalog assertions tersedia |
 | CMS runtime | Belum ada |
 | Catalog/Product/Pricing runtime | Belum ada |
@@ -27,7 +27,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Module | Design/API/use-case docs | Schema foundation | Runtime on main | Readiness / blocker |
 |---|---|---|---|---|
 | API / Health | Complete baseline contract | N/A | Health runtime exists | Foundation available; production hardening remains |
-| Identity / Access | Security spec and permission matrix complete | Initial schema exists; MFA additions remain on PR #17 | Partial | IN PROGRESS: replacement branch implements TOTP replay CAS, strict Origin/Referer, durable rate limit, recovery rotation, and V1/V2 key envelopes; merge blocked on PostgreSQL CI, API integration, and operational key rotation/restore gates |
+| Identity / Access | Security spec and permission matrix complete | Schema + MFA replay/challenge/recovery/rate-limit migrations are on main | Partial | PARTIAL: MFA security foundation implemented on main and PostgreSQL CI passed; remaining identity workflows and production hardening include full browser E2E, broader session revocation, secret provisioning, and key restore/rotation drills |
 | CMS | Module blueprint, use cases, API contracts, publication audit complete | Page/revision/site config/media/navigation/FAQ/gallery models exist | None | READY AFTER security gate; template registry/content schema and storage adapter contract must be finalized |
 | Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
@@ -45,7 +45,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 
 The following order is mandatory unless a dependency review proves otherwise:
 
-1. Close Identity/Security foundation: rebase PR #17 onto latest main and close every merge gate in the Identity Security Specification.
+1. Identity/Security foundation is merged via PR #29; keep browser E2E, session lifecycle and key restore/rotation as production hardening. Next implementation domain is CMS.
 2. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
 3. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
 4. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
@@ -57,7 +57,7 @@ The following order is mandatory unless a dependency review proves otherwise:
 10. Integration/E2E/concurrency/security tests across the full booking/payment/operations journey.
 11. Production readiness, deployment, backup/restore, observability and incident runbooks.
 
-SG-005 durable rate limiting is implemented in the Identity replacement branch with PostgreSQL-backed buckets and a multi-client integration test. SG-006 is resolved by removing the unused challenge expiry index; CI catalog assertions verify the intentional index set.
+SG-005 durable rate limiting is implemented on main via PR #29 with PostgreSQL-backed buckets and a passing multi-client integration test. SG-006 is resolved by removing the unused challenge expiry index; CI #181/#182 catalog assertions pass.
 
 ## 4. Definition of Ready per implementation PR
 

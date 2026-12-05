@@ -42,7 +42,7 @@ Login response (token hanya berada di Set-Cookie):
 }
 ```
 
-## 3. MFA API (replacement branch; not yet on main)
+## 3. MFA API (runtime tersedia di main)
 
 | Method | Path | Auth context | Perilaku |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Login response (token hanya berada di Set-Cookie):
 | POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
 | POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
 
-MFA endpoints listed here are present only in the replacement implementation branch until its PR is merged. `MFA_PENDING` sessions are accepted only by the two challenge endpoints; ordinary Admin routes reject them.
+MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions diterima hanya oleh dua challenge endpoints; ordinary Admin routes menolaknya.
 
 ## 4. Authorization
 
@@ -90,9 +90,9 @@ Role mapping Owner/Admin/Content Editor/Finance, siapa yang memperoleh permissio
 
 ## 8. Spesifikasi implementasi security
 
-Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 belum merged; endpoint MFA yang tercantum sebagai rancangan tidak dianggap tersedia pada main sampai blocker security/CI ditutup.
+Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 ditutup sebagai superseded; PR #29 sudah merged ke main dan CI #181/#182 lulus.
 
 
 ## 9. Security implementation status
 
-Replacement branch `fix/identity-mfa-security-foundation` adds matched-counter replay prevention, MFA_PENDING challenge expiry, recovery-code rotation, durable PostgreSQL rate limiting, strict Origin/Referer enforcement, and versioned AES-GCM key envelopes. These changes are not available on `main` until merged. PostgreSQL lifecycle/concurrency integration tests and operational key-rotation/restore exercises remain mandatory merge and production gates.
+Main (PR #29, commit `61cb3d6`) includes matched-counter replay prevention, MFA_PENDING challenge expiry, recovery-code rotation, durable PostgreSQL rate limiting, strict Origin/Referer enforcement, and versioned AES-GCM key envelopes. PostgreSQL lifecycle/concurrency tests pass; operational key-rotation/restore exercises and full browser E2E remain production gates.
