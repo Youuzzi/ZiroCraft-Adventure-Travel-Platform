@@ -1,0 +1,102 @@
+# Data Traceability Backend V1
+
+> Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
+
+## 1. Tujuan
+
+Traceability menghubungkan kebutuhan ke implementasi dan bukti pengujian. Setiap perubahan harus dapat ditelusuri melalui:
+
+**Use case → aggregate/table owner → application service → endpoint/worker → permission/scope → transaction/invariant → test evidence.**
+
+Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancangan tersedia. Kolom status menunjukkan apakah kontrak sudah ada atau masih harus ditetapkan sebelum implementasi.
+
+## 2. Aturan ownership
+
+- Tabel hanya boleh ditulis oleh owning module.
+- Modul lain membaca melalui application query/interface atau event contract; jangan melakukan cross-module Prisma write.
+- Foreign key/constraint database adalah pertahanan integritas tambahan, bukan pengganti authorization.
+- Service name di bawah adalah nama konseptual. Penamaan akhir harus konsisten dengan NestJS module boundaries.
+- Endpoint bertanda **TBD** wajib dilengkapi pada API contract sebelum modul dinyatakan Ready.
+- Test ID adalah identifier target untuk file/spec test; path final ditetapkan ketika struktur test diimplementasikan.
+
+## 3. Traceability per domain
+
+| Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
+|---|---|---|---|---|---|---|
+| IAM-001 | User, Session, AuditEvent | Identity.Login | POST /auth/login | Public login; account state | IAM-LOGIN-001..006 | Endpoint awal ada; full security tests pending |
+| IAM-002 | Session, MFACredential, AuditEvent | Identity.CompleteMfaLogin | POST /auth/mfa/verify | MFA_PENDING challenge-bound | IAM-MFA-LOGIN-001..008 | Rancangan; PR #17 belum merged |
+| IAM-003 | Session, RecoveryCode, AuditEvent | Identity.RecoverMfaLogin | POST /auth/mfa/recovery | MFA_PENDING challenge-bound | IAM-MFA-RECOVERY-001..006 | Rancangan |
+| IAM-004 | Session, AuditEvent | Identity.Logout | POST /auth/logout | Valid/optional session | IAM-SESSION-LOGOUT-001..003 | Endpoint awal ada |
+| IAM-005 | User, UserRole, Role, RolePermission, Permission, Session | Identity.GetCurrentUser | GET /auth/me | Session active | IAM-ME-001..004 | Endpoint awal ada |
+| IAM-006..009 | MFACredential, RecoveryCode, Session, AuditEvent | Identity.ManageMfa | /auth/mfa/* | self-management + step-up | IAM-MFA-LIFECYCLE-001..012 | Rancangan/partial branch |
+| IAM-010..015 | User, Role, Permission, UserRole, RolePermission, Session, AuditEvent | Identity.ManageAccess | /admin/users, /admin/roles | identity.*; delegation scope | IAM-RBAC-001..012 | Endpoint sebagian TBD |
+| CMS-001..006 | Page, PageRevision, SiteConfiguration, SiteConfigurationRevision, Article, FaqItem, NavigationMenu, NavigationItem, SlugRedirect | Cms.ContentManagement | /admin/cms/* | cms.page.*; resource/revision scope | CMS-CONTENT-001..012 | Rancangan |
+| CMS-007..009 | MediaAsset, PageRevisionMedia, TravelProductRevisionMedia, SiteConfigurationRevisionMedia | Cms.MediaManagement | /admin/cms/media/* | cms.media.*; quarantine/owner scope | CMS-MEDIA-001..010 | Rancangan |
+| CMS-010 | PageRevision, SiteConfigurationRevision, NavigationMenu, NavigationItem, FaqItem, MediaAsset | Cms.PublicRead | GET /public/site, /public/pages/{slug} | Public published only | CMS-PUBLIC-001..008 | Rancangan |
+| CAT-001..003 | Destination, ExperienceCategory, TravelProduct, TravelProductRevision, ProductDestination, ProductExperience, ProductMedia, ProductFacility, ProductRequirement, ProductSafetyNotice | Catalog.ProductManagement | /admin/catalog/* | catalog.product.*; draft/revision scope | CAT-PUBLISH-001..012 | Rancangan |
+| CAT-004..008 | PricePackage, PackageInclusion, AddOn, ProductAddOn, MeetingPoint, PackageMeetingPointPrice | Pricing.PackageAndQuote | /admin/pricing/*; Booking quote orchestration | pricing.package.*; product scope | PRICE-CALC-001..012 | Rancangan |
+| CAT-009 | ItineraryVariant, ItineraryDay, ItineraryItem | Catalog.ItineraryManagement | /admin/catalog/* itinerary contract TBD | catalog.product.update; compatibility scope | CAT-ITINERARY-001..008 | Endpoint detail TBD |
+| CAT-010 | Published catalog revisions and relations | Catalog.PublicRead | GET /public/destinations, /public/travel-products | Public published only | CAT-PUBLIC-001..008 | Rancangan |
+| SCH-001..002 | Departure, DepartureMeetingPoint | Scheduling.DepartureManagement | /admin/scheduling/departures | scheduling.departure.* | SCH-DEPARTURE-001..010 | Rancangan |
+| SCH-003 | Departure, CapacityAllocation | Scheduling.AvailabilityQuery | GET /public/departures | Public catalog scope | SCH-AVAILABILITY-001..005 | Rancangan |
+| SCH-004..007 | Departure, CapacityAllocation | Scheduling.CapacityAllocation | Internal application interface / worker | Booking orchestration; system reconciliation | SCH-CAPACITY-001..014 | Internal contract TBD |
+| SCH-008 | Departure, DepartureCancellationEvent, DepartureCancellationResolution | Scheduling.OperatorCancellation | Admin Departure cancellation endpoint TBD | scheduling cancellation permission TBD; scope Departure | SCH-CANCEL-001..006 | Endpoint/permission code TBD |
+| BKG-001..003 | Booker, Booking, BookingParticipant, BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking | POST /public/bookings; GET /public/bookings/{reference}/summary | Public + verified booking access | BKG-OPEN-001..014 | Rancangan |
+| BKG-004 | PrivateTripRequest | Booking.CreatePrivateTripRequest | POST /public/private-trip-requests | Public; abuse/rate limit | BKG-PRIVATE-REQUEST-001..006 | Rancangan |
+| BKG-005..007 | PrivateTripRequest, PrivateTripOffer, PrivateTripOfferLine, Departure, Booking, CapacityAllocation, PaymentObligation | Booking.PrivateTripOffer | /admin/private-trip/*; POST /public/private-trip-offers/{id}/accept | booking.private_trip.*; verified recipient | BKG-PRIVATE-OFFER-001..016 | Rancangan |
+| BKG-008..009 | BookingCancellationRequest, Booking, BookingStatusHistory, Departure, CapacityAllocation | Booking.Cancellation | /admin/bookings/*/cancellation-requests/*/review; public request endpoint TBD | booking.cancellation.review; verified booking access | BKG-CANCEL-001..012 | Request endpoint TBD |
+| BKG-010..012 | Booking, BookingStatusHistory, Departure, CapacityAllocation, BookingPriceSnapshot | Booking.Lifecycle | Worker/admin endpoints TBD | System lifecycle / scheduling scope | BKG-LIFECYCLE-001..012 | TBD |
+| PAY-001..002 | PaymentObligation, PaymentInstruction | Payment.Obligation | Internal Booking orchestration; admin read contract | Payment service scope | PAY-OBLIGATION-001..008 | Internal write contract TBD |
+| PAY-003 | PaymentSubmission, MediaAsset, IdempotencyRecord | Payment.Submission | POST /public/bookings/{id}/payment-submissions | Verified booking access | PAY-SUBMISSION-001..010 | Rancangan |
+| PAY-004..005 | PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Booking, AuditEvent | Payment.Verification | POST /admin/payments/submissions/{id}/verify; provider webhook TBD | payment.submission.verify; provider identity | PAY-VERIFY-001..014 | Provider endpoint TBD |
+| PAY-006..008 | Refund, RefundPayout, RefundPayoutAttempt, PaymentTransaction, PaymentObligation | Payment.Refund | /admin/refunds/* | payment.refund.*; source-payment scope | PAY-REFUND-001..016 | Rancangan |
+| PAY-009 | PaymentTransaction, RefundPayout, ReconciliationRecord | Payment.ReconciliationRead | Admin query contract TBD | payment/refund read permission | PAY-RECON-001..008 | TBD |
+| OPS-001..003 | Departure, Booking, BookingParticipant, DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; attendance endpoint | operations.manifest.read, operations.attendance.manage, PII scopes | OPS-MANIFEST-001..014 | Rancangan |
+| OPS-004..006 | TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote | Operations.TripExecution | /admin/operations/* | operations.execution.manage, operations.checklist.* | OPS-EXECUTION-001..012 | Rancangan |
+| OPS-007 | CrewProfile, CrewAssignment | Crew.Assignment | GET /admin/crew; POST /admin/operations/departures/{id}/crew-assignments | crew.read, operations.crew.assign | CREW-ASSIGN-001..008 | Rancangan |
+| OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | Internal finalize/admin read endpoint TBD | Operations finalize/read permission TBD | OPS-HISTORY-001..010 | Endpoint TBD |
+| FIN-001 | Booking, PaymentTransaction, Refund, RefundPayout, Expense, FinanceAdjustment, ReconciliationRecord | Finance.OverviewQuery | GET /admin/finance/overview | finance.read; finance data scope | FIN-OVERVIEW-001..008 | Rancangan |
+| FIN-002..003 | Expense, ExpenseCategory, AuditEvent | Finance.ExpenseManagement | /admin/finance/expenses/* | finance.expense.* | FIN-EXPENSE-001..010 | Rancangan |
+| FIN-004 | FinanceAdjustment, AuditEvent | Finance.Adjustment | POST /admin/finance/adjustments | finance.adjustment.create | FIN-ADJUSTMENT-001..008 | Rancangan |
+| FIN-005 | ReconciliationRecord, PaymentTransaction | Finance.Reconciliation | POST /admin/finance/reconciliations | finance.reconciliation.create | FIN-RECON-001..010 | Rancangan |
+| FIN-006 | Read models from source domains + Finance models | Finance.Reporting | GET /admin/finance/reports/{reportKey}; export endpoint | finance.report.* | FIN-REPORT-001..010 | Rancangan |
+| INT-001..004 | OutboxMessage, NotificationTemplate, NotificationDelivery, NotificationDeliveryAttempt | Integration.OutboxAndNotification | Worker entry points; template Admin endpoints TBD | Workload identity; no human Admin session | INT-OUTBOX-001..014 | Internal contract TBD |
+| INT-005..007 | AuditEvent, LegalHoldCase, LegalHoldSubject, RestrictedEvidenceRecord | Security.AuditAndDisclosure | Audit writer/query; restricted evidence endpoints TBD | audit.read, evidence.restricted.read, evidence.disclose | SEC-AUDIT-001..014 | Endpoint details TBD |
+
+## 4. Mandatory module-level traceability before coding
+
+Setiap modul yang masuk sprint harus mengganti row agregat/range dengan traceability satu baris per use case kritis, setidaknya:
+
+- Exact Prisma models/tables read and written.
+- Exact NestJS application service/use-case handler.
+- Exact controller + HTTP method/path or worker/event entry point.
+- Exact permission code(s), resource scope, and step-up policy.
+- Exact transaction boundary, lock order, idempotency key scope, and outbox effects.
+- Exact unit/integration/e2e test file or test case ID, including negative authorization and concurrency.
+- Link to successful CI run/commit proving the behavior.
+
+## 5. Data access contract
+
+- Repository method must be named by domain intent (e.g. `findPublishedBySlug`, `allocateCapacity`, `consumeRecoveryCode`), not generic table passthrough.
+- Read model may join multiple owned sources only through an explicitly defined query contract. Write use case may coordinate multiple modules, but each module retains write ownership.
+- No direct cross-module Prisma update. If a workflow spans modules, define orchestrator and transactional consistency contract before implementation.
+- Every field classified as PII, credential, evidence, payment proof, financial record, or public content must have an explicit read/write policy.
+- Traceability row cannot be marked implemented until code, test, permission and main-branch CI evidence exist.
+
+## 6. Open contract gaps
+
+Before affected modules become Ready, expand these missing endpoint/worker contracts in API/Integration Contract:
+
+- Internal Scheduling capacity allocation/release and reconciliation.
+- Catalog itinerary and package inclusion/add-on administration.
+- Operator Departure cancellation and reschedule.
+- Public cancellation request and secure Booking access/verification.
+- Booking expiry and reschedule worker entry points.
+- Payment obligation creation and provider webhook (if gateway selected).
+- Payment/refund reconciliation read contract.
+- Departure History finalization/correction.
+- Outbox worker lease/claim/dead-letter and Notification template management.
+- Restricted Evidence access, Legal Hold and retention worker endpoints/process contracts.
+- Initial Owner provisioning/invitation, password reset and complete MFA lifecycle.
+
+Do not invent endpoints solely to fill the matrix; resolve contract shape and actor first.

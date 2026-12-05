@@ -1,0 +1,170 @@
+# Matriks Authorization Backend V1
+
+> Status: kontrak teknis permission dan resource-scope untuk rancangan implementasi. Dokumen ini tidak menetapkan role assignment final NUN. Permission codes dimiliki ZiroCraft; NUN menentukan staf/role mana yang memperoleh grants sesuai tanggung jawab. Default adalah deny.
+
+## 1. Prinsip enforcement
+
+1. Setiap Admin API terlindungi memerlukan session valid, User ACTIVE, permission yang sesuai, dan resource-scope check.
+2. Guard pada controller bukan satu-satunya lapisan: application use case harus memeriksa konteks resource/ownership sebelum membaca atau mengubah data sensitif.
+3. Public endpoint hanya boleh mengakses public/published resources. Identifier UUID atau booking reference bukan bukti otorisasi.
+4. Permission bersifat granular dan tidak diwariskan implisit. CMS Editor tidak otomatis mendapat Finance, Payment verification, PII, Restricted Evidence, atau Audit.
+5. Backend adalah enforcement point. Menyembunyikan menu/tombol frontend bukan kontrol keamanan.
+6. Role-to-permission mapping dapat berbeda antar instalasi; role name tidak boleh di-hardcode dalam domain service.
+7. Aksi sensitif memakai MFA step-up/freshness sesuai security policy. Daftar operasi yang mewajibkan step-up harus eksplisit dan diuji.
+8. Setiap perubahan privilege, akses data sensitif, ekspor, keputusan uang, dan disclosure menghasilkan AuditEvent.
+9. Bila audit diwajibkan untuk aksi sensitif dan audit gagal, aksi harus fail closed.
+10. Permission yang belum terdaftar tidak boleh diterima hanya karena pola nama atau role yang dikenal.
+
+## 2. Actor dan konteks akses
+
+| Actor | Identitas | Batas akses |
+|---|---|---|
+| Public visitor | Anonymous | Published site/catalog, availability read, public request/booking flow yang terverifikasi |
+| Booker | Verified access context untuk Booking miliknya | Ringkasan Booking dan submission pembayaran terbatas; tidak otomatis melihat semua PII peserta |
+| Admin staff | User + session + effective permissions | Hanya resource/action yang diizinkan; scope berdasarkan modul dan konteks resource |
+| System worker | Workload identity | Hanya job/action yang diberikan service permission; tidak menggunakan akun Admin manusia |
+| Payment provider | Verified provider identity/signature | Hanya callback/event yang sesuai integrasi aktif; tidak dapat memilih status internal |
+| Authorized authority recipient | Bukan actor aplikasi | Penerima disclosure; identitas, legal basis, scope dan keputusan dicatat oleh Admin berwenang |
+
+## 3. Permission catalog dan resource scope
+
+| Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
+|---|---|---|
+| `identity.user.read` | Membaca daftar/detail staf | Data minimum; tidak membuka credential/session secret |
+| `identity.user.invite` | Mengundang staf | Hanya role/permission yang boleh didelegasikan oleh actor |
+| `identity.user.manage` | Suspend/disable/activate sesuai lifecycle | Tidak boleh mengubah system role atau menaikkan privilege sendiri |
+| `identity.role.read` | Membaca role/permission mapping | Tidak menampilkan secret |
+| `identity.role.manage` | Mengubah role grants | Step-up; larang self-escalation dan privilege grant di luar delegation boundary |
+| `identity.mfa.manage_self` | Enroll/verify MFA milik sendiri | Tidak boleh mengelola MFA user lain |
+| `identity.mfa.rotate_recovery` | Rotate recovery codes sendiri | Step-up fresh; semua code lama diinvalidasi |
+| `cms.page.read` | Membaca page/revision Admin | Draft hanya untuk actor dengan permission; preview terpisah |
+| `cms.page.create` | Membuat page draft | Template dan field allowlist |
+| `cms.page.update` | Mengubah draft | Expected revision dan owner/resource check |
+| `cms.page.preview` | Preview draft | Authenticated; no public cache/share by default |
+| `cms.page.publish` | Publish/unpublish revision | Step-up sesuai policy; optimistic concurrency; audit |
+| `cms.media.read` | Membaca media metadata | Private/quarantine object tidak otomatis dapat di-download |
+| `cms.media.upload` | Upload media ke quarantine | Size/type/checksum; malware scan sebelum publish |
+| `catalog.product.read` | Membaca katalog Admin | Draft scope; tidak membuka private evidence |
+| `catalog.product.create` | Membuat product draft | Field/category allowlist |
+| `catalog.product.update` | Mengubah product draft | Expected revision; snapshot transaksi tidak berubah |
+| `catalog.product.publish` | Publish catalog revision | Step-up sesuai policy; audit |
+| `catalog.destination.read` | Membaca destination | Draft/public distinction |
+| `catalog.destination.manage` | Create/update destination | Tidak mengubah Booking snapshot |
+| `pricing.package.read` | Membaca package | Package inactive/history tetap dapat dibaca Admin |
+| `pricing.package.manage` | Create/update/archive package, inclusion, add-on dan konfigurasi harga | Tidak hard-delete yang sudah direferensikan transaksi |
+| `scheduling.departure.read` | Membaca Departure/availability Admin | Scope operasional; PII peserta tidak otomatis termasuk |
+| `scheduling.departure.create` | Membuat Departure | Validasi product/time/capacity |
+| `scheduling.departure.update` | Mengubah Departure | State/allocations membatasi field yang dapat diubah |
+| `booking.read` | Membaca Booking | Field-level PII policy; booking scope sesuai tanggung jawab |
+| `booking.private_trip.read` | Membaca Private Trip Request/Offer | Kontak dan quotation dibatasi pada kebutuhan tugas |
+| `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
+| `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
+| `payment.obligation.read` | Membaca payment obligation | Read-only; tidak mengubah Booking |
+| `payment.submission.read` | Membaca submission metadata/evidence | Evidence download memerlukan scope/permission khusus jika diperlukan |
+| `payment.submission.verify` | Verify/reject payment claim | Step-up; tidak otomatis memberikan refund/payout permission |
+| `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
+| `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
+| `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
+| `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
+| `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
+| `operations.attendance.manage` | Record attendance/actual departure | Scope Departure; correction auditable |
+| `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
+| `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |
+| `operations.checklist.manage` | Update checklist | Scope Departure; state validation/audit |
+| `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
+| `operations.crew.assign` | Assign crew to Departure | Assignment validation; audit |
+| `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
+| `finance.expense.read` | Read expense | Evidence access separately restricted |
+| `finance.expense.create` | Create expense | Amount/currency validation; audit |
+| `finance.expense.void` | Void expense | Reason required; append-only history |
+| `finance.adjustment.read` | Read adjustment | Finance scope |
+| `finance.adjustment.create` | Append adjustment/reversal | Cannot mutate source Payment/Booking |
+| `finance.reconciliation.read` | Read reconciliation | Source transaction scope |
+| `finance.reconciliation.create` | Create reconciliation | Ceiling/source locks; audit |
+| `finance.report.read` | Read reports | Allowlisted filters; data minimization |
+| `finance.report.export` | Export reports | Step-up/approval per policy; audit export metadata |
+| `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
+| `participant.pii.read` | Read allowed participant PII | Purpose-bound and Departure/Booking scope; default mask |
+| `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
+| `evidence.restricted.read` | Read Restricted Evidence | Narrow case/subject scope; step-up; short-lived access |
+| `evidence.disclose` | Disclose evidence to authorized recipient | Verify authority/legal basis, subject scope, recipient; audit before/with disclosure |
+
+## 4. Recommended control separation (not final NUN role assignment)
+
+Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan pernyataan bahwa NUN telah menyetujui nama role atau siapa yang akan memegangnya.
+
+| Capability | Separation rule |
+|---|---|
+| CMS authoring | Boleh create/update draft; publish dapat dipisahkan sebagai permission tersendiri |
+| Catalog/pricing | Pengelola katalog tidak otomatis mendapat Payment verification atau Finance |
+| Booking operations | Booking read/review tidak otomatis memberi PII full identity |
+| Payment verification | Terpisah dari refund approval dan refund payout |
+| Refund approval vs payout | Sebaiknya dipisahkan untuk dual control; jika instalasi memilih satu actor, wajib keputusan eksplisit dan audit tambahan |
+| Finance | Tidak memiliki write permission ke Booking/Payment source of truth |
+| Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
+| Identity administration | Role grant terbatas pada delegation boundary; tidak dapat menaikkan privilege sendiri |
+| Restricted evidence | Akses per case/subject, bukan akses folder global |
+| System worker | Service identity terpisah dari user Admin; scope hanya job yang dibutuhkan |
+
+## 5. Step-up policy matrix
+
+Step-up freshness window dan faktor yang diterima harus ditetapkan dalam security configuration. Matriks berikut adalah minimum operasi yang harus dievaluasi untuk step-up; tidak boleh ditafsirkan sebagai implementasi yang sudah tersedia.
+
+| Operation | Minimum control |
+|---|---|
+| Change role/permission grants | Fresh MFA step-up |
+| Disable/suspend staff or revoke MFA | Fresh MFA step-up |
+| Rotate recovery codes / replace MFA | Fresh MFA step-up |
+| Publish high-impact content/catalog revision | Step-up sesuai policy; audit |
+| Verify/reject payment | Fresh MFA step-up |
+| Approve/reject refund | Fresh MFA step-up |
+| Record refund payout success | Fresh MFA step-up |
+| Export Finance report | Step-up atau approval sesuai klasifikasi |
+| Read full participant identity | Fresh step-up + purpose/reason + audit |
+| Access/disclose restricted evidence | Fresh step-up + case/legal basis + audit |
+
+## 6. Authorization decision algorithm
+
+Untuk setiap request Admin:
+
+1. Resolve session dari cookie dan validasi hash, expiry, revocation serta User ACTIVE.
+2. Resolve effective permission codes dari normalized RBAC.
+3. Require semua permission eksplisit yang dideklarasikan endpoint/use case.
+4. Resolve resource dan verifikasi scope/relationship di application layer sebelum mengembalikan data.
+5. Periksa field-level visibility dan data classification.
+6. Periksa step-up freshness bila operasi membutuhkannya.
+7. Jalankan transaksi/use case.
+8. Tulis AuditEvent sesuai kebijakan; fail closed bila audit diwajibkan dan gagal.
+9. Kembalikan response yang telah disanitasi.
+
+Urutan ini adalah kontrak perilaku; implementasi boleh mengoptimalkan query selama tidak mengurangi enforcement.
+
+## 7. Negative authorization test matrix
+
+Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
+
+- Anonymous request ke Admin endpoint → 401.
+- Expired/revoked session atau User non-ACTIVE → 401/403 sesuai kontrak.
+- Authenticated user tanpa permission → 403.
+- Permission benar tetapi resource di luar scope → deny tanpa membocorkan keberadaan resource.
+- CMS-only actor mencoba Finance → deny.
+- Finance actor mencoba verify Payment atau update Booking → deny.
+- Payment verifier mencoba approve/payout refund tanpa permission terpisah → deny.
+- Manifest reader mencoba full identity/evidence → masked/deny.
+- User mencoba mengubah permission dirinya melewati delegation boundary → deny.
+- Public client mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
+- Worker identity mencoba endpoint Admin manusia atau operasi di luar job scope → deny.
+- Missing/stale step-up pada aksi sensitif → deny.
+- Audit failure pada aksi fail-closed → transaksi dibatalkan.
+- Idempotency key milik actor/resource lain tidak boleh mengembalikan data lintas scope.
+
+## 8. Open decisions
+
+- Role names dan role-to-permission mapping final NUN.
+- Siapa yang mendapat participant PII/full identity dan restricted evidence.
+- Apakah refund approval dan payout harus selalu dilakukan dua orang berbeda.
+- Daftar publikasi/katalog/Finance export yang mewajibkan step-up.
+- Purpose/reason taxonomy untuk sensitive read/disclosure.
+- Mekanisme otorisasi workload identity dan provider callback pada deployment final.
+
+Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai keputusan klien. Sampai diputuskan, akses sensitif menggunakan deny-by-default.

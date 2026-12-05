@@ -6,6 +6,12 @@
 
 - [Backend Module Implementation Blueprint](./backend-module-implementation-blueprint.md) — tanggung jawab, ownership, use case, dependensi, transaksi, security, acceptance tests, dan Definition of Done setiap area.
 
+## Spesifikasi implementasi
+
+- [Katalog Use Case Backend V1](./backend-use-case-catalog.md) — aktor, prasyarat, hasil, invariant, transaksi, dan acceptance tests per use case.
+- [Matriks Authorization Backend V1](./backend-authorization-matrix.md) — permission, resource scope, step-up, pemisahan fungsi, dan negative authorization tests.
+- [Data Traceability Backend V1](./backend-data-traceability.md) — use case ke Prisma model, application boundary, endpoint/worker, permission, dan test evidence.
+
 ## Sumber kanonis
 
 - [Arsitektur sistem backend](../architecture/backend-system-architecture.md)

@@ -81,16 +81,16 @@ Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token s
 | Method & path | Aktor | Permission | Request inti | Response inti | Idempotency |
 |---|---|---|---|---|---|
 | `POST /auth/login` | Staf | Publik untuk autentikasi | `email`, `password` | Status login atau MFA challenge; jangan mengeluarkan session penuh sebelum MFA selesai jika diwajibkan | Tidak |
-| `POST /auth/mfa/totp/verify` | Staf dengan challenge aktif | Challenge-bound | `challengeId`, `code` | Session aktif dan profil ringkas | Wajib aman terhadap replay |
-| `POST /auth/mfa/recovery/verify` | Staf dengan challenge aktif | Challenge-bound | `challengeId`, `recoveryCode` | Session aktif dan sisa recovery code tidak dikembalikan | Single-use |
+| `POST /auth/mfa/verify` | Staf dengan session `MFA_PENDING` | Challenge-bound cookie session | `code` | Challenge diselesaikan; session menjadi terautentikasi | Wajib aman terhadap replay |
+| `POST /auth/mfa/recovery` | Staf dengan session `MFA_PENDING` | Challenge-bound cookie session | `code` (recovery code) | Challenge diselesaikan; recovery code tidak dikembalikan | Single-use |
 | `POST /auth/logout` | Staf | Session aktif | Tidak ada body | `{ "loggedOut": true }` | Idempoten |
 | `GET /auth/me` | Staf | Session aktif | Tidak ada | User, role, permission, MFA state yang aman ditampilkan | Tidak |
-| `POST /auth/mfa/enroll` | Staf | `identity.mfa.manage_self` | Tidak ada | Enrollment secret/URI sekali tampil dan expiry | Tidak |
-| `POST /auth/mfa/enroll/verify` | Staf | `identity.mfa.manage_self` | `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
-| `POST /auth/mfa/recovery/rotate` | Staf | `identity.mfa.rotate_recovery` + step-up | Konfirmasi step-up | Recovery code baru; seluruh code lama diinvalidasi | Idempoten per request |
-| `POST /auth/step-up` | Staf | Session aktif | Faktor MFA | Freshness/step-up context | Replay-protected |
+| `POST /auth/mfa/enroll` | Staf | `identity.mfa.manage_self` | Tidak ada | `credentialId`, `secret`, `otpauthUrl` (secret/URI hanya ditampilkan saat enrollment dimulai) | Tidak |
+| `POST /auth/mfa/enroll/verify` | Staf | `identity.mfa.manage_self` | `credentialId`, `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
+| `POST /auth/mfa/recovery/rotate` | Staf | `identity.mfa.rotate_recovery` + step-up | Konfirmasi step-up | Recovery code baru; seluruh code lama diinvalidasi | Idempoten per request (rancangan; belum tersedia pada runtime) |
+| `POST /auth/mfa/step-up` | Staf | Session aktif | `code` | Freshness/step-up context | Replay-protected |
 
-Login, MFA challenge, enrollment, recovery, dan step-up harus memiliki rate limit durable. Detail final challenge dan response mengikuti dokumen [Authentication and Authorization](./authentication-and-authorization.md) dan security implementation yang sudah lulus pengujian.
+Path `/auth/mfa/verify`, `/auth/mfa/recovery`, `/auth/mfa/enroll`, `/auth/mfa/enroll/verify`, dan `/auth/mfa/step-up` mengikuti controller pada PR #17. PR #17 belum merged dan masih memiliki blocker keamanan/CI; pencantuman path bukan bukti endpoint tersedia pada `main`. Recovery rotation, session revoke-all, invitation/provisioning, password reset, durable rate limiting, dan integration coverage tetap merupakan kontrak/pekerjaan lanjutan. Login, MFA challenge, enrollment, recovery, dan step-up harus memiliki rate limit durable.
 
 ## 3. API publik website
 
