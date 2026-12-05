@@ -98,14 +98,23 @@ Yang sudah dilakukan:
 - Prisma Schema memuat 95 model, 796 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
 - Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
-- Migration 0002 menambahkan 24 composite FKs lintas domain, 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 31 triggers.
+- Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 28 trigger biasa + 3 deferred constraint triggers (31 user triggers total).
 - Prisma validation, Client generation, migration deploy, lint, typecheck, tests, dan build lulus pada CI.
 
-Yang belum dilakukan:
-- Memeriksa catalog PostgreSQL secara otomatis untuk memastikan seluruh constraint/index/trigger yang diharapkan benar-benar ada setelah deploy.
-- Integration/concurrency tests khusus untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
-- Upgrade-path test dari versi schema sebelumnya dan seed/reference-data strategy.
-- EXPLAIN ANALYZE untuk query kritis.
-- Production backup, rollout, monitoring, dan rollback plan.
+Yang sudah diverifikasi pada catalog PostgreSQL melalui CI:
+- 95 application tables dan 95 primary keys.
+- 173 foreign keys, termasuk 30 composite foreign keys.
+- 104 non-primary unique indexes, termasuk 20 partial/expression unique indexes.
+- 37 operational indexes, 168 CHECK constraints, dan 31 user triggers.
+- Keberadaan partial unique indexes kritis serta trigger append-only, Private Trip Offer immutability, dan public media validation.
 
-**Kesimpulan:** kontrak skema V1 telah direkonsiliasi dan migration chain 0001–0002 berhasil dijalankan pada PostgreSQL 18.7 bersih di CI. Ini membuktikan DDL dapat diterapkan, bukan bahwa semua perilaku bisnis sudah teruji atau aman untuk production. Tahap berikutnya adalah constraint catalog assertions, integration/concurrency tests, seed strategy, dan production rollout planning.
+Yang belum dilakukan:
+- Integration/concurrency tests khusus untuk kapasitas, konversi Offer, payment, refund, expiry, Outbox, dan retention worker.
+- Uji privilege runtime role, audit redaction, dan restricted evidence authorization.
+- Upgrade-path test dari versi schema sebelumnya dan seed/reference-data strategy.
+- EXPLAIN ANALYZE untuk query kritis dengan data representatif.
+- Production backup/restore, rollout, monitoring, dan rollback plan.
+
+
+
+**Kesimpulan:** kontrak skema V1 telah direkonsiliasi dan migration chain 0001–0002 berhasil dijalankan pada PostgreSQL 18.7 bersih di CI. Ini membuktikan DDL dapat diterapkan, bukan bahwa semua perilaku bisnis sudah teruji atau aman untuk production. Tahap berikutnya adalah integration/concurrency tests, runtime privilege/security tests, seed/upgrade strategy, query-plan review, dan production rollout planning.
