@@ -454,7 +454,6 @@ model TravelProduct {
   rel_product_destinations_travel_product_id ProductDestination[] @relation("R_product_destinations_travel_product_id")
   rel_product_experiences_travel_product_id ProductExperience[] @relation("R_product_experiences_travel_product_id")
   rel_product_media_travel_product_id ProductMedia[] @relation("R_product_media_travel_product_id")
-  rel_travel_product_revision_media_travel_product_revision_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_travel_product_revision_id")
   rel_itinerary_variants_travel_product_id ItineraryVariant[] @relation("R_itinerary_variants_travel_product_id")
   rel_product_facilities_travel_product_id ProductFacility[] @relation("R_product_facilities_travel_product_id")
   rel_product_requirements_travel_product_id ProductRequirement[] @relation("R_product_requirements_travel_product_id")
