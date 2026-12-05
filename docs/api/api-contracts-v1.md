@@ -230,7 +230,8 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | GET `/admin/operations/checklist-templates` | `operations.checklist.read` | PRE_TRIP/ON_TRIP/POST_TRIP templates | — |
 | GET `/admin/operations/departures/{id}/checklists` | `operations.checklist.read` | Checklist records | — |
 | PUT `/admin/operations/departures/{id}/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and reason | Wajib |
-| GET/POST `/admin/crew` | `crew.read` / `crew.manage` | CrewProfile metadata | Wajib for create |
+| GET `/admin/crew` | `crew.read` | CrewProfile metadata | — |
+| POST `/admin/crew` | `crew.manage` | CrewProfile metadata | Wajib |
 | GET `/admin/operations/departures/{id}/crew-assignments` | `crew.read` | Crew assignments | — |
 | PUT `/admin/operations/departures/{id}/crew-assignments` | `operations.crew.assign` | Ordered assignment list | Wajib |
 | GET `/admin/operations/departures/{id}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
@@ -243,7 +244,8 @@ Manifest membedakan registered participants, attendance, dan actually departed. 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/finance/overview` | `finance.read` | Booking value, cash recognized, outstanding, refund payout, expense sebagai measure terpisah | — |
-| GET/POST `/admin/finance/expense-categories` | `finance.expense_category.read/manage` | Expense categories | Wajib for create |
+| GET `/admin/finance/expense-categories` | `finance.expense_category.read` | Expense categories | — |
+| POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | Expense category | Wajib |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
 | POST `/admin/finance/expenses` | `finance.expense.create` | Kategori, nominal, currency, occurredAt, description, private attachment opsional | Wajib |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` | Reason void | Wajib |
@@ -270,14 +272,17 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | GET `/admin/integrations/outbox` | `outbox.read` | Queue metadata, status/event filters | — |
 | POST `/admin/integrations/outbox/{id}/replay` | `outbox.replay` + step-up | Reason; hanya DEAD_LETTER | Wajib |
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Sanitized delivery metadata | — |
-| GET/POST `/admin/notifications/templates` | `notification.template.read/manage` | Template per channel | Wajib for create |
+| GET `/admin/notifications/templates` | `notification.template.read` | Template per channel | — |
+| POST `/admin/notifications/templates` | `notification.template.manage` | Template per channel | Wajib |
 | GET `/admin/restricted-evidence` | `evidence.restricted.read` | Metadata scoped case/subject | — |
 | POST `/admin/restricted-evidence` | `evidence.intake` | Booking/participant, evidence type, retention basis/policy, checksum | Wajib |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.read` + step-up | Purpose/reason and case reference | Wajib |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
-| GET/POST `/admin/legal-holds` | `legal_hold.read/manage` | Case and scoped subjects | Wajib for create |
+| GET `/admin/legal-holds` | `legal_hold.read` | Case and scoped subjects | — |
+| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | Case and scoped subjects | Wajib |
 | POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | Reason | Wajib |
-| GET/POST `/admin/data-retention-policies` | `retention_policy.read/manage` | Category, basis, duration/action, effective period | Wajib for create |
+| GET `/admin/data-retention-policies` | `retention_policy.read` | Category and status | — |
+| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | Category, basis, duration/action, effective period | Wajib |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Wajib |
 
 Outbox worker memakai workload identity, bukan Admin session. Delivery bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent append-only; Restricted Evidence encrypted/private, case-scoped, purpose-bound, dan tidak pernah memiliki public URL. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan mengabaikan subject yang masih di-hold.
