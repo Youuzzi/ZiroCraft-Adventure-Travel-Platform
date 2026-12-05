@@ -6,6 +6,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { isAllowedMutationOrigin } from './security/origin-policy.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
@@ -46,29 +47,12 @@ async function bootstrap(): Promise<void> {
   }
 
   app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
-    const method = request.method.toUpperCase();
-    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
-      next();
-      return;
-    }
-
-    const suppliedOrigin = request.headers.origin;
-    let requestOrigin: string | undefined;
-
-    if (typeof suppliedOrigin === 'string') {
-      requestOrigin = suppliedOrigin;
-    } else {
-      const referer = request.headers.referer;
-      if (typeof referer === 'string') {
-        try {
-          requestOrigin = new URL(referer).origin;
-        } catch {
-          requestOrigin = undefined;
-        }
-      }
-    }
-
-    if (!requestOrigin || !origins.includes(requestOrigin)) {
+    if (!isAllowedMutationOrigin(
+      request.method,
+      request.headers.origin,
+      request.headers.referer,
+      origins,
+    )) {
       response.status(403).json({
         statusCode: 403,
         code: 'ORIGIN_NOT_ALLOWED',
