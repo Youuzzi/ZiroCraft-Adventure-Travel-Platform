@@ -87,7 +87,9 @@
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
 | `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
+| `operations.attendance.read` | Membaca attendance per Departure | Scope Departure; PII terpisah/masked |
 | `operations.attendance.manage` | Record attendance/actual departure | Scope Departure; correction auditable |
+| `operations.execution.read` | Membaca TripExecution dan operational notes | Scope Departure; notes redacted sesuai klasifikasi |
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
 | `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |
 | `operations.checklist.manage` | Update checklist | Scope Departure; state validation/audit |
