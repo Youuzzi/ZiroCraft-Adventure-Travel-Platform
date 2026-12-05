@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MfaEncryptionService } from './mfa-encryption.service.js';
 
 const previousKey = process.env.MFA_ENCRYPTION_KEY_V1;
+const previousKeyV2 = process.env.MFA_ENCRYPTION_KEY_V2;
+const previousActiveVersion = process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION;
 
 afterEach(() => {
   if (previousKey === undefined) {
@@ -10,10 +12,33 @@ afterEach(() => {
   } else {
     process.env.MFA_ENCRYPTION_KEY_V1 = previousKey;
   }
+  if (previousKeyV2 === undefined) delete process.env.MFA_ENCRYPTION_KEY_V2;
+  else process.env.MFA_ENCRYPTION_KEY_V2 = previousKeyV2;
+  if (previousActiveVersion === undefined) delete process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION;
+  else process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION = previousActiveVersion;
+  it('decrypts v1 data after switching the active writer to v2', () => {
+    const v1Key = randomBytes(32).toString('base64');
+    const v2Key = randomBytes(32).toString('base64');
+    process.env.MFA_ENCRYPTION_KEY_V1 = v1Key;
+    process.env.MFA_ENCRYPTION_KEY_V2 = v2Key;
+    process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION = 'v1';
+    const encryption = new MfaEncryptionService();
+    const v1Ciphertext = encryption.encrypt('legacy-secret');
+
+    process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION = 'v2';
+    const v2Ciphertext = encryption.encrypt('new-secret');
+
+    expect(v1Ciphertext.startsWith('v1.')).toBe(true);
+    expect(v2Ciphertext.startsWith('v2.')).toBe(true);
+    expect(encryption.decrypt(v1Ciphertext)).toBe('legacy-secret');
+    expect(encryption.decrypt(v2Ciphertext)).toBe('new-secret');
+  });
+
 });
 
 describe('MfaEncryptionService', () => {
   it('encrypts and decrypts a TOTP secret using authenticated encryption', () => {
+    process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION = 'v1';
     process.env.MFA_ENCRYPTION_KEY_V1 = randomBytes(32).toString('base64');
     const encryption = new MfaEncryptionService();
     const plaintext = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
