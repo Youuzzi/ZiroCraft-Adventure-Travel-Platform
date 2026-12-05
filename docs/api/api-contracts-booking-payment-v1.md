@@ -96,12 +96,12 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Kontrak target:
 - `GET /public/participant-intake/current` menampilkan form untuk satu slot tanpa membocorkan Booking/participant lain.
-- `PUT /public/participant-intake/current` mengirim field participant untuk slot tersebut; server membuat satu BookingParticipant dengan stable reference.
+- `PUT /public/participant-intake/current` mengirim `fullName` (wajib), `phone?`, `emergencyContactName?`, `emergencyContactPhone?`, `specialNotes?`, dan `identityReference?` hanya bila policy menyetujui; server membuat satu BookingParticipant dengan stable reference.
 - Opaque token dikirim melalui header `Authorization: ParticipantIntake <token>`, bukan URL/query string; authorization header wajib di-redact dari logs.
 - Token disimpan sebagai hash, terikat ke satu Booking dan slot, memiliki expiry, revocation, consumed timestamp, serta rate limit.
 - Token tidak boleh digunakan untuk melihat/mengubah participant lain atau Booking/payment summary.
 - Audit hanya mencatat participant reference, access context, waktu dan outcome; bukan full identity data.
-- Diperlukan model baru, misalnya `BookingParticipantIntake`, karena BookingParticipant.full_name saat ini NOT NULL dan tidak mendukung placeholder kosong.
+- Diperlukan model baru, misalnya `BookingParticipantIntake`, dengan booking_id, slot_number, token_hash, status, expires_at, revoked_at, consumed_at, dan participant_id nullable/unique. Model ini tidak menyimpan full identity reference. `BookingParticipant.full_name` saat ini NOT NULL dan tidak mendukung placeholder kosong.
 
 Delivery channel (dibagikan Booker, email, WhatsApp), identity verification/OTP, expiry, required fields dan migration schema harus diputuskan/dirancang sebelum implementasi. Jangan membuat public endpoint yang menerima participantId tanpa token/context. NIK dan dokumen tambahan per produk tetap open decision; jangan diwajibkan secara global.
 
