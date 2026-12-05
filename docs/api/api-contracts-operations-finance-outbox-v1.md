@@ -1,0 +1,263 @@
+# Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
+
+> Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
+
+## 1. Prinsip
+
+- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi source of truth untuk pemesanan dan uang.
+- Manifest mengagregasi BookingParticipant per Departure. Registered, present, dan actually departed adalah fakta yang berbeda.
+- Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
+- CrewProfile adalah data kru operasional, bukan akun User/Admin.
+- Finance read-only terhadap source Booking/Payment/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord.
+- Outbox dan Notification berjalan sebagai workload worker; external provider dipanggil setelah source transaction commit.
+- AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
+- Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
+
+## 2. Operations — Manifest dan attendance
+
+### 2.1 Manifest
+
+| Method & path | Permission | Response | Notes |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness | Admin-only; scope Departure |
+| GET `/admin/operations/departures/{departureId}/attendance` | `operations.manifest.read` | Attendance and actually-departed status per participant | No public access |
+
+Manifest rules:
+- Satu Departure dapat berisi banyak Booking; manifest mengagregasi seluruh Booking aktif/yang relevan untuk Departure.
+- Satu Booking memiliki banyak BookingParticipant records.
+- Registered roster tidak sama dengan attendance dan tidak sama dengan actually departed.
+- Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
+- Participant intake yang belum lengkap ditandai sebagai incomplete; jangan membuat data peserta fiktif untuk memenuhi jumlah.
+
+### 2.2 Attendance recording — schema gap
+
+Target endpoint:
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| PUT `/admin/operations/departures/{departureId}/participants/{participantId}/attendance` | `operations.attendance.manage` | `wasPresent`, `actuallyDeparted`, `reason?` | Updated attendance record |
+| POST `/admin/operations/departures/{departureId}/attendance/finalize` | `operations.attendance.manage` + step-up per policy | `expectedUpdatedAt`, finalization reason | Frozen attendance set for history |
+
+**Blocking schema gap:** Prisma saat ini hanya menyimpan `was_present`, `actually_departed`, dan `attendance_recorded_at` pada `DepartureHistoryParticipant`, yaitu child dari `DepartureHistoryRecord`. Tidak ada operational attendance record terpisah untuk pencatatan/check-in sebelum history difinalisasi.
+
+Sebelum implementasi, tambahkan model operational attendance (nama usulan `DepartureParticipantAttendance`) dengan minimal:
+- `departure_id`, `booking_participant_id`, `was_present`, `actually_departed`;
+- `recorded_at`, `recorded_by_user_id`, `reason`/correction metadata;
+- unique key per Departure + participant;
+- state/constraint agar actually-departed tidak dapat true bila attendance tidak valid;
+- append/correction audit dan scope access.
+
+Saat Departure History difinalisasi, attendance record disalin menjadi immutable `DepartureHistoryParticipant` snapshot. Jangan menulis live attendance langsung ke historical snapshot lalu mengeditnya berulang kali.
+
+## 3. TripExecution dan checklist
+
+### 3.1 TripExecution
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `startedAt`, optional initial summary | TripExecution IN_PROGRESS |
+| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.manage` | — | Execution state, checklist, crew, notes |
+| POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `completedAt`, `summary?` | COMPLETED |
+| POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`, `abortedAt` | ABORTED |
+
+TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution per Departure. Start/complete/abort idempotent; terminal state tidak kembali aktif.
+
+### 3.2 Checklist
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, `scope` PRE_TRIP/ON_TRIP/POST_TRIP, `items[]` | Checklist template |
+| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
+| GET `/admin/operations/departures/{departureId}/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
+| PUT `/admin/operations/departures/{departureId}/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | Updated ChecklistRecord |
+
+ChecklistRecord status allowlist: PENDING, COMPLETED, SKIPPED. SKIPPED wajib memiliki reason pada notes. Snapshot label/scope/required status menjaga makna historis walau template berubah.
+
+**Blocking schema/sequence gap:** ChecklistRecord hanya dapat terhubung ke TripExecution, sedangkan TripExecution lifecycle dimulai ketika Departure benar-benar berjalan. Karena checklist PRE_TRIP harus dapat dikerjakan sebelum start, desain saat ini belum menyediakan parent yang tepat. Sebelum implementasi, tentukan apakah:
+- preparation/checklist record dipisah dari TripExecution dan disalin saat start; atau
+- TripExecution lifecycle/schema diperluas agar dapat memiliki fase persiapan tanpa mengklaim trip sudah berjalan.
+
+Jangan membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist pra-trip.
+
+### 3.3 Operational notes
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | Filter category | Operational notes |
+| POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
+
+OperationalNote harus terikat ke TripExecution, kategori allowlist, dan tidak menjadi tempat menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
+
+## 4. Crew
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list |
+| POST `/admin/crew` | `crew.manage` | `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE |
+| PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields | CrewProfile |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | Reason | INACTIVE/ARCHIVED |
+| GET `/admin/operations/departures/{departureId}/crew-assignments` | `crew.read` | — | Crew assignments |
+| PUT `/admin/operations/departures/{departureId}/crew-assignments` | `operations.crew.assign` | `items[]`: `crewProfileId`, `assignmentRole`, `notes?` | Assignment list |
+
+CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new assignment. Crew phone is private and requires appropriate access. CrewProfile does not create User/Admin login.
+
+**Blocking schema gap:** `CrewAssignment` currently requires `trip_execution_id`, but planned crew assignment normally happens before TripExecution starts. This cannot be represented cleanly with the current model. Before implementation, add a Departure-level planned assignment model or revise the relationship to distinguish planned assignment from actual execution assignment. Do not create a fake IN_PROGRESS TripExecution to work around it.
+
+## 5. Departure History
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | — | Immutable history revisions |
+| GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
+| POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt`, reason | New immutable DepartureHistoryRecord revision |
+
+History snapshot includes relevant product/mountain, schedule, Departure, guide/crew, Booking references, participant reference, attendance, actually departed and operational facts. Do not copy full NIK, payment evidence, Restricted Evidence, or unnecessary PII.
+
+History is immutable after finalization. Correction creates a new revision with actor/reason and preserves previous revision. Participant identity link may later be nulled/anonymized while participant reference snapshot remains for historical traceability.
+
+## 6. Finance
+
+Finance is operational finance-lite, not full General Ledger/ERP. It does not define formal revenue recognition, accrual/cash accounting, tax filing, chart of accounts, or closing periods.
+
+### 6.1 Overview and expenses
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Booking value, recognized cash, outstanding, successful refund payout, expense totals as separate measures |
+| GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
+| POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `code`, `name` | Category |
+| PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Updated category |
+| GET `/admin/finance/expenses` | `finance.expense.read` | Date/category/status filters | Expense list |
+| POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `attachmentMediaAssetId?` | RECORDED expense |
+| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up per policy | `reason` | VOIDED expense + AuditEvent |
+
+Expense attachment is PRIVATE media. Amount must be positive, currency explicit, category active. VOIDED requires reason and audit; no hard delete.
+
+### 6.2 Adjustments and reconciliation
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filters/pagination | Adjustment list |
+| POST `/admin/finance/adjustments` | `finance.adjustment.create` | `referenceType`, `referenceId`, `amount`, `currency`, `reason` | Append-only FinanceAdjustment |
+| GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Payment transaction/date filters | Reconciliation list |
+| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `paymentTransactionId`, `reconciledAmount`, `reconciledAt`, `referenceNote?` | ReconciliationRecord |
+
+FinanceAdjustment and ReconciliationRecord are append-only. Reconciliation is tied to source PaymentTransaction and cumulative reconciled amount cannot exceed source amount. Finance never updates PaymentTransaction/Booking/Refund source rows.
+
+### 6.3 Reports and exports
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
+| POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same filters + export format | Export job/reference |
+
+Reports are derived read models. Every metric needs a written definition; do not label Booking value as revenue or payment submission as cash received. Export access and download are audited; PII minimized.
+
+## 7. Outbox dan Notification
+
+### 7.1 Worker boundary
+
+Outbox workers are workload identities, not Admin sessions. They:
+1. Claim eligible OutboxMessage rows using lease/locking (e.g. `FOR UPDATE SKIP LOCKED`).
+2. Process outside source transaction.
+3. Call provider adapter with event/delivery idempotency.
+4. Record NotificationDelivery and append-only NotificationDeliveryAttempt.
+5. Set Outbox status PROCESSED, RETRY_WAIT, or DEAD_LETTER according to result.
+6. Alert on poison/dead-letter and lease starvation.
+
+Delivery semantics are at-least-once. Provider timeout after a successful send may cause retry; deduplication/idempotency must prevent duplicate effects where provider supports it.
+
+### 7.2 Admin monitoring and template endpoints
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/integrations/outbox` | `outbox.read` | Status/event/date filters | Sanitized queue metadata |
+| GET `/admin/integrations/outbox/{messageId}` | `outbox.read` | — | Event metadata and sanitized error; payload redacted |
+| POST `/admin/integrations/outbox/{messageId}/replay` | `outbox.replay` + fresh MFA step-up | `reason` | Message moved DEAD_LETTER → RETRY_WAIT |
+| GET `/admin/notifications/deliveries` | `notification.delivery.read` | Recipient hash/channel/status/date filters | Delivery metadata |
+| GET `/admin/notifications/templates` | `notification.template.read` | Channel/status filters | Template list |
+| POST `/admin/notifications/templates` | `notification.template.manage` | `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template |
+| PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | Template content/active state | Updated template |
+
+Replay does not edit payload, event identity, aggregate reference, or deduplication key. Replay is audited and only allowed for DEAD_LETTER. Do not expose raw PII payload, credentials, evidence, or provider secrets to Admin queue views.
+
+Channels: EMAIL, WHATSAPP, SMS, IN_APP. Provider selection, sender identities, template policy and consent remain deployment/client configuration decisions.
+
+## 8. Audit, Restricted Evidence, Legal Hold, and Retention
+
+### 8.1 AuditEvent
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/audit-events` | `audit.read` | Filter actor/action/entity/outcome/date/requestId; pagination | Sanitized immutable events |
+
+AuditEvent is append-only. No create/update/delete endpoint is exposed to Admin; application writes through AuditRecordPort. Audit failure on sensitive fail-closed operations rolls back the business action. Read access to AuditEvent itself is logged through separate security telemetry where supported.
+
+### 8.2 Restricted Evidence
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/restricted-evidence` | `evidence.restricted.read` | Subject/case/evidence type filters | Metadata only |
+| POST `/admin/restricted-evidence` | Dedicated evidence intake permission (to be registered) | Booking/participant reference, evidence type, encrypted storage object metadata, retention policy/basis | RestrictedEvidenceRecord |
+| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.read` + fresh MFA step-up | Purpose/reason, case reference | Short-lived authorized access result |
+| POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
+
+Restricted Evidence binary is encrypted in restricted storage, never public MediaAsset URL. Access is case/subject scoped and purpose-bound. Do not expose storage key or permanent URL. Verify legal authority and legal basis before disclosure; disclosure is never automatic.
+
+### 8.3 Legal Hold and retention policy
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/legal-holds` | `legal_hold.read` | Status/subject filters | Case list |
+| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `caseReference`, `reason`, `authorityReference?`, `subjects[]` | OPEN LegalHoldCase |
+| POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `reason` | CLOSED case |
+| GET `/admin/data-retention-policies` | `retention_policy.read` | Category/status | Policy versions |
+| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `dataCategory`, `retentionBasis`, `retentionDays?`, `retentionAction`, `effectiveFrom` | DRAFT policy |
+| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | ACTIVE policy with approver |
+| POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason/effective date | RETIRED policy |
+
+LegalHoldCase OPEN menahan hanya subject yang ditautkan. CLOSED melepas hold setelah proses penutupan tercatat. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
+
+Retention worker harus:
+- memilih records yang masa retensinya selesai dan tidak memiliki active Legal Hold;
+- menghapus/menganonimkan sesuai policy dan data classification;
+- memproses deletion propagation ke object storage/index/cache;
+- mencatat AuditEvent tanpa menyalin PII;
+- menghormati backup retention yang terpisah dan tidak menjanjikan restore data yang telah dihapus secara permanen.
+
+## 9. Permission catalog additions
+
+- Operations: `operations.attendance.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `crew.manage`.
+- Finance: `finance.expense_category.read`, `finance.expense_category.manage`.
+- Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
+- Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
+- Existing `operations.manifest.read`, `operations.execution.manage`, `operations.checklist.read/manage`, `operations.crew.assign`, `finance.*`, `audit.read`, `evidence.restricted.read`, and `evidence.disclose` remain as defined in Authorization Matrix.
+
+Permission codes are capabilities; NUN role mapping remains installation configuration.
+
+## 10. Domain errors
+
+| Error code | HTTP | When |
+|---|---:|---|
+| `ATTENDANCE_SCHEMA_NOT_READY` | 409 | Operational attendance table/contract belum tersedia |
+| `PARTICIPANT_NOT_ON_DEPARTURE` | 404 | Participant bukan anggota Departure |
+| `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
+| `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
+| `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
+| `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
+| `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
+| `LEGAL_HOLD_ACTIVE` | 409 | Record masih ditahan active legal hold |
+| `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum ACTIVE/approved |
+
+## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
+
+1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot.
+2. Rancang pre-trip checklist parent/records sebelum TripExecution IN_PROGRESS.
+3. Rancang planned Departure-level CrewAssignment sebelum TripExecution dimulai.
+4. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
+5. Implementasikan retention/Legal Hold worker dan deletion propagation.
+6. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
+7. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
+8. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
