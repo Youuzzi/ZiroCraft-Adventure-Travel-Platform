@@ -1,6 +1,6 @@
 # Visi Produk dan Kebutuhan
 
-> Status: Dokumen fondasi dokumen fondasi produk  
+> Status: Dokumen fondasi produk  
 > Produk: ZiroCraft Adventure Travel Platform  
 > Jenis produk: Platform operasional bisnis operator wisata petualangan  
 > Pemilik Core: ZiroCraft  
