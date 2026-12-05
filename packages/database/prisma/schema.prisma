@@ -828,7 +828,6 @@ model CapacityAllocation {
   rel_booking_id Booking @relation("R_capacity_allocations_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_departure_id Departure @relation("R_capacity_allocations_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@unique([booking_id, allocation_sequence])
-  @@unique([booking_id])
   @@map("capacity_allocations")
 }
 
@@ -1084,7 +1083,6 @@ model BookingCancellationRequest {
 
   rel_refunds_booking_cancellation_request_id Refund[] @relation("R_refunds_booking_cancellation_request_id")
   @@unique([id, booking_id])
-  @@unique([booking_id])
   @@map("booking_cancellation_requests")
 }
 
@@ -1422,7 +1420,6 @@ model DataRetentionPolicy {
 
   rel_restricted_evidence_records_retention_policy_id RestrictedEvidenceRecord[] @relation("R_restricted_evidence_records_retention_policy_id")
   @@unique([data_category, policy_version])
-  @@unique([data_category])
   @@map("data_retention_policies")
 }
 
