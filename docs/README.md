@@ -36,6 +36,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
 - [Kebutuhan API dan integrasi](api/api-and-integration-requirements.md)
 - [Kontrak API V1](api/api-contracts-v1.md)
+- [Spesifikasi Implementasi Runtime CMS V1](implementation/cms-runtime-implementation-specification.md)
 - [Kontrak API detail CMS, Catalog, Pricing, dan Scheduling](api/api-contracts-cms-catalog-scheduling-v1.md)
 - [Kontrak API detail Booking, Payment, Cancellation, dan Refund](api/api-contracts-booking-payment-v1.md)
 - [Kontrak API detail Operations, Crew, Finance, Outbox, dan Audit](api/api-contracts-operations-finance-outbox-v1.md)
