@@ -36,7 +36,7 @@ export class MfaController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ credentialId: string; secret: string; otpauthUrl: string }> {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('MFA_ENROLL_START', user.userId, context.sourceIp, response);
+    await this.rateLimit.consume('MFA_ENROLL_START', user.userId, context.sourceIp, response, context.requestId);
     return this.mfa.startEnrollment(user, context);
   }
 
@@ -51,7 +51,7 @@ export class MfaController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ recoveryCodes: string[] }> {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('MFA_ENROLL_VERIFY', user.userId, context.sourceIp, response);
+    await this.rateLimit.consume('MFA_ENROLL_VERIFY', user.userId, context.sourceIp, response, context.requestId);
     return this.mfa.confirmEnrollment(
       user,
       body.credentialId,
@@ -70,7 +70,7 @@ export class MfaController {
   ): Promise<{ status: 'ok' }> {
     const token = readSessionToken(request.headers.cookie);
     const context = auditRequestContext(request);
-    await this.rateLimit.consumeChallenge('MFA_TOTP_LOGIN', token, context.sourceIp, response);
+    await this.rateLimit.consumeChallenge('MFA_TOTP_LOGIN', token, context.sourceIp, response, context.requestId);
     await this.mfa.verifyLoginChallenge(
       token,
       body.code,
@@ -89,7 +89,7 @@ export class MfaController {
   ): Promise<{ status: 'ok' }> {
     const token = readSessionToken(request.headers.cookie);
     const context = auditRequestContext(request);
-    await this.rateLimit.consumeChallenge('MFA_RECOVERY', token, context.sourceIp, response);
+    await this.rateLimit.consumeChallenge('MFA_RECOVERY', token, context.sourceIp, response, context.requestId);
     await this.mfa.verifyRecoveryCode(
       token,
       body.code,
@@ -109,7 +109,7 @@ export class MfaController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ status: 'ok' }> {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('MFA_STEP_UP', user.userId, context.sourceIp, response);
+    await this.rateLimit.consume('MFA_STEP_UP', user.userId, context.sourceIp, response, context.requestId);
     await this.mfa.verifyStepUp(user, body.code, context);
     return { status: 'ok' };
   }
@@ -124,7 +124,7 @@ export class MfaController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ recoveryCodes: string[] }> {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('MFA_RECOVERY_ROTATE', user.userId, context.sourceIp, response);
+    await this.rateLimit.consume('MFA_RECOVERY_ROTATE', user.userId, context.sourceIp, response, context.requestId);
     return this.mfa.rotateRecoveryCodes(user, context);
   }
 }
