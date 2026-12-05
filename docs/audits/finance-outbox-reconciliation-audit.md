@@ -1,154 +1,154 @@
-# Finance, Payment Boundary, Reconciliation & Transactional Outbox Audit
+# Audit Finance, Batas Payment, Rekonsiliasi, dan Transactional Outbox
 
-> Status: audit teknis V1, 5 Desember 2026. Finance tetap modul internal di Admin Dashboard. Definisi akuntansi formal dan kebijakan participant-side refund yang belum diputuskan NUN tidak di-hardcode.
+> Status: audit teknis V1, 5 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal dan kebijakan refund peserta yang belum diputuskan NUN tidak di-hardcode.
 
 ## 1. Ringkasan
 
-Skema sudah memisahkan sumber fakta operasional dari pencatatan Finance dan efek eksternal:
+Schema memisahkan sumber fakta operasional dari pencatatan Finance dan efek eksternal:
 
-- Booking owns booking value, participant count, status, and snapshots.
-- Payment owns obligations, submissions, verification decisions, and recognized PaymentTransaction facts.
-- Refund owns request/approval/processing state; RefundPayout records money actually sent; RefundPayoutAttempt records transfer attempts.
-- Finance owns expenses, append-only adjustments, reconciliation records, and reports derived from source facts.
-- Outbox owns durable post-commit work; Notification owns delivery state and attempts.
+- Booking memiliki nilai pemesanan, jumlah peserta, status, dan snapshot.
+- Payment memiliki kewajiban, submission, keputusan verifikasi, dan fakta PaymentTransaction yang diakui.
+- Refund memiliki lifecycle permintaan/persetujuan/pemrosesan; RefundPayout mencatat uang yang benar-benar dikirim; RefundPayoutAttempt mencatat percobaan transfer.
+- Finance memiliki expense, adjustment append-only, reconciliation record, dan laporan turunan dari fakta sumber.
+- Outbox memiliki pekerjaan pasca-commit yang durable; Notification memiliki status dan percobaan pengiriman.
 
-Finance cannot rewrite Booking or Payment facts. External notifications cannot be sent before the source transaction commits.
+Finance tidak dapat menulis ulang fakta Booking atau Payment. Notifikasi eksternal tidak boleh dikirim sebelum transaksi sumber berhasil commit.
 
-## 2. Finance domain boundary
+## 2. Batas domain Finance
 
-Finance is a distinct domain/module inside the single Admin Dashboard, not a separate V1 subdomain/application.
+Finance adalah domain/modul tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1.
 
-Finance may:
-- Read Booking totals/snapshots and recognized PaymentTransactions under Finance permissions.
-- Read PaymentObligation due/paid/balance facts.
-- Read Refund request, decision, and successful payout facts.
-- Create/manage Expense records and attach private evidence.
-- Create append-only FinanceAdjustment with a reason and actor.
-- Create append-only ReconciliationRecord against a recognized PaymentTransaction.
-- Generate reports using explicitly named measures.
+Finance boleh:
+- Membaca total/snapshot Booking dan PaymentTransaction yang diakui sesuai permission Finance.
+- Membaca fakta jatuh tempo/terbayar/sisa PaymentObligation.
+- Membaca permintaan, keputusan, dan payout sukses Refund.
+- Membuat/mengelola Expense dan melampirkan evidence privat.
+- Membuat FinanceAdjustment append-only dengan alasan dan aktor.
+- Membuat ReconciliationRecord append-only terhadap PaymentTransaction yang diakui.
+- Membuat laporan menggunakan ukuran yang diberi nama dan definisi eksplisit.
 
-Finance may not:
-- Confirm/expire/cancel Booking.
-- Verify PaymentSubmission or create PaymentTransaction.
-- Change PaymentObligation amount, payment stage, or recognized PaymentTransaction.
-- Approve a refund or mark a refund PAID merely because Finance has recorded an expense/adjustment.
-- Rewrite source snapshots or operator/participant cancellation decisions.
+Finance tidak boleh:
+- Mengonfirmasi/mengakhiri/membatalkan Booking.
+- Memverifikasi PaymentSubmission atau membuat PaymentTransaction.
+- Mengubah nominal PaymentObligation, payment stage, atau PaymentTransaction yang telah diakui.
+- Menyetujui refund atau menandai refund PAID hanya karena Finance mencatat expense/adjustment.
+- Menulis ulang snapshot sumber atau keputusan pembatalan operator/peserta.
 
-Finance RBAC is independent. CMS access does not grant Finance access; Finance read does not grant Payment verification or Booking mutation.
+RBAC Finance bersifat independen. Akses CMS tidak memberi akses Finance; Finance read tidak memberi hak verifikasi Payment atau mutasi Booking.
 
-## 3. Money facts and reporting semantics
+## 3. Fakta uang dan semantik laporan
 
-Reports must keep these measures separate:
+Laporan harus memisahkan ukuran berikut:
 
-1. Booking commercial value (Booking grand_total / immutable price snapshot).
-2. Recognized cash received (sum of immutable PaymentTransactions).
-3. Outstanding obligation balance (amount_due minus recognized payments).
-4. Refund requested.
-5. Refund approved.
-6. Actual successful money-out (sum of RefundPayout rows).
-7. Expense records.
-8. Finance adjustments.
-9. Reconciliation amount linked to recognized payment facts.
+1. Nilai komersial Booking (grand_total/snapshot harga immutable).
+2. Kas yang diterima dan diakui (jumlah PaymentTransaction immutable).
+3. Sisa kewajiban pembayaran (amount_due dikurangi pembayaran yang diakui).
+4. Refund yang diminta.
+5. Refund yang disetujui.
+6. Uang keluar aktual yang berhasil (jumlah row RefundPayout).
+7. Record Expense.
+8. FinanceAdjustment.
+9. Nilai rekonsiliasi yang terhubung ke fakta pembayaran yang diakui.
 
-Booking value is not automatically cash received or formally recognized revenue. A deposit is a recognized payment stage, not a second booking sale. FULL is one 100% stage; DEPOSIT_AND_BALANCE is exactly one 50% DP and one final 50% balance. Over/underpayment is an exception requiring review; it must not automatically mark the obligation PAID.
+Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE tepat satu DP 50% dan satu pelunasan akhir 50%. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
 
-Finance V1 is not a general ledger/ERP. Revenue recognition, cash/accrual method, tax, accounting period close, chart of accounts, and statutory financial statements remain outside the schema until NUN/accounting policy defines them.
+Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, pajak, penutupan periode akuntansi, chart of accounts, dan laporan keuangan wajib tetap di luar schema sampai kebijakan NUN/akuntansi ditetapkan.
 
-## 4. Expense and adjustment controls
+## 4. Kontrol Expense dan adjustment
 
-- `expenses` is a Finance-owned record with category, amount, currency, occurred_at, description, optional private attachment, actor, and RECORDED/VOIDED status.
-- Expense categories are configurable business data; do not seed NUN-specific categories or hardcode category meaning.
-- Expense amount must be positive. VOIDED requires reason and AuditEvent; do not delete a recorded expense.
-- Expense attachments use private MediaAsset/evidence access rules, never public media delivery.
-- `finance_adjustments` is append-only. It can point to an external source using reference_type/reference_id, but that pointer is not a database FK. The application service must validate the referenced domain object and permission.
-- Corrections create a new adjustment/reversal with reason and audit; they do not overwrite the original.
-- Adjustment sign/meaning and report treatment must be explicit in the adjustment type/policy. Do not infer revenue/expense semantics from positive/negative amount alone.
+- `expenses` adalah record milik Finance dengan category, amount, currency, occurred_at, description, lampiran privat opsional, actor, dan status RECORDED/VOIDED.
+- Kategori Expense adalah data bisnis yang dapat dikonfigurasi; jangan seed kategori khusus NUN atau hardcode makna kategori.
+- Amount Expense harus positif. VOIDED membutuhkan reason dan AuditEvent; Expense yang sudah dicatat tidak dihapus.
+- Lampiran Expense menggunakan aturan akses MediaAsset/evidence privat, tidak pernah melalui delivery media publik.
+- `finance_adjustments` bersifat append-only. Record dapat menunjuk sumber eksternal melalui reference_type/reference_id, tetapi pointer tersebut bukan database FK. Application service wajib memvalidasi objek domain yang dirujuk dan permission.
+- Koreksi membuat adjustment/reversal baru dengan alasan dan audit; record asli tidak ditimpa.
+- Tanda/makna adjustment dan perlakuan laporan harus eksplisit dalam adjustment type/policy. Jangan menyimpulkan semantik revenue/expense hanya dari nominal positif/negatif.
 
-## 5. Reconciliation
+## 5. Rekonsiliasi
 
-- A ReconciliationRecord is linked to one recognized PaymentTransaction and records amount, time, actor, and optional reference note.
-- Reconciliation is evidence that an accepted payment fact was matched to an external bank/provider statement; it does not create a PaymentTransaction or change Booking status.
-- Cumulative reconciled amount must not exceed the source PaymentTransaction amount.
-- Concurrent reconciliation locks the source PaymentTransaction (and uses a stable lock order) before checking the remaining amount and inserting a new immutable record.
-- Corrections use a new reconciliation/reversal record with reason; historical reconciliation is not overwritten.
-- Reconciliation status/variance workflows and bank statement import formats can be expanded after NUN selects the operating procedure/provider.
+- ReconciliationRecord terhubung ke satu PaymentTransaction yang diakui dan mencatat nominal, waktu, aktor, serta catatan referensi opsional.
+- Rekonsiliasi adalah bukti bahwa fakta pembayaran yang diterima cocok dengan statement bank/provider eksternal; rekonsiliasi tidak membuat PaymentTransaction atau mengubah status Booking.
+- Akumulasi nominal rekonsiliasi tidak boleh melebihi nominal PaymentTransaction sumber.
+- Rekonsiliasi bersamaan mengunci PaymentTransaction sumber (dengan urutan lock stabil) sebelum memeriksa sisa nominal dan memasukkan record immutable baru.
+- Koreksi menggunakan record reconciliation/reversal baru dengan alasan; histori rekonsiliasi tidak ditimpa.
+- Workflow status/variance rekonsiliasi dan format impor bank statement dapat diperluas setelah NUN memilih prosedur/provider operasional.
 
-## 6. Refund vs actual payout
+## 6. Refund dibanding payout aktual
 
-- Refund.status represents the request/decision/processing lifecycle.
-- RefundPayout represents an actual successful transfer of money out. It requires amount, currency, payout reference, proof media, paid_at, and actor/system context.
-- RefundPayoutAttempt represents an attempted transfer. FAILED attempts never count as money-out; retries use a new attempt_number.
-- An attempt may be finalized once from PENDING to SUCCEEDED/FAILED. A successful attempt must link to one RefundPayout; a failed attempt must have failure detail.
-- Refund.status PAID is permitted only after successful payout aggregate fulfills approved_amount and payout proof/reference exists.
-- Refund ceiling checks lock the canonical source payment and refund aggregate before accepting payout; approved/processing/paid totals must not exceed the applicable source payment.
-- Partial payouts are not enabled in V1 until NUN approves. Do not infer partial payout support merely because the table can store payout_sequence.
-- Refund eligibility, amount, and timeline for participant-side cancellation remain NUN policy. Operator cancellation is already defined separately: 100% refund of money received OR reschedule without additional charge.
+- `Refund.status` mewakili lifecycle permintaan/keputusan/pemrosesan.
+- RefundPayout mewakili transfer uang keluar yang benar-benar berhasil. Record membutuhkan amount, currency, payout reference, proof media, paid_at, dan konteks actor/system.
+- RefundPayoutAttempt mewakili percobaan transfer. Attempt FAILED tidak pernah dihitung sebagai uang keluar; retry menggunakan attempt_number baru.
+- Satu attempt hanya dapat difinalisasi sekali dari PENDING menjadi SUCCEEDED/FAILED. Attempt sukses harus terhubung ke satu RefundPayout; attempt gagal harus memiliki detail kegagalan.
+- Refund.status PAID hanya diizinkan setelah aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersedia.
+- Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan aggregate refund sebelum payout diterima; total approved/processing/paid tidak boleh melebihi sumber pembayaran yang berlaku.
+- Partial payout belum diaktifkan pada V1 sampai NUN menyetujuinya. Jangan menyimpulkan dukungan partial payout hanya karena tabel dapat menyimpan payout_sequence.
+- Kelayakan, nominal, dan timeline refund untuk pembatalan oleh peserta adalah kebijakan NUN. Pembatalan oleh operator sudah ditetapkan terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
 
 ## 7. Transactional Outbox
 
-Every source transaction that requires a post-commit side effect inserts an OutboxMessage in the same database transaction as the source mutation.
+Setiap transaksi sumber yang membutuhkan side effect pasca-commit memasukkan OutboxMessage dalam transaksi database yang sama dengan mutasi sumber.
 
-- Unique deduplication_key prevents duplicate event creation for the same logical operation.
-- event_type + event_version define the consumer contract; payload is immutable and versioned.
-- aggregate_type/id identify the source aggregate. Payload should contain stable references and the minimum metadata needed by the consumer, not copies of full participant PII, NIK, payment evidence, secrets, or restricted documents.
-- Worker claims PENDING/RETRY_WAIT rows by lease, moves them to PROCESSING, and acknowledges downstream completion as PROCESSED.
-- Lease expiry allows a different worker to reclaim a PROCESSING row; consumer/provider idempotency is mandatory because delivery is at-least-once.
-- Transient failures move to RETRY_WAIT with backoff/available_at. Permanent failures or attempt exhaustion move to DEAD_LETTER.
-- DEAD_LETTER replay is an explicit audited Admin operation to RETRY_WAIT; event identity, payload, and deduplication_key remain unchanged.
-- Outbox event identity/payload cannot be updated; only status, attempt_count, retry/lease metadata, last_error, and completion timestamps can change. Outbox rows cannot be deleted.
-- Source transaction rollback must also roll back the Outbox row. External calls must never run before commit.
+- `deduplication_key` unik mencegah pembuatan event ganda untuk operasi logis yang sama.
+- `event_type` + `event_version` menentukan kontrak consumer; payload bersifat immutable dan versioned.
+- `aggregate_type/id` mengidentifikasi aggregate sumber. Payload sebaiknya berisi referensi stabil dan metadata minimum yang dibutuhkan consumer, bukan salinan PII peserta lengkap, NIK, bukti pembayaran, secret, atau dokumen restricted.
+- Worker mengklaim row PENDING/RETRY_WAIT menggunakan lease, mengubah status menjadi PROCESSING, lalu mengakui penyelesaian downstream sebagai PROCESSED.
+- Lease expiry memungkinkan worker lain mengambil ulang row PROCESSING; idempotensi consumer/provider wajib karena delivery bersifat at-least-once.
+- Kegagalan sementara mengubah status menjadi RETRY_WAIT dengan backoff/available_at. Kegagalan permanen atau habis percobaan mengubah status menjadi DEAD_LETTER.
+- Replay DEAD_LETTER adalah operasi Admin eksplisit yang diaudit untuk mengubahnya ke RETRY_WAIT; identitas event, payload, dan deduplication_key tetap sama.
+- Identitas/payload Outbox tidak boleh diperbarui; hanya status, attempt_count, metadata retry/lease, last_error, dan completion timestamp yang dapat berubah. Row Outbox tidak boleh dihapus.
+- Rollback transaksi sumber juga harus me-rollback row Outbox. Panggilan eksternal tidak boleh berjalan sebelum commit.
 
-## 8. Notification delivery
+## 8. Pengiriman Notification
 
-- NotificationDelivery is the per-recipient/channel delivery state derived from an Outbox event.
-- NotificationDeliveryAttempt records one delivery attempt. Attempt identity is immutable; STARTED may be finalized once to SUCCEEDED/FAILED. Attempt rows cannot be deleted.
-- Recipient values and provider references are restricted PII/operational data. Error detail must be sanitized; never log credentials, tokens, full participant identity, or provider secrets.
-- Channel allowlist is EMAIL, WHATSAPP, SMS, IN_APP. Actual provider, credentials, rate limits, template copy, and delivery policy remain deployment configuration.
-- Duplicate event delivery must not cause duplicate business side effects. Notification delivery failure does not roll back a Booking/Payment transaction already committed.
+- NotificationDelivery adalah status pengiriman per penerima/channel yang diturunkan dari Outbox event.
+- NotificationDeliveryAttempt mencatat satu percobaan pengiriman. Identitas attempt immutable; STARTED hanya dapat difinalisasi sekali menjadi SUCCEEDED/FAILED. Row attempt tidak boleh dihapus.
+- Nilai penerima dan referensi provider adalah PII/data operasional terbatas. Detail error harus disanitasi; jangan log credential, token, identitas peserta lengkap, atau secret provider.
+- Allowlist channel adalah EMAIL, WHATSAPP, SMS, IN_APP. Provider, credential, rate limit, isi template, dan kebijakan delivery menjadi konfigurasi deployment.
+- Pengiriman event duplikat tidak boleh menyebabkan side effect bisnis ganda. Kegagalan Notification tidak membatalkan transaksi Booking/Payment yang sudah commit.
 
-## 9. Locking and concurrency invariants
+## 9. Invariant locking dan konkurensi
 
-Canonical lock order remains:
-Departure → Booking → BookingCancellationRequest (when relevant) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund.
+Urutan lock kanonis tetap:
+Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund.
 
-Special Private Trip conversion path:
+Jalur khusus konversi Private Trip:
 PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation.
 
-Additional requirements:
-- Capacity allocation and counter update are atomic/idempotent.
-- Payment stage uniqueness is enforced by unique obligation/stage and transaction/verification relations.
-- Refund payout checks lock the source payment and refund aggregate.
-- Reconciliation checks lock the source PaymentTransaction.
-- Outbox workers claim by row lock/lease with SKIP LOCKED or an equivalent safe claim mechanism.
-- No network/provider call is held inside a database transaction; persist intent/outbox, commit, then call provider.
+Persyaratan tambahan:
+- Alokasi kapasitas dan pembaruan counter harus atomik/idempoten.
+- Keunikan payment stage ditegakkan melalui unique obligation/stage dan relasi transaction/verification.
+- Pemeriksaan Refund payout mengunci sumber pembayaran dan aggregate Refund.
+- Pemeriksaan rekonsiliasi mengunci PaymentTransaction sumber.
+- Worker Outbox mengklaim pekerjaan melalui row lock/lease dengan SKIP LOCKED atau mekanisme aman yang setara.
+- Tidak ada network/provider call di dalam transaksi database; simpan intent/outbox, commit, lalu panggil provider.
 
-## 10. Audit and access requirements
+## 10. Persyaratan audit dan akses
 
-Audit at minimum:
-- Expense create/void and attachment access.
-- FinanceAdjustment create/reversal.
-- Reconciliation create/reversal/export.
-- Finance report generation/export and sensitive report access.
-- Refund approval, payout attempt result, successful payout, and payout proof access.
-- Outbox replay/dead-letter intervention.
-- Notification template/provider configuration and sensitive recipient access.
+Audit minimal mencakup:
+- Pembuatan/pembatalan Expense dan akses lampiran.
+- Pembuatan/reversal FinanceAdjustment.
+- Pembuatan/reversal/ekspor Reconciliation.
+- Pembuatan/ekspor laporan Finance dan akses laporan sensitif.
+- Persetujuan Refund, hasil payout attempt, payout sukses, dan akses bukti payout.
+- Replay Outbox/dead-letter intervention.
+- Konfigurasi template/provider Notification dan akses penerima sensitif.
 
-Finance tables and reports require Finance permissions on the backend. Public API never exposes expenses, adjustments, reconciliation, refunds, payout proof, or internal payment verification details.
+Tabel dan laporan Finance membutuhkan permission Finance di backend. API publik tidak pernah mengekspos Expense, adjustment, reconciliation, Refund, payout proof, atau detail verifikasi pembayaran internal.
 
-## 11. Implementation gates
+## 11. Gerbang implementasi
 
-| Area | Design | Implementation gate |
+| Area | Desain | Gerbang implementasi |
 |---|---|---|
-| Finance source boundaries | Ready | Domain service and authorization tests |
-| Expense/adjustment lifecycle | Ready | Void/reversal integration tests |
-| Reconciliation ceiling | Ready | Concurrent source-lock tests |
-| Refund vs payout | Ready | Payout aggregate and failed-attempt tests |
-| Outbox atomicity/idempotency | Ready | Rollback, duplicate, lease reclaim, replay tests |
-| Notification attempts | Ready | One-time finalization and PII-redaction tests |
-| Formal accounting semantics | NUN/accounting policy pending | Keep outside V1 reports until defined |
-| Provider and notification setup | Deployment configuration pending | Select providers/secrets/limits |
-| Participant-side refund policy | NUN pending | Do not implement policy outcomes yet |
+| Batas sumber Finance | Siap | Domain service dan authorization tests |
+| Lifecycle Expense/adjustment | Siap | Void/reversal integration tests |
+| Ceiling rekonsiliasi | Siap | Concurrent source-lock tests |
+| Refund vs payout | Siap | Payout aggregate dan failed-attempt tests |
+| Atomicity/idempotency Outbox | Siap | Rollback, duplicate, lease reclaim, replay tests |
+| Notification attempts | Siap | Finalisasi satu kali dan PII-redaction tests |
+| Semantik akuntansi formal | Kebijakan NUN/akuntansi menunggu | Tetap di luar laporan V1 sampai didefinisikan |
+| Setup provider dan Notification | Konfigurasi deployment menunggu | Pilih provider/secret/limit |
+| Kebijakan refund peserta | Menunggu NUN | Jangan implementasikan hasil kebijakan |
 
-## 12. Conclusion
+## 12. Kesimpulan
 
-The current schema/migration design is sufficient to begin implementing Finance, Payment boundary, Outbox, and Notification infrastructure without waiting for the unresolved business policies. The remaining work is behavioral integration/concurrency testing, provider configuration, and explicit Finance report definitions—not additional speculative database tables.
+Desain schema/migration saat ini cukup untuk memulai implementasi Finance, batas Payment, Outbox, dan infrastruktur Notification tanpa menunggu kebijakan bisnis yang belum diputuskan. Pekerjaan tersisa adalah integration/concurrency test perilaku, konfigurasi provider, dan definisi laporan Finance secara eksplisit—bukan menambah tabel spekulatif.
