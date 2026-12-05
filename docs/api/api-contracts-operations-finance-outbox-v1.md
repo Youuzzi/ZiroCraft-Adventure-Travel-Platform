@@ -20,7 +20,7 @@
 | Method & path | Permission | Response | Notes |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness | Admin-only; scope Departure |
-| GET `/admin/operations/departures/{departureId}/attendance` | `operations.manifest.read` | Attendance and actually-departed status per participant | No public access |
+| GET `/admin/operations/departures/{departureId}/attendance` | `operations.attendance.read` | Attendance and actually-departed status per participant | No public access |
 
 Manifest rules:
 - Satu Departure dapat berisi banyak Booking; manifest mengagregasi seluruh Booking aktif/yang relevan untuk Departure.
@@ -56,7 +56,7 @@ Saat Departure History difinalisasi, attendance record disalin menjadi immutable
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `startedAt`, optional initial summary | TripExecution IN_PROGRESS |
-| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.manage` | — | Execution state, checklist, crew, notes |
+| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, checklist, crew, notes |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `completedAt`, `summary?` | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`, `abortedAt` | ABORTED |
 
@@ -84,7 +84,7 @@ Jangan membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist p
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | Filter category | Operational notes |
+| GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
 | POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
 
 OperationalNote harus terikat ke TripExecution, kategori allowlist, dan tidak menjadi tempat menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
@@ -199,7 +199,7 @@ AuditEvent is append-only. No create/update/delete endpoint is exposed to Admin;
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/restricted-evidence` | `evidence.restricted.read` | Subject/case/evidence type filters | Metadata only |
-| POST `/admin/restricted-evidence` | Dedicated evidence intake permission (to be registered) | Booking/participant reference, evidence type, encrypted storage object metadata, retention policy/basis | RestrictedEvidenceRecord |
+| POST `/admin/restricted-evidence` | `evidence.intake` | `bookingId?`, `participantId?`, `evidenceType`, `retentionPolicyId`, `retentionBasis`, `checksum`, storage object created by trusted adapter | RestrictedEvidenceRecord (storage key/encryption key reference generated server-side) |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.read` + fresh MFA step-up | Purpose/reason, case reference | Short-lived authorized access result |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
 
