@@ -104,7 +104,8 @@ Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-imp
 - TravelProduct public presentation is owned by Catalog and frozen in TravelProductRevision.
 - Draft edits do not change public response until publish. Published/SUPERSEDED revisions remain immutable.
 - Publish is atomic with owner pointer update, AuditEvent and OutboxMessage.
-- MediaAsset storage_key is opaque; public delivery requires CLEAN + PUBLIC + association to the currently published revision. PRIVATE/RESTRICTED/evidence media never receive public delivery.
+- MediaAsset storage_key is opaque; public delivery requires purpose PUBLIC_CONTENT + CLEAN + PUBLIC + association to the currently published revision. PRIVATE/RESTRICTED/evidence media never receive public delivery.
+- MediaAsset schema currently lacks purpose classification (SG-008); CMS media listing/upload/attach is blocked until purpose isolation is migrated and tested.
 - GalleryAlbum/GalleryItem are source records, not standalone public publication owners.
 - Media storage uses a provider-neutral port; direct object storage SDK calls stay outside CMS application/domain services.
 
