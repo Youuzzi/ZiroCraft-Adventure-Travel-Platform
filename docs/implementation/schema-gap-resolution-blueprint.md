@@ -213,9 +213,9 @@ Constraints:
 - Changes after start are recorded against execution with actor/reason.
 - DepartureHistory snapshots planned and actual crew separately if the distinction is operationally needed.
 
-## 6. SG-005 — Durable RateLimitBucket
+## 6. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
-### 6.1 Model proposal
+### 6.1 Implemented schema and service contract
 
 Model: RateLimitBucket  
 Table: rate_limit_buckets
@@ -236,10 +236,10 @@ Constraints/indexes:
 - Index expires_at for cleanup.
 - CHECK attempt_count >= 0.
 - Atomic UPSERT/increment; concurrent API instances share the same counters.
-- HMAC key is a separate secret from MFA encryption key and rotates under explicit versioning.
+- HMAC key is a separate secret from MFA encryption key. Current V1 uses one active key; rotation resets active buckets and must occur after the maximum block window, or after a dual-key transition is implemented.
 - No raw email, phone, IP address, session token, or recovery code stored.
 
-Rate limit policy defines account + IP buckets, action, window, threshold, backoff, and Retry-After. Threshold values are deployment configuration, not hardcoded schema.
+Rate limit policy defines account + IP buckets, action, fixed window, threshold, block duration, and Retry-After. Current defaults are 5 requests per 300-second window with a 300-second block; values are bounded/configurable via `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_MAX_ATTEMPTS`, and `RATE_LIMIT_BLOCK_SECONDS`. It counts all requests for each action, not only failed attempts.
 
 ### 6.2 Tests
 
@@ -247,7 +247,7 @@ Rate limit policy defines account + IP buckets, action, window, threshold, backo
 - Two API instances observe same bucket.
 - Window rollover resets safely.
 - Expired cleanup does not remove active blocked bucket.
-- HMAC rotation supports a bounded transition.
+- HMAC key rotation is currently single-key; do not rotate during an active block window. Dual-key rotation is a future hardening item.
 - Rate limit DB outage follows explicit fail-safe policy.
 
 ## 7. SG-006 — MFA challenge expiry index decision
@@ -267,8 +267,7 @@ Suggested order:
 2. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
 3. Schema PR for SG-002 DepartureParticipantAttendance.
 4. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
-5. SG-005 RateLimitBucket sudah diterapkan pada PR #29; tidak perlu migration ulang.
-6. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each schema change.
+5. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
 
 Do not combine all schema gaps into one large migration unless migration ordering/foreign keys make that safer and the review remains bounded.
 
@@ -292,8 +291,7 @@ Do not combine all schema gaps into one large migration unless migration orderin
 5. Attendance correction authority and whether a second approver is needed.
 6. Whether crew may hold multiple assignment roles on one Departure.
 7. Whether pre-trip checklist skipped items require one or two approvals.
-8. Rate-limit threshold and fail-safe policy.
-9. SG-006 sudah diputuskan: unused challenge expiry index dihapus; expiry tetap diperiksa pada request path.
+8. Rate-limit HMAC dual-key rotation is a future engineering hardening item; current single-key operational limits are documented in the Identity Security Specification.
 
 
 ## Sequencing dependency
