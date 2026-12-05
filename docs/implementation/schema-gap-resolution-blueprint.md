@@ -326,10 +326,11 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
 
 Suggested order:
 1. PR #29 sudah menutup SG-005/SG-006, termasuk TOTP replay CAS, challenge enforcement, Origin, durable rate limit, recovery rotation, dan tests.
-2. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
-3. Schema PR for SG-002 DepartureParticipantAttendance.
-4. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
-5. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
+2. Schema PR for SG-008 MediaAsset purpose classification and purpose-mismatch guards. This must merge before CMS media runtime.
+3. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
+4. Schema PR for SG-002 DepartureParticipantAttendance.
+5. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
+6. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
 
 Do not combine all schema gaps into one large migration unless migration ordering/foreign keys make that safer and the review remains bounded.
 
