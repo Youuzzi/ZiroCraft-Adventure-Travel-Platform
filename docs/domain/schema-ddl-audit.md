@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Dua migration berhasil dijalankan pada PostgreSQL 18.7 bersih melalui GitHub Actions CI. Run #135 pada PR #17 kemudian gagal di catalog assertion karena skrip mengharapkan 37 operational indexes, sedangkan katalog aktual menunjukkan 38; migration deploy tetap berhasil. Lint/typecheck/test/build dilewati pada run tersebut. Belum ada production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations pada replacement branch. CI #135 pada PR #17 lama menemukan index challenge expiry yang tidak digunakan; replacement branch menghapusnya dan menambahkan expiry index untuk rate-limit cleanup. Catalog assertions kini menghitung schema target 96 tabel/808 kolom. Belum ada production deployment.
 
 ## 1. Hasil cakupan
 
@@ -95,8 +95,8 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema memuat 95 model, 796 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
-- Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
+- Prisma Schema memuat 96 model, 808 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
+- Pemeriksaan statis otomatis menemukan 96/96 nama tabel sama dan 808/808 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 96/96 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
 - Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, 38 operational indexes, 169 CHECK constraints, dan 28 trigger biasa + 3 deferred constraint triggers (31 user triggers total).
 - Prisma validation, Client generation, migration deploy, lint, typecheck, tests, dan build lulus pada CI.
