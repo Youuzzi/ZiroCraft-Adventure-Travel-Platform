@@ -1,0 +1,28 @@
+# Spesifikasi Implementasi Backend
+
+> Status: blueprint implementasi V1. Dokumen ini menerjemahkan arsitektur, model domain, schema, API contract, lifecycle, dan audit menjadi batas kerja implementasi. Keberadaan dokumen bukan bukti bahwa runtime module sudah tersedia.
+
+## Dokumen
+
+- [Backend Module Implementation Blueprint](./backend-module-implementation-blueprint.md) — tanggung jawab, ownership, use case, dependensi, transaksi, security, acceptance tests, dan Definition of Done setiap area.
+
+## Sumber kanonis
+
+- [Arsitektur sistem backend](../architecture/backend-system-architecture.md)
+- [Model domain dan kepemilikan data](../domain/domain-model-and-data-ownership.md)
+- [Logical Schema PostgreSQL](../domain/postgresql-logical-schema.md)
+- [Data Dictionary](../domain/postgresql-data-dictionary.md)
+- [Status Lifecycle Catalog](../domain/status-lifecycle-catalog.md)
+- [Transaction Specifications](../domain/transaction-specifications.md)
+- [Kontrak API V1](../api/api-contracts-v1.md)
+- [Audit lintas domain](../audits/README.md)
+
+Jika ada konflik, jangan memilih asumsi secara diam-diam. Rekonsiliasi keputusan produk yang disetujui, ownership domain, schema/migration aktual, dan kontrak yang lebih spesifik.
+
+## Definition of Ready
+
+Modul belum siap diimplementasikan sebelum ownership tabel/invariant, use case, actor/permission, API contract, transaksi/locking/idempotency, lifecycle, dependensi antarmodul, serta acceptance tests terdefinisi. Keputusan bisnis NUN yang masih terbuka tidak boleh di-hardcode.
+
+## Definition of Done
+
+Setiap PR implementasi wajib memperbarui dokumen modul, API, lifecycle, schema, dan status implementasi yang terdampak. CI harus lulus lint, typecheck, unit/integration tests, migration/catalog assertions, dan build. Operasi kritis harus memiliki negative authorization, failure/retry, idempotency, dan concurrency tests sesuai risiko.

@@ -10,6 +10,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 | [business](./business/) | Alur bisnis dan aturan operasional |
 | [domain](./domain/) | Pemodelan domain, kepemilikan data, relasi, skema PostgreSQL, transaksi, dan konsistensi |
 | [api](./api/) | Kebutuhan API, kontrak endpoint, dan integrasi frontend |
+| [implementation](./implementation/) | Blueprint implementasi NestJS per area backend, dependency, security, transaksi, dan acceptance tests |
 | [reference-research](./reference-research/) | Analisis produk referensi |
 | [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |
 | [architecture](./architecture/) | Evaluasi teknologi, arsitektur backend, isolasi deployment, dan strategi kualitas |
@@ -35,6 +36,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
 - [Kebutuhan API dan integrasi](api/api-and-integration-requirements.md)
 - [Kontrak API V1](api/api-contracts-v1.md)
+- [Blueprint implementasi backend](implementation/README.md)
 - [Strategi kualitas dan rekayasa](architecture/engineering-quality-strategy.md)
 - [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
 
