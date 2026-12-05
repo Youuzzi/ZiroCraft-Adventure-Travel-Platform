@@ -1,0 +1,76 @@
+import { Injectable, TooManyRequestsException } from '@nestjs/common';
+import type { Response } from 'express';
+import { createHmac } from 'node:crypto';
+import { PrismaService } from '@zirocraft/database';
+
+const WINDOW_SECONDS = 300;
+const MAX_ATTEMPTS = 5;
+const BLOCK_SECONDS = 300;
+
+@Injectable()
+export class RateLimitService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async consume(
+    action: string,
+    accountScope: string,
+    clientIp: string | undefined,
+    response: Response,
+  ): Promise<void> {
+    const scopes = [
+      { kind: 'ACCOUNT', value: accountScope.trim().toLowerCase() || 'unknown' },
+      { kind: 'IP', value: clientIp || 'unknown' },
+    ];
+
+    for (const scope of scopes) {
+      const scopeHash = this.hashScope(action, scope.kind, scope.value);
+      const rows = await this.prisma.$queryRaw<Array<{ attempt_count: number; blocked_until: Date | null }>>`
+        INSERT INTO rate_limit_buckets (
+          action, scope_hash, window_started_at, attempt_count, expires_at, created_at, updated_at
+        )
+        VALUES (
+          ${action + ':' + scope.kind},
+          ${scopeHash},
+          to_timestamp(floor(extract(epoch FROM NOW()) / ${WINDOW_SECONDS}) * ${WINDOW_SECONDS}),
+          1,
+          NOW() + INTERVAL '1 day',
+          NOW(),
+          NOW()
+        )
+        ON CONFLICT (action, scope_hash, window_started_at)
+        DO UPDATE SET
+          attempt_count = rate_limit_buckets.attempt_count + 1,
+          blocked_until = CASE
+            WHEN rate_limit_buckets.blocked_until > NOW() THEN rate_limit_buckets.blocked_until
+            WHEN rate_limit_buckets.attempt_count + 1 >= ${MAX_ATTEMPTS}
+              THEN NOW() + (${BLOCK_SECONDS} * INTERVAL '1 second')
+            ELSE NULL
+          END,
+          updated_at = NOW()
+        RETURNING attempt_count, blocked_until
+      `;
+      const bucket = rows[0];
+      if (bucket?.blocked_until && bucket.blocked_until.getTime() > Date.now()) {
+        const retryAfter = Math.max(1, Math.ceil((bucket.blocked_until.getTime() - Date.now()) / 1000));
+        response.setHeader('Retry-After', String(retryAfter));
+        throw new TooManyRequestsException({
+          code: 'RATE_LIMITED',
+          message: 'Too many attempts. Try again later.',
+          retryAfterSeconds: retryAfter,
+        });
+      }
+    }
+  }
+
+  private hashScope(action: string, kind: string, value: string): string {
+    const encodedKey = process.env.RATE_LIMIT_HMAC_KEY;
+    if (!encodedKey) {
+      throw new Error('RATE_LIMIT_HMAC_KEY must be configured; rate limiting fails closed');
+    }
+    const key = Buffer.from(encodedKey, 'base64');
+    if (key.length !== 32) {
+      throw new Error('RATE_LIMIT_HMAC_KEY must be a base64-encoded 32-byte key');
+    }
+    return createHmac('sha256', key).update(`${action}:${kind}:${value}`).digest('hex');
+  }
+}
