@@ -238,7 +238,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 | `notification_templates` | — | UNIQUE (code, channel) |
 | `notification_deliveries` | `outbox_message_id → outbox_messages` | `recipient_normalized varchar(320) NOT NULL` adalah kolom eksplisit di data dictionary; nilainya kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0 |
-| `audit_events` | `actor_user_id → users` nullable | append-only; index (entity_type, entity_id, created_at) dan private_trip_request_id |
+| `audit_events` | `actor_user_id → users` nullable | append-only; CHECK outcome IN ('SUCCESS','DENIED','FAILED'); CHECK subject_type/subject_id hadir bersama; index (entity_type, entity_id, created_at DESC), (subject_type, subject_id, created_at DESC), (actor_user_id, created_at DESC), request_id; no UPDATE/DELETE for runtime role |
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
 
 ## 5. Indeks yang wajib dibuat
@@ -290,7 +290,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 | `refund_payout_attempts` | (`refund_id, attempted_at DESC`), partial index attempt gagal yang perlu retry |
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
-| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`private_trip_request_id`) |
+| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`request_id`) |
 | `expenses` | (`status, occurred_at`) |
 | `reconciliation_records` | (`payment_transaction_id, reconciled_at`) |
 
