@@ -6,6 +6,3 @@ ALTER TABLE "mfa_credentials"
 ALTER TABLE "sessions"
   ADD COLUMN "challenge_expires_at" TIMESTAMPTZ(6);
 
-CREATE INDEX "sessions_pending_challenge_expiry_idx"
-  ON "sessions" ("challenge_expires_at")
-  WHERE "revoked_at" IS NULL AND "challenge_expires_at" IS NOT NULL;
