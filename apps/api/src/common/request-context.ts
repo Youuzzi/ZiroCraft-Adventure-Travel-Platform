@@ -8,8 +8,8 @@ export interface ApiRequest extends Request {
 
 export interface AuditRequestContext {
   requestId: string;
-  sourceIp?: string;
-  userAgent?: string;
+  sourceIp?: string | undefined;
+  userAgent?: string | undefined;
 }
 
 export function auditRequestContext(request: ApiRequest): AuditRequestContext {
