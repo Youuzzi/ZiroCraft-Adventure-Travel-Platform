@@ -221,7 +221,8 @@ ALTER TABLE mfa_credentials
 ALTER TABLE pages
   ADD CONSTRAINT pages_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED')),
   ADD CONSTRAINT pages_revision_pointer_ck CHECK (
-    status = 'DRAFT' OR published_revision_id IS NOT NULL
+    (status = 'DRAFT' AND published_revision_id IS NULL)
+    OR (status IN ('PUBLISHED', 'UNPUBLISHED') AND published_revision_id IS NOT NULL)
   );
 
 ALTER TABLE page_revisions
@@ -233,7 +234,8 @@ ALTER TABLE site_configurations
   ADD CONSTRAINT site_configurations_singleton_code_ck CHECK (code = 'PRIMARY'),
   ADD CONSTRAINT site_configurations_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED')),
   ADD CONSTRAINT site_configurations_revision_pointer_ck CHECK (
-    status = 'DRAFT' OR published_revision_id IS NOT NULL
+    (status = 'DRAFT' AND published_revision_id IS NULL)
+    OR (status IN ('PUBLISHED', 'UNPUBLISHED') AND published_revision_id IS NOT NULL)
   );
 
 ALTER TABLE site_configuration_revisions
