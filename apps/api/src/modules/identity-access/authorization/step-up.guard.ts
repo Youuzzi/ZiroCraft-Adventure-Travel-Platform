@@ -25,6 +25,7 @@ export class StepUpGuard implements CanActivate {
 
     if (
       !user?.mfaEnabled ||
+      user.mfaMethod !== 'TOTP' ||
       !Number.isFinite(verifiedAt) ||
       ageMs < 0 ||
       ageMs > maxAgeSeconds * 1000
