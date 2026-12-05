@@ -1660,9 +1660,14 @@ model AuditEvent {
   action String @db.VarChar(120)
   entity_type String @db.VarChar(80)
   entity_id String @db.Uuid
-  private_trip_request_id String @db.VarChar(120)
+  subject_type String? @db.VarChar(40)
+  subject_id String? @db.Uuid
+  request_id String? @db.VarChar(128)
+  outcome String @db.VarChar(16)
   reason String? @db.Text
   legal_basis_reference String? @db.VarChar(240)
+  source_ip String? @db.Inet
+  user_agent String? @db.Text
   before_data Json?
   after_data Json?
   metadata Json?
