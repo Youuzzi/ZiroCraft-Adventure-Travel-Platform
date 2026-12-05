@@ -395,6 +395,7 @@ export class MfaService {
         WHERE user_id = ${session.user_id}::uuid
           AND code_hash = ${codeHash}
           AND used_at IS NULL
+          AND revoked_at IS NULL
         FOR UPDATE
       `;
       const recoveryCode = codes[0];
@@ -418,6 +419,7 @@ export class MfaService {
         SET used_at = NOW()
         WHERE id = ${recoveryCode.id}::uuid
           AND used_at IS NULL
+          AND revoked_at IS NULL
       `;
       await tx.$executeRaw`
         UPDATE sessions
@@ -453,6 +455,84 @@ export class MfaService {
     if (!result) {
       throw new UnauthorizedException('Invalid or expired MFA challenge');
     }
+  }
+
+  async rotateRecoveryCodes(
+    user: AuthenticatedUser,
+    context: AuditRequestContext,
+  ): Promise<{ recoveryCodes: string[] }> {
+    if (!user.mfaEnabled) {
+      throw new UnauthorizedException('MFA is not enabled for this account');
+    }
+
+    const recoveryCodes = generateRecoveryCodes();
+    const recoveryHashes = recoveryCodes.map((recoveryCode) => hashRecoveryCode(recoveryCode));
+
+    const rotated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM users WHERE id = ${user.userId}::uuid FOR UPDATE
+      `;
+      const sessions = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM sessions
+        WHERE id = ${user.sessionId}::uuid
+          AND user_id = ${user.userId}::uuid
+          AND revoked_at IS NULL
+          AND expires_at > NOW()
+          AND device_metadata->>'auth_level' = 'MFA_VERIFIED'
+          AND (device_metadata->>'mfa_verified_at')::timestamptz > NOW() - INTERVAL '300 seconds'
+        FOR UPDATE
+      `;
+      if (sessions.length === 0) {
+        return false;
+      }
+
+      const credentials = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM mfa_credentials
+        WHERE user_id = ${user.userId}::uuid
+          AND type = 'TOTP'
+          AND verified_at IS NOT NULL
+          AND revoked_at IS NULL
+        FOR UPDATE
+      `;
+      if (credentials.length === 0) {
+        return false;
+      }
+
+      await tx.$executeRaw`
+        UPDATE recovery_codes
+        SET revoked_at = NOW()
+        WHERE user_id = ${user.userId}::uuid
+          AND used_at IS NULL
+          AND revoked_at IS NULL
+      `;
+
+      for (const recoveryHash of recoveryHashes) {
+        await tx.$executeRaw`
+          INSERT INTO recovery_codes (user_id, code_hash, created_at)
+          VALUES (${user.userId}::uuid, ${recoveryHash}, NOW())
+        `;
+      }
+
+      await this.audit.record(tx, {
+        actorUserId: user.userId,
+        action: 'MFA_RECOVERY_CODES_ROTATED',
+        entityType: 'MFA_CREDENTIAL',
+        entityId: credentials[0]!.id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        metadata: { recoveryCodeCount: recoveryCodes.length },
+      });
+      return true;
+    });
+
+    if (!rotated) {
+      throw new UnauthorizedException('A fresh MFA step-up is required');
+    }
+    return { recoveryCodes };
   }
 
   async verifyStepUp(
@@ -565,4 +645,5 @@ export class MfaService {
     if (updated === 'REPLAYED_CODE') {
       throw new UnauthorizedException('Authenticator code has already been used');
     }
-  }}
+  }
+}
