@@ -178,6 +178,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
   - PENDING/RETRY_WAIT → PROCESSING saat worker memperoleh lease.
   - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
   - PROCESSING → RETRY_WAIT untuk kegagalan sementara; → DEAD_LETTER untuk kegagalan permanen/attempt limit.
+  - DEAD_LETTER → RETRY_WAIT hanya melalui replay Admin yang diaudit; event payload, event identity, dan deduplication_key tidak berubah.
   - Lease expiry mengizinkan reclaim PROCESSING secara idempotent.
 - NotificationDelivery: PENDING, PROCESSING, RETRY_WAIT, DELIVERED, FAILED, CANCELLED.
 - NotificationDeliveryAttempt: STARTED, SUCCEEDED, FAILED; attempt identity is immutable and the result may be finalized once from STARTED to SUCCEEDED/FAILED.
