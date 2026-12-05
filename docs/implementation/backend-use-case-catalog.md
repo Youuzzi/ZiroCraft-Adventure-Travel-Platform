@@ -47,16 +47,19 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| CMS-001 | Create content draft | Admin; cms create permission | Buat owner dan revision draft dengan template tetap | Slug unik; template/field allowlist; belum public | Duplicate slug, invalid template, public isolation |
+| CMS-001 | Create static Page draft | Admin; cms.page.create | Buat Page + PageRevision draft untuk static pages | Slug unik; template/field/version allowlist; belum public; trip detail bukan Page | Duplicate slug, invalid template/version, public isolation |
 | CMS-002 | Edit draft revision | Admin; cms update permission; expected revision | Buat/update draft revision | Optimistic concurrency; edit draft tidak mengubah published snapshot | Stale revision conflict, draft/public separation |
 | CMS-003 | Preview content | Admin; preview permission | Render revision tertentu untuk preview terautentikasi | Preview tidak dapat diakses public/cached public | Unauthorized preview, no public leak |
 | CMS-004 | Publish revision | Admin; publish permission; step-up bila policy mensyaratkan | Promote revision menjadi public revision | Atomic expected-revision check; audit; cache invalidation/outbox | Concurrent publish, wrong revision, audit failure |
 | CMS-005 | Unpublish content | Admin; publish permission | Hentikan public exposure tanpa menghapus history | Published revision tetap historis; invalidasi cache | Unpublish visibility, history retained |
-| CMS-006 | Manage site configuration/navigation/FAQ | Admin; resource permission | Kelola structured records dan revisions | Public API hanya membaca published state | Draft isolation, publish, ordering constraints |
+| CMS-006 | Manage site configuration/navigation/FAQ | Admin; resource permission | Kelola source records dan SiteConfigurationRevision snapshot | Public API hanya membaca published snapshot | Draft isolation, atomic publish, navigation tree constraints |
 | CMS-007 | Create media upload intent | Admin; media upload permission | Buat metadata upload dan target quarantine | Validasi size/type/checksum; private storage | Invalid type/size, unauthorized upload |
-| CMS-008 | Complete and scan media | Admin/system scanner | Verifikasi upload dan catat scan result | Media PENDING_SCAN tidak dapat dipublikasikan; scanner callback terautentikasi | Spoofed callback, scan failure, malware rejection |
+| CMS-008 | Complete media upload | Admin; cms.media.upload | Verifikasi object/size/checksum/MIME; state tetap PENDING_SCAN | Client tidak dapat menetapkan scan status | Missing object, checksum mismatch, invalid MIME |
+| CMS-011 | Process media scan | System scanner worker | Set scan result dan emit event | Authenticated workload; error tidak pernah dianggap CLEAN | Spoofed callback, malware rejection, retry/idempotency |
 | CMS-009 | Attach/detach media | Admin; resource update permission | Kaitkan media ke revision/owner | Ownership check; historical revision tidak rusak | Cross-owner attach denied, historical reference retained |
-| CMS-010 | Read published public content | Public | Ambil published snapshot untuk website | Draft, preview, private media dan PII tidak pernah keluar | Draft non-disclosure, slug redirect, cache invalidation |
+| CMS-010 | Read published public content | Public | Ambil Page/SiteConfiguration published snapshots | Draft, preview, private media dan PII tidak pernah keluar | Draft non-disclosure, slug redirect, cache invalidation |
+| CMS-012 | Manage gallery source records | Admin; cms.gallery.manage | Kelola GalleryAlbum/GalleryItem source records | Gallery bukan standalone public owner; media harus di-attach ke published revision | Cross-owner attach denied, no standalone public gallery |
+| CMS-013 | Rename static Page slug | Admin; cms.page.update | Update slug dan buat SlugRedirect atomik | Reject collision/cycle; edit content tidak otomatis rename | Redirect old slug, cycle prevention, concurrent rename |
 
 ## 5. Destination Catalog and Pricing
 
