@@ -11,8 +11,8 @@ export interface AuditEventInput {
   entityId: string;
   outcome: 'SUCCESS' | 'DENIED' | 'FAILED';
   requestId: string;
-  sourceIp?: string;
-  userAgent?: string;
+  sourceIp?: string | undefined;
+  userAgent?: string | undefined;
   reason?: string;
   legalBasisReference?: string;
   metadata?: Record<string, unknown>;
