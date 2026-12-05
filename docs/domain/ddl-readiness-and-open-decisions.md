@@ -103,7 +103,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Query/index | Partial/functional dan operational indexes sudah dibuat | Jalankan EXPLAIN ANALYZE pada query kritis dengan data representatif |
 | Deployment | Belum ada production deployment | Seed/reference data, backup/restore, rollout, monitoring, rollback, dan incident runbook |
 
-## 6. Hal yang tidak boleh ditunda sampai setelah DDL
+## 6. Keputusan bisnis yang tetap perlu sebelum go-live atau aktivasi policy
 
 Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan policy terkait, tetapi tidak memblokir baseline Prisma:
 1. Makna bisnis penyesuaian harga Meeting Point dan cakupan per peserta/per Booking; database menerima numeric bertanda.
