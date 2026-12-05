@@ -234,7 +234,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 | `crew_profiles` | — | bukan akun login; akses phone_private dibatasi |
 | `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | index execution; UNIQUE assignment sesuai aturan role final, jangan dipaksakan sebelum diputuskan |
 | `operational_notes` | `trip_execution_id → trip_executions`, `created_by_user_id → users` nullable | index (execution_id, created_at); akses terbatas |
-| `outbox_messages` | — | attempt_count >= 0; status allowlist; index worker partial untuk status siap; lease fields harus konsisten |
+| `outbox_messages` | — | UNIQUE deduplication_key; event_version > 0; attempt_count >= 0; status allowlist; partial worker index untuk status siap + available_at; lease_owner/lease_until hadir bersama; immutable event payload; row inserted in same transaction as source mutation |
 | `notification_templates` | — | UNIQUE (code, channel) |
 | `notification_deliveries` | `outbox_message_id → outbox_messages` | `recipient_normalized varchar(320) NOT NULL` adalah kolom eksplisit di data dictionary; nilainya kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0 |
