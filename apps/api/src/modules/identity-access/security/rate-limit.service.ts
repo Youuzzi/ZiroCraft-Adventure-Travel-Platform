@@ -34,7 +34,7 @@ export class RateLimitService {
   ): Promise<void> {
     const scopes = [
       { kind: 'ACCOUNT', value: accountScope.trim().toLowerCase() || 'unknown' },
-      { kind: 'IP', value: clientIp || 'unknown' },
+      ...(clientIp ? [{ kind: 'IP', value: clientIp }] : []),
     ];
 
     for (const scope of scopes) {
@@ -77,7 +77,31 @@ export class RateLimitService {
     }
   }
 
-  private hashScope(action: string, kind: string, value: string): string {
+  async consumeChallenge(
+    action: string,
+    sessionToken: string | undefined,
+    clientIp: string | undefined,
+    response: Response,
+  ): Promise<void> {
+    let accountScope = 'missing-challenge';
+    if (sessionToken) {
+      const tokenHash = createHmac('sha256', this.getKey())
+        .update(sessionToken)
+        .digest('hex');
+      const sessions = await this.prisma.$queryRaw<Array<{ user_id: string }>>`
+        SELECT user_id
+        FROM sessions
+        WHERE token_hash = ${tokenHash}
+          AND revoked_at IS NULL
+          AND expires_at > NOW()
+        LIMIT 1
+      `;
+      accountScope = sessions[0]?.user_id ?? tokenHash;
+    }
+    await this.consume(action, accountScope, clientIp, response);
+  }
+
+  private getKey(): Buffer {
     const encodedKey = process.env.RATE_LIMIT_HMAC_KEY;
     if (!encodedKey) {
       throw new Error('RATE_LIMIT_HMAC_KEY must be configured; rate limiting fails closed');
@@ -86,6 +110,11 @@ export class RateLimitService {
     if (key.length !== 32) {
       throw new Error('RATE_LIMIT_HMAC_KEY must be a base64-encoded 32-byte key');
     }
+    return key;
+  }
+
+  private hashScope(action: string, kind: string, value: string): string {
+    const key = this.getKey();
     return createHmac('sha256', key).update(`${action}:${kind}:${value}`).digest('hex');
   }
 }
