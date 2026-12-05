@@ -376,6 +376,13 @@ export class MfaService {
       `;
       await tx.$executeRaw`
         UPDATE sessions
+        SET revoked_at = NOW()
+        WHERE user_id = ${session.user_id}::uuid
+          AND id <> ${session.session_id}::uuid
+          AND revoked_at IS NULL
+      `;
+      await tx.$executeRaw`
+        UPDATE sessions
         SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
