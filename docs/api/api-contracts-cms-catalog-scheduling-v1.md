@@ -19,12 +19,13 @@
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/pages` | `cms.page.read` | Query: `page`, `pageSize`, `status`, `templateKey`, `search` | Paginated page summaries + current draft/published revision IDs | Draft visibility Admin-only |
-| POST `/admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, `contentSnapshot` | Page + initial draft revision | Slug unique; template allowlist |
+| POST `/admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, `contentSnapshot` (schemaVersion + templateVersion + fixed content fields), `mediaAssociations[]?` | Page + initial draft revision | Static Page only; slug unique; code-owned template allowlist; media associations validated separately |
 | GET `/admin/cms/pages/{pageId}` | `cms.page.read` | — | Page identity, pointers, draft and published revision metadata | Content access follows permission |
-| PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `contentSnapshot` | New draft revision + revision number | Optimistic concurrency; immutable prior published revision |
+| PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `contentSnapshot`, `mediaAssociations[]?` | New draft revision + revision number | Optimistic concurrency; template/schema version validated; immutable prior published revision |
 | POST `/admin/cms/pages/{pageId}/preview` | `cms.page.preview` | `revisionId` | Preview projection + revision ID | Authenticated, no public cache |
 | POST `/admin/cms/pages/{pageId}/publish` | `cms.page.publish` | `expectedRevisionId` | Published revision metadata | Step-up per security policy; audit/outbox |
 | POST `/admin/cms/pages/{pageId}/unpublish` | `cms.page.publish` | `reason` (optional) | Owner status UNPUBLISHED; last published revision retained | Does not delete history |
+| POST `/admin/cms/pages/{pageId}/rename-slug` | `cms.page.update` | `newSlug`, `expectedRevisionId` | New slug + SlugRedirect | Explicit operation; atomic redirect; reject collision/cycle |
 
 Create/update request example:
 
@@ -34,27 +35,43 @@ Create/update request example:
   "templateKey": "ABOUT",
   "contentSnapshot": {
     "schemaVersion": 1,
-    "sections": [
-      {
-        "key": "intro",
-        "fields": {
-          "title": "Tentang NUN ADVENTURE",
-          "body": "Konten yang dikelola Admin."
-        }
+    "templateVersion": 1,
+    "content": {
+      "hero": {
+        "title": "Tentang NUN ADVENTURE",
+        "subtitle": "Konten yang dikelola Admin."
+      },
+      "story": {
+        "heading": "Cerita Kami",
+        "body": "Restricted rich-text content."
       }
-    ]
-  }
+    },
+    "mediaSlots": { "heroImage": "HERO" },
+    "seo": {
+      "title": "Tentang Kami",
+      "description": "Deskripsi halaman",
+      "canonicalPath": "/tentang-kami"
+    }
+  },
+  "mediaAssociations": [
+    {
+      "mediaAssetId": "uuid",
+      "usageRole": "HERO",
+      "sortOrder": 0,
+      "altText": "Pemandangan perjalanan"
+    }
+  ]
 }
 ```
 
-Example is illustrative of a fixed template schema. Allowed template keys and section/field definitions come from the registered template schema; the API rejects unknown keys/fields. Admin may edit values and reorder explicitly repeatable items supported by the template, but cannot define new component types or arbitrary layout.
+Example is illustrative of a fixed template schema. Allowed template keys, templateVersion, section/field definitions and media roles come from the code-owned CmsTemplateRegistry; the API rejects unknown keys/fields. PageRevisionMedia is the canonical media association store; contentSnapshot never contains storage URLs or storage_key. Admin may edit values and reorder explicitly repeatable items supported by the template, but cannot define new component types or arbitrary layout. These endpoints create static CMS Pages only; Open Trip/Private Trip detail pages are Catalog TravelProduct records.
 
 ### 2.2 Site configuration endpoints
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
-| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata |
+| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata; revision-media table is canonical binary association |
 | POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Admin-only |
 | POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together |
 | POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
@@ -79,7 +96,7 @@ FAQ and Navigation are mutable source records; the public API must never query t
 | Method & path | Public response | Rule |
 |---|---|---|
 | GET `/public/site` | Published SiteConfiguration snapshot: header/footer, navigation, FAQ, global metadata | Owner must be PUBLISHED and published revision exists |
-| GET `/public/pages/{slug}` | Published Page snapshot, template key, revision ID, safe SEO metadata | Draft/preview never returned |
+| GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
 
 Article is not part of CMS V1 public/admin contract. Prisma `Article`/category tables are not evidence that article runtime or article publication is in scope; they remain unused/future until revisioning and product scope are explicitly approved.
 
@@ -91,7 +108,7 @@ Article is not part of CMS V1 public/admin contract. Prisma `Article`/category t
 |---|---|---|---|---|
 | GET `/admin/cms/media` | `cms.media.read` | Query: `scanStatus`, `visibility`, `page`, `pageSize` | Metadata list | No storage credentials |
 | POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum`, `visibility` | `mediaAssetId`, upload target from storage adapter, expiry | Validate allowlisted MIME/size; PRIVATE/RESTRICTED not public |
-| POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload completion reference/checksum | Media metadata with scan status | Server verifies stored object; client cannot self-assert CLEAN |
+| POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload completion reference/checksum | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason` | Scan job reference | Privileged operation |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
 
@@ -103,6 +120,8 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - Public publication/delivery requires both CLEAN and PUBLIC.
 - `storage_key` is opaque and never exposed as a public URL.
+- CLEAN + PUBLIC alone is insufficient: media must also be associated with the currently published Page/SiteConfiguration/TravelProduct revision and an allowed usage role.
+- DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
 - Revision media associations retain `usageRole`, `sortOrder`, `altText`, and `caption`.
 - Payment proof, expense evidence and Restricted Evidence never enter public CMS revision media.
 - Detaching media does not delete a media object still referenced by a historical revision or transaction.
@@ -113,9 +132,9 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 |---|---|---|---|---|
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
-| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Each media must be CLEAN/PUBLIC before publication |
+| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Gallery items are source records only; selected media must be CLEAN/PUBLIC and copied into a published Page/TravelProduct revision association |
 
-Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint.
+Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint. Public Gallery is embedded in a published Page, SiteConfiguration or TravelProduct snapshot; no public /gallery source-table endpoint exists.
 
 ## 4. Destination Catalog and TravelProduct
 
@@ -144,7 +163,7 @@ One Day Trip and Tektok are labels for one experience format, not two independen
 | POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Validates all relations/media and immutable snapshot |
 | POST `/admin/catalog/travel-products/{productId}/unpublish` | `catalog.product.publish` | `reason` | Status UNPUBLISHED | Last published revision retained |
 
-The TravelProduct owner stores stable identity/routing and pointers. The revision snapshot is the public source of truth. It contains the complete validated product presentation required by public renderer: product title/name and descriptions, destination/experience references, facilities, requirements, safety notices, package definitions/inclusions, eligible Meeting Points and price configuration, itinerary variants, and public media references. The exact field registry is versioned by `contentSnapshot.schemaVersion`; changing it requires a compatibility/migration decision and updated OpenAPI schema.
+The TravelProduct owner stores stable identity/routing and current_draft_revision_id/published_revision_id pointers. The revision snapshot is the public source of truth. Product detail pages are Catalog-owned, never duplicate CMS Page rows. TravelProductRevision.content_snapshot must include schemaVersion and templateVersion. It contains the complete validated product presentation required by public renderer: product title/name and descriptions, destination/experience references, facilities, requirements, safety notices, package definitions/inclusions, eligible Meeting Points and price configuration, itinerary variants, and public media references. The exact field registry is versioned by `contentSnapshot.schemaVersion`; changing it requires a compatibility/migration decision and updated OpenAPI schema.
 
 The snapshot must not contain private participant data, Payment evidence, Finance data, staff notes, or Restricted Evidence. Published revisions are immutable.
 
@@ -285,6 +304,8 @@ Before CMS/Catalog/Scheduling implementation is marked Ready:
 - [ ] SiteConfiguration snapshot covers header/footer, navigation, FAQ and global SEO.
 - [ ] Article remains excluded from V1; no public Article endpoint.
 - [ ] Media upload provider contract, MIME allowlist, size limits and scan integration are selected.
+- [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
+- [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.
 - [ ] Package A/B/C and package inclusion semantics match the V1 decisions.
 - [ ] Meeting Point override formula and unresolved adjustment basis are explicit.
 - [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
