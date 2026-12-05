@@ -251,7 +251,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
 | `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `recipient_normalized`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; recipient_normalized menyimpan bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
-| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `private_trip_request_id`, `reason`, `legal_basis_reference`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; perubahan, akses sensitif, ekspor, disclosure dicatat; metadata disanitasi |
+| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `subject_type`, `subject_id`, `request_id`, `outcome`, `reason`, `legal_basis_reference`, `source_ip`, `user_agent`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; pisahkan actor, target record, dan data subject; catat akses sensitif, ekspor, disclosure, outcome, dan request correlation; redaksi PII/secrets |
 | `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
 
 ## 13. Constraint dan indeks penting
