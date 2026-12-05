@@ -1,7 +1,6 @@
 import { Injectable, Logger, TooManyRequestsException } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac, randomUUID } from 'node:crypto';
-import type { AuditRequestContext } from '../../../common/request-context.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '@zirocraft/database';
 import { hashSessionToken } from '../auth/session-token.js';
