@@ -6,6 +6,7 @@ export interface AuthenticatedUser {
   permissions: string[];
   mfaEnabled: boolean;
   mfaVerifiedAt?: string | undefined;
+  mfaMethod?: string | undefined;
 }
 
 export interface AuthenticatedSession {
