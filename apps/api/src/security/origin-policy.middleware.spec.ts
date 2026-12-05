@@ -20,10 +20,10 @@ describe('Origin policy middleware', () => {
 
   it('rejects mutation requests with no Origin or Referer', () => {
     const request = { method: 'POST', headers: {}, requestId: 'req-missing' } as never;
-    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() } as never;
+    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     const next = vi.fn();
 
-    middleware(request, response, next);
+    middleware(request, response as never, next);
 
     expect(response.status).toHaveBeenCalledWith(403);
     expect(response.json).toHaveBeenCalledWith(expect.objectContaining({
@@ -42,10 +42,10 @@ describe('Origin policy middleware', () => {
       },
       requestId: 'req-mismatch',
     } as never;
-    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() } as never;
+    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     const next = vi.fn();
 
-    middleware(request, response, next);
+    middleware(request, response as never, next);
 
     expect(response.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
