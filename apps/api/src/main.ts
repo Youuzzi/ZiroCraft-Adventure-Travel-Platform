@@ -6,7 +6,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
-import { isAllowedMutationOrigin } from './security/origin-policy.js';
+import { createOriginPolicyMiddleware } from './security/origin-policy.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
@@ -57,22 +57,7 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
-    if (!isAllowedMutationOrigin(
-      request.method,
-      request.headers.origin,
-      request.headers.referer,
-      origins,
-    )) {
-      response.status(403).json({
-        statusCode: 403,
-        code: 'ORIGIN_NOT_ALLOWED',
-        requestId: request.requestId,
-      });
-      return;
-    }
-    next();
-  });
+  app.use(createOriginPolicyMiddleware(origins));
 
   app.enableShutdownHooks();
   const port = Number(process.env.PORT ?? 8080);
