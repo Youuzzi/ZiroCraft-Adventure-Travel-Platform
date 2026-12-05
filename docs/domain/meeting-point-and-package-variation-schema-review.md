@@ -186,7 +186,7 @@ Model konseptual yang perlu direkonsiliasi sebelum DDL:
 
 Tidak ada entitas rental kendaraan, armada, pengemudi, rental peralatan, atau inventaris sewa dalam model ini.
 
-## Test cases wajib sebelum migration dianggap siap
+## Test cases untuk integration/concurrency verification
 
 1. Satu master Meeting Point dapat digunakan pada banyak produk/Departure tanpa duplikasi master.
 2. Satu produk dapat memiliki Paket A/B/C dengan inclusion berbeda.
@@ -209,4 +209,4 @@ Tidak ada entitas rental kendaraan, armada, pengemudi, rental peralatan, atau in
 - Inclusion per paket: **ditambahkan sebagai `package_inclusions`**.
 - Itinerary Variant reusable per produk+paket dan dipetakan per opsi Meeting Point: **ditambahkan ke schema kanonis**.
 - Snapshot konten paket, inclusion, Meeting Point, harga efektif, dan itinerary: **wajib pada Booking snapshot**.
-- Migration/Prisma implementation: **belum dibuat; audit ini bukan migration**.
+- Migration/Prisma implementation: **sudah dibuat pada migration 0001–0002; clean deploy dan schema catalog assertions lulus di CI**.
