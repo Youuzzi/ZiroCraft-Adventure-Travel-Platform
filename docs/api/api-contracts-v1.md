@@ -272,9 +272,9 @@ Idempotency tidak menggantikan constraint database. Unique business key, conditi
 Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-permission assignment adalah konfigurasi instalasi dan tidak ditetapkan oleh nama role di frontend.
 
 - Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`, `identity.mfa.manage_self`, `identity.mfa.rotate_recovery`.
-- CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.media.read`, `cms.media.upload`.
-- Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `pricing.package.read`, `pricing.package.manage`.
-- Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.review`.
+- CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
+- Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
+- Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.review`.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
 - Operations/Crew: `operations.manifest.read`, `operations.attendance.manage`, `operations.execution.manage`, `operations.checklist.read`, `operations.checklist.manage`, `operations.crew.assign`, `crew.read`.
 - Finance: `finance.read`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
@@ -282,6 +282,8 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 - Sensitive data permissions harus dipisah: `participant.pii.read`, `participant.identity.read_full`, `evidence.restricted.read`, `evidence.disclose`.
 
 ## 12. Batas implementasi dan artefak lanjutan
+
+Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pricing, dan Scheduling tersedia pada [Kontrak API Detail V1](./api-contracts-cms-catalog-scheduling-v1.md). Kontrak rinci tersebut tetap berstatus rancangan sampai controller, DTO, OpenAPI, authorization, dan integration tests tersedia pada `main`.
 
 - Seluruh endpoint pada dokumen ini berstatus Rancangan kecuali endpoint yang secara eksplisit tercantum pada dokumen auth dan telah terbukti ada pada `main`.
 - Implementasi endpoint harus menambahkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, serta audit/idempotency sesuai matriks.
