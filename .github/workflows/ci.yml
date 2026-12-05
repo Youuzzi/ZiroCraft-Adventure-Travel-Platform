@@ -44,6 +44,17 @@ jobs:
       - name: Generate Prisma client
         run: pnpm --filter @zirocraft/database prisma:generate
 
+      - name: Generate Prisma baseline SQL preview
+        run: pnpm --filter @zirocraft/database exec prisma migrate diff --from-empty --to-schema=prisma/schema.prisma --config prisma7.config.ts --script > "${RUNNER_TEMP}/prisma-baseline.sql"
+
+      - name: Upload Prisma baseline SQL preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: prisma-baseline-preview
+          path: ${{ runner.temp }}/prisma-baseline.sql
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Lint
         run: pnpm lint
 
