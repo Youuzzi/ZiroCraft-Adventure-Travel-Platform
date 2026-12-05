@@ -117,7 +117,7 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 | PUT \`/admin/cms/galleries/{albumId}/items\` | \`cms.gallery.manage\` | Ordered items with \`mediaAssetId\`, \`sortOrder\`, \`caption?\` | Validated gallery item list | Each media must be CLEAN/PUBLIC before publication |
 | POST \`/admin/cms/galleries/{albumId}/publish\` | \`cms.gallery.manage\` | \`expectedRevisionId?\` if revision support is enabled | Publication result | Public content is emitted through the relevant Page/SiteConfiguration/TravelProduct snapshot |
 
-Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. Do not invent a separate gallery publication lifecycle without a schema decision.
+Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint.
 
 ## 4. Destination Catalog and TravelProduct
 
