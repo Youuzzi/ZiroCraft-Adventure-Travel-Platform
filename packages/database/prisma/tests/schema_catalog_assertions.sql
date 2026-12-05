@@ -103,8 +103,8 @@ BEGIN
   IF check_count <> 168 THEN
     RAISE EXCEPTION 'expected 168 CHECK constraints, found %', check_count;
   END IF;
-  IF trigger_count <> 28 THEN
-    RAISE EXCEPTION 'expected 28 user triggers, found %', trigger_count;
+  IF trigger_count <> 31 THEN
+    RAISE EXCEPTION 'expected 31 user triggers, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
