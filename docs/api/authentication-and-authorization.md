@@ -73,3 +73,8 @@ Login response (token hanya berada di Set-Cookie):
 ## 6. Batas keputusan bisnis
 
 Role mapping Owner/Admin/Content Editor/Finance, siapa yang memperoleh permission sensitif, dan prosedur pemulihan akun adalah konfigurasi/operasional NUN. Permission codes, session enforcement, audit integrity, dan MFA mechanisms merupakan tanggung jawab engineering ZiroCraft.
+
+
+## Spesifikasi implementasi security
+
+Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 belum merged; endpoint MFA yang tercantum sebagai rancangan tidak dianggap tersedia pada main sampai blocker security/CI ditutup.
