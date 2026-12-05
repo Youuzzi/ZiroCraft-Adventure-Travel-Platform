@@ -29,13 +29,14 @@ export class AuthController {
     @Body() body: LoginDto,
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string }> {
+  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string; mfaRequired: boolean }> {
     const session = await this.auth.login(body.email, body.password, auditRequestContext(request));
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     response.setHeader('Set-Cookie', buildSessionCookie(session.token, maxAge));
     return {
       user: session.user,
       expiresAt: session.expiresAt.toISOString(),
+      mfaRequired: session.mfaRequired,
     };
   }
 
