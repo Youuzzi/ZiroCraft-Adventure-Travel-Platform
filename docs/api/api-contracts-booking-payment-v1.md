@@ -1,0 +1,306 @@
+# Kontrak API Detail V1 — Booking, Private Trip, Payment, Cancellation, dan Refund
+
+> Status: kontrak endpoint rancangan. Endpoint ini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests, dan OpenAPI ada di main. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
+
+## 1. Aturan umum
+
+- Mutasi public wajib `Idempotency-Key`; key terikat scope dan hash payload. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan conflict.
+- Booking reference, Offer code, UUID, atau URL token bukan bukti otorisasi. Setiap public read/mutasi memerlukan verified access context.
+- Booking snapshot membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan master tidak mengubah Booking lama.
+- Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
+- Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
+- PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah entitas terpisah.
+- Customer cancellation/refund policy yang belum disepakati tidak boleh disimpulkan dari endpoint atau status teknis.
+- Tidak ada public refund request form V1. Customer menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
+
+## 2. Open Trip Booking
+
+### 2.1 Create Booking
+
+| Method & path | Actor / permission | Request | Response |
+|---|---|---|---|
+| POST `/public/bookings` | Public; rate-limited | Header `Idempotency-Key`; body di bawah | Booking reference, initial status, price snapshot summary, payment obligation summary, payment instructions reference |
+
+Request contract:
+
+```json
+{
+  "travelProductId": "uuid",
+  "departureId": "uuid",
+  "pricePackageId": "uuid",
+  "meetingPointId": "uuid",
+  "booker": {
+    "fullName": "Nama pemesan",
+    "email": "optional",
+    "phone": "optional"
+  },
+  "participants": [
+    {
+      "fullName": "Nama peserta",
+      "phone": "optional",
+      "emergencyContactName": "optional",
+      "emergencyContactPhone": "optional"
+    }
+  ],
+  "addOns": [
+    { "addOnId": "uuid", "quantity": 1 }
+  ],
+  "paymentPlan": "FULL"
+}
+```
+
+Rules:
+- `participants.length` menjadi participant_count; backend tidak menerima nilai count yang berbeda dari jumlah participant records.
+- `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
+- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
+- Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
+- Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
+- FULL = 100% grand total dalam satu tahap.
+- DEPOSIT_AND_BALANCE = DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; customer tidak memilih persentase/nominal DP.
+- Booking, participant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result harus berada dalam transaction boundary yang ditetapkan.
+- Setiap participant memasukkan data untuk dirinya sendiri. Payload di atas hanya bentuk data per record; mekanisme yang memastikan peserta benar-benar mengisi record miliknya sendiri wajib dirancang sebelum endpoint dianggap siap (lihat §2.4).
+
+Response example:
+
+```json
+{
+  "bookingReference": "BK-2027-000001",
+  "status": "PENDING_PAYMENT",
+  "participantCount": 2,
+  "currency": "IDR",
+  "grandTotal": "2000000.00",
+  "paymentObligation": {
+    "paymentPlan": "DEPOSIT_AND_BALANCE",
+    "amountDue": "2000000.00",
+    "depositAmount": "1000000.00",
+    "balanceAmount": "1000000.00",
+    "status": "UNPAID"
+  }
+}
+```
+
+Response tidak mengembalikan full identity reference, internal storage key, Payment proof URL, atau data participant lain yang tidak dibutuhkan.
+
+### 2.2 Read Booking
+
+| Method & path | Actor / permission | Request | Response | Rule |
+|---|---|---|---|---|
+| GET `/public/bookings/{bookingReference}/summary` | Verified Booker/participant access context | — | Safe Booking summary, itinerary/Meeting Point snapshot, payment stage summary | Reference saja tidak cukup |
+| GET `/admin/bookings` | `booking.read` | Query status, Departure, date range, reference, pagination | Booking summaries | PII masked by default |
+| GET `/admin/bookings/{bookingId}` | `booking.read` | — | Booking detail + snapshots | Sensitive fields require separate PII permissions |
+
+Public summary tidak boleh mengembalikan data semua participant. Participant melihat hanya data/record yang menjadi scope access context-nya. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
+
+### 2.3 Participant records and per-person intake
+
+BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
+
+**Schema gap yang wajib diselesaikan sebelum implementasi participant intake:** Prisma schema saat ini belum memiliki token/invitation record untuk memastikan setiap participant mengisi data miliknya sendiri. Kontrak target yang perlu dirancang:
+
+- Participant-specific one-time intake link/token yang disimpan sebagai hash.
+- Token terikat satu BookingParticipant, memiliki expiry, revocation dan consumed timestamp.
+- GET/submit hanya dapat mengakses satu participant record yang ditautkan.
+- Token tidak boleh digunakan untuk melihat/mengubah participant lain atau Booking/payment summary.
+- Audit hanya mencatat participant reference, actor/access context, waktu dan outcome; bukan full identity data.
+
+Target route dapat berupa `GET /public/participant-intake/{token}` dan `PUT /public/participant-intake/{token}`, tetapi token delivery channel, expiry, identity verification, required fields dan migration schema masih harus disepakati/dirancang. Jangan membuat public participant endpoint yang menerima participantId tanpa token/context. NIK dan dokumen tambahan per produk tetap open decision; jangan diwajibkan secara global.
+
+### 2.4 Booking snapshot
+
+Snapshot minimal membekukan:
+- Product name/slug/participation type dan published revision reference.
+- Package code/name/terms/base price serta inclusions pada waktu Booking.
+- Meeting Point name/address/instructions dan price calculation context.
+- Itinerary variant/custom itinerary snapshot.
+- Add-on descriptions, quantity, unit price dan line total.
+- Subtotal, discount, fees, taxes (bila dikonfigurasi), grand total dan currency.
+- Refund/terms policy code/version/rules yang berlaku saat Booking dibuat.
+
+Booking reference immutable dan dapat dipakai Admin untuk pencarian. PaymentTransaction reference berbeda untuk setiap recognized payment; Departure reference berbeda untuk jadwal; Participant reference berbeda untuk tiap orang.
+
+## 3. Private Trip Request dan Offer
+
+### 3.1 Create Request
+
+| Method & path | Actor | Request | Response | Invariant |
+|---|---|---|---|---|
+| POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status | Tidak membuat Booking, Departure allocation final, atau PaymentObligation |
+
+Request fields:
+- `booker.fullName` wajib; email/phone sesuai contact policy.
+- `requirements` adalah structured JSON dengan schema version/allowlist; bukan arbitrary executable content.
+- Request status awal SUBMITTED.
+- Private Trip request bukan Booking dan tidak menahan capacity kecuali ada kebijakan hold eksplisit yang belum diputuskan.
+
+### 3.2 Admin Request and Offer management
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/private-trip-requests` | `booking.private_trip.read` | Filters/status/pagination | Request summaries |
+| GET `/admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | — | Request + Offer revisions |
+| POST `/admin/private-trip-requests/{requestId}/offers` | `booking.private_trip.offer` | Schedule, participantCount, Meeting Point, itinerary snapshot, lines, currency, validity | DRAFT Offer revision |
+| PUT `/admin/private-trip-offers/{offerId}` | `booking.private_trip.offer` | Mutable DRAFT fields | Updated DRAFT revision |
+| POST `/admin/private-trip-offers/{offerId}/send` | `booking.private_trip.offer` + step-up per policy | `expectedUpdatedAt` | SENT immutable Offer |
+| POST `/admin/private-trip-offers/{offerId}/withdraw` | `booking.private_trip.offer` | `reason` | WITHDRAWN Offer |
+
+Offer payload:
+- `travelProductId` harus sama dengan product pada Request.
+- `participantCount` adalah jumlah yang disepakati dalam Offer; tidak otomatis sama dengan jumlah yang diminta customer.
+- `proposedStartAt` dan `proposedEndAt` wajib berpasangan dan valid saat SENT.
+- `meetingPointId` dan `meetingPointSnapshot` wajib berpasangan; snapshot menyimpan nama/alamat/instruksi yang disepakati.
+- `itinerarySnapshot` wajib lengkap saat SENT, termasuk untuk custom itinerary.
+- `lines[]`: `lineCategory`, `description`, `quantity`, `unitAmount`, `sortOrder`; server menghitung `lineTotal`, subtotal, discount, grand total.
+- Line category allowlist: TRIP_SERVICE, TRANSPORT, LODGING. TRANSPORT boleh dipakai untuk format perjalanan apa pun sesuai itinerary; LODGING hanya sebagai komponen Private Trip Camping.
+- Currency, product, schedule, participant count, Meeting Point, itinerary, line items, total dan terms dibekukan ketika Offer SENT.
+- Perubahan material setelah SENT membuat revision baru; SENT revision tidak diedit.
+
+### 3.3 Accept/decline Offer
+
+| Method & path | Actor | Request | Response | Rule |
+|---|---|---|---|---|
+| POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient; Idempotency-Key | Acceptance confirmation | Booking reference, Departure reference, payment obligation summary | Atomic conversion |
+| POST `/public/private-trip-offers/{offerCode}/decline` | Verified Offer recipient; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
+
+Acceptance atomically validates Request/Offer/recipient/expiry, creates or assigns Departure, creates Booking and participant placeholders/records, snapshots, GROUP capacity allocation and PaymentObligation, then sets Offer ACCEPTED and Request CONVERTED. One accepted Offer per Request and one Booking per Offer. Capacity unit GROUP is one unit per private group; participant_count remains separate for manifest.
+
+## 4. Payment obligation, instructions, and submission
+
+### 4.1 Payment obligation contract
+
+PaymentObligation is created by Booking orchestration; clients cannot create or edit it directly.
+
+| Plan | amount_due | payment stages | Required amounts |
+|---|---:|---|---|
+| FULL | Grand total | FULL | 100% grand total |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | DEPOSIT exactly 50%; BALANCE exactly remaining 50% |
+
+- One PaymentObligation per Booking.
+- PaymentTransaction unique by (payment_obligation_id, payment_stage).
+- FULL is exclusive with DEPOSIT/BALANCE.
+- No third installment.
+- Due timestamps and expiry/late-payment rules remain NUN policy decisions; nullable dates are not invented by the API.
+- PaymentObligation status is derived from recognized PaymentTransactions and obligation amount; client cannot set it.
+
+### 4.2 Read payment instructions
+
+| Method & path | Actor | Response | Rule |
+|---|---|---|---|
+| GET `/public/bookings/{bookingReference}/payment-instructions` | Verified Booking access | Active instruction(s): stage, expected amount, destination name/account, validity | Never expose bank configuration to unverified caller |
+| GET `/admin/payment-obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
+
+Manual transfer/QRIS evidence verification is the V1 baseline. A payment gateway/webhook is not assumed enabled; provider selection and integration contract remain separate.
+
+### 4.3 Submit payment evidence
+
+| Method & path | Actor | Request | Response |
+|---|---|---|---|
+| POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission ID/status, submitted amount, stage |
+
+Rules:
+- Submission is a claim, not recognized money.
+- Proof media must be private, uploaded through authorized flow, malware-scanned, and never publicly addressable.
+- `submittedAmount` records what customer claims to have transferred; it does not override server-calculated expected stage amount.
+- Rejected submission may be resubmitted as a new claim for that stage. Accepted stage cannot be resubmitted as another recognized transaction.
+- Same idempotency key/payload does not create duplicate submission.
+- Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
+
+## 5. Payment verification and recognized transaction
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/payment-submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
+| GET `/admin/payment-submissions/{submissionId}` | `payment.submission.read` | — | Submission + authorized evidence access |
+| POST `/admin/payment-submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
+
+On ACCEPTED:
+1. Lock Booking → PaymentObligation → PaymentSubmission according to transaction contract.
+2. Validate stage is allowed and not already recognized.
+3. Verify actual received funds and expected stage amount.
+4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
+5. Recalculate obligation and apply only allowed Booking transition.
+6. Write AuditEvent and OutboxMessage.
+
+On REJECTED:
+- Record reason/actor/time.
+- Do not create PaymentTransaction.
+- Submission remains historical and terminal; customer may submit a new claim for that stage.
+
+Under/overpayment is an exception for Admin review and must never automatically mark a stage/obligation paid. Exact operational resolution (reject/resubmit, recognize partial amount, return excess, or other handling) remains open; do not add a silent automatic rule. The schema currently supports ACCEPTED/REJECTED decisions, so any new exception state requires explicit lifecycle/schema review.
+
+## 6. Customer cancellation request
+
+No public cancellation/refund form is assumed. Customer contacts official Admin phone/WhatsApp; Admin records the request.
+
+| Method & path | Permission | Request | Response | Rule |
+|---|---|---|---|---|
+| POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` or dedicated create permission | `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?`, request time | SUBMITTED cancellation request | Admin records customer contact; does not cancel Booking |
+| GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | — | Request history | One active request per Booking |
+| POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh step-up | `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Final request decision | Approval does not automatically release capacity or create payout |
+
+Cancellation request and cancellation decision are distinct. Capacity release, Booking state change and Refund are separate operations. Participant-side eligibility, refund amount/DP forfeiture, timing and capacity release policy remain unresolved until NUN confirms.
+
+## 7. Refund and payout
+
+Refund is managed by Admin; no public refund form. Refund is linked to a specific source PaymentTransaction. A Booking with DP and balance may therefore have separate Refund records per source transaction.
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/refunds` | `payment.refund.read` | Filters by Booking, status, date | Refund summaries |
+| POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
+| POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
+| POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofMediaAssetId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success |
+
+Rules:
+- Refund approval is not proof that money was sent.
+- Only successful RefundPayout counts as money out; failed RefundPayoutAttempt does not count.
+- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference.
+- Partial payout/multiple successful transfers are disabled until NUN approves. Under current V1 policy, one successful payout must fulfill approved amount.
+- Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
+- Operator cancellation resolution `FULL_REFUND` means 100% of received funds; backend calculates source-linked refunds. It must not accept arbitrary client-supplied amount.
+- Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
+- Customer-requested cancellation policy remains unresolved; no automated eligibility/amount rule may be invented.
+
+## 8. Permission and sensitive access
+
+- Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
+- Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
+- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`.
+- Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
+- Payment verifier does not automatically gain refund approval/payout permission.
+- Evidence proof media is PRIVATE; restricted identity documents use separate Restricted Evidence contract.
+- All payment verification, refund decisions, payout attempts/results and sensitive evidence reads are audited. No full NIK, token, proof binary or bank credentials in AuditEvent metadata.
+
+## 9. Domain errors
+
+| Error code | HTTP | When |
+|---|---:|---|
+| `BOOKING_NOT_ACCESSIBLE` | 404 | Caller has no verified access to Booking |
+| `DEPARTURE_NOT_BOOKABLE` | 409 | Departure/status/booking window invalid |
+| `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
+| `PACKAGE_NOT_BOOKABLE` | 422 | Package inactive/unpublished/out of validity |
+| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point not valid for package/Departure |
+| `PRICE_CHANGED` | 409 | Client quote no longer matches authoritative server price |
+| `IDEMPOTENCY_CONFLICT` | 409 | Same key with different payload |
+| `PAYMENT_STAGE_INVALID` | 422 | Stage conflicts with payment plan/current recognized facts |
+| `PAYMENT_STAGE_ALREADY_RECOGNIZED` | 409 | Stage already has recognized transaction |
+| `PAYMENT_EVIDENCE_NOT_PRIVATE_OR_CLEAN` | 422 | Evidence cannot be accepted |
+| `PAYMENT_AMOUNT_MISMATCH` | 409 | Claimed/verified amount differs from expected stage; exception review required |
+| `REFUND_EXCEEDS_RECEIVED` | 409 | Refund exceeds source recognized funds/remaining ceiling |
+| `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
+| `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
+| `CANCELLATION_POLICY_UNRESOLVED` | 409 | Workflow cannot auto-decide participant-side policy |
+
+## 10. Open schema/API decisions before implementation
+
+1. Participant-specific intake token table, delivery channel, expiry, revocation, and verification.
+2. Required participant fields and additional documents per product/mountain; minimum necessary only.
+3. Verified Booker/participant access mechanism for public Booking summary, payment submission and Offer acceptance.
+4. Under/overpayment operational resolution and whether an exception state/model is required.
+5. Due dates, unpaid Booking expiry, late-payment handling and resubmission windows.
+6. Customer cancellation eligibility, DP treatment, refund amount and refund SLA start clock.
+7. Capacity release timing after participant cancellation.
+8. Partial payout remains disabled; confirm whether single payout per Refund is the operational rule.
+9. Provider gateway/webhook and QRIS/manual bank transfer configuration details.
+10. Whether Admin must separate refund approval and payout actors in every installation.
+
