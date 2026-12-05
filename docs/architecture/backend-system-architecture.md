@@ -133,7 +133,6 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 
 ## Keputusan bisnis yang masih terbuka
 
-- Migration schema telah lulus deploy pada CI, tetapi catalog assertion pada PR #17 gagal karena ekspektasi jumlah operational index masih 37 sedangkan katalog aktual menunjukkan 38. Run #135 tidak boleh dicatat sebagai CI hijau; lint/typecheck/test/build pada run tersebut dilewati.
 - Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan produk yang mengizinkan FULL/DP.
 - Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
