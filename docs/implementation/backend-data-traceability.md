@@ -103,3 +103,17 @@ Before affected modules become Ready, expand these missing endpoint/worker contr
 - Initial Owner provisioning/invitation, password reset and complete MFA lifecycle.
 
 Do not invent endpoints solely to fill the matrix; resolve contract shape and actor first.
+
+
+## Known schema gaps before implementation
+
+| Gap | Target model/decision | Status |
+|---|---|---|
+| SG-001 | BookingParticipantIntake token/slot model | Proposed; migration required |
+| SG-002 | DepartureParticipantAttendance operational table | Proposed; migration required |
+| SG-003 | DeparturePreparation and PRE_TRIP records | Proposed; migration required |
+| SG-004 | DepartureCrewAssignment planned records | Proposed; migration required |
+| SG-005 | Durable rate-limit bucket/adapter | Proposed; migration or provider decision required |
+| SG-006 | MFA challenge expiry index usage/removal | Must resolve in PR #17 |
+
+These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md).

@@ -262,3 +262,6 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 6. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
 7. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
 8. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
+
+
+Schema proposals and blockers for live attendance, PRE_TRIP checklist, and planned crew assignment are consolidated in [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), SG-002 through SG-004.

@@ -304,3 +304,6 @@ Rules:
 9. Provider gateway/webhook and QRIS/manual bank transfer configuration details.
 10. Whether Admin must separate refund approval and payout actors in every installation.
 
+
+
+Schema proposal detail for participant-specific intake is maintained in [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), especially SG-001. Do not implement Booking participant intake before its schema/delivery policy gate is closed.

@@ -68,3 +68,8 @@ Repository sudah memiliki NestJS API bootstrap, Health module, shared request co
 ## Batas keputusan bisnis
 
 Migration tidak menetapkan kebijakan NUN yang belum disepakati: kelayakan/nominal refund peserta, pelepasan kapasitas setelah pembatalan peserta, ambang DP untuk Booking CONFIRMED, penanganan under/overpayment, dan durasi retensi per kategori. Technical allowlists dan integrity constraints menjadi baseline V1; hasil kebijakan tetap berupa konfigurasi/keputusan bisnis eksplisit.
+
+
+## Gap schema terhadap target runtime modules
+
+Schema Prisma yang ada merupakan fondasi, bukan bukti semua runtime use case sudah dapat diimplementasikan. Blueprinting menemukan kebutuhan model tambahan untuk participant-specific intake, operational attendance, Departure preparation, planned crew assignment, dan durable rate limiting. Lihat [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md); proposal belum menjadi migration dan harus direview sebelum implementasi.

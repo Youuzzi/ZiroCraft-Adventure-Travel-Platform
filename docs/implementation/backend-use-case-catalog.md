@@ -121,14 +121,14 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| OPS-001 | Build Departure manifest | Admin; manifest read + applicable PII permissions | Aggregate all Bookings and participant rows for Departure | Registered vs attendance vs actually departed distinct | Multiple bookings aggregation, no cross-departure leak |
-| OPS-002 | Record attendance | Admin; attendance manage | Record check-in/attendance status and actor/time | Attendance history auditable; does not rewrite participant identity | Invalid state, duplicate scan |
-| OPS-003 | Record actually departed roster | Admin; attendance manage | Capture final actual-departed list | Distinct from registered roster; correction is controlled and audited | Omitted/extra participant, correction |
+| OPS-001 | Build Departure manifest | Admin; manifest read + applicable PII permissions | Aggregate all Bookings, participant intake completeness, participant rows and attendance for Departure | Registered vs attendance vs actually departed distinct; SG-002 live attendance model | Multiple bookings aggregation, no cross-departure leak |
+| OPS-002 | Record attendance | Admin; attendance manage | Record check-in on proposed DepartureParticipantAttendance (SG-002) | Attendance history auditable; does not rewrite participant identity | Invalid state, duplicate scan, concurrency/correction |
+| OPS-003 | Record actually departed roster | Admin; attendance manage | Capture actual-departed fact in operational attendance then snapshot to history | Distinct from registered roster; actually_departed requires was_present | Omitted/extra participant, invalid constraint, correction |
 | OPS-004 | Manage TripExecution | Admin; execution manage | Start/update/complete operational execution | Valid lifecycle; snapshot facts preserved | Invalid transition, concurrent completion |
-| OPS-005 | Manage operational checklist | Admin; checklist permission | Record pre/on/post trip checklist | Checklist scope/status allowlist; audit sensitive changes | Invalid item, duplicate completion |
+| OPS-005 | Manage operational checklist | Admin; checklist permission | PRE_TRIP through proposed DeparturePreparation (SG-003); ON_TRIP/POST_TRIP through TripExecution | Checklist scope/status allowlist; no fake IN_PROGRESS execution | Invalid item, duplicate completion, required incomplete |
 | OPS-006 | Record incident/operational note | Admin; scoped permission | Record operational event/note | No unnecessary health/PII; access restricted | Scope, redaction, audit |
-| OPS-007 | Manage crew profile/assignment | Admin; crew and assignment permissions | Maintain crew profile and Departure assignment | Crew profile != staff account; qualifications/assignment checks | Unauthorized assignment, duplicate assignment |
-| OPS-008 | Finalize Departure History | Admin/System; finalize permission | Freeze operational history and final roster snapshot | Not AuditEvent or Evidence Archive; correction via controlled event | Immutable history, anonymized participant link |
+| OPS-007 | Manage crew profile/assignment | Admin; crew and assignment permissions | Planned assignment through proposed DepartureCrewAssignment (SG-004); actual execution assignment through CrewAssignment | Crew profile != staff account; planned vs actual assignment distinct | Unauthorized assignment, duplicate assignment, inactive crew |
+| OPS-008 | Finalize Departure History | Admin/System; finalize permission | Freeze DeparturePreparation, attendance, crew, execution and final roster snapshot | Not AuditEvent or Evidence Archive; correction via controlled event | Immutable history, anonymized participant link |
 
 ## 10. Finance
 

@@ -174,3 +174,6 @@ Waiver test hanya boleh digunakan bila:
 
 Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, isolation leak, time dependency, shared fixture, atau environment instability sebagai root cause.
 
+
+
+Schema-level test dependencies for SG-001 through SG-006 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The corresponding tests become required after each migration is approved and merged.

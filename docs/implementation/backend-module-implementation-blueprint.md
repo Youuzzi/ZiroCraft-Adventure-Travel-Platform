@@ -278,3 +278,19 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 - Logs/metrics/traces tidak mengandung secret atau PII berlebih.
 - CI lint, typecheck, unit/integration tests, migration/catalog assertions, dan build lulus.
 - Dokumentasi modul, API, lifecycle, schema, dan status implementasi diperbarui dalam PR yang sama.
+
+
+## 15. Schema gaps yang memblokir implementasi domain terkait
+
+API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan dengan workaround di service:
+
+| Gap | Proposal | Modul terdampak |
+|---|---|---|
+| SG-001 | BookingParticipantIntake | Booking / participant intake |
+| SG-002 | DepartureParticipantAttendance | Operations / manifest |
+| SG-003 | DeparturePreparation + preparation checklist records | Operations / PRE_TRIP checklist |
+| SG-004 | DepartureCrewAssignment | Crew / pre-start planning |
+| SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |
+| SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
+
+Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). Proposal belum diterapkan pada Prisma atau migration.
