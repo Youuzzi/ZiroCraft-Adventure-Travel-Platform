@@ -294,3 +294,8 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 | SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
 
 Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). Proposal belum diterapkan pada Prisma atau migration.
+
+
+## Implementation sequencing
+
+Gunakan [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md) sebagai gate dan urutan resmi saat mulai coding. Blueprint modul ini menjelaskan target; matrix membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada main.
