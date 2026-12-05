@@ -100,7 +100,16 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Preview memerlukan permission dan tidak masuk public cache.
 - Publish menggunakan expected revision; concurrent publish menghasilkan satu pemenang.
 - Unpublish menghentikan public visibility tetapi menyimpan history.
-- Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
+- Template registry rejects unknown template/field/schema versions; templateVersion remains compatible with published revisions.
+- Page draft optimistic concurrency and partial unique one-draft invariant.
+- Publish validates expected revision, CLEAN/PUBLIC media association and owner pointers; concurrent publish exactly one winner.
+- Audit/outbox failure rolls back publication; consumer failure retries without reverting committed publication.
+- Navigation/FAQ source edits do not alter public site until SiteConfiguration snapshot publish.
+- Media upload through private quarantine, server-side object verification, authenticated scan; client cannot set CLEAN.
+- Public delivery requires CLEAN + PUBLIC + association to a published revision; payment/refund/expense/restricted evidence is never public.
+- Gallery source records do not expose standalone public endpoint; only published revision associations render.
+- Page slug rename creates SlugRedirect and rejects collision/cycle.
+- CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
