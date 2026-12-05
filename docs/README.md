@@ -41,6 +41,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Kontrak API detail Operations, Crew, Finance, Outbox, dan Audit](api/api-contracts-operations-finance-outbox-v1.md)
 - [Spesifikasi Implementasi Identity dan Security V1](implementation/identity-security-implementation-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
+- [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
 - [Matriks authorization backend V1](implementation/backend-authorization-matrix.md)
