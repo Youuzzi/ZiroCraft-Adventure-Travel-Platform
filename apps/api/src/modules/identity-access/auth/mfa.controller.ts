@@ -44,7 +44,7 @@ export class MfaController {
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionAuthGuard)
-  confirmEnrollment(
+  async confirmEnrollment(
     @Body() body: MfaEnrollmentVerifyDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
@@ -127,5 +127,4 @@ export class MfaController {
     await this.rateLimit.consume('MFA_RECOVERY_ROTATE', user.userId, context.sourceIp, response);
     return this.mfa.rotateRecoveryCodes(user, context);
   }
-
 }
