@@ -90,7 +90,7 @@ Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token s
 | `POST /auth/mfa/recovery/rotate` | Staf | `identity.mfa.rotate_recovery` + step-up | Konfirmasi step-up | Recovery code baru; seluruh code lama diinvalidasi | Idempoten per request (rancangan; belum tersedia pada runtime) |
 | `POST /auth/mfa/step-up` | Staf | Session aktif | `code` | Freshness/step-up context | Replay-protected |
 
-Path `/auth/mfa/verify`, `/auth/mfa/recovery`, `/auth/mfa/enroll`, `/auth/mfa/enroll/verify`, dan `/auth/mfa/step-up` mengikuti controller pada PR #17. PR #17 belum merged dan masih memiliki blocker keamanan/CI; pencantuman path bukan bukti endpoint tersedia pada `main`. Recovery rotation, session revoke-all, invitation/provisioning, password reset, durable rate limiting, dan integration coverage tetap merupakan kontrak/pekerjaan lanjutan. Login, MFA challenge, enrollment, recovery, dan step-up harus memiliki rate limit durable.
+Path `/auth/mfa/verify`, `/auth/mfa/recovery`, `/auth/mfa/enroll`, `/auth/mfa/enroll/verify`, dan `/auth/mfa/step-up` mengikuti controller pada PR #17. PR #17 belum merged dan masih memiliki blocker keamanan/CI; pencantuman path bukan bukti endpoint tersedia pada `main`. Recovery rotation, session revoke-all, invitation/provisioning, password reset, durable rate limiting, dan integration coverage tetap merupakan kontrak/pekerjaan lanjutan. Persyaratan lengkap dan merge gate PR #17 ada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). Login, MFA challenge, enrollment, recovery, dan step-up harus memiliki rate limit durable.
 
 ## 3. API publik website
 
