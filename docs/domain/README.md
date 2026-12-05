@@ -18,6 +18,10 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md) — urutan operasi atomik untuk Booking, kapasitas, pembayaran, refund, reschedule, expiry, dan Outbox.
 
+## Blueprint implementasi
+
+- [Backend Module Implementation Blueprint](../implementation/backend-module-implementation-blueprint.md) — menerjemahkan ownership, lifecycle, API, transaksi, security, dan acceptance tests menjadi rencana implementasi per modul.
+
 ## Audit lintas domain
 
 - [Departure & Trip Execution Lifecycle](../audits/departure-trip-execution-lifecycle-audit.md)
@@ -28,4 +32,4 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 
 ## Cara membaca
 
-Model domain menjadi landasan konseptual; Logical Schema dan Data Dictionary menjadi kontrak tabel/kolom. DDL Design diwujudkan melalui Prisma baseline migration 0001 dan SQL integrity migration 0002. Kedua migration telah lulus clean deploy dan catalog assertions pada PostgreSQL 18.7 CI. Audit lifecycle tersedia pada direktori `docs/audits`; perilaku runtime/concurrency, privilege, dan kesiapan production tetap harus diuji sebelum deployment.
+Model domain menjadi landasan konseptual; Logical Schema dan Data Dictionary menjadi kontrak tabel/kolom. DDL Design diwujudkan melalui Prisma baseline migration 0001 dan SQL integrity migration 0002. Migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, tetapi run #135 gagal pada catalog assertion karena ekspektasi 37 operational indexes sedangkan katalog aktual menunjukkan 38. Karena itu, jangan menyatakan verifikasi CI terbaru sepenuhnya lulus sampai index ke-38 diidentifikasi dan assertion diperbaiki. Audit lifecycle tersedia pada direktori audits; perilaku runtime/concurrency, privilege, dan kesiapan production tetap harus diuji sebelum deployment.
