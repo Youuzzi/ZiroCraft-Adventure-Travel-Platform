@@ -2,13 +2,13 @@
 
 ## Current baseline
 
-The first Prisma schema pass is generated from the canonical PostgreSQL Data Dictionary and includes the Departure/Trip Execution audit's reschedule and checklist snapshots.
+The first Prisma schema pass is generated from the canonical PostgreSQL Data Dictionary and includes Departure/Trip Execution, Private Trip Offer snapshots, CMS revision pointers/media snapshots, and generalized audit-event context.
 
-- 90 Prisma models.
-- 758 scalar columns.
-- 85 single-column primary keys and 5 composite primary keys.
-- 136 single-column FK relations represented in Prisma.
-- 80 representable unique constraints.
+- 95 Prisma models.
+- 794 scalar columns.
+- 90 single-column primary keys and 5 composite primary keys.
+- 143 single-column FK relations and 6 composite owner/revision FK relations represented in Prisma.
+- 86 representable unique constraints.
 - PostgreSQL provider with Prisma 7's `prisma-client` generator and `@prisma/adapter-pg`.
 
 The schema uses database-native PostgreSQL types for UUID, VARCHAR, CHAR, NUMERIC, TIMESTAMPTZ, DATE, JSONB, BYTEA, INET, and SMALLINT.
@@ -17,14 +17,14 @@ The schema uses database-native PostgreSQL types for UUID, VARCHAR, CHAR, NUMERI
 
 The following items remain part of the engineering audit and must be completed before a baseline migration is approved:
 
-1. Composite FK constraints that enforce product/package/departure/booking/payment/refund ownership across multiple columns.
+1. Remaining composite FK constraints that enforce product/package/departure/booking/payment/refund ownership across multiple columns. CMS owner/revision pointers already use composite relations in Prisma.
 2. Functional and partial unique indexes, including case-insensitive slugs, one accepted Private Trip Offer per request, one active capacity allocation per booking, one active cancellation request per booking, and one cover media item per product.
 3. Remaining database CHECK constraints and status/category allowlists.
 4. Operational query indexes from the DDL design.
 5. Append-only protections, database runtime privileges, and retention/legal-hold enforcement boundaries.
 6. PostgreSQL 18.7 integration verification, including clean database creation and migration replay.
 
-The Prisma schema's scalar relation fields do not replace the composite constraints specified in the DDL design. Those constraints must remain explicit SQL migration artifacts.
+Prisma models the CMS revision-owner composite relations. Other cross-domain composite constraints specified in the DDL design still require explicit SQL migration artifacts.
 
 ## Guardrails
 
