@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { HttpException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RateLimitService } from './rate-limit.service.js';
 
@@ -14,9 +15,9 @@ describe('RateLimitService', () => {
     const query = vi.fn().mockResolvedValue([{ attempt_count: 1, blocked_until: null }]);
     const audit = { record: vi.fn() };
     const service = new RateLimitService({ $queryRaw: query, $executeRaw: vi.fn() } as never, audit as never);
-    const response = { setHeader: vi.fn() } as never;
+    const response = { setHeader: vi.fn() };
 
-    await expect(service.consume('AUTH_LOGIN', 'admin@example.com', '127.0.0.1', response, 'request-1')).resolves.toBeUndefined();
+    await expect(service.consume('AUTH_LOGIN', 'admin@example.com', '127.0.0.1', response as never, 'request-1')).resolves.toBeUndefined();
     expect(query).toHaveBeenCalledTimes(2);
     expect(audit.record).not.toHaveBeenCalled();
   });
@@ -38,11 +39,12 @@ describe('RateLimitService', () => {
       blocked_until: new Date(Date.now() + 60_000),
     }]);
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
-    const response = { setHeader: vi.fn() } as never;
+    const response = { setHeader: vi.fn() };
     const service = new RateLimitService({ $queryRaw: query } as never, audit as never);
 
-    await expect(service.consume('MFA_STEP_UP', 'user-1', '127.0.0.1', response, 'request-3'))
-      .rejects.toMatchObject({ status: 429 });
+    const error = await service.consume('MFA_STEP_UP', 'user-1', '127.0.0.1', response as never, 'request-3').catch((value: unknown) => value);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
     expect(response.setHeader).toHaveBeenCalledWith('Retry-After', expect.any(String));
     expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       action: 'RATE_LIMIT_TRIGGERED',
