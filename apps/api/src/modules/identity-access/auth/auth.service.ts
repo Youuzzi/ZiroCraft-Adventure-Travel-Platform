@@ -23,6 +23,7 @@ interface SessionRow {
   display_name: string;
   mfa_enabled: boolean;
   mfa_verified_at: string | null;
+  mfa_method: string | null;
 }
 
 function sessionTtlSeconds(): number {
@@ -155,7 +156,8 @@ export class AuthService {
             AND mc.verified_at IS NOT NULL
             AND mc.revoked_at IS NULL
         ) AS mfa_enabled,
-        s.device_metadata->>'mfa_verified_at' AS mfa_verified_at
+        s.device_metadata->>'mfa_verified_at' AS mfa_verified_at,
+        s.device_metadata->>'mfa_method' AS mfa_method
       FROM sessions s
       INNER JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ${tokenHash}
@@ -197,6 +199,7 @@ export class AuthService {
       permissions: permissionRows.map((permission) => permission.code),
       mfaEnabled: session.mfa_enabled,
       ...(session.mfa_verified_at ? { mfaVerifiedAt: session.mfa_verified_at } : {}),
+      ...(session.mfa_method ? { mfaMethod: session.mfa_method } : {}),
     };
   }
 
