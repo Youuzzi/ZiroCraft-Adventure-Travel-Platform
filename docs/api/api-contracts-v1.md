@@ -199,17 +199,18 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 |---|---|---|---|
 | `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
 | `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
-| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.create`, `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
+| `POST /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.create` | Alasan dan kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
+| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
-| `POST /admin/payments/submissions/{id}/verify` | `payment.submission.verify` + step-up sesuai policy | `decision`, `reason`, `amountRecognized` hanya jika validasi bisnis mengizinkan | Wajib |
+| `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | Wajib |
 | `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, stages | — |
 | `GET /admin/refunds` | `payment.refund.read` | Filter status | — |
-| `POST /admin/refunds` | `payment.refund.create` | Booking, sumber transaksi, requested amount, reason | Wajib |
-| `POST /admin/refunds/{id}/approve` | `payment.refund.approve` + step-up | Approved amount dan decision reason sesuai policy aktif | Wajib |
+| `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Sumber PaymentTransaction, requested amount, reason | Wajib |
+| `POST /admin/refunds/{id}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount dan decision reason | Wajib |
 | `POST /admin/refunds/{id}/payout-attempts` | `payment.refund.payout` + step-up | Payout attempt reference dan nominal yang diotorisasi | Wajib |
-| `POST /admin/refunds/{id}/payouts` | `payment.refund.payout` | Bukti transfer, payout reference, paid_at, amount sukses | Wajib |
+| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Successful payout proof/reference/amount or failed attempt details | Wajib |
 
-Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial payout tetap disabled sampai kebijakan disetujui.
+Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tidak ada public refund form V1. Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial payout tetap disabled sampai kebijakan disetujui.
 
 ## 7. Operations dan Crew
 
