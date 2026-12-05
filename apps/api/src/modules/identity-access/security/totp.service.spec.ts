@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { TotpService } from './totp.service.js';
+
+describe('TotpService', () => {
+  const totp = new TotpService();
+
+  it('verifies the RFC 6238 SHA-1 six-digit test vector', () => {
+    const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+    expect(totp.verify(secret, '287082', 59_000)).toBe(true);
+    expect(totp.verify(secret, '287083', 59_000)).toBe(false);
+  });
+
+  it('accepts only six numeric digits', () => {
+    const secret = totp.generateSecret();
+    expect(totp.verify(secret, '12345')).toBe(false);
+    expect(totp.verify(secret, '12345a')).toBe(false);
+  });
+
+  it('generates an otpauth URI with issuer and account label', () => {
+    const secret = totp.generateSecret();
+    const uri = totp.buildOtpAuthUri(secret, 'admin@example.com');
+
+    expect(uri).toContain('otpauth://totp/');
+    expect(uri).toContain('issuer=ZiroCraft+Admin');
+    expect(uri).toContain('secret=');
+  });
+});

@@ -8,8 +8,10 @@
 - Email dinormalisasi dengan trim + lowercase dan dicocokkan ke `users.normalized_email`.
 - Password disimpan menggunakan scrypt dengan salt acak per hash, cost N=32768, r=8, p=1, dan derived key 64 byte.
 - Login membuat session server-side. Token acak 32 byte hanya dikirim sebagai cookie; database menyimpan SHA-256 hash pada `sessions.token_hash`.
+- Jika akun memiliki MFA TOTP aktif, login password hanya membuat session `MFA_PENDING`; endpoint admin terlindungi tetap menolak session sampai TOTP atau recovery code diverifikasi.
 - Cookie development: `zc_admin_session`. Cookie production: `__Host-zc_admin_session` dengan `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, tanpa atribut Domain.
 - Session lifetime dikonfigurasi melalui `SESSION_TTL_SECONDS` (default development 28800 detik; batas teknis 900–604800 detik).
+- Session `MFA_PENDING` memiliki `challenge_expires_at` tersendiri; `MFA_CHALLENGE_TTL_SECONDS` default 300 detik (batas teknis 60–900 detik). Kedua endpoint challenge (TOTP dan recovery) memeriksa expiry ini di database. Expiry challenge tidak memperpanjang session dan session biasa tidak memperoleh challenge expiry.
 - Logout mencabut session pada database dan menghapus cookie. Session expired/revoked atau akun non-ACTIVE ditolak pada setiap request terlindungi.
 
 ## 2. Endpoint yang tersedia
@@ -19,6 +21,11 @@
 | POST | `/api/v1/auth/login` | Public | Validasi email/password, buat session, set HttpOnly cookie; respons tidak memuat token |
 | POST | `/api/v1/auth/logout` | Cookie opsional | Revoke session bila valid dan clear cookie; idempotent |
 | GET | `/api/v1/auth/me` | Session | Mengembalikan profil user minimal dan permission codes efektif |
+| POST | `/api/v1/auth/mfa/enroll` | Session | Membuat TOTP enrollment pending dan mengembalikan secret/otpauth URI sekali |
+| POST | `/api/v1/auth/mfa/enroll/verify` | Session | Mengaktifkan TOTP, revoke sesi lain, dan mengembalikan 10 recovery codes sekali |
+| POST | `/api/v1/auth/mfa/verify` | MFA_PENDING cookie | Menyelesaikan login dengan TOTP |
+| POST | `/api/v1/auth/mfa/recovery` | MFA_PENDING cookie | Menyelesaikan login dengan satu recovery code; code langsung dikonsumsi |
+| POST | `/api/v1/auth/mfa/step-up` | Session | Memperbarui timestamp verifikasi TOTP untuk aksi sensitif |
 
 Login request:
 
@@ -38,7 +45,8 @@ Login response (token hanya berada di Set-Cookie):
     "email": "admin@example.com",
     "displayName": "Admin"
   },
-  "expiresAt": "2026-12-05T16:00:00.000Z"
+  "expiresAt": "2026-12-05T16:00:00.000Z",
+  "mfaRequired": false
 }
 ```
 
@@ -61,14 +69,14 @@ Login response (token hanya berada di Set-Cookie):
 
 ## 5. Gerbang keamanan sebelum production
 
-- Implementasikan TOTP enrollment/challenge dan MFA step-up; session password-only tidak boleh memperoleh akses setelah MFA aktif.
-- Implementasikan recovery code single-use dan audit untuk enrollment/revocation/recovery.
-- Tambahkan rate limiting login dan endpoint publik; limiter in-process saja tidak cukup untuk deployment multi-instance.
+- Tambahkan integration tests untuk enrollment, TOTP challenge expiry, TOTP replay prevention, recovery code single-use, session revocation, dan step-up freshness.
+- Implementasikan MFA revoke/replace dan account recovery yang aman; saat ini belum ada endpoint untuk menonaktifkan atau mengganti credential aktif.
+- Tambahkan rate limiting login/MFA challenge dan endpoint publik; limiter in-process saja tidak cukup untuk deployment multi-instance.
 - Implementasikan initial Owner provisioning/invitation tanpa akun default atau password hardcoded.
 - Tambahkan password reset/credential rotation, session revoke-all saat perubahan credential/status/MFA, dan brute-force monitoring.
 - Terapkan CSRF protection yang sesuai untuk cookie-authenticated mutation endpoints serta verifikasi Origin/Referer secara konsisten.
 - Uji permission negative cases, audit redaction/leak tests, runtime DB role, dan session lifecycle terhadap PostgreSQL.
-- Enkripsi PII dan Restricted Evidence melalui key manager/KMS; jangan memakai key material dari repository.
+- Integrasikan key rotation/KMS untuk MFA, lalu enkripsi PII dan Restricted Evidence melalui key manager/KMS; jangan memakai key material dari repository.
 
 ## 6. Batas keputusan bisnis
 
