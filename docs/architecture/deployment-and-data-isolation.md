@@ -62,3 +62,8 @@ Owner wajib menyelesaikan aktivasi atau mengganti password sebelum menggunakan a
 - Observability, alerting, dan log retention.
 - Target backup, RPO, dan RTO.
 - Mekanisme provisioning otomatis.
+
+
+## Spesifikasi operasional rinci
+
+Prinsip deployment dan isolasi per klien pada dokumen ini diperinci melalui [Spesifikasi Operational Readiness dan Deployment V1](../implementation/operational-readiness-specification.md). Infrastruktur/provider, RPO/RTO, SLO, dan biaya tetap menunggu keputusan deployment.
