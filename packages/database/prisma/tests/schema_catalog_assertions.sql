@@ -4,6 +4,7 @@
 DO $assert$
 DECLARE
   table_count integer;
+  column_count integer;
   primary_key_count integer;
   foreign_key_count integer;
   composite_foreign_key_count integer;
@@ -18,6 +19,10 @@ BEGIN
   WHERE table_schema = 'public'
     AND table_type = 'BASE TABLE'
     AND table_name <> '_prisma_migrations';
+
+  SELECT count(*) INTO column_count
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name <> '_prisma_migrations';
 
   SELECT count(*) INTO primary_key_count
   FROM pg_constraint c
@@ -74,13 +79,16 @@ BEGIN
   JOIN pg_namespace n ON n.oid = t.relnamespace
   WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND NOT tr.tgisinternal;
 
-  RAISE NOTICE 'Observed catalog: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
-    table_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
+  RAISE NOTICE 'Observed catalog: tables %, columns %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
+    table_count, column_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
     unique_index_count, partial_or_expression_unique_count, operational_index_count,
     check_count, trigger_count;
 
   IF table_count <> 95 THEN
     RAISE EXCEPTION 'expected 95 application tables, found %', table_count;
+  END IF;
+  IF column_count <> 797 THEN
+    RAISE EXCEPTION 'expected 797 application columns, found %', column_count;
   END IF;
   IF primary_key_count <> 95 THEN
     RAISE EXCEPTION 'expected 95 primary keys, found %', primary_key_count;
@@ -100,8 +108,8 @@ BEGIN
   IF operational_index_count <> 37 THEN
     RAISE EXCEPTION 'expected 37 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 168 THEN
-    RAISE EXCEPTION 'expected 168 CHECK constraints, found %', check_count;
+  IF check_count <> 169 THEN
+    RAISE EXCEPTION 'expected 169 CHECK constraints, found %', check_count;
   END IF;
   IF trigger_count <> 31 THEN
     RAISE EXCEPTION 'expected 31 user triggers, found %', trigger_count;
@@ -127,8 +135,8 @@ BEGIN
     RAISE EXCEPTION 'one or more critical integrity triggers are missing';
   END IF;
 
-  RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
-    table_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
+  RAISE NOTICE 'Schema catalog assertions passed: tables %, columns %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
+    table_count, column_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
     unique_index_count, partial_or_expression_unique_count, operational_index_count,
     check_count, trigger_count;
 END;
