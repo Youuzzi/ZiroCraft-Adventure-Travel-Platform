@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditService } from './audit/audit.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { MfaController } from './auth/mfa.controller.js';
+import { MfaService } from './auth/mfa.service.js';
 import { AuthService } from './auth/auth.service.js';
 import { SessionAuthGuard } from './auth/session-auth.guard.js';
 import { PermissionsGuard } from './authorization/permissions.guard.js';
@@ -16,6 +17,7 @@ import { TotpService } from './security/totp.service.js';
   providers: [
     AuditService,
     AuthService,
+    MfaService,
     PasswordHasher,
     MfaEncryptionService,
     RateLimitService,
