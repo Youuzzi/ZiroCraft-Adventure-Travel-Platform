@@ -1,6 +1,6 @@
 # Spesifikasi Implementasi Identity dan Security V1
 
-> Status: kontrak keamanan untuk implementasi Identity & Access. Dokumen ini memisahkan perilaku yang sudah ada pada main, pekerjaan yang masih berada di PR #17, dan persyaratan yang belum dipenuhi. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
+> Status: kontrak keamanan untuk implementasi Identity & Access. Dokumen ini memisahkan perilaku yang sudah ada pada main, pekerjaan pada replacement security branch, dan persyaratan yang belum dipenuhi. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
 
 ## 1. Tujuan dan boundary
 
@@ -37,7 +37,7 @@ Kontrak produksi:
 - Cookie dibersihkan saat logout, session invalid, expiry, atau revocation.
 - Response auth/session wajib Cache-Control: no-store.
 
-PR #17 saat ini memakai __Host-zc_admin_session untuk production dan zc_admin_session untuk non-production. SESSION_TTL_SECONDS default 28.800 detik dan dibatasi 900–604.800 detik.
+Replacement branch memakai __Host-zc_admin_session untuk production dan zc_admin_session untuk non-production. SESSION_TTL_SECONDS default 28.800 detik dan dibatasi 900–604.800 detik.
 
 ### 3.3 MFA_PENDING challenge session
 
@@ -50,13 +50,13 @@ PR #17 saat ini memakai __Host-zc_admin_session untuk production dan zc_admin_se
 - Challenge expired harus ditolak server-side; revoke session/clear cookie sesuai lifecycle.
 - Challenge tidak boleh mengembalikan permission list atau data Admin sebelum MFA selesai.
 
-PR #17 sudah menambahkan challenge expiry field dan query checks pada challenge service. Integration test harus membuktikan tidak ada guard/controller lain yang menerima MFA_PENDING session sebagai full session.
+Replacement branch menambahkan challenge expiry field dan query checks pada challenge service. Integration test harus membuktikan tidak ada guard/controller lain yang menerima MFA_PENDING session sebagai full session.
 
 ## 4. TOTP verification dan anti-replay
 
 ### 4.1 Parameter TOTP
 
-Baseline PR #17:
+Baseline TOTP yang dibawa dari implementasi awal:
 - Secret 160-bit random.
 - 6 digit.
 - Period 30 detik.
@@ -127,7 +127,7 @@ Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by fres
 - Request berisi TOTP code; response tidak mengembalikan secret.
 - Successful step-up menyimpan mfa_verified_at dan mfa_method pada session yang sedang digunakan.
 - RequireStepUp(maxAgeSeconds) + StepUpGuard melindungi operasi sensitif.
-- Default freshness PR #17: 300 detik; nilai harus dibatasi dan tidak boleh dikirim bebas oleh client.
+- Default freshness: 300 detik; nilai harus dibatasi dan tidak boleh dikirim bebas oleh client.
 - Step-up freshness harus berasal dari session aktif yang sama; MFA verification pada session lain tidak boleh memenuhi guard.
 - Step-up wajib menggunakan anti-replay counter consumption yang sama.
 - MFA disabled atau missing/stale freshness pada operation yang mewajibkan step-up harus ditolak.
@@ -271,7 +271,7 @@ Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revo
 
 ## 13. Security implementation merge gate
 
-PR #17 may merge only after all of the following are closed:
+Replacement security PR may merge only after all of the following are closed:
 
 1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency tests must prove exactly-one success.
 2. MFA_PENDING challenge expiry and route isolation proven by PostgreSQL/API integration tests.
