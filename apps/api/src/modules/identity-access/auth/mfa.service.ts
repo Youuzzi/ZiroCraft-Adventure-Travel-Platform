@@ -446,7 +446,20 @@ export class MfaService {
       throw new UnauthorizedException('Invalid authenticator code');
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const sessions = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM sessions
+        WHERE id = ${user.sessionId}::uuid
+          AND user_id = ${user.userId}::uuid
+          AND revoked_at IS NULL
+          AND expires_at > NOW()
+        FOR UPDATE
+      `;
+      if (sessions.length === 0) {
+        return false;
+      }
+
       await tx.$executeRaw`
         UPDATE sessions
         SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
@@ -466,6 +479,10 @@ export class MfaService {
         userAgent: context.userAgent,
         metadata: { method: 'TOTP' },
       });
+      return true;
     });
+    if (!updated) {
+      throw new UnauthorizedException('Session is no longer active');
+    }
   }
 }
