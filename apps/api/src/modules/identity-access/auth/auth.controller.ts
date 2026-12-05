@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Post,
@@ -24,22 +25,25 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('login')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: LoginDto,
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string }> {
+  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string; mfaRequired: boolean }> {
     const session = await this.auth.login(body.email, body.password, auditRequestContext(request));
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     response.setHeader('Set-Cookie', buildSessionCookie(session.token, maxAge));
     return {
       user: session.user,
       expiresAt: session.expiresAt.toISOString(),
+      mfaRequired: session.mfaRequired,
     };
   }
 
   @Post('logout')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Req() request: ApiRequest,
@@ -51,10 +55,11 @@ export class AuthController {
   }
 
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard)
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
-  ): { user: { id: string; email: string; displayName: string }; permissions: string[] } {
+  ): { user: { id: string; email: string; displayName: string }; permissions: string[]; mfaEnabled: boolean } {
     return {
       user: {
         id: user.userId,
@@ -62,6 +67,7 @@ export class AuthController {
         displayName: user.displayName,
       },
       permissions: user.permissions,
+      mfaEnabled: user.mfaEnabled,
     };
   }
 }
