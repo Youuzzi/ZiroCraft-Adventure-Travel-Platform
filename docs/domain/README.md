@@ -13,7 +13,7 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
 - [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 95 tabel/796 kolom, migration chain, dan PostgreSQL catalog assertions.
-- [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan keputusan bisnis, baseline teknis, blocker DDL, dan gerbang migration.
+- [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
 - [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md) — urutan operasi atomik untuk Booking, kapasitas, pembayaran, refund, reschedule, expiry, dan Outbox.
