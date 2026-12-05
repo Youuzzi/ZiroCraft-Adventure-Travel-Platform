@@ -141,3 +141,8 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 - Strategi penyimpanan media.
 - Strategi job/queue dan scheduler.
 - Durasi retensi per kategori dan observability operasional; mekanisme audit/retention/Legal Hold telah dimodelkan.
+
+
+## Implementation readiness
+
+Urutan implementasi, status runtime aktual, schema blockers, Definition of Ready, dan V1 exclusions dikonsolidasikan pada [Implementation Readiness Matrix V1](../implementation/implementation-readiness-matrix.md).
