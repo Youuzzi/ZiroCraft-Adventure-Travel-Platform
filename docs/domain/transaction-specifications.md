@@ -122,6 +122,8 @@ Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan
 10. Buat BookingStatusHistory, AuditEvent, dan OutboxMessage.
 11. Simpan hasil idempotensi dan commit.
 
+**Blocking design gap — participant-specific intake:** alur di atas masih memakai asumsi lama bahwa participant rows dibuat pada transaksi Booking. Requirement V1 menyatakan setiap participant harus mengisi data miliknya sendiri; Booker tidak boleh mengisi PII peserta lain. Prisma schema saat ini belum memiliki participant intake slot/token dan `BookingParticipant.full_name` NOT NULL sehingga placeholder belum dapat dibuat. Sebelum implementasi, desain model intake/token, delivery/verification, expiry/revocation, serta perubahan langkah 7 menjadi pembuatan intake slots dan submission per participant. Kontrak usulan ada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md). Jangan mengimplementasikan payload `participants[]` yang diisi satu Booker sebagai jalan pintas. Kebijakan kapan Booking/Payment dapat dikonfirmasi relatif terhadap kelengkapan intake juga harus ditetapkan.
+
 Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan satu transaksi dan urutan lock konsisten.
 
 ### 4.3 Rumus kapasitas Open Trip

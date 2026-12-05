@@ -37,6 +37,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Kebutuhan API dan integrasi](api/api-and-integration-requirements.md)
 - [Kontrak API V1](api/api-contracts-v1.md)
 - [Kontrak API detail CMS, Catalog, Pricing, dan Scheduling](api/api-contracts-cms-catalog-scheduling-v1.md)
+- [Kontrak API detail Booking, Payment, Cancellation, dan Refund](api/api-contracts-booking-payment-v1.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
 - [Matriks authorization backend V1](implementation/backend-authorization-matrix.md)

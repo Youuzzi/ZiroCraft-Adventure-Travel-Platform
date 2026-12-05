@@ -90,8 +90,8 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| BKG-001 | Create Open Trip Booking | Public; product/departure/package valid | Buat Booking, participant records, snapshots, capacity allocation, payment obligation | Satu product + satu Departure + banyak peserta + trip add-ons; atomic/idempotent | Last-seat race, duplicate request, rollback |
-| BKG-002 | Capture participant data | Public at booking flow | Simpan satu record per peserta | Stable opaque participant reference; PII minimum; no full NIK in logs | Duplicate names, missing participant, PII redaction |
+| BKG-001 | Create Open Trip Booking | Public; product/departure/package valid | Buat Booking, participant intake slots (schema gap), snapshots, capacity allocation, payment obligation | Satu product + satu Departure + participantCount + trip add-ons; atomic/idempotent | Last-seat race, duplicate request, rollback |
+| BKG-002 | Participant-specific intake | Each participant; unique one-time intake context | Setiap orang mengirim data untuk slot miliknya; buat satu BookingParticipant | Booker tidak dapat mengisi/mengubah data peserta lain; token hash, expiry, single-use | Token replay, cross-slot access, duplicate names, PII redaction |
 | BKG-003 | Read Booking summary | Public; secure verification/access token | Return minimal booking summary | Reference alone bukan authorization; no unrelated participant PII | Invalid/expired token, enumeration, scope |
 | BKG-004 | Create Private Trip Request | Public | Simpan request awal terpisah dari Booking | Request bukan Booking dan belum mengalokasikan final capacity/payment | Duplicate idempotency, no premature booking |
 | BKG-005 | Create/revise/send Private Trip Offer | Admin; private trip offer permission | Buat offer snapshot dan revision | SENT immutable; material change creates revision; schedule/meeting point/itinerary/lines frozen | Revision, stale send, audit |

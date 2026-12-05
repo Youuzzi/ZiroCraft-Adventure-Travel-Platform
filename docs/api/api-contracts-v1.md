@@ -108,7 +108,13 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
 | `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
 | `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Token akses privat/one-time atau mekanisme verifikasi yang disetujui | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
-| `POST /public/bookings/{id}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `amountClaimed`, `mediaUploadId`, `payerReference` | Submission berstatus PENDING_REVIEW | Wajib |
+| `GET /public/bookings/{reference}/payment-instructions` | Instruksi transfer aktif | Verified Booking access | Stage, expected amount, destination details, validity | — |
+| `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
+| `GET /public/participant-intake/current` | Membuka form untuk satu participant slot | `Authorization: ParticipantIntake <token>` | Form/field schema untuk satu slot | — |
+| `PUT /public/participant-intake/current` | Mengirim data participant sendiri | Participant fields + token header | Participant reference dan completion status | Wajib |
+| `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status | Wajib |
+| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer | Verified recipient context | Booking/Departure/payment summary | Wajib |
+| `POST /public/private-trip-offers/{offerCode}/decline` | Menolak Offer | Verified recipient context | Offer status | Wajib |
 
 ### 3.1 Contoh pembuatan Booking Open Trip
 
@@ -128,24 +134,22 @@ Request:
     "email": "pemesan@example.com",
     "phone": "+62..."
   },
-  "participants": [
-    { "fullName": "Nama Peserta 1" },
-    { "fullName": "Nama Peserta 2" }
-  ],
-  "paymentMethod": "DEPOSIT_AND_BALANCE"
+  "participantCount": 2,
+  "paymentPlan": "DEPOSIT_AND_BALANCE"
 }
 ```
 
 Header wajib: `Idempotency-Key: <random-unique-value>`.
 
-Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, data peserta, booking window, dan kapasitas di dalam transaksi. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Booking membuat participant intake slots; setiap orang mengirim data sendiri melalui token terpisah. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser. Participant intake token/schema merupakan blocking schema gap sebelum implementasi.
 
 Response sukses memuat:
 
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `nextPaymentStage`.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositAmount` (tepat 50% untuk DEPOSIT_AND_BALANCE), `nextPaymentStage`.
+- `participantIntake`: `requiredCount`, `completedCount` (slot/token memerlukan model schema baru).
 - `createdAt` dan `requestId`.
 
 Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Aturan jatuh tempo dan kebijakan bisnis yang belum ditetapkan tidak boleh diasumsikan oleh API.
@@ -199,17 +203,18 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 |---|---|---|---|
 | `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
 | `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
+| `POST /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.create` | Alasan dan kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
 | `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
-| `POST /admin/payments/submissions/{id}/verify` | `payment.submission.verify` + step-up sesuai policy | `decision`, `reason`, `amountRecognized` hanya jika validasi bisnis mengizinkan | Wajib |
+| `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | Wajib |
 | `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, stages | — |
 | `GET /admin/refunds` | `payment.refund.read` | Filter status | — |
-| `POST /admin/refunds` | `payment.refund.create` | Booking, sumber transaksi, requested amount, reason | Wajib |
-| `POST /admin/refunds/{id}/approve` | `payment.refund.approve` + step-up | Approved amount dan decision reason sesuai policy aktif | Wajib |
+| `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Sumber PaymentTransaction, requested amount, reason | Wajib |
+| `POST /admin/refunds/{id}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount dan decision reason | Wajib |
 | `POST /admin/refunds/{id}/payout-attempts` | `payment.refund.payout` + step-up | Payout attempt reference dan nominal yang diotorisasi | Wajib |
-| `POST /admin/refunds/{id}/payouts` | `payment.refund.payout` | Bukti transfer, payout reference, paid_at, amount sukses | Wajib |
+| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Successful payout proof/reference/amount or failed attempt details | Wajib |
 
-Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial payout tetap disabled sampai kebijakan disetujui.
+Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tidak ada public refund form V1. Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial payout tetap disabled sampai kebijakan disetujui.
 
 ## 7. Operations dan Crew
 
@@ -274,7 +279,7 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 - Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`, `identity.mfa.manage_self`, `identity.mfa.rotate_recovery`.
 - CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
-- Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.review`.
+- Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
 - Operations/Crew: `operations.manifest.read`, `operations.attendance.manage`, `operations.execution.manage`, `operations.checklist.read`, `operations.checklist.manage`, `operations.crew.assign`, `crew.read`.
 - Finance: `finance.read`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
@@ -283,7 +288,7 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 
 ## 12. Batas implementasi dan artefak lanjutan
 
-Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pricing, dan Scheduling tersedia pada [Kontrak API Detail V1](./api-contracts-cms-catalog-scheduling-v1.md). Kontrak rinci tersebut tetap berstatus rancangan sampai controller, DTO, OpenAPI, authorization, dan integration tests tersedia pada `main`.
+Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pricing, dan Scheduling tersedia pada [Kontrak API Detail V1](./api-contracts-cms-catalog-scheduling-v1.md). Kontrak Booking, Private Trip, Payment, Cancellation, dan Refund tersedia pada [Kontrak API Detail Booking & Payment V1](./api-contracts-booking-payment-v1.md). Kontrak rinci tersebut tetap berstatus rancangan sampai controller, DTO, OpenAPI, authorization, dan integration tests tersedia pada `main`.
 
 - Seluruh endpoint pada dokumen ini berstatus Rancangan kecuali endpoint yang secara eksplisit tercantum pada dokumen auth dan telah terbukti ada pada `main`.
 - Implementasi endpoint harus menambahkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, serta audit/idempotency sesuai matriks.
