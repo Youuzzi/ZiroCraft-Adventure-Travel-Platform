@@ -88,10 +88,10 @@ export class TotpService {
     try {
       secret = decodeBase32(secretText);
     } catch {
-      return false;
+      return null;
     }
     if (secret.length < 16) {
-      return false;
+      return null;
     }
 
     const currentCounter = Math.floor(now / 1000 / TOTP_PERIOD_SECONDS);
@@ -102,6 +102,6 @@ export class TotpService {
         return currentCounter + offset;
       }
     }
-    return false;
+    return null;
   }
 }
