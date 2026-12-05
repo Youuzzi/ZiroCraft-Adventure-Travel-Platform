@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations pada replacement branch. CI #135 pada PR #17 lama menemukan index challenge expiry yang tidak digunakan; replacement branch menghapusnya dan menambahkan expiry index untuk rate-limit cleanup. Catalog assertions kini menghitung schema target 96 tabel/808 kolom. Belum ada production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Catalog assertions menghitung 96 tabel/808 kolom. Belum ada production deployment.
 
 ## 1. Hasil cakupan
 
