@@ -40,8 +40,8 @@ Kolom umum:
 | `permissions` | `id uuid`, `code varchar(100)`, `description text`, `created_at timestamptz` | description nullable | PK; UNIQUE code |
 | `user_roles` | `user_id uuid`, `role_id uuid`, `assigned_by_user_id uuid`, `created_at timestamptz` | assigned_by nullable untuk bootstrap | PK (user_id, role_id); FK ke users/roles |
 | `role_permissions` | `role_id uuid`, `permission_id uuid` | NOT NULL | PK gabungan; FK ke roles/permissions |
-| `sessions` | `id uuid`, `user_id uuid`, `token_hash varchar(128)`, `expires_at timestamptz`, `revoked_at timestamptz`, `device_metadata jsonb`, `created_at timestamptz` | revoked_at/device_metadata nullable | UNIQUE token_hash; FK user; CHECK expires_at > created_at |
-| `mfa_credentials` | `id uuid`, `user_id uuid`, `type varchar(32)`, `secret_ciphertext text`, `verified_at timestamptz`, `revoked_at timestamptz`, `created_at timestamptz` | verified_at/revoked_at nullable | FK user; CHECK type allowlist; secret tidak boleh plaintext |
+| `sessions` | `id uuid`, `user_id uuid`, `token_hash varchar(128)`, `expires_at timestamptz`, `revoked_at timestamptz`, `mfa_verified_at timestamptz`, `device_metadata jsonb`, `created_at timestamptz` | revoked_at/mfa_verified_at/device_metadata nullable; mfa_verified_at records recent successful MFA step-up for this session | UNIQUE token_hash; FK user; CHECK expires_at > created_at |
+| `mfa_credentials` | `id uuid`, `user_id uuid`, `type varchar(32)`, `secret_ciphertext text`, `verified_at timestamptz`, `revoked_at timestamptz`, `last_used_step bigint`, `created_at timestamptz` | verified_at/revoked_at/last_used_step nullable; last_used_step stores the last accepted TOTP time-step to prevent replay | FK user; CHECK type allowlist and last_used_step >= 0 when set; secret tidak boleh plaintext |
 | `recovery_codes` | `id uuid`, `user_id uuid`, `code_hash varchar(128)`, `used_at timestamptz`, `created_at timestamptz` | used_at nullable | FK user; UNIQUE (user_id, code_hash) |
 
 ## 3. CMS, media, dan katalog
