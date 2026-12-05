@@ -27,7 +27,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 95 tabel dan 789 kolom eksplisit. Fondasi workspace NestJS dan Prisma Schema first pass sudah dibuat serta tervalidasi; migration baseline, domain modules, dan integration tests menjadi pekerjaan berikutnya. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 95 tabel dan 789 kolom eksplisit. Fondasi workspace NestJS dan Prisma Schema first pass sudah dibuat; validasi CI sedang berjalan setelah audit CMS dan identity/access. Migration baseline, domain modules, dan integration tests tetap menunggu audit constraint. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
 
 ## Local development
 
