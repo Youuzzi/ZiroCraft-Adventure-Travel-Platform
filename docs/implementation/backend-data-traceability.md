@@ -24,11 +24,11 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
 |---|---|---|---|---|---|---|
 | IAM-001 | User, Session, AuditEvent | Identity.Login | POST /auth/login | Public login; account state | IAM-LOGIN-001..006 | Endpoint awal ada; full security tests pending |
-| IAM-002 | Session, MFACredential, AuditEvent | Identity.CompleteMfaLogin | POST /auth/mfa/verify | MFA_PENDING challenge-bound | IAM-MFA-LOGIN-001..008 | Rancangan; PR #17 belum merged |
-| IAM-003 | Session, RecoveryCode, AuditEvent | Identity.RecoverMfaLogin | POST /auth/mfa/recovery | MFA_PENDING challenge-bound | IAM-MFA-RECOVERY-001..006 | Rancangan |
+| IAM-002 | Session, MFACredential, AuditEvent | Identity.CompleteMfaLogin | POST /auth/mfa/verify | MFA_PENDING challenge-bound | IAM-MFA-LOGIN-001..008 | Implementasi branch replacement; PostgreSQL concurrency CI pending |
+| IAM-003 | Session, RecoveryCode, AuditEvent | Identity.RecoverMfaLogin | POST /auth/mfa/recovery | MFA_PENDING challenge-bound | IAM-MFA-RECOVERY-001..006 | Implementasi branch replacement; PostgreSQL lifecycle CI pending |
 | IAM-004 | Session, AuditEvent | Identity.Logout | POST /auth/logout | Valid/optional session | IAM-SESSION-LOGOUT-001..003 | Endpoint awal ada |
 | IAM-005 | User, UserRole, Role, RolePermission, Permission, Session | Identity.GetCurrentUser | GET /auth/me | Session active | IAM-ME-001..004 | Endpoint awal ada |
-| IAM-006..009 | MFACredential, RecoveryCode, Session, AuditEvent | Identity.ManageMfa | /auth/mfa/* | self-management + step-up | IAM-MFA-LIFECYCLE-001..012 | PR #17 belum merged; replay counter belum dikonsumsi dan recovery rotation belum tersedia |
+| IAM-006..009 | MFACredential, RecoveryCode, Session, AuditEvent | Identity.ManageMfa | /auth/mfa/* | self-management + step-up | IAM-MFA-LIFECYCLE-001..012 | Implementasi branch replacement: atomic TOTP counter + recovery rotation; PostgreSQL integration and API authorization coverage pending |
 | IAM-010..015 | User, Role, Permission, UserRole, RolePermission, Session, AuditEvent | Identity.ManageAccess | /admin/users, /admin/roles | identity.*; delegation scope | IAM-RBAC-001..012 | Endpoint sebagian TBD |
 | CMS-001..006 | Page, PageRevision, SiteConfiguration, SiteConfigurationRevision, FaqItem, NavigationMenu, NavigationItem, GalleryAlbum, GalleryItem, SlugRedirect | Cms.ContentManagement | /admin/cms/* | cms.page.*, cms.site_configuration.*, cms.navigation.*, cms.faq.*, cms.gallery.*; resource/revision scope | CMS-CONTENT-001..012 | Rancangan |
 | CMS-007..009 | MediaAsset, PageRevisionMedia, TravelProductRevisionMedia, SiteConfigurationRevisionMedia | Cms.MediaManagement | /admin/cms/media/* | cms.media.*; quarantine/owner scope | CMS-MEDIA-001..010 | Rancangan |
@@ -113,7 +113,15 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 | SG-002 | DepartureParticipantAttendance operational table | Proposed; migration required |
 | SG-003 | DeparturePreparation and PRE_TRIP records | Proposed; migration required |
 | SG-004 | DepartureCrewAssignment planned records | Proposed; migration required |
-| SG-005 | Durable rate-limit bucket/adapter | Proposed; migration or provider decision required |
-| SG-006 | MFA challenge expiry index usage/removal | Must resolve in PR #17 |
+| SG-005 | Durable rate-limit bucket/adapter | Implemented in replacement branch; PostgreSQL multi-instance test added, CI pending |
+| SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
 
 These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md).
+
+### Identity security traceability delta
+
+| Use case | Data owner | Application boundary | API | Permission/control | Evidence |
+|---|---|---|---|---|---|
+| IAM-016 | RateLimitBucket, AuditEvent | Identity.ConsumeLoginRateLimit | POST /auth/login | Account + client IP HMAC scopes; 429 + Retry-After | Unit + PostgreSQL multi-client concurrency test |
+| IAM-017 | RateLimitBucket, AuditEvent | Identity.ConsumeMfaRateLimit | MFA verify/recovery/enroll verify/step-up/recovery rotate | Challenge owner resolves to user; HMAC scope; no raw identifiers | Unit + PostgreSQL multi-client concurrency test |
+| IAM-018 | RecoveryCode, Session, AuditEvent | Identity.RotateRecoveryCodes | POST /auth/mfa/recovery/rotate | `identity.mfa.rotate_recovery` + 300s step-up | Atomic revoke/insert transaction; PostgreSQL rollback/concurrency coverage pending |
