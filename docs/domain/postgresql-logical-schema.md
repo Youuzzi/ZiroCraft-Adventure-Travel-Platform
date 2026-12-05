@@ -442,3 +442,8 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 - `mfa_credentials.last_accepted_counter` menyimpan counter TOTP terakhir yang dikonsumsi secara monotonik melalui conditional update.
 - `recovery_codes.revoked_at` membedakan kode yang dicabut saat rotation dari kode yang sudah digunakan.
 - `rate_limit_buckets` menyimpan HMAC scope dan counter per action/window; raw account identifier, IP, cookie, dan session token tidak disimpan.
+
+
+## MediaAsset domain isolation gap
+
+MediaAsset saat ini membedakan visibility dan scan_status, tetapi belum membedakan purpose/domain owner. Karena tabel ini dipakai oleh CMS/Catalog serta Payment/Refund/Expense/Restricted Evidence, CMS media listing dapat berisiko enumerasi metadata lintas domain. SG-008 menambahkan purpose classification dan DB guards; lihat [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
