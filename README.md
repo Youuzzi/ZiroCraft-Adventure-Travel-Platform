@@ -40,5 +40,5 @@ Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 95 tab
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema saat ini memuat 95 model dan 794 kolom, 86 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. Constraint komposit domain lain, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit. Composite FK, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit; jangan menjalankan `migrate deploy` sebelum migration baseline dinyatakan siap.
+Prisma Schema saat ini memuat 95 model dan 796 kolom, 86 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. Constraint komposit domain lain, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit. Composite FK, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit; jangan menjalankan `migrate deploy` sebelum migration baseline dinyatakan siap.
 
