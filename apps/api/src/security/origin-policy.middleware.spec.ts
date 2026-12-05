@@ -10,10 +10,10 @@ describe('Origin policy middleware', () => {
       headers: { origin: 'https://admin.nunadventure.com' },
       requestId: 'req-allowed',
     } as never;
-    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() } as never;
+    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     const next = vi.fn();
 
-    middleware(request, response, next);
+    middleware(request, response as never, next);
 
     expect(next).toHaveBeenCalledOnce();
   });
