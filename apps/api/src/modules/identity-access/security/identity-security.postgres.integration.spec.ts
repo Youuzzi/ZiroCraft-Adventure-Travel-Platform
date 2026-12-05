@@ -146,6 +146,7 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
       permissions: [],
       mfaEnabled: true,
       mfaVerifiedAt: sessionRows[0]?.mfa_verified_at,
+      mfaMethod: 'TOTP',
     };
     const futureCounter = Math.floor(Date.now() / 30_000) + 1;
     await serviceA.verifyStepUp(user, totpCode(secret, futureCounter), { requestId: randomUUID() });
