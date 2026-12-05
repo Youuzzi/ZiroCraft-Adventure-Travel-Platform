@@ -246,3 +246,6 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 - Retention untuk Outbox, NotificationDelivery, NotificationDeliveryAttempt dan idempotency record.
 - Apakah event bus eksternal diperlukan pada masa depan; tidak menjadi prasyarat V1 modular monolith.
 
+
+
+Schema gap proposals for participant intake, operational attendance, PRE_TRIP preparation, planned crew assignment, and durable rate limiting are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The integration contracts must not use workarounds that violate those boundaries.
