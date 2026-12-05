@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
- > Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Logical Schema telah direkonsiliasi menjadi 95 Prisma models/796 scalar columns dan dua migration utama telah dibuat. Implementasi runtime baru mencakup bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
+> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Logical Schema telah direkonsiliasi menjadi 95 Prisma models/796 scalar columns dan dua migration utama telah dibuat. Implementasi runtime baru mencakup bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
 
 ## Gaya arsitektur
 
