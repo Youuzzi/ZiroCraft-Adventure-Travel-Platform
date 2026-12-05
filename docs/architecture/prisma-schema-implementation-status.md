@@ -18,7 +18,7 @@ The Prisma schema and SQL migrations are generated/reconciled against the canoni
    - 24 additional cross-domain composite FKs.
    - 20 partial/functional unique indexes.
    - 37 operational indexes.
-   - 160 row-local CHECK constraints.
+   - 168 row-local CHECK constraints.
    - 28 triggers/functions for append-only facts, one-time attempt finalization, published CMS revision/media immutability, outbox payload immutability, and policy version protection.
 
 The full migration chain successfully applied to a clean PostgreSQL 18.7 database in GitHub Actions CI. Prisma validation, Prisma Client generation, migration deploy, lint, typecheck, tests, and build all passed.
