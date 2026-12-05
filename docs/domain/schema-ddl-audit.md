@@ -95,7 +95,7 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema kini memuat 95 model, 796 kolom, 86 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS. Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
+- Prisma Schema kini memuat 95 model, 796 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS. Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
 
 Yang belum dilakukan:
 - Membuat dan menjalankan baseline migration SQL.
