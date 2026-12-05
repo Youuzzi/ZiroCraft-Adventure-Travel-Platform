@@ -70,7 +70,7 @@ export class MfaController {
   ): Promise<{ status: 'ok' }> {
     const token = readSessionToken(request.headers.cookie);
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('MFA_TOTP_LOGIN', token ?? 'missing-session', context.sourceIp, response);
+    await this.rateLimit.consumeChallenge('MFA_TOTP_LOGIN', token, context.sourceIp, response);
     await this.mfa.verifyLoginChallenge(
       token,
       body.code,
@@ -89,7 +89,7 @@ export class MfaController {
   ): Promise<{ status: 'ok' }> {
     const token = readSessionToken(request.headers.cookie);
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('MFA_RECOVERY', token ?? 'missing-session', context.sourceIp, response);
+    await this.rateLimit.consumeChallenge('MFA_RECOVERY', token, context.sourceIp, response);
     await this.mfa.verifyRecoveryCode(
       token,
       body.code,
