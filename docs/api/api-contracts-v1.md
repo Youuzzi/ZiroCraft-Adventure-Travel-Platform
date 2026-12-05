@@ -283,6 +283,8 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 
 ## 12. Batas implementasi dan artefak lanjutan
 
+Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pricing, dan Scheduling tersedia pada [Kontrak API Detail V1](./api-contracts-cms-catalog-scheduling-v1.md). Kontrak rinci tersebut tetap berstatus rancangan sampai controller, DTO, OpenAPI, authorization, dan integration tests tersedia pada `main`.
+
 - Seluruh endpoint pada dokumen ini berstatus Rancangan kecuali endpoint yang secara eksplisit tercantum pada dokumen auth dan telah terbukti ada pada `main`.
 - Implementasi endpoint harus menambahkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, serta audit/idempotency sesuai matriks.
 - Nama endpoint dan field hanya dapat diubah melalui perubahan kontrak terdokumentasi; frontend tidak boleh menebak dari nama tabel Prisma.
