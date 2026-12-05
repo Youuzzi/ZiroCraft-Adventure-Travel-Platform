@@ -95,10 +95,10 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema memuat 96 model, 808 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
+- Prisma Schema memuat 96 model, 808 kolom, 85 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
 - Pemeriksaan statis otomatis menemukan 96/96 nama tabel sama dan 808/808 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 96/96 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
-- Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, 38 operational indexes, 169 CHECK constraints, dan 28 trigger biasa + 3 deferred constraint triggers (31 user triggers total).
+- Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, dan 31 user triggers. Setelah security migrations 0003–0005, katalog target memuat 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints.
 - Prisma validation, Client generation, migration deploy, lint, typecheck, tests, dan build lulus pada CI.
 
 Yang sudah diverifikasi pada catalog PostgreSQL melalui CI:
