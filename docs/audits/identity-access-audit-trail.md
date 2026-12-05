@@ -89,10 +89,10 @@ Tiga lapisan data tetap dipisahkan:
 | User/booker/participant/crew separation | Siap | Auth service dan relasi domain |
 | Normalized RBAC | Siap | Permission catalog, role seed, authorization tests |
 | CMS vs Finance separation | Siap | Negative tests untuk privilege escalation |
-| Password login/session cookie | Implementasi awal | MFA challenge, rate limit, invitation/provisioning, dan integration tests |
+| Password login/session cookie | Implementasi awal | Rate limit, invitation/provisioning, dan integration tests |
 | Session token hash/revocation | Implementasi awal | Secure cookie/session lifecycle tests dan revoke-all flows |
 | Normalized RBAC guard | Fondasi tersedia | Permission catalog/seed, endpoint coverage, authorization tests |
-| TOTP + recovery code | Belum diimplementasikan | Encryption adapter, enrollment/challenge, step-up, single-use recovery tests |
+| TOTP + recovery code | Implementasi awal | Integration tests, key rotation/KMS, revoke/replace, single-use recovery tests |
 | Participant identity encryption | Siap | KMS envelope encryption dan key rotation |
 | Sensitive read/disclosure audit | Siap secara kontrak | Audit interceptor/use case coverage |
 | Append-only AuditEvent | Trigger tersedia | Runtime DB grants dan tamper tests |
