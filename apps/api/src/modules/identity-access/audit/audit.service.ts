@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { PrismaService } from '@zirocraft/database';
+import type { PrismaService } from '@zirocraft/database';
 
 type AuditExecutor = Pick<PrismaService, '$executeRaw'>;
 
