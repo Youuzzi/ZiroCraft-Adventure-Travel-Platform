@@ -321,7 +321,7 @@ ALTER TABLE add_ons
 
 ALTER TABLE product_add_ons
   ADD CONSTRAINT product_add_ons_quantity_range_ck CHECK (min_quantity >= 0 AND (max_quantity IS NULL OR max_quantity >= min_quantity)),
-  ADD CONSTRAINT product_add_ons_override_amount_ck CHECK (override_amount IS NULL OR override_amount >= 0);
+  ADD CONSTRAINT product_add_ons_override_amount_ck CHECK (price_override IS NULL OR price_override >= 0);
 
 ALTER TABLE departures
   ADD CONSTRAINT departures_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'CANCELLED', 'ABORTED', 'COMPLETED')),
@@ -370,7 +370,8 @@ ALTER TABLE private_trip_offer_lines
   ADD CONSTRAINT private_trip_offer_lines_category_ck CHECK (line_category IN ('TRIP_SERVICE', 'TRANSPORT', 'LODGING')),
   ADD CONSTRAINT private_trip_offer_lines_quantity_ck CHECK (quantity > 0),
   ADD CONSTRAINT private_trip_offer_lines_unit_amount_ck CHECK (unit_amount >= 0),
-  ADD CONSTRAINT private_trip_offer_lines_total_ck CHECK (line_total >= 0);
+  ADD CONSTRAINT private_trip_offer_lines_total_ck CHECK (line_total >= 0),
+  ADD CONSTRAINT private_trip_offer_lines_arithmetic_ck CHECK (line_total = round(quantity * unit_amount, 2));
 
 ALTER TABLE bookings
   ADD CONSTRAINT bookings_status_ck CHECK (status IN ('PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED', 'EXPIRED', 'COMPLETED')),
