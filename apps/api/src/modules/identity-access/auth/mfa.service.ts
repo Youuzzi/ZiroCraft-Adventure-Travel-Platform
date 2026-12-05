@@ -16,6 +16,7 @@ import { hashSessionToken } from './session-token.js';
 interface PendingCredentialRow {
   id: string;
   secret_ciphertext: string;
+  last_accepted_counter: bigint | null;
 }
 
 interface ChallengeSessionRow {
@@ -26,6 +27,7 @@ interface ChallengeSessionRow {
 interface ActiveCredentialRow {
   id: string;
   secret_ciphertext: string;
+  last_accepted_counter: bigint | null;
 }
 
 function hashRecoveryCode(code: string): string {
@@ -127,7 +129,7 @@ export class MfaService {
         SELECT id FROM users WHERE id = ${user.userId}::uuid FOR UPDATE
       `;
       const credentials = await tx.$queryRaw<PendingCredentialRow[]>`
-        SELECT id, secret_ciphertext
+        SELECT id, secret_ciphertext, last_accepted_counter
         FROM mfa_credentials
         WHERE id = ${credentialId}::uuid
           AND user_id = ${user.userId}::uuid
@@ -142,7 +144,8 @@ export class MfaService {
       }
 
       const secret = this.encryption.decrypt(credential.secret_ciphertext);
-      if (!this.totp.verify(secret, code)) {
+      const matchedCounter = this.totp.matchCounter(secret, code);
+      if (matchedCounter === null) {
         await this.audit.record(tx, {
           actorUserId: user.userId,
           action: 'MFA_ENROLLMENT_VERIFY',
@@ -155,6 +158,17 @@ export class MfaService {
           reason: 'INVALID_TOTP',
         });
         return 'INVALID_CODE' as const;
+      }
+
+      const consumedCounter = await tx.$executeRaw`
+        UPDATE mfa_credentials
+        SET last_accepted_counter = ${BigInt(matchedCounter)}
+        WHERE id = ${credential.id}::uuid
+          AND revoked_at IS NULL
+          AND (last_accepted_counter IS NULL OR last_accepted_counter < ${BigInt(matchedCounter)})
+      `;
+      if (consumedCounter !== 1) {
+        return 'REPLAYED_CODE' as const;
       }
 
       const existingActive = await tx.$queryRaw<Array<{ id: string }>>`
@@ -191,6 +205,29 @@ export class MfaService {
           AND id <> ${user.sessionId}::uuid
           AND revoked_at IS NULL
       `;
+      const consumedCounter = await tx.$executeRaw`
+        UPDATE mfa_credentials
+        SET last_accepted_counter = ${BigInt(matched.counter)}
+        WHERE id = ${matched.credentialId}::uuid
+          AND revoked_at IS NULL
+          AND verified_at IS NOT NULL
+          AND (last_accepted_counter IS NULL OR last_accepted_counter < ${BigInt(matched.counter)})
+      `;
+      if (consumedCounter !== 1) {
+        await this.audit.record(tx, {
+          actorUserId: session.user_id,
+          action: 'AUTH_MFA_VERIFY',
+          entityType: 'SESSION',
+          entityId: session.session_id,
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason: 'TOTP_REPLAY',
+        });
+        return false;
+      }
+
       await tx.$executeRaw`
         UPDATE sessions
         SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
@@ -223,6 +260,9 @@ export class MfaService {
     }
     if (result === 'INVALID_CODE') {
       throw new UnauthorizedException('Invalid authenticator code');
+    }
+    if (result === 'REPLAYED_CODE') {
+      throw new UnauthorizedException('Authenticator code has already been used');
     }
     if (result === 'ALREADY_ENABLED') {
       throw new ConflictException('An active MFA credential already exists');
@@ -261,18 +301,21 @@ export class MfaService {
       }
 
       const credentials = await tx.$queryRaw<ActiveCredentialRow[]>`
-        SELECT id, secret_ciphertext
+        SELECT id, secret_ciphertext, last_accepted_counter
         FROM mfa_credentials
         WHERE user_id = ${session.user_id}::uuid
           AND type = 'TOTP'
           AND verified_at IS NOT NULL
           AND revoked_at IS NULL
       `;
-      const valid = credentials.some((item) =>
-        this.totp.verify(this.encryption.decrypt(item.secret_ciphertext), code),
-      );
+      const matched = credentials
+        .map((item) => ({
+          credentialId: item.id,
+          counter: this.totp.matchCounter(this.encryption.decrypt(item.secret_ciphertext), code),
+        }))
+        .find((item) => item.counter !== null);
 
-      if (!valid) {
+      if (!matched || matched.counter === null) {
         await this.audit.record(tx, {
           actorUserId: session.user_id,
           action: 'AUTH_MFA_VERIFY',
@@ -421,33 +464,6 @@ export class MfaService {
       throw new UnauthorizedException('MFA is not enabled for this account');
     }
 
-    const credentials = await this.prisma.$queryRaw<ActiveCredentialRow[]>`
-      SELECT id, secret_ciphertext
-      FROM mfa_credentials
-      WHERE user_id = ${user.userId}::uuid
-        AND type = 'TOTP'
-        AND verified_at IS NOT NULL
-        AND revoked_at IS NULL
-    `;
-    const valid = credentials.some((item) =>
-      this.totp.verify(this.encryption.decrypt(item.secret_ciphertext), code),
-    );
-
-    if (!valid) {
-      await this.audit.record(this.prisma, {
-        actorUserId: user.userId,
-        action: 'AUTH_MFA_STEP_UP',
-        entityType: 'SESSION',
-        entityId: user.sessionId,
-        outcome: 'DENIED',
-        requestId: context.requestId,
-        sourceIp: context.sourceIp,
-        userAgent: context.userAgent,
-        reason: 'INVALID_TOTP',
-      });
-      throw new UnauthorizedException('Invalid authenticator code');
-    }
-
     const updated = await this.prisma.$transaction(async (tx) => {
       const sessions = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id
@@ -456,10 +472,66 @@ export class MfaService {
           AND user_id = ${user.userId}::uuid
           AND revoked_at IS NULL
           AND expires_at > NOW()
+          AND (challenge_expires_at IS NULL OR challenge_expires_at > NOW())
+          AND device_metadata->>'auth_level' = 'MFA_VERIFIED'
         FOR UPDATE
       `;
       if (sessions.length === 0) {
-        return false;
+        return 'SESSION_INVALID' as const;
+      }
+
+      const credentials = await tx.$queryRaw<ActiveCredentialRow[]>`
+        SELECT id, secret_ciphertext, last_accepted_counter
+        FROM mfa_credentials
+        WHERE user_id = ${user.userId}::uuid
+          AND type = 'TOTP'
+          AND verified_at IS NOT NULL
+          AND revoked_at IS NULL
+        FOR UPDATE
+      `;
+      const matched = credentials
+        .map((item) => ({
+          credentialId: item.id,
+          counter: this.totp.matchCounter(this.encryption.decrypt(item.secret_ciphertext), code),
+        }))
+        .find((item) => item.counter !== null);
+
+      if (!matched || matched.counter === null) {
+        await this.audit.record(tx, {
+          actorUserId: user.userId,
+          action: 'AUTH_MFA_STEP_UP',
+          entityType: 'SESSION',
+          entityId: user.sessionId,
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason: 'INVALID_TOTP',
+        });
+        return 'INVALID_CODE' as const;
+      }
+
+      const consumedCounter = await tx.$executeRaw`
+        UPDATE mfa_credentials
+        SET last_accepted_counter = ${BigInt(matched.counter)}
+        WHERE id = ${matched.credentialId}::uuid
+          AND revoked_at IS NULL
+          AND verified_at IS NOT NULL
+          AND (last_accepted_counter IS NULL OR last_accepted_counter < ${BigInt(matched.counter)})
+      `;
+      if (consumedCounter !== 1) {
+        await this.audit.record(tx, {
+          actorUserId: user.userId,
+          action: 'AUTH_MFA_STEP_UP',
+          entityType: 'SESSION',
+          entityId: user.sessionId,
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason: 'TOTP_REPLAY',
+        });
+        return 'REPLAYED_CODE' as const;
       }
 
       await tx.$executeRaw`
@@ -481,10 +553,16 @@ export class MfaService {
         userAgent: context.userAgent,
         metadata: { method: 'TOTP' },
       });
-      return true;
+      return 'UPDATED' as const;
     });
-    if (!updated) {
+
+    if (updated === 'SESSION_INVALID') {
       throw new UnauthorizedException('Session is no longer active');
     }
-  }
-}
+    if (updated === 'INVALID_CODE') {
+      throw new UnauthorizedException('Invalid authenticator code');
+    }
+    if (updated === 'REPLAYED_CODE') {
+      throw new UnauthorizedException('Authenticator code has already been used');
+    }
+  }}
