@@ -58,17 +58,22 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `pages` | `id`, `slug`, `title`, `template_key`, `content`, `published_content`, `status`, `seo_title`, `seo_description`, `published_at` | Fixed template; field terstruktur; published_content hanya berubah saat publish; status DRAFT/PUBLISHED/UNPUBLISHED; slug unik |
-| `page_revisions` | `id`, `page_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `published_at` | UNIQUE (`page_id`, `revision_number`); draft baru tidak mengubah konten publik sampai publish eksplisit |
-| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | `slug` unik |
+| `pages` | `id`, `slug`, `template_key`, `status`, `current_draft_revision_id`, `published_revision_id` | Stable identity/routing only; title/content/SEO live in PageRevision snapshot; ON/OFF changes status without deleting published revision; status DRAFT/PUBLISHED/UNPUBLISHED |
+| `page_revisions` | `id`, `page_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `published_at` | UNIQUE (`page_id`, `revision_number`) and (`id`, `page_id`); DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active draft per Page; published snapshot immutable |
+| `site_configurations` | `id`, `code`, `status`, `current_draft_revision_id`, `published_revision_id` | One per client; published snapshot contains header/footer, navigation, FAQ, and global SEO/default metadata; ON/OFF retains published revision |
+| `site_configuration_revisions` | `id`, `site_configuration_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | UNIQUE (`site_configuration_id`, `revision_number`) and (`id`, `site_configuration_id`); one draft per configuration; immutable published snapshot |
+| `page_revision_media` | `id`, `page_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to PageRevision and MediaAsset; immutable media references for each page revision |
+| `travel_product_revision_media` | `id`, `travel_product_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to TravelProductRevision and MediaAsset; immutable cover/gallery references for each product revision |
+| `site_configuration_revision_media` | `id`, `site_configuration_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to SiteConfigurationRevision and MediaAsset; immutable header/footer brand media references |
+| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | Future/non-public in V1 until article revision lifecycle is approved |
 | `article_categories` | `id`, `name`, `slug` | `slug` unik |
 | `article_category_assignments` | `article_id`, `category_id` | PK gabungan |
-| `faq_items` | `id`, `question`, `answer`, `category`, `sort_order`, `is_published` | Indeks publikasi dan urutan |
-| `navigation_menus` | `id`, `code`, `name` | `code` unik |
-| `navigation_items` | `id`, `menu_id`, `parent_id`, `label`, `target_type`, `target_value`, `sort_order`, `is_active` | FK self-reference untuk menu bertingkat |
-| `media_assets` | `id`, `storage_key`, `original_filename`, `mime_type`, `size_bytes`, `checksum`, `visibility`, `scan_status`, `uploaded_by_user_id` | Storage key unik; binary berada di object storage |
-| `gallery_albums` | `id`, `slug`, `title`, `description`, `status` | `slug` unik |
-| `gallery_items` | `id`, `album_id`, `media_asset_id`, `caption`, `sort_order` | FK ke album dan media |
+| `faq_items` | `id`, `question`, `answer`, `category`, `sort_order`, `is_published` | Draft source; public FAQ is copied into SiteConfigurationRevision snapshot |
+| `navigation_menus` | `id`, `code`, `name` | Draft source; public navigation is copied into SiteConfigurationRevision snapshot; code unik |
+| `navigation_items` | `id`, `menu_id`, `parent_id`, `label`, `target_type`, `target_value`, `sort_order`, `is_active` | Draft source; public navigation is copied into SiteConfigurationRevision snapshot; FK self-reference untuk menu bertingkat |
+| `media_assets` | `id`, `storage_key`, `original_filename`, `mime_type`, `size_bytes`, `checksum`, `visibility`, `scan_status`, `uploaded_by_user_id` | Storage key unik; binary berada di object storage; public delivery requires scan_status CLEAN and visibility PUBLIC |
+| `gallery_albums` | `id`, `slug`, `title`, `description`, `status` | Draft source; public gallery media is copied into Page/TravelProduct revision media; `slug` unik |
+| `gallery_items` | `id`, `album_id`, `media_asset_id`, `caption`, `sort_order` | Draft source; public gallery media is copied into revision media; FK ke album dan media |
 | `slug_redirects` | `id`, `entity_type`, `old_slug`, `target_path`, `created_at` | UNIQUE (`entity_type`, `old_slug`) |
 
 Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pada jalur media publik.
@@ -79,11 +84,11 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 |---|---|---|
 | `destinations` | `id`, `slug`, `name`, `description`, `region`, `status` | `slug` unik |
 | `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori/aturan bisnis berbeda; `slug` unik |
-| `travel_products` | `id`, `slug`, `name`, `participation_type`, `summary`, `description`, `difficulty`, `status`, `published_at`, `published_revision_id` | `participation_type`: OPEN_TRIP atau PRIVATE_TRIP; `slug` unik; master fields mewakili versi publik aktif |
-| `travel_product_revisions` | `id`, `travel_product_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); snapshot mencakup produk dan relasi CMS terstruktur (media, fasilitas, requirements, safety, packages/inclusions, Meeting Points, itinerary); publish menerapkan revisi atomik |
+| `travel_products` | `id`, `slug`, `participation_type`, `status`, `current_draft_revision_id`, `published_revision_id` | Stable identity/catalog ownership only; public product fields and related CMS content live in TravelProductRevision snapshot; status DRAFT/PUBLISHED/UNPUBLISHED |
+| `travel_product_revisions` | `id`, `travel_product_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; snapshot mencakup seluruh field dan relasi CMS terstruktur; public API/Booking membaca published_revision_id saja |
 | `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
 | `product_experiences` | `travel_product_id`, `experience_category_id` | PK gabungan |
-| `product_media` | `id`, `travel_product_id`, `media_asset_id`, `usage_role`, `sort_order`, `caption`, `alt_text`, `created_at` | Relasi foto cover/gallery produk ke media asset; satu cover aktif per produk; UNIQUE (`travel_product_id`, `media_asset_id`); role COVER/GALLERY |
+| `product_media` | `id`, `travel_product_id`, `media_asset_id`, `usage_role`, `sort_order`, `caption`, `alt_text`, `created_at` | Draft editing association; public media links are frozen in TravelProductRevisionMedia; UNIQUE (`travel_product_id`, `media_asset_id`); role COVER/GALLERY |
 | `itinerary_variants` | `id`, `travel_product_id`, `price_package_id`, `title`, `summary`, `duration_days`, `is_active`, timestamps | Satu variant milik satu produk dan paket; UNIQUE (`id`, `travel_product_id`, `price_package_id`); dapat dipakai ulang pada beberapa opsi Meeting Point/Departure; tidak dibuat per tanggal |
 | `itinerary_days` | `id`, `itinerary_variant_id`, `day_number`, `title`, `description` | UNIQUE (`itinerary_variant_id`, `day_number`); setiap hari milik satu variant |
 | `itinerary_items` | `id`, `itinerary_day_id`, `sort_order`, `time_label`, `title`, `description` | Indeks urutan per hari |
@@ -242,11 +247,11 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `outbox_messages` | `id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `lease_owner`, `lease_until`, `last_error`, `processed_at`, `dead_lettered_at` | Worker memakai lease dan `SKIP LOCKED`; indeks status/available_at; payload hanya memuat event dan identifier minimum; tidak memuat PII peserta, bukti pembayaran, dokumen, token, atau secret |
+| `outbox_messages` | `id`, `deduplication_key`, `event_type`, `event_version`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `lease_owner`, `lease_until`, `last_error`, `processed_at`, `dead_lettered_at` | UNIQUE deduplication_key; event versioned; worker memakai lease dan `SKIP LOCKED`; at-least-once delivery dengan consumer idempotent; payload minimum tanpa PII, bukti pembayaran, dokumen, token, atau secret |
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
 | `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `recipient_normalized`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; recipient_normalized menyimpan bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
-| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `private_trip_request_id`, `reason`, `legal_basis_reference`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; perubahan, akses sensitif, ekspor, disclosure dicatat; metadata disanitasi |
+| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `subject_type`, `subject_id`, `request_id`, `outcome`, `reason`, `legal_basis_reference`, `source_ip`, `user_agent`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; pisahkan actor, target record, dan data subject; catat akses sensitif, ekspor, disclosure, outcome, dan request correlation; redaksi PII/secrets |
 | `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
 
 ## 13. Constraint dan indeks penting

@@ -30,6 +30,7 @@ model User {
   rel_articles_author_user_id Article[] @relation("R_articles_author_user_id")
   rel_media_assets_uploaded_by_user_id MediaAsset[] @relation("R_media_assets_uploaded_by_user_id")
   rel_travel_product_revisions_edited_by_user_id TravelProductRevision[] @relation("R_travel_product_revisions_edited_by_user_id")
+  rel_site_configuration_revisions_edited_by_user_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_edited_by_user_id")
   rel_departure_cancellation_events_cancelled_by_user_id DepartureCancellationEvent[] @relation("R_departure_cancellation_events_cancelled_by_user_id")
   rel_departure_cancellation_resolutions_resolved_by_user_id DepartureCancellationResolution[] @relation("R_departure_cancellation_resolutions_resolved_by_user_id")
   rel_private_trip_requests_reviewed_by_user_id PrivateTripRequest[] @relation("R_private_trip_requests_reviewed_by_user_id")
@@ -150,17 +151,15 @@ model RecoveryCode {
 model Page {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug String @db.VarChar(180)
-  title String @db.VarChar(240)
   template_key String @db.VarChar(80)
-  content Json
-  published_content Json?
   status String @db.VarChar(24)
-  seo_title String? @db.VarChar(240)
-  seo_description String? @db.VarChar(320)
-  published_at DateTime? @db.Timestamptz(6)
+  current_draft_revision_id String? @db.Uuid
+  published_revision_id String? @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
+  rel_current_draft_revision_id PageRevision? @relation("R_pages_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, page_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id PageRevision? @relation("R_pages_published_revision_id", fields: [published_revision_id, id], references: [id, page_id], onDelete: Restrict, onUpdate: Restrict)
   rel_page_revisions_page_id PageRevision[] @relation("R_page_revisions_page_id")
   @@map("pages")
 }
@@ -177,8 +176,97 @@ model PageRevision {
 
   rel_page_id Page @relation("R_page_revisions_page_id", fields: [page_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_edited_by_user_id User? @relation("R_page_revisions_edited_by_user_id", fields: [edited_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_pages_current_draft_revision_id Page[] @relation("R_pages_current_draft_revision_id")
+  rel_pages_published_revision_id Page[] @relation("R_pages_published_revision_id")
+  rel_page_revision_media_page_revision_id PageRevisionMedia[] @relation("R_page_revision_media_page_revision_id")
   @@unique([page_id, revision_number])
+  @@unique([id, page_id])
   @@map("page_revisions")
+}
+
+
+model SiteConfiguration {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @db.VarChar(64)
+  status String @db.VarChar(24)
+  current_draft_revision_id String? @db.Uuid
+  published_revision_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  rel_current_draft_revision_id SiteConfigurationRevision? @relation("R_site_configurations_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, site_configuration_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id SiteConfigurationRevision? @relation("R_site_configurations_published_revision_id", fields: [published_revision_id, id], references: [id, site_configuration_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_site_configuration_revisions_site_configuration_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_site_configuration_id")
+  @@unique([code])
+  @@map("site_configurations")
+}
+
+model SiteConfigurationRevision {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  site_configuration_id String @db.Uuid
+  revision_number Int
+  content_snapshot Json
+  publication_state String @db.VarChar(24)
+  edited_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  published_at DateTime? @db.Timestamptz(6)
+
+  rel_site_configuration_id SiteConfiguration @relation("R_site_configuration_revisions_site_configuration_id", fields: [site_configuration_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_edited_by_user_id User? @relation("R_site_configuration_revisions_edited_by_user_id", fields: [edited_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_site_configurations_current_draft_revision_id SiteConfiguration[] @relation("R_site_configurations_current_draft_revision_id")
+  rel_site_configurations_published_revision_id SiteConfiguration[] @relation("R_site_configurations_published_revision_id")
+  rel_site_configuration_revision_media_site_configuration_revision_id SiteConfigurationRevisionMedia[] @relation("R_site_configuration_revision_media_site_configuration_revision_id")
+  @@unique([site_configuration_id, revision_number])
+  @@unique([id, site_configuration_id])
+  @@map("site_configuration_revisions")
+}
+
+model PageRevisionMedia {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page_revision_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  usage_role String @db.VarChar(32)
+  sort_order Int @default(0)
+  alt_text String? @db.VarChar(500)
+  caption String? @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_page_revision_id PageRevision @relation("R_page_revision_media_page_revision_id", fields: [page_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_id MediaAsset @relation("R_page_revision_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([page_revision_id, media_asset_id, usage_role])
+  @@map("page_revision_media")
+}
+
+model TravelProductRevisionMedia {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_revision_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  usage_role String @db.VarChar(16)
+  sort_order Int @default(0)
+  alt_text String? @db.VarChar(500)
+  caption String? @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_travel_product_revision_id TravelProductRevision @relation("R_travel_product_revision_media_travel_product_revision_id", fields: [travel_product_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_id MediaAsset @relation("R_travel_product_revision_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([travel_product_revision_id, media_asset_id, usage_role])
+  @@map("travel_product_revision_media")
+}
+
+model SiteConfigurationRevisionMedia {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  site_configuration_revision_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  usage_role String @db.VarChar(32)
+  sort_order Int @default(0)
+  alt_text String? @db.VarChar(500)
+  caption String? @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_site_configuration_revision_id SiteConfigurationRevision @relation("R_site_configuration_revision_media_site_configuration_revision_id", fields: [site_configuration_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_id MediaAsset @relation("R_site_configuration_revision_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([site_configuration_revision_id, media_asset_id, usage_role])
+  @@map("site_configuration_revision_media")
 }
 
 model Article {
@@ -276,9 +364,11 @@ model MediaAsset {
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_uploaded_by_user_id User? @relation("R_media_assets_uploaded_by_user_id", fields: [uploaded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
-
   rel_gallery_items_media_asset_id GalleryItem[] @relation("R_gallery_items_media_asset_id")
   rel_product_media_media_asset_id ProductMedia[] @relation("R_product_media_media_asset_id")
+  rel_page_revision_media_media_asset_id PageRevisionMedia[] @relation("R_page_revision_media_media_asset_id")
+  rel_travel_product_revision_media_media_asset_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_media_asset_id")
+  rel_site_configuration_revision_media_media_asset_id SiteConfigurationRevisionMedia[] @relation("R_site_configuration_revision_media_media_asset_id")
   rel_payment_submissions_proof_media_asset_id PaymentSubmission[] @relation("R_payment_submissions_proof_media_asset_id")
   rel_refund_payouts_proof_media_asset_id RefundPayout[] @relation("R_refund_payouts_proof_media_asset_id")
   rel_expenses_attachment_media_asset_id Expense[] @relation("R_expenses_attachment_media_asset_id")
@@ -350,20 +440,16 @@ model ExperienceCategory {
 
 model TravelProduct {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  current_draft_revision_id String? @db.Uuid
   published_revision_id String? @db.Uuid
   slug String @db.VarChar(180)
-  name String @db.VarChar(200)
   participation_type String @db.VarChar(24)
-  summary String? @db.Text
-  description String? @db.Text
-  difficulty String? @db.VarChar(32)
   status String @db.VarChar(24)
-  published_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_published_revision_id TravelProductRevision? @relation("R_travel_products_published_revision_id", fields: [published_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
+  rel_current_draft_revision_id TravelProductRevision? @relation("R_travel_products_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id TravelProductRevision? @relation("R_travel_products_published_revision_id", fields: [published_revision_id, id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
   rel_travel_product_revisions_travel_product_id TravelProductRevision[] @relation("R_travel_product_revisions_travel_product_id")
   rel_product_destinations_travel_product_id ProductDestination[] @relation("R_product_destinations_travel_product_id")
   rel_product_experiences_travel_product_id ProductExperience[] @relation("R_product_experiences_travel_product_id")
@@ -394,8 +480,9 @@ model TravelProductRevision {
 
   rel_travel_product_id TravelProduct @relation("R_travel_product_revisions_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_edited_by_user_id User? @relation("R_travel_product_revisions_edited_by_user_id", fields: [edited_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
-
+  rel_travel_products_current_draft_revision_id TravelProduct[] @relation("R_travel_products_current_draft_revision_id")
   rel_travel_products_published_revision_id TravelProduct[] @relation("R_travel_products_published_revision_id")
+  rel_travel_product_revision_media_travel_product_revision_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_travel_product_revision_id")
   @@unique([travel_product_id, revision_number])
   @@unique([id, travel_product_id])
   @@map("travel_product_revisions")
@@ -434,7 +521,6 @@ model ProductMedia {
   rel_travel_product_id TravelProduct @relation("R_product_media_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_media_asset_id MediaAsset @relation("R_product_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@unique([travel_product_id, media_asset_id])
-  @@unique([travel_product_id])
   @@map("product_media")
 }
 
@@ -1502,7 +1588,9 @@ model OperationalNote {
 
 model OutboxMessage {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deduplication_key String @db.VarChar(180)
   event_type String @db.VarChar(120)
+  event_version Int @default(1)
   aggregate_type String @db.VarChar(80)
   aggregate_id String @db.Uuid
   payload Json
@@ -1517,6 +1605,7 @@ model OutboxMessage {
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_notification_deliveries_outbox_message_id NotificationDelivery[] @relation("R_notification_deliveries_outbox_message_id")
+  @@unique([deduplication_key])
   @@map("outbox_messages")
 }
 
@@ -1574,9 +1663,14 @@ model AuditEvent {
   action String @db.VarChar(120)
   entity_type String @db.VarChar(80)
   entity_id String @db.Uuid
-  private_trip_request_id String @db.VarChar(120)
+  subject_type String? @db.VarChar(40)
+  subject_id String? @db.Uuid
+  request_id String? @db.VarChar(128)
+  outcome String @db.VarChar(16)
   reason String? @db.Text
   legal_basis_reference String? @db.VarChar(240)
+  source_ip String? @db.Inet
+  user_agent String? @db.Text
   before_data Json?
   after_data Json?
   metadata Json?

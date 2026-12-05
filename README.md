@@ -27,7 +27,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 90 tabel dan 758 kolom eksplisit. Fondasi workspace NestJS dan Prisma Schema first pass sudah dibuat serta tervalidasi; migration baseline, domain modules, dan integration tests menjadi pekerjaan berikutnya. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 95 tabel dan 789 kolom eksplisit. Fondasi workspace NestJS dan Prisma Schema first pass sudah dibuat; validasi CI sedang berjalan setelah audit CMS dan identity/access. Migration baseline, domain modules, dan integration tests tetap menunggu audit constraint. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
 
 ## Local development
 
@@ -40,5 +40,5 @@ Logical Schema, Data Dictionary, dan DDL Design telah direkonsiliasi pada 90 tab
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema pass pertama memuat 90 model, 758 kolom, 80 unique constraints yang dapat direpresentasikan, dan 136 relasi FK satu kolom. Composite FK, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit; jangan menjalankan `migrate deploy` sebelum migration baseline dinyatakan siap.
+Prisma Schema saat ini memuat 95 model dan 796 kolom, 86 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. Constraint komposit domain lain, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit. Composite FK, partial/functional unique index, CHECK lintas domain, serta migration SQL masih dalam audit; jangan menjalankan `migrate deploy` sebelum migration baseline dinyatakan siap.
 
