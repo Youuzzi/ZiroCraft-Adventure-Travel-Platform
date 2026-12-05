@@ -79,9 +79,9 @@ export class TotpService {
     return `otpauth://totp/${label}?${query.toString()}`;
   }
 
-  verify(secretText: string, suppliedCode: string, now = Date.now()): boolean {
+  matchCounter(secretText: string, suppliedCode: string, now = Date.now()): number | null {
     if (!/^\d{6}$/.test(suppliedCode)) {
-      return false;
+      return null;
     }
 
     let secret: Buffer;
@@ -99,7 +99,7 @@ export class TotpService {
     for (let offset = -TOTP_WINDOW_STEPS; offset <= TOTP_WINDOW_STEPS; offset += 1) {
       const expected = Buffer.from(codeForCounter(secret, currentCounter + offset), 'ascii');
       if (timingSafeEqual(expected, supplied)) {
-        return true;
+        return currentCounter + offset;
       }
     }
     return false;
