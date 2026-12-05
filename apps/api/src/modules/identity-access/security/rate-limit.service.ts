@@ -1,4 +1,4 @@
-import { Injectable, TooManyRequestsException } from '@nestjs/common';
+import { Injectable, Logger, TooManyRequestsException } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
@@ -9,7 +9,22 @@ const BLOCK_SECONDS = 300;
 
 @Injectable()
 export class RateLimitService {
+  private readonly logger = new Logger(RateLimitService.name);
+  private cleanupTimer: NodeJS.Timeout | undefined;
+
   constructor(private readonly prisma: PrismaService) {}
+
+  onModuleInit(): void {
+    this.cleanupTimer = setInterval(() => {
+      void this.prisma.$executeRaw`DELETE FROM rate_limit_buckets WHERE expires_at <= NOW()`
+        .catch((error: unknown) => this.logger.error('Rate limit bucket cleanup failed', error));
+    }, 60 * 60 * 1000);
+    this.cleanupTimer.unref();
+  }
+
+  onModuleDestroy(): void {
+    if (this.cleanupTimer) clearInterval(this.cleanupTimer);
+  }
 
   async consume(
     action: string,
