@@ -6,14 +6,14 @@ describe('TotpService', () => {
 
   it('verifies the RFC 6238 SHA-1 six-digit test vector', () => {
     const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
-    expect(totp.verify(secret, '287082', 59_000)).toBe(true);
-    expect(totp.verify(secret, '287083', 59_000)).toBe(false);
+    expect(totp.matchCounter(secret, '287082', 59_000)).toBe(1);
+    expect(totp.matchCounter(secret, '287083', 59_000)).toBeNull();
   });
 
   it('accepts only six numeric digits', () => {
     const secret = totp.generateSecret();
-    expect(totp.verify(secret, '12345')).toBe(false);
-    expect(totp.verify(secret, '12345a')).toBe(false);
+    expect(totp.matchCounter(secret, '12345')).toBe(false);
+    expect(totp.matchCounter(secret, '12345a')).toBe(false);
   });
 
   it('generates an otpauth URI with issuer and account label', () => {
