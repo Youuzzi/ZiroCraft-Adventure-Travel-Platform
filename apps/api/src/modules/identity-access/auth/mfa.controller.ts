@@ -6,8 +6,10 @@ import {
   HttpStatus,
   Post,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { auditRequestContext } from '../../../common/request-context.js';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { CurrentUser } from './current-user.decorator.js';
@@ -16,20 +18,26 @@ import { MfaService } from './mfa.service.js';
 import { MfaCodeDto, MfaEnrollmentVerifyDto, MfaRecoveryCodeDto } from './mfa.dto.js';
 import { readSessionToken } from './session-cookie.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
+import { RateLimitService } from '../security/rate-limit.service.js';
+import { StepUpGuard } from '../authorization/step-up.guard.js';
+import { RequireStepUp } from '../authorization/step-up.decorator.js';
 
 @Controller('auth')
 export class MfaController {
-  constructor(private readonly mfa: MfaService) {}
+  constructor(private readonly mfa: MfaService, private readonly rateLimit: RateLimitService) {}
 
   @Post('mfa/enroll')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionAuthGuard)
-  startEnrollment(
+  async startEnrollment(
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ credentialId: string; secret: string; otpauthUrl: string }> {
-    return this.mfa.startEnrollment(user, auditRequestContext(request));
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('MFA_ENROLL_START', user.userId, context.sourceIp, response);
+    return this.mfa.startEnrollment(user, context);
   }
 
   @Post('mfa/enroll/verify')
@@ -40,12 +48,15 @@ export class MfaController {
     @Body() body: MfaEnrollmentVerifyDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ recoveryCodes: string[] }> {
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('MFA_ENROLL_VERIFY', user.userId, context.sourceIp, response);
     return this.mfa.confirmEnrollment(
       user,
       body.credentialId,
       body.code,
-      auditRequestContext(request),
+      context,
     );
   }
 
@@ -55,11 +66,15 @@ export class MfaController {
   async verifyLoginChallenge(
     @Body() body: MfaCodeDto,
     @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ status: 'ok' }> {
+    const token = readSessionToken(request.headers.cookie);
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('MFA_TOTP_LOGIN', token ?? 'missing-session', context.sourceIp, response);
     await this.mfa.verifyLoginChallenge(
-      readSessionToken(request.headers.cookie),
+      token,
       body.code,
-      auditRequestContext(request),
+      context,
     );
     return { status: 'ok' };
   }
@@ -70,11 +85,15 @@ export class MfaController {
   async verifyRecoveryCode(
     @Body() body: MfaRecoveryCodeDto,
     @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ status: 'ok' }> {
+    const token = readSessionToken(request.headers.cookie);
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('MFA_RECOVERY', token ?? 'missing-session', context.sourceIp, response);
     await this.mfa.verifyRecoveryCode(
-      readSessionToken(request.headers.cookie),
+      token,
       body.code,
-      auditRequestContext(request),
+      context,
     );
     return { status: 'ok' };
   }
@@ -87,8 +106,26 @@ export class MfaController {
     @Body() body: MfaCodeDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<{ status: 'ok' }> {
-    await this.mfa.verifyStepUp(user, body.code, auditRequestContext(request));
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('MFA_STEP_UP', user.userId, context.sourceIp, response);
+    await this.mfa.verifyStepUp(user, body.code, context);
     return { status: 'ok' };
   }
+  @Post('mfa/recovery/rotate')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, StepUpGuard)
+  @RequireStepUp(300)
+  async rotateRecoveryCodes(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('MFA_RECOVERY_ROTATE', user.userId, context.sourceIp, response);
+    return this.mfa.rotateRecoveryCodes(user, context);
+  }
+
 }
