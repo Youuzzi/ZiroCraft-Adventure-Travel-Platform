@@ -250,15 +250,12 @@ Rate limit policy defines account + IP buckets, action, fixed window, threshold,
 - HMAC key rotation is currently single-key; do not rotate during an active block window. Dual-key rotation is a future hardening item.
 - Rate limit DB outage follows explicit fail-safe policy.
 
-## 7. SG-006 — MFA challenge expiry index decision
+## 7. SG-006 — MFA challenge expiry index decision (resolved)
 
-PR #17 migration adds sessions_pending_challenge_expiry_idx. Current MFA challenge lookup resolves Session using unique token_hash and then checks challenge_expires_at. No cleanup worker currently consumes the new index.
+PR #17 awal menambahkan `sessions_pending_challenge_expiry_idx`, tetapi query challenge mencari Session melalui unique `token_hash` dan memeriksa `challenge_expires_at` pada row yang sama. Tidak ada cleanup worker yang menggunakan index tambahan tersebut.
 
-Two valid options:
-1. Remove the unused index from PR #17 migration. Keep challenge_expires_at field and server-side expiry checks; the existing token_hash unique index serves the request path.
-2. Implement a bounded cleanup worker that selects MFA_PENDING sessions with expired challenge_expires_at, revokes/cleans them safely, and uses this index. Worker needs idempotency, lock/lease strategy, audit and PostgreSQL tests.
+PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_expires_at` dan server-side expiry checks tetap dipertahankan. Catalog assertions memastikan index tersebut tidak ada dan expiry index rate-limit yang benar-benar digunakan cleanup job tersedia.
 
-Do not merely change catalog assertion expected count from 37 to 38 without explaining why the new index is operationally required. The assertion must reflect intentional indexes used by actual query plans/maintenance jobs.
 
 ## 8. Migration and implementation sequence
 
