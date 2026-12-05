@@ -1588,7 +1588,9 @@ model OperationalNote {
 
 model OutboxMessage {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deduplication_key String @db.VarChar(180)
   event_type String @db.VarChar(120)
+  event_version Int @default(1)
   aggregate_type String @db.VarChar(80)
   aggregate_id String @db.Uuid
   payload Json
@@ -1603,6 +1605,7 @@ model OutboxMessage {
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_notification_deliveries_outbox_message_id NotificationDelivery[] @relation("R_notification_deliveries_outbox_message_id")
+  @@unique([deduplication_key])
   @@map("outbox_messages")
 }
 
