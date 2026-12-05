@@ -247,7 +247,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `outbox_messages` | `id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `lease_owner`, `lease_until`, `last_error`, `processed_at`, `dead_lettered_at` | Worker memakai lease dan `SKIP LOCKED`; indeks status/available_at; payload hanya memuat event dan identifier minimum; tidak memuat PII peserta, bukti pembayaran, dokumen, token, atau secret |
+| `outbox_messages` | `id`, `deduplication_key`, `event_type`, `event_version`, `aggregate_type`, `aggregate_id`, `payload`, `status`, `attempt_count`, `available_at`, `lease_owner`, `lease_until`, `last_error`, `processed_at`, `dead_lettered_at` | UNIQUE deduplication_key; event versioned; worker memakai lease dan `SKIP LOCKED`; at-least-once delivery dengan consumer idempotent; payload minimum tanpa PII, bukti pembayaran, dokumen, token, atau secret |
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
 | `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `recipient_normalized`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; recipient_normalized menyimpan bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
