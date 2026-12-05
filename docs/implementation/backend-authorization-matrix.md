@@ -87,16 +87,24 @@
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
 | `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
+| `operations.attendance.read` | Membaca attendance per Departure | Scope Departure; PII terpisah/masked |
 | `operations.attendance.manage` | Record attendance/actual departure | Scope Departure; correction auditable |
+| `operations.execution.read` | Membaca TripExecution dan operational notes | Scope Departure; notes redacted sesuai klasifikasi |
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
 | `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |
 | `operations.checklist.manage` | Update checklist | Scope Departure; state validation/audit |
+| `operations.departure_history.read` | Membaca Departure History snapshot | PII minimal/masked; snapshot immutable |
+| `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
+| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Tidak membuat User/Admin account; private phone tidak otomatis terbaca |
+| `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
 | `operations.crew.assign` | Assign crew to Departure | Assignment validation; audit |
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
 | `finance.expense.read` | Read expense | Evidence access separately restricted |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
 | `finance.expense.void` | Void expense | Reason required; append-only history |
+| `finance.expense_category.read` | Membaca ExpenseCategory | Kategori aktif untuk input baru |
+| `finance.expense_category.manage` | Mengelola ExpenseCategory | Tidak mengubah expense historis |
 | `finance.adjustment.read` | Read adjustment | Finance scope |
 | `finance.adjustment.create` | Append adjustment/reversal | Cannot mutate source Payment/Booking |
 | `finance.reconciliation.read` | Read reconciliation | Source transaction scope |
@@ -104,6 +112,16 @@
 | `finance.report.read` | Read reports | Allowlisted filters; data minimization |
 | `finance.report.export` | Export reports | Step-up/approval per policy; audit export metadata |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
+| `outbox.read` | Memantau Outbox metadata | Payload/error redacted; no secrets/PII |
+| `outbox.replay` | Replay DEAD_LETTER Outbox | Fresh step-up, reason, immutable event identity, audit |
+| `notification.delivery.read` | Membaca delivery metadata | Recipient masked/normalized; no provider secrets |
+| `notification.template.read` | Membaca template notification | Provider credentials tidak ditampilkan |
+| `notification.template.manage` | Mengubah template notification | Template validation/versioning and audit |
+| `evidence.intake` | Menyimpan Restricted Evidence | Valid legal basis/retention policy, encrypted storage |
+| `legal_hold.read` | Membaca Legal Hold cases | Subject-scoped access |
+| `legal_hold.manage` | Membuat/menutup Legal Hold | Fresh step-up, reason/authority, audit |
+| `retention_policy.read` | Membaca retention policies | Policy metadata only |
+| `retention_policy.manage` | Membuat/approve/retire retention policy | Fresh step-up; approver/basis/effective period wajib |
 | `participant.pii.read` | Read allowed participant PII | Purpose-bound and Departure/Booking scope; default mask |
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
 | `evidence.restricted.read` | Read Restricted Evidence | Narrow case/subject scope; step-up; short-lived access |

@@ -130,7 +130,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 ### 4.6 Operations dan Departure History
 
-Operations membaca BookingParticipant melalui ManifestParticipantQuery, lalu mencatat attendance/actually-departed dan TripExecution miliknya. Crew menyediakan CrewProfile/assignment. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
+Operations membaca BookingParticipant melalui ManifestParticipantQuery. Live attendance harus dicatat pada operational attendance model terpisah (schema gap), lalu disalin ke DepartureHistoryParticipant saat finalisasi. Crew menyediakan CrewProfile; planned Departure assignment dan PRE_TRIP checklist memerlukan schema/sequence design karena CrewAssignment/ChecklistRecord saat ini bergantung pada TripExecution. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
 
 ### 4.7 Finance read and reconciliation
 

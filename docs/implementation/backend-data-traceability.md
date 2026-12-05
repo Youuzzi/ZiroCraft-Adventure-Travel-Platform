@@ -51,17 +51,17 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | PAY-004..005 | PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Booking, AuditEvent | Payment.Verification | POST /admin/payments/submissions/{id}/verify; provider webhook TBD | payment.submission.verify; provider identity | PAY-VERIFY-001..014 | Provider endpoint TBD |
 | PAY-006..008 | Refund, RefundPayout, RefundPayoutAttempt, PaymentTransaction, PaymentObligation | Payment.Refund | /admin/refunds/* | payment.refund.*; source-payment scope | PAY-REFUND-001..016 | Rancangan |
 | PAY-009 | PaymentTransaction, RefundPayout, ReconciliationRecord | Payment.ReconciliationRead | Admin query contract TBD | payment/refund read permission | PAY-RECON-001..008 | TBD |
-| OPS-001..003 | Departure, Booking, BookingParticipant, DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; attendance endpoint | operations.manifest.read, operations.attendance.manage, PII scopes | OPS-MANIFEST-001..014 | Rancangan |
-| OPS-004..006 | TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote | Operations.TripExecution | /admin/operations/* | operations.execution.manage, operations.checklist.* | OPS-EXECUTION-001..012 | Rancangan |
-| OPS-007 | CrewProfile, CrewAssignment | Crew.Assignment | GET /admin/crew; POST /admin/operations/departures/{id}/crew-assignments | crew.read, operations.crew.assign | CREW-ASSIGN-001..008 | Rancangan |
-| OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | Internal finalize/admin read endpoint TBD | Operations finalize/read permission TBD | OPS-HISTORY-001..010 | Endpoint TBD |
+| OPS-001..003 | Departure, Booking, BookingParticipant, proposed DepartureParticipantAttendance (new schema model), DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; attendance endpoint | operations.manifest.read, operations.attendance.manage, PII scopes | OPS-MANIFEST-001..014 | Rancangan; live attendance requires schema migration |
+| OPS-004..006 | TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote; proposed pre-trip preparation records (schema gap) | Operations.TripExecution | /admin/operations/* | operations.execution.manage, operations.checklist.* | OPS-EXECUTION-001..012 | Rancangan; PRE_TRIP persistence needs schema/sequence design |
+| OPS-007 | CrewProfile, proposed DepartureCrewAssignment (pre-start schema gap), CrewAssignment | Crew.Assignment | /admin/crew; /admin/operations/departures/{id}/crew-assignments | crew.read/manage/pii.read, operations.crew.assign | CREW-ASSIGN-001..008 | Rancangan; planned assignment requires schema revision |
+| OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | GET /admin/operations/departures/{id}/history; POST /admin/operations/departures/{id}/history/finalize | operations.departure_history.read/finalize | OPS-HISTORY-001..010 | Rancangan |
 | FIN-001 | Booking, PaymentTransaction, Refund, RefundPayout, Expense, FinanceAdjustment, ReconciliationRecord | Finance.OverviewQuery | GET /admin/finance/overview | finance.read; finance data scope | FIN-OVERVIEW-001..008 | Rancangan |
 | FIN-002..003 | Expense, ExpenseCategory, AuditEvent | Finance.ExpenseManagement | /admin/finance/expenses/* | finance.expense.* | FIN-EXPENSE-001..010 | Rancangan |
 | FIN-004 | FinanceAdjustment, AuditEvent | Finance.Adjustment | POST /admin/finance/adjustments | finance.adjustment.create | FIN-ADJUSTMENT-001..008 | Rancangan |
 | FIN-005 | ReconciliationRecord, PaymentTransaction | Finance.Reconciliation | POST /admin/finance/reconciliations | finance.reconciliation.create | FIN-RECON-001..010 | Rancangan |
 | FIN-006 | Read models from source domains + Finance models | Finance.Reporting | GET /admin/finance/reports/{reportKey}; export endpoint | finance.report.* | FIN-REPORT-001..010 | Rancangan |
-| INT-001..004 | OutboxMessage, NotificationTemplate, NotificationDelivery, NotificationDeliveryAttempt | Integration.OutboxAndNotification | Worker entry points; template Admin endpoints TBD | Workload identity; no human Admin session | INT-OUTBOX-001..014 | Internal contract TBD |
-| INT-005..007 | AuditEvent, LegalHoldCase, LegalHoldSubject, RestrictedEvidenceRecord | Security.AuditAndDisclosure | Audit writer/query; restricted evidence endpoints TBD | audit.read, evidence.restricted.read, evidence.disclose | SEC-AUDIT-001..014 | Endpoint details TBD |
+| INT-001..004 | OutboxMessage, NotificationTemplate, NotificationDelivery, NotificationDeliveryAttempt | Integration.OutboxAndNotification | Worker entry points; /admin/integrations/outbox; /admin/notifications/* | Workload identity; outbox.read/replay, notification.template.*, notification.delivery.read | INT-OUTBOX-001..014 | Internal contract TBD |
+| INT-005..007 | AuditEvent, LegalHoldCase, LegalHoldSubject, RestrictedEvidenceRecord, DataRetentionPolicy | Security.AuditAndDisclosure | /admin/audit-events; /admin/restricted-evidence/*; /admin/legal-holds/*; /admin/data-retention-policies/* | audit.read, evidence.intake/restricted.read/disclose, legal_hold.*, retention_policy.* | SEC-AUDIT-001..014 | Rancangan |
 
 ## 4. Mandatory module-level traceability before coding
 
@@ -92,6 +92,8 @@ Before affected modules become Ready, expand these missing endpoint/worker contr
 - Operator Departure cancellation and reschedule.
 - Public cancellation request and secure Booking access/verification.
 - Participant-specific intake slots/tokens and delivery/verification contract (new schema model required).
+- Operational attendance table distinct from DepartureHistoryParticipant snapshot.
+- Departure-level planned crew assignments and PRE_TRIP checklist persistence before TripExecution starts.
 - Booking expiry and reschedule worker entry points.
 - Payment obligation creation and provider webhook (if gateway selected).
 - Payment/refund reconciliation read contract.
