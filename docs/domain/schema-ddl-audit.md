@@ -6,9 +6,9 @@
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Tabel pada Logical Schema | 90 |
-| Tabel pada Data Dictionary | 90 |
-| Definisi kolom eksplisit pada Data Dictionary | 758 |
+| Tabel pada Logical Schema | 95 |
+| Tabel pada Data Dictionary | 95 |
+| Definisi kolom eksplisit pada Data Dictionary | 796 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
 | Tabel Data Dictionary yang tidak tercakup pada DDL Design | 0 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
@@ -20,8 +20,8 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 ### Identity and Access (8)
 `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `sessions`, `mfa_credentials`, `recovery_codes`.
 
-### CMS and Media (12)
-`pages`, `page_revisions`, `articles`, `article_categories`, `article_category_assignments`, `faq_items`, `navigation_menus`, `navigation_items`, `media_assets`, `gallery_albums`, `gallery_items`, `slug_redirects`.
+### CMS and Media (17)
+`pages`, `page_revisions`, `site_configurations`, `site_configuration_revisions`, `page_revision_media`, `travel_product_revision_media`, `site_configuration_revision_media`, `articles`, `article_categories`, `article_category_assignments`, `faq_items`, `navigation_menus`, `navigation_items`, `media_assets`, `gallery_albums`, `gallery_items`, `slug_redirects`.
 
 ### Destination Catalog (13)
 `destinations`, `experience_categories`, `travel_products`, `travel_product_revisions`, `product_destinations`, `product_experiences`, `product_media`, `itinerary_variants`, `itinerary_days`, `itinerary_items`, `product_facilities`, `product_requirements`, `product_safety_notices`.
@@ -57,10 +57,10 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 3. **Payment plan:** FULL = 100%; DEPOSIT_AND_BALANCE DP = ROUND(amount_due × 50%, 2), balance adalah sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah.
 4. **Operator cancellation:** dipisahkan dari cancellation request peserta. Satu event per Departure dan resolution per Booking; FULL_REFUND mengembalikan 100% dana yang diterima tanpa potongan, satu Refund per transaksi sumber; RESCHEDULE tanpa biaya tambahan.
 5. **Private Trip Offer:** snapshot jadwal, Meeting Point, itinerary, product, line items, currency, dan terms. Saat ACCEPTED, schedule dan Meeting Point harus final; konversi Offer → Departure → Booking atomik.
-6. **CMS publication:** fixed templates, bukan page builder. Draft revisions tidak mengubah konten publik; Publish menerapkan snapshot secara eksplisit. Travel Product revisions mencakup relasi katalog dan paket.
+6. **CMS publication:** fixed templates, bukan page builder. Pages, TravelProducts, dan SiteConfiguration memiliki draft/published revision pointers dengan FK komposit pemilik; SiteConfiguration membekukan header/footer, navigation, FAQ, dan global SEO. Draft tidak mengubah konten publik; Publish atomik menerapkan snapshot. Public APIs dan Booking pricing membaca published revision saja. Articles tetap non-public di V1. Media publik wajib CLEAN + PUBLIC.
 7. **Departure history:** manifest operasional berbeda dari historical roster. Snapshot membedakan `was_present` dan `actually_departed`, immutable dan dapat direvisi secara append-only.
 8. **Retention:** Operational Database, Departure Historical Records, dan Restricted Evidence Archive terpisah. Retention policy versioned per kategori; tidak ada auto-delete sebelum policy ACTIVE, durasi/approver tersedia, dan tidak ada Legal Hold.
-9. **Finance dan Outbox:** Finance tidak mengubah fakta sumber Booking/Payment. Outbox ditulis dalam transaksi domain; worker memproses setelah commit dengan idempotensi; payload tidak membawa PII/evidence/secret.
+9. **Finance dan Outbox:** Finance tidak mengubah fakta sumber Booking/Payment; reconciliation dibatasi nilai transaksi sumber. Outbox ditulis dalam transaksi domain, memakai unique deduplication_key dan event_version, worker lease/SKIP LOCKED, at-least-once delivery, consumer idempotency; payload tidak membawa PII/evidence/secret. Finance tetap bukan GL/ERP.
 10. **Refund payout:** setiap payout sukses wajib memiliki `payout_reference` dan `proof_media_asset_id`; Refund PAID bergantung pada agregat payout sukses, bukan approval.
 
 ## 4. Relasi komposit dan constraint yang wajib dipertahankan
@@ -70,7 +70,7 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 - CapacityAllocation harus memakai pasangan Booking–Departure yang benar.
 - PaymentSubmission dan PaymentTransaction harus berasal dari PaymentObligation/payment_stage yang sama.
 - Refund harus mengacu ke PaymentTransaction sumber yang benar dan ke salah satu sumber cancellation yang valid; customer cancellation request dan operator resolution tidak boleh terisi bersamaan.
-- `travel_products.published_revision_id` harus menunjuk revision milik produk yang sama.
+- Page, TravelProduct, dan SiteConfiguration draft/published revision pointers harus menunjuk revision milik owner yang sama melalui FK komposit.
 - Operator cancellation resolution dapat memiliki beberapa Refund, tetapi masing-masing Refund hanya mengembalikan satu PaymentTransaction sumber.
 - Target UNIQUE komposit dibuat sebelum FK yang menggunakannya; FK opsional memakai NULL yang disengaja, bukan dummy reference.
 
@@ -96,7 +96,7 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema kini memuat 95 model, 794 kolom, 86 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS. CI terakhir sempat gagal pada inverse relation TravelProductRevisionMedia; perbaikan telah dibuat dan menunggu hasil validasi ulang.
+- Prisma Schema kini memuat 95 model, 796 kolom, 86 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS. Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
 
 Yang belum dilakukan:
 - Membuat dan menjalankan baseline migration SQL.
@@ -106,4 +106,4 @@ Yang belum dilakukan:
 - Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
 - EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 796 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 796 kolom eksplisit. Prisma Schema validation sudah lulus pada CI untuk commit PR terbaru; client generation, lint, typecheck, tests, dan build masih menunggu hasil CI. Tahap berikutnya adalah menyelesaikan composite FK domain lainnya, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
