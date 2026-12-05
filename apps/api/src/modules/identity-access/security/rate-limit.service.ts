@@ -1,4 +1,4 @@
-import { Injectable, Logger, TooManyRequestsException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac, randomUUID } from 'node:crypto';
 import { AuditService } from '../audit/audit.service.js';
@@ -56,7 +56,7 @@ export class RateLimitService {
         VALUES (
           ${action + ':' + scope.kind},
           ${scopeHash},
-          to_timestamp(floor(extract(epoch FROM NOW()) / ${windowSeconds}) * ${WINDOW_SECONDS}),
+          to_timestamp(floor(extract(epoch FROM NOW()) / ${windowSeconds}) * ${windowSeconds}),
           1,
           NOW() + INTERVAL '1 day',
           NOW(),
@@ -89,11 +89,11 @@ export class RateLimitService {
           reason: action,
           metadata: { action, scopeKind: scope.kind, retryAfterSeconds: retryAfter },
         });
-        throw new TooManyRequestsException({
+        throw new HttpException({
           code: 'RATE_LIMITED',
           message: 'Too many attempts. Try again later.',
           retryAfterSeconds: retryAfter,
-        });
+        }, HttpStatus.TOO_MANY_REQUESTS);
       }
     }
   }
