@@ -11,6 +11,7 @@
 - Jika akun memiliki MFA TOTP aktif, login password hanya membuat session `MFA_PENDING`; endpoint admin terlindungi tetap menolak session sampai TOTP atau recovery code diverifikasi.
 - Cookie development: `zc_admin_session`. Cookie production: `__Host-zc_admin_session` dengan `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, tanpa atribut Domain.
 - Session lifetime dikonfigurasi melalui `SESSION_TTL_SECONDS` (default development 28800 detik; batas teknis 900–604800 detik).
+- Session `MFA_PENDING` memiliki `challenge_expires_at` tersendiri; `MFA_CHALLENGE_TTL_SECONDS` default 300 detik (batas teknis 60–900 detik). Kedua endpoint challenge (TOTP dan recovery) memeriksa expiry ini di database. Expiry challenge tidak memperpanjang session dan session biasa tidak memperoleh challenge expiry.
 - Logout mencabut session pada database dan menghapus cookie. Session expired/revoked atau akun non-ACTIVE ditolak pada setiap request terlindungi.
 
 ## 2. Endpoint yang tersedia
@@ -68,7 +69,7 @@ Login response (token hanya berada di Set-Cookie):
 
 ## 5. Gerbang keamanan sebelum production
 
-- Tambahkan integration tests untuk enrollment, TOTP challenge, recovery code single-use, session revocation, dan step-up freshness.
+- Tambahkan integration tests untuk enrollment, TOTP challenge expiry, TOTP replay prevention, recovery code single-use, session revocation, dan step-up freshness.
 - Implementasikan MFA revoke/replace dan account recovery yang aman; saat ini belum ada endpoint untuk menonaktifkan atau mengganti credential aktif.
 - Tambahkan rate limiting login/MFA challenge dan endpoint publik; limiter in-process saja tidak cukup untuk deployment multi-instance.
 - Implementasikan initial Owner provisioning/invitation tanpa akun default atau password hardcoded.
