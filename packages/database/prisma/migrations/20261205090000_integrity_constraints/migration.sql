@@ -231,8 +231,7 @@ ALTER TABLE site_configurations
   ADD CONSTRAINT site_configurations_singleton_code_ck CHECK (code = 'PRIMARY'),
   ADD CONSTRAINT site_configurations_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED')),
   ADD CONSTRAINT site_configurations_revision_pointer_ck CHECK (
-    (status = 'DRAFT' AND current_draft_revision_id IS NOT NULL)
-    OR (status IN ('PUBLISHED', 'UNPUBLISHED') AND published_revision_id IS NOT NULL)
+    status = 'DRAFT' OR published_revision_id IS NOT NULL
   );
 
 ALTER TABLE site_configuration_revisions
@@ -455,6 +454,7 @@ ALTER TABLE refund_policies
   ADD CONSTRAINT refund_policies_period_ck CHECK (effective_until IS NULL OR effective_until > effective_from);
 
 ALTER TABLE refund_policy_rules
+  ADD CONSTRAINT refund_policy_rules_days_ck CHECK (min_days_before_departure >= 0 AND (max_days_before_departure IS NULL OR max_days_before_departure >= min_days_before_departure)),
   ADD CONSTRAINT refund_policy_rules_percentage_ck CHECK (refund_percentage BETWEEN 0 AND 100),
   ADD CONSTRAINT refund_policy_rules_deduction_ck CHECK (fixed_deduction >= 0);
 
@@ -532,11 +532,11 @@ ALTER TABLE audit_events
 CREATE OR REPLACE FUNCTION reject_append_only_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $func$
 BEGIN
   RAISE EXCEPTION 'table % is append-only; % is not permitted', TG_TABLE_NAME, TG_OP;
 END;
-$$;
+$func$;
 
 CREATE TRIGGER audit_events_append_only
   BEFORE UPDATE OR DELETE ON audit_events
@@ -586,7 +586,7 @@ CREATE TRIGGER reconciliation_records_append_only
 CREATE OR REPLACE FUNCTION finalize_refund_payout_attempt_once()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $func$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'refund payout attempts cannot be deleted';
@@ -601,7 +601,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$func$;
 
 CREATE TRIGGER refund_payout_attempt_finalize_once
   BEFORE UPDATE OR DELETE ON refund_payout_attempts
@@ -610,7 +610,7 @@ CREATE TRIGGER refund_payout_attempt_finalize_once
 CREATE OR REPLACE FUNCTION finalize_notification_attempt_once()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $func$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'notification delivery attempts cannot be deleted';
@@ -625,7 +625,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$func$;
 
 CREATE TRIGGER notification_delivery_attempt_finalize_once
   BEFORE UPDATE OR DELETE ON notification_delivery_attempts
@@ -634,28 +634,35 @@ CREATE TRIGGER notification_delivery_attempt_finalize_once
 CREATE OR REPLACE FUNCTION guard_private_trip_offer_after_sent()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $func$
 BEGIN
-  IF OLD.status <> 'DRAFT' AND
-     (to_jsonb(NEW) - ARRAY['status', 'accepted_at']) IS DISTINCT FROM
-     (to_jsonb(OLD) - ARRAY['status', 'accepted_at']) THEN
-    RAISE EXCEPTION 'sent Private Trip Offer snapshot is immutable; create a new revision';
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.status <> 'DRAFT' THEN
+      RAISE EXCEPTION 'sent or finalized Private Trip Offers cannot be deleted';
+    END IF;
+    RETURN OLD;
   END IF;
-  IF OLD.status <> 'DRAFT' AND NEW.status NOT IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED', 'WITHDRAWN') THEN
-    RAISE EXCEPTION 'invalid terminal transition for sent Private Trip Offer';
+  IF OLD.status = 'DRAFT' THEN
+    RETURN NEW;
   END IF;
-  RETURN NEW;
+  IF OLD.status = 'SENT'
+     AND NEW.status IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED', 'WITHDRAWN')
+     AND (to_jsonb(NEW) - ARRAY['status', 'accepted_at']) IS NOT DISTINCT FROM
+         (to_jsonb(OLD) - ARRAY['status', 'accepted_at']) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'sent or finalized Private Trip Offer snapshot is immutable; create a new revision';
 END;
-$;
+$func$;
 
 CREATE TRIGGER private_trip_offer_snapshot_immutable_after_sent
-  BEFORE UPDATE ON private_trip_offers
+  BEFORE UPDATE OR DELETE ON private_trip_offers
   FOR EACH ROW EXECUTE FUNCTION guard_private_trip_offer_after_sent();
 
 CREATE OR REPLACE FUNCTION guard_active_policy_version()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $func$
 BEGIN
   IF TG_OP = 'DELETE' AND OLD.status = 'ACTIVE' THEN
     RAISE EXCEPTION 'active policy versions cannot be deleted';
@@ -669,7 +676,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$;
+$func$;
 
 CREATE TRIGGER refund_policy_active_version_immutable
   BEFORE UPDATE OR DELETE ON refund_policies
@@ -682,7 +689,7 @@ CREATE TRIGGER data_retention_policy_active_version_immutable
 CREATE OR REPLACE FUNCTION guard_published_revision_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $func$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     IF OLD.publication_state <> 'DRAFT' THEN
@@ -701,7 +708,7 @@ BEGIN
   END IF;
   RAISE EXCEPTION 'published or finalized revision content is immutable';
 END;
-$$;
+$func$;
 
 CREATE TRIGGER page_revisions_immutable_after_publish
   BEFORE UPDATE OR DELETE ON page_revisions
@@ -718,7 +725,7 @@ CREATE TRIGGER site_configuration_revisions_immutable_after_publish
 CREATE OR REPLACE FUNCTION guard_outbox_payload_immutable()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $func$
 DECLARE
   mutable_columns text[] := ARRAY[
     'status', 'attempt_count', 'available_at', 'lease_owner',
@@ -730,7 +737,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$func$;
 
 CREATE TRIGGER outbox_message_payload_immutable
   BEFORE UPDATE ON outbox_messages
@@ -743,7 +750,7 @@ CREATE TRIGGER outbox_messages_no_delete
 CREATE OR REPLACE FUNCTION guard_page_revision_media()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $func$
 DECLARE
   revision_id uuid;
   state text;
@@ -763,7 +770,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$$;
+$func$;
 
 CREATE TRIGGER page_revision_media_draft_only
   BEFORE INSERT OR UPDATE OR DELETE ON page_revision_media
@@ -772,7 +779,7 @@ CREATE TRIGGER page_revision_media_draft_only
 CREATE OR REPLACE FUNCTION guard_travel_product_revision_media()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $func$
 DECLARE
   revision_id uuid;
   state text;
@@ -792,7 +799,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$$;
+$func$;
 
 CREATE TRIGGER travel_product_revision_media_draft_only
   BEFORE INSERT OR UPDATE OR DELETE ON travel_product_revision_media
@@ -801,7 +808,7 @@ CREATE TRIGGER travel_product_revision_media_draft_only
 CREATE OR REPLACE FUNCTION guard_site_configuration_revision_media()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $func$
 DECLARE
   revision_id uuid;
   state text;
@@ -821,7 +828,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$$;
+$func$;
 
 CREATE TRIGGER site_configuration_revision_media_draft_only
   BEFORE INSERT OR UPDATE OR DELETE ON site_configuration_revision_media
