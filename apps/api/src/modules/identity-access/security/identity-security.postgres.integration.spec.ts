@@ -37,8 +37,8 @@ function totpCode(secret: string, counter: number): string {
 }
 
 describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
-  const dbA = new PrismaService();
-  const dbB = new PrismaService();
+  let dbA: PrismaService;
+  let dbB: PrismaService;
   const audit = new AuditService();
   const totp = new TotpService();
   const encryption = new MfaEncryptionService();
@@ -55,6 +55,8 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
   beforeAll(async () => {
     process.env.MFA_ENCRYPTION_KEY_V1 = randomBytes(32).toString('base64');
     process.env.RATE_LIMIT_HMAC_KEY = randomBytes(32).toString('base64');
+    dbA = new PrismaService();
+    dbB = new PrismaService();
     await Promise.all([dbA.$connect(), dbB.$connect()]);
     await dbA.$executeRaw`
       INSERT INTO users (id, email, normalized_email, display_name, password_hash, status, created_at, updated_at)
