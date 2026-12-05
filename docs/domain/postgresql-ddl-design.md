@@ -419,3 +419,8 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
 - [Review integritas skema PostgreSQL](./schema-integrity-review.md)
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md)
+
+
+### MediaAsset purpose — proposed SG-008
+
+Tambahkan purpose VARCHAR(32) NOT NULL dengan CHECK allowlist dan immutable trigger. Proposed values: PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, OPERATIONAL_PRIVATE. Field ini belum ada pada schema main; migration/backfill wajib selesai sebelum CMS media runtime.
