@@ -23,31 +23,32 @@ BEGIN
   FROM pg_constraint c
   JOIN pg_class t ON t.oid = c.conrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND c.contype = 'p';
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND c.contype = 'p';
 
   SELECT count(*) INTO foreign_key_count
   FROM pg_constraint c
   JOIN pg_class t ON t.oid = c.conrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND c.contype = 'f';
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND c.contype = 'f';
 
   SELECT count(*) INTO composite_foreign_key_count
   FROM pg_constraint c
   JOIN pg_class t ON t.oid = c.conrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND c.contype = 'f' AND cardinality(c.conkey) > 1;
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND c.contype = 'f' AND cardinality(c.conkey) > 1;
 
   SELECT count(*) INTO unique_index_count
   FROM pg_index i
   JOIN pg_class t ON t.oid = i.indrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND i.indisunique AND NOT i.indisprimary;
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND i.indisunique AND NOT i.indisprimary;
 
   SELECT count(*) INTO partial_or_expression_unique_count
   FROM pg_index i
   JOIN pg_class t ON t.oid = i.indrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
   WHERE n.nspname = 'public'
+    AND t.relname <> '_prisma_migrations'
     AND i.indisunique
     AND NOT i.indisprimary
     AND (
@@ -59,19 +60,24 @@ BEGIN
   FROM pg_index i
   JOIN pg_class t ON t.oid = i.indrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND NOT i.indisunique AND NOT i.indisprimary;
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND NOT i.indisunique AND NOT i.indisprimary;
 
   SELECT count(*) INTO check_count
   FROM pg_constraint c
   JOIN pg_class t ON t.oid = c.conrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND c.contype = 'c';
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND c.contype = 'c';
 
   SELECT count(*) INTO trigger_count
   FROM pg_trigger tr
   JOIN pg_class t ON t.oid = tr.tgrelid
   JOIN pg_namespace n ON n.oid = t.relnamespace
-  WHERE n.nspname = 'public' AND NOT tr.tgisinternal;
+  WHERE n.nspname = 'public' AND t.relname <> '_prisma_migrations' AND NOT tr.tgisinternal;
+
+  RAISE NOTICE 'Observed catalog: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
+    table_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
+    unique_index_count, partial_or_expression_unique_count, operational_index_count,
+    check_count, trigger_count;
 
   IF table_count <> 95 THEN
     RAISE EXCEPTION 'expected 95 application tables, found %', table_count;
