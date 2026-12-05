@@ -1,6 +1,6 @@
 # Data Dictionary PostgreSQL V1
 
-> Status: spesifikasi tipe data dan nullability untuk review sebelum DDL. Dokumen ini melengkapi `postgresql-logical-schema.md`; belum menjadi migration SQL. Kolom yang belum memiliki keputusan bisnis final ditandai sebagai konfigurasi atau keputusan terbuka, bukan diberi nilai default bisnis secara spekulatif.
+> Status: spesifikasi tipe data dan nullability untuk review sebelum DDL; 95 tabel dan 796 kolom eksplisit. Dokumen ini melengkapi `postgresql-logical-schema.md`; belum menjadi migration SQL. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Kolom yang bergantung pada keputusan bisnis NUN ditandai sebagai konfigurasi atau keputusan terbuka, bukan diberi nilai default bisnis secara spekulatif.
 
 ## 1. Konvensi umum
 
