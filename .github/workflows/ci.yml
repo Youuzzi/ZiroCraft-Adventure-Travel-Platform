@@ -78,12 +78,12 @@ jobs:
         run: |
           MIGRATION_DIR="packages/database/prisma/migrations/20261205080000_initial_schema"
           mkdir -p "$MIGRATION_DIR"
-          if [ ! -f "$MIGRATION_DIR/migration.sql" ]; then
-            cp "${RUNNER_TEMP}/prisma-baseline.sql" "$MIGRATION_DIR/migration.sql"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add "$MIGRATION_DIR/migration.sql"
-            git commit -m "chore(database): generate Prisma baseline migration"
+          cp "${RUNNER_TEMP}/prisma-baseline.sql" "$MIGRATION_DIR/migration.sql"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$MIGRATION_DIR/migration.sql"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(database): regenerate Prisma baseline migration"
             git push origin "HEAD:$BRANCH_NAME"
           fi
 
