@@ -553,10 +553,6 @@ CREATE TRIGGER refund_payouts_append_only
   BEFORE UPDATE OR DELETE ON refund_payouts
   FOR EACH ROW EXECUTE FUNCTION reject_append_only_mutation();
 
-CREATE TRIGGER refund_payout_attempts_append_only
-  BEFORE UPDATE OR DELETE ON refund_payout_attempts
-  FOR EACH ROW EXECUTE FUNCTION reject_append_only_mutation();
-
 CREATE TRIGGER booking_status_history_append_only
   BEFORE UPDATE OR DELETE ON booking_status_history
   FOR EACH ROW EXECUTE FUNCTION reject_append_only_mutation();
@@ -585,9 +581,102 @@ CREATE TRIGGER reconciliation_records_append_only
   BEFORE UPDATE OR DELETE ON reconciliation_records
   FOR EACH ROW EXECUTE FUNCTION reject_append_only_mutation();
 
-CREATE TRIGGER notification_delivery_attempts_append_only
+
+CREATE OR REPLACE FUNCTION finalize_refund_payout_attempt_once()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'refund payout attempts cannot be deleted';
+  END IF;
+  IF OLD.status <> 'PENDING' OR NEW.status NOT IN ('SUCCEEDED', 'FAILED') THEN
+    RAISE EXCEPTION 'refund payout attempt may only be finalized once from PENDING';
+  END IF;
+  IF (to_jsonb(NEW) - ARRAY['status', 'payout_id', 'failure_code', 'failure_reason'])
+     IS DISTINCT FROM
+     (to_jsonb(OLD) - ARRAY['status', 'payout_id', 'failure_code', 'failure_reason']) THEN
+    RAISE EXCEPTION 'refund payout attempt identity and amount are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER refund_payout_attempt_finalize_once
+  BEFORE UPDATE OR DELETE ON refund_payout_attempts
+  FOR EACH ROW EXECUTE FUNCTION finalize_refund_payout_attempt_once();
+
+CREATE OR REPLACE FUNCTION finalize_notification_attempt_once()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'notification delivery attempts cannot be deleted';
+  END IF;
+  IF OLD.status <> 'STARTED' OR NEW.status NOT IN ('SUCCEEDED', 'FAILED') THEN
+    RAISE EXCEPTION 'notification attempt may only be finalized once from STARTED';
+  END IF;
+  IF (to_jsonb(NEW) - ARRAY['status', 'provider_reference', 'error_code', 'error_detail', 'next_attempt_at'])
+     IS DISTINCT FROM
+     (to_jsonb(OLD) - ARRAY['status', 'provider_reference', 'error_code', 'error_detail', 'next_attempt_at']) THEN
+    RAISE EXCEPTION 'notification attempt identity is immutable';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER notification_delivery_attempt_finalize_once
   BEFORE UPDATE OR DELETE ON notification_delivery_attempts
-  FOR EACH ROW EXECUTE FUNCTION reject_append_only_mutation();
+  FOR EACH ROW EXECUTE FUNCTION finalize_notification_attempt_once();
+
+CREATE OR REPLACE FUNCTION guard_private_trip_offer_after_sent()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF OLD.status <> 'DRAFT' AND
+     (to_jsonb(NEW) - ARRAY['status', 'accepted_at']) IS DISTINCT FROM
+     (to_jsonb(OLD) - ARRAY['status', 'accepted_at']) THEN
+    RAISE EXCEPTION 'sent Private Trip Offer snapshot is immutable; create a new revision';
+  END IF;
+  IF OLD.status <> 'DRAFT' AND NEW.status NOT IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED', 'WITHDRAWN') THEN
+    RAISE EXCEPTION 'invalid terminal transition for sent Private Trip Offer';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER private_trip_offer_snapshot_immutable_after_sent
+  BEFORE UPDATE ON private_trip_offers
+  FOR EACH ROW EXECUTE FUNCTION guard_private_trip_offer_after_sent();
+
+CREATE OR REPLACE FUNCTION guard_active_policy_version()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' AND OLD.status = 'ACTIVE' THEN
+    RAISE EXCEPTION 'active policy versions cannot be deleted';
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.status = 'ACTIVE' THEN
+    IF (to_jsonb(NEW) - ARRAY['status', 'updated_at']) IS DISTINCT FROM
+       (to_jsonb(OLD) - ARRAY['status', 'updated_at']) OR NEW.status <> 'RETIRED' THEN
+      RAISE EXCEPTION 'active policy versions are immutable; retire and create a new version';
+    END IF;
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER refund_policy_active_version_immutable
+  BEFORE UPDATE OR DELETE ON refund_policies
+  FOR EACH ROW EXECUTE FUNCTION guard_active_policy_version();
+
+CREATE TRIGGER data_retention_policy_active_version_immutable
+  BEFORE UPDATE OR DELETE ON data_retention_policies
+  FOR EACH ROW EXECUTE FUNCTION guard_active_policy_version();
 
 CREATE OR REPLACE FUNCTION guard_published_revision_mutation()
 RETURNS trigger
@@ -649,10 +738,17 @@ DECLARE
   revision_id uuid;
   state text;
 BEGIN
-  revision_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.page_revision_id ELSE NEW.page_revision_id END;
-  SELECT publication_state INTO state FROM page_revisions WHERE id = revision_id FOR KEY SHARE;
-  IF state IS DISTINCT FROM 'DRAFT' THEN
-    RAISE EXCEPTION 'media links for a non-draft page revision are immutable';
+  IF TG_OP <> 'INSERT' THEN
+    SELECT publication_state INTO state FROM page_revisions WHERE id = OLD.page_revision_id FOR KEY SHARE;
+    IF state IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'media links for a non-draft page revision are immutable';
+    END IF;
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    SELECT publication_state INTO state FROM page_revisions WHERE id = NEW.page_revision_id FOR KEY SHARE;
+    IF state IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'media links for a non-draft page revision are immutable';
+    END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
@@ -671,10 +767,17 @@ DECLARE
   revision_id uuid;
   state text;
 BEGIN
-  revision_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.travel_product_revision_id ELSE NEW.travel_product_revision_id END;
-  SELECT publication_state INTO state FROM travel_product_revisions WHERE id = revision_id FOR KEY SHARE;
-  IF state IS DISTINCT FROM 'DRAFT' THEN
-    RAISE EXCEPTION 'media links for a non-draft product revision are immutable';
+  IF TG_OP <> 'INSERT' THEN
+    SELECT publication_state INTO state FROM travel_product_revisions WHERE id = OLD.travel_product_revision_id FOR KEY SHARE;
+    IF state IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'media links for a non-draft product revision are immutable';
+    END IF;
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    SELECT publication_state INTO state FROM travel_product_revisions WHERE id = NEW.travel_product_revision_id FOR KEY SHARE;
+    IF state IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'media links for a non-draft product revision are immutable';
+    END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
@@ -693,10 +796,17 @@ DECLARE
   revision_id uuid;
   state text;
 BEGIN
-  revision_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.site_configuration_revision_id ELSE NEW.site_configuration_revision_id END;
-  SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = revision_id FOR KEY SHARE;
-  IF state IS DISTINCT FROM 'DRAFT' THEN
-    RAISE EXCEPTION 'media links for a non-draft site configuration revision are immutable';
+  IF TG_OP <> 'INSERT' THEN
+    SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = OLD.site_configuration_revision_id FOR KEY SHARE;
+    IF state IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'media links for a non-draft site configuration revision are immutable';
+    END IF;
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = NEW.site_configuration_revision_id FOR KEY SHARE;
+    IF state IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'media links for a non-draft site configuration revision are immutable';
+    END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
