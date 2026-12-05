@@ -1,0 +1,114 @@
+# Implementation Readiness Matrix V1
+
+> Status: blueprint/readiness assessment against main. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Status diperbarui setiap module PR merged.
+
+## 1. Baseline repository
+
+| Area | Status main |
+|---|---|
+| NestJS API foundation | Ada |
+| Health module | Runtime tersedia |
+| Identity & Access | Runtime fondasi awal tersedia; MFA hardening PR #17 belum merged |
+| Prisma/PostgreSQL | 95 Prisma models, migrations, constraints/indexes dan catalog assertions tersedia |
+| CMS runtime | Belum ada |
+| Catalog/Product/Pricing runtime | Belum ada |
+| Departure/Scheduling/Capacity runtime | Belum ada |
+| Booking/Private Trip runtime | Belum ada |
+| Payment/Refund runtime | Belum ada |
+| Operations/Crew runtime | Belum ada |
+| Finance runtime | Belum ada |
+| Outbox/Notification workers | Belum ada |
+| Production deployment | Belum ada |
+
+Current CI validates dependency install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, lint, typecheck, tests, and build. CI green does not imply production readiness.
+
+## 2. Module readiness matrix
+
+| Module | Design/API/use-case docs | Schema foundation | Runtime on main | Readiness / blocker |
+|---|---|---|---|---|
+| API / Health | Complete baseline contract | N/A | Health runtime exists | Foundation available; production hardening remains |
+| Identity / Access | Security spec and permission matrix complete | Initial schema exists; MFA additions remain on PR #17 | Partial | BLOCKED: rebase/fix PR #17, TOTP replay, Origin, rate limit, recovery rotation, PostgreSQL tests, key rotation |
+| CMS | Module blueprint, use cases, API contracts, publication audit complete | Page/revision/site config/media/navigation/FAQ/gallery models exist | None | READY AFTER security gate; template registry/content schema and storage adapter contract must be finalized |
+| Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
+| Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
+| Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; SG-002 attendance and SG-003/004 preparation/crew are separate schema blockers |
+| Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Booking/participant/offer/snapshot/capacity models exist | None | BLOCKED for participant intake until SG-001 BookingParticipantIntake; access token delivery/verification and participant required fields open |
+| Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models exist | None | PARTIAL: FULL and 50/50 DP fixed; under/overpayment handling and customer cancellation/refund policy remain open; do not automate them |
+| Operations | Manifest, TripExecution, checklist, attendance/history API and tests documented | TripExecution/checklist/history models exist | None | BLOCKED for full V1 by SG-002 live attendance and SG-003 pre-trip checklist persistence |
+| Crew | CrewProfile and assignment contracts documented | CrewProfile/CrewAssignment exist | None | BLOCKED for planned pre-start assignment by SG-004 DepartureCrewAssignment |
+| Finance | Finance-lite API, ownership and traceability documented | Expense/category/adjustment/reconciliation models exist | None | PARTIAL: implement operational records only; report metric definitions and formal accounting policy must remain explicit |
+| Outbox / Notification | Integration contracts, API and worker tests documented | OutboxMessage/NotificationTemplate/Delivery/Attempt models exist | None | PARTIAL: worker/adapter implementation possible after source domain events; provider/sender/consent configuration remains open |
+| Audit / Evidence / Retention | Audit/security API and retention contract documented | AuditEvent/LegalHold/RestrictedEvidence/DataRetention models exist | Audit writer foundation only | PARTIAL: Restricted Evidence storage, Legal Hold workflow, retention worker and deletion propagation required |
+| Production operations | Deployment, secrets, backup, observability, runbooks documented | N/A | Not deployed | BLOCKED: provider choices, RPO/RTO/SLO, backups/restore drill, secrets, monitoring, incident ownership |
+
+## 3. Implementation order
+
+The following order is mandatory unless a dependency review proves otherwise:
+
+1. Close Identity/Security foundation: rebase PR #17 onto latest main and close every merge gate in the Identity Security Specification.
+2. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
+3. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
+4. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
+5. Apply SG-001 schema migration and implement Booking/Private Trip, including per-participant intake. Do not accept Booker-submitted PII for other participants.
+6. Implement Payment obligations, submission evidence, verification and recognized transactions. Refund automation remains policy-gated.
+7. Apply SG-002/SG-003/SG-004 migrations and implement Operations/Crew: live attendance, preparation/checklist, planned crew, TripExecution, history.
+8. Implement Finance-lite read/write workflows with source-of-truth boundaries.
+9. Implement Outbox/Notification workers and provider adapters.
+10. Integration/E2E/concurrency/security tests across the full booking/payment/operations journey.
+11. Production readiness, deployment, backup/restore, observability and incident runbooks.
+
+SG-005 durable rate limiting belongs in the Identity/Security implementation sequence. SG-006 index decision must close in PR #17.
+
+## 4. Definition of Ready per implementation PR
+
+Every implementation PR must:
+- Reference one or more Use Case IDs.
+- Implement only its bounded module responsibilities; no cross-module table writes.
+- Update API contract/OpenAPI (when introduced), authorization matrix, data traceability, integration contract, transaction spec and testing spec where relevant.
+- Include Prisma migration/catalog assertion when schema changes.
+- Include unit tests and PostgreSQL integration/concurrency tests for database invariants.
+- Include positive and negative authorization tests.
+- Include AuditEvent/outbox behavior where required.
+- Include no unresolved business policy encoded as a default.
+- Pass CI; update main docs in the same PR.
+- State implemented vs still pending; do not mark design-only endpoints as runtime.
+
+## 5. Business decisions that remain open
+
+These are not reasons to block unrelated technical foundations, but no implementation may invent their policy outcome:
+
+- Meeting Point adjustment sign and application basis (per participant/per Booking).
+- Participant required fields, identity documents and participant intake verification/delivery.
+- Under/overpayment operational resolution.
+- Customer-requested cancellation eligibility, DP treatment, refund amount and refund SLA start.
+- Capacity release after participant cancellation.
+- Exact cancellation reason categories and force majeure details.
+- Data retention durations by category/legal basis and disclosure process.
+- Payment gateway vs manual transfer/QRIS provider, notification providers and storage/hosting vendors.
+
+Technical services must expose flexible, validated structures and keep unresolved decisions behind explicit configuration/policy gates.
+
+## 6. Explicit V1 exclusions
+
+- Merchandise catalog/inventory/sales.
+- Standalone equipment rental.
+- Standalone transport/fleet rental or driver management.
+- Standalone lodging inventory/reservation.
+- Page builder/arbitrary page layout.
+- CMS Article runtime/public API.
+- Full General Ledger/ERP, formal revenue recognition, tax filing and accounting close.
+- Multi-trip cart and multi-installment payment beyond FULL or 50% DP + one final 50% balance.
+- Public refund request form.
+- Automatic refund/cancellation policy not approved by NUN.
+
+## 7. Readiness rule
+
+A module is Ready only when:
+1. Its use cases, API contract, ownership, authorization, transaction boundaries and test evidence are explicit.
+2. Required schema exists and is catalog-verified.
+3. All upstream dependencies have stable contracts.
+4. No blocking schema gap remains for its core workflow.
+5. Any unresolved NUN decision is isolated and does not silently alter policy.
+6. Implementation PR CI and main CI are green.
+
+This matrix is the implementation source of truth for sequencing. Update it after every implementation PR merge.

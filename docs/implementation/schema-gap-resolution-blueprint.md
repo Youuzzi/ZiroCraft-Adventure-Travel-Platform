@@ -294,3 +294,8 @@ Do not combine all schema gaps into one large migration unless migration orderin
 7. Whether pre-trip checklist skipped items require one or two approvals.
 8. Rate-limit threshold and fail-safe policy.
 9. Whether PR #17 should remove the challenge expiry index or include a cleanup worker.
+
+
+## Sequencing dependency
+
+Urutan penerapan migration SG-001..SG-006 dan ketergantungan setiap module harus mengikuti [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md). Schema gap blueprint tidak memberi izin untuk mengimplementasikan semua proposal sekaligus tanpa bounded PR review.
