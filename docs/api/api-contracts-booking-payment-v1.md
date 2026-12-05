@@ -50,8 +50,8 @@ Rules:
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; customer tidak memilih persentase/nominal DP.
-- Booking, participant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result harus berada dalam transaction boundary yang ditetapkan.
-- Setiap participant memasukkan data untuk dirinya sendiri. Request hanya membawa jumlah peserta; detail peserta disubmit satu per satu melalui participant intake token (lihat §2.3).
+- Booking, participant intake slots (new schema model), price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result harus berada dalam transaction boundary yang ditetapkan. BookingParticipant rows dibuat kemudian oleh masing-masing participant melalui intake submission.
+- Setiap participant memasukkan data untuk dirinya sendiri. Request hanya membawa jumlah peserta; detail peserta disubmit satu per satu melalui participant intake token di header authorization (lihat §2.3).
 
 Response example:
 
@@ -95,8 +95,9 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 **Schema gap yang wajib diselesaikan sebelum implementasi participant intake:** Prisma schema saat ini belum memiliki participant intake slot/token. Booking request hanya mengirim `participantCount`; sistem membuat satu intake slot per orang. Setiap orang mengisi record miliknya sendiri melalui access link/token yang berbeda. Booker tidak dapat mengisi atau mengubah PII peserta lain.
 
 Kontrak target:
-- `GET /public/participant-intake/{token}` menampilkan form untuk satu slot tanpa membocorkan Booking/participant lain.
-- `PUT /public/participant-intake/{token}` mengirim field participant untuk slot tersebut; server membuat satu BookingParticipant dengan stable reference.
+- `GET /public/participant-intake/current` menampilkan form untuk satu slot tanpa membocorkan Booking/participant lain.
+- `PUT /public/participant-intake/current` mengirim field participant untuk slot tersebut; server membuat satu BookingParticipant dengan stable reference.
+- Opaque token dikirim melalui header `Authorization: ParticipantIntake <token>`, bukan URL/query string; authorization header wajib di-redact dari logs.
 - Token disimpan sebagai hash, terikat ke satu Booking dan slot, memiliki expiry, revocation, consumed timestamp, serta rate limit.
 - Token tidak boleh digunakan untuk melihat/mengubah participant lain atau Booking/payment summary.
 - Audit hanya mencatat participant reference, access context, waktu dan outcome; bukan full identity data.
@@ -232,7 +233,7 @@ No public cancellation/refund form is assumed. Customer contacts official Admin 
 
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` or dedicated create permission | `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?`, request time | SUBMITTED cancellation request | Admin records customer contact; does not cancel Booking |
+| POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?`, request time | SUBMITTED cancellation request | Admin records customer contact; does not cancel Booking |
 | GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | — | Request history | One active request per Booking |
 | POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh step-up | `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Final request decision | Approval does not automatically release capacity or create payout |
 
