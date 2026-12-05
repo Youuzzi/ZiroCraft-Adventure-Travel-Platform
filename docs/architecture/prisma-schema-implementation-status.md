@@ -13,7 +13,7 @@ The first Prisma schema pass is generated from the canonical PostgreSQL Data Dic
 
 The schema uses database-native PostgreSQL types for UUID, VARCHAR, CHAR, NUMERIC, TIMESTAMPTZ, DATE, JSONB, BYTEA, INET, and SMALLINT.
 
-## Not yet migration-ready
+## CI verification\n\nThe merged schema head passed GitHub Actions CI: dependency installation, Prisma schema validation, Prisma Client generation, lint, typecheck, tests, and build. This validates the Prisma representation only; it does not validate the SQL-only constraints or a PostgreSQL migration.\n\n## Not yet migration-ready
 
 The following items remain part of the engineering audit and must be completed before a baseline migration is approved:
 
