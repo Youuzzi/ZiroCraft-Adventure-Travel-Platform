@@ -113,11 +113,11 @@ Struktur tersebut merupakan peta tanggung jawab, bukan instruksi membuat seluruh
 - Audit tindakan sensitif ditulis bersama perubahan yang diaudit.
 - Finance tidak mengubah fakta sumber Booking atau Payment.
 
-Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis PostgreSQL](../domain/postgresql-logical-schema.md). Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario pengujian berada di [batas transaksi dan konsistensi](../domain/transaction-and-state-boundaries.md).
+Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis PostgreSQL](../domain/postgresql-logical-schema.md) dan [DDL design](../domain/postgresql-ddl-design.md). Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario pengujian berada di [batas transaksi dan konsistensi](../domain/transaction-and-state-boundaries.md). Audit implementasi keamanan tersedia di [Identity/Access/Audit Trail](../audits/identity-access-audit-trail.md) dan [Finance/Outbox/Reconciliation](../audits/finance-outbox-reconciliation-audit.md).
 
 ## Hal yang masih perlu diputuskan
 
-- Review teknis dan uji rancangan skema logis PostgreSQL sebelum migration.
+- Integration/concurrency tests untuk kapasitas, konversi Private Trip Offer, payment/refund, Outbox, dan retention worker setelah migration schema lulus di PostgreSQL 18.7 CI.
 - Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan produk yang mengizinkan FULL/DP.
 - Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.

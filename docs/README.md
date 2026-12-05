@@ -13,6 +13,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 | [reference-research](./reference-research/) | Analisis produk referensi |
 | [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |
 | [architecture](./architecture/) | Evaluasi teknologi, arsitektur backend, isolasi deployment, dan strategi kualitas |
+| [audits](./audits/) | Audit lifecycle, keamanan, CMS, Finance, Outbox, dan integritas schema |
 
 ## Prinsip dokumentasi
 
@@ -26,3 +27,6 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Data dictionary PostgreSQL V1](domain/postgresql-data-dictionary.md)
 - [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
 - [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
+
+- [Audit Identity, Access, Audit Trail, dan Data Protection](audits/identity-access-audit-trail.md)
+- [Audit Finance, Outbox, dan Reconciliation](audits/finance-outbox-reconciliation-audit.md)

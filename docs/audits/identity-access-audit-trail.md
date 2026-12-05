@@ -1,0 +1,109 @@
+# Identity, Access Control, Audit Trail & Data Protection Audit
+
+> Status: audit desain teknis V1, 5 Desember 2026. Tidak menetapkan role bisnis final NUN, daftar field peserta, atau durasi retensi yang masih menunggu keputusan klien.
+
+## 1. Ringkasan hasil
+
+Fondasi skema sudah memisahkan akun staf, pemesan publik, peserta, dan profil kru. RBAC dinormalisasi melalui Role/Permission, MFA/session terpisah, data identitas peserta dienkripsi, evidence archive dibatasi, dan audit/legal hold memiliki lifecycle sendiri.
+
+Tidak ada perubahan tabel yang wajib untuk menutup audit arsitektur ini. Risiko tersisa berada pada implementasi authorization, key management, redaction, sensitive-read auditing, dan retention worker.
+
+## 2. Identitas dan akun
+
+- `users` adalah akun staf yang dapat masuk ke Admin Dashboard; `bookers` adalah identitas pemesan/customer publik; `booking_participants` adalah record peserta per Booking; `crew_profiles` adalah profil kru operasional.
+- Crew profile tidak otomatis menjadi akun login. Akun staf yang juga kru menghubungkan user dan crew melalui assignment/relasi eksplisit.
+- User status V1: INVITED, ACTIVE, SUSPENDED, DISABLED. Login hanya untuk ACTIVE. Lockout sementara, MFA step-up, dan session revocation bukan status akun.
+- Email login memakai `normalized_email` unik. Password disimpan sebagai password hash yang sesuai algoritma password hashing modern; tidak pernah dicatat di AuditEvent/log.
+- User yang memiliki referensi historis dinonaktifkan atau dianonimkan melalui proses terkontrol, bukan dihapus secara cascade.
+
+## 3. RBAC dan authorization
+
+- `roles`, `permissions`, `user_roles`, dan `role_permissions` adalah sumber RBAC ter-normalisasi.
+- Role hanya mengelompokkan permission. Setiap request terlindungi wajib memeriksa user ACTIVE, session valid, permission, dan konteks resource di backend.
+- Tidak ada implicit inheritance: CMS Editor tidak otomatis memiliki Finance, Payment Verification, participant PII, evidence archive, atau audit access.
+- Finance read tidak otomatis memberi hak memverifikasi PaymentSubmission atau mengubah Booking/Payment.
+- Permission sensitif harus dipisah secara granular, setidaknya untuk: melihat PII peserta, melihat full identity reference, mengakses restricted evidence, mengungkap data, mengelola user/role/permission, membaca audit, membaca/mengelola Finance, memverifikasi pembayaran, dan mengelola refund.
+- Permission code adalah kontrak teknis yang dimiliki ZiroCraft. Role mapping awal (mis. Owner/Admin/Content Editor/Finance) adalah konfigurasi instalasi NUN; jangan menyamakan nama role dengan permission atau hardcode role check di domain.
+- Perubahan role/permission assignment, privilege escalation, suspend/disable user, dan perubahan MFA harus menghasilkan AuditEvent.
+- `roles.is_system` harus dihormati oleh application service: role sistem tidak dapat dihapus/diubah secara sembarang melalui CRUD Admin. Perubahan role sistem hanya melalui deployment/migration terkontrol.
+
+## 4. Session, MFA, dan recovery
+
+- `sessions.token_hash` menyimpan hash token sesi, bukan bearer token plaintext. Session memiliki expiry dan revoked_at.
+- Logout, suspend/disable user, reset credential, revoke MFA, dan incident response harus dapat mencabut sesi aktif sesuai use case.
+- MFA V1 menggunakan TOTP. `mfa_credentials.secret_ciphertext` harus dienkripsi di application layer menggunakan key yang dikelola KMS/secret manager; key tidak disimpan di database atau repository.
+- MFA baru dianggap aktif setelah verified_at terisi. revoked_at menghentikan credential.
+- Recovery code disimpan sebagai hash, single-use, dan konsumsi code dicatat. Jangan pernah mengirim recovery code ke AuditEvent atau log.
+- Sensitive action menggunakan step-up authorization; daftar aksi dan freshness window dikelola policy keamanan, bukan ditentukan oleh frontend.
+- MFA TOTP secret, password hash, session token, API token, dan recovery code tidak boleh masuk payload Outbox, metadata AuditEvent, error logs, atau response API.
+
+## 5. Participant PII dan identity reference
+
+- Satu peserta memiliki satu `participant_reference` stabil dan unik yang tidak bergantung pada nama, NIK, Booking payment, atau transaksi.
+- `booking_participants.identity_reference_ciphertext` menggunakan ciphertext; full NIK/identity reference bukan PK, FK, atau participant ID.
+- Akses default Admin menampilkan data yang diminimalkan/masked. Full identity reference hanya tersedia bagi permission sensitif yang spesifik dan harus mencatat alasan akses.
+- `departure_history_participants` menyimpan participant_reference/booking_reference snapshot, attendance, dan actually_departed; tidak menyimpan nama, NIK, atau dokumen identitas.
+- `participant_id` pada historical participant record boleh NULL setelah erasure/anonymization yang sah; snapshot operasional tidak boleh menjadi salinan identitas permanen.
+- `special_notes` tidak boleh menjadi tempat bebas untuk data kesehatan atau informasi sensitif yang tidak diperlukan. Field tambahan hanya boleh ditambah bila ada tujuan, dasar pemrosesan, permission, dan retensi yang jelas.
+- Bukti identitas/dokumen sensitif disimpan di Restricted Evidence Archive, bukan MediaAsset publik atau AuditEvent.
+
+## 6. Restricted Evidence Archive
+
+- `restricted_evidence_records` hanya menyimpan metadata dan opaque `storage_key`; binary berada pada private object storage.
+- Object harus dienkripsi saat transit dan tersimpan; `encryption_key_reference` menunjuk key terkelola, bukan secret/key material.
+- Record mengikat evidence ke participant/Booking seperlunya, `retention_policy_id`, `retention_basis`, dan `retained_until`.
+- Evidence tidak pernah dapat diakses melalui public API atau media URL publik. Akses memakai authorized backend endpoint/short-lived delivery mechanism dan diaudit.
+- Akses, download, ekspor, perubahan retention, legal hold, serta disclosure evidence ke pihak berwenang menghasilkan AuditEvent.
+- Official authority request wajib diverifikasi kewenangan dan dasar hukumnya sebelum data diungkap. AuditEvent mencatat request reference, recipient authority, subject scope, legal basis reference, actor, waktu, dan outcome melalui metadata terstruktur yang disanitasi. Tidak ada pengungkapan otomatis.
+
+## 7. AuditEvent
+
+AuditEvent bukan operational history, Departure History, atau evidence archive. Ia menjawab siapa melakukan apa, pada objek/subjek mana, kapan, dari request mana, dan dengan hasil apa.
+
+- Setiap event menyimpan actor (nullable untuk proses sistem yang sah), action, entity_type/entity_id, optional subject_type/subject_id, request_id, outcome SUCCESS/DENIED/FAILED, reason/legal_basis_reference, source_ip/user_agent, dan before/after/metadata yang telah disanitasi.
+- Catat perubahan role/permission, akses/ekspor PII, akses evidence, disclosure, Finance export/reconciliation, Payment verification/refund, perubahan policy, Legal Hold, dan aksi Admin sensitif.
+- Sensitive read harus diaudit, bukan hanya INSERT/UPDATE/DELETE. Audit event untuk read tidak boleh berisi isi PII/evidence; cukup target, scope, purpose/reason, actor, outcome, dan correlation.
+- `before_data`, `after_data`, dan `metadata` memakai allowlist field per event. Redaction dilakukan sebelum persistence; jangan mengandalkan masking UI.
+- AuditEvent append-only dilindungi trigger database dan runtime DB role tanpa UPDATE/DELETE. Event gagal dicatat harus menghasilkan alert/controlled failure untuk aksi sensitif; jangan diam-diam mengabaikan audit failure.
+- Audit log mempunyai retention/access policy tersendiri dan hanya dapat dibaca role berizin.
+
+## 8. Historical records, retention, dan Legal Hold
+
+Tiga lapisan data tetap dipisahkan:
+
+1. Operational Database: data aktif untuk Booking, participant, payment, operasi, dan Finance.
+2. Departure Historical Records: snapshot fakta keberangkatan, manifest final, attendance/actually departed, dan operational facts.
+3. Restricted Evidence Archive: dokumen/identity evidence terenkripsi yang masih memiliki dasar retensi.
+
+- Data peserta disimpan selama diperlukan untuk administrasi, keselamatan, incident handling, dispute, dan kewajiban hukum yang relevan.
+- Dokumen transaksi/keuangan mengikuti masa simpan yang berlaku untuk kategorinya; kewajiban retensi dokumen perusahaan tidak otomatis berarti seluruh PII peserta disimpan selamanya.
+- Saat tujuan dan dasar retensi berakhir, data dihapus atau dianonimkan sesuai proses. Legal Hold OPEN menahan hanya subject yang terhubung; CLOSED melepas hold setelah penutupan tercatat.
+- Retention policy ACTIVE wajib memiliki basis, approver, action, dan durasi. Durasi per kategori belum di-hardcode; perlu validasi legal/operasional NUN.
+- Retention worker harus mengecek Legal Hold sebelum tindakan, membuat audit trail, menghapus object storage sesuai urutan, dan menangani backup melalui lifecycle backup yang terbatas. Backup bukan arsip permanen.
+- Data yang sudah dihapus permanen tidak dijanjikan dapat dipulihkan. Historical snapshots sengaja tidak menyimpan identitas langsung agar fakta perjalanan tetap ada tanpa mempertahankan PII yang tidak perlu.
+
+## 9. Temuan dan kontrol implementasi
+
+| Area | Status desain | Gate implementasi |
+|---|---|---|
+| User/booker/participant/crew separation | Siap | Auth service dan relasi domain |
+| Normalized RBAC | Siap | Permission catalog, role seed, authorization tests |
+| CMS vs Finance separation | Siap | Negative tests untuk privilege escalation |
+| Session token hash/revocation | Siap | Secure cookie/session lifecycle tests |
+| TOTP + recovery code | Siap | KMS integration, encryption, single-use tests |
+| Participant identity encryption | Siap | KMS envelope encryption dan key rotation |
+| Sensitive read/disclosure audit | Siap secara kontrak | Audit interceptor/use case coverage |
+| Append-only AuditEvent | Trigger tersedia | Runtime DB grants dan tamper tests |
+| Restricted Evidence Archive | Siap secara struktur | Private object storage, authorization, retention |
+| Legal Hold/retention | Siap secara struktur | Retention worker, legal review, deletion propagation |
+| Audit data redaction | Belum implementasi | Event-specific allowlist dan leak tests |
+
+## 10. Batas keputusan bisnis yang tetap terbuka
+
+- Field wajib peserta dan dokumen tambahan per produk/Departure.
+- Durasi retensi per kategori dan dasar hukum final.
+- Role mapping/siapa yang diberi permission sensitif oleh NUN.
+- Prosedur operasional verifikasi permintaan data pihak berwenang.
+- Kebijakan data-subject request dan kanal pengajuan yang akan dipakai.
+
+Tidak ada item di atas yang menghalangi penyelesaian implementasi fondasi Identity/Access, audit, encryption adapter, dan authorization middleware.
