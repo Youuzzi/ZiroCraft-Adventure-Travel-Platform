@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Header,
   HttpCode,
   HttpStatus,
   Post,
@@ -21,6 +22,7 @@ export class MfaController {
   constructor(private readonly mfa: MfaService) {}
 
   @Post('mfa/enroll')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionAuthGuard)
   startEnrollment(
@@ -31,6 +33,7 @@ export class MfaController {
   }
 
   @Post('mfa/enroll/verify')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionAuthGuard)
   confirmEnrollment(
@@ -47,6 +50,7 @@ export class MfaController {
   }
 
   @Post('mfa/verify')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async verifyLoginChallenge(
     @Body() body: MfaCodeDto,
@@ -61,6 +65,7 @@ export class MfaController {
   }
 
   @Post('mfa/recovery')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async verifyRecoveryCode(
     @Body() body: MfaRecoveryCodeDto,
@@ -75,6 +80,7 @@ export class MfaController {
   }
 
   @Post('mfa/step-up')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionAuthGuard)
   async verifyStepUp(
