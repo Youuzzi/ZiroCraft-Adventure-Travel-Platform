@@ -127,6 +127,8 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Registered, attendance, dan actually departed berbeda dan dapat direkonsiliasi.
+- Operational attendance concurrency/correction dan constraint actual_departed => was_present diuji pada PostgreSQL.
+- PRE_TRIP checklist dan planned crew assignment tidak boleh memakai TripExecution IN_PROGRESS palsu; schema/sequence gap wajib ditutup sebelum test implementasi.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
