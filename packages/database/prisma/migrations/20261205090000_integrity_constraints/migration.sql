@@ -455,7 +455,7 @@ ALTER TABLE refund_policies
   ADD CONSTRAINT refund_policies_period_ck CHECK (effective_until IS NULL OR effective_until > effective_from);
 
 ALTER TABLE refund_policy_rules
-  ADD CONSTRAINT refund_policy_rules_days_ck CHECK (min_days_before_departure >= 0 AND (max_days_before_departure IS NULL OR max_days_before_departure >= min_days_before_departure)),
+  ADD CONSTRAINT refund_policy_rules_days_ck CHECK (max_days_before_departure IS NULL OR max_days_before_departure >= min_days_before_departure),
   ADD CONSTRAINT refund_policy_rules_percentage_ck CHECK (refund_percentage BETWEEN 0 AND 100),
   ADD CONSTRAINT refund_policy_rules_deduction_ck CHECK (fixed_deduction >= 0);
 
