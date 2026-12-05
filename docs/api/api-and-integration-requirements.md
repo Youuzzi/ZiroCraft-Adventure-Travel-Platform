@@ -1,6 +1,6 @@
 # Kebutuhan API dan Integrasi
 
- > Status: Kebutuhan API tingkat produk. Daftar operasi, kontrak request/response, permission, idempotency, dan error lintas domain dirinci pada [Kontrak API V1](./api-contracts-v1.md). Dokumen ini tetap menjadi sumber kebutuhan dan prinsip; endpoint yang berstatus rancangan tidak boleh dianggap telah diimplementasikan.
+> Status: Kebutuhan API tingkat produk. Daftar operasi, kontrak request/response, permission, idempotency, dan error lintas domain dirinci pada [Kontrak API V1](./api-contracts-v1.md). Dokumen ini tetap menjadi sumber kebutuhan dan prinsip; endpoint yang berstatus rancangan tidak boleh dianggap telah diimplementasikan.
 
 ## 1. Tujuan
 Backend adalah sumber kebenaran data, aturan bisnis, otorisasi, status, dan kapasitas. Website publik serta portal admin merupakan aplikasi frontend terpisah yang mengonsumsi API. Kontrak harus memungkinkan frontend dibangun tanpa menebak struktur data.
