@@ -13,7 +13,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Domain | Kemampuan | Prioritas | Kriteria ringkas |
 |---|---|---|---|
 | Website publik | Beranda, tentang, kontak, navigasi | V1 | Konten terkelola dan terbit |
-| CMS | Halaman, artikel, FAQ, galeri, tim, media | V1 | Draf/terbit, slug, metadata |
+| CMS | Halaman terstruktur, FAQ, galeri, navigasi, header/footer, media | V1 | Draf/terbit, fixed template, snapshot publikasi |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan |
 | Produk perjalanan | Katalog, detail, Open Trip, Private Trip | V1 | Tipe partisipasi terpisah dari kategori pengalaman |
 | Format/pengalaman perjalanan | Camping, One Day Trip/Tektok, kategori lain | V1 | One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
@@ -40,7 +40,8 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 ## 3. Rincian batas V1
 
 ### 3.1 CMS dan publikasi
-- Halaman perusahaan, kebijakan, artikel, FAQ, galeri, profil tim, navigasi, media, dan metadata SEO.
+- Halaman perusahaan/kebijakan, FAQ, galeri, profil tim sebagai konten template, navigasi, header/footer, media, dan metadata SEO.
+- Artikel tidak termasuk CMS V1; model Article pada schema tidak menjadi endpoint publik/admin sampai revisioning dan scope-nya disetujui.
 - Konten memiliki status draf dan terbit.
 - API publik hanya mengembalikan konten terbit.
 - Perubahan slug harus menjaga tautan lama melalui pengalihan atau pemetaan slug terdahulu.
