@@ -61,6 +61,9 @@ jobs:
       - name: Apply migrations to PostgreSQL 18.7
         run: pnpm --filter @zirocraft/database prisma:migrate:deploy
 
+      - name: Assert PostgreSQL schema catalog
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_catalog_assertions.sql
+
       - name: Lint
         run: pnpm lint
 
