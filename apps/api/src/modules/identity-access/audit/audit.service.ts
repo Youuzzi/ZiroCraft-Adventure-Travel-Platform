@@ -53,7 +53,7 @@ function sanitizeValue(value: unknown, depth = 0): unknown {
 export class AuditService {
   async record(executor: AuditExecutor, event: AuditEventInput): Promise<void> {
     const metadata = sanitizeValue(event.metadata ?? {}) as Record<string, unknown>;
-    const serializedMetadata = JSON.stringify(metadata);
+    const serializedMetadata = JSON.stringify(metadata) ?? '{}';
     if (serializedMetadata.length > 8_192) {
       throw new Error('Audit metadata exceeds the allowed size');
     }
