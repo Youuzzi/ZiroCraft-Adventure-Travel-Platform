@@ -108,7 +108,13 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
 | `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
 | `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Token akses privat/one-time atau mekanisme verifikasi yang disetujui | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
-| `POST /public/bookings/{id}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `amountClaimed`, `mediaUploadId`, `payerReference` | Submission berstatus PENDING_REVIEW | Wajib |
+| `GET /public/bookings/{reference}/payment-instructions` | Instruksi transfer aktif | Verified Booking access | Stage, expected amount, destination details, validity | — |
+| `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
+| `GET /public/participant-intake/current` | Membuka form untuk satu participant slot | `Authorization: ParticipantIntake <token>` | Form/field schema untuk satu slot | — |
+| `PUT /public/participant-intake/current` | Mengirim data participant sendiri | Participant fields + token header | Participant reference dan completion status | Wajib |
+| `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status | Wajib |
+| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer | Verified recipient context | Booking/Departure/payment summary | Wajib |
+| `POST /public/private-trip-offers/{offerCode}/decline` | Menolak Offer | Verified recipient context | Offer status | Wajib |
 
 ### 3.1 Contoh pembuatan Booking Open Trip
 
@@ -128,24 +134,22 @@ Request:
     "email": "pemesan@example.com",
     "phone": "+62..."
   },
-  "participants": [
-    { "fullName": "Nama Peserta 1" },
-    { "fullName": "Nama Peserta 2" }
-  ],
-  "paymentMethod": "DEPOSIT_AND_BALANCE"
+  "participantCount": 2,
+  "paymentPlan": "DEPOSIT_AND_BALANCE"
 }
 ```
 
 Header wajib: `Idempotency-Key: <random-unique-value>`.
 
-Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, data peserta, booking window, dan kapasitas di dalam transaksi. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Booking membuat participant intake slots; setiap orang mengirim data sendiri melalui token terpisah. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser. Participant intake token/schema merupakan blocking schema gap sebelum implementasi.
 
 Response sukses memuat:
 
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `nextPaymentStage`.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositAmount` (tepat 50% untuk DEPOSIT_AND_BALANCE), `nextPaymentStage`.
+- `participantIntake`: `requiredCount`, `completedCount` (slot/token memerlukan model schema baru).
 - `createdAt` dan `requestId`.
 
 Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Aturan jatuh tempo dan kebijakan bisnis yang belum ditetapkan tidak boleh diasumsikan oleh API.
