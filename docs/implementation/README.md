@@ -11,6 +11,7 @@
 - [Katalog Use Case Backend V1](./backend-use-case-catalog.md) — aktor, prasyarat, hasil, invariant, transaksi, dan acceptance tests per use case.
 - [Matriks Authorization Backend V1](./backend-authorization-matrix.md) — permission, resource scope, step-up, pemisahan fungsi, dan negative authorization tests.
 - [Data Traceability Backend V1](./backend-data-traceability.md) — use case ke Prisma model, application boundary, endpoint/worker, permission, dan test evidence.
+- [Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) — request/response, permission, error dan aturan publication/pricing untuk domain awal.
 
 - [Kontrak Integrasi Antar Modul Backend V1](./backend-module-integration-contracts.md) — batas komunikasi, application ports, transaction context, orkestrasi, Outbox, dan failure handling.
 - [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md) — test layers, PostgreSQL concurrency, security, privacy, CI gates, dan release criteria.
