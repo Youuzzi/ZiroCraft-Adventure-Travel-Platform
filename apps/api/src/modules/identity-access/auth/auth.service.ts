@@ -162,6 +162,7 @@ export class AuthService {
         AND s.revoked_at IS NULL
         AND s.expires_at > NOW()
         AND u.status = 'ACTIVE'
+        AND COALESCE(s.device_metadata->>'auth_level', 'PASSWORD_ONLY') <> 'MFA_PENDING'
         AND (
           NOT EXISTS (
             SELECT 1
