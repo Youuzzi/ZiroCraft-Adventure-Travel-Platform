@@ -108,7 +108,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95 tabel, 796 kolom setelah audit CMS revision pointers, revision-scoped media, audit context, dan Outbox idempotency). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (96 tabel, 808 kolom setelah audit CMS revision pointers, revision-scoped media, audit context, dan Outbox idempotency). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -121,7 +121,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 | `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`) |
 | `sessions` | `user_id → users` | UNIQUE `token_hash`; CHECK `expires_at > created_at`; index `(user_id, expires_at)` |
 | `mfa_credentials` | `user_id → users` | CHECK type IN ('TOTP'); secret_ciphertext must be application-encrypted, never plaintext; index (user_id, revoked_at) |
-| `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan |
+| `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan; `revoked_at` menandai rotation |
+| `rate_limit_buckets` | — | UNIQUE (`action`, `scope_hash`, `window_started_at`); CHECK `attempt_count >= 0`; tidak menyimpan raw identifier |
 
 ### 4.2 CMS dan media
 
@@ -272,6 +273,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95
 |---|---|
 | `sessions` | (`user_id, expires_at`), (`expires_at`) untuk cleanup |
 | `recovery_codes` | (`user_id`, `used_at`) |
+| `rate_limit_buckets` | (`expires_at`) untuk cleanup bucket kedaluwarsa |
 | `navigation_items` | (`menu_id, parent_id, sort_order`) |
 | `page_revisions` | (`page_id, revision_number DESC`) |
 | `travel_product_revisions` | (`travel_product_id, revision_number DESC`) |
@@ -356,7 +358,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 1. **Identity:** users, roles, permissions.
 2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
 3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
-4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes.
+4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes, rate_limit_buckets.
 5. **CMS children:** page_revisions, site_configuration_revisions, page_revision_media, site_configuration_revision_media, article_category_assignments, navigation_items, gallery_items.
 6. **Catalog children:** travel_product_revisions, travel_product_revision_media, product_destinations, product_experiences, product_media, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
 7. **Scheduling:** departures, departure_cancellation_events, package_meeting_point_prices, departure_meeting_points, trip_executions.
@@ -394,7 +396,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 ## 10. Kriteria implementasi dan verifikasi
 
-- [x] Semua 95 tabel dan 796 kolom cocok dengan Data Dictionary/Prisma.
+- [x] Semua 96 tabel dan 808 kolom cocok dengan Data Dictionary/Prisma.
 - [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
