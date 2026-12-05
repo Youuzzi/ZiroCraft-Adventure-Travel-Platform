@@ -63,6 +63,18 @@ export class MfaService {
       await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users WHERE id = ${user.userId}::uuid FOR UPDATE
       `;
+      const sessions = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM sessions
+        WHERE id = ${user.sessionId}::uuid
+          AND user_id = ${user.userId}::uuid
+          AND revoked_at IS NULL
+          AND expires_at > NOW()
+          AND COALESCE(device_metadata->>'auth_level', 'PASSWORD_ONLY') <> 'MFA_PENDING'
+        FOR UPDATE
+      `;
+      if (sessions.length === 0) {
+        throw new UnauthorizedException('Session is no longer active');
+      }
 
       const active = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id
@@ -128,6 +140,18 @@ export class MfaService {
       await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users WHERE id = ${user.userId}::uuid FOR UPDATE
       `;
+      const sessions = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM sessions
+        WHERE id = ${user.sessionId}::uuid
+          AND user_id = ${user.userId}::uuid
+          AND revoked_at IS NULL
+          AND expires_at > NOW()
+          AND COALESCE(device_metadata->>'auth_level', 'PASSWORD_ONLY') <> 'MFA_PENDING'
+        FOR UPDATE
+      `;
+      if (sessions.length === 0) {
+        return 'SESSION_INVALID' as const;
+      }
       const credentials = await tx.$queryRaw<PendingCredentialRow[]>`
         SELECT id, secret_ciphertext, last_accepted_counter
         FROM mfa_credentials
@@ -233,6 +257,9 @@ export class MfaService {
       return 'CONFIRMED' as const;
     });
 
+    if (result === 'SESSION_INVALID') {
+      throw new UnauthorizedException('Session is no longer active');
+    }
     if (result === 'NOT_FOUND') {
       throw new NotFoundException('Pending MFA enrollment not found');
     }
