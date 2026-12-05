@@ -1,6 +1,6 @@
 # Strategi Kualitas dan Rekayasa
 
- > Status: Standar rekayasa aktif. Workflow GitHub Actions CI sudah tersedia pada `.github/workflows/ci.yml` dan berjalan pada Pull Request ke `main` serta push ke `main`. CI saat ini memvalidasi instalasi dependency, Prisma schema/client, migration PostgreSQL 18.7, katalog schema, lint, typecheck, test, dan build. Pemeriksaan keamanan tambahan, contract test, E2E, performance, serta deployment security scan masih merupakan gerbang lanjutan; jangan menyebutnya aktif sebelum workflow benar-benar tersedia.
+> Status: Standar rekayasa aktif. Workflow GitHub Actions CI sudah tersedia pada `.github/workflows/ci.yml` dan berjalan pada Pull Request ke `main` serta push ke `main`. CI saat ini memvalidasi instalasi dependency, Prisma schema/client, migration PostgreSQL 18.7, katalog schema, lint, typecheck, test, dan build. Pemeriksaan keamanan tambahan, contract test, E2E, performance, serta deployment security scan masih merupakan gerbang lanjutan; jangan menyebutnya aktif sebelum workflow benar-benar tersedia.
 
 ## Prinsip
 
