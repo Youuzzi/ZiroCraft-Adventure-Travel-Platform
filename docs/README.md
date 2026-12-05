@@ -9,7 +9,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 | [product](./product/) | Visi produk, kebutuhan, dan cakupan fitur |
 | [business](./business/) | Alur bisnis dan aturan operasional |
 | [domain](./domain/) | Pemodelan domain, kepemilikan data, relasi, skema PostgreSQL, transaksi, dan konsistensi |
-| [api](./api/) | Kebutuhan API dan integrasi frontend |
+| [api](./api/) | Kebutuhan API, kontrak endpoint, dan integrasi frontend |
 | [reference-research](./reference-research/) | Analisis produk referensi |
 | [website](./website/) | Arsitektur informasi dan URL website sebagai acuan integrasi |
 | [architecture](./architecture/) | Evaluasi teknologi, arsitektur backend, isolasi deployment, dan strategi kualitas |
@@ -17,19 +17,31 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 
 ## Prinsip dokumentasi
 
-- Seluruh isi dokumentasi proyek menggunakan bahasa Indonesia.
+- Narasi, penjelasan, tabel, dan judul dokumentasi menggunakan bahasa Indonesia.
+- Istilah domain/engineering yang menjadi nama resmi, identifier kode, nama tabel/field, enum, endpoint, permission code, standar protokol, dan nama teknologi dipertahankan dalam bentuk aslinya agar tidak mengubah makna teknis.
 - Nama direktori dan berkas menggunakan istilah teknis yang jelas, konsisten, dan profesional.
 - Penomoran hanya digunakan jika memiliki makna teknis atau kebutuhan referensi yang nyata.
 - Dokumen menjelaskan kondisi dan keputusan aktual; hal yang belum diputuskan harus ditandai sebagai terbuka.
+- Status rancangan, implementasi, pengujian, dan production readiness harus dibedakan secara eksplisit.
 - Perubahan kontrak API, domain, keamanan, dan alur bisnis harus diikuti pembaruan dokumentasi terkait.
 
-- [Hasil review teknis skema PostgreSQL](domain/schema-review.md)
+## Acuan utama
+
+- [Visi produk dan kebutuhan](product/product-vision-and-requirements.md)
+- [Cakupan fitur V1](product/v1-feature-scope.md)
+- [Model domain dan kepemilikan data](domain/domain-model-and-data-ownership.md)
 - [Data dictionary PostgreSQL V1](domain/postgresql-data-dictionary.md)
+- [Status implementasi Prisma Schema dan migration](architecture/prisma-schema-implementation-status.md)
 - [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
+- [Kebutuhan API dan integrasi](api/api-and-integration-requirements.md)
+- [Kontrak API V1](api/api-contracts-v1.md)
+- [Strategi kualitas dan rekayasa](architecture/engineering-quality-strategy.md)
 - [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
+
+## Audit lintas domain
 
 - [Audit Departure dan Trip Execution](audits/departure-trip-execution-lifecycle-audit.md)
 - [Audit Private Trip Request dan Offer](audits/private-trip-request-offer-lifecycle-audit.md)
-- [Audit CMS Publication, Versioning, dan Media](audits/cms-publication-versioning-media-audit.md)
-- [Audit Identity, Access, Audit Trail, dan Data Protection](audits/identity-access-audit-trail.md)
-- [Audit Finance, Outbox, dan Reconciliation](audits/finance-outbox-reconciliation-audit.md)
+- [Audit CMS, publikasi, versi konten, dan media](audits/cms-publication-versioning-media-audit.md)
+- [Audit Identity, Access, Audit Trail, dan perlindungan data](audits/identity-access-audit-trail.md)
+- [Audit Finance, batas Payment, rekonsiliasi, dan Outbox](audits/finance-outbox-reconciliation-audit.md)
