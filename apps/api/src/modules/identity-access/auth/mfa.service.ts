@@ -119,55 +119,42 @@ export class MfaService {
     code: string,
     context: AuditRequestContext,
   ): Promise<{ recoveryCodes: string[] }> {
-    const rows = await this.prisma.$queryRaw<PendingCredentialRow[]>`
-      SELECT id, secret_ciphertext
-      FROM mfa_credentials
-      WHERE id = ${credentialId}::uuid
-        AND user_id = ${user.userId}::uuid
-        AND type = 'TOTP'
-        AND verified_at IS NULL
-        AND revoked_at IS NULL
-      LIMIT 1
-    `;
-    const credential = rows[0];
-    if (!credential) {
-      throw new NotFoundException('Pending MFA enrollment not found');
-    }
-
-    const secret = this.encryption.decrypt(credential.secret_ciphertext);
-    if (!this.totp.verify(secret, code)) {
-      await this.audit.record(this.prisma, {
-        actorUserId: user.userId,
-        action: 'MFA_ENROLLMENT_VERIFY',
-        entityType: 'MFA_CREDENTIAL',
-        entityId: credential.id,
-        outcome: 'DENIED',
-        requestId: context.requestId,
-        sourceIp: context.sourceIp,
-        userAgent: context.userAgent,
-        reason: 'INVALID_TOTP',
-      });
-      throw new UnauthorizedException('Invalid authenticator code');
-    }
-
     const recoveryCodes = generateRecoveryCodes();
     const recoveryHashes = recoveryCodes.map((recoveryCode) => hashRecoveryCode(recoveryCode));
 
-    await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users WHERE id = ${user.userId}::uuid FOR UPDATE
       `;
-      const lockedCredential = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT id
+      const credentials = await tx.$queryRaw<PendingCredentialRow[]>`
+        SELECT id, secret_ciphertext
         FROM mfa_credentials
-        WHERE id = ${credential.id}::uuid
+        WHERE id = ${credentialId}::uuid
           AND user_id = ${user.userId}::uuid
+          AND type = 'TOTP'
           AND verified_at IS NULL
           AND revoked_at IS NULL
         FOR UPDATE
       `;
-      if (lockedCredential.length === 0) {
-        throw new ConflictException('MFA enrollment is no longer pending');
+      const credential = credentials[0];
+      if (!credential) {
+        return 'NOT_FOUND' as const;
+      }
+
+      const secret = this.encryption.decrypt(credential.secret_ciphertext);
+      if (!this.totp.verify(secret, code)) {
+        await this.audit.record(tx, {
+          actorUserId: user.userId,
+          action: 'MFA_ENROLLMENT_VERIFY',
+          entityType: 'MFA_CREDENTIAL',
+          entityId: credential.id,
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason: 'INVALID_TOTP',
+        });
+        return 'INVALID_CODE' as const;
       }
 
       const existingActive = await tx.$queryRaw<Array<{ id: string }>>`
@@ -179,7 +166,7 @@ export class MfaService {
         LIMIT 1
       `;
       if (existingActive.length > 0) {
-        throw new ConflictException('An active MFA credential already exists');
+        return 'ALREADY_ENABLED' as const;
       }
 
       await tx.$executeRaw`
@@ -228,7 +215,18 @@ export class MfaService {
         userAgent: context.userAgent,
         metadata: { method: 'TOTP', recoveryCodeCount: recoveryCodes.length },
       });
+      return 'CONFIRMED' as const;
     });
+
+    if (result === 'NOT_FOUND') {
+      throw new NotFoundException('Pending MFA enrollment not found');
+    }
+    if (result === 'INVALID_CODE') {
+      throw new UnauthorizedException('Invalid authenticator code');
+    }
+    if (result === 'ALREADY_ENABLED') {
+      throw new ConflictException('An active MFA credential already exists');
+    }
 
     return { recoveryCodes };
   }
