@@ -1,6 +1,6 @@
 # Kebutuhan API dan Integrasi
 
-> Status: Kebutuhan kontrak tingkat produk. Bentuk endpoint dan skema final ditetapkan setelah desain domain perancangan domain.
+ > Status: Kebutuhan API tingkat produk. Daftar operasi, kontrak request/response, permission, idempotency, dan error lintas domain dirinci pada [Kontrak API V1](./api-contracts-v1.md). Dokumen ini tetap menjadi sumber kebutuhan dan prinsip; endpoint yang berstatus rancangan tidak boleh dianggap telah diimplementasikan.
 
 ## 1. Tujuan
 Backend adalah sumber kebenaran data, aturan bisnis, otorisasi, status, dan kapasitas. Website publik serta portal admin merupakan aplikasi frontend terpisah yang mengonsumsi API. Kontrak harus memungkinkan frontend dibangun tanpa menebak struktur data.
@@ -151,18 +151,12 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 - Finance mengonsumsi fakta pembayaran otoritatif.
 - Integrasi eksternal memiliki timeout, retry aman, pencatatan kegagalan, dan pengelolaan rahasia.
 
-## 9. Artefak pekerjaan lanjutan
-1. OpenAPI lengkap.
-2. Matriks endpoint terhadap peran/izin.
-3. Contoh payload sukses dan gagal.
-4. Kamus data dan aturan validasi.
-5. Definisi event dan payload notifikasi.
-6. Panduan autentikasi frontend.
-7. Panduan unggah dan akses media.
-8. Strategi versi dan kompatibilitas.
-9. Pengujian kontrak otomatis.
-10. Catatan integrasi frontend beserta status endpoint.
-11. [Kontrak autentikasi dan otorisasi Admin API](./authentication-and-authorization.md) untuk endpoint login/logout/me yang sudah menjadi implementasi awal.
+## 9. Artefak kontrak dan implementasi
+1. [Kontrak API V1](./api-contracts-v1.md) menetapkan katalog endpoint, aktor/permission, request/response inti, error, dan idempotency lintas domain.
+2. OpenAPI machine-readable harus dibuat dari kontrak tersebut dan dijaga sinkron dengan controller/DTO aktual.
+3. Matriks endpoint terhadap role/permission harus diverifikasi terhadap permission catalog dan authorization tests.
+4. Contoh payload sukses/gagal, kamus data, aturan validasi, event/outbox, autentikasi frontend, unggah/akses media, versi, dan contract tests harus dilengkapi pada implementasi masing-masing domain.
+5. [Kontrak autentikasi dan otorisasi Admin API](./authentication-and-authorization.md) menjadi kontrak khusus identity/session; status implementasinya tetap mengikuti branch `main`, bukan PR terbuka.
 
 ## 10. Kriteria penerimaan
 Frontend tidak menebak field, status, error, atau izin. Setiap endpoint yang diserahkan memiliki kontrak, contoh, aturan otorisasi, dan pengujian yang dapat dijalankan.
