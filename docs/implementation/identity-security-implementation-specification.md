@@ -119,7 +119,7 @@ Requirements:
 6. Concurrent rotation requests harus menghasilkan satu hasil valid; request kedua ditolak/retry idempoten.
 7. Rotation tidak boleh mengubah TOTP secret atau mematikan MFA.
 
-Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by fresh step-up, dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. PostgreSQL concurrency/rollback tests masih menjadi merge gate. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
+Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests masih menjadi merge gate. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
 
 ## 6. Step-up authentication
 
@@ -186,7 +186,7 @@ Required actions:
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (default 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (default 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
-Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429 dan audit; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
+Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
 
 ## 9. MFA secret encryption dan key management
 
