@@ -1,3 +1,4 @@
+import { Injectable } from '@nestjs/common';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
 const KEY_LENGTH = 64;
@@ -30,6 +31,7 @@ function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
   });
 }
 
+@Injectable()
 export class PasswordHasher {
   async hash(password: string): Promise<string> {
     if (password.length === 0) {
