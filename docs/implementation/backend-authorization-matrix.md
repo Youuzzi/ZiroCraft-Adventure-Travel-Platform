@@ -44,17 +44,36 @@
 | `cms.page.publish` | Publish/unpublish revision | Step-up sesuai policy; optimistic concurrency; audit |
 | `cms.media.read` | Membaca media metadata | Private/quarantine object tidak otomatis dapat di-download |
 | `cms.media.upload` | Upload media ke quarantine | Size/type/checksum; malware scan sebelum publish |
+| `cms.site_configuration.read` | Membaca revision/pointer konfigurasi situs | Admin-only; draft/preview tidak public |
+| `cms.site_configuration.manage` | Mengubah/menerbitkan konfigurasi situs | Expected revision, step-up sesuai policy, audit |
+| `cms.navigation.read` | Membaca navigation source records | Tidak membaca draft/published snapshot lintas scope |
+| `cms.navigation.manage` | Mengubah menu dan item navigasi | Parent harus berada pada menu yang sama; no cycles |
+| `cms.faq.read` | Membaca FAQ source records | Public hanya melalui published SiteConfiguration snapshot |
+| `cms.faq.manage` | Mengelola FAQ source records | Perubahan public menunggu SiteConfiguration publish |
+| `cms.gallery.read` | Membaca album/item galeri | Hanya metadata; media download tetap terpisah |
+| `cms.gallery.manage` | Mengelola album/item galeri | Hanya media yang sesuai ownership/visibility |
+| `cms.media.manage` | Operasi scan/rescan dan lifecycle media | Tidak dapat menandai CLEAN tanpa scanner trust |
 | `catalog.product.read` | Membaca katalog Admin | Draft scope; tidak membuka private evidence |
 | `catalog.product.create` | Membuat product draft | Field/category allowlist |
 | `catalog.product.update` | Mengubah product draft | Expected revision; snapshot transaksi tidak berubah |
 | `catalog.product.publish` | Publish catalog revision | Step-up sesuai policy; audit |
 | `catalog.destination.read` | Membaca destination | Draft/public distinction |
 | `catalog.destination.manage` | Create/update destination | Tidak mengubah Booking snapshot |
+| `catalog.experience_category.read` | Membaca kategori pengalaman | Participation type tetap terpisah |
+| `catalog.experience_category.manage` | Mengelola kategori pengalaman | Archive/deactivate bila sudah direferensikan |
+| `catalog.itinerary.read` | Membaca itinerary variants | Product/package scope |
+| `catalog.itinerary.manage` | Mengelola itinerary variants | Product/package compatibility dan snapshot historis |
 | `pricing.package.read` | Membaca package | Package inactive/history tetap dapat dibaca Admin |
 | `pricing.package.manage` | Create/update/archive package, inclusion, add-on dan konfigurasi harga | Tidak hard-delete yang sudah direferensikan transaksi |
+| `pricing.meeting_point.read` | Membaca Meeting Point master | Tidak otomatis memberi participant PII |
+| `pricing.meeting_point.manage` | Mengelola Meeting Point master | Booking/Offer snapshot tidak berubah |
+| `pricing.add_on.read` | Membaca add-on services | Hanya trip-attached supplements |
+| `pricing.add_on.manage` | Mengelola add-on services | Tidak mengelola merchandise/rental |
 | `scheduling.departure.read` | Membaca Departure/availability Admin | Scope operasional; PII peserta tidak otomatis termasuk |
 | `scheduling.departure.create` | Membuat Departure | Validasi product/time/capacity |
 | `scheduling.departure.update` | Mengubah Departure | State/allocations membatasi field yang dapat diubah |
+| `scheduling.departure.meeting_point.manage` | Mengelola mapping Meeting Point/itinerary pada Departure | Open Trip mapping; product/package compatibility |
+| `scheduling.departure.cancel` | Membatalkan Departure sebagai operator | Step-up, reason, resolutions, audit; bukan customer cancellation |
 | `booking.read` | Membaca Booking | Field-level PII policy; booking scope sesuai tanggung jawab |
 | `booking.private_trip.read` | Membaca Private Trip Request/Offer | Kontak dan quotation dibatasi pada kebutuhan tugas |
 | `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
