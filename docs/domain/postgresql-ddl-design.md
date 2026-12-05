@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: rancangan fisik V1 yang telah diwujudkan pada migration 0001 (Prisma baseline) dan 0002 (SQL integrity layer), 5 Desember 2026. Target PostgreSQL 18.7. Kedua migration berhasil diterapkan pada database kosong di CI; belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: rancangan fisik V1 yang telah diwujudkan pada migration 0001 (Prisma baseline) dan 0002 (SQL integrity layer), 5 Desember 2026. Target PostgreSQL 18.7. Kedua migration berhasil diterapkan pada database kosong di CI. Run #135 pada PR #17 gagal setelah migration, tepatnya pada catalog assertion karena ekspektasi operational index 37 berbeda dari hasil aktual 38; ini bukan kegagalan migration deploy. Lint/typecheck/test/build dilewati pada run tersebut. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
