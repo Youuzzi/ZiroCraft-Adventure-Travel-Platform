@@ -1,6 +1,6 @@
 # Rancangan Skema Logis PostgreSQL
 
-> Status: Rancangan logis V1 berdasarkan keputusan bisnis yang telah disepakati pada 4 Desember 2026. Ini belum merupakan migration SQL atau kontrak API final. Nama kolom dan constraint dapat disempurnakan setelah review skema dan pengujian.
+> Status: Rancangan logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 95 tabel. Ini belum merupakan migration SQL atau kontrak API final. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 ## 1. Tujuan dan batas
 
