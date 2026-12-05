@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
- > Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Kesamaan dokumen diverifikasi statis; dua migration juga dijalankan pada PostgreSQL 18.7 bersih melalui GitHub Actions CI. Belum ada production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Kesamaan dokumen diverifikasi statis; dua migration juga dijalankan pada PostgreSQL 18.7 bersih melalui GitHub Actions CI. Belum ada production deployment.
 
 ## 1. Hasil cakupan
 
