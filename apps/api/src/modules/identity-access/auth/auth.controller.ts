@@ -10,7 +10,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ApiRequest, auditRequestContext } from '../../../common/request-context.js';
+import { auditRequestContext } from '../../../common/request-context.js';
+import type { ApiRequest } from '../../../common/request-context.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import type { AuthenticatedUser } from './auth.types.js';
