@@ -1,64 +1,64 @@
-# CMS Publication, Content Versioning & Media Lifecycle Audit
+# Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-## Findings
+## Temuan
 
-1. Pages had both mutable content fields and a separate published_content JSON value, while page_revisions already stored content snapshots. This created two competing publication sources and no explicit current-draft pointer.
-2. TravelProduct had a published_revision_id but no current_draft_revision_id. Its public content and child relations could therefore drift from the revision that was meant to be published.
-3. Mutable product relations (packages, inclusions, facilities, requirements, safety notes, Meeting Points, itinerary variants, and product media) must not be read directly by public APIs or Booking pricing after a draft edit.
-4. Page and product revision snapshots contained media references without relational FK-backed revision-media associations.
-5. Navigation, FAQ, and site header/footer content had no single immutable published configuration snapshot. Gallery and product media associations also needed a clear draft-versus-published boundary.
-6. Media scan status and visibility need to be independent: a file can be clean but private, or public but quarantined. Public delivery must require both CLEAN and PUBLIC.
-7. Articles had no revision lifecycle and are not part of the agreed V1 page/catalog CMS scope; they remain non-public/future until a revision contract is approved.
+1. Page memiliki field konten yang dapat berubah dan nilai JSON `published_content` terpisah, sementara `page_revisions` sudah menyimpan snapshot konten. Kondisi ini menciptakan dua sumber publikasi dan belum memiliki pointer draft aktif yang eksplisit.
+2. TravelProduct memiliki `published_revision_id`, tetapi belum memiliki `current_draft_revision_id`. Konten publik dan relasi turunannya dapat berbeda dari revisi yang seharusnya dipublikasikan.
+3. Relasi produk yang dapat berubah (paket, inclusions, fasilitas, persyaratan, safety notes, Meeting Point, itinerary variant, dan media produk) tidak boleh dibaca langsung oleh API publik atau kalkulasi Booking setelah draft diedit.
+4. Snapshot revisi Page dan produk menyimpan referensi media tanpa relasi revision-media yang dijamin foreign key.
+5. Navigasi, FAQ, dan konten header/footer situs belum memiliki satu snapshot konfigurasi publikasi yang immutable. Relasi galeri dan media produk juga membutuhkan batas yang jelas antara draft dan published.
+6. Status pemindaian media dan visibility harus independen: file dapat bersih tetapi privat, atau dimaksudkan publik tetapi masih dikarantina. Pengiriman publik wajib mensyaratkan CLEAN dan PUBLIC.
+7. Article belum memiliki lifecycle revisi dan tidak termasuk cakupan CMS halaman/katalog V1 yang disepakati; konten artikel tetap non-public/masa depan sampai kontrak revisinya disetujui.
 
-## Resolved content model
+## Model konten yang ditetapkan
 
-- Pages, TravelProducts, and the singleton SiteConfiguration use explicit current_draft_revision_id and published_revision_id pointers.
-- Their revision tables are the authoritative content source. Each revision stores a complete immutable content_snapshot, including all fields and related content needed by the public renderer.
-- Pages keeps stable identity and routing fields only: slug, template_key, status, revision pointers, and timestamps. Public title/content/SEO live in page_revisions.content_snapshot.
-- TravelProducts keeps stable identity and catalog ownership fields only: slug, participation_type, status, revision pointers, and timestamps. Name, descriptions, facilities, packages, inclusions, Meeting Points, itinerary, safety, and media references are frozen in travel_product_revisions.content_snapshot.
-- SiteConfiguration revisions snapshot header/footer, navigation, FAQ, site-wide SEO/default metadata, and other fixed global chrome. Existing navigation/FAQ tables remain editing sources; public APIs read the published configuration snapshot.
-- PricePackage, package inclusions, facilities, requirements, safety notices, Meeting Points, itinerary variants, product_media, gallery albums/items, navigation, and FAQ tables are editing/source records. Publishing copies their validated state into the corresponding immutable revision snapshot. Public APIs and Booking pricing never read these mutable source tables directly.
-- The existing pages.published_content duplicate is removed. A published revision pointer is the single source of truth.
-- ON/OFF changes the owner status only; it does not delete or rewrite a published revision. UNPUBLISHED retains the last published revision.
-- Editing a published item creates a new DRAFT revision. Public content remains on published_revision_id until the new revision is published.
-- Preview reads current_draft_revision_id and is Admin-authenticated; public endpoints only read published_revision_id when owner status is PUBLISHED.
+- Page, TravelProduct, dan singleton SiteConfiguration menggunakan pointer eksplisit `current_draft_revision_id` dan `published_revision_id`.
+- Tabel revisi menjadi sumber konten otoritatif. Setiap revisi menyimpan `content_snapshot` lengkap dan immutable, termasuk seluruh field serta konten terkait yang dibutuhkan public renderer.
+- Page hanya menyimpan identitas dan routing stabil: slug, template_key, status, pointer revisi, dan timestamp. Judul, konten, dan SEO publik berada pada `page_revisions.content_snapshot`.
+- TravelProduct hanya menyimpan identitas dan kepemilikan katalog yang stabil: slug, participation_type, status, pointer revisi, dan timestamp. Nama, deskripsi, fasilitas, paket, inclusions, Meeting Point, itinerary, safety, dan referensi media dibekukan dalam `travel_product_revisions.content_snapshot`.
+- Revisi SiteConfiguration menyimpan snapshot header/footer, navigasi, FAQ, SEO global/default metadata, dan elemen global tetap lainnya. Tabel navigasi/FAQ yang ada tetap menjadi sumber editing; API publik membaca snapshot konfigurasi yang telah diterbitkan.
+- PricePackage, package inclusions, fasilitas, persyaratan, safety notice, Meeting Point, itinerary variant, product_media, gallery album/item, navigasi, dan FAQ adalah record sumber/editing. Proses publish menyalin state tervalidasi ke snapshot revisi immutable yang sesuai. API publik dan kalkulasi Booking tidak membaca tabel sumber mutable tersebut secara langsung.
+- Duplikasi `pages.published_content` dihapus. Pointer published revision menjadi satu-satunya sumber kebenaran.
+- ON/OFF hanya mengubah status owner; tidak menghapus atau menulis ulang published revision. UNPUBLISHED tetap menyimpan revisi terakhir yang diterbitkan.
+- Mengedit item yang sudah diterbitkan membuat revisi DRAFT baru. Konten publik tetap menggunakan `published_revision_id` sampai revisi baru diterbitkan.
+- Preview membaca `current_draft_revision_id` dan membutuhkan autentikasi Admin; endpoint publik hanya membaca `published_revision_id` ketika status owner PUBLISHED.
 
-## Revision lifecycle
+## Siklus hidup revisi
 
-- Owner status: DRAFT, PUBLISHED, UNPUBLISHED.
-- Revision state: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
-- Only one DRAFT revision per Page, TravelProduct, or SiteConfiguration is active at a time.
-- Publish is one transaction: lock owner and draft revision, validate the fixed template/schema, validate all referenced media, mark previous published revision SUPERSEDED, mark the draft PUBLISHED, update published_revision_id, clear current_draft_revision_id, and set owner status PUBLISHED.
-- Unpublish sets owner status UNPUBLISHED and preserves published_revision_id and revision history.
-- Slugs remain stable identity/routing values. A slug change is an explicit rename operation with a slug_redirects record; draft content edits do not silently change public routes.
+- Status owner: DRAFT, PUBLISHED, UNPUBLISHED.
+- Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
+- Hanya satu revisi DRAFT aktif untuk setiap Page, TravelProduct, atau SiteConfiguration.
+- Publish adalah satu transaksi: kunci owner dan draft revision, validasi fixed template/schema, validasi seluruh media yang direferensikan, ubah revisi published sebelumnya menjadi SUPERSEDED, ubah draft menjadi PUBLISHED, perbarui `published_revision_id`, kosongkan `current_draft_revision_id`, dan set status owner menjadi PUBLISHED.
+- Unpublish mengubah status owner menjadi UNPUBLISHED dan mempertahankan `published_revision_id` serta riwayat revisi.
+- Slug merupakan identitas/routing stabil. Perubahan slug adalah operasi rename eksplisit dengan record `slug_redirects`; edit draft tidak boleh diam-diam mengubah route publik.
 
-## Media lifecycle
+## Siklus hidup media
 
-- Add revision-scoped media join tables for Page, TravelProduct, and SiteConfiguration revisions. They hold media_asset_id, usage_role, sort_order, alt_text, caption, and creation time.
-- MediaAsset storage_key is an opaque storage identifier, not a public URL. Binary data stays in object storage, not PostgreSQL.
-- scan_status allowlist: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED. visibility allowlist: PUBLIC, PRIVATE, RESTRICTED.
-- Public publication/delivery requires scan_status=CLEAN and visibility=PUBLIC. Private payment evidence and restricted documents never enter public revision media.
-- Revision-media FKs use RESTRICT semantics. A media asset referenced by a published or historical revision cannot be physically deleted; unreferenced object deletion runs through retention/outbox processing.
-- Media size_bytes must be nonnegative. Storage key is unique. Content type and size limits are validated by the upload service.
+- Tambahkan tabel penghubung media berbasis revisi untuk Page, TravelProduct, dan SiteConfiguration. Tabel menyimpan `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption`, dan waktu pembuatan.
+- `MediaAsset.storage_key` adalah identifier storage opaque, bukan URL publik. Binary disimpan di object storage, bukan PostgreSQL.
+- Allowlist `scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED. Allowlist `visibility`: PUBLIC, PRIVATE, RESTRICTED.
+- Publikasi/pengiriman publik mensyaratkan `scan_status=CLEAN` dan `visibility=PUBLIC`. Bukti pembayaran privat dan dokumen restricted tidak pernah masuk ke media revisi publik.
+- FK revision-media menggunakan RESTRICT. Media yang direferensikan revisi published atau historis tidak dapat dihapus secara fisik; penghapusan object yang tidak lagi direferensikan dilakukan melalui proses retention/outbox.
+- `MediaAsset.size_bytes` harus nonnegatif. Storage key unik. Content type dan batas ukuran divalidasi upload service.
 
-## Fixed-template and V1 boundaries
+## Batas fixed template dan V1
 
-- Page template_key is a code-defined allowlist. content_snapshot is validated against that template's fixed structured schema. Admin can fill fields and reorder only explicitly supported repeated items; Admin cannot create arbitrary components or layouts.
-- The CMS is not a page builder.
-- Articles remain future/non-public in V1 until article revisioning is designed.
-- Navigation, FAQ, and header/footer are published through SiteConfiguration snapshots; gallery and product media are published through Page/TravelProduct revision media.
-- Public catalog and Booking creation resolve the published TravelProduct revision snapshot. Draft price/package changes do not affect public prices or existing Booking snapshots.
+- `Page.template_key` menggunakan allowlist yang ditentukan kode. `content_snapshot` divalidasi terhadap skema terstruktur tetap milik template tersebut. Admin dapat mengisi field dan mengurutkan ulang item berulang yang secara eksplisit didukung; Admin tidak dapat membuat komponen atau layout arbitrer.
+- CMS bukan page builder.
+- Article tetap menjadi fitur masa depan/non-public pada V1 sampai desain revisioning artikel dibuat.
+- Navigasi, FAQ, dan header/footer diterbitkan melalui snapshot SiteConfiguration; galeri dan media produk diterbitkan melalui revision media Page/TravelProduct.
+- Public catalog dan pembuatan Booking menggunakan snapshot revisi TravelProduct yang telah diterbitkan. Perubahan draft harga/paket tidak memengaruhi harga publik atau snapshot Booking yang sudah ada.
 
-## Required SQL integrity
+## Integritas SQL yang wajib
 
-- Composite owner/revision FKs ensure current_draft_revision_id and published_revision_id belong to the same Page, TravelProduct, or SiteConfiguration.
-- Unique (id, owner_id) targets on each revision table.
-- Partial unique index for one DRAFT revision per owner.
-- Owner status CHECK ensures PUBLISHED/UNPUBLISHED always has a published_revision_id; DRAFT may not claim a published revision.
-- Revision-state CHECK/transition enforcement and immutable published revision protections.
-- Unique revision-media associations and nonnegative sort_order.
-- Media public-read eligibility is validated in the publish transaction and public query policy; it is not inferred from a filename or URL.
+- Composite owner/revision FK memastikan `current_draft_revision_id` dan `published_revision_id` berasal dari Page, TravelProduct, atau SiteConfiguration yang sama.
+- Unique key `(id, owner_id)` pada setiap tabel revisi.
+- Partial unique index untuk membatasi satu revisi DRAFT per owner.
+- CHECK status owner memastikan PUBLISHED/UNPUBLISHED selalu memiliki `published_revision_id`; DRAFT tidak boleh mengklaim revisi published.
+- CHECK/transisi status revisi dan proteksi immutable untuk revisi published.
+- Unique association revision-media dan `sort_order` nonnegatif.
+- Kelayakan media untuk dibaca publik divalidasi pada transaksi publish dan query policy publik; tidak disimpulkan dari nama file atau URL.
 
-## No unresolved NUN policy is required to complete this design
+## Tidak ada kebijakan NUN yang belum diputuskan untuk menyelesaikan desain ini
 
-Content field names and values remain NUN-managed. The platform defines the fixed templates, revision pointers, publication transaction, media lifecycle, and access controls.
+Nama dan nilai field konten tetap dikelola NUN. Platform menetapkan fixed template, revision pointer, transaksi publikasi, lifecycle media, dan kontrol akses.
