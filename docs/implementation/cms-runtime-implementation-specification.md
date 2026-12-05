@@ -39,7 +39,7 @@ CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion
 | FaqItem | Mutable source/editing record; bukan public source langsung |
 | NavigationMenu, NavigationItem | Mutable source/editing records; bukan public source langsung |
 | GalleryAlbum, GalleryItem | Source/editing records; tidak punya standalone immutable publication owner |
-| MediaAsset | File metadata, opaque storage key, visibility, scan state |
+| MediaAsset | File metadata, opaque storage key, visibility, scan state; purpose classification is missing and tracked as SG-008 |
 | TravelProduct, TravelProductRevision | Catalog-owned product identity dan content snapshot |
 | TravelProductRevisionMedia | Media associations milik satu product revision |
 | ProductMedia | Mutable Catalog editing relation; bukan public source langsung |
@@ -177,7 +177,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 ### 4.1 Ownership
 
-MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL.
+MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Schema saat ini belum memiliki purpose/domain classification; SG-008 wajib menambahkan purpose immutable sebelum CMS media listing/upload runtime dibuat.
 
 CMS Media application service memiliki metadata, upload intent, attachment validation, scan state, dan delivery policy. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
@@ -198,7 +198,7 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 ### 4.3 Upload and scan state machine
 
 1. Admin meminta upload intent dengan filename, declared MIME, size, checksum, desired visibility.
-2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, dan membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine.
+2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=PUBLIC_CONTENT (server-side; bukan input client), dan membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine.
 3. Storage adapter membuat short-lived upload target ke private quarantine.
 4. Client upload langsung atau melalui proxy sesuai adapter.
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
@@ -211,11 +211,12 @@ visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak
 
 ### 4.4 Public/private media policy
 
-- Public delivery memerlukan seluruh kondisi: scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
+- Public delivery memerlukan seluruh kondisi: purpose PUBLIC_CONTENT, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
 - CLEAN + PUBLIC tanpa published association tidak boleh menghasilkan public URL.
 - Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
 - PRIVATE dan RESTRICTED tidak memiliki public delivery route.
-- Payment proof, refund payout proof, expense attachment, restricted evidence, crew/private docs tidak boleh diserialisasi oleh CMS public response, meskipun direpresentasikan melalui MediaAsset.
+- Payment proof, refund payout proof, expense attachment, restricted evidence, crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list, meskipun direpresentasikan melalui MediaAsset.
+- CMS media list/read/attach hanya boleh mengakses purpose PUBLIC_CONTENT. Purpose PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, dan OPERATIONAL_PRIVATE harus terisolasi dari CMS permissions.
 - API tidak pernah mengembalikan storage_key, storage credentials, quarantine URL, scanner internals, atau raw object metadata yang sensitif.
 - Public delivery URL dibuat oleh MediaDeliveryService/adapter, bukan disimpan pada content_snapshot.
 - Detach media tidak menghapus asset yang direferensikan revision historis/transaction.
@@ -370,6 +371,7 @@ Audit metadata must not contain file bytes, signed URLs, storage credentials, pr
 | CMS-MEDIA-005 | CLEAN + PUBLIC but not attached to published revision | No public delivery |
 | CMS-MEDIA-006 | Payment proof MediaAsset requested through CMS public API | Denied/not found |
 | CMS-MEDIA-007 | Detach media referenced by historical revision | Historical reference remains valid |
+| CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-PUBLIC_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
@@ -411,9 +413,10 @@ CMS runtime coding may start only when:
 1. This specification and API contracts are merged to main.
 2. CMS template registry keys and versioning envelope are agreed with the frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
-4. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
-5. Permission matrix and data traceability map every CMS use case to owner model, service, endpoint/worker, permission, and test.
-6. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, and media publication gates.
-7. No V1 exclusion is reintroduced by an implementation PR.
+4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are merged; CMS media list/read/attach are purpose-scoped.
+5. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
+6. Permission matrix and data traceability map every CMS use case to owner model, service, endpoint/worker, permission, and test.
+7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
+8. No V1 exclusion is reintroduced by an implementation PR.
 
 Every CMS implementation PR must update this specification, API contracts, data traceability, authorization matrix, integration contracts, and tests in the same PR.
