@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
-const VERSION = 'v1';
+const SUPPORTED_VERSIONS = ['v1', 'v2'] as const;
+type KeyVersion = (typeof SUPPORTED_VERSIONS)[number];
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 const KEY_LENGTH = 32;
@@ -9,8 +10,9 @@ const KEY_LENGTH = 32;
 @Injectable()
 export class MfaEncryptionService {
   encrypt(plaintext: string): string {
+    const version = this.getActiveVersion();
     const iv = randomBytes(IV_LENGTH);
-    const cipher = createCipheriv('aes-256-gcm', this.getKey(), iv);
+    const cipher = createCipheriv('aes-256-gcm', this.getKey(version), iv);
     const ciphertext = Buffer.concat([
       cipher.update(plaintext, 'utf8'),
       cipher.final(),
@@ -18,7 +20,7 @@ export class MfaEncryptionService {
     const tag = cipher.getAuthTag();
 
     return [
-      VERSION,
+      version,
       iv.toString('base64url'),
       tag.toString('base64url'),
       ciphertext.toString('base64url'),
@@ -28,7 +30,7 @@ export class MfaEncryptionService {
   decrypt(encoded: string): string {
     const [version, encodedIv, encodedTag, encodedCiphertext] = encoded.split('.');
     if (
-      version !== VERSION ||
+      !SUPPORTED_VERSIONS.includes(version as KeyVersion) ||
       !encodedIv ||
       !encodedTag ||
       !encodedCiphertext
@@ -43,7 +45,7 @@ export class MfaEncryptionService {
       throw new Error('Invalid MFA ciphertext');
     }
 
-    const decipher = createDecipheriv('aes-256-gcm', this.getKey(), iv);
+    const decipher = createDecipheriv('aes-256-gcm', this.getKey(version as KeyVersion), iv);
     decipher.setAuthTag(tag);
     return Buffer.concat([
       decipher.update(ciphertext),
@@ -51,15 +53,24 @@ export class MfaEncryptionService {
     ]).toString('utf8');
   }
 
-  private getKey(): Buffer {
-    const encoded = process.env.MFA_ENCRYPTION_KEY_V1;
+  private getActiveVersion(): KeyVersion {
+    const configured = process.env.MFA_ENCRYPTION_ACTIVE_KEY_VERSION ?? 'v1';
+    if (!SUPPORTED_VERSIONS.includes(configured as KeyVersion)) {
+      throw new Error('MFA_ENCRYPTION_ACTIVE_KEY_VERSION must be v1 or v2');
+    }
+    return configured as KeyVersion;
+  }
+
+  private getKey(version: KeyVersion): Buffer {
+    const variable = `MFA_ENCRYPTION_KEY_${version.toUpperCase()}`;
+    const encoded = process.env[variable];
     if (!encoded) {
-      throw new Error('MFA_ENCRYPTION_KEY_V1 is required for MFA operations');
+      throw new Error(`${variable} is required for MFA operations`);
     }
 
     const key = Buffer.from(encoded, 'base64');
     if (key.length !== KEY_LENGTH) {
-      throw new Error('MFA_ENCRYPTION_KEY_V1 must decode to exactly 32 bytes');
+      throw new Error(`${variable} must decode to exactly 32 bytes`);
     }
     return key;
   }
