@@ -35,6 +35,7 @@ ALTER TABLE departure_meeting_points
   ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE package_meeting_point_prices
+  ADD CONSTRAINT package_meeting_point_prices_amount_ck CHECK (amount IS NULL OR amount >= 0),
   ADD CONSTRAINT package_meeting_point_prices_package_currency_fkey
   FOREIGN KEY (price_package_id, currency)
   REFERENCES price_packages (id, currency)
@@ -696,6 +697,28 @@ CREATE TRIGGER private_trip_offer_snapshot_immutable_after_sent
   BEFORE UPDATE OR DELETE ON private_trip_offers
   FOR EACH ROW EXECUTE FUNCTION guard_private_trip_offer_after_sent();
 
+CREATE OR REPLACE FUNCTION guard_private_trip_offer_lines_before_sent()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+DECLARE
+  offer_id uuid;
+  offer_status text;
+BEGIN
+  offer_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.private_trip_offer_id ELSE NEW.private_trip_offer_id END;
+  SELECT status INTO offer_status FROM private_trip_offers WHERE id = offer_id FOR UPDATE;
+  IF offer_status IS DISTINCT FROM 'DRAFT' THEN
+    RAISE EXCEPTION 'Private Trip Offer lines are immutable after the Offer is sent';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER private_trip_offer_lines_draft_only
+  BEFORE INSERT OR UPDATE OR DELETE ON private_trip_offer_lines
+  FOR EACH ROW EXECUTE FUNCTION guard_private_trip_offer_lines_before_sent();
+
 CREATE OR REPLACE FUNCTION guard_active_policy_version()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -859,13 +882,13 @@ DECLARE
   state text;
 BEGIN
   IF TG_OP <> 'INSERT' THEN
-    SELECT publication_state INTO state FROM page_revisions WHERE id = OLD.page_revision_id FOR KEY SHARE;
+    SELECT publication_state INTO state FROM page_revisions WHERE id = OLD.page_revision_id FOR UPDATE;
     IF state IS DISTINCT FROM 'DRAFT' THEN
       RAISE EXCEPTION 'media links for a non-draft page revision are immutable';
     END IF;
   END IF;
   IF TG_OP <> 'DELETE' THEN
-    SELECT publication_state INTO state FROM page_revisions WHERE id = NEW.page_revision_id FOR KEY SHARE;
+    SELECT publication_state INTO state FROM page_revisions WHERE id = NEW.page_revision_id FOR UPDATE;
     IF state IS DISTINCT FROM 'DRAFT' THEN
       RAISE EXCEPTION 'media links for a non-draft page revision are immutable';
     END IF;
@@ -888,13 +911,13 @@ DECLARE
   state text;
 BEGIN
   IF TG_OP <> 'INSERT' THEN
-    SELECT publication_state INTO state FROM travel_product_revisions WHERE id = OLD.travel_product_revision_id FOR KEY SHARE;
+    SELECT publication_state INTO state FROM travel_product_revisions WHERE id = OLD.travel_product_revision_id FOR UPDATE;
     IF state IS DISTINCT FROM 'DRAFT' THEN
       RAISE EXCEPTION 'media links for a non-draft product revision are immutable';
     END IF;
   END IF;
   IF TG_OP <> 'DELETE' THEN
-    SELECT publication_state INTO state FROM travel_product_revisions WHERE id = NEW.travel_product_revision_id FOR KEY SHARE;
+    SELECT publication_state INTO state FROM travel_product_revisions WHERE id = NEW.travel_product_revision_id FOR UPDATE;
     IF state IS DISTINCT FROM 'DRAFT' THEN
       RAISE EXCEPTION 'media links for a non-draft product revision are immutable';
     END IF;
@@ -917,13 +940,13 @@ DECLARE
   state text;
 BEGIN
   IF TG_OP <> 'INSERT' THEN
-    SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = OLD.site_configuration_revision_id FOR KEY SHARE;
+    SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = OLD.site_configuration_revision_id FOR UPDATE;
     IF state IS DISTINCT FROM 'DRAFT' THEN
       RAISE EXCEPTION 'media links for a non-draft site configuration revision are immutable';
     END IF;
   END IF;
   IF TG_OP <> 'DELETE' THEN
-    SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = NEW.site_configuration_revision_id FOR KEY SHARE;
+    SELECT publication_state INTO state FROM site_configuration_revisions WHERE id = NEW.site_configuration_revision_id FOR UPDATE;
     IF state IS DISTINCT FROM 'DRAFT' THEN
       RAISE EXCEPTION 'media links for a non-draft site configuration revision are immutable';
     END IF;
