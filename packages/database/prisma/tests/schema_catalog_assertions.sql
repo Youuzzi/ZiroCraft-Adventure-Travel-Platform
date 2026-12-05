@@ -79,11 +79,11 @@ BEGIN
     unique_index_count, partial_or_expression_unique_count, operational_index_count,
     check_count, trigger_count;
 
-  IF table_count <> 95 THEN
-    RAISE EXCEPTION 'expected 95 application tables, found %', table_count;
+  IF table_count <> 96 THEN
+    RAISE EXCEPTION 'expected 96 application tables, found %', table_count;
   END IF;
-  IF primary_key_count <> 95 THEN
-    RAISE EXCEPTION 'expected 95 primary keys, found %', primary_key_count;
+  IF primary_key_count <> 96 THEN
+    RAISE EXCEPTION 'expected 96 primary keys, found %', primary_key_count;
   END IF;
   IF foreign_key_count <> 173 THEN
     RAISE EXCEPTION 'expected 173 foreign keys, found %', foreign_key_count;
@@ -91,18 +91,37 @@ BEGIN
   IF composite_foreign_key_count <> 30 THEN
     RAISE EXCEPTION 'expected 30 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 104 THEN
-    RAISE EXCEPTION 'expected 104 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 105 THEN
+    RAISE EXCEPTION 'expected 105 non-primary unique indexes, found %', unique_index_count;
   END IF;
   IF partial_or_expression_unique_count <> 20 THEN
     RAISE EXCEPTION 'expected 20 partial/expression unique indexes, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 37 THEN
-    RAISE EXCEPTION 'expected 37 operational indexes, found %', operational_index_count;
+  IF operational_index_count <> 38 THEN
+    RAISE EXCEPTION 'expected 38 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 168 THEN
-    RAISE EXCEPTION 'expected 168 CHECK constraints, found %', check_count;
+  IF check_count <> 169 THEN
+    RAISE EXCEPTION 'expected 169 CHECK constraints, found %', check_count;
   END IF;
+  IF to_regclass('public.rate_limit_buckets_expires_at_idx') IS NULL THEN
+    RAISE EXCEPTION 'durable rate-limit expiry index is missing';
+  END IF;
+  IF to_regclass('public.sessions_pending_challenge_expiry_idx') IS NOT NULL THEN
+    RAISE EXCEPTION 'unused MFA challenge expiry index must not be present';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'mfa_credentials' AND column_name = 'last_accepted_counter'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'sessions' AND column_name = 'challenge_expires_at'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'recovery_codes' AND column_name = 'revoked_at'
+  ) THEN
+    RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
+  END IF;
+
   IF trigger_count <> 31 THEN
     RAISE EXCEPTION 'expected 31 user triggers, found %', trigger_count;
   END IF;
