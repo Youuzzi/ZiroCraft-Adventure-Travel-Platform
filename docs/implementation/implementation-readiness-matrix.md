@@ -28,7 +28,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 |---|---|---|---|---|
 | API / Health | Complete baseline contract | N/A | Health runtime exists | Foundation available; production hardening remains |
 | Identity / Access | Security spec and permission matrix complete | Schema + MFA replay/challenge/recovery/rate-limit migrations are on main | Partial | PARTIAL: MFA security foundation implemented on main and PostgreSQL CI passed; remaining identity workflows and production hardening include full browser E2E, broader session revocation, secret provisioning, and key restore/rotation drills |
-| CMS | Module blueprint, use cases, API contracts, publication audit complete | Page/revision/site config/media/navigation/FAQ/gallery models exist | None | READY AFTER security gate; template registry/content schema and storage adapter contract must be finalized |
+| CMS | Runtime specification, fixed template registry contract, use cases, API, authorization, traceability, integration and testing blueprint | Page/revision/site config/media/navigation/FAQ/gallery models and revision-pointer triggers exist | None | READY FOR IMPLEMENTATION AFTER PR #31 merges and frontend signs off template keys; provider adapter remains behind a provider-neutral port |
 | Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
 | Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; SG-002 attendance and SG-003/004 preparation/crew are separate schema blockers |
@@ -46,7 +46,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 The following order is mandatory unless a dependency review proves otherwise:
 
 1. Identity/Security foundation is merged via PR #29; keep browser E2E, session lifecycle and key restore/rotation as production hardening. Next implementation domain is CMS.
-2. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
+2. Implement CMS static pages, SiteConfiguration, fixed template registry, revision publication and media adapter boundary according to CMS Runtime Implementation Specification. Product detail pages remain Catalog-owned.
 3. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
 4. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
 5. Apply SG-001 schema migration and implement Booking/Private Trip, including per-participant intake. Do not accept Booker-submitted PII for other participants.
