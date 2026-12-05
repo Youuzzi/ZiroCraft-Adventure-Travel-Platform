@@ -5,9 +5,9 @@
 ## 1. Kondisi desain saat ini
 
 - Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **96 tabel dan 808 kolom eksplisit**.
-- DDL Design memetakan seluruh 96 tabel; Prisma baseline migration 0001 membuat 95 tabel dan SQL integrity migration 0002 menambahkan constraint/index/trigger lintas domain.
+- DDL Design memetakan seluruh 96 tabel; Prisma baseline migration 0001 membuat 95 tabel; security migration 0004 menambah tabel `rate_limit_buckets`, sedangkan migration 0003/0005 menambah kolom lifecycle MFA/recovery. SQL integrity migration 0002 tetap memiliki constraint/index/trigger domain awal.
 - Kedua migration berhasil dijalankan pada database PostgreSQL 18.7 kosong melalui GitHub Actions CI.
-- CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build; seluruh job terakhir yang diverifikasi berstatus sukses.
+- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; branch security replacement masih menunggu validasi penuh.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
 - Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
