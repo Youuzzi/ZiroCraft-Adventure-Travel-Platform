@@ -115,6 +115,7 @@ model Session {
   token_hash String @db.VarChar(128)
   expires_at DateTime @db.Timestamptz(6)
   revoked_at DateTime? @db.Timestamptz(6)
+  mfa_verified_at DateTime? @db.Timestamptz(6)
   device_metadata Json?
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
@@ -130,6 +131,7 @@ model MFACredential {
   secret_ciphertext String @db.Text
   verified_at DateTime? @db.Timestamptz(6)
   revoked_at DateTime? @db.Timestamptz(6)
+  last_used_step BigInt? @db.BigInt
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_user_id User @relation("R_mfa_credentials_user_id", fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
