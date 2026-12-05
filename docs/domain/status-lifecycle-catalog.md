@@ -1,173 +1,227 @@
 # Katalog Status dan Lifecycle Domain V1
 
-> Status: Konsolidasi state yang sudah tertulis pada workflow dan spesifikasi transaksi, 4 Desember 2026. Dokumen ini **bukan persetujuan final seluruh CHECK allowlist**. Nilai yang disebut eksplisit sebagai baseline dapat dipertahankan; nilai yang masih berupa kandidat atau belum didefinisikan harus ditutup sebelum DDL.
+> Status: baseline teknis final untuk CHECK allowlist dan state machine V1, 5 Desember 2026. Status tidak menetapkan kebijakan komersial NUN yang masih terbuka. Kondisi yang bergantung pada kebijakan tersebut ditandai eksplisit.
 
 ## 1. Prinsip
 
-1. Status hanya menyatakan lifecycle satu aggregate/record. Jangan menyatukan status Booking, kewajiban pembayaran, bukti transfer, transaksi pembayaran, refund, atau pelaksanaan trip.
-2. Status pembayaran yang diturunkan dari transaksi tidak boleh menjadi fakta independen yang dapat diedit bebas.
-3. PaymentTransaction adalah fakta uang yang diakui dan tidak mempunyai status VOID/IGNORED. Koreksi memakai reversal/adjustment yang diaudit.
-4. Status terminal tidak boleh diubah kembali tanpa use case koreksi eksplisit dan audit.
-5. Setiap transisi harus memeriksa status asal, aktor/permission, waktu, dan invariant aggregate di dalam transaksi.
-6. CHECK allowlist database membatasi nilai yang boleh disimpan; state machine aplikasi membatasi transisi yang boleh dilakukan. Keduanya dibutuhkan.
-7. Jangan menambahkan status hanya agar proses teknis terasa mudah. Status worker harus merepresentasikan lease/retry yang benar-benar dipakai.
+1. Setiap status hanya menyatakan lifecycle aggregate-nya sendiri. Booking, PaymentObligation, PaymentSubmission, PaymentTransaction, Refund, Departure, dan TripExecution tidak digabung.
+2. Kondisi yang dapat dihitung dari data (OVERDUE, FULL/capacity exhausted, booking window open/closed, expired deadline) diturunkan dari fakta sumber, bukan disimpan sebagai status tambahan.
+3. PaymentTransaction adalah fakta uang yang diakui; tidak memiliki status VOID/IGNORED. Koreksi memakai reversal/adjustment yang diaudit.
+4. Status terminal tidak kembali ke state aktif. Koreksi dilakukan sebagai event/revisi baru.
+5. CHECK membatasi nilai yang disimpan; application state machine membatasi transisi, aktor, permission, waktu, dan invariant aggregate.
+6. Status worker hanya mencerminkan state yang benar-benar digunakan worker.
+7. Allowlist teknis tidak menetapkan hak refund, nominal refund, DP confirmation policy, pelepasan kapasitas, atau konsekuensi force majeure peserta.
 
-## 2. Lifecycle yang sudah terdokumentasi
+## 2. Lifecycle aggregate
 
-### 2.1 Booking
+### 2.1 Users
+Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
+- INVITED → ACTIVE setelah aktivasi akun dan verifikasi yang diwajibkan.
+- ACTIVE → SUSPENDED atau DISABLED.
+- SUSPENDED → ACTIVE atau DISABLED.
+- DISABLED terminal. Login hanya untuk ACTIVE.
+- Account lockout sementara dan MFA step-up adalah kontrol auth/session, bukan status user.
 
-| Status | Makna | Sumber |
-|---|---|---|
-| `PENDING_PAYMENT` | Booking dibuat dan menunggu pembayaran sesuai payment plan | Workflow V1 |
-| `CONFIRMED` | Syarat konfirmasi Booking terpenuhi | Workflow V1 |
-| `CANCELLED` | Dibatalkan melalui proses resmi | Workflow V1 |
-| `EXPIRED` | Masa berlaku/hold yang memang ditetapkan telah habis | Workflow V1 |
-| `COMPLETED` | Perjalanan selesai | Workflow V1 |
+### 2.2 Booking
+Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
+- PENDING_PAYMENT → CONFIRMED ketika payment confirmation rule yang berlaku terpenuhi.
+- PENDING_PAYMENT → EXPIRED ketika hold/deadline yang ditetapkan habis dan expiry transaction berhasil.
+- PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
+- CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
+- CANCELLED, EXPIRED, COMPLETED terminal.
+- Apakah DP 50% sudah cukup untuk CONFIRMED atau harus lunas adalah kebijakan NUN yang belum ditetapkan. Allowlist tetap final; trigger CONFIRMED harus memakai policy konfigurasi yang eksplisit, bukan asumsi kode.
 
-Transisi awal dan transisi pembatalan/expiry sudah dijelaskan. Aturan kapan DP cukup untuk `CONFIRMED`, apakah harus lunas, serta kapan pembayaran terlambat masih perlu keputusan bisnis. Jangan mengasumsikan status baru `PARTIALLY_CONFIRMED` atau `OVERDUE` pada Booking; keterlambatan pembayaran milik PaymentObligation.
+### 2.3 PaymentObligation
+Allowlist: UNPAID, PARTIALLY_PAID, PAID.
+- UNPAID → PARTIALLY_PAID setelah DEPOSIT Transaction diakui.
+- UNPAID → PAID setelah FULL Transaction diakui.
+- PARTIALLY_PAID → PAID setelah BALANCE Transaction diakui.
+- PAID terminal.
+- OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
+- Status harus direkonsiliasi dari PaymentTransactions dalam transaksi yang sama.
 
-### 2.2 PaymentObligation
+### 2.4 PaymentInstruction
+Allowlist: ACTIVE, SUPERSEDED, REVOKED.
+- ACTIVE → SUPERSEDED saat instruksi baru menggantikan instruksi lama untuk obligation/stage yang sama.
+- ACTIVE → REVOKED oleh Admin berwenang.
+- Masa berlaku habis diturunkan dari valid_until; bukan status tersimpan.
+- Instruksi aktif harus sesuai payment plan dan stage.
 
-| Status kandidat | Makna |
+### 2.5 PaymentSubmission
+Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN.
+- PENDING_VERIFICATION → ACCEPTED atau REJECTED oleh verifier berwenang; dapat → WITHDRAWN oleh pengirim sebelum keputusan.
+- ACCEPTED atomik dengan PaymentVerification ACCEPTED dan pembuatan PaymentTransaction.
+- REJECTED dapat diikuti submission baru untuk stage yang sama. ACCEPTED tidak dapat diulang untuk stage yang sama.
+- REJECTED, WITHDRAWN, ACCEPTED terminal untuk submission tersebut.
+
+### 2.6 PaymentVerification
+Decision allowlist: ACCEPTED, REJECTED. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
+
+### 2.7 PaymentTransaction
+Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu DP 50% dan satu balance sisa 50%. Tidak ada cicilan tahap ketiga.
+
+### 2.8 PrivateTripRequest
+Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
+- SUBMITTED → UNDER_REVIEW atau CLOSED.
+- UNDER_REVIEW → OFFERED, CANCELLED, atau CLOSED.
+- OFFERED → CONVERTED, CANCELLED, atau CLOSED.
+- CONVERTED, CANCELLED, CLOSED terminal.
+- OFFERED berarti ada offer yang dikirim; status request tidak menggantikan status tiap Offer revision.
+
+### 2.9 PrivateTripOffer
+Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
+- DRAFT → SENT atau WITHDRAWN.
+- SENT → ACCEPTED, DECLINED, EXPIRED, atau SUPERSEDED.
+- ACCEPTED hanya jika konversi Departure + Booking + PaymentObligation + capacity allocation berhasil atomik.
+- ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN terminal untuk revision itu.
+- Perubahan material setelah SENT membuat revision baru; revision terkirim tidak diedit.
+- Maksimal satu ACCEPTED Offer per Request.
+
+### 2.10 Departure
+Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
+- DRAFT → PUBLISHED atau CANCELLED.
+- PUBLISHED → CANCELLED sebelum trip dimulai; PUBLISHED → ABORTED jika operasi yang sudah dimulai dihentikan sebelum selesai; PUBLISHED → COMPLETED setelah TripExecution selesai.
+- CANCELLED, ABORTED, COMPLETED terminal.
+- FULL/capacity exhausted dan booking window open/closed diturunkan dari capacity dan timestamp, bukan status.
+- IN_PROGRESS dimiliki TripExecution, bukan Departure.
+- Private Trip accepted offer membuat Departure yang terhubung dan berisi snapshot jadwal/Meeting Point/itinerary.
+
+### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
+- Event allowlist: OPEN, RESOLVED, CLOSED. OPEN saat proses operator cancellation dibuat; RESOLVED setelah setiap Booking terdampak memiliki pilihan/resolution; CLOSED setelah semua resolution selesai.
+- Resolution allowlist: PENDING, PROCESSING, COMPLETED, CANCELLED.
+- customer_choice: FULL_REFUND atau RESCHEDULE.
+- FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Refund payout 100% yang disetujui berhasil.
+- RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan.
+- Ini hanya operator cancellation policy yang sudah disepakati. Tidak menetapkan kebijakan participant-side cancellation.
+
+### 2.12 BookingParticipant
+Allowlist: ACTIVE saja untuk V1. Satu row adalah satu peserta/slot identitas yang terpisah. Status Booking mengatur apakah pemesanan aktif; status participant tidak dipakai untuk mengimplementasikan kebijakan pembatalan peserta yang belum diputuskan. Data readiness divalidasi berdasarkan field wajib saat submit/confirm.
+
+### 2.13 BookingCancellationRequest
+Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN.
+- SUBMITTED → UNDER_REVIEW, APPROVED, REJECTED, atau WITHDRAWN.
+- UNDER_REVIEW → APPROVED atau REJECTED.
+- APPROVED, REJECTED, WITHDRAWN terminal.
+- Approval tidak otomatis menentukan payout, refund amount, atau capacity release; keputusan tersebut tetap workflow terpisah.
+
+### 2.14 Refund
+Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
+- REQUESTED → APPROVED atau REJECTED.
+- APPROVED → PROCESSING atau CANCELLED.
+- PROCESSING → PAID atau CANCELLED.
+- PAID, REJECTED, CANCELLED terminal.
+- PAID hanya ketika aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersimpan.
+- Failed payout attempt tidak mengubah Refund dari PROCESSING.
+- PARTIALLY_PAID tidak diaktifkan V1 sampai NUN menyetujui partial payout. Refund eligibility/amount participant-side tetap kebijakan NUN.
+
+### 2.15 RefundPayoutAttempt
+Allowlist: PENDING, SUCCEEDED, FAILED.
+- PENDING → SUCCEEDED dengan payout_id yang menunjuk payout aktual, atau FAILED dengan failure detail.
+- Retry membuat attempt_number baru; attempt gagal tidak menjadi uang keluar.
+- RefundPayout menyimpan hanya payout sukses, bukan status attempt.
+
+### 2.16 TripExecution
+Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
+- Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure.
+- IN_PROGRESS → COMPLETED atau ABORTED.
+- COMPLETED dan ABORTED terminal. Penutupan membuat Departure History snapshot.
+- Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
+
+### 2.17 ChecklistRecord
+Allowlist: PENDING, COMPLETED, SKIPPED.
+- PENDING → COMPLETED atau SKIPPED.
+- SKIPPED wajib memiliki alasan pada notes; records yang sudah terminal tidak diubah.
+- Checklist item/template snapshot tetap menjaga makna historis.
+
+### 2.18 CrewProfile
+Allowlist: ACTIVE, INACTIVE, ARCHIVED.
+- ACTIVE dapat ditugaskan.
+- ACTIVE → INACTIVE/ARCHIVED; INACTIVE → ACTIVE/ARCHIVED.
+- ARCHIVED terminal untuk penugasan baru; assignment/history lama tetap tersimpan.
+
+### 2.19 CMS owners and revisions
+Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
+- DRAFT wajib memiliki current_draft_revision_id.
+- PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
+- Edit published content membuat DRAFT revision baru sementara published pointer tetap.
+- PUBLISH atomik memindahkan published pointer dan menjaga revision lama sebagai SUPERSEDED.
+- UNPUBLISHED menyembunyikan konten tanpa menghapus published revision.
+Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
+Articles (non-public V1) dan GalleryAlbum: DRAFT, PUBLISHED, UNPUBLISHED. Articles tidak boleh di-route publik sampai revision lifecycle disetujui.
+
+### 2.20 Destination and ExperienceCategory
+Allowlist: ACTIVE, INACTIVE, ARCHIVED.
+- ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
+- INACTIVE tidak tersedia untuk relasi baru tetapi referensi historis dipertahankan.
+- ARCHIVED terminal untuk pemakaian baru; tidak menghapus snapshot lama.
+
+### 2.21 MediaAsset
+- visibility: PUBLIC, PRIVATE, RESTRICTED.
+- scan_status: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
+- PENDING_SCAN → CLEAN atau REJECTED.
+- CLEAN → QUARANTINED bila terdeteksi risiko setelah scan.
+- QUARANTINED → PENDING_SCAN untuk re-scan; dapat → REJECTED.
+- REJECTED terminal.
+- Public delivery mensyaratkan CLEAN + PUBLIC; perubahan visibility tidak melewati scan.
+
+### 2.22 User MFA
+mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at terisi dan revoked_at NULL. Recovery code hashed, single-use. MFA step-up policy ditegakkan oleh authorization service; credential state bukan user status.
+
+### 2.23 Finance
+- Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
+- RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
+- FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
+- ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
+
+### 2.24 Outbox and notifications
+- OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
+  - PENDING/RETRY_WAIT → PROCESSING saat worker memperoleh lease.
+  - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
+  - PROCESSING → RETRY_WAIT untuk kegagalan sementara; → DEAD_LETTER untuk kegagalan permanen/attempt limit.
+  - Lease expiry mengizinkan reclaim PROCESSING secara idempotent.
+- NotificationDelivery: PENDING, PROCESSING, RETRY_WAIT, DELIVERED, FAILED, CANCELLED.
+- NotificationDeliveryAttempt: STARTED, SUCCEEDED, FAILED; append-only.
+- Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
+- Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
+
+### 2.25 Legal Hold and retention
+- LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya subject yang tertaut; CLOSED melepas hold setelah proses penutupan tercatat.
+- DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan retention_days. Durasi tiap kategori tetap menunggu validasi dasar hukum/operasional; tidak ada default universal.
+- AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.
+
+## 3. Allowlist teknis lain
+
+| Kolom | Allowlist |
 |---|---|
-| `UNPAID` | Belum ada PaymentTransaction yang diakui |
-| `PARTIALLY_PAID` | Tahap DP telah diakui dan saldo masih ada |
-| `PAID` | Total kewajiban telah terpenuhi |
+| payment_stage | FULL, DEPOSIT, BALANCE |
+| payment_plan | FULL, DEPOSIT_AND_BALANCE |
+| private_trip_offer_lines.line_category | TRIP_SERVICE, TRANSPORT, LODGING |
+| price_packages.code | A, B, C |
+| capacity_allocations.status | ACTIVE, RELEASED |
+| departures.capacity_unit | PARTICIPANT, GROUP |
+| operational_checklists.scope | PRE_TRIP, ON_TRIP, POST_TRIP |
+| product_safety_notices.severity | INFO, CAUTION, WARNING, CRITICAL |
+| notification_templates.channel / delivery channel | EMAIL, WHATSAPP, SMS, IN_APP |
+| audit_events.outcome | SUCCESS, DENIED, FAILED |
+| data_retention_policies.retention_action | DELETE, ANONYMIZE, ARCHIVE |
 
-`OVERDUE` bukan state tersimpan pada baseline: kondisi ini diturunkan dari deadline yang terlewati dan saldo yang masih ada. Jika kelak diperlukan event/audit overdue, catat sebagai kejadian tanpa menjadikannya status kewajiban yang dapat diedit. `CANCELLED` juga tidak ditambahkan sebagai state PaymentObligation; pembatalan Booking tidak dengan sendirinya menghapus kewajiban atau menyelesaikan Refund. Refund tidak mengganti status kewajiban menjadi REFUNDED; status refund dihitung dari lifecycle Refund terpisah dan nilai pembayaran bersih.
+## 4. Policy NUN yang tetap terpisah
 
-### 2.3 PaymentSubmission
+Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis yang belum dibuat. Yang masih memerlukan NUN:
+- Apakah DP 50% cukup untuk Booking CONFIRMED atau harus lunas.
+- Eligibility, nominal, dan timeline refund untuk pembatalan oleh peserta.
+- Apakah kapasitas dilepas segera atau ditahan setelah participant-side cancellation.
+- Penanganan under/overpayment yang memerlukan keputusan Admin.
+- Durasi retensi per kategori dan dasar hukum/operasionalnya.
+- Provider dan konfigurasi kanal notifikasi yang benar-benar dipakai.
+- Detail alasan operasional dan format laporan Finance.
 
-| Status kandidat | Makna |
-|---|---|
-| `PENDING_VERIFICATION` | Bukti/klaim pembayaran menunggu pemeriksaan |
-| `ACCEPTED` | Submission diterima dan menghasilkan PaymentTransaction dalam transaksi yang sama |
-| `REJECTED` | Submission ditolak dengan alasan |
-| `WITHDRAWN` | Pengirim menarik submission sesuai aturan |
+## 5. Aturan transisi implementasi
 
-`ACCEPTED` hanya sah bila verifikasi dan pembuatan fakta PaymentTransaction berhasil atomik. Jika bukti diterima tetapi transaksi gagal dibuat, seluruh keputusan harus rollback.
-
-### 2.4 PaymentVerification
-
-Kolom `decision` merepresentasikan keputusan verifikasi, bukan lifecycle pembayaran. Nilai yang terdokumentasi adalah `ACCEPTED` dan `REJECTED`. Satu submission memiliki maksimal satu keputusan final; keputusan harus mencatat aktor, waktu, alasan, dan nominal terverifikasi bila diterima.
-
-### 2.5 PaymentTransaction
-
-Tidak memiliki kolom status. Baris hanya dibuat untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; untuk DEPOSIT_AND_BALANCE, BALANCE hanya diakui setelah DEPOSIT dan sebesar sisa kewajiban. Tidak ada cicilan tahap ketiga.
-
-### 2.6 PrivateTripOffer
-
-Nilai yang disebut eksplisit oleh aturan transisi:
-- `SENT`: penawaran telah dikirim dan dapat diterima sampai valid_until.
-- `ACCEPTED`: pelanggan menerima penawaran dan konversi Booking berhasil atomik.
-- `SUPERSEDED`: revisi lama digantikan revisi baru.
-- `EXPIRED`: masa berlaku habis sebelum diterima.
-
-Status sebelum pengiriman (misalnya draft) dan penolakan eksplisit oleh pelanggan belum didefinisikan sebagai state tersendiri pada kontrak saat ini; jangan masukkan ke CHECK sebelum keputusan. `ACCEPTED` hanya satu revisi per PrivateTripRequest dan tidak boleh diedit. Revisi baru dibuat untuk perubahan material. `SUPERSEDED` dan `EXPIRED` merupakan status terminal untuk revisi tersebut.
-
-### 2.7 Refund
-
-Lifecycle konseptual Refund:
-- `REQUESTED` → `APPROVED` atau `REJECTED`.
-- `APPROVED` → `PROCESSING` atau `CANCELLED`.
-- `PROCESSING` → `PARTIALLY_PAID` atau `PAID`; dapat menjadi `CANCELLED` hanya melalui keputusan berwenang.
-
-Aturan:
-- `PAID` hanya setelah agregat payout sukses memenuhi approved_amount; approval bukan bukti transfer.
-- Kegagalan transfer dicatat sebagai `refund_payout_attempts.status = FAILED`; Refund tetap `PROCESSING` selama kewajiban belum selesai dan belum dibatalkan secara sah.
-- `PARTIALLY_PAID` hanya digunakan bila kebijakan owner mengizinkan payout sebagian; struktur mendukungnya tetapi fitur tidak aktif secara default.
-- `CANCELLED` harus memiliki alasan/aktor yang berwenang.
-- Total refund yang selesai dan sudah berkomitmen tidak boleh melebihi pembayaran bersih yang diterima atau transaksi sumber.
-- Booking `CANCELLED` tidak otomatis membuat Refund `PAID`.
-
-### 2.8 CMS publication dan versioning
-
-- `pages` dan katalog `travel_products` memakai fixed template dan field terstruktur; CMS V1 bukan page builder.
-- Publication lifecycle untuk konten: `DRAFT` → `PUBLISHED`; `UNPUBLISHED` berarti konten tidak tampil publik tetapi tetap tersimpan. Preview adalah mode baca draft, bukan status tersendiri.
-- Edit pada konten yang sudah published membuat revision baru. Konten publik tetap memakai published snapshot sampai Admin melakukan publish eksplisit.
-- `page_revisions` dan `travel_product_revisions` menyimpan revision snapshot. Publish menerapkan snapshot terpilih secara atomik; media publik harus berstatus scan-clean dan public-visible.
-- Allowlist final dan transisi teknis diturunkan ke migration setelah CMS contract test, bukan ditebak dari UI toggle ON/OFF.
-
-### 2.9 Pembatalan Departure oleh NUN
-
-- `departure_cancellation_events` mencatat peristiwa pembatalan oleh operator pada Departure.
-- `departure_cancellation_resolutions` mencatat keputusan per Booking terdampak: `FULL_REFUND` atau `RESCHEDULE`.
-- FULL_REFUND berarti mengembalikan 100% dana yang telah diterima tanpa potongan; Refund baru PAID setelah payout sukses.
-- RESCHEDULE berarti pemindahan ke Departure lain tanpa biaya tambahan untuk reschedule; snapshot harga awal tidak ditulis ulang.
-- Status event/resolution dan transisinya harus ditetapkan sebagai state machine aplikasi sebelum CHECK final. Jangan menggunakan `booking_cancellation_requests` untuk operator cancellation.
-
-### TripExecution dan Departure history
-
-- Satu `trip_executions` per Departure; status execution terpisah dari status Departure.
-- TripExecution merekam operasi (mulai/selesai, checklist, kru, catatan); Departure History merekam snapshot final setelah selesai/dibatalkan.
-- Historical roster membedakan `was_present` dan `actually_departed`; keduanya dapat belum diketahui sampai roster difinalisasi.
-- Departure history revision bersifat append-only; koreksi membuat revision baru. Identitas personal tidak disalin sebagai NIK/nama ke snapshot.
-
-## 3. Status/unit yang sudah memiliki aturan lokal
-
-| Tabel/kolom | Nilai/aturan yang sudah jelas | Yang belum final |
-|---|---|---|
-| `data_retention_policies.status` | `DRAFT`, `ACTIVE`, `RETIRED`; ACTIVE wajib memiliki retention_days dan approver | Durasi dan kategori data ditetapkan setelah dasar hukum/operasional diverifikasi |
-| `data_retention_policies.retention_action` | `DELETE`, `ANONYMIZE`, `ARCHIVE` | Worker tidak boleh menjalankan tindakan jika policy belum ACTIVE atau subject berada dalam Legal Hold |
-
-| `capacity_allocations.status` | `ACTIVE`, `RELEASED`; maksimal satu ACTIVE per Booking | Apakah ada status terminal lain untuk audit? Rekomendasi: tidak, riwayat cukup lewat allocation baru |
-| `travel_products.participation_type` | `OPEN_TRIP`, `PRIVATE_TRIP` | Tidak dicampur dengan kategori pengalaman Camping atau One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format yang sama |
-| `departures.capacity_unit` | `PARTICIPANT` untuk Open Trip; `GROUP` dapat digunakan Private Trip | Daftar unit tambahan tidak boleh dibuat tanpa kebutuhan |
-| `payment_instructions.payment_stage` | `FULL`, `DEPOSIT`, `BALANCE` dengan batasan payment plan | Lifecycle status instruksi belum ditetapkan |
-| `payment_submissions.payment_stage` | `FULL`, `DEPOSIT`, `BALANCE` | Aturan perubahan tahap mengikuti obligation |
-| `payment_transactions.payment_stage` | `FULL`, `DEPOSIT`, `BALANCE` | Hanya satu transaksi diakui per tahap |
-| `mfa_credentials.type` | Kolom allowlist wajib | Metode MFA V1 final harus ditetapkan pada security design |
-| `product_safety_notices.severity` | Kolom allowlist wajib | Tingkat severity dan definisinya belum ditetapkan |
-| `operational_checklists.scope` | Kolom allowlist wajib | Scope checklist final belum ditetapkan |
-| `media_assets.visibility`, `scan_status` | Keduanya harus allowlist; file bukti pembayaran privat | Nilai dan transisi scan/visibility perlu security contract |
-| `notification_templates.channel`, `notification_deliveries.channel` | Channel harus allowlist dan unik bersama template code | Provider dan channel aktif belum dipilih |
-| `outbox_messages.status`, delivery/attempt status | Worker mendukung lease, retry, dead-letter, at-least-once | Nilai state final harus diturunkan dari implementasi worker yang dirancang |
-
-## 4. Status yang belum boleh diberi CHECK final
-
-Tabel berikut mempunyai kolom status atau state-like field, tetapi dokumen sumber belum menetapkan allowlist lengkap:
-- `users.status`
-- `articles.status`, `gallery_albums.status`
-- `destinations.status`, `experience_categories.status`
-- `departures.status`, `departure_cancellation_events.status`, `departure_cancellation_resolutions.status`
-- `private_trip_requests.status`
-- `bookings.status` (nilai awal tercatat, transisi final masih terbuka)
-- `booking_participants.status` (status peserta perlu dibedakan dari status Booking; allowlist belum disetujui)
-- `payment_obligations.status` (kandidat tersimpan `UNPAID`/`PARTIALLY_PAID`/`PAID`; `OVERDUE` diturunkan, bukan disimpan; `CANCELLED` tidak termasuk baseline)
-- `payment_instructions.status`
-- `payment_submissions.status` (candidate di atas)
-- `booking_cancellation_requests.status` (SUBMITTED/UNDER_REVIEW/APPROVED/REJECTED/WITHDRAWN kandidat; allowlist final perlu review)
-- `refunds.status` (REQUESTED/APPROVED/PARTIALLY_PAID/PAID/REJECTED/CANCELLED kandidat; allowlist final perlu review)
-- `refund_payout_attempts.status` (PENDING/SUCCEEDED/FAILED kandidat; allowlist final perlu review)
-- `refund_policies.status`
-- `expenses.status`
-- `trip_executions.status` (state machine terpisah dari Departure; snapshot history dibuat pada penutupan)
-- `checklist_records.status`
-- `crew_profiles.status`
-- `outbox_messages.status`
-- `notification_deliveries.status`
-- `notification_delivery_attempts.status`
-
-Tabel tanpa kolom status tidak perlu diberi status buatan. Boolean `is_active` atau `is_published` tetap memiliki aturan perubahan dan audit, tetapi bukan alasan menambahkan kolom status kedua.
-
-## 5. Rekomendasi implementasi status
-
-- Gunakan string constants/union types per domain dalam kode; validasi input API dan transisi pada application/domain layer.
-- DDL CHECK hanya menggunakan allowlist yang disetujui di katalog ini dan diturunkan ke migration dari satu sumber terkontrol.
-- Gunakan conditional UPDATE untuk transisi kritis: `UPDATE ... WHERE id = ? AND status = expected_status`; pastikan tepat satu row berubah.
-- Gunakan row lock untuk aggregate yang memerlukan penghitungan lintas record, terutama PaymentObligation, PaymentTransaction sumber, Departure, dan Offer.
-- Status awal harus ditulis bersama record dan history yang relevan pada transaksi yang sama.
-- Jangan memakai `updated_at` sebagai history status.
-- Setiap perubahan status sensitif menghasilkan AuditEvent; status Booking juga menghasilkan BookingStatusHistory.
-- Jangan expose state internal worker/provider ke API publik bila cukup menyajikan status bisnis yang stabil.
-
-## 6. Keputusan yang perlu ditutup sebelum migration
-
-1. Finalisasi status Booking pada skenario DP: apakah Booking menjadi CONFIRMED setelah DP atau hanya setelah lunas.
-2. Putuskan apakah PaymentObligation `OVERDUE` disimpan atau diturunkan dari deadline dan saldo.
-3. Tetapkan status lengkap Departure, DepartureCancellationEvent/Resolution, PrivateTripRequest, PaymentInstruction, RefundPolicy, Expense, TripExecution, ChecklistRecord, CrewProfile, dan media scan.
-4. Tetapkan lifecycle outbox/delivery berdasarkan worker nyata, termasuk retryable vs permanent failure.
-5. Tetapkan user account lifecycle dan CMS publication lifecycle.
-6. Susun tabel transisi yang diizinkan per state machine dan uji semua transisi terminal/konkurensi.
-
-Sampai keputusan ini ditutup, jangan menulis CHECK allowlist yang ditebak pada DDL. Nilai eksplisit yang sudah ada tetap menjadi baseline dokumentasi, bukan klaim bahwa migration telah diuji.
+- Gunakan string constants/union types per domain dan validasi request di application layer.
+- Conditional UPDATE harus memeriksa status asal dan tepat satu row berubah.
+- Lock aggregate root untuk kapasitas, Offer conversion, payment, refund, dan reconciliation.
+- Status awal ditulis bersama record/history yang relevan dalam satu transaksi.
+- Booking status transition juga membuat BookingStatusHistory.
+- Setiap aksi sensitif membuat AuditEvent; audit failure tidak boleh diam-diam diabaikan.
+- CHECK SQL berasal dari allowlist dokumen ini. Test harus mencakup seluruh transisi sah, transisi terlarang, state terminal, dan konkurensi.
