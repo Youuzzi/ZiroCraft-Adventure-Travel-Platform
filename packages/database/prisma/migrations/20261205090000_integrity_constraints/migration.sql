@@ -226,7 +226,8 @@ ALTER TABLE pages
 
 ALTER TABLE page_revisions
   ADD CONSTRAINT page_revisions_number_ck CHECK (revision_number > 0),
-  ADD CONSTRAINT page_revisions_state_ck CHECK (publication_state IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED'));
+  ADD CONSTRAINT page_revisions_state_ck CHECK (publication_state IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED')),
+  ADD CONSTRAINT page_revisions_published_at_ck CHECK ((publication_state IN ('PUBLISHED', 'SUPERSEDED') AND published_at IS NOT NULL) OR (publication_state IN ('DRAFT', 'DISCARDED') AND published_at IS NULL));
 
 ALTER TABLE site_configurations
   ADD CONSTRAINT site_configurations_singleton_code_ck CHECK (code = 'PRIMARY'),
@@ -237,7 +238,8 @@ ALTER TABLE site_configurations
 
 ALTER TABLE site_configuration_revisions
   ADD CONSTRAINT site_configuration_revisions_number_ck CHECK (revision_number > 0),
-  ADD CONSTRAINT site_configuration_revisions_state_ck CHECK (publication_state IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED'));
+  ADD CONSTRAINT site_configuration_revisions_state_ck CHECK (publication_state IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED')),
+  ADD CONSTRAINT site_configuration_revisions_published_at_ck CHECK ((publication_state IN ('PUBLISHED', 'SUPERSEDED') AND published_at IS NOT NULL) OR (publication_state IN ('DRAFT', 'DISCARDED') AND published_at IS NULL));
 
 ALTER TABLE articles
   ADD CONSTRAINT articles_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED'));
@@ -273,7 +275,8 @@ ALTER TABLE travel_products
 
 ALTER TABLE travel_product_revisions
   ADD CONSTRAINT travel_product_revisions_number_ck CHECK (revision_number > 0),
-  ADD CONSTRAINT travel_product_revisions_state_ck CHECK (publication_state IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED'));
+  ADD CONSTRAINT travel_product_revisions_state_ck CHECK (publication_state IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED')),
+  ADD CONSTRAINT travel_product_revisions_published_at_ck CHECK ((publication_state IN ('PUBLISHED', 'SUPERSEDED') AND published_at IS NOT NULL) OR (publication_state IN ('DRAFT', 'DISCARDED') AND published_at IS NULL));
 
 ALTER TABLE product_media
   ADD CONSTRAINT product_media_role_ck CHECK (usage_role IN ('COVER', 'GALLERY')),
@@ -382,7 +385,9 @@ ALTER TABLE bookings
     OR (participation_type_snapshot = 'PRIVATE_TRIP' AND price_package_id IS NULL AND private_trip_offer_id IS NOT NULL)
   ),
   ADD CONSTRAINT bookings_participant_count_ck CHECK (participant_count > 0),
-  ADD CONSTRAINT bookings_grand_total_ck CHECK (grand_total >= 0);
+  ADD CONSTRAINT bookings_grand_total_ck CHECK (grand_total >= 0),
+  ADD CONSTRAINT bookings_confirmed_at_ck CHECK (status <> 'CONFIRMED' OR confirmed_at IS NOT NULL),
+  ADD CONSTRAINT bookings_cancelled_at_ck CHECK (status <> 'CANCELLED' OR cancelled_at IS NOT NULL);
 
 ALTER TABLE booking_participants
   ADD CONSTRAINT booking_participants_reference_ck CHECK (length(trim(participant_reference)) > 0),
@@ -507,7 +512,9 @@ ALTER TABLE outbox_messages
   ADD CONSTRAINT outbox_messages_event_version_ck CHECK (event_version > 0),
   ADD CONSTRAINT outbox_messages_attempt_count_ck CHECK (attempt_count >= 0),
   ADD CONSTRAINT outbox_messages_lease_pair_ck CHECK ((lease_owner IS NULL) = (lease_until IS NULL)),
-  ADD CONSTRAINT outbox_messages_processing_lease_ck CHECK ((status = 'PROCESSING') = (lease_owner IS NOT NULL));
+  ADD CONSTRAINT outbox_messages_processing_lease_ck CHECK ((status = 'PROCESSING') = (lease_owner IS NOT NULL)),
+  ADD CONSTRAINT outbox_messages_processed_at_ck CHECK ((status = 'PROCESSED') = (processed_at IS NOT NULL)),
+  ADD CONSTRAINT outbox_messages_dead_lettered_at_ck CHECK ((status = 'DEAD_LETTER') = (dead_lettered_at IS NOT NULL));
 
 ALTER TABLE notification_templates
   ADD CONSTRAINT notification_templates_channel_ck CHECK (channel IN ('EMAIL', 'WHATSAPP', 'SMS', 'IN_APP'));
@@ -537,16 +544,50 @@ AS $func$
 DECLARE
   owner_status text;
   draft_revision_id uuid;
+  published_revision_id uuid;
+  draft_revision_state text;
+  published_revision_state text;
 BEGIN
   IF TG_TABLE_NAME = 'pages' THEN
-    SELECT status, current_draft_revision_id INTO owner_status, draft_revision_id FROM pages WHERE id = NEW.id;
+    SELECT status, current_draft_revision_id, published_revision_id
+      INTO owner_status, draft_revision_id, published_revision_id
+      FROM pages WHERE id = NEW.id;
+    IF draft_revision_id IS NOT NULL THEN
+      SELECT publication_state INTO draft_revision_state FROM page_revisions WHERE id = draft_revision_id;
+    END IF;
+    IF published_revision_id IS NOT NULL THEN
+      SELECT publication_state INTO published_revision_state FROM page_revisions WHERE id = published_revision_id;
+    END IF;
   ELSIF TG_TABLE_NAME = 'travel_products' THEN
-    SELECT status, current_draft_revision_id INTO owner_status, draft_revision_id FROM travel_products WHERE id = NEW.id;
+    SELECT status, current_draft_revision_id, published_revision_id
+      INTO owner_status, draft_revision_id, published_revision_id
+      FROM travel_products WHERE id = NEW.id;
+    IF draft_revision_id IS NOT NULL THEN
+      SELECT publication_state INTO draft_revision_state FROM travel_product_revisions WHERE id = draft_revision_id;
+    END IF;
+    IF published_revision_id IS NOT NULL THEN
+      SELECT publication_state INTO published_revision_state FROM travel_product_revisions WHERE id = published_revision_id;
+    END IF;
   ELSE
-    SELECT status, current_draft_revision_id INTO owner_status, draft_revision_id FROM site_configurations WHERE id = NEW.id;
+    SELECT status, current_draft_revision_id, published_revision_id
+      INTO owner_status, draft_revision_id, published_revision_id
+      FROM site_configurations WHERE id = NEW.id;
+    IF draft_revision_id IS NOT NULL THEN
+      SELECT publication_state INTO draft_revision_state FROM site_configuration_revisions WHERE id = draft_revision_id;
+    END IF;
+    IF published_revision_id IS NOT NULL THEN
+      SELECT publication_state INTO published_revision_state FROM site_configuration_revisions WHERE id = published_revision_id;
+    END IF;
   END IF;
+
   IF owner_status = 'DRAFT' AND draft_revision_id IS NULL THEN
     RAISE EXCEPTION 'DRAFT content owner must reference its current draft revision at transaction commit';
+  END IF;
+  IF draft_revision_id IS NOT NULL AND draft_revision_state IS DISTINCT FROM 'DRAFT' THEN
+    RAISE EXCEPTION 'current_draft_revision_id must point to a DRAFT revision';
+  END IF;
+  IF published_revision_id IS NOT NULL AND published_revision_state IS DISTINCT FROM 'PUBLISHED' THEN
+    RAISE EXCEPTION 'published_revision_id must point to the current PUBLISHED revision';
   END IF;
   RETURN NULL;
 END;
