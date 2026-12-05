@@ -702,13 +702,19 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $func$
 DECLARE
-  offer_id uuid;
   offer_status text;
 BEGIN
-  offer_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.private_trip_offer_id ELSE NEW.private_trip_offer_id END;
-  SELECT status INTO offer_status FROM private_trip_offers WHERE id = offer_id FOR UPDATE;
-  IF offer_status IS DISTINCT FROM 'DRAFT' THEN
-    RAISE EXCEPTION 'Private Trip Offer lines are immutable after the Offer is sent';
+  IF TG_OP <> 'INSERT' THEN
+    SELECT status INTO offer_status FROM private_trip_offers WHERE id = OLD.private_trip_offer_id FOR UPDATE;
+    IF offer_status IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'Private Trip Offer lines are immutable after the Offer is sent';
+    END IF;
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    SELECT status INTO offer_status FROM private_trip_offers WHERE id = NEW.private_trip_offer_id FOR UPDATE;
+    IF offer_status IS DISTINCT FROM 'DRAFT' THEN
+      RAISE EXCEPTION 'Private Trip Offer lines are immutable after the Offer is sent';
+    END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
