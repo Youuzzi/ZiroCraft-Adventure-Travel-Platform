@@ -1,65 +1,65 @@
-# Departure & Trip Execution Lifecycle Audit
+# Audit Siklus Hidup Departure dan Trip Execution
 
-## Scope
+## Cakupan
 
-Audit the Departure, Meeting Point assignment, capacity allocation, operator cancellation, Trip Execution, operational checklist, crew assignment, and Departure History contracts across the logical schema, Data Dictionary, and DDL design.
+Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan oleh operator, Trip Execution, checklist operasional, penugasan kru, dan Departure History pada Logical Schema, Data Dictionary, serta DDL Design.
 
-## Findings and resolutions
+## Temuan dan penyelesaian
 
-### 1. Departure and Meeting Point ownership
+### 1. Kepemilikan Departure dan Meeting Point
 
-- `departures.price_package_id` remains nullable for a Private Trip special Departure created from an accepted Private Trip Offer.
-- `departure_meeting_points` is the public Open Trip mapping between a package-backed Departure and the Meeting Points that can be selected for it. It must not be used as the source of Meeting Point truth for Private Trip.
-- A `departure_meeting_points` row therefore requires `price_package_id`; `itinerary_variant_id` may remain nullable while an Admin is configuring the Departure, but an Open Trip booking cannot be accepted until the matching itinerary variant is configured.
-- Its Departure ownership FK is `(departure_id, travel_product_id) → departures(id, travel_product_id)`. This remains enforceable even when a Private Trip special Departure has no package; the mapping table itself is package-backed.
-- Package/product, package/Meeting Point eligibility, package/currency, and itinerary-variant/product/package relationships remain separate composite constraints.
-- `bookings.meeting_point_id` always references the Meeting Point master. Open Trip selection is validated against `departure_meeting_points` in the booking transaction. Private Trip selection is validated against the accepted Offer using `(private_trip_offer_id, meeting_point_id) → private_trip_offers(id, meeting_point_id)`. A universal Booking→DepartureMeetingPoint FK is invalid because Private Trip does not use that mapping.
+- `departures.price_package_id` tetap nullable untuk Departure khusus Private Trip yang dibuat dari Private Trip Offer yang diterima.
+- `departure_meeting_points` adalah pemetaan Open Trip publik antara Departure berbasis paket dan Meeting Point yang dapat dipilih. Tabel ini bukan sumber kebenaran Meeting Point untuk Private Trip.
+- Karena itu, row `departure_meeting_points` wajib memiliki `price_package_id`; `itinerary_variant_id` boleh nullable saat Admin masih mengonfigurasi Departure, tetapi Booking Open Trip tidak boleh diterima sebelum itinerary variant yang sesuai dikonfigurasi.
+- FK kepemilikan Departure adalah `(departure_id, travel_product_id) → departures(id, travel_product_id)`. Constraint ini tetap berlaku walaupun Departure khusus Private Trip tidak memiliki paket; tabel mapping itu sendiri tetap berbasis paket.
+- Relasi package/product, kelayakan package/Meeting Point, package/currency, dan itinerary-variant/product/package tetap menjadi composite constraint yang terpisah.
+- `bookings.meeting_point_id` selalu merujuk master Meeting Point. Pilihan Open Trip divalidasi terhadap `departure_meeting_points` di dalam transaksi Booking. Pilihan Private Trip divalidasi terhadap Offer yang diterima melalui kontrak `(private_trip_offer_id, meeting_point_id) → private_trip_offers(id, meeting_point_id)`. FK universal Booking→DepartureMeetingPoint tidak valid karena Private Trip tidak memakai mapping tersebut.
 
-### 2. Capacity and manifest
+### 2. Kapasitas dan manifest
 
-- `capacity_allocations.capacity_units` is the number of capacity units consumed; `participant_count` is the number of people. They are deliberately separate.
-- Open Trip uses `capacity_unit = PARTICIPANT`, so capacity units equal active participant count.
-- Private Trip uses `capacity_unit = GROUP`, so one Booking allocates one group unit while retaining the actual participant count.
-- The allocation row, Departure counter, and Booking transition are updated atomically. The counter is a cache; active allocation rows remain the source for reconciliation.
-- One active allocation is allowed per Booking. Released allocations remain as history; reschedule releases the old allocation and creates a new allocation sequence on the target Departure.
-- The live manifest aggregates participants from active allocations and their Bookings. Finalized Departure History uses immutable participant-reference snapshots, not live Booking queries.
+- `capacity_allocations.capacity_units` adalah jumlah unit kapasitas yang digunakan; `participant_count` adalah jumlah orang. Keduanya sengaja dipisahkan.
+- Open Trip menggunakan `capacity_unit = PARTICIPANT`, sehingga unit kapasitas sama dengan jumlah peserta aktif.
+- Private Trip menggunakan `capacity_unit = GROUP`, sehingga satu Booking mengalokasikan satu unit rombongan sambil tetap menyimpan jumlah peserta sebenarnya.
+- Row allocation, counter Departure, dan transisi Booking diperbarui secara atomik. Counter adalah cache; row active allocation tetap menjadi sumber untuk rekonsiliasi.
+- Satu active allocation diizinkan per Booking. Allocation yang dilepas tetap disimpan sebagai histori; reschedule melepas allocation lama dan membuat sequence allocation baru pada Departure tujuan.
+- Live manifest menggabungkan peserta dari active allocation dan Booking terkait. Departure History yang difinalisasi menggunakan snapshot participant reference immutable, bukan query Booking live.
 
-### 3. Operator cancellation and reschedule
+### 3. Pembatalan oleh operator dan reschedule
 
-- One operator cancellation event is recorded per Departure, separately from customer cancellation requests.
-- Each affected Booking receives one resolution per event, keyed by `(departure_cancellation_event_id, booking_id)`.
-- `customer_choice` is either `FULL_REFUND` or `RESCHEDULE`. A full refund has no target Departure; reschedule requires a different target Departure and a target schedule snapshot.
-- The reschedule snapshot preserves the target date, Meeting Point, and itinerary at the time the choice is processed. The original Booking price snapshot remains immutable; no additional payment obligation is created because the agreed operator reschedule is without additional charge.
-- Refunds remain linked to actual recognized payment transactions. A Booking with DP paid and balance unpaid refunds only the money actually received; no synthetic payout is created for an unpaid balance.
-- Customer-side cancellation/refund eligibility and amounts remain outside this audit and await NUN.
+- Satu operator cancellation event dicatat per Departure, terpisah dari permintaan pembatalan customer.
+- Setiap Booking terdampak menerima satu resolution per event, dengan key `(departure_cancellation_event_id, booking_id)`.
+- `customer_choice` adalah `FULL_REFUND` atau `RESCHEDULE`. Full refund tidak memiliki target Departure; reschedule membutuhkan Departure tujuan yang berbeda dan snapshot jadwal tujuan.
+- Snapshot reschedule mempertahankan tanggal, Meeting Point, dan itinerary tujuan pada saat pilihan diproses. Snapshot harga Booking asli tetap immutable; tidak dibuat kewajiban pembayaran tambahan karena reschedule operator yang disepakati tanpa biaya tambahan.
+- Refund tetap terhubung ke transaksi pembayaran yang benar-benar diakui. Booking dengan DP dibayar dan balance belum dibayar hanya mengembalikan uang yang benar-benar diterima; tidak dibuat payout sintetis untuk balance yang belum dibayar.
+- Kelayakan dan nominal pembatalan/refund oleh customer berada di luar audit ini dan menunggu NUN.
 
-### 4. Trip Execution and final history
+### 4. Trip Execution dan histori final
 
-- `trip_executions` is an operational record, unique per Departure. It is created when a Departure actually starts; a Departure cancelled before starting has no TripExecution.
-- TripExecution lifecycle is separate from Booking status and Departure lifecycle. It tracks execution progress; it is not the immutable archive.
-- A terminal Departure produces an immutable `departure_history_records` snapshot even when it was cancelled before execution. A history record may therefore have a null `trip_execution_id`.
-- The snapshot records Departure/product/package/Meeting Point/itinerary/crew and operational facts. Corrections are appended as a new revision; prior history is not overwritten.
-- `departure_history_participants` stores participant and Booking references plus attendance/departure flags, but no names, NIK, or identity documents. Participant FK may become null after lawful erasure while the opaque reference snapshot remains.
+- `trip_executions` adalah record operasional yang unik per Departure. Record dibuat ketika Departure benar-benar dimulai; Departure yang dibatalkan sebelum mulai tidak memiliki TripExecution.
+- Lifecycle TripExecution terpisah dari status Booking dan lifecycle Departure. TripExecution melacak progres pelaksanaan; bukan arsip immutable.
+- Departure terminal menghasilkan snapshot `departure_history_records` yang immutable, termasuk ketika Departure dibatalkan sebelum pelaksanaan. Karena itu, `trip_execution_id` pada history boleh null.
+- Snapshot mencatat Departure/product/package/Meeting Point/itinerary/crew dan fakta operasional. Koreksi ditambahkan sebagai revisi baru; histori sebelumnya tidak ditimpa.
+- `departure_history_participants` menyimpan snapshot referensi peserta dan Booking beserta attendance/departure flags, tetapi tidak menyimpan nama, NIK, atau dokumen identitas. FK peserta boleh menjadi null setelah penghapusan yang sah, sementara snapshot opaque reference tetap dipertahankan.
 
-### 5. Checklist and crew history
+### 5. Checklist dan histori kru
 
-- A checklist record previously referenced only the mutable checklist item. Editing a template could therefore rewrite the apparent meaning of an old execution.
-- Each checklist record now snapshots checklist name, scope, item label, sort order, and required flag when instantiated for a TripExecution. The template FK remains for traceability; snapshots preserve the historical wording and requirement.
-- Crew profiles are not login accounts. Crew assignment role uniqueness is not forced until the operational role policy is confirmed; Departure History captures the assigned crew snapshot.
+- Sebelumnya record checklist hanya merujuk checklist item yang mutable. Perubahan template dapat mengubah makna historis pelaksanaan lama.
+- Setiap checklist record kini menyimpan snapshot nama checklist, scope, label item, sort order, dan required flag saat dibuat untuk TripExecution. FK template tetap dipertahankan untuk traceability; snapshot menjaga teks dan kewajiban historis.
+- Crew profile bukan akun login. Keunikan role penugasan kru tidak dipaksakan sebelum kebijakan role operasional dikonfirmasi; Departure History menyimpan snapshot kru yang ditugaskan.
 
-## Lifecycle invariants to implement
+## Invariant lifecycle yang harus diimplementasikan
 
-1. Departure time window is valid: end after start, booking open before booking close, and booking close no later than start.
-2. Capacity total and allocated values are nonnegative; allocated never exceeds total.
-3. Every active allocation has positive capacity units and participant count; released allocations have a release timestamp.
-4. `capacity_allocated = SUM(capacity_units WHERE allocation.status = ACTIVE)`; counter and allocation changes commit together.
-5. Open Trip Booking uses a package and an allowed Departure Meeting Point; Private Trip Booking uses an accepted Offer and the same Meeting Point as that Offer.
-6. Private Trip special Departure may have no package; it must not be forced through the Open Trip Meeting Point mapping.
-7. `RESCHEDULE` requires a target Departure and target schedule snapshot; `FULL_REFUND` does not. Both preserve the agreed no-additional-charge rule.
-8. TripExecution is unique per Departure and its completion timestamp cannot precede its start.
-9. Departure History and checklist snapshots are append-only/immutable; participant PII is not copied into the historical roster.
+1. Rentang waktu Departure valid: end setelah start, booking open sebelum booking close, dan booking close tidak melewati waktu start.
+2. Capacity total dan allocated nonnegatif; allocated tidak pernah melebihi total.
+3. Setiap active allocation memiliki capacity units dan participant count positif; allocation released memiliki release timestamp.
+4. `capacity_allocated = SUM(capacity_units WHERE allocation.status = ACTIVE)`; perubahan counter dan allocation harus commit bersama.
+5. Booking Open Trip menggunakan paket dan Departure Meeting Point yang diizinkan; Booking Private Trip menggunakan Offer yang diterima dan Meeting Point yang sama dengan Offer.
+6. Departure khusus Private Trip boleh tidak memiliki paket; jangan memaksanya melalui mapping Meeting Point Open Trip.
+7. `RESCHEDULE` membutuhkan target Departure dan snapshot jadwal tujuan; `FULL_REFUND` tidak. Keduanya mempertahankan ketentuan tanpa biaya tambahan yang disepakati untuk pembatalan operator.
+8. TripExecution unik per Departure dan completion timestamp tidak boleh mendahului start.
+9. Departure History dan checklist snapshot bersifat append-only/immutable; PII peserta tidak disalin ke roster historis.
 
-## Remaining business items (not blockers)
+## Item bisnis tersisa (bukan blocker desain)
 
-- Customer-side cancellation/refund policy, cancellation reason categories, and exact attendance/check-in fields remain for the NUN meeting.
-- Crew role naming/uniqueness and checklist scope/labels are operational configuration; the schema does not invent NUN's content.
+- Kebijakan pembatalan/refund customer, kategori alasan pembatalan, serta field attendance/check-in yang tepat dibahas pada pertemuan NUN.
+- Penamaan/keunikan role kru dan scope/label checklist adalah konfigurasi operasional; schema tidak mengarang konten NUN.
