@@ -13,6 +13,7 @@
 - [Data Traceability Backend V1](./backend-data-traceability.md) — use case ke Prisma model, application boundary, endpoint/worker, permission, dan test evidence.
 - [Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) — request/response, permission, error dan aturan publication/pricing untuk domain awal.
 - [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, payment stage, verification, cancellation, refund dan participant intake gap.
+- [Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) — manifest, attendance, TripExecution, checklist, crew, finance-lite, outbox, notification, audit, Legal Hold dan retention.
 
 - [Kontrak Integrasi Antar Modul Backend V1](./backend-module-integration-contracts.md) — batas komunikasi, application ports, transaction context, orkestrasi, Outbox, dan failure handling.
 - [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md) — test layers, PostgreSQL concurrency, security, privacy, CI gates, dan release criteria.
