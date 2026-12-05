@@ -21,6 +21,17 @@ async function bootstrap(): Promise<void> {
   });
 
   app.use(helmet());
+
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy && trustProxy !== '0' && trustProxy !== 'false') {
+    app.set(
+      'trust proxy',
+      /^\\d+$/.test(trustProxy)
+        ? Number(trustProxy)
+        : trustProxy.split(',').map((entry) => entry.trim()).filter(Boolean),
+    );
+  }
+
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(
     new ValidationPipe({
