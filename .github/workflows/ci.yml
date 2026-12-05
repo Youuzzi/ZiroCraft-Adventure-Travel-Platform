@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -17,11 +17,27 @@ jobs:
   quality:
     name: Build, lint, typecheck and test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: zirocraft_travel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d zirocraft_travel"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/zirocraft_travel?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -54,6 +70,25 @@ jobs:
           path: ${{ runner.temp }}/prisma-baseline.sql
           if-no-files-found: error
           retention-days: 1
+
+      - name: Bootstrap baseline migration on the dedicated preview branch
+        if: github.event_name == 'pull_request' && github.head_ref == 'prisma-baseline-preview-2026-12-05'
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          MIGRATION_DIR="packages/database/prisma/migrations/20261205080000_initial_schema"
+          mkdir -p "$MIGRATION_DIR"
+          if [ ! -f "$MIGRATION_DIR/migration.sql" ]; then
+            cp "${RUNNER_TEMP}/prisma-baseline.sql" "$MIGRATION_DIR/migration.sql"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$MIGRATION_DIR/migration.sql"
+            git commit -m "chore(database): generate Prisma baseline migration"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi
+
+      - name: Apply migrations to PostgreSQL 18.7
+        run: pnpm --filter @zirocraft/database prisma:migrate:deploy
 
       - name: Lint
         run: pnpm lint
