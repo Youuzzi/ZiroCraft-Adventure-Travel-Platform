@@ -96,7 +96,7 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema first pass dibuat: 90 model, 758 kolom, 136 relasi FK satu kolom; Prisma validation dan client generation lulus CI.
+- Prisma Schema kini memuat 95 model, 794 kolom, 86 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS. CI terakhir sempat gagal pada inverse relation TravelProductRevisionMedia; perbaikan telah dibuat dan menunggu hasil validasi ulang.
 
 Yang belum dilakukan:
 - Membuat dan menjalankan baseline migration SQL.
@@ -106,4 +106,4 @@ Yang belum dilakukan:
 - Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
 - EXPLAIN ANALYZE untuk query kritis.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 789 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 794 kolom eksplisit. Prisma Schema first pass sudah tervalidasi; tahap berikutnya adalah menyelesaikan composite FK, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
