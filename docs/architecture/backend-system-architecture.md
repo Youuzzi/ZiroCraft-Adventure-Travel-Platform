@@ -37,7 +37,7 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Notification | Template, outbox, dan pengiriman notifikasi |
 | Audit | Catatan tindakan sensitif dan perubahan penting |
 
-Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu package untuk setiap baris. Entitas dan relasi terperinci berada di [model domain dan kepemilikan data](../domain/domain-model-and-data-ownership.md). Topologi website publik, Admin Dashboard terpadu, API, dan posisi Finance dijelaskan pada [arsitektur website publik, admin, dan Finance](./public-admin-finance-architecture.md).
+Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu package untuk setiap baris. Entitas dan relasi terperinci berada di [model domain dan kepemilikan data](../domain/domain-model-and-data-ownership.md). Topologi website publik, Admin Dashboard terpadu, API, dan posisi Finance dijelaskan pada [arsitektur website publik, admin, dan Finance](./public-admin-finance-architecture.md). Rincian tanggung jawab runtime, use case, dependency, transaksi, authorization, dan acceptance tests per area tersedia pada [Backend Module Implementation Blueprint](../implementation/backend-module-implementation-blueprint.md).
 
 ## Aturan lintas domain
 
@@ -64,11 +64,11 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 
 Struktur berikut adalah peta target arsitektur. Keberadaan schema/database model tidak berarti modul aplikasi terkait sudah diimplementasikan:
 
-- `apps/api`: aplikasi NestJS dan bootstrap API sudah tersedia.
-- `apps/api/src/modules/health`: liveness/readiness sudah tersedia.
-- `apps/api/src/modules/identity-access`: fondasi identity/access sedang diimplementasikan; PR #17 masih draft dan belum menjadi baseline `main`.
-- `packages/database`: Prisma schema, client, dan migration sudah tersedia.
-- `cms`, `catalog`, `pricing`, `scheduling`, `booking`, `payment`, `operations`, `crew`, `finance`, `notification`, dan `audit`: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
+- apps/api: aplikasi NestJS dan bootstrap API sudah tersedia.
+- apps/api/src/modules/health: liveness/readiness sudah tersedia.
+- apps/api/src/modules/identity-access: fondasi identity/access sedang diimplementasikan; PR #17 masih draft dan belum menjadi baseline main.
+- packages/database: Prisma schema, client, dan migration sudah tersedia.
+- cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
 
 Peta package target:
 
