@@ -158,8 +158,8 @@ model Page {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_current_draft_revision_id PageRevision? @relation("R_pages_current_draft_revision_id", fields: [current_draft_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_published_revision_id PageRevision? @relation("R_pages_published_revision_id", fields: [published_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_current_draft_revision_id PageRevision? @relation("R_pages_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, page_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id PageRevision? @relation("R_pages_published_revision_id", fields: [published_revision_id, id], references: [id, page_id], onDelete: Restrict, onUpdate: Restrict)
   rel_page_revisions_page_id PageRevision[] @relation("R_page_revisions_page_id")
   @@map("pages")
 }
@@ -194,8 +194,8 @@ model SiteConfiguration {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_current_draft_revision_id SiteConfigurationRevision? @relation("R_site_configurations_current_draft_revision_id", fields: [current_draft_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_published_revision_id SiteConfigurationRevision? @relation("R_site_configurations_published_revision_id", fields: [published_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_current_draft_revision_id SiteConfigurationRevision? @relation("R_site_configurations_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, site_configuration_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id SiteConfigurationRevision? @relation("R_site_configurations_published_revision_id", fields: [published_revision_id, id], references: [id, site_configuration_id], onDelete: Restrict, onUpdate: Restrict)
   rel_site_configuration_revisions_site_configuration_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_site_configuration_id")
   @@unique([code])
   @@map("site_configurations")
@@ -448,8 +448,8 @@ model TravelProduct {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_current_draft_revision_id TravelProductRevision? @relation("R_travel_products_current_draft_revision_id", fields: [current_draft_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_published_revision_id TravelProductRevision? @relation("R_travel_products_published_revision_id", fields: [published_revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_current_draft_revision_id TravelProductRevision? @relation("R_travel_products_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id TravelProductRevision? @relation("R_travel_products_published_revision_id", fields: [published_revision_id, id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
   rel_travel_product_revisions_travel_product_id TravelProductRevision[] @relation("R_travel_product_revisions_travel_product_id")
   rel_product_destinations_travel_product_id ProductDestination[] @relation("R_product_destinations_travel_product_id")
   rel_product_experiences_travel_product_id ProductExperience[] @relation("R_product_experiences_travel_product_id")
