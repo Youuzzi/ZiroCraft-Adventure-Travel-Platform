@@ -83,7 +83,6 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     await dbA.$executeRaw`DELETE FROM sessions WHERE user_id = ${userId}::uuid`;
     await dbA.$executeRaw`DELETE FROM recovery_codes WHERE user_id = ${userId}::uuid`;
     await dbA.$executeRaw`DELETE FROM mfa_credentials WHERE user_id = ${userId}::uuid`;
-    await dbA.$executeRaw`DELETE FROM users WHERE id = ${userId}::uuid`;
     await dbA.$executeRaw`DELETE FROM rate_limit_buckets WHERE action LIKE ${rateAction + '%'}`;
     await Promise.all([dbA.$disconnect(), dbB.$disconnect()]);
     if (previousMfaKey === undefined) delete process.env.MFA_ENCRYPTION_KEY_V1;
