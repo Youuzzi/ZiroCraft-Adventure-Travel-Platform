@@ -220,3 +220,8 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 - Setiap unique/check/partial index dapat diturunkan menjadi DDL tanpa asumsi tersembunyi.
 - Tidak ada secret/token mentah atau bukti pembayaran privat pada tabel publik.
 - Seluruh invariant lintas baris mempunyai transaksi atomik dan reconciliation test.
+
+
+## Known gap — MediaAsset purpose
+
+Data dictionary saat ini mencerminkan schema main: MediaAsset belum memiliki purpose/domain classification. SG-008 mengusulkan immutable purpose (PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, OPERATIONAL_PRIVATE). Jangan menampilkan purpose sebagai kolom yang sudah ada sebelum migration SG-008 merged.
