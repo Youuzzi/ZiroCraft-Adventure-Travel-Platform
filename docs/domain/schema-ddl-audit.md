@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit dokumentasi statis setelah rekonsiliasi 5 Desember 2026. Dokumen ini memeriksa kesamaan tabel dan cakupan DDL; bukan bukti bahwa migration SQL atau Prisma sudah dieksekusi.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Kesamaan dokumen diverifikasi statis; dua migration juga dijalankan pada PostgreSQL 18.7 bersih melalui GitHub Actions CI. Belum ada production deployment.
 
 ## 1. Hasil cakupan
 
@@ -95,14 +95,17 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema kini memuat 95 model, 796 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS. Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
+- Prisma Schema memuat 95 model, 796 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
+- Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
+- Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
+- Migration 0002 menambahkan 24 composite FKs lintas domain, 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 31 triggers.
+- Prisma validation, Client generation, migration deploy, lint, typecheck, tests, dan build lulus pada CI.
 
 Yang belum dilakukan:
-- Membuat dan menjalankan baseline migration SQL.
-- Menjalankan DDL pada PostgreSQL 18.
-- Memvalidasi seluruh constraint melalui catalog PostgreSQL.
-- Menguji migration dari database kosong dan upgrade path.
-- Integration/concurrency tests untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
+- Memeriksa catalog PostgreSQL secara otomatis untuk memastikan seluruh constraint/index/trigger yang diharapkan benar-benar ada setelah deploy.
+- Integration/concurrency tests khusus untuk kapasitas, konversi Offer, payment, refund, expiry, outbox, dan retention worker.
+- Upgrade-path test dari versi schema sebelumnya dan seed/reference-data strategy.
 - EXPLAIN ANALYZE untuk query kritis.
+- Production backup, rollout, monitoring, dan rollback plan.
 
-**Kesimpulan:** desain dokumentasi saat ini mencakup 95/95 tabel dan 796 kolom eksplisit. CI PR #10 lulus seluruh tahap pada head yang digabung: install dependencies, Prisma validation, Prisma Client generation, lint, typecheck, tests, dan build. Belum ada migration SQL dibuat atau dijalankan. Tahap berikutnya adalah menyelesaikan composite FK domain lainnya, SQL-only indexes/CHECK, lalu menguji migration awal pada PostgreSQL 18.
+**Kesimpulan:** kontrak skema V1 telah direkonsiliasi dan migration chain 0001–0002 berhasil dijalankan pada PostgreSQL 18.7 bersih di CI. Ini membuktikan DDL dapat diterapkan, bukan bahwa semua perilaku bisnis sudah teruji atau aman untuk production. Tahap berikutnya adalah constraint catalog assertions, integration/concurrency tests, seed strategy, dan production rollout planning.

@@ -1,44 +1,52 @@
-# Prisma Schema Implementation Status
+# Prisma Schema and Migration Implementation Status
 
-## Current baseline
+## Current canonical inventory
 
-The first Prisma schema pass is generated from the canonical PostgreSQL Data Dictionary and includes Departure/Trip Execution, Private Trip Offer snapshots, CMS revision pointers/media snapshots, and generalized audit-event context.
+The Prisma schema and SQL migrations are generated/reconciled against the canonical PostgreSQL Logical Schema, Data Dictionary, DDL Design, and Status Lifecycle Catalog.
 
 - 95 Prisma models.
 - 796 scalar columns.
-- 90 single-column primary keys and 5 composite primary keys.
-- 143 single-column FK relations and 6 composite owner/revision FK relations represented in Prisma.
-- 86 representable unique constraints.
-- PostgreSQL provider with Prisma 7's `prisma-client` generator and `@prisma/adapter-pg`.
+- 84 Prisma-representable unique constraints.
+- 143 single-column FK relations and 6 composite CMS owner/revision FK relations represented in Prisma.
+- PostgreSQL provider with Prisma 7 and @prisma/adapter-pg.
+- 95/95 table names and 796/796 column names match between Data Dictionary and Prisma.
 
-The schema uses database-native PostgreSQL types for UUID, VARCHAR, CHAR, NUMERIC, TIMESTAMPTZ, DATE, JSONB, BYTEA, INET, and SMALLINT.
+## Migration chain
 
-## CI verification\n\nThe merged schema head passed GitHub Actions CI: dependency installation, Prisma schema validation, Prisma Client generation, lint, typecheck, tests, and build. This validates the Prisma representation only; it does not validate the SQL-only constraints or a PostgreSQL migration.\n\n## Not yet migration-ready
+1. `20261205080000_initial_schema` — Prisma-generated baseline: all tables, primary keys, Prisma unique constraints, and Prisma-representable FKs.
+2. `20261205090000_integrity_constraints` — SQL integrity layer:
+   - 24 additional cross-domain composite FKs.
+   - 20 partial/functional unique indexes.
+   - 37 operational indexes.
+   - 168 row-local CHECK constraints.
+   - 31 triggers/functions for append-only facts, one-time attempt finalization, published CMS revision/media immutability, outbox payload immutability, and policy version protection.
 
-The following items remain part of the engineering audit and must be completed before a baseline migration is approved:
+The full migration chain successfully applied to a clean PostgreSQL 18.7 database in GitHub Actions CI. Prisma validation, Prisma Client generation, migration deploy, lint, typecheck, tests, and build all passed.
 
-1. Remaining composite FK constraints that enforce product/package/departure/booking/payment/refund ownership across multiple columns. CMS owner/revision pointers already use composite relations in Prisma.
-2. Functional and partial unique indexes, including case-insensitive slugs, one accepted Private Trip Offer per request, one active capacity allocation per booking, one active cancellation request per booking, and one cover media item per product.
-3. Remaining database CHECK constraints and status/category allowlists.
-4. Operational query indexes from the DDL design.
-5. Append-only protections, database runtime privileges, and retention/legal-hold enforcement boundaries.
-6. PostgreSQL 18.7 integration verification, including clean database creation and migration replay.
+## What this proves — and what it does not
 
-Prisma models the CMS revision-owner composite relations. Other cross-domain composite constraints specified in the DDL design still require explicit SQL migration artifacts.
+Verified:
+- Prisma schema parses and generates a client.
+- Both migrations apply from an empty PostgreSQL 18.7 database.
+- SQL syntax, FK target keys, CHECK expressions, indexes, triggers, and functions are accepted by PostgreSQL during migration.
+- Repository tests and application build pass.
 
-## Guardrails
+Not yet verified:
+- Every expected constraint/index/trigger is present in pg_catalog after migration (catalog assertion suite).
+- All trigger behaviors and forbidden transitions through dedicated database integration tests.
+- Concurrent capacity allocation, Offer conversion, payment recognition, refund ceiling, reconciliation, Outbox retry, and retention/Legal Hold workflows.
+- Upgrade path from an earlier deployed schema.
+- Seed/reference-data and production deployment/rollback strategy.
+- Query plans for critical Admin/public workloads.
 
-- Do not generate or deploy a production migration from this first pass.
-- Do not infer unresolved NUN cancellation/refund policy, retention durations, or other business rules.
-- Keep immutable booking, payment, offer, departure-history, and evidence snapshots separate from mutable operational records.
-- Preserve the approved 50% DP + 50% balance and FULL 100% payment contracts.
-- Treat customer cancellation policy as pending NUN confirmation; operator cancellation remains the agreed 100% refund or no-cost reschedule choice.
+## Next engineering gates
 
-## Next engineering sequence
+1. Add pg_catalog assertions for the expected 95 tables, FKs, unique/partial indexes, CHECK constraints, and triggers.
+2. Add PostgreSQL integration tests for all critical constraints and trigger behavior, including negative cases.
+3. Add transaction/concurrency tests for Departure capacity, Private Trip conversion, payment stage uniqueness, refund ceilings, reconciliation, and Outbox idempotency.
+4. Add seed/reference data only where it is platform-owned; never seed NUN content, package prices, Meeting Points, or refund policy assumptions.
+5. Prepare production backup, migration rollout, monitoring, and rollback procedure before any live deployment.
 
-1. Validate Prisma schema and generated client.
-2. Reconcile every Prisma relation against the logical schema and DDL.
-3. Add composite FK, functional/partial unique, CHECK, and index SQL.
-4. Run PostgreSQL 18.7 integration tests from an empty database and replay the migration.
-5. Finalize the three canonical schema documents against the migration.
-6. Only then begin domain implementation beyond health/database foundation.
+## Business-policy boundary
+
+The migration does not decide unresolved NUN policies: participant-side refund eligibility/amount, capacity release after participant cancellation, DP-to-Booking confirmation threshold, under/overpayment handling, or retention duration per data category. Technical allowlists and integrity constraints are final for V1; policy outcomes remain explicit configuration or future business decisions.
