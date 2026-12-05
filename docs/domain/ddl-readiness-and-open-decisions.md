@@ -1,15 +1,16 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: Gerbang review sebelum migration, 5 Desember 2026. Dokumen ini memisahkan keputusan yang dapat dimodelkan secara konfigurabel dari keputusan bisnis/teknis yang benar-benar harus ditutup sebelum DDL atau sebelum go-live. Belum ada migration SQL.
+> Status: baseline DDL V1 telah direkonsiliasi dan diuji pada PostgreSQL 18.7 CI, 5 Desember 2026. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
 
 ## 1. Kondisi desain saat ini
 
-- Logical Schema dan Data Dictionary saat ini konsisten pada 90 tabel.
-- Data Dictionary mendefinisikan 750 kolom eksplisit.
-- DDL Design mencakup seluruh 90 tabel Data Dictionary; audit statis lintas nama tabel telah lulus. Validasi SQL/Prisma dan migration execution belum dilakukan.
-- Audit statis tidak sama dengan eksekusi SQL, validasi Prisma, atau pengujian integrasi PostgreSQL.
-- Scope NUN ADVENTURE V1 tidak mencakup merchandise, penyewaan alat mandiri, maupun transportasi/armada mandiri.
-- Add-on hanya untuk layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
+- Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **95 tabel dan 796 kolom eksplisit**.
+- DDL Design memetakan seluruh 95 tabel; Prisma baseline migration 0001 membuat 95 tabel dan SQL integrity migration 0002 menambahkan constraint/index/trigger lintas domain.
+- Kedua migration berhasil dijalankan pada database PostgreSQL 18.7 kosong melalui GitHub Actions CI.
+- CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build; seluruh job terakhir yang diverifikasi berstatus sukses.
+- Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
+- Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
+- Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
 
 ## 2. Keputusan yang sudah cukup untuk menjadi baseline desain
 
@@ -87,20 +88,20 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [ ] Apakah checkout boleh dibuka sebelum kebijakan refund peserta resmi tersedia dan ditampilkan untuk persetujuan.
 - Aturan uang dan aturan kapasitas tetap terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
 
-## 5. Keputusan teknis yang perlu diverifikasi sebelum migration
+## 5. Verifikasi teknis setelah baseline migration
 
-| Area | Rekomendasi | Syarat penutupan |
+| Area | Kondisi aktual | Pekerjaan tersisa |
 |---|---|---|
-| Versi PostgreSQL | Baseline V1 PostgreSQL 18; mulai validasi dengan patch 18.7 | Pin image PostgreSQL 18.7 pada CI/dev; cek dukungan provider dan update patch sebelum produksi |
-| Locking kapasitas | READ COMMITTED dengan conditional UPDATE atau row-level lock pada Departure | Uji dua request bersamaan pada kuota terakhir dan reconciliation counter |
-| Locking pembayaran/refund | Ikuti urutan lock kanonis pada spesifikasi transaksi | Uji submission/verifikasi/refund paralel dan ceiling refund |
-| Immutable | Runtime role tidak memiliki UPDATE/DELETE pada tabel append-only; operasi administratif terpisah dan diaudit | Uji privilege dengan role runtime nyata; trigger tambahan hanya jika diperlukan sebagai defense-in-depth |
-| `updated_at` | Aplikasi memperbarui kolom pada setiap mutasi | Uji semua repository/use case yang melakukan update |
-| Status allowlist | Susun daftar status final per tabel dari state machine dan API contract | Tidak boleh menebak status untuk mengisi CHECK |
-
-Untuk PaymentObligation, baseline desain yang dipakai adalah `UNPAID`, `PARTIALLY_PAID`, dan `PAID` sebagai kandidat state tersimpan; `OVERDUE` diturunkan dari deadline + saldo, bukan status tersimpan, dan `CANCELLED` tidak termasuk state PaymentObligation. Allowlist final tetap harus disetujui sebelum CHECK dibuat.
-| Urutan migration | Buat tabel berdasarkan urutan topologis; FK siklik/komposit ditambahkan setelah target tersedia | Jalankan migration dari database kosong dan upgrade path |
-| Prisma | Prisma schema/migrations menjadi sumber kebenaran repository; SQL khusus untuk constraint/locking hanya bila diperlukan dan diuji | Validasi schema, migrate deploy, generate, dan integration tests |
+| PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
+| Migration | 0001 Prisma baseline + 0002 SQL integrity berhasil pada database kosong | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
+| Schema catalog | CI memeriksa 95 tabel, PK/FK, composite FK, unique/partial indexes, operational indexes, CHECK, trigger, serta beberapa objek kritis | Perluas assertion bila ada objek baru pada migration berikutnya |
+| Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
+| Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
+| Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, dan payout tests |
+| Immutable | Migration menambahkan trigger untuk snapshot/fakta historis dan one-time attempt finalization | Uji privilege runtime role tanpa UPDATE/DELETE untuk tabel append-only |
+| Status allowlist | CHECK teknis dibuat dari katalog status/lifecycle | Uji transisi, aktor, permission, deadline, dan terminal-state behavior di application layer |
+| Query/index | Partial/functional dan operational indexes sudah dibuat | Jalankan EXPLAIN ANALYZE pada query kritis dengan data representatif |
+| Deployment | Belum ada production deployment | Seed/reference data, backup/restore, rollout, monitoring, rollback, dan incident runbook |
 
 ## 6. Hal yang tidak boleh ditunda sampai setelah DDL
 
@@ -114,31 +115,31 @@ Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan pol
 
 Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, tetapi tidak boleh diaktifkan tanpa keputusan bisnis tertulis.
 
-## 7. Gerbang kesiapan DDL
+## 7. Gerbang kesiapan database
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] 90 tabel Logical Schema tercakup pada DDL Design.
-- [x] Audit silang 90 tabel dan 750 kolom eksplisit telah diperbarui; seluruh tabel Data Dictionary memiliki pemetaan DDL.
-- [x] Baseline tipe data, FK, delete policy, dan locking konseptual terdokumentasi.
+- [x] Logical Schema dan Data Dictionary konsisten: 95 tabel / 796 kolom.
+- [x] Seluruh 95 tabel Data Dictionary tercakup pada DDL Design dan Prisma Schema.
+- [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
-- [x] Katalog status/lifecycle lintas domain dikonsolidasikan; sebagian allowlist masih menunggu keputusan.
-- [x] Inventaris awal kolom status dan nilai eksplisit dibuat.
-- [ ] Daftar status final seluruh tabel disetujui.
-- [x] Baseline mayor PostgreSQL 18 dan patch awal 18.7 dipilih berdasarkan versi stabil yang didukung.
-- [ ] Image PostgreSQL 18.7 dijalankan pada CI/dev dan kompatibilitas Prisma/provider diverifikasi.
-- [ ] Model immutable/privilege diuji pada role database runtime.
-- [ ] DDL dieksekusi pada database PostgreSQL kosong.
-- [ ] Prisma schema/migration tervalidasi dan integration tests lulus.
-- [ ] Uji konkurensi kapasitas, pembayaran, konversi offer, expiry, dan refund lulus.
+- [x] Katalog status/lifecycle teknis dikonsolidasikan.
+- [x] Prisma baseline migration 0001 dibuat dan berhasil diterapkan.
+- [x] SQL integrity migration 0002 dibuat dan berhasil diterapkan.
+- [x] CI menjalankan PostgreSQL 18.7 clean migration deploy dan schema catalog assertions.
+- [x] Prisma validation/client generation, lint, typecheck, tests, dan build lulus di CI.
+- [ ] Integration/concurrency tests khusus kapasitas, konversi Offer, pembayaran, refund, expiry, Outbox, dan retention worker.
+- [ ] Uji privilege runtime role untuk tabel append-only dan akses data sensitif.
+- [ ] Upgrade-path test, seed/reference-data strategy, EXPLAIN ANALYZE, backup/restore, serta rollout/rollback production.
 
 ## 8. Urutan kerja berikutnya
 
-1. Finalisasi state machine teknis dan allowlist yang menjadi tanggung jawab engineering; gunakan [katalog status dan lifecycle domain](./status-lifecycle-catalog.md).
-2. Siapkan fondasi repository Node.js 26, NestJS 12, PNPM Workspace, Prisma ORM 7, dan PostgreSQL 18.7.
-3. Turunkan Prisma Schema dari Data Dictionary 90 tabel; pertahankan composite FK/partial index/CHECK yang belum didukung langsung melalui migration SQL teruji.
-4. Jalankan PostgreSQL 18.7 pada CI/dev, verifikasi Prisma adapter, dan uji privilege database runtime.
-5. Buat migration awal, jalankan pada database kosong, lalu lakukan integration dan concurrency tests.
-6. Implementasikan modul backend berdasarkan dependensi domain; keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration dan dibawa ke pertemuan klien.
+1. Lanjutkan implementasi backend berdasarkan urutan dependensi domain; Prisma Schema dan dua migration database sudah tersedia.
+2. Bangun repository/use case per domain dengan authorization backend, transaction boundary, idempotency, dan outbox sesuai kontrak.
+3. Tambahkan integration/concurrency tests untuk capacity, PrivateTripOffer conversion, payment, refund, expiry, cancellation, dan outbox.
+4. Uji runtime database roles, audit redaction, Legal Hold/retention worker, dan restricted evidence authorization.
+5. Siapkan seed/reference data, upgrade-path, query-plan, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
+6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
 
-Tidak ada migration SQL yang dibuat oleh dokumen ini. Keputusan bisnis yang belum disetujui tidak boleh diubah menjadi default aktif.
+**Status:** fondasi database siap menjadi basis implementasi backend. Ini bukan pernyataan bahwa backend V1 atau deployment production sudah selesai.
+
