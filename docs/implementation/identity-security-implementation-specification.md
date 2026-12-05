@@ -66,7 +66,7 @@ Baseline PR #17:
 
 ### 4.2 Matched counter contract
 
-TotpService.verify() harus diubah dari boolean menjadi matched counter atau null:
+`TotpService.matchCounter()` mengembalikan matched counter atau null:
 - Input: secret, supplied code, current time.
 - Output: counter yang cocok pada window valid; null jika invalid.
 - Application layer harus mengetahui counter yang dikonsumsi.
@@ -269,18 +269,18 @@ Recovery rotation is implemented on the replacement branch, not yet available on
 
 Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. These need PostgreSQL-backed integration tests. The replacement branch currently adds focused unit tests but does not yet satisfy this full integration gate.
 
-## 13. PR #17 merge gate
+## 13. Security implementation merge gate
 
 PR #17 may merge only after all of the following are closed:
 
-1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up and proven with PostgreSQL concurrency tests.
+1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency tests must prove exactly-one success.
 2. MFA_PENDING challenge expiry and route isolation proven by PostgreSQL/API integration tests.
 3. Origin/Referer missing-origin mutation bypass fixed and middleware/browser integration tests pass.
 4. Durable rate limiting implemented for login/MFA/recovery/step-up and shared-counter PostgreSQL concurrency tests pass.
 5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace and PostgreSQL rollback/concurrency tests.
 6. PostgreSQL lifecycle/concurrency/security tests pass.
 7. Encryption key provisioning/versioned rotation/failure contract documented, tested, and operationally exercised.
-8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; schema catalog assertion is updated to the actual migration catalog (96 tables, 38 operational indexes).
+8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; schema catalog assertion is updated to the expected migration catalog (96 tables, 38 operational indexes) and must pass on PostgreSQL CI.
 9. Docs, traceability, API contract and security status are updated in the same PR.
 10. Full CI and main CI green.
 
