@@ -6,9 +6,9 @@
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Tabel pada Logical Schema | 95 |
-| Tabel pada Data Dictionary | 95 |
-| Definisi kolom eksplisit pada Data Dictionary | 796 |
+| Tabel pada Logical Schema | 96 |
+| Tabel pada Data Dictionary | 96 |
+| Definisi kolom eksplisit pada Data Dictionary | 808 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
 | Tabel Data Dictionary yang tidak tercakup pada DDL Design | 0 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
@@ -17,8 +17,8 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 
 ## 2. Daftar tabel terverifikasi
 
-### Identity and Access (8)
-`users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `sessions`, `mfa_credentials`, `recovery_codes`.
+### Identity and Access (9)
+`users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `sessions`, `mfa_credentials`, `recovery_codes`, `rate_limit_buckets`.
 
 ### CMS and Media (17)
 `pages`, `page_revisions`, `site_configurations`, `site_configuration_revisions`, `page_revision_media`, `travel_product_revision_media`, `site_configuration_revision_media`, `articles`, `article_categories`, `article_category_assignments`, `faq_items`, `navigation_menus`, `navigation_items`, `media_assets`, `gallery_albums`, `gallery_items`, `slug_redirects`.
@@ -98,14 +98,14 @@ Yang sudah dilakukan:
 - Prisma Schema memuat 95 model, 796 kolom, 84 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
 - Pemeriksaan statis otomatis menemukan 95/95 nama tabel sama dan 796/796 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 95/95 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
-- Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 28 trigger biasa + 3 deferred constraint triggers (31 user triggers total).
+- Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, 38 operational indexes, 169 CHECK constraints, dan 28 trigger biasa + 3 deferred constraint triggers (31 user triggers total).
 - Prisma validation, Client generation, migration deploy, lint, typecheck, tests, dan build lulus pada CI.
 
 Yang sudah diverifikasi pada catalog PostgreSQL melalui CI:
-- 95 application tables dan 95 primary keys.
+- 96 application tables dan 96 primary keys.
 - 173 foreign keys, termasuk 30 composite foreign keys.
-- 104 non-primary unique indexes, termasuk 20 partial/expression unique indexes.
-- 37 operational indexes menurut baseline assertion sebelumnya; run #135 menemukan 38. Index tambahan harus diidentifikasi dan divalidasi sebelum baseline assertion diperbarui. CHECK dan trigger tetap 168 serta 31 user triggers.
+- 105 non-primary unique indexes, termasuk 20 partial/expression unique indexes.
+- 38 operational indexes; index MFA challenge expiry yang tidak digunakan dihapus, sedangkan rate-limit expiry index digunakan oleh cleanup job. 169 CHECK constraints dan 31 user triggers.
 - Keberadaan partial unique indexes kritis serta trigger append-only, Private Trip Offer immutability, dan public media validation.
 
 Yang belum dilakukan:
@@ -118,3 +118,7 @@ Yang belum dilakukan:
 
 
 **Kesimpulan:** kontrak skema V1 telah direkonsiliasi dan migration chain 0001–0002 berhasil dijalankan pada PostgreSQL 18.7 bersih di CI. Ini membuktikan DDL dapat diterapkan, bukan bahwa semua perilaku bisnis sudah teruji atau aman untuk production. Tahap berikutnya adalah integration/concurrency tests, runtime privilege/security tests, seed/upgrade strategy, query-plan review, dan production rollout planning.
+
+## 7. Security schema delta — Identity PR replacement
+
+Migration security menambah `sessions.challenge_expires_at`, `mfa_credentials.last_accepted_counter`, `recovery_codes.revoked_at`, serta tabel `rate_limit_buckets` (9 kolom). Total logical/data-dictionary baseline menjadi 96 tabel dan 808 kolom. `sessions_pending_challenge_expiry_idx` tidak dipertahankan karena tidak digunakan oleh request path atau cleanup worker; `rate_limit_buckets_expires_at_idx` mendukung cleanup bucket kedaluwarsa. Catalog assertions disesuaikan untuk 96 tabel, 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints.
