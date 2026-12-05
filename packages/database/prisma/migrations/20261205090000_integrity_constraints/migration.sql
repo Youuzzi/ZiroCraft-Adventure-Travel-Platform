@@ -455,7 +455,7 @@ ALTER TABLE refund_policies
 
 ALTER TABLE refund_policy_rules
   ADD CONSTRAINT refund_policy_rules_percentage_ck CHECK (refund_percentage BETWEEN 0 AND 100),
-  ADD CONSTRAINT refund_policy_rules_deduction_ck CHECK (deduction_amount >= 0);
+  ADD CONSTRAINT refund_policy_rules_deduction_ck CHECK (fixed_deduction >= 0);
 
 ALTER TABLE expenses
   ADD CONSTRAINT expenses_status_ck CHECK (status IN ('RECORDED', 'VOIDED')),
@@ -504,7 +504,8 @@ ALTER TABLE outbox_messages
   ADD CONSTRAINT outbox_messages_status_ck CHECK (status IN ('PENDING', 'PROCESSING', 'RETRY_WAIT', 'PROCESSED', 'DEAD_LETTER')),
   ADD CONSTRAINT outbox_messages_event_version_ck CHECK (event_version > 0),
   ADD CONSTRAINT outbox_messages_attempt_count_ck CHECK (attempt_count >= 0),
-  ADD CONSTRAINT outbox_messages_lease_pair_ck CHECK ((lease_owner IS NULL) = (lease_until IS NULL));
+  ADD CONSTRAINT outbox_messages_lease_pair_ck CHECK ((lease_owner IS NULL) = (lease_until IS NULL)),
+  ADD CONSTRAINT outbox_messages_processing_lease_ck CHECK ((status = 'PROCESSING') = (lease_owner IS NOT NULL));
 
 ALTER TABLE notification_templates
   ADD CONSTRAINT notification_templates_channel_ck CHECK (channel IN ('EMAIL', 'WHATSAPP', 'SMS', 'IN_APP'));
@@ -653,7 +654,8 @@ BEGIN
   IF state IS DISTINCT FROM 'DRAFT' THEN
     RAISE EXCEPTION 'media links for a non-draft page revision are immutable';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -674,7 +676,8 @@ BEGIN
   IF state IS DISTINCT FROM 'DRAFT' THEN
     RAISE EXCEPTION 'media links for a non-draft product revision are immutable';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -695,7 +698,8 @@ BEGIN
   IF state IS DISTINCT FROM 'DRAFT' THEN
     RAISE EXCEPTION 'media links for a non-draft site configuration revision are immutable';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $$;
 
