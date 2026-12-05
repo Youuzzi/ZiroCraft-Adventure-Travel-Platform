@@ -249,6 +249,8 @@ export class MfaService {
         WHERE s.token_hash = ${tokenHash}
           AND s.revoked_at IS NULL
           AND s.expires_at > NOW()
+          AND s.challenge_expires_at IS NOT NULL
+          AND s.challenge_expires_at > NOW()
           AND u.status = 'ACTIVE'
           AND s.device_metadata->>'auth_level' = 'MFA_PENDING'
         FOR UPDATE OF s
@@ -333,6 +335,8 @@ export class MfaService {
         WHERE s.token_hash = ${tokenHash}
           AND s.revoked_at IS NULL
           AND s.expires_at > NOW()
+          AND s.challenge_expires_at IS NOT NULL
+          AND s.challenge_expires_at > NOW()
           AND u.status = 'ACTIVE'
           AND s.device_metadata->>'auth_level' = 'MFA_PENDING'
         FOR UPDATE OF s
