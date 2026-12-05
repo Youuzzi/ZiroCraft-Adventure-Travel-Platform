@@ -12,6 +12,9 @@
 - [Matriks Authorization Backend V1](./backend-authorization-matrix.md) — permission, resource scope, step-up, pemisahan fungsi, dan negative authorization tests.
 - [Data Traceability Backend V1](./backend-data-traceability.md) — use case ke Prisma model, application boundary, endpoint/worker, permission, dan test evidence.
 
+- [Kontrak Integrasi Antar Modul Backend V1](./backend-module-integration-contracts.md) — batas komunikasi, application ports, transaction context, orkestrasi, Outbox, dan failure handling.
+- [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md) — test layers, PostgreSQL concurrency, security, privacy, CI gates, dan release criteria.
+
 ## Sumber kanonis
 
 - [Arsitektur sistem backend](../architecture/backend-system-architecture.md)
