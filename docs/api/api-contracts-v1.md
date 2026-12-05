@@ -220,47 +220,67 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
-| `GET /admin/operations/departures/{id}/manifest` | `operations.manifest.read` + permission PII sesuai field | Daftar peserta dan status attendance/actually departed | — |
-| `PUT /admin/operations/departures/{id}/participants/{participantId}/attendance` | `operations.attendance.manage` | Attendance state, waktu, alasan | Wajib |
-| `POST /admin/operations/departures/{id}/execution/start` | `operations.execution.manage` | Waktu mulai dan snapshot awal | Wajib |
-| `POST /admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Waktu selesai, catatan operasional | Wajib |
-| `GET /admin/operations/departures/{id}/checklist` | `operations.checklist.read` | Checklist snapshot | — |
-| `PUT /admin/operations/departures/{id}/checklist/{recordId}` | `operations.checklist.manage` | Hasil checklist dan catatan | Wajib |
-| `GET /admin/crew` | `crew.read` | Profil kru dan kualifikasi yang diizinkan | — |
-| `POST /admin/operations/departures/{id}/crew-assignments` | `operations.crew.assign` | Crew profile, assignment role, periode | Wajib |
+| GET `/admin/operations/departures/{id}/manifest` | `operations.manifest.read` + PII permission sesuai field | Registered roster, participant reference, Booking reference, intake completeness | — |
+| GET `/admin/operations/departures/{id}/attendance` | `operations.attendance.read` | Attendance/actually-departed facts | — |
+| PUT `/admin/operations/departures/{id}/participants/{participantId}/attendance` | `operations.attendance.manage` | `wasPresent`, `actuallyDeparted`, reason | Wajib |
+| POST `/admin/operations/departures/{id}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
+| GET `/admin/operations/departures/{id}/execution` | `operations.execution.read` | TripExecution state | — |
+| POST `/admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
+| POST `/admin/operations/departures/{id}/execution/abort` | `operations.execution.manage` + step-up | Reason and abort time | Wajib |
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | PRE_TRIP/ON_TRIP/POST_TRIP templates | — |
+| GET `/admin/operations/departures/{id}/checklists` | `operations.checklist.read` | Checklist records | — |
+| PUT `/admin/operations/departures/{id}/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and reason | Wajib |
+| GET/POST `/admin/crew` | `crew.read` / `crew.manage` | CrewProfile metadata | Wajib for create |
+| GET `/admin/operations/departures/{id}/crew-assignments` | `crew.read` | Crew assignments | — |
+| PUT `/admin/operations/departures/{id}/crew-assignments` | `operations.crew.assign` | Ordered assignment list | Wajib |
+| GET `/admin/operations/departures/{id}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
+| POST `/admin/operations/departures/{id}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
 
-Manifest membedakan peserta terdaftar dan peserta yang benar-benar hadir/berangkat. Data identitas penuh tidak ditampilkan kecuali permission sensitif mengizinkan dan akses tersebut diaudit.
+Manifest membedakan registered participants, attendance, dan actually departed. Live attendance, PRE_TRIP checklist persistence, dan planned crew assignment memiliki schema/sequence gaps yang dijelaskan pada [Kontrak API Detail Operations V1](./api-contracts-operations-finance-outbox-v1.md); endpoint terkait belum boleh diimplementasikan sebelum gap ditutup.
 
 ## 8. Finance
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
-| `GET /admin/finance/overview` | `finance.read` | Ringkasan Booking value, cash received, outstanding, refund payout, expense; setiap measure terpisah | — |
-| `GET /admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
-| `POST /admin/finance/expenses` | `finance.expense.create` | Kategori, nominal, currency, occurredAt, description, evidence privat opsional | Wajib |
-| `POST /admin/finance/expenses/{id}/void` | `finance.expense.void` | Alasan void | Wajib |
-| `GET /admin/finance/adjustments` | `finance.adjustment.read` | Filter dan pagination | — |
-| `POST /admin/finance/adjustments` | `finance.adjustment.create` | Tipe, nominal, currency, sumber referensi, alasan | Wajib |
-| `GET /admin/finance/reconciliations` | `finance.reconciliation.read` | Filter sumber/tanggal | — |
-| `POST /admin/finance/reconciliations` | `finance.reconciliation.create` | PaymentTransaction, nominal cocok, waktu, reference note | Wajib |
-| `GET /admin/finance/reports/{reportKey}` | `finance.report.read` | Rentang tanggal dan filter allowlist | — |
-| `POST /admin/finance/reports/{reportKey}/exports` | `finance.report.export` | Parameter laporan | Wajib |
+| GET `/admin/finance/overview` | `finance.read` | Booking value, cash recognized, outstanding, refund payout, expense sebagai measure terpisah | — |
+| GET/POST `/admin/finance/expense-categories` | `finance.expense_category.read/manage` | Expense categories | Wajib for create |
+| GET `/admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
+| POST `/admin/finance/expenses` | `finance.expense.create` | Kategori, nominal, currency, occurredAt, description, private attachment opsional | Wajib |
+| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` | Reason void | Wajib |
+| GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filter dan pagination | — |
+| POST `/admin/finance/adjustments` | `finance.adjustment.create` | Referensi sumber, nominal, currency, reason | Wajib |
+| GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Filter sumber/tanggal | — |
+| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` | PaymentTransaction, nominal, waktu, reference note | Wajib |
+| GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range dan filter allowlist | — |
+| POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` | Parameter laporan | Wajib |
 
 Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan.
 
-## 9. Identity, access, audit, dan konfigurasi
+## 9. Identity, access, audit, Outbox, dan Restricted Evidence
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
-| `GET /admin/users` | `identity.user.read` | Filter/pagination | — |
-| `POST /admin/users/invitations` | `identity.user.invite` | Email, role/permission assignment yang diizinkan, expiry | Wajib |
-| `POST /admin/users/{id}/suspend` | `identity.user.manage` | Alasan | Wajib |
-| `POST /admin/users/{id}/disable` | `identity.user.manage` | Alasan | Wajib |
-| `GET /admin/roles` | `identity.role.read` | Role dan permission mapping | — |
-| `PUT /admin/roles/{id}/permissions` | `identity.role.manage` + step-up | Daftar permission yang diizinkan | Wajib |
-| `GET /admin/audit-events` | `audit.read` | Filter aktor/aksi/entity/tanggal, pagination | — |
-| `GET /admin/audit-events/{id}` | `audit.read` | Event tersanitasi; tanpa secret/PII berlebihan | — |
-| `GET /admin/system/health` | Ops/deployment policy | Status dependency non-sensitif | — |
+| GET `/admin/users` | `identity.user.read` | Filter/pagination | — |
+| POST `/admin/users/invitations` | `identity.user.invite` | Email, role/permission assignment yang diizinkan, expiry | Wajib |
+| POST `/admin/users/{id}/suspend` | `identity.user.manage` | Alasan | Wajib |
+| POST `/admin/users/{id}/disable` | `identity.user.manage` | Alasan | Wajib |
+| GET `/admin/roles` | `identity.role.read` | Role dan permission mapping | — |
+| PUT `/admin/roles/{id}/permissions` | `identity.role.manage` + step-up | Daftar permission yang diizinkan | Wajib |
+| GET `/admin/audit-events` | `audit.read` | Filter aktor/aksi/entity/tanggal, pagination | — |
+| GET `/admin/integrations/outbox` | `outbox.read` | Queue metadata, status/event filters | — |
+| POST `/admin/integrations/outbox/{id}/replay` | `outbox.replay` + step-up | Reason; hanya DEAD_LETTER | Wajib |
+| GET `/admin/notifications/deliveries` | `notification.delivery.read` | Sanitized delivery metadata | — |
+| GET/POST `/admin/notifications/templates` | `notification.template.read/manage` | Template per channel | Wajib for create |
+| GET `/admin/restricted-evidence` | `evidence.restricted.read` | Metadata scoped case/subject | — |
+| POST `/admin/restricted-evidence` | `evidence.intake` | Booking/participant, evidence type, retention basis/policy, checksum | Wajib |
+| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.read` + step-up | Purpose/reason and case reference | Wajib |
+| POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
+| GET/POST `/admin/legal-holds` | `legal_hold.read/manage` | Case and scoped subjects | Wajib for create |
+| POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | Reason | Wajib |
+| GET/POST `/admin/data-retention-policies` | `retention_policy.read/manage` | Category, basis, duration/action, effective period | Wajib for create |
+| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Wajib |
+
+Outbox worker memakai workload identity, bukan Admin session. Delivery bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent append-only; Restricted Evidence encrypted/private, case-scoped, purpose-bound, dan tidak pernah memiliki public URL. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan mengabaikan subject yang masih di-hold.
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
