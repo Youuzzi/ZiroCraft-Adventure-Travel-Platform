@@ -96,7 +96,8 @@
 | `operations.departure_history.read` | Membaca Departure History snapshot | PII minimal/masked; snapshot immutable |
 | `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
-| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Tidak membuat User/Admin account; private phone scoped |
+| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Tidak membuat User/Admin account; private phone tidak otomatis terbaca |
+| `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
 | `operations.crew.assign` | Assign crew to Departure | Assignment validation; audit |
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
 | `finance.expense.read` | Read expense | Evidence access separately restricted |
