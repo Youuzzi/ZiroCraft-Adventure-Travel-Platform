@@ -1,0 +1,145 @@
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrismaService } from '@zirocraft/database';
+import { AuditService } from '../audit/audit.service.js';
+import { MfaService } from '../auth/mfa.service.js';
+import { hashSessionToken } from '../auth/session-token.js';
+import { MfaEncryptionService } from './mfa-encryption.service.js';
+import { RateLimitService } from './rate-limit.service.js';
+import { TotpService } from './totp.service.js';
+
+const enabled = Boolean(process.env.DATABASE_URL);
+const previousMfaKey = process.env.MFA_ENCRYPTION_KEY_V1;
+const previousRateKey = process.env.RATE_LIMIT_HMAC_KEY;
+
+function totpCode(secret: string, counter: number): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0;
+  let value = 0;
+  const decoded: number[] = [];
+  for (const char of secret) {
+    value = (value << 5) | alphabet.indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      decoded.push((value >>> bits) & 0xff);
+      value &= (1 << bits) - 1;
+    }
+  }
+  const counterBuffer = Buffer.alloc(8);
+  counterBuffer.writeBigUInt64BE(BigInt(counter));
+  const digest = createHmac('sha1', Buffer.from(decoded)).update(counterBuffer).digest();
+  const offset = digest[digest.length - 1]! & 0x0f;
+  const binary = digest.readUInt32BE(offset) & 0x7fffffff;
+  return String(binary % 1_000_000).padStart(6, '0');
+}
+
+describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
+  const dbA = new PrismaService();
+  const dbB = new PrismaService();
+  const audit = new AuditService();
+  const totp = new TotpService();
+  const encryption = new MfaEncryptionService();
+  const userId = randomUUID();
+  const email = `mfa-integration-${userId}@example.test`;
+  const secret = totp.generateSecret();
+  const tokens = [randomBytes(32).toString('base64url'), randomBytes(32).toString('base64url')];
+  const sessionIds = [randomUUID(), randomUUID()];
+  const rateAction = `IT_${userId.slice(0, 8)}`;
+
+  beforeAll(async () => {
+    process.env.MFA_ENCRYPTION_KEY_V1 = randomBytes(32).toString('base64');
+    process.env.RATE_LIMIT_HMAC_KEY = randomBytes(32).toString('base64');
+    await Promise.all([dbA.$connect(), dbB.$connect()]);
+    await dbA.$executeRaw`
+      INSERT INTO users (id, email, normalized_email, display_name, password_hash, status, created_at, updated_at)
+      VALUES (${userId}::uuid, ${email}, ${email}, 'MFA Integration', 'not-a-login-hash', 'ACTIVE', NOW(), NOW())
+    `;
+    await dbA.$executeRaw`
+      INSERT INTO mfa_credentials (user_id, type, secret_ciphertext, verified_at, created_at)
+      VALUES (${userId}::uuid, 'TOTP', ${encryption.encrypt(secret)}, NOW(), NOW())
+    `;
+    for (let i = 0; i < 2; i += 1) {
+      await dbA.$executeRaw`
+        INSERT INTO sessions (
+          id, user_id, token_hash, expires_at, challenge_expires_at, device_metadata, created_at
+        )
+        VALUES (
+          ${sessionIds[i]}::uuid, ${userId}::uuid, ${hashSessionToken(tokens[i]!)},
+          NOW() + INTERVAL '1 hour', NOW() + INTERVAL '5 minutes',
+          '{"auth_level":"MFA_PENDING"}'::jsonb, NOW()
+        )
+      `;
+    }
+  });
+
+  afterAll(async () => {
+    await dbA.$executeRaw`DELETE FROM sessions WHERE user_id = ${userId}::uuid`;
+    await dbA.$executeRaw`DELETE FROM recovery_codes WHERE user_id = ${userId}::uuid`;
+    await dbA.$executeRaw`DELETE FROM mfa_credentials WHERE user_id = ${userId}::uuid`;
+    await dbA.$executeRaw`DELETE FROM users WHERE id = ${userId}::uuid`;
+    await dbA.$executeRaw`DELETE FROM rate_limit_buckets WHERE action LIKE ${rateAction + '%'}`;
+    await Promise.all([dbA.$disconnect(), dbB.$disconnect()]);
+    if (previousMfaKey === undefined) delete process.env.MFA_ENCRYPTION_KEY_V1;
+    else process.env.MFA_ENCRYPTION_KEY_V1 = previousMfaKey;
+    if (previousRateKey === undefined) delete process.env.RATE_LIMIT_HMAC_KEY;
+    else process.env.RATE_LIMIT_HMAC_KEY = previousRateKey;
+  });
+
+  it('allows exactly one concurrent use of a TOTP counter across API instances', async () => {
+    const counter = Math.floor(Date.now() / 30_000);
+    const code = totpCode(secret, counter);
+    const serviceA = new MfaService(dbA, audit, encryption, totp);
+    const serviceB = new MfaService(dbB, audit, encryption, totp);
+    const context = { requestId: randomUUID() };
+    const results = await Promise.allSettled([
+      serviceA.verifyLoginChallenge(tokens[0], code, context),
+      serviceB.verifyLoginChallenge(tokens[1], code, { requestId: randomUUID() }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const rows = await dbA.$queryRaw<Array<{ last_accepted_counter: bigint; verified_sessions: number }>>`
+      SELECT mc.last_accepted_counter,
+        (SELECT count(*)::int FROM sessions s
+          WHERE s.user_id = mc.user_id AND s.device_metadata->>'auth_level' = 'MFA_VERIFIED') AS verified_sessions
+      FROM mfa_credentials mc
+      WHERE mc.user_id = ${userId}::uuid
+    `;
+    expect(rows[0]?.last_accepted_counter).toBe(BigInt(counter));
+    expect(rows[0]?.verified_sessions).toBe(1);
+  });
+
+  it('rejects expired MFA_PENDING challenges', async () => {
+    const expiredSessionId = randomUUID();
+    const expiredToken = randomBytes(32).toString('base64url');
+    await dbA.$executeRaw`
+      INSERT INTO sessions (
+        id, user_id, token_hash, expires_at, challenge_expires_at, device_metadata, created_at
+      )
+      VALUES (
+        ${expiredSessionId}::uuid, ${userId}::uuid, ${hashSessionToken(expiredToken)},
+        NOW() + INTERVAL '1 hour', NOW() - INTERVAL '1 second',
+        '{"auth_level":"MFA_PENDING"}'::jsonb, NOW()
+      )
+    `;
+    const service = new MfaService(dbA, audit, encryption, totp);
+    await expect(service.verifyLoginChallenge(expiredToken, '000000', { requestId: randomUUID() }))
+      .rejects.toMatchObject({ status: 401 });
+    await dbA.$executeRaw`DELETE FROM sessions WHERE id = ${expiredSessionId}::uuid`;
+  });
+
+  it('shares durable account/IP rate limits across independent Prisma clients', async () => {
+    const rateA = new RateLimitService(dbA, audit);
+    const rateB = new RateLimitService(dbB, audit);
+    const response = () => ({ setHeader: () => undefined }) as never;
+    const attempts = await Promise.allSettled(
+      Array.from({ length: 5 }, (_, index) =>
+        (index % 2 === 0 ? rateA : rateB).consume(rateAction, email, '198.51.100.42', response(), randomUUID()),
+      ),
+    );
+    expect(attempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    await expect(rateB.consume(rateAction, email, '198.51.100.42', response(), randomUUID()))
+      .rejects.toMatchObject({ status: 429 });
+  });
+});
