@@ -180,7 +180,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
   - PROCESSING → RETRY_WAIT untuk kegagalan sementara; → DEAD_LETTER untuk kegagalan permanen/attempt limit.
   - Lease expiry mengizinkan reclaim PROCESSING secara idempotent.
 - NotificationDelivery: PENDING, PROCESSING, RETRY_WAIT, DELIVERED, FAILED, CANCELLED.
-- NotificationDeliveryAttempt: STARTED, SUCCEEDED, FAILED; append-only.
+- NotificationDeliveryAttempt: STARTED, SUCCEEDED, FAILED; attempt identity is immutable and the result may be finalized once from STARTED to SUCCEEDED/FAILED.
 - Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
