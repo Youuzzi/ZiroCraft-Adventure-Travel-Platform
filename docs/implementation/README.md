@@ -15,6 +15,7 @@
 - [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, payment stage, verification, cancellation, refund dan participant intake gap.
 - [Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) — manifest, attendance, TripExecution, checklist, crew, finance-lite, outbox, notification, audit, Legal Hold dan retention.
 - [Spesifikasi Implementasi Identity dan Security V1](./identity-security-implementation-specification.md) — session, MFA_PENDING, TOTP replay, recovery rotation, step-up, Origin/CSRF, durable rate limit, key management dan security test gates.
+- [Spesifikasi Operational Readiness dan Deployment V1](./operational-readiness-specification.md) — topology, configuration/secrets, database roles, migrations, workers, storage, observability, backup/restore, incident response dan production gates.
 
 - [Kontrak Integrasi Antar Modul Backend V1](./backend-module-integration-contracts.md) — batas komunikasi, application ports, transaction context, orkestrasi, Outbox, dan failure handling.
 - [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md) — test layers, PostgreSQL concurrency, security, privacy, CI gates, dan release criteria.
