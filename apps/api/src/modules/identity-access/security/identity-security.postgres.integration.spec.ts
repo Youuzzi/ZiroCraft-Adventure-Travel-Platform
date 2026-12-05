@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { HttpException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../audit/audit.service.js';
@@ -121,7 +122,9 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     verifiedToken = verifiedIndex >= 0 ? tokens[verifiedIndex] : undefined;
     pendingToken = tokens.find((token) => token !== verifiedToken);
     const auth = new AuthService(dbA, new PasswordHasher(), audit);
-    await expect(auth.authenticateSession(pendingToken!)).rejects.toMatchObject({ status: 401 });
+    const pendingError = await auth.authenticateSession(pendingToken!).catch((error: unknown) => error);
+    expect(pendingError).toBeInstanceOf(HttpException);
+    expect((pendingError as HttpException).getStatus()).toBe(401);
   });
 
   it('rotates recovery codes once per fresh step-up and consumes a code only once', async () => {
@@ -194,8 +197,10 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
       )
     `;
     const service = new MfaService(dbA, audit, encryption, totp);
-    await expect(service.verifyLoginChallenge(expiredToken, '000000', { requestId: randomUUID() }))
-      .rejects.toMatchObject({ status: 401 });
+    const expiredError = await service.verifyLoginChallenge(expiredToken, '000000', { requestId: randomUUID() })
+      .catch((error: unknown) => error);
+    expect(expiredError).toBeInstanceOf(HttpException);
+    expect((expiredError as HttpException).getStatus()).toBe(401);
     await dbA.$executeRaw`DELETE FROM sessions WHERE id = ${expiredSessionId}::uuid`;
   });
 
@@ -209,7 +214,9 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
       ),
     );
     expect(attempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
-    await expect(rateB.consume(rateAction, email, '198.51.100.42', response(), randomUUID()))
-      .rejects.toMatchObject({ status: 429 });
+    const blockedError = await rateB.consume(rateAction, email, '198.51.100.42', response(), randomUUID())
+      .catch((error: unknown) => error);
+    expect(blockedError).toBeInstanceOf(HttpException);
+    expect((blockedError as HttpException).getStatus()).toBe(429);
   });
 });
