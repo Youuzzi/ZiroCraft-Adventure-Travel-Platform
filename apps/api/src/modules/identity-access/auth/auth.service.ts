@@ -33,6 +33,14 @@ function sessionTtlSeconds(): number {
   return configured;
 }
 
+function mfaChallengeTtlSeconds(): number {
+  const configured = Number(process.env.MFA_CHALLENGE_TTL_SECONDS ?? 300);
+  if (!Number.isSafeInteger(configured) || configured < 60 || configured > 900) {
+    throw new Error('MFA_CHALLENGE_TTL_SECONDS must be an integer between 60 and 900');
+  }
+  return configured;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -89,11 +97,19 @@ export class AuthService {
     const token = randomBytes(32).toString('base64url');
     const tokenHash = hashSessionToken(token);
     const expiresAt = new Date(Date.now() + sessionTtlSeconds() * 1000);
+    const challengeExpiresAt = mfaRequired
+      ? new Date(Date.now() + mfaChallengeTtlSeconds() * 1000)
+      : null;
 
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
-        INSERT INTO sessions (user_id, token_hash, expires_at, device_metadata, created_at)
-        VALUES (${user.id}::uuid, ${tokenHash}, ${expiresAt}, ${sessionMetadata}::jsonb, NOW())
+        INSERT INTO sessions (
+          user_id, token_hash, expires_at, challenge_expires_at, device_metadata, created_at
+        )
+        VALUES (
+          ${user.id}::uuid, ${tokenHash}, ${expiresAt}, ${challengeExpiresAt},
+          ${sessionMetadata}::jsonb, NOW()
+        )
       `;
       await tx.$executeRaw`
         UPDATE users
