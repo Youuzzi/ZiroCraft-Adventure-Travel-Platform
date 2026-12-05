@@ -1,6 +1,6 @@
 # Data Dictionary PostgreSQL V1
 
-> Status: spesifikasi tipe data dan nullability untuk review sebelum DDL; 95 tabel dan 796 kolom eksplisit. Dokumen ini melengkapi `postgresql-logical-schema.md`; belum menjadi migration SQL. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Kolom yang bergantung pada keputusan bisnis NUN ditandai sebagai konfigurasi atau keputusan terbuka, bukan diberi nilai default bisnis secara spekulatif.
+> Status: kontrak tipe data dan nullability kanonis untuk 95 tabel dan 796 kolom eksplisit. Seluruh tabel telah diturunkan ke Prisma Schema dan Prisma baseline migration 0001; constraint lintas domain berada pada SQL integrity migration 0002. Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
 ## 1. Konvensi umum
 
@@ -166,7 +166,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `audit_events` | `id uuid`, `actor_user_id uuid`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `subject_type varchar(40)`, `subject_id uuid`, `request_id varchar(128)`, `outcome varchar(16)`, `reason text`, `legal_basis_reference varchar(240)`, `source_ip inet`, `user_agent text`, `before_data jsonb`, `after_data jsonb`, `metadata jsonb`, `created_at timestamptz` | actor/subject/request/reason/legal basis/IP/user-agent/before/after/metadata nullable; subject_type and subject_id nullable together; outcome required | append-only; SUCCESS/DENIED/FAILED; redact PII and never store secrets or document contents |
 | `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret |
 
-## 8. Keputusan skema sebelum DDL
+## 8. Keputusan skema dan konfigurasi yang tetap terbuka
 
 ### Keputusan yang sudah ditetapkan
 

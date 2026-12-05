@@ -372,46 +372,47 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 CMS owner/revision composite FKs are created after owner and revision tables exist. The baseline migration creates the tables and Prisma-representable relations first; the integrity migration adds remaining cross-domain composite FKs. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada langkah Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
 Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer tidak menyimpan booking_id. Buat Offer sebelum Booking dan deklarasikan FK langsung.
 
-## 9. Ketidaksesuaian yang harus diselesaikan sebelum migration
+## 9. Status implementasi dan invariant yang perlu dipertahankan
 
-1. **FK Booking ke Offer:** `bookings.private_trip_offer_id` mengarah ke `private_trip_offers`. Tidak ada siklus FK karena Offer tidak menyimpan booking_id; Offer dibuat lebih dahulu, Booking dibuat saat acceptance.
-2. **Konsistensi penawaran dan jadwal:** `private_trip_offers` menyimpan `proposed_start_at`, `proposed_end_at`, Meeting Point reference/snapshot, dan itinerary snapshot. `departure_id` sengaja tidak disimpan pada Offer; Departure dibuat/ditetapkan saat acceptance dalam transaksi konversi.
-3. **Booking source FK:** Offer menyimpan `travel_product_id` dan composite FK memastikan product sama dengan Request. Booking memakai composite FK untuk memastikan Offer/package, product, dan currency cocok.
-4. **Capacity allocation:** FK komposit ke `bookings(id, departure_id)` membutuhkan UNIQUE komposit tersebut; sudah diwajibkan pada bagian 3.
-5. **Konsistensi pembayaran/refund:** PaymentTransaction harus cocok dengan PaymentSubmission, PaymentObligation, payment_stage, dan currency. Refund harus cocok dengan Booking, PaymentObligation, PaymentTransaction, optional CancellationRequest, dan currency melalui composite FK.
-6. **Notification recipient uniqueness:** `recipient_normalized varchar(320) NOT NULL` sudah menjadi kolom eksplisit pada logical schema dan data dictionary; normalisasi harus mempertimbangkan channel (email lowercase/trim; nomor telepon format kanonis).
-7. **Refund payout evidence:** setiap `refund_payouts` adalah fakta uang yang berhasil dikirim dan wajib memiliki payout_reference serta proof_media_asset_id. Refund tidak boleh dianggap selesai hanya dari status approval; agregat payout sukses harus memenuhi approved_amount.
-8. **Payment transactions:** gunakan UNIQUE biasa pada (payment_obligation_id, payment_stage), karena payment_transactions hanya menyimpan fakta uang yang diakui dan tidak memiliki status voided/ignored.
-9. **Reconciliation:** satu payment transaction dapat memiliki beberapa pencatatan; ceiling agregat perlu lock transaksi sumber dan aturan apakah catatan koreksi diperbolehkan.
-10. **Departure Private Trip:** satu Departure dapat dipakai satu atau beberapa Booking GROUP sesuai capacity_total; tidak ada UNIQUE departure per Booking. Setiap Booking tetap memiliki satu alokasi aktif.
-11. **Check-in/out and participant PII:** status teknis BookingParticipant V1 dibatasi ACTIVE; field PII wajib dan dokumen tambahan tetap mengikuti minimum-necessary policy NUN. Jangan menambahkan data sensitif atau constraint field wajib yang belum dikonfirmasi.
-12. **Default UUID:** baseline PostgreSQL 18 mendukung strategi UUID yang dipilih; `gen_random_uuid()` dipakai tanpa extension tambahan.
-13. **Status allowlist:** gunakan [katalog status dan lifecycle](./status-lifecycle-catalog.md); setiap state yang belum disetujui harus ditutup sebelum CHECK final. Jangan membuat state baru untuk mengisi kekosongan.
+Seluruh relasi dan aturan di bawah telah diwujudkan pada Prisma baseline migration 0001 dan/atau SQL integrity migration 0002, serta diterapkan pada PostgreSQL 18.7 kosong di CI.
 
-## 10. Kriteria review rancangan fisik
+1. **FK Booking ke Offer:** Offer dibuat lebih dahulu; Booking dibuat saat acceptance. Tidak ada siklus FK.
+2. **Snapshot Offer:** jadwal, Meeting Point reference/snapshot, itinerary, product, line items, currency, dan terms dibekukan setelah SENT; perubahan material membuat revision baru.
+3. **Booking source FK:** Offer, Request, Departure, package (bila berlaku), product, participant count, Meeting Point, dan currency dijaga konsisten melalui FK komposit/validasi transaksi.
+4. **Capacity allocation:** alokasi harus cocok dengan pasangan Booking–Departure; satu alokasi aktif per Booking dijaga oleh partial unique index.
+5. **Payment/refund:** PaymentTransaction cocok dengan PaymentSubmission, PaymentObligation, stage, dan currency. Refund/Payout mengacu pada sumber pembayaran yang benar dan bukti payout.
+6. **Notification recipient:** recipient yang dinormalisasi dan delivery deduplication dijaga pada level database; normalisasi channel tetap tanggung jawab aplikasi.
+7. **Refund payout evidence:** payout sukses wajib memiliki payout reference dan proof media; Refund PAID mengikuti agregat payout sukses, bukan approval.
+8. **Payment transactions:** transaksi yang diakui unik per PaymentObligation/payment stage; tidak ada status VOID/IGNORED pada fakta uang.
+9. **Reconciliation:** catatan rekonsiliasi tidak mengubah fakta Booking/Payment sumber; penyesuaian dibuat sebagai record terpisah.
+10. **Departure Private Trip:** satu Departure dapat melayani satu atau beberapa Booking GROUP sesuai capacity_total; tidak ada kardinalitas satu Departure per Booking yang di-hardcode.
+11. **Participant PII:** identitas sensitif dan dokumen tidak dijadikan primary key; manifest/history tidak menyalin NIK penuh atau dokumen. Field tambahan mengikuti minimum-necessary policy NUN.
+12. **UUID/time/money:** UUID menggunakan `gen_random_uuid()` pada PostgreSQL 18; waktu absolut `timestamptz`; nominal `numeric(14,2)` dengan currency eksplisit.
+13. **Status:** CHECK allowlist mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). CHECK hanya membatasi nilai row; application state machine tetap bertanggung jawab atas transisi, aktor, permission, dan deadline.
 
-- [ ] Semua tabel dan kolom cocok dengan data dictionary V1.
-- [ ] Booking/Participant/Payment Transaction/Departure Reference terpisah dan unik.
-- [ ] Departure history menyimpan roster dan attendance aktual immutable.
-- [ ] Restricted evidence punya retention basis; Legal Hold subject-scoped dan auditable.
-- [ ] Seluruh FK memiliki target, nullability, dan ON DELETE/UPDATE eksplisit.
-- [ ] Semua target FK komposit memiliki UNIQUE target yang sesuai.
-- [ ] Semua unique expression/partial index memiliki predicate yang tepat.
-- [ ] Semua CHECK hanya memvalidasi kolom pada row yang sama.
-- [ ] Semua invariant lintas baris mempunyai transaksi dan reconciliation test.
-- [ ] Tabel append-only memiliki strategi privilege/trigger yang diputuskan.
-- [ ] Semua index memiliki query yang mendasari.
-- [ ] Kebijakan bisnis yang belum final ditandai pending tanpa menghambat desain teknis.
-- [x] FULL 100% dan DP 50% + balance 50% disepakati.
-- [x] Operator cancellation: refund 100% atau reschedule tanpa biaya.
-- [x] Baseline PostgreSQL 18.7 ditetapkan pada [keputusan teknologi](../architecture/technology-selection.md); image dan patch yang dipakai tetap harus diverifikasi pada CI/provider.
-- [ ] Belum ada migration SQL dibuat sebelum review ini selesai.
+Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integration/concurrency tests dan runtime privilege tests tetap menjadi gerbang sebelum production.
+
+## 10. Kriteria implementasi dan verifikasi
+
+- [x] Semua 95 tabel dan 796 kolom cocok dengan Data Dictionary/Prisma.
+- [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
+- [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
+- [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
+- [x] Snapshot/published content, audit, payment facts, payout/notification attempts, dan Outbox memiliki proteksi immutability sesuai lifecycle.
+- [x] FULL 100% dan DP 50% + balance 50% dimodelkan tanpa cicilan tahap ketiga.
+- [x] Operator cancellation: refund 100% atau reschedule tanpa biaya tambahan.
+- [x] PostgreSQL 18.7 clean migration deploy dan schema catalog assertions lulus di CI.
+- [ ] Integration/concurrency tests lintas domain dan worker.
+- [ ] Uji privilege runtime role, audit redaction, dan restricted evidence authorization.
+- [ ] EXPLAIN ANALYZE, upgrade path, seed strategy, backup/restore, dan production rollout/rollback.
 
 ## 11. Sumber desain
 
-- [Audit CMS publication, versioning, dan media](./cms-publication-versioning-media-audit.md)
-- [Audit identity, access control, dan audit trail](./identity-access-audit-trail-audit.md)
-- [Audit Finance, Outbox, dan integritas lintas domain](./finance-outbox-cross-domain-integrity-audit.md)
+- [Audit Departure dan Trip Execution](../audits/departure-trip-execution-lifecycle-audit.md)
+- [Audit Private Trip Request dan Offer](../audits/private-trip-request-offer-lifecycle-audit.md)
+- [Audit CMS publication, versioning, dan media](../audits/cms-publication-versioning-media-audit.md)
+- [Audit identity, access control, dan audit trail](../audits/identity-access-audit-trail.md)
+- [Audit Finance, Outbox, dan integritas lintas domain](../audits/finance-outbox-reconciliation-audit.md)
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md)
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
 - [Review integritas skema PostgreSQL](./schema-integrity-review.md)

@@ -12,12 +12,20 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Audit Meeting Point dan variasi paket](./meeting-point-and-package-variation-schema-review.md) — review historis; kontrak aktif berada pada logical schema, data dictionary, dan DDL design.
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
-- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 90 tabel/750 kolom serta daftar temuan dan koreksi konsistensi.
-- [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan keputusan bisnis, baseline teknis, blocker DDL, dan gerbang migration.
-- [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — konsolidasi state yang telah ditetapkan, kandidat, dan allowlist yang masih terbuka.
+- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 95 tabel/796 kolom, migration chain, dan PostgreSQL catalog assertions.
+- [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
+- [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md) — urutan operasi atomik untuk Booking, kapasitas, pembayaran, refund, reschedule, expiry, dan Outbox.
 
+## Audit lintas domain
+
+- [Departure & Trip Execution Lifecycle](../audits/departure-trip-execution-lifecycle-audit.md)
+- [Private Trip Request & Offer Lifecycle](../audits/private-trip-request-offer-lifecycle-audit.md)
+- [CMS Publication, Versioning & Media](../audits/cms-publication-versioning-media-audit.md)
+- [Identity, Access, Audit Trail & Data Protection](../audits/identity-access-audit-trail.md)
+- [Finance, Payment Boundary, Reconciliation & Outbox](../audits/finance-outbox-reconciliation-audit.md)
+
 ## Cara membaca
 
-Model domain menjadi landasan konseptual; rancangan skema logis menerjemahkannya menjadi struktur tabel awal. Hasil review integritas dan spesifikasi transaksi memperjelas invariant lintas tabel dan konkurensi. Dokumen-dokumen ini belum merupakan migration SQL. Kolom, indeks, constraint, serta transisi status final harus melalui rekonsiliasi dan pengujian sebelum implementasi.
+Model domain menjadi landasan konseptual; Logical Schema dan Data Dictionary menjadi kontrak tabel/kolom. DDL Design diwujudkan melalui Prisma baseline migration 0001 dan SQL integrity migration 0002. Kedua migration telah lulus clean deploy dan catalog assertions pada PostgreSQL 18.7 CI. Audit lifecycle tersedia pada direktori `docs/audits`; perilaku runtime/concurrency, privilege, dan kesiapan production tetap harus diuji sebelum deployment.

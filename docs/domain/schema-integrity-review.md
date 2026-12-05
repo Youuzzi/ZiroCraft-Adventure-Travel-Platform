@@ -1,6 +1,6 @@
 # Hasil Review Integritas Skema PostgreSQL
 
-> Status: Review desain logis, 4 Desember 2026. Dokumen ini belum menggantikan migration SQL, implementasi, atau pengujian integrasi PostgreSQL.
+> Status: review desain historis, 4 Desember 2026. Temuan yang diterima telah direkonsiliasi pada Logical Schema, Data Dictionary, DDL Design, dan migration 0001–0002. Gunakan [schema-ddl-audit](./schema-ddl-audit.md) untuk status implementasi dan CI terkini; matriks skenario pada dokumen ini tetap menjadi masukan integration/concurrency tests.
 
 ## Ringkasan
 
@@ -225,7 +225,7 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 
 Lifecycle tidak boleh disimpulkan dari satu status lintas domain. State machine aplikasi menjadi pengendali transisi; CHECK database hanya membatasi allowlist final yang sudah disepakati.
 
-- **Booking vs PaymentObligation:** status Booking tetap milik Booking. `UNPAID`, `PARTIALLY_PAID`, dan `PAID` adalah kandidat state tersimpan PaymentObligation; `OVERDUE` diturunkan dari deadline yang terlewati dan saldo yang masih ada. `CANCELLED` bukan state PaymentObligation pada baseline. DP yang sudah diterima belum otomatis menentukan Booking `CONFIRMED`; kebijakan konfirmasi tetap keputusan bisnis.
+- **Booking vs PaymentObligation:** status Booking tetap milik Booking. Allowlist PaymentObligation yang diterapkan adalah `UNPAID`, `PARTIALLY_PAID`, dan `PAID`; `OVERDUE` diturunkan dari deadline yang terlewati dan saldo yang masih ada. `CANCELLED` bukan state PaymentObligation. DP yang sudah diterima belum otomatis menentukan Booking `CONFIRMED`; kebijakan konfirmasi tetap keputusan bisnis.
 - **Submission vs transaksi uang:** PaymentSubmission `ACCEPTED` hanya boleh commit bersama PaymentVerification `ACCEPTED` dan satu PaymentTransaction yang valid. Jika pencatatan transaksi gagal, keputusan ACCEPTED harus rollback. `REJECTED` atau `WITHDRAWN` tidak menghasilkan PaymentTransaction.
 - **Cancellation:** membuat cancellation request tidak mengubah Booking, PaymentObligation, atau CapacityAllocation. Hanya keputusan yang disetujui dapat mentransisikan Booking ke `CANCELLED`; pelepasan alokasi mengikuti kebijakan kapasitas tersendiri dan harus idempoten.
 - **Refund vs payout:** Refund `PAID` hanya jika agregat payout sukses memenuhi approved_amount. `PARTIALLY_PAID` hanya boleh dipakai bila kebijakan owner mengaktifkan payout sebagian. Attempt `FAILED` tidak menambah jumlah payout; retry membuat attempt baru.
@@ -234,7 +234,7 @@ Lifecycle tidak boleh disimpulkan dari satu status lintas domain. State machine 
 
 Status/allowlist yang masih kandidat pada katalog lifecycle tidak boleh dipromosikan menjadi CHECK final secara otomatis. Status yang belum diputuskan tetap tanpa CHECK final sampai kontrak transisinya lengkap.
 
-## Matriks skenario pengujian sebelum migration dinyatakan siap
+## Matriks skenario untuk integration/concurrency tests
 
 | Area | Skenario | Hasil wajib |
 |---|---|---|
@@ -278,7 +278,7 @@ Status/allowlist yang masih kandidat pada katalog lifecycle tidak boleh dipromos
 | Harga | Paket berubah setelah booking | Snapshot historis tidak berubah |
 | Add-on | Add-on tidak terkait produk dipilih | Ditolak |
 
-## Hal yang masih perlu diputuskan sebelum DDL final
+## Hal yang tetap menjadi keputusan bisnis atau gerbang runtime
 
 1. Apakah perubahan peserta setelah Booking dikonfirmasi diperbolehkan, dan sampai kapan?
 2. Apakah DP harus dibayar dalam satu transfer dengan nominal tepat, atau pembayaran kurang/lebih boleh diselesaikan melalui proses penyesuaian manual?
@@ -287,4 +287,4 @@ Status/allowlist yang masih kandidat pada katalog lifecycle tidak boleh dipromos
 
 Departure Private Trip mendukung satu atau beberapa GROUP capacity unit. Satu jadwal untuk satu rombongan cukup memakai `capacity_total=1`; model tidak memaksa satu Departure per Booking.
 
-Pertanyaan di atas tidak mengubah keputusan bisnis yang sudah disepakati. Ini adalah detail operasional dan integritas yang harus jelas sebelum migration.
+Pertanyaan di atas tidak mengubah keputusan bisnis yang sudah disepakati. Hal yang masih terbuka adalah detail operasional, integration/concurrency coverage, atau policy NUN sebelum fitur terkait diaktifkan; tidak membatalkan keberhasilan clean migration deploy.

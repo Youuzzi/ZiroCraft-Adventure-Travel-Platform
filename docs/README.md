@@ -28,5 +28,8 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi transaksi dan konsistensi](domain/transaction-specifications.md)
 - [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
 
+- [Audit Departure dan Trip Execution](audits/departure-trip-execution-lifecycle-audit.md)
+- [Audit Private Trip Request dan Offer](audits/private-trip-request-offer-lifecycle-audit.md)
+- [Audit CMS Publication, Versioning, dan Media](audits/cms-publication-versioning-media-audit.md)
 - [Audit Identity, Access, Audit Trail, dan Data Protection](audits/identity-access-audit-trail.md)
 - [Audit Finance, Outbox, dan Reconciliation](audits/finance-outbox-reconciliation-audit.md)

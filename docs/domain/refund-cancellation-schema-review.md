@@ -2,7 +2,7 @@
 
 # Audit Skema Cancellation dan Refund
 
-> Status: rekonsiliasi desain terhadap `main`, 4 Desember 2026. Model cancellation/refund telah dimasukkan ke logical schema, data dictionary, dan DDL design. Belum ada migration SQL atau implementasi; kebijakan bisnis NUN tetap belum ditetapkan.
+> Status: review desain historis, 4 Desember 2026. Struktur cancellation/refund telah direkonsiliasi dan diwujudkan pada migration 0001–0002. Kebijakan pembatalan/refund oleh peserta yang belum disepakati tetap merupakan policy NUN, bukan blocker fondasi database.
 
 ## 1. Ringkasan hasil
 
@@ -161,7 +161,7 @@ Setelah model disetujui secara teknis, perubahan harus diselaraskan pada:
 8. `ddl-readiness-and-open-decisions.md`;
 9. API contract dan workflow bila kontrak endpoint sudah ditulis.
 
-Belum membuat migration SQL atau Prisma schema. Setelah semua relasi, constraint, lifecycle, lock order, dan keputusan yang memengaruhi DDL direkonsiliasi, barulah migration dapat dibuat dan diuji terhadap PostgreSQL nyata.
+Catatan implementasi: Prisma Schema dan migration 0001–0002 kini tersedia dan lulus clean deploy pada PostgreSQL 18.7 CI. Gunakan dokumen ini sebagai riwayat keputusan; kontrak aktif berada pada Logical Schema, Data Dictionary, DDL Design, dan audit lifecycle terbaru.
 
 ## 9. Kesimpulan audit
 
