@@ -186,7 +186,7 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 | Method & path | Actor | Response | Rule |
 |---|---|---|---|
 | GET `/public/bookings/{bookingReference}/payment-instructions` | Verified Booking access | Active instruction(s): stage, expected amount, destination name/account, validity | Never expose bank configuration to unverified caller |
-| GET `/admin/payment-obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
+| GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
 
 Manual transfer/QRIS evidence verification is the V1 baseline. A payment gateway/webhook is not assumed enabled; provider selection and integration contract remain separate.
 
@@ -208,9 +208,9 @@ Rules:
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/payment-submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
-| GET `/admin/payment-submissions/{submissionId}` | `payment.submission.read` | — | Submission + authorized evidence access |
-| POST `/admin/payment-submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
+| GET `/admin/payments/submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
+| GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission + authorized evidence access |
+| POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
 1. Lock Booking → PaymentObligation → PaymentSubmission according to transaction contract.
