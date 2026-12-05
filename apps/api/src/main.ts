@@ -26,7 +26,7 @@ async function bootstrap(): Promise<void> {
   if (trustProxy && trustProxy !== '0' && trustProxy !== 'false') {
     app.getHttpAdapter().getInstance().set(
       'trust proxy',
-      /^\\d+$/.test(trustProxy)
+      /^\d+$/.test(trustProxy)
         ? Number(trustProxy)
         : trustProxy.split(',').map((entry) => entry.trim()).filter(Boolean),
     );
