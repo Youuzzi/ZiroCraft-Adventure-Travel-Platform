@@ -55,7 +55,7 @@ Fondasi teknologi yang dipilih:
 - Prisma ORM 7 sebagai ORM awal.
 
 Pemeriksaan CI meliputi:
-- Format dan lint, type checking, test, build, serta schema/migration catalog assertion sudah ada di CI.
+- Lint, type checking, test, build, serta schema/migration catalog assertion sudah ada di CI. Tidak ada step format terpisah pada workflow saat ini.
 - Contract tests, E2E, performance tests, dependency vulnerability scanning, secret scanning, SAST, container/image scanning, DAST API, serta validasi workflow/action perlu ditambahkan sebagai workflow/job terukur sebelum dianggap aktif.
 
 Pengujian integrasi wajib menggunakan PostgreSQL yang sama dengan database target, bukan menggantinya dengan SQLite. Versi database harus dipatok agar hasil lokal, CI, dan deployment konsisten.
