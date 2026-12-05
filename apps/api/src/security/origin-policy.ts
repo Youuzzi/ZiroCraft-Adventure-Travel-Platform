@@ -1,3 +1,5 @@
+import type { NextFunction, Request, Response } from 'express';
+
 export function isAllowedMutationOrigin(
   method: string,
   origin: string | undefined,
@@ -21,4 +23,27 @@ export function isAllowedMutationOrigin(
   }
 
   return requestOrigin !== undefined && allowedOrigins.includes(requestOrigin);
+}
+
+export function createOriginPolicyMiddleware(allowedOrigins: readonly string[]) {
+  return (
+    request: Request & { requestId?: string },
+    response: Response,
+    next: NextFunction,
+  ): void => {
+    if (!isAllowedMutationOrigin(
+      request.method,
+      request.headers.origin,
+      request.headers.referer,
+      allowedOrigins,
+    )) {
+      response.status(403).json({
+        statusCode: 403,
+        code: 'ORIGIN_NOT_ALLOWED',
+        requestId: request.requestId,
+      });
+      return;
+    }
+    next();
+  };
 }
