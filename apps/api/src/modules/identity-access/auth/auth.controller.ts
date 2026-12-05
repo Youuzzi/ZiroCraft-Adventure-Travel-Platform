@@ -19,10 +19,11 @@ import type { AuthenticatedUser } from './auth.types.js';
 import { LoginDto } from './login.dto.js';
 import { buildSessionCookie, clearSessionCookie, readSessionToken } from './session-cookie.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
+import { RateLimitService } from '../security/rate-limit.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService, private readonly rateLimit: RateLimitService) {}
 
   @Post('login')
   @Header('Cache-Control', 'no-store')
@@ -32,7 +33,9 @@ export class AuthController {
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string; mfaRequired: boolean }> {
-    const session = await this.auth.login(body.email, body.password, auditRequestContext(request));
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('AUTH_LOGIN', body.email, context.sourceIp, response);
+    const session = await this.auth.login(body.email, body.password, context);
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     response.setHeader('Set-Cookie', buildSessionCookie(session.token, maxAge));
     return {
