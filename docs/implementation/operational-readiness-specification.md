@@ -1,0 +1,265 @@
+# Spesifikasi Operational Readiness dan Deployment V1
+
+> Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
+
+## 1. Topologi deployment
+
+Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung jawab:
+- Public Website: nunadventure.com.
+- Admin Dashboard: admin.nunadventure.com.
+- Backend API: api.nunadventure.com.
+- PostgreSQL database khusus instalasi NUN.
+- Private object storage untuk media/evidence.
+- Background workers untuk Outbox/Notification, media scanning, retention, expiry, dan maintenance jobs.
+- Secret management, observability, backup, dan alerting.
+
+Setiap klien ZiroCraft memperoleh backend/database/credentials/secrets/domain/integrations/backup sendiri. Tidak ada shared operational database atau cross-client tenant_id untuk menyatukan data klien. Core codebase tetap brand-neutral; perbedaan NUN berada pada konfigurasi dan data instalasi.
+
+## 2. Environment separation
+
+Wajib dipisahkan:
+- Local development.
+- CI/test environment.
+- Staging/pre-production.
+- Production.
+
+Database, object storage, secrets, provider credentials, callback URLs, cookie settings, and notification destinations tidak boleh dipakai bersama antara environment. Test tidak boleh mengirim email/WhatsApp atau pembayaran ke customer nyata.
+
+Production data tidak boleh disalin ke development tanpa anonymization dan legal approval. Test fixtures menggunakan synthetic data.
+
+## 3. Configuration and secrets contract
+
+### 3.1 Configuration groups
+
+| Group | Configuration | Rule |
+|---|---|---|
+| Runtime | NODE_ENV, HOST, PORT | Production mode eksplisit; bind ke interface sesuai runtime/network policy |
+| CORS/origin | CORS_ORIGINS, APP_ALLOWED_ORIGINS | Exact origin allowlist; no wildcard credentials |
+| Session | SESSION_TTL_SECONDS | Range tervalidasi; cookie secure/host-only di production |
+| MFA | MFA_CHALLENGE_TTL_SECONDS, MFA_ENCRYPTION_KEY_V1 | Challenge TTL bounded; key secret manager only |
+| Database | DATABASE_URL | TLS sesuai provider; least privilege runtime role |
+| Storage | STORAGE_PROVIDER, STORAGE_BUCKETS, STORAGE_ENDPOINT, storage credentials | Provider belum dipilih; public/private/restricted class terpisah |
+| Proxy/network | TRUSTED_PROXY_HOPS or equivalent | Forwarded headers hanya dipercaya dari known proxy |
+| Rate limiting | RATE_LIMIT_* | Durable shared backend; thresholds configurable |
+| Workers | OUTBOX_WORKER_*, MEDIA_SCAN_WORKER_*, RETENTION_WORKER_* | Lease, concurrency, retry dan shutdown bounded |
+| Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
+| Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas |
+
+Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah.
+
+### 3.2 Secret handling
+
+- Real secrets hanya disimpan pada secret manager/platform secret store.
+- Tidak ada production secret di Git, Docker image layer, build logs, CI artifacts, support tickets, atau documentation.
+- .env.example hanya berisi placeholder dan penjelasan format, bukan nilai valid.
+- Secret wajib divalidasi saat startup/readiness sesuai feature yang aktif.
+- Missing/invalid critical secret menghasilkan fail-fast; jangan fallback ke insecure default.
+- Secret rotation memiliki owner, procedure, audit, overlap period, dan rollback/restore plan.
+- Provider keys dipisahkan per environment dan per installation.
+
+### 3.3 Database credentials
+
+- Pisahkan migration/schema-owner credential dari application runtime credential.
+- Runtime role tidak superuser dan tidak memiliki privilege DDL.
+- Migration role hanya digunakan oleh deployment pipeline.
+- Database password unik per installation; tidak dibagi lintas klien.
+- Connection pool size, statement timeout, lock timeout, idle transaction timeout dan connection limit ditetapkan sesuai provider capacity.
+- Production database wajib TLS dan network allowlist/private networking sesuai kemampuan provider.
+
+## 4. Database migration and release
+
+### 4.1 Release sequence
+
+1. Pull request CI hijau: Prisma validate/client generation, PostgreSQL migration/catalog assertions, lint, typecheck, tests, build.
+2. Build immutable artifact dan catat commit SHA/image digest.
+3. Periksa compatibility perubahan schema terhadap aplikasi yang sedang berjalan.
+4. Ambil backup/snapshot sesuai recovery policy sebelum migration berisiko.
+5. Jalankan migration memakai migration identity terpisah.
+6. Jalankan schema/catalog assertions dan smoke checks.
+7. Deploy API dan Admin/Public frontend artifact yang kompatibel.
+8. Start/enable worker dengan concurrency terkontrol.
+9. Verifikasi readiness, logs, metrics, dan critical workflow smoke tests.
+10. Catat deployment version, migration version, operator, waktu, dan outcome.
+
+### 4.2 Migration safety
+
+- Migration harus terurut dan immutable setelah merged.
+- Clean database deploy dan supported upgrade path diuji di CI.
+- Gunakan expand/contract untuk perubahan yang memerlukan compatibility window.
+- Jangan menghapus/rename column/table secara langsung bila versi aplikasi lama masih dapat berjalan.
+- Destructive migration memerlukan explicit data migration, backup, review dan recovery plan.
+- Production migration tidak dijalankan dari laptop developer.
+- Jangan mengasumsikan semua instalasi klien berada pada schema version sama.
+- Rollback aplikasi tidak otomatis berarti rollback database. Prefer roll-forward migration; destructive change memerlukan prosedur pemulihan eksplisit.
+
+### 4.3 Current CI baseline
+
+Workflow main saat ini menjalankan dependency install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, lint, typecheck, tests, dan build. Workflow belum memiliki separate formatting step; jangan melaporkan formatting check aktif sampai workflow benar-benar menambahkannya.
+
+CI green adalah syarat merge, bukan bukti deployment production siap.
+
+## 5. Health and runtime behavior
+
+- Liveness hanya memeriksa proses hidup dan tidak bergantung pada seluruh dependency.
+- Readiness memeriksa dependency kritis yang diperlukan untuk menerima traffic, minimal database.
+- Health response tidak menampilkan database host, credentials, SQL, storage keys, internal IP, stack trace, atau secret.
+- Shutdown harus berhenti menerima pekerjaan baru, menyelesaikan request yang aman, melepas worker leases, dan menutup DB/storage connections.
+- Worker yang berhenti/crash harus memungkinkan lease expiry/reclaim yang aman.
+
+Endpoint health dan detail status mengikuti API contract; monitoring internal boleh memiliki detail lebih lengkap tetapi tetap terautentikasi.
+
+## 6. Background workers and scheduled jobs
+
+Worker workload identity terpisah dari Admin user session. Job minimum:
+- Outbox dispatcher dan Notification delivery.
+- Media malware scan/quarantine/re-scan.
+- Booking/Offer expiry hanya setelah policy expiry disetujui.
+- Rate-limit bucket cleanup.
+- Data retention/deletion/anonymization.
+- Backup verification/maintenance bila provider mendukung.
+
+Setiap worker memiliki:
+- Claim/lease dan lease expiry.
+- Bounded concurrency.
+- Idempotency/deduplication.
+- Retry dengan backoff dan jitter.
+- Max attempts/dead-letter.
+- Alert untuk queue lag, lease starvation dan repeated failure.
+- Graceful shutdown.
+- No external network call inside source DB transaction.
+
+Jadwal dan worker tidak boleh mengimplementasikan kebijakan bisnis yang masih open, seperti unpaid Booking expiry atau participant cancellation capacity release.
+
+## 7. Object storage and media security
+
+Storage class terpisah:
+- PUBLIC: media yang sudah lolos scan dan dipublikasikan.
+- PRIVATE: payment proof, expense attachments, operational/private files.
+- RESTRICTED: identity/evidence archive dengan encryption dan access case-scoped.
+
+Requirements:
+- TLS in transit dan encryption at rest.
+- Bucket/container/prefix dan access policy terpisah per class/installation.
+- Private/restricted objects tidak memiliki public ACL atau permanent public URL.
+- Signed URL bersifat short-lived, scope-limited, dan hanya dibuat setelah authorization.
+- Upload melalui quarantine; server memvalidasi MIME/type/size/checksum dan scanner result.
+- Client tidak dapat mengubah scan_status menjadi CLEAN.
+- Object key tidak dikembalikan sebagai URL publik.
+- Deletion/anonymization harus dipropagasikan ke object storage sesuai retention policy.
+- Backup storage mengikuti backup retention; bukan arsip PII permanen.
+
+Provider storage dan malware scanner belum dipilih.
+
+## 8. Observability and logging
+
+### 8.1 Structured logs
+
+Setiap request/job/event minimal membawa:
+- timestamp, severity, service/module, environment, version/commit;
+- requestId/correlationId/causationId;
+- useCaseId atau job/event type;
+- actor type dan pseudonymous actor reference bila relevan;
+- aggregate reference;
+- outcome, error code, duration, retry count.
+
+Jangan log:
+- password, session cookie/token, MFA/TOTP/recovery code;
+- encryption key, provider credential, connection string;
+- full NIK, participant identity document, payment proof, Restricted Evidence;
+- raw request/response payload yang belum disanitasi;
+- private phone/email bila tidak dibutuhkan untuk debugging.
+
+Application logs, AuditEvent, metrics, and traces memiliki tujuan/retention/access berbeda. AuditEvent bukan pengganti application log dan sebaliknya.
+
+### 8.2 Metrics and alert categories
+
+Minimum metrics/alerts:
+- API availability, latency percentiles, 4xx/5xx rate.
+- Login failures, MFA challenge failures/replay, rate-limit spikes, session revocation.
+- DB connection pool, connection saturation, slow queries, deadlocks, lock wait, migration failures.
+- Capacity allocation conflict/oversell guard, Booking creation failures.
+- Payment submission age, verification backlog, under/overpayment exceptions, refund processing age.
+- Outbox queue depth/lag, retry count, dead-letter count, provider delivery failures.
+- Media upload/scan backlog, quarantine/rejection, storage capacity.
+- Retention job failures, legal hold mismatch, deletion propagation failures.
+- Backup freshness, backup failures, restore test result.
+- MFA encryption/decryption failure and key version distribution.
+
+Alert thresholds, paging hours, escalation contacts, SLO and uptime target remain deployment decisions. Do not invent production SLOs before budget/provider/client support commitments are known.
+
+## 9. Backup, restore, and disaster recovery
+
+- Backup per installation dan encrypted.
+- Restore satu instalasi tidak boleh memengaruhi klien lain.
+- Backup credentials dan encryption keys dikelola terpisah.
+- Database backup frequency, PITR capability, retention, object storage backup/versioning, dan cross-region strategy ditentukan setelah provider dipilih.
+- RPO/RTO disepakati sebelum production launch.
+- Restore drill berkala wajib; hasil, durasi, data loss window, operator dan corrective action dicatat.
+- Backup bukan pengganti Restricted Evidence Archive atau historical records.
+- Deletion/anonymization harus memiliki kebijakan propagation ke backup sesuai legal basis; jangan menjanjikan pemulihan data yang telah dihapus permanen.
+- Recovery procedure mencakup database, object storage, secret/key versions, API, workers, DNS dan notification/provider integrations.
+
+## 10. Security and incident response
+
+Incident runbook minimum:
+- Suspected staff account compromise: disable/suspend account, revoke all sessions, rotate credentials/MFA according to recovery process, preserve relevant audit evidence.
+- Session/token compromise: revoke affected sessions, investigate source, rotate dependent secrets bila diperlukan.
+- MFA encryption key compromise/loss: follow versioned rotation/recovery runbook; no plaintext bypass.
+- Payment incident: freeze affected verification/payout workflow, reconcile source transactions, preserve proof and AuditEvent.
+- Restricted Evidence disclosure incident: restrict access, preserve legal hold if appropriate, document recipient/scope/basis and notify according to legal policy.
+- Data leak: isolate affected surface/storage, preserve sanitized logs, assess subjects/data category/legal basis, invoke response/legal process.
+- Provider outage: keep source transaction state durable, retry via Outbox, avoid duplicate business effects.
+- Database/storage failure: stop unsafe writes, restore only through approved recovery plan.
+
+Every incident has severity, incident commander/owner, timeline, affected installation, scope, decisions, evidence, communications, recovery verification and post-incident actions.
+
+## 11. Operational runbooks
+
+Runbooks must exist before production:
+1. First installation provisioning and Owner activation.
+2. Deploy and verify release.
+3. Apply/verify migration; roll-forward recovery.
+4. Database backup and restore.
+5. Object storage backup/restore and media scan recovery.
+6. Rotate database/provider/MFA encryption secrets.
+7. Revoke sessions and recover Admin account.
+8. Replay Outbox DEAD_LETTER safely.
+9. Investigate payment mismatch/refund payout failure.
+10. Handle malware media quarantine.
+11. Open/close Legal Hold and perform retention deletion.
+12. Handle data breach/security incident.
+13. Disable/restore worker and recover expired leases.
+
+Each runbook states prerequisites, permission/identity, commands/actions, expected output, rollback/recovery, audit requirements, escalation owner, and verification.
+
+## 12. Production readiness checklist
+
+Production launch is blocked until:
+- [ ] Production/staging infrastructure and network boundaries are selected and documented.
+- [ ] Per-installation database and least-privilege roles provisioned.
+- [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy and cookie policy verified.
+- [ ] Secrets provisioned and rotation/recovery procedures tested.
+- [ ] MFA policy and sensitive step-up operations configured.
+- [ ] Durable rate limiting enabled.
+- [ ] Database migrations and catalog assertions pass on production-like PostgreSQL.
+- [ ] Backup and restore drill successful; RPO/RTO approved.
+- [ ] Public/private/restricted object storage policies and malware scanning verified.
+- [ ] Outbox/notification workers and dead-letter alerts operational.
+- [ ] Logs/metrics/traces redacted and alert routing tested.
+- [ ] Retention, Legal Hold and deletion propagation operational.
+- [ ] Security tests, concurrency tests, E2E smoke tests and critical use cases pass.
+- [ ] Owner provisioning and break-glass access tested.
+- [ ] Support/incident escalation contacts and client communication process documented.
+- [ ] Cost estimate and operational ownership accepted.
+
+## 13. Open deployment decisions
+
+- Hosting/container runtime provider and deployment model.
+- Managed PostgreSQL provider, version/region, pooler and backup/PITR capability.
+- Public/private/restricted object storage and malware scanning provider.
+- Secret manager/KMS and encryption key ownership.
+- DNS, TLS certificate automation, reverse proxy/WAF and trusted proxy topology.
+- Email/WhatsApp/SMS providers, sender identity and consent policy.
+- Payment gateway (if any) versus manual transfer/QRIS verification.
+- Monitoring/logging/tracing platform and retention.
+- RPO, RTO, SLO, support hours, alert escalation and operational budget.
