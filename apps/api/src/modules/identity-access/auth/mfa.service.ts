@@ -207,7 +207,8 @@ export class MfaService {
       `;
       await tx.$executeRaw`
         UPDATE sessions
-        SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
+        SET challenge_expires_at = NULL,
+            device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
             'mfa_verified_at', NOW(),
@@ -332,7 +333,8 @@ export class MfaService {
 
       await tx.$executeRaw`
         UPDATE sessions
-        SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
+        SET challenge_expires_at = NULL,
+            device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
             'mfa_verified_at', NOW(),
@@ -430,7 +432,8 @@ export class MfaService {
       `;
       await tx.$executeRaw`
         UPDATE sessions
-        SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
+        SET challenge_expires_at = NULL,
+            device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
             'mfa_verified_at', NOW(),
@@ -552,7 +555,6 @@ export class MfaService {
           AND user_id = ${user.userId}::uuid
           AND revoked_at IS NULL
           AND expires_at > NOW()
-          AND (challenge_expires_at IS NULL OR challenge_expires_at > NOW())
           AND device_metadata->>'auth_level' = 'MFA_VERIFIED'
         FOR UPDATE
       `;
