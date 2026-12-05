@@ -199,7 +199,8 @@ AuditEvent is append-only. No create/update/delete endpoint is exposed to Admin;
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/restricted-evidence` | `evidence.restricted.read` | Subject/case/evidence type filters | Metadata only |
-| POST `/admin/restricted-evidence` | `evidence.intake` | `bookingId?`, `participantId?`, `evidenceType`, `retentionPolicyId`, `retentionBasis`, `checksum`, storage object created by trusted adapter | RestrictedEvidenceRecord (storage key/encryption key reference generated server-side) |
+| POST `/admin/restricted-evidence/upload-intents` | `evidence.intake` | `bookingId?`, `participantId?`, `evidenceType`, `retentionPolicyId`, `retentionBasis` | Short-lived encrypted upload target | Upload intent is temporary; no public URL |
+| POST `/admin/restricted-evidence/{uploadId}/complete` | `evidence.intake` | `checksum` | RestrictedEvidenceRecord (storage key/encryption key reference generated server-side) | Server verifies checksum/object and active retention policy |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.read` + fresh MFA step-up | Purpose/reason, case reference | Short-lived authorized access result |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
 
@@ -228,7 +229,7 @@ Retention worker harus:
 
 ## 9. Permission catalog additions
 
-- Operations: `operations.attendance.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `crew.manage`.
+- Operations: `operations.attendance.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `crew.manage`, `crew.pii.read`.
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
