@@ -77,6 +77,9 @@ Tambahkan UNIQUE constraint target berikut meskipun `id` sendiri sudah PK:
 - `refund_payouts(id, refund_id, currency)` sebagai target attempt sukses.
 
 Gunakan FK komposit:
+- `pages(current_draft_revision_id, id)` → `page_revisions(id, page_id)` and `pages(published_revision_id, id)` → the same target; both pointers must belong to that Page.
+- `travel_products(current_draft_revision_id, id)` and `travel_products(published_revision_id, id)` → `travel_product_revisions(id, travel_product_id)`.
+- `site_configurations(current_draft_revision_id, id)` and `site_configurations(published_revision_id, id)` → `site_configuration_revisions(id, site_configuration_id)`.
 - `departures(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`. Karena `price_package_id` nullable untuk Departure Private Trip khusus, MATCH SIMPLE membolehkan pasangan NULL; jangan mengisi dummy package.
 - `departure_meeting_points(departure_id, travel_product_id)` → `departures(id, travel_product_id)`; this remains enforceable for all mapped Open Trip rows.
 - `departure_meeting_points(price_package_id, travel_product_id)` → `price_packages(id, travel_product_id)`; `price_package_id` is NOT NULL because this mapping is Open Trip/package-backed only.
@@ -105,7 +108,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90 tabel, 758 kolom setelah audit Departure, Trip Execution, checklist, dan Private Trip Offer snapshots). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (95 tabel, 794 kolom setelah audit CMS revision pointers, revision-scoped media, dan audit context). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -124,17 +127,22 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `pages` | — | UNIQUE index `lower(slug)`; template_key constrained to code-defined fixed templates; content schema validated against template; draft content separate from published_content; CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED') |
-| `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`); revision_number > 0; publication_state DRAFT/PUBLISHED; explicit draft/publish revision state |
-| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; status allowlist remains pending lifecycle review |
+| `pages` | `current_draft_revision_id → page_revisions`, `published_revision_id → page_revisions` nullable | UNIQUE index `lower(slug)`; template_key code allowlist; CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); PUBLISHED/UNPUBLISHED require published_revision_id; DRAFT requires current_draft_revision_id; composite owner/revision FKs enforce same page; ON/OFF preserves published revision |
+| `page_revisions` | `page_id → pages`, `edited_by_user_id → users` nullable | UNIQUE (`page_id`, `revision_number`), UNIQUE (`id`, `page_id`); revision_number > 0; publication_state DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; partial UNIQUE (`page_id`) WHERE publication_state='DRAFT'; published snapshots immutable |
+| `site_configurations` | `current_draft_revision_id → site_configuration_revisions`, `published_revision_id → site_configuration_revisions` nullable | UNIQUE code; CHECK code='PRIMARY' to enforce one singleton configuration; CHECK status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id; DRAFT requires current_draft_revision_id; composite owner/revision FKs enforce same configuration |
+| `site_configuration_revisions` | `site_configuration_id → site_configurations`, `edited_by_user_id → users` nullable | UNIQUE (`site_configuration_id`, `revision_number`), UNIQUE (`id`, `site_configuration_id`); revision_number > 0; publication_state DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; partial UNIQUE (`site_configuration_id`) WHERE publication_state='DRAFT'; immutable global chrome/navigation/FAQ snapshot |
+| `page_revision_media` | `page_revision_id → page_revisions`, `media_asset_id → media_assets` | UNIQUE (`page_revision_id`, `media_asset_id`, `usage_role`); CHECK sort_order >= 0; index revision/order; published references require CLEAN + PUBLIC |
+| `travel_product_revision_media` | `travel_product_revision_id → travel_product_revisions`, `media_asset_id → media_assets` | UNIQUE (`travel_product_revision_id`, `media_asset_id`, `usage_role`); CHECK role COVER/GALLERY and sort_order >= 0; index revision/order; published references require CLEAN + PUBLIC |
+| `site_configuration_revision_media` | `site_configuration_revision_id → site_configuration_revisions`, `media_asset_id → media_assets` | UNIQUE (`site_configuration_revision_id`, `media_asset_id`, `usage_role`); CHECK sort_order >= 0; index revision/order; published references require CLEAN + PUBLIC |
+| `articles` | `author_user_id → users` nullable | UNIQUE index `lower(slug)`; no public V1 route until article revision lifecycle is approved |
 | `article_categories` | — | UNIQUE index `lower(slug)` |
 | `article_category_assignments` | `article_id → articles`, `category_id → article_categories` | PK (`article_id`, `category_id`) |
-| `faq_items` | — | CHECK sort_order >= 0 |
-| `navigation_menus` | — | UNIQUE `code` |
-| `navigation_items` | `menu_id → navigation_menus`, `parent_id → navigation_items` nullable | CHECK sort_order >= 0; self-parent dilarang; siklus tree dicegah di service |
+| `faq_items` | — | CHECK sort_order >= 0; draft source only; public FAQ is in SiteConfigurationRevision snapshot |
+| `navigation_menus` | — | UNIQUE `code`; draft source only; public navigation is in SiteConfigurationRevision snapshot |
+| `navigation_items` | `menu_id → navigation_menus`, `parent_id → navigation_items` nullable | CHECK sort_order >= 0; self-parent dilarang; siklus tree dicegah di service; draft source only |
 | `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE `storage_key`; CHECK size_bytes >= 0; CHECK visibility dan scan_status allowlist |
-| `gallery_albums` | — | UNIQUE index `lower(slug)`; CHECK status |
-| `gallery_items` | `album_id → gallery_albums`, `media_asset_id → media_assets` | CHECK sort_order >= 0; index album/order |
+| `gallery_albums` | — | UNIQUE index `lower(slug)`; CHECK status; draft source only |
+| `gallery_items` | `album_id → gallery_albums`, `media_asset_id → media_assets` | CHECK sort_order >= 0; index album/order; draft source only |
 | `slug_redirects` | — | UNIQUE (`entity_type`, lower(`old_slug`)); target_path adalah nilai navigasi, bukan FK |
 
 ### 4.3 Destination catalog
@@ -143,11 +151,11 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90
 |---|---|---|
 | `destinations` | — | UNIQUE index `lower(slug)`; CHECK status |
 | `experience_categories` | — | UNIQUE index `lower(slug)`; CHECK status |
-| `travel_products` | `published_revision_id → travel_product_revisions` nullable until first publish | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); composite FK (published_revision_id, id) → travel_product_revisions(id, travel_product_id) |
-| `travel_product_revisions` | `travel_product_id → travel_products`, `edited_by_user_id → users` nullable | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); revision > 0; immutable content snapshot; publish applies structured relations atomically |
+| `travel_products` | `current_draft_revision_id → travel_product_revisions`, `published_revision_id → travel_product_revisions` nullable | UNIQUE index `lower(slug)`; CHECK participation_type IN ('OPEN_TRIP','PRIVATE_TRIP'); CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); PUBLISHED/UNPUBLISHED require published_revision_id; DRAFT requires current_draft_revision_id; composite owner/revision FKs enforce same product; public API/Booking read published snapshot only |
+| `travel_product_revisions` | `travel_product_id → travel_products`, `edited_by_user_id → users` nullable | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); revision > 0; publication_state DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; partial UNIQUE (`travel_product_id`) WHERE publication_state='DRAFT'; immutable content snapshot; publish applies structured relations atomically |
 | `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
 | `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
-| `product_media` | `travel_product_id → travel_products`, `media_asset_id → media_assets` | UNIQUE (`travel_product_id`, `media_asset_id`); partial UNIQUE (`travel_product_id`) WHERE usage_role='COVER'; CHECK role COVER/GALLERY and sort_order >= 0; index (`travel_product_id`, `usage_role`, `sort_order`); publish only clean public media |
+| `product_media` | `travel_product_id → travel_products`, `media_asset_id → media_assets` | UNIQUE (`travel_product_id`, `media_asset_id`); partial UNIQUE (`travel_product_id`) WHERE usage_role='COVER'; CHECK role COVER/GALLERY and sort_order >= 0; index (`travel_product_id`, `usage_role`, `sort_order`); draft editing source only; published media comes from TravelProductRevisionMedia |
 | `itinerary_variants` | `travel_product_id → travel_products`; FK komposit (`price_package_id`, `travel_product_id`) → `price_packages(id, travel_product_id)` | UNIQUE (`id`, `travel_product_id`, `price_package_id`); duration_days > 0; reusable across Departure/Meeting Point options |
 | `itinerary_days` | `itinerary_variant_id → itinerary_variants` | UNIQUE (`itinerary_variant_id`, `day_number`); day_number > 0 |
 | `itinerary_items` | `itinerary_day_id → itinerary_days` | CHECK sort_order >= 0; index (`itinerary_day_id`, `sort_order`) |
@@ -230,7 +238,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90
 | `notification_templates` | — | UNIQUE (code, channel) |
 | `notification_deliveries` | `outbox_message_id → outbox_messages` | `recipient_normalized varchar(320) NOT NULL` adalah kolom eksplisit di data dictionary; nilainya kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0 |
-| `audit_events` | `actor_user_id → users` nullable | append-only; index (entity_type, entity_id, created_at) dan private_trip_request_id |
+| `audit_events` | `actor_user_id → users` nullable | append-only; CHECK outcome IN ('SUCCESS','DENIED','FAILED'); CHECK subject_type/subject_id hadir bersama; index (entity_type, entity_id, created_at DESC), (subject_type, subject_id, created_at DESC), (actor_user_id, created_at DESC), request_id; no UPDATE/DELETE for runtime role |
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
 
 ## 5. Indeks yang wajib dibuat
@@ -244,7 +252,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90
 - Unique expression index `lower(slug)` untuk pages, articles, article_categories, gallery_albums, destinations, experience_categories, travel_products.
 - Unique expression index `(entity_type, lower(old_slug))` untuk slug_redirects.
 - Partial unique index:
-  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
+  - `page_revisions(page_id) WHERE publication_state = 'DRAFT'`
+  - `travel_product_revisions(travel_product_id) WHERE publication_state = 'DRAFT'`
+  - `site_configuration_revisions(site_configuration_id) WHERE publication_state = 'DRAFT'`
+  - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
@@ -257,6 +268,13 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90
 | `sessions` | (`user_id, expires_at`), (`expires_at`) untuk cleanup |
 | `recovery_codes` | (`user_id`, `used_at`) |
 | `navigation_items` | (`menu_id, parent_id, sort_order`) |
+| `page_revisions` | (`page_id, revision_number DESC`) |
+| `travel_product_revisions` | (`travel_product_id, revision_number DESC`) |
+| `site_configuration_revisions` | (`site_configuration_id, revision_number DESC`) |
+| `page_revision_media` | (`page_revision_id, sort_order`) |
+| `travel_product_revision_media` | (`travel_product_revision_id, sort_order`) |
+| `site_configuration_revision_media` | (`site_configuration_revision_id, sort_order`) |
+| `media_assets` | (`scan_status, visibility`) |
 | `gallery_items` | (`album_id, sort_order`) |
 | `itinerary_items` | (`itinerary_day_id, sort_order`) |
 | `departures` | (`travel_product_id, starts_at, status`), (`status, booking_closes_at`) |
@@ -272,7 +290,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (90
 | `refund_payout_attempts` | (`refund_id, attempted_at DESC`), partial index attempt gagal yang perlu retry |
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
-| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`private_trip_request_id`) |
+| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`request_id`) |
 | `expenses` | (`status, occurred_at`) |
 | `reconciliation_records` | (`payment_transaction_id, reconciled_at`) |
 
@@ -292,7 +310,8 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2) dan balance = 50% sisanya.
 - Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
 - Outbox: attempt_count >= 0; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL.
-- Media: size_bytes >= 0; status visibility/scan allowlist.
+- Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.
+- Media: size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED. Public revision media requires CLEAN + PUBLIC.
 
 ### 6.2 Invariant lintas baris yang bukan CHECK biasa
 
@@ -306,12 +325,14 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - jumlah reconciliation tidak melampaui payment transaction;
 - refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
 - add-on dipilih hanya jika tersedia untuk travel product terkait;
-- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten.
+- tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;
+- public CMS API reads only owner.published_revision_id while status=PUBLISHED; Admin preview reads current_draft_revision_id only; Booking pricing resolves the published TravelProduct snapshot, never mutable draft tables.
 
 Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak menjamin integritas lintas baris dengan pola tersebut.
 
 ## 7. Strategi immutable dan audit
 
+- Published Page/TravelProduct/SiteConfiguration revisions and their revision-media associations are immutable; a content edit creates a new DRAFT revision.
 - Snapshot harga/kebijakan refund, departure history, audit, payment transaction, verification decision, notification attempt, finance adjustment, dan legal hold history bersifat append-only/immutable setelah insert.
 - Untuk memperkuat immutable, gunakan role database runtime tanpa hak UPDATE/DELETE pada tabel append-only dan/atau trigger penolak mutasi. Pilih satu mekanisme standar saat desain privilege selesai.
 - Koreksi transaksi dilakukan dengan adjustment/reversal baru, bukan mengubah fakta historis.
@@ -379,6 +400,8 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 
 ## 11. Sumber desain
 
+- [Audit CMS publication, versioning, dan media](./cms-publication-versioning-media-audit.md)
+- [Audit identity, access control, dan audit trail](./identity-access-audit-trail-audit.md)
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md)
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
 - [Review integritas skema PostgreSQL](./schema-integrity-review.md)
