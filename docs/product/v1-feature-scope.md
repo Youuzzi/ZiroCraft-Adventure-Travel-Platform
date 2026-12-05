@@ -61,7 +61,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on layanan yang melekat pada perjalanan. Add-on bukan mekanisme untuk menjual barang, menyewakan alat, atau membuat transaksi transportasi mandiri.
 - Sistem membuat referensi unik dan satu kewajiban pembayaran total.
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
-- Nilai/persentase DP dan tenggat dapat dikonfigurasi setelah kebijakan klien ditetapkan.
+- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; peserta tidak dapat menentukan DP arbitrer. Tenggat DP/pelunasan dan penanganan pembayaran terlambat tetap memerlukan keputusan NUN.
 - Transfer manual, unggah bukti, verifikasi, penolakan, dan pencatatan refund menjadi alur awal.
 - Kebijakan refund disiapkan agar dapat dikonfigurasi; angka dan kondisi refund belum menjadi aturan resmi sebelum dikonfirmasi klien.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
@@ -109,10 +109,10 @@ Keputusan yang sudah disepakati untuk V1:
 - Private Trip menggunakan konfigurasi kapasitas tersendiri dan dapat dihitung per rombongan.
 - Private Trip memiliki harga standar publik dan penawaran khusus untuk permintaan di luar paket publik.
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
-- Pembayaran berupa FULL atau DP + satu kali pelunasan; tidak ada cicilan bertahap.
+- Pembayaran berupa FULL 100% atau DP tepat 50% + satu kali pelunasan 50%; tidak ada cicilan bertahap atau nominal DP arbitrer.
 
 Hal yang masih perlu dikonfirmasi:
-1. Persentase/nilai DP default dan tenggat DP/pelunasan.
+1. Tenggat DP/pelunasan, penanganan pembayaran terlambat, dan apakah semua produk mengizinkan pilihan FULL maupun DEPOSIT_AND_BALANCE.
 2. Kebijakan refund final dan biaya pembatalan.
 3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 4. Kebutuhan Finance untuk kas/bank, kategori biaya, lampiran, dan ekspor.
