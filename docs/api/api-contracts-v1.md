@@ -199,7 +199,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 |---|---|---|---|
 | `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
 | `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
-| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
+| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.create`, `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
 | `POST /admin/payments/submissions/{id}/verify` | `payment.submission.verify` + step-up sesuai policy | `decision`, `reason`, `amountRecognized` hanya jika validasi bisnis mengizinkan | Wajib |
 | `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, stages | — |
