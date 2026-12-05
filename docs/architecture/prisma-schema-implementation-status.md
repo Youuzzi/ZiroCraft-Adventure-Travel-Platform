@@ -5,7 +5,7 @@
 The first Prisma schema pass is generated from the canonical PostgreSQL Data Dictionary and includes Departure/Trip Execution, Private Trip Offer snapshots, CMS revision pointers/media snapshots, and generalized audit-event context.
 
 - 95 Prisma models.
-- 794 scalar columns.
+- 796 scalar columns.
 - 90 single-column primary keys and 5 composite primary keys.
 - 143 single-column FK relations and 6 composite owner/revision FK relations represented in Prisma.
 - 86 representable unique constraints.
