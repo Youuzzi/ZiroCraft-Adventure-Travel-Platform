@@ -273,7 +273,7 @@ ALTER TABLE site_configuration_revision_media
 ALTER TABLE travel_products
   ADD CONSTRAINT travel_products_participation_type_ck CHECK (participation_type IN ('OPEN_TRIP', 'PRIVATE_TRIP')),
   ADD CONSTRAINT travel_products_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNPUBLISHED')),
-  ADD CONSTRAINT travel_products_revision_pointer_ck CHECK (status = 'DRAFT' OR published_revision_id IS NOT NULL);
+  ADD CONSTRAINT travel_products_revision_pointer_ck CHECK ((status = 'DRAFT' AND published_revision_id IS NULL) OR (status IN ('PUBLISHED', 'UNPUBLISHED') AND published_revision_id IS NOT NULL));
 
 ALTER TABLE travel_product_revisions
   ADD CONSTRAINT travel_product_revisions_number_ck CHECK (revision_number > 0),
