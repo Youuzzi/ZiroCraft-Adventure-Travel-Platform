@@ -5,9 +5,13 @@ import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '@zirocraft/database';
 import { hashSessionToken } from '../auth/session-token.js';
 
-const WINDOW_SECONDS = 300;
-const MAX_ATTEMPTS = 5;
-const BLOCK_SECONDS = 300;
+function configuredInteger(name: string, fallback: number, minimum: number, maximum: number): number {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+    throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
+  }
+  return value;
+}
 
 @Injectable()
 export class RateLimitService {
@@ -35,6 +39,9 @@ export class RateLimitService {
     response: Response,
     requestId: string,
   ): Promise<void> {
+    const windowSeconds = configuredInteger('RATE_LIMIT_WINDOW_SECONDS', 300, 60, 3_600);
+    const maxAttempts = configuredInteger('RATE_LIMIT_MAX_ATTEMPTS', 5, 2, 50);
+    const blockSeconds = configuredInteger('RATE_LIMIT_BLOCK_SECONDS', 300, 60, 3_600);
     const scopes = [
       { kind: 'ACCOUNT', value: accountScope.trim().toLowerCase() || 'unknown' },
       ...(clientIp ? [{ kind: 'IP', value: clientIp }] : []),
@@ -49,7 +56,7 @@ export class RateLimitService {
         VALUES (
           ${action + ':' + scope.kind},
           ${scopeHash},
-          to_timestamp(floor(extract(epoch FROM NOW()) / ${WINDOW_SECONDS}) * ${WINDOW_SECONDS}),
+          to_timestamp(floor(extract(epoch FROM NOW()) / ${windowSeconds}) * ${WINDOW_SECONDS}),
           1,
           NOW() + INTERVAL '1 day',
           NOW(),
@@ -60,8 +67,8 @@ export class RateLimitService {
           attempt_count = rate_limit_buckets.attempt_count + 1,
           blocked_until = CASE
             WHEN rate_limit_buckets.blocked_until > NOW() THEN rate_limit_buckets.blocked_until
-            WHEN rate_limit_buckets.attempt_count + 1 >= ${MAX_ATTEMPTS}
-              THEN NOW() + (${BLOCK_SECONDS} * INTERVAL '1 second')
+            WHEN rate_limit_buckets.attempt_count + 1 >= ${maxAttempts}
+              THEN NOW() + (${blockSeconds} * INTERVAL '1 second')
             ELSE NULL
           END,
           updated_at = NOW()
