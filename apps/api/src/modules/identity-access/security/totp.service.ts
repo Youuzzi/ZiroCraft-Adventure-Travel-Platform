@@ -15,8 +15,9 @@ function encodeBase32(input: Buffer): string {
     value = (value << 8) | byte;
     bits += 8;
     while (bits >= 5) {
-      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
       bits -= 5;
+      output += BASE32_ALPHABET[(value >>> bits) & 31];
+      value &= (1 << bits) - 1;
     }
   }
 
@@ -40,8 +41,9 @@ function decodeBase32(input: string): Buffer {
     value = (value << 5) | index;
     bits += 5;
     if (bits >= 8) {
-      output.push((value >>> (bits - 8)) & 255);
       bits -= 8;
+      output.push((value >>> bits) & 255);
+      value &= (1 << bits) - 1;
     }
   }
 
