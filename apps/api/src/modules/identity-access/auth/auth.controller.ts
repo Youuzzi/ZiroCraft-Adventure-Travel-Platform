@@ -59,7 +59,7 @@ export class AuthController {
   @UseGuards(SessionAuthGuard)
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
-  ): { user: { id: string; email: string; displayName: string }; permissions: string[] } {
+  ): { user: { id: string; email: string; displayName: string }; permissions: string[]; mfaEnabled: boolean } {
     return {
       user: {
         id: user.userId,
@@ -67,6 +67,7 @@ export class AuthController {
         displayName: user.displayName,
       },
       permissions: user.permissions,
+      mfaEnabled: user.mfaEnabled,
     };
   }
 }
