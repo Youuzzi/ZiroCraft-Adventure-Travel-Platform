@@ -111,7 +111,7 @@ Implementasi pada branch pengganti mengubah `TotpService` untuk mengembalikan ma
 Target endpoint: POST /auth/mfa/recovery/rotate.
 
 Requirements:
-1. Authenticated full session, bukan MFA_PENDING.
+1. Authenticated full session, bukan MFA_PENDING; route is bound to current user and does not accept a target user ID.
 2. Permission self-management dan fresh MFA step-up.
 3. Dalam satu transaksi: lock user/credential, revoke seluruh unused recovery codes lama, generate/hash/insert set baru, tulis AuditEvent.
 4. Return plaintext codes hanya sekali setelah commit.
@@ -119,7 +119,7 @@ Requirements:
 6. Concurrent rotation requests harus menghasilkan satu hasil valid; request kedua ditolak/retry idempoten.
 7. Rotation tidak boleh mengubah TOTP secret atau mematikan MFA.
 
-Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests masih menjadi merge gate. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
+Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by authenticated self-session and fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests masih menjadi merge gate. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
 
 ## 6. Step-up authentication
 
