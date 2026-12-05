@@ -85,8 +85,8 @@ Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token s
 | `POST /auth/mfa/recovery` | Staf dengan session `MFA_PENDING` | Challenge-bound cookie session | `code` (recovery code) | Challenge diselesaikan; recovery code tidak dikembalikan | Single-use |
 | `POST /auth/logout` | Staf | Session aktif | Tidak ada body | `{ "loggedOut": true }` | Idempoten |
 | `GET /auth/me` | Staf | Session aktif | Tidak ada | User, role, permission, MFA state yang aman ditampilkan | Tidak |
-| `POST /auth/mfa/enroll` | Staf | `identity.mfa.manage_self` | Tidak ada | Enrollment secret/URI sekali tampil dan expiry | Tidak |
-| `POST /auth/mfa/enroll/verify` | Staf | `identity.mfa.manage_self` | `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
+| `POST /auth/mfa/enroll` | Staf | `identity.mfa.manage_self` | Tidak ada | `credentialId`, `secret`, `otpauthUrl` (secret/URI hanya ditampilkan saat enrollment dimulai) | Tidak |
+| `POST /auth/mfa/enroll/verify` | Staf | `identity.mfa.manage_self` | `credentialId`, `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
 | `POST /auth/mfa/recovery/rotate` | Staf | `identity.mfa.rotate_recovery` + step-up | Konfirmasi step-up | Recovery code baru; seluruh code lama diinvalidasi | Idempoten per request (rancangan; belum tersedia pada runtime) |
 | `POST /auth/mfa/step-up` | Staf | Session aktif | `code` | Freshness/step-up context | Replay-protected |
 
