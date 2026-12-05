@@ -11,10 +11,10 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 ## 2. Status implementasi saat ini
 
 - Main memiliki fondasi Identity/Access awal, session authentication, user/role/permission relations dan AuditEvent.
-- PR #17 (branch backend-mfa-totp-2026-12-05) menambahkan TOTP enrollment/login/recovery/step-up, MFA encryption, MFA_PENDING challenge expiry dan last_accepted_counter schema field.
-- PR #17 belum merged dan masih memiliki security/CI blockers.
-- TotpService.verify() pada PR #17 saat ini hanya mengembalikan boolean; MfaService belum membaca/menulis last_accepted_counter. Karena itu replay protection belum berfungsi walaupun kolom schema sudah ditambahkan.
-- Recovery-code rotation/revocation endpoint, durable rate limiter, PostgreSQL lifecycle/concurrency tests, dan key rotation runbook belum tersedia.
+- Fondasi MFA awal berada pada PR #17, tetapi branch tersebut tertinggal dari main dan tidak akan menjadi branch merge final.
+- Branch pengganti `fix/identity-mfa-security-foundation` membawa ulang perubahan MFA ke baseline main dan menutup beberapa celah: matched TOTP counter + conditional update atomik, strict Origin/Referer, PostgreSQL durable rate limit, recovery rotation, dan versioned encryption key reader/writer.
+- Perubahan pada branch pengganti belum tersedia di main sampai PR baru lulus seluruh gate dan di-merge.
+- PostgreSQL lifecycle/concurrency integration tests, deployment runbook aktual, serta validasi restore/key rotation masih harus dibuktikan sebelum security foundation dinyatakan siap.
 
 ## 3. Session dan cookie contract
 
@@ -95,7 +95,7 @@ Dua request paralel dengan code/time-step yang sama tidak boleh sama-sama berhas
 - Credential replacement/revocation memicu session revocation sesuai policy.
 - Clock source server harus tersinkronisasi; waktu browser tidak dipercaya.
 
-Blocker PR #17: kolom last_accepted_counter belum digunakan oleh service. Menambahkan kolom atau menaikkan index assertion tidak menyelesaikan replay.
+Implementasi pada branch pengganti mengubah `TotpService` untuk mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL. Counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. Pengujian unit membuktikan matched counter; replay concurrency lintas koneksi masih wajib dibuktikan dengan PostgreSQL integration test.
 
 ## 5. Recovery code lifecycle
 
@@ -119,7 +119,7 @@ Requirements:
 6. Concurrent rotation requests harus menghasilkan satu hasil valid; request kedua ditolak/retry idempoten.
 7. Rotation tidak boleh mengubah TOTP secret atau mematikan MFA.
 
-Endpoint belum tersedia pada PR #17. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
+Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by fresh step-up, dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. PostgreSQL concurrency/rollback tests masih menjadi merge gate. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
 
 ## 6. Step-up authentication
 
@@ -158,7 +158,7 @@ Rules:
 9. Server-to-server worker/provider callback menggunakan workload/provider authentication, bukan pengecualian Origin untuk cookie session.
 10. CORS dan Origin validation adalah kontrol berbeda; mengaktifkan CORS tidak otomatis mengamankan CSRF.
 
-Blocker PR #17: middleware saat ini menolak Origin non-allowlisted yang hadir, tetapi request mutation tanpa Origin masih lolos. Perilaku ketika Origin dan Referer sama-sama tidak ada harus ditutup dan diuji.
+Branch pengganti menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
 
 ## 8. Durable rate limiting
 
@@ -186,16 +186,17 @@ Required actions:
 
 Threshold harus configurable dan dicatat sebagai deployment policy. Baseline awal yang dapat dievaluasi: 5 gagal verifikasi per account/action per 5 menit, disertai IP bucket dan escalating backoff; jangan menerapkan permanent account lockout yang mudah dipakai untuk denial-of-service.
 
-Blocker PR #17: durable rate limiting belum tersedia.
+Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, serta cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429 dan audit. Multi-connection PostgreSQL concurrency tests masih menjadi merge gate.
 
 ## 9. MFA secret encryption dan key management
 
-PR #17 menggunakan AES-256-GCM:
+Branch pengganti menggunakan AES-256-GCM:
 - 32-byte key.
 - Random 12-byte IV.
 - 16-byte authentication tag.
-- Ciphertext envelope version v1.
-- MFA_ENCRYPTION_KEY_V1 berupa base64 yang decode tepat 32 bytes.
+- Ciphertext envelope version v1/v2.
+- `MFA_ENCRYPTION_KEY_V1` dan `MFA_ENCRYPTION_KEY_V2` berupa base64 yang masing-masing decode tepat 32 bytes.
+- `MFA_ENCRYPTION_ACTIVE_KEY_VERSION` menentukan versi writer; reader mendukung V1 dan V2 selama key terkait tersedia.
 
 Deployment contract:
 1. Key dibuat dengan cryptographically secure generator di secret manager/secure deployment environment.
@@ -207,7 +208,7 @@ Deployment contract:
 7. Backup/restore harus memastikan key version yang dibutuhkan tersedia selama retention yang sah.
 8. Key loss tidak boleh diselesaikan dengan reset plaintext atau bypass MFA; gunakan controlled recovery workflow.
 
-Blocker PR #17: provisioning, versioned rotation, recovery behavior dan operational runbook belum lengkap.
+Code mendukung dual-version read dan active-version write, dengan unit test V1→V2. Provisioning via secret manager, batch re-encryption job, restore drill, ownership dan key-loss recovery runbook tetap deployment gates; jangan retire V1 sebelum seluruh ciphertext dire-encrypt dan restore diuji.
 
 ## 10. Audit contract
 
@@ -239,9 +240,9 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | POST /auth/mfa/verify | MFA_PENDING + rate limit | code | Promote challenge session to full session |
 | POST /auth/mfa/recovery | MFA_PENDING + rate limit | recovery code | Promote challenge session to full session |
 | POST /auth/mfa/step-up | Full session + rate limit | code | Refresh current session MFA freshness |
-| POST /auth/mfa/recovery/rotate | Full session + self-management + fresh step-up | confirmation | New recovery codes once; old codes revoked |
+| POST /auth/mfa/recovery/rotate | Full session + fresh step-up (300s) + rate limit | — | New recovery codes once; old unused codes revoked |
 
-Recovery rotation is a planned endpoint, not implemented in PR #17.
+Recovery rotation is implemented on the replacement branch, not yet available on main.
 
 ## 12. Required PostgreSQL and security tests
 
@@ -266,20 +267,20 @@ Recovery rotation is a planned endpoint, not implemented in PR #17.
 - Audit redaction and fail-closed behavior.
 - Session revocation and logout idempotency.
 
-Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. These need PostgreSQL-backed integration tests.
+Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. These need PostgreSQL-backed integration tests. The replacement branch currently adds focused unit tests but does not yet satisfy this full integration gate.
 
 ## 13. PR #17 merge gate
 
 PR #17 may merge only after all of the following are closed:
 
-1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up.
-2. MFA_PENDING challenge expiry and route isolation proven by integration tests.
-3. Origin/Referer missing-origin mutation bypass fixed.
-4. Durable rate limiting implemented for login/MFA/recovery/step-up.
-5. Recovery code rotation/revocation endpoint implemented and tested.
+1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up and proven with PostgreSQL concurrency tests.
+2. MFA_PENDING challenge expiry and route isolation proven by PostgreSQL/API integration tests.
+3. Origin/Referer missing-origin mutation bypass fixed and middleware/browser integration tests pass.
+4. Durable rate limiting implemented for login/MFA/recovery/step-up and shared-counter PostgreSQL concurrency tests pass.
+5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace and PostgreSQL rollback/concurrency tests.
 6. PostgreSQL lifecycle/concurrency/security tests pass.
-7. Encryption key provisioning/versioned rotation/failure contract documented and validated.
-8. Index sessions_pending_challenge_expiry_idx is justified by a real query/cleanup worker or removed if unused; schema catalog assertion must match the intentional operational index set, not be changed blindly.
+7. Encryption key provisioning/versioned rotation/failure contract documented, tested, and operationally exercised.
+8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; schema catalog assertion is updated to the actual migration catalog (96 tables, 38 operational indexes).
 9. Docs, traceability, API contract and security status are updated in the same PR.
 10. Full CI and main CI green.
 
