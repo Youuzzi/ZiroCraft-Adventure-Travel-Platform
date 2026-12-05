@@ -1,6 +1,6 @@
 # Model Domain dan Kepemilikan Data
 
-> Status: Rancangan konseptual awal untuk V1. Entitas dan relasi di bawah menjadi dasar desain skema, bukan migration atau kontrak API final.
+> Status: Model domain kanonis V1 yang telah direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema (95 tabel/796 kolom). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
 
 ## Tujuan dan batas model
 

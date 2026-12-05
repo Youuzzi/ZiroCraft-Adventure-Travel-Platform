@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Kesamaan dokumen diverifikasi statis; dua migration juga dijalankan pada PostgreSQL 18.7 bersih melalui GitHub Actions CI. Belum ada production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Dua migration berhasil dijalankan pada PostgreSQL 18.7 bersih melalui GitHub Actions CI. Run #135 pada PR #17 kemudian gagal di catalog assertion karena skrip mengharapkan 37 operational indexes, sedangkan katalog aktual menunjukkan 38; migration deploy tetap berhasil. Lint/typecheck/test/build dilewati pada run tersebut. Belum ada production deployment.
 
 ## 1. Hasil cakupan
 
@@ -105,7 +105,7 @@ Yang sudah diverifikasi pada catalog PostgreSQL melalui CI:
 - 95 application tables dan 95 primary keys.
 - 173 foreign keys, termasuk 30 composite foreign keys.
 - 104 non-primary unique indexes, termasuk 20 partial/expression unique indexes.
-- 37 operational indexes, 168 CHECK constraints, dan 31 user triggers.
+- 37 operational indexes menurut baseline assertion sebelumnya; run #135 menemukan 38. Index tambahan harus diidentifikasi dan divalidasi sebelum baseline assertion diperbarui. CHECK dan trigger tetap 168 serta 31 user triggers.
 - Keberadaan partial unique indexes kritis serta trigger append-only, Private Trip Offer immutability, dan public media validation.
 
 Yang belum dilakukan:

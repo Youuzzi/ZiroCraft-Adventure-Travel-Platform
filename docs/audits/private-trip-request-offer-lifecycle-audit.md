@@ -1,59 +1,59 @@
-# Private Trip Request & Offer Lifecycle Audit
+# Audit Siklus Hidup Private Trip Request dan Offer
 
-## Scope
+## Cakupan
 
-Audit the Private Trip Request → Offer revision → customer acceptance → Departure/Booking/Payment/Capacity conversion path. This audit does not decide customer cancellation or refund policy.
+Audit alur Private Trip Request → revisi Offer → penerimaan customer → konversi Departure/Booking/Payment/Capacity. Audit ini tidak menetapkan kebijakan pembatalan atau refund customer.
 
-## Findings
+## Temuan
 
-1. Request stores the customer's requested participant count, but Offer did not snapshot the agreed participant count even though the transaction contract says the Admin's offer includes it.
-2. Booking referenced the Offer's product and currency but did not enforce that Booking participant count and grand total equal the accepted Offer.
-3. Offer line rows validated nonnegative amounts but did not enforce row-local arithmetic between quantity, unit amount, and line total.
-4. Acceptance serialized on the Offer row but did not explicitly lock the parent Request first, even though only one revision per Request may be accepted.
-5. Offer/Booking Meeting Point consistency is covered by the composite private_trip_offer_id + meeting_point_id contract; this audit extends the same immutable conversion contract to participant count and total.
+1. Request menyimpan jumlah peserta yang diminta customer, tetapi Offer belum menyimpan snapshot jumlah peserta yang disepakati, padahal kontrak transaksi menyatakan penawaran Admin mencakup jumlah tersebut.
+2. Booking merujuk produk dan currency Offer, tetapi belum memastikan jumlah peserta dan grand total Booking sama dengan Offer yang diterima.
+3. Baris Offer line memvalidasi nominal nonnegatif, tetapi belum memvalidasi aritmetika lokal antara quantity, unit amount, dan line total.
+4. Proses acceptance melakukan serialisasi pada row Offer, tetapi belum secara eksplisit mengunci parent Request terlebih dahulu, padahal hanya satu revisi per Request yang boleh diterima.
+5. Konsistensi Meeting Point Offer/Booking sudah dicakup composite contract private_trip_offer_id + meeting_point_id; audit ini memperluas kontrak konversi immutable yang sama ke jumlah peserta dan total.
 
-## Resolved design
+## Desain yang ditetapkan
 
-- Add participant_count to private_trip_offers as the agreed count snapshot. It is independent of private_trip_requests.participant_count, which records the original request.
-- Add target unique keys (id, participant_count) and (id, travel_product_id, currency, grand_total) on Offer.
-- Booking conversion must match the accepted Offer's product, currency, grand total, participant count, and Meeting Point through composite FK constraints.
-- A Private Trip Offer creates at most one Booking. A Request can have at most one accepted Offer revision.
-- Offer line row check: line_total = ROUND(quantity * unit_amount, 2). Offer subtotal must equal the sum of its lines in the same transaction; this aggregate check is enforced by the application transaction, not a row CHECK.
-- Acceptance lock order begins with PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation; the partial unique accepted-offer index remains the final concurrency guard.
-- Offer conversion creates/assigns the Departure, Booking, payment obligation, and GROUP capacity allocation in one transaction. A Request alone never reserves capacity or creates payment obligations.
-- accepted_at is populated only when the Booking conversion succeeds in the same transaction. If conversion fails, Offer remains SENT and no partial Departure/Booking/Payment/Capacity state survives.
-- SENT/ACCEPTED Offer snapshots remain immutable. A material change creates a new revision. The accepted Offer is not edited after conversion.
+- Tambahkan `participant_count` pada `private_trip_offers` sebagai snapshot jumlah peserta yang disepakati. Field ini terpisah dari `private_trip_requests.participant_count`, yang mencatat permintaan awal.
+- Tambahkan unique key target `(id, participant_count)` dan `(id, travel_product_id, currency, grand_total)` pada Offer.
+- Konversi Booking wajib mencocokkan produk, currency, grand total, jumlah peserta, dan Meeting Point dengan Offer yang diterima melalui composite FK.
+- Satu Private Trip Offer hanya dapat menghasilkan maksimal satu Booking. Satu Request hanya dapat memiliki satu revisi Offer yang diterima.
+- CHECK pada baris Offer line: `line_total = ROUND(quantity * unit_amount, 2)`. Subtotal Offer harus sama dengan jumlah seluruh line dalam transaksi yang sama; pemeriksaan aggregate ini ditegakkan oleh application transaction, bukan row CHECK.
+- Urutan lock acceptance dimulai dari PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation; partial unique accepted-offer index tetap menjadi perlindungan konkurensi terakhir.
+- Konversi Offer membuat/menetapkan Departure, Booking, payment obligation, dan GROUP capacity allocation dalam satu transaksi. Request saja tidak pernah memesan kapasitas atau membuat payment obligation.
+- `accepted_at` hanya diisi ketika konversi Booking berhasil dalam transaksi yang sama. Jika konversi gagal, Offer tetap SENT dan tidak ada state Departure/Booking/Payment/Capacity parsial yang tersisa.
+- Snapshot Offer SENT/ACCEPTED tetap immutable. Perubahan material membuat revisi baru. Offer yang diterima tidak diedit setelah konversi.
 
-## Lifecycle contract
+## Kontrak lifecycle
 
 ### PrivateTripRequest
 
 - SUBMITTED → UNDER_REVIEW → OFFERED → CONVERTED.
-- A request can be cancelled/closed before conversion according to the Admin workflow.
-- A request is not a Booking and does not reserve capacity.
-- requested_end_date may be null; if present it cannot precede requested_start_date.
-- participant_count must be positive.
+- Request dapat dibatalkan/ditutup sebelum konversi sesuai alur Admin.
+- Request bukan Booking dan tidak memesan kapasitas.
+- `requested_end_date` boleh null; jika ada, nilainya tidak boleh mendahului `requested_start_date`.
+- `participant_count` harus positif.
 
 ### PrivateTripOffer
 
-- DRAFT → SENT → ACCEPTED, with non-acceptance terminal/revision states DECLINED, EXPIRED, SUPERSEDED, or WITHDRAWN.
-- Only DRAFT is editable. SENT is a customer-facing immutable commercial/schedule snapshot.
-- SENT requires valid proposed schedule, Meeting Point reference+snapshot, and itinerary snapshot.
-- valid_until must be later than creation; acceptance after expiry is rejected.
-- ACCEPTED requires accepted_at, and accepted_at is set only after conversion commits.
-- At most one ACCEPTED revision per Request.
+- DRAFT → SENT → ACCEPTED, dengan status terminal/non-acceptance per revisi: DECLINED, EXPIRED, SUPERSEDED, atau WITHDRAWN.
+- Hanya DRAFT yang dapat diedit. SENT adalah snapshot komersial/jadwal immutable yang ditujukan ke customer.
+- SENT membutuhkan jadwal usulan valid, referensi+snapshot Meeting Point, dan snapshot itinerary.
+- `valid_until` harus lebih besar dari waktu pembuatan; acceptance setelah kedaluwarsa ditolak.
+- ACCEPTED membutuhkan `accepted_at`, dan `accepted_at` hanya diisi setelah konversi berhasil commit.
+- Maksimal satu revisi ACCEPTED per Request.
 
-### Booking conversion
+### Konversi Booking
 
-- OPEN_TRIP continues to use a public PricePackage and an allowed Departure Meeting Point.
-- PRIVATE_TRIP uses the accepted Offer as its sole source of price, participant count, Meeting Point, itinerary, and terms.
-- Booking values must equal the accepted Offer snapshot: product, currency, grand total, participant count, and Meeting Point.
-- The special Private Trip Departure may have no public PricePackage and does not create rows in the Open Trip departure_meeting_points mapping.
-- capacity_unit = GROUP; one Booking consumes one group unit while its participant count remains the actual number of people.
+- OPEN_TRIP tetap menggunakan PricePackage publik dan Departure Meeting Point yang diizinkan.
+- PRIVATE_TRIP menggunakan Offer yang diterima sebagai satu-satunya sumber harga, jumlah peserta, Meeting Point, itinerary, dan syarat.
+- Nilai Booking harus sama dengan snapshot Offer yang diterima: product, currency, grand total, participant count, dan Meeting Point.
+- Departure khusus Private Trip boleh tidak memiliki public PricePackage dan tidak membuat row pada mapping Open Trip `departure_meeting_points`.
+- `capacity_unit = GROUP`; satu Booking menggunakan satu unit grup sementara participant count tetap menyimpan jumlah orang sebenarnya.
 
-## Engineering boundaries
+## Batas engineering
 
-- Offer line categories remain TRIP_SERVICE, TRANSPORT, and LODGING. TRANSPORT is a trip component, not vehicle rental; LODGING is only a Camping quotation component.
-- No merchandise, equipment rental, fleet, or standalone lodging inventory is introduced.
-- Acceptance proof channel/actor details can be enhanced later without changing the conversion invariants; do not invent an external account model now.
-- Customer cancellation/refund policy remains a separate NUN decision.
+- Kategori Offer line tetap TRIP_SERVICE, TRANSPORT, dan LODGING. TRANSPORT adalah komponen perjalanan, bukan rental kendaraan; LODGING hanya komponen quotation Camping.
+- Tidak ada merchandise, equipment rental, fleet, atau inventaris penginapan mandiri.
+- Kanal/bukti penerimaan Offer dan detail aktor dapat ditingkatkan nanti tanpa mengubah invariant konversi; jangan mengarang model akun eksternal sekarang.
+- Kebijakan pembatalan/refund customer tetap menjadi keputusan NUN yang terpisah.

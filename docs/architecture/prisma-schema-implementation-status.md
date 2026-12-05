@@ -21,9 +21,21 @@ Prisma Schema dan migration direkonsiliasi dengan Logical Schema, Data Dictionar
    - 168 row-local CHECK constraints.
    - 31 user triggers: trigger biasa dan deferred constraint triggers untuk append-only facts, finalisasi attempt satu kali, immutable published CMS revision/media, Outbox payload, policy version, dan pointer draft.
 
-## Verifikasi CI yang sudah lulus
+## Status verifikasi CI dan katalog schema
 
-Migration chain lengkap berhasil diterapkan pada database PostgreSQL 18.7 kosong. Workflow CI terakhir yang diverifikasi (run #115) lulus pada seluruh langkah:
+Migration chain lengkap berhasil diterapkan pada database PostgreSQL 18.7 kosong pada run sebelumnya (run #115). Namun run #135 pada PR #17, commit `6d6b183117ef34945a6043cb03b19f0817fa5e13` (workflow merge commit `6af6e859975772f450b574b1d434e3821dbcb0ab`), **gagal pada langkah PostgreSQL catalog assertion**. Jangan menyatakan CI terbaru lulus.
+
+Rincian run #135:
+
+- Prisma schema validation: lulus.
+- Prisma Client generation: lulus.
+- Migration deploy: lulus.
+- Catalog assertion: gagal karena skrip mengharapkan 37 operational indexes, sedangkan PostgreSQL menemukan 38. Jumlah tabel (95), PK (95), FK (173), composite FK (30), unique indexes (104), partial/expression unique (20), CHECK (168), dan trigger (31) sesuai ekspektasi.
+- Lint, typecheck, test, dan build: dilewati karena catalog assertion gagal.
+
+Temuan ini menunjukkan **ekspektasi assertion belum disinkronkan dengan katalog aktual**, bukan kegagalan penerapan migration. Tetap verifikasi index ke-38 dan tujuan fungsionalnya sebelum mengubah angka assertion; jangan sekadar menaikkan angka tanpa memeriksa definisi index.
+
+CI run #115 sebelumnya lulus pada seluruh langkah:
 
 - Prisma schema validation dan Prisma Client generation.
 - Migration deploy ke PostgreSQL 18.7.
@@ -51,7 +63,7 @@ CI membuktikan migration dapat diterapkan dan objek database yang diharapkan ter
 
 ## Status implementasi backend
 
-Repository sudah memiliki NestJS API bootstrap, Health module, dan Prisma database package. Domain modules/use cases untuk Identity, CMS, Catalog, Booking, Payment, Operations, Finance, dan Outbox belum diimplementasikan. Implementasi backend dimulai dari fondasi Identity/Access dan shared request/security infrastructure, kemudian mengikuti dependensi domain.
+Repository sudah memiliki NestJS API bootstrap, Health module, shared request context, dan Prisma database package. Fondasi Identity/Access sedang berjalan pada PR #17, tetapi belum merged ke `main`. CMS, Catalog, Pricing, Scheduling, Booking, Payment, Operations, Crew, Finance, Notification, dan Outbox belum tersedia sebagai modul runtime/use case lengkap. Schema dan migration yang sudah ada adalah fondasi persistence, bukan bukti bahwa alur bisnis backend telah selesai.
 
 ## Batas keputusan bisnis
 

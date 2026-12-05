@@ -1,0 +1,290 @@
+# Kontrak API V1
+
+> Status: kontrak rancangan engineering untuk integrasi frontend. Dokumen ini menetapkan bentuk resource, endpoint, permission, payload inti, error, dan idempotency. Status endpoint adalah **Rancangan** sampai controller, DTO, authorization guard, OpenAPI, dan integration test tersedia pada branch `main`. Kontrak ini tidak menetapkan kebijakan bisnis NUN yang masih terbuka.
+
+## 1. Konvensi umum
+
+- Base path: `/api/v1`.
+- Format: JSON UTF-8; nama field menggunakan `camelCase`.
+- Identifier internal: UUID string. Reference bisnis seperti `bookingReference` bukan pengganti primary key.
+- Timestamp: ISO 8601 dengan offset; penyimpanan dan response dinormalisasi ke UTC.
+- Nominal uang: string desimal, bukan floating point; selalu disertai `currency` ISO 4217.
+- List: `page` (mulai 1), `pageSize` (default 20, maksimum 100), `sort` dan filter hanya dari allowlist.
+- Semua response memuat `requestId`; server juga menerima/menerbitkan correlation ID.
+- Resource privat hanya dapat dibaca setelah autentikasi, permission, dan pemeriksaan kepemilikan/konteks resource.
+- API publik hanya mengembalikan konten published dan data katalog yang memang boleh dipublikasikan.
+- Frontend tidak mengirim nilai total harga, kapasitas tersedia, status pembayaran, atau keputusan status sebagai sumber kebenaran. Backend menghitung dan memvalidasi ulang.
+
+### 1.1 Bentuk response standar
+
+Berhasil untuk satu resource:
+
+```json
+{
+  "data": {
+    "id": "uuid",
+    "status": "DRAFT"
+  },
+  "meta": {
+    "requestId": "req_opaque"
+  }
+}
+```
+
+Berhasil untuk koleksi:
+
+```json
+{
+  "data": [],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 0,
+    "totalPages": 0,
+    "requestId": "req_opaque"
+  }
+}
+```
+
+### 1.2 Bentuk error standar
+
+```json
+{
+  "error": {
+    "code": "CAPACITY_UNAVAILABLE",
+    "message": "Kapasitas tidak tersedia.",
+    "details": [],
+    "requestId": "req_opaque"
+  }
+}
+```
+
+Kode `error.code` stabil untuk mesin; `message` aman untuk ditampilkan; `details` hanya berisi detail validasi yang tidak sensitif. Stack trace, query, token, secret, dan PII tidak pernah dikembalikan.
+
+| HTTP | Kode umum | Makna |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | Format atau field tidak valid |
+| 401 | `UNAUTHENTICATED` | Session tidak ada/tidak valid/kedaluwarsa |
+| 403 | `FORBIDDEN` | Aktor tidak memiliki permission atau konteks akses |
+| 404 | `RESOURCE_NOT_FOUND` | Resource tidak ada atau tidak boleh diungkap |
+| 409 | `STATE_CONFLICT`, `CAPACITY_UNAVAILABLE`, `IDEMPOTENCY_CONFLICT` | Konflik state, kapasitas, atau key |
+| 413 | `PAYLOAD_TOO_LARGE` | Upload/request terlalu besar |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipe berkas tidak didukung |
+| 422 | `BUSINESS_RULE_VIOLATION` | Data valid secara format tetapi melanggar invariant |
+| 429 | `RATE_LIMITED` | Batas permintaan tercapai |
+| 500 | `INTERNAL_ERROR` | Kesalahan internal tanpa detail implementasi |
+
+## 2. Autentikasi dan sesi Admin
+
+Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token sesi tidak disimpan pada localStorage. Cookie wajib HttpOnly, Secure pada HTTPS, dan SameSite sesuai konfigurasi deployment. Mutasi cookie-authenticated dilindungi CSRF/Origin sesuai security contract.
+
+| Method & path | Aktor | Permission | Request inti | Response inti | Idempotency |
+|---|---|---|---|---|---|
+| `POST /auth/login` | Staf | Publik untuk autentikasi | `email`, `password` | Status login atau MFA challenge; jangan mengeluarkan session penuh sebelum MFA selesai jika diwajibkan | Tidak |
+| `POST /auth/mfa/totp/verify` | Staf dengan challenge aktif | Challenge-bound | `challengeId`, `code` | Session aktif dan profil ringkas | Wajib aman terhadap replay |
+| `POST /auth/mfa/recovery/verify` | Staf dengan challenge aktif | Challenge-bound | `challengeId`, `recoveryCode` | Session aktif dan sisa recovery code tidak dikembalikan | Single-use |
+| `POST /auth/logout` | Staf | Session aktif | Tidak ada body | `{ "loggedOut": true }` | Idempoten |
+| `GET /auth/me` | Staf | Session aktif | Tidak ada | User, role, permission, MFA state yang aman ditampilkan | Tidak |
+| `POST /auth/mfa/enroll` | Staf | `identity.mfa.manage_self` | Tidak ada | Enrollment secret/URI sekali tampil dan expiry | Tidak |
+| `POST /auth/mfa/enroll/verify` | Staf | `identity.mfa.manage_self` | `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
+| `POST /auth/mfa/recovery/rotate` | Staf | `identity.mfa.rotate_recovery` + step-up | Konfirmasi step-up | Recovery code baru; seluruh code lama diinvalidasi | Idempoten per request |
+| `POST /auth/step-up` | Staf | Session aktif | Faktor MFA | Freshness/step-up context | Replay-protected |
+
+Login, MFA challenge, enrollment, recovery, dan step-up harus memiliki rate limit durable. Detail final challenge dan response mengikuti dokumen [Authentication and Authorization](./authentication-and-authorization.md) dan security implementation yang sudah lulus pengujian.
+
+## 3. API publik website
+
+Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menerapkan rate limit, validasi, anti-abuse, dan idempotency.
+
+| Method & path | Tujuan | Request inti | Response inti | Idempotency |
+|---|---|---|---|---|
+| `GET /public/site` | Header/footer, navigasi, metadata global published | — | `siteConfiguration` snapshot | — |
+| `GET /public/pages/{slug}` | Halaman published | — | `page`, `revisionId`, metadata | — |
+| `GET /public/destinations` | Daftar destinasi published | Filter/pagination | `items[]`, pagination | — |
+| `GET /public/destinations/{slug}` | Detail destinasi | — | Detail destinasi dan produk published terkait | — |
+| `GET /public/travel-products` | Katalog perjalanan published | Filter partisipasi/format/destinasi, pagination | Kartu produk dan harga mulai bila tersedia | — |
+| `GET /public/travel-products/{slug}` | Detail produk | — | Snapshot produk, paket aktif, fasilitas, itinerary, syarat, media publik | — |
+| `GET /public/departures` | Jadwal dan ketersediaan | `travelProductId`, rentang tanggal | Departure, Meeting Point yang tersedia, indikator kapasitas | — |
+| `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
+| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
+| `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Token akses privat/one-time atau mekanisme verifikasi yang disetujui | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
+| `POST /public/bookings/{id}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `amountClaimed`, `mediaUploadId`, `payerReference` | Submission berstatus PENDING_REVIEW | Wajib |
+
+### 3.1 Contoh pembuatan Booking Open Trip
+
+Request:
+
+```json
+{
+  "travelProductId": "uuid",
+  "departureId": "uuid",
+  "pricePackageId": "uuid",
+  "meetingPointId": "uuid",
+  "addOns": [
+    { "addOnId": "uuid", "quantity": 1 }
+  ],
+  "booker": {
+    "fullName": "Nama Pemesan",
+    "email": "pemesan@example.com",
+    "phone": "+62..."
+  },
+  "participants": [
+    { "fullName": "Nama Peserta 1" },
+    { "fullName": "Nama Peserta 2" }
+  ],
+  "paymentMethod": "DEPOSIT_AND_BALANCE"
+}
+```
+
+Header wajib: `Idempotency-Key: <random-unique-value>`.
+
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, data peserta, booking window, dan kapasitas di dalam transaksi. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
+
+Response sukses memuat:
+
+- `bookingId` dan `bookingReference`.
+- `status` Booking.
+- `priceSnapshot` dan `grandTotal`.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `nextPaymentStage`.
+- `createdAt` dan `requestId`.
+
+Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Aturan jatuh tempo dan kebijakan bisnis yang belum ditetapkan tidak boleh diasumsikan oleh API.
+
+## 4. CMS dan media Admin
+
+Semua endpoint berikut membutuhkan session Admin dan permission resource-level. Preview/draft tidak pernah tersedia pada API publik.
+
+| Method & path | Permission | Request/response inti | Idempotency |
+|---|---|---|---|
+| `GET /admin/cms/pages` | `cms.page.read` | Filter status, template, pagination; daftar page | — |
+| `POST /admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, draft content; page + draft revision | Wajib |
+| `GET /admin/cms/pages/{id}` | `cms.page.read` | Owner dan pointer revision | — |
+| `PUT /admin/cms/pages/{id}/draft` | `cms.page.update` | `expectedRevisionId`, `content`; draft revision baru/terbarui | Wajib |
+| `POST /admin/cms/pages/{id}/preview` | `cms.page.preview` | Draft revision ID | — |
+| `POST /admin/cms/pages/{id}/publish` | `cms.page.publish` + step-up bila ditetapkan | `expectedRevisionId`; published revision | Wajib |
+| `POST /admin/cms/pages/{id}/unpublish` | `cms.page.publish` | Alasan opsional; status UNPUBLISHED, revision tetap | Wajib |
+| `POST /admin/cms/media/upload-intents` | `cms.media.upload` | Nama, content type, size, checksum | Wajib |
+| `POST /admin/cms/media/{id}/complete` | `cms.media.upload` | Upload reference; status scan PENDING_SCAN | Wajib |
+| `GET /admin/cms/media` | `cms.media.read` | Filter/pagination | — |
+
+Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi field yang disediakan; tidak dapat membuat arbitrary layout/page builder. SiteConfiguration, navigasi, FAQ, galeri, dan media mengikuti batas snapshot publikasi pada audit CMS.
+
+## 5. Catalog, Pricing, Scheduling, dan Private Trip
+
+| Method & path | Permission | Request/response inti | Idempotency |
+|---|---|---|---|
+| `GET /admin/catalog/travel-products` | `catalog.product.read` | Filter/pagination | — |
+| `POST /admin/catalog/travel-products` | `catalog.product.create` | Identitas produk dan draft snapshot | Wajib |
+| `PUT /admin/catalog/travel-products/{id}/draft` | `catalog.product.update` | `expectedRevisionId`, konten dan relasi draft | Wajib |
+| `POST /admin/catalog/travel-products/{id}/publish` | `catalog.product.publish` | `expectedRevisionId` | Wajib |
+| `GET /admin/catalog/destinations` | `catalog.destination.read` | Filter/pagination | — |
+| `POST /admin/catalog/destinations` | `catalog.destination.manage` | Nama, slug, deskripsi, media | Wajib |
+| `GET /admin/pricing/packages` | `pricing.package.read` | Filter produk/status | — |
+| `POST /admin/pricing/packages` | `pricing.package.manage` | Kode slot A/B/C, konten dan nominal paket | Wajib |
+| `PUT /admin/pricing/packages/{id}` | `pricing.package.manage` | Field yang dapat diedit; tidak mengubah snapshot transaksi | Wajib |
+| `GET /admin/scheduling/departures` | `scheduling.departure.read` | Filter produk/tanggal/status | — |
+| `POST /admin/scheduling/departures` | `scheduling.departure.create` | Produk, jadwal, kapasitas, opsi Meeting Point | Wajib |
+| `PUT /admin/scheduling/departures/{id}` | `scheduling.departure.update` | Perubahan yang diizinkan terhadap state Departure | Wajib |
+| `GET /admin/private-trip/requests` | `booking.private_trip.read` | Filter status/tanggal | — |
+| `POST /admin/private-trip/requests/{id}/offers` | `booking.private_trip.offer` | Jadwal usulan, Meeting Point, itinerary, line items, peserta, valid_until | Wajib |
+| `POST /admin/private-trip/offers/{id}/send` | `booking.private_trip.offer` | Konfirmasi revision | Wajib |
+| `POST /public/private-trip-requests` | Publik | Produk, tanggal, peserta, kontak, kebutuhan awal | Wajib |
+| `POST /public/private-trip-offers/{id}/accept` | Token penerima/verification context | Konfirmasi acceptance; bukan menerima nominal dari browser | Wajib |
+
+Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment obligation, dan GROUP capacity allocation secara atomik. Offer SENT/ACCEPTED immutable; perubahan material membuat revision baru. Endpoint publik acceptance harus menggunakan mekanisme verifikasi penerima yang aman, bukan ID Offer saja.
+
+## 6. Booking, Payment, Cancellation, dan Refund Admin
+
+| Method & path | Permission | Request/response inti | Idempotency |
+|---|---|---|---|
+| `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
+| `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
+| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
+| `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
+| `POST /admin/payments/submissions/{id}/verify` | `payment.submission.verify` + step-up sesuai policy | `decision`, `reason`, `amountRecognized` hanya jika validasi bisnis mengizinkan | Wajib |
+| `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, stages | — |
+| `GET /admin/refunds` | `payment.refund.read` | Filter status | — |
+| `POST /admin/refunds` | `payment.refund.create` | Booking, sumber transaksi, requested amount, reason | Wajib |
+| `POST /admin/refunds/{id}/approve` | `payment.refund.approve` + step-up | Approved amount dan decision reason sesuai policy aktif | Wajib |
+| `POST /admin/refunds/{id}/payout-attempts` | `payment.refund.payout` + step-up | Payout attempt reference dan nominal yang diotorisasi | Wajib |
+| `POST /admin/refunds/{id}/payouts` | `payment.refund.payout` | Bukti transfer, payout reference, paid_at, amount sukses | Wajib |
+
+Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial payout tetap disabled sampai kebijakan disetujui.
+
+## 7. Operations dan Crew
+
+| Method & path | Permission | Request/response inti | Idempotency |
+|---|---|---|---|
+| `GET /admin/operations/departures/{id}/manifest` | `operations.manifest.read` + permission PII sesuai field | Daftar peserta dan status attendance/actually departed | — |
+| `PUT /admin/operations/departures/{id}/participants/{participantId}/attendance` | `operations.attendance.manage` | Attendance state, waktu, alasan | Wajib |
+| `POST /admin/operations/departures/{id}/execution/start` | `operations.execution.manage` | Waktu mulai dan snapshot awal | Wajib |
+| `POST /admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Waktu selesai, catatan operasional | Wajib |
+| `GET /admin/operations/departures/{id}/checklist` | `operations.checklist.read` | Checklist snapshot | — |
+| `PUT /admin/operations/departures/{id}/checklist/{recordId}` | `operations.checklist.manage` | Hasil checklist dan catatan | Wajib |
+| `GET /admin/crew` | `crew.read` | Profil kru dan kualifikasi yang diizinkan | — |
+| `POST /admin/operations/departures/{id}/crew-assignments` | `operations.crew.assign` | Crew profile, assignment role, periode | Wajib |
+
+Manifest membedakan peserta terdaftar dan peserta yang benar-benar hadir/berangkat. Data identitas penuh tidak ditampilkan kecuali permission sensitif mengizinkan dan akses tersebut diaudit.
+
+## 8. Finance
+
+| Method & path | Permission | Request/response inti | Idempotency |
+|---|---|---|---|
+| `GET /admin/finance/overview` | `finance.read` | Ringkasan Booking value, cash received, outstanding, refund payout, expense; setiap measure terpisah | — |
+| `GET /admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
+| `POST /admin/finance/expenses` | `finance.expense.create` | Kategori, nominal, currency, occurredAt, description, evidence privat opsional | Wajib |
+| `POST /admin/finance/expenses/{id}/void` | `finance.expense.void` | Alasan void | Wajib |
+| `GET /admin/finance/adjustments` | `finance.adjustment.read` | Filter dan pagination | — |
+| `POST /admin/finance/adjustments` | `finance.adjustment.create` | Tipe, nominal, currency, sumber referensi, alasan | Wajib |
+| `GET /admin/finance/reconciliations` | `finance.reconciliation.read` | Filter sumber/tanggal | — |
+| `POST /admin/finance/reconciliations` | `finance.reconciliation.create` | PaymentTransaction, nominal cocok, waktu, reference note | Wajib |
+| `GET /admin/finance/reports/{reportKey}` | `finance.report.read` | Rentang tanggal dan filter allowlist | — |
+| `POST /admin/finance/reports/{reportKey}/exports` | `finance.report.export` | Parameter laporan | Wajib |
+
+Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan.
+
+## 9. Identity, access, audit, dan konfigurasi
+
+| Method & path | Permission | Request/response inti | Idempotency |
+|---|---|---|---|
+| `GET /admin/users` | `identity.user.read` | Filter/pagination | — |
+| `POST /admin/users/invitations` | `identity.user.invite` | Email, role/permission assignment yang diizinkan, expiry | Wajib |
+| `POST /admin/users/{id}/suspend` | `identity.user.manage` | Alasan | Wajib |
+| `POST /admin/users/{id}/disable` | `identity.user.manage` | Alasan | Wajib |
+| `GET /admin/roles` | `identity.role.read` | Role dan permission mapping | — |
+| `PUT /admin/roles/{id}/permissions` | `identity.role.manage` + step-up | Daftar permission yang diizinkan | Wajib |
+| `GET /admin/audit-events` | `audit.read` | Filter aktor/aksi/entity/tanggal, pagination | — |
+| `GET /admin/audit-events/{id}` | `audit.read` | Event tersanitasi; tanpa secret/PII berlebihan | — |
+| `GET /admin/system/health` | Ops/deployment policy | Status dependency non-sensitif | — |
+
+Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
+
+## 10. Idempotency dan konkurensi
+
+Header `Idempotency-Key` wajib untuk mutasi yang dapat membuat transaksi, mengubah status sensitif, mengalokasikan kapasitas, mengakui pembayaran, membuat payout, atau menjadwalkan side effect.
+
+Server menyimpan scope operasi/pemanggil, key, hash payload kanonis, status/hasil, reference hasil, dan waktu. Key sama + payload sama mengembalikan hasil operasi pertama. Key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`. Hasil operasi tetap tunduk pada otorisasi; key tidak dapat digunakan untuk membaca resource milik aktor lain.
+
+Idempotency tidak menggantikan constraint database. Unique business key, conditional update/row lock, canonical lock order, dan transaksi PostgreSQL tetap wajib untuk kapasitas, penerimaan Offer, payment stage, refund ceiling, reconciliation ceiling, dan Outbox claim.
+
+## 11. Permission catalog minimum
+
+Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-permission assignment adalah konfigurasi instalasi dan tidak ditetapkan oleh nama role di frontend.
+
+- Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`, `identity.mfa.manage_self`, `identity.mfa.rotate_recovery`.
+- CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.media.read`, `cms.media.upload`.
+- Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `pricing.package.read`, `pricing.package.manage`.
+- Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.review`.
+- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
+- Operations/Crew: `operations.manifest.read`, `operations.attendance.manage`, `operations.execution.manage`, `operations.checklist.read`, `operations.checklist.manage`, `operations.crew.assign`, `crew.read`.
+- Finance: `finance.read`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
+- Audit: `audit.read`.
+- Sensitive data permissions harus dipisah: `participant.pii.read`, `participant.identity.read_full`, `evidence.restricted.read`, `evidence.disclose`.
+
+## 12. Batas implementasi dan artefak lanjutan
+
+- Seluruh endpoint pada dokumen ini berstatus Rancangan kecuali endpoint yang secara eksplisit tercantum pada dokumen auth dan telah terbukti ada pada `main`.
+- Implementasi endpoint harus menambahkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, serta audit/idempotency sesuai matriks.
+- Nama endpoint dan field hanya dapat diubah melalui perubahan kontrak terdokumentasi; frontend tidak boleh menebak dari nama tabel Prisma.
+- OpenAPI machine-readable harus dihasilkan sebelum integrasi frontend dianggap contract-complete.
+- Kebijakan NUN yang belum diputuskan tetap menjadi konfigurasi/decision point. Kontrak API tidak boleh mengarang nominal refund, kapasitas release, retensi, atau aturan bisnis lainnya.

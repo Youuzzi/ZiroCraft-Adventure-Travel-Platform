@@ -1,6 +1,6 @@
 # Strategi Kualitas dan Rekayasa
 
-> Status: Standar rancangan. Runtime, framework, workspace, database, ORM, dan runner pengujian awal telah dipilih; konfigurasi CI final akan diterapkan bersama fondasi repository.
+> Status: Standar rekayasa aktif. Workflow GitHub Actions CI sudah tersedia pada `.github/workflows/ci.yml` dan berjalan pada Pull Request ke `main` serta push ke `main`. CI saat ini memvalidasi instalasi dependency, Prisma schema/client, migration PostgreSQL 18.7, katalog schema, lint, typecheck, test, dan build. Pemeriksaan keamanan tambahan, contract test, E2E, performance, serta deployment security scan masih merupakan gerbang lanjutan; jangan menyebutnya aktif sebelum workflow benar-benar tersedia.
 
 ## Prinsip
 
@@ -32,7 +32,22 @@ Kualitas tidak diukur dari jumlah alat yang dipasang. Setiap pemeriksaan harus m
 
 ## Pemeriksaan otomatis
 
-Fondasi yang dipilih:
+### Pemeriksaan yang sudah aktif di CI
+
+Workflow `.github/workflows/ci.yml` menjalankan pemeriksaan berikut secara berurutan:
+
+1. Instalasi dependency workspace dengan lockfile.
+2. Validasi Prisma schema.
+3. Generate Prisma Client.
+4. Deploy seluruh migration ke PostgreSQL 18.7 kosong.
+5. Assertion katalog PostgreSQL untuk jumlah tabel, relasi, index, CHECK, dan trigger.
+6. Lint, typecheck, test, dan build.
+
+Pemeriksaan yang bergantung pada langkah sebelumnya akan dilewati jika langkah tersebut gagal. Status setiap run harus dibaca dari commit dan workflow run yang tepat; hasil hijau pada commit lama tidak membuktikan commit terbaru.
+
+### Pemeriksaan lanjutan yang direncanakan
+
+Fondasi teknologi yang dipilih:
 - Node.js 26 LTS dan PNPM Workspace.
 - TypeScript dengan NestJS 12.
 - Vitest untuk unit dan integration test awal.
@@ -40,17 +55,8 @@ Fondasi yang dipilih:
 - Prisma ORM 7 sebagai ORM awal.
 
 Pemeriksaan CI meliputi:
-- Format dan lint.
-- Type checking.
-- Unit dan integration tests.
-- Contract tests.
-- Build reproducibility.
-- Dependency vulnerability scanning.
-- Secret scanning.
-- Static application security testing.
-- Container/image scanning jika menggunakan container.
-- API dynamic security testing pada lingkungan terisolasi.
-- Validasi workflow CI dan dependency action.
+- Lint, type checking, test, build, serta schema/migration catalog assertion sudah ada di CI. Tidak ada step format terpisah pada workflow saat ini.
+- Contract tests, E2E, performance tests, dependency vulnerability scanning, secret scanning, SAST, container/image scanning, DAST API, serta validasi workflow/action perlu ditambahkan sebagai workflow/job terukur sebelum dianggap aktif.
 
 Pengujian integrasi wajib menggunakan PostgreSQL yang sama dengan database target, bukan menggantinya dengan SQLite. Versi database harus dipatok agar hasil lokal, CI, dan deployment konsisten.
 
@@ -80,5 +86,5 @@ Fondasi repository baru boleh digunakan untuk implementasi domain setelah:
 - Struktur package dan batas modul disepakati.
 - Strategi API dan kontrak ditentukan.
 - Strategi deployment dan isolasi data dapat dijalankan.
-- CI dan standar pengujian berjalan.
+- CI dasar berjalan pada commit yang sedang dinilai, termasuk seluruh pemeriksaan yang diwajibkan untuk perubahan tersebut.
 - Konfigurasi keamanan dasar dan pengelolaan secret didefinisikan.

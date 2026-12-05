@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Rancangan arsitektur konseptual. Domain, kepemilikan data, dan batas transaksi telah dimodelkan secara awal; validasi akhir mengikuti desain skema dan implementasi. PostgreSQL telah ditetapkan sebagai basis data relasional proyek.
+> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Logical Schema telah direkonsiliasi menjadi 95 Prisma models/796 scalar columns dan dua migration utama telah dibuat. Implementasi runtime baru mencakup bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
 
 ## Gaya arsitektur
 
@@ -60,9 +60,17 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - Identity and Access menyediakan keputusan autentikasi/otorisasi, bukan aturan bisnis domain.
 - Setiap klien memiliki database terpisah; tabel tidak membutuhkan tenant_id untuk isolasi antarinstalasi.
 
-## Struktur kode konseptual
+## Peta struktur kode dan status implementasi
 
-Bentuk logis yang diharapkan:
+Struktur berikut adalah peta target arsitektur. Keberadaan schema/database model tidak berarti modul aplikasi terkait sudah diimplementasikan:
+
+- `apps/api`: aplikasi NestJS dan bootstrap API sudah tersedia.
+- `apps/api/src/modules/health`: liveness/readiness sudah tersedia.
+- `apps/api/src/modules/identity-access`: fondasi identity/access sedang diimplementasikan; PR #17 masih draft dan belum menjadi baseline `main`.
+- `packages/database`: Prisma schema, client, dan migration sudah tersedia.
+- `cms`, `catalog`, `pricing`, `scheduling`, `booking`, `payment`, `operations`, `crew`, `finance`, `notification`, dan `audit`: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
+
+Peta package target:
 
 ```text
 apps/
@@ -115,9 +123,16 @@ Struktur tersebut merupakan peta tanggung jawab, bukan instruksi membuat seluruh
 
 Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis PostgreSQL](../domain/postgresql-logical-schema.md) dan [DDL design](../domain/postgresql-ddl-design.md). Rincian batas transaksi, strategi konkurensi, status kandidat, dan skenario pengujian berada di [batas transaksi dan konsistensi](../domain/transaction-and-state-boundaries.md). Audit implementasi keamanan tersedia di [Identity/Access/Audit Trail](../audits/identity-access-audit-trail.md) dan [Finance/Outbox/Reconciliation](../audits/finance-outbox-reconciliation-audit.md).
 
-## Hal yang masih perlu diputuskan
+## Gerbang engineering yang belum selesai
 
-- Integration/concurrency tests untuk kapasitas, konversi Private Trip Offer, payment/refund, Outbox, dan retention worker setelah migration schema lulus di PostgreSQL 18.7 CI.
+- Integration/concurrency tests untuk kapasitas, konversi Private Trip Offer, payment/refund, Outbox, dan retention worker.
+- Implementasi application use case, repository, controller, dan API contract seluruh domain bisnis.
+- OpenAPI yang dihasilkan dari kontrak API dan diuji terhadap consumer frontend.
+- Security hardening Identity/Access dan integration test PostgreSQL.
+- Deployment, backup/restore, observability, dan operational runbook.
+
+## Keputusan bisnis yang masih terbuka
+
 - Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan produk yang mengizinkan FULL/DP.
 - Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
