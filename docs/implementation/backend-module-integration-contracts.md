@@ -96,6 +96,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 7. Buat CapacityAllocation melalui Scheduling.
 8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
 9. Commit satu transaksi.
+10. Setiap participant menyelesaikan intake slot miliknya sendiri melalui token single-use; setiap submission membuat satu BookingParticipant. Booker tidak dapat mengisi PII participant lain.
 
 Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
