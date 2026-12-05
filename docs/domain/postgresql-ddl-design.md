@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: rancangan fisik untuk review, 4 Desember 2026. Baseline target adalah PostgreSQL 18 (mulai diuji pada 18.7). Dokumen ini menerjemahkan data dictionary dan review integritas menjadi kontrak DDL yang dapat dieksekusi. Ini **belum migration SQL**. Keputusan operasional yang masih terbuka dan pengujian integrasi tetap menjadi gerbang sebelum migration dibuat.
+> Status: rancangan fisik V1 yang telah diwujudkan pada migration 0001 (Prisma baseline) dan 0002 (SQL integrity layer), 5 Desember 2026. Target PostgreSQL 18.7. Kedua migration berhasil diterapkan pada database kosong di CI; belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
