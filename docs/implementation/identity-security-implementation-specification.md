@@ -11,10 +11,11 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 ## 2. Status implementasi saat ini
 
 - Main memiliki fondasi Identity/Access awal, session authentication, user/role/permission relations dan AuditEvent.
-- Fondasi MFA awal berada pada PR #17, tetapi branch tersebut tertinggal dari main dan tidak akan menjadi branch merge final.
-- Branch pengganti `fix/identity-mfa-security-foundation` membawa ulang perubahan MFA ke baseline main dan menutup beberapa celah: matched TOTP counter + conditional update atomik, strict Origin/Referer, PostgreSQL durable rate limit, recovery rotation, dan versioned encryption key reader/writer.
-- Perubahan pada branch pengganti belum tersedia di main sampai PR baru lulus seluruh gate dan di-merge.
-- PostgreSQL integration suite pada branch pengganti membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use, dan shared rate limit lintas dua Prisma clients. API middleware/browser integration, lifecycle lain, deployment runbook, dan restore/key rotation drill tetap harus dibuktikan.
+- PR #17 ditutup sebagai superseded tanpa merge; perubahan relevan dibawa ke PR #29 dan berhasil di-merge ke `main` pada commit `61cb3d629aec8a26a976310a6c12ee27bd445d59`.
+- CI PR #29 run #181 dan CI `main` run #182 berhasil: Prisma validation/client generation, PostgreSQL 18.7 migrations/catalog assertions, lint, typecheck, tests, dan build.
+- Main sekarang memiliki matched TOTP counter + conditional update atomik, strict Origin/Referer middleware, PostgreSQL durable rate limit, recovery rotation, dan versioned encryption key reader/writer.
+- PostgreSQL integration suite membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use/rollback, dan shared rate limit lintas dua Prisma clients. Origin middleware policy dan Express middleware juga memiliki unit tests.
+- Full browser/E2E route verification, session revocation lifecycle tambahan, deployment secret runbook, dan restore/key rotation drill tetap production hardening gates.
 
 ## 3. Session dan cookie contract
 
@@ -50,7 +51,7 @@ Replacement branch memakai __Host-zc_admin_session untuk production dan zc_admin
 - Challenge expired harus ditolak server-side; revoke session/clear cookie sesuai lifecycle.
 - Challenge tidak boleh mengembalikan permission list atau data Admin sebelum MFA selesai.
 
-Replacement branch menambahkan challenge expiry field dan query checks pada challenge service. Integration test harus membuktikan tidak ada guard/controller lain yang menerima MFA_PENDING session sebagai full session.
+PR #29 menambahkan challenge expiry field dan query checks pada challenge service; CI #181/#182 lulus. PostgreSQL integration test membuktikan MFA_PENDING ditolak oleh normal authentication dan expired challenge tidak dapat dipromosikan.
 
 ## 4. TOTP verification dan anti-replay
 
@@ -242,7 +243,7 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | POST /auth/mfa/step-up | Full session + rate limit | code | Refresh current session MFA freshness |
 | POST /auth/mfa/recovery/rotate | Full session + fresh step-up (300s) + rate limit | — | New recovery codes once; old unused codes revoked |
 
-Recovery rotation is implemented on the replacement branch, not yet available on main.
+Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-user self scope dan fresh TOTP step-up.
 
 ## 12. Required PostgreSQL and security tests
 
@@ -267,20 +268,20 @@ Recovery rotation is implemented on the replacement branch, not yet available on
 - Audit redaction and fail-closed behavior.
 - Session revocation and logout idempotency.
 
-Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. These need PostgreSQL-backed integration tests. The replacement branch currently adds focused unit tests but does not yet satisfy this full integration gate.
+Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. PostgreSQL-backed tests now cover TOTP replay, recovery rotation/single-use/rollback, challenge expiry, MFA_PENDING isolation, and shared rate limits. Full NestJS/browser E2E, broader session revocation lifecycle, and operational restore drills remain.
 
 ## 13. Security implementation merge gate
 
 Replacement security PR may merge only after all of the following are closed:
 
 1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency suite must pass with exactly-one success.
-2. MFA_PENDING challenge expiry and route isolation proven by PostgreSQL service tests; add full NestJS route integration before production.
+2. MFA_PENDING challenge expiry and normal-session isolation proven by PostgreSQL service tests; full NestJS/browser E2E remains a production gate.
 3. Origin/Referer missing-origin mutation bypass fixed and middleware/browser integration tests pass.
-4. Durable rate limiting implemented for login/MFA/recovery/step-up; shared-counter PostgreSQL multi-client integration test must pass.
-5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace and PostgreSQL concurrency/single-use tests; add rollback failure-injection coverage.
+4. Durable rate limiting implemented for login/MFA/recovery/step-up; shared-counter PostgreSQL multi-client integration test passes in CI #181.
+5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace, single-use concurrency and audit-failure rollback tests; CI #181 passes.
 6. PostgreSQL lifecycle/concurrency/security tests pass.
-7. Encryption key provisioning/versioned rotation/failure contract documented and unit-tested; deployment must exercise re-encryption/restore before retiring V1.
-8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; schema catalog assertion is updated to the expected migration catalog (96 tables, 38 operational indexes) and must pass on PostgreSQL CI.
+7. Encryption key V1/V2 reader/writer and transition unit-tested; deployment must exercise re-encryption/restore before retiring V1.
+8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; catalog assertion for 96 tables/38 operational indexes passes in PR #29 CI #181 and main CI #182.
 9. Docs, traceability, API contract and security status are updated in the same PR.
 10. Full CI and main CI green.
 
