@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
@@ -74,6 +74,32 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    const activeMfa = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id
+      FROM mfa_credentials
+      WHERE user_id = ${user.id}::uuid
+        AND verified_at IS NOT NULL
+        AND revoked_at IS NULL
+      LIMIT 1
+    `;
+    if (activeMfa.length > 0) {
+      await this.audit.record(this.prisma, {
+        actorUserId: user.id,
+        action: 'AUTH_LOGIN',
+        entityType: 'USER',
+        entityId: user.id,
+        outcome: 'DENIED',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: 'MFA_CHALLENGE_NOT_AVAILABLE',
+      });
+      throw new ForbiddenException({
+        code: 'MFA_REQUIRED',
+        message: 'Additional authentication is required',
+      });
+    }
+
     const token = randomBytes(32).toString('base64url');
     const tokenHash = hashSessionToken(token);
     const expiresAt = new Date(Date.now() + sessionTtlSeconds() * 1000);
@@ -125,6 +151,13 @@ export class AuthService {
         AND s.revoked_at IS NULL
         AND s.expires_at > NOW()
         AND u.status = 'ACTIVE'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM mfa_credentials mc
+          WHERE mc.user_id = u.id
+            AND mc.verified_at IS NOT NULL
+            AND mc.revoked_at IS NULL
+        )
       LIMIT 1
     `;
     const session = rows[0];
