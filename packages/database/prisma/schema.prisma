@@ -114,6 +114,7 @@ model Session {
   user_id String @db.Uuid
   token_hash String @db.VarChar(128)
   expires_at DateTime @db.Timestamptz(6)
+  challenge_expires_at DateTime? @db.Timestamptz(6)
   revoked_at DateTime? @db.Timestamptz(6)
   device_metadata Json?
   created_at DateTime @default(now()) @db.Timestamptz(6)
@@ -128,6 +129,7 @@ model MFACredential {
   user_id String @db.Uuid
   type String @db.VarChar(32)
   secret_ciphertext String @db.Text
+  last_accepted_counter BigInt?
   verified_at DateTime? @db.Timestamptz(6)
   revoked_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
