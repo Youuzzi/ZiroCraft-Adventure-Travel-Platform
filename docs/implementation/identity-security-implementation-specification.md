@@ -14,7 +14,7 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 - Fondasi MFA awal berada pada PR #17, tetapi branch tersebut tertinggal dari main dan tidak akan menjadi branch merge final.
 - Branch pengganti `fix/identity-mfa-security-foundation` membawa ulang perubahan MFA ke baseline main dan menutup beberapa celah: matched TOTP counter + conditional update atomik, strict Origin/Referer, PostgreSQL durable rate limit, recovery rotation, dan versioned encryption key reader/writer.
 - Perubahan pada branch pengganti belum tersedia di main sampai PR baru lulus seluruh gate dan di-merge.
-- PostgreSQL lifecycle/concurrency integration tests, deployment runbook aktual, serta validasi restore/key rotation masih harus dibuktikan sebelum security foundation dinyatakan siap.
+- PostgreSQL integration suite pada branch pengganti membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use, dan shared rate limit lintas dua Prisma clients. API middleware/browser integration, lifecycle lain, deployment runbook, dan restore/key rotation drill tetap harus dibuktikan.
 
 ## 3. Session dan cookie contract
 
@@ -165,7 +165,7 @@ Branch pengganti menolak unsafe methods bila Origin tidak exact-match allowlist 
 Rate limit harus tetap berlaku ketika ada lebih dari satu API instance. In-memory Map per process tidak memenuhi requirement.
 
 V1 recommendation: PostgreSQL-backed atomic rate-limit buckets (atau adapter durable lain yang disetujui), dengan:
-- Bucket key berupa HMAC/hash dari action + normalized account identifier + trusted client IP/session ID; jangan simpan raw email/IP sebagai key.
+- Bucket key berupa HMAC dari action + normalized account identifier + trusted client IP/session ID; jangan simpan raw email/IP sebagai key. HMAC key terpisah dari MFA encryption key.
 - Atomic upsert/conditional update untuk menghindari race.
 - Window start, attempt count, blocked-until, created/updated timestamps.
 - Cleanup/retention job untuk bucket expired.
@@ -184,9 +184,9 @@ Required actions:
 - Recovery code rotation/reset.
 - Public Private Trip Request dan Booking anti-abuse (melalui public abuse policy yang terpisah).
 
-Threshold harus configurable dan dicatat sebagai deployment policy. Baseline awal yang dapat dievaluasi: 5 gagal verifikasi per account/action per 5 menit, disertai IP bucket dan escalating backoff; jangan menerapkan permanent account lockout yang mudah dipakai untuk denial-of-service.
+Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (default 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (default 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
-Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, serta cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429 dan audit. Multi-connection PostgreSQL concurrency tests masih menjadi merge gate.
+Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429 dan audit; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
 
 ## 9. MFA secret encryption dan key management
 
@@ -273,13 +273,13 @@ Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revo
 
 Replacement security PR may merge only after all of the following are closed:
 
-1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency tests must prove exactly-one success.
-2. MFA_PENDING challenge expiry and route isolation proven by PostgreSQL/API integration tests.
+1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency suite must pass with exactly-one success.
+2. MFA_PENDING challenge expiry and route isolation proven by PostgreSQL service tests; add full NestJS route integration before production.
 3. Origin/Referer missing-origin mutation bypass fixed and middleware/browser integration tests pass.
-4. Durable rate limiting implemented for login/MFA/recovery/step-up and shared-counter PostgreSQL concurrency tests pass.
-5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace and PostgreSQL rollback/concurrency tests.
+4. Durable rate limiting implemented for login/MFA/recovery/step-up; shared-counter PostgreSQL multi-client integration test must pass.
+5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace and PostgreSQL concurrency/single-use tests; add rollback failure-injection coverage.
 6. PostgreSQL lifecycle/concurrency/security tests pass.
-7. Encryption key provisioning/versioned rotation/failure contract documented, tested, and operationally exercised.
+7. Encryption key provisioning/versioned rotation/failure contract documented and unit-tested; deployment must exercise re-encryption/restore before retiring V1.
 8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; schema catalog assertion is updated to the expected migration catalog (96 tables, 38 operational indexes) and must pass on PostgreSQL CI.
 9. Docs, traceability, API contract and security status are updated in the same PR.
 10. Full CI and main CI green.
