@@ -1,10 +1,11 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
 import type { AuthenticatedSession, AuthenticatedUser } from './auth.types.js';
+import { hashSessionToken } from './session-token.js';
 
 interface UserCredentialRow {
   id: string;
@@ -20,16 +21,22 @@ interface SessionRow {
   user_id: string;
   email: string;
   display_name: string;
-}
-
-function hashSessionToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
+  mfa_enabled: boolean;
+  mfa_verified_at: string | null;
 }
 
 function sessionTtlSeconds(): number {
   const configured = Number(process.env.SESSION_TTL_SECONDS ?? 28_800);
   if (!Number.isSafeInteger(configured) || configured < 900 || configured > 604_800) {
     throw new Error('SESSION_TTL_SECONDS must be an integer between 900 and 604800');
+  }
+  return configured;
+}
+
+function mfaChallengeTtlSeconds(): number {
+  const configured = Number(process.env.MFA_CHALLENGE_TTL_SECONDS ?? 300);
+  if (!Number.isSafeInteger(configured) || configured < 60 || configured > 900) {
+    throw new Error('MFA_CHALLENGE_TTL_SECONDS must be an integer between 60 and 900');
   }
   return configured;
 }
@@ -82,32 +89,27 @@ export class AuthService {
         AND revoked_at IS NULL
       LIMIT 1
     `;
-    if (activeMfa.length > 0) {
-      await this.audit.record(this.prisma, {
-        actorUserId: user.id,
-        action: 'AUTH_LOGIN',
-        entityType: 'USER',
-        entityId: user.id,
-        outcome: 'DENIED',
-        requestId: context.requestId,
-        sourceIp: context.sourceIp,
-        userAgent: context.userAgent,
-        reason: 'MFA_CHALLENGE_NOT_AVAILABLE',
-      });
-      throw new ForbiddenException({
-        code: 'MFA_REQUIRED',
-        message: 'Additional authentication is required',
-      });
-    }
+    const mfaRequired = activeMfa.length > 0;
+    const sessionMetadata = JSON.stringify({
+      auth_level: mfaRequired ? 'MFA_PENDING' : 'PASSWORD_ONLY',
+    });
 
     const token = randomBytes(32).toString('base64url');
     const tokenHash = hashSessionToken(token);
     const expiresAt = new Date(Date.now() + sessionTtlSeconds() * 1000);
+    const challengeExpiresAt = mfaRequired
+      ? new Date(Date.now() + mfaChallengeTtlSeconds() * 1000)
+      : null;
 
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
-        INSERT INTO sessions (user_id, token_hash, expires_at, created_at)
-        VALUES (${user.id}::uuid, ${tokenHash}, ${expiresAt}, NOW())
+        INSERT INTO sessions (
+          user_id, token_hash, expires_at, challenge_expires_at, device_metadata, created_at
+        )
+        VALUES (
+          ${user.id}::uuid, ${tokenHash}, ${expiresAt}, ${challengeExpiresAt},
+          ${sessionMetadata}::jsonb, NOW()
+        )
       `;
       await tx.$executeRaw`
         UPDATE users
@@ -116,7 +118,7 @@ export class AuthService {
       `;
       await this.audit.record(tx, {
         actorUserId: user.id,
-        action: 'AUTH_LOGIN',
+        action: mfaRequired ? 'AUTH_PASSWORD_VERIFIED' : 'AUTH_LOGIN',
         entityType: 'USER',
         entityId: user.id,
         outcome: 'SUCCESS',
@@ -129,6 +131,7 @@ export class AuthService {
     return {
       token,
       expiresAt,
+      mfaRequired,
       user: {
         id: user.id,
         email: user.email,
@@ -144,19 +147,30 @@ export class AuthService {
         s.id AS session_id,
         u.id AS user_id,
         u.email,
-        u.display_name
+        u.display_name,
+        EXISTS (
+          SELECT 1
+          FROM mfa_credentials mc
+          WHERE mc.user_id = u.id
+            AND mc.verified_at IS NOT NULL
+            AND mc.revoked_at IS NULL
+        ) AS mfa_enabled,
+        s.device_metadata->>'mfa_verified_at' AS mfa_verified_at
       FROM sessions s
       INNER JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ${tokenHash}
         AND s.revoked_at IS NULL
         AND s.expires_at > NOW()
         AND u.status = 'ACTIVE'
-        AND NOT EXISTS (
-          SELECT 1
-          FROM mfa_credentials mc
-          WHERE mc.user_id = u.id
-            AND mc.verified_at IS NOT NULL
-            AND mc.revoked_at IS NULL
+        AND (
+          NOT EXISTS (
+            SELECT 1
+            FROM mfa_credentials mc
+            WHERE mc.user_id = u.id
+              AND mc.verified_at IS NOT NULL
+              AND mc.revoked_at IS NULL
+          )
+          OR s.device_metadata->>'auth_level' = 'MFA_VERIFIED'
         )
       LIMIT 1
     `;
@@ -180,6 +194,8 @@ export class AuthService {
       email: session.email,
       displayName: session.display_name,
       permissions: permissionRows.map((permission) => permission.code),
+      mfaEnabled: session.mfa_enabled,
+      ...(session.mfa_verified_at ? { mfaVerifiedAt: session.mfa_verified_at } : {}),
     };
   }
 
