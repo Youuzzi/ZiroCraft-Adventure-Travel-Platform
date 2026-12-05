@@ -1,6 +1,8 @@
 import { Injectable, Logger, TooManyRequestsException } from '@nestjs/common';
 import type { Response } from 'express';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import type { AuditRequestContext } from '../../../common/request-context.js';
+import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '@zirocraft/database';
 import { hashSessionToken } from '../auth/session-token.js';
 
@@ -13,7 +15,7 @@ export class RateLimitService {
   private readonly logger = new Logger(RateLimitService.name);
   private cleanupTimer: NodeJS.Timeout | undefined;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   onModuleInit(): void {
     this.cleanupTimer = setInterval(() => {
@@ -32,6 +34,7 @@ export class RateLimitService {
     accountScope: string,
     clientIp: string | undefined,
     response: Response,
+    requestId: string,
   ): Promise<void> {
     const scopes = [
       { kind: 'ACCOUNT', value: accountScope.trim().toLowerCase() || 'unknown' },
@@ -69,6 +72,17 @@ export class RateLimitService {
       if (bucket?.blocked_until && bucket.blocked_until.getTime() > Date.now()) {
         const retryAfter = Math.max(1, Math.ceil((bucket.blocked_until.getTime() - Date.now()) / 1000));
         response.setHeader('Retry-After', String(retryAfter));
+        await this.audit.record(this.prisma, {
+          actorUserId: null,
+          action: 'RATE_LIMIT_TRIGGERED',
+          entityType: 'AUTHENTICATION_ATTEMPT',
+          entityId: randomUUID(),
+          outcome: 'DENIED',
+          requestId,
+          sourceIp: clientIp,
+          reason: action,
+          metadata: { action, scopeKind: scope.kind, retryAfterSeconds: retryAfter },
+        });
         throw new TooManyRequestsException({
           code: 'RATE_LIMITED',
           message: 'Too many attempts. Try again later.',
@@ -83,6 +97,7 @@ export class RateLimitService {
     sessionToken: string | undefined,
     clientIp: string | undefined,
     response: Response,
+    requestId: string,
   ): Promise<void> {
     let accountScope = 'missing-challenge';
     if (sessionToken) {
@@ -97,7 +112,7 @@ export class RateLimitService {
       `;
       accountScope = sessions[0]?.user_id ?? tokenHash;
     }
-    await this.consume(action, accountScope, clientIp, response);
+    await this.consume(action, accountScope, clientIp, response, requestId);
   }
 
   private getKey(): Buffer {
