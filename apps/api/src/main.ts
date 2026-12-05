@@ -46,8 +46,29 @@ async function bootstrap(): Promise<void> {
   }
 
   app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
-    const origin = request.headers.origin;
-    if (origin && origins.length > 0 && !origins.includes(origin)) {
+    const method = request.method.toUpperCase();
+    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+      next();
+      return;
+    }
+
+    const suppliedOrigin = request.headers.origin;
+    let requestOrigin: string | undefined;
+
+    if (typeof suppliedOrigin === 'string') {
+      requestOrigin = suppliedOrigin;
+    } else {
+      const referer = request.headers.referer;
+      if (typeof referer === 'string') {
+        try {
+          requestOrigin = new URL(referer).origin;
+        } catch {
+          requestOrigin = undefined;
+        }
+      }
+    }
+
+    if (!requestOrigin || !origins.includes(requestOrigin)) {
       response.status(403).json({
         statusCode: 403,
         code: 'ORIGIN_NOT_ALLOWED',
