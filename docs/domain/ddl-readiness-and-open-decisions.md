@@ -143,3 +143,8 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 **Status:** fondasi database siap menjadi basis implementasi backend. Ini bukan pernyataan bahwa backend V1 atau deployment production sudah selesai.
 
+
+
+## Schema gaps discovered during implementation blueprinting
+
+Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh use case/API contract. Gap utama meliputi participant intake slots/tokens, live attendance terpisah dari Departure History, pre-trip checklist persistence, planned crew assignment, durable rate limiting, dan keputusan index MFA challenge expiry. Rancangan field/constraint/migration order tersedia pada [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md). Jangan menganggap model usulan sudah ada pada schema main.
