@@ -106,7 +106,8 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Audit/outbox failure rolls back publication; consumer failure retries without reverting committed publication.
 - Navigation/FAQ source edits do not alter public site until SiteConfiguration snapshot publish.
 - Media upload through private quarantine, server-side object verification, authenticated scan; client cannot set CLEAN.
-- Public delivery requires CLEAN + PUBLIC + association to a published revision; payment/refund/expense/restricted evidence is never public.
+- Public delivery requires purpose PUBLIC_CONTENT + CLEAN + PUBLIC + association to a published revision; payment/refund/expense/restricted evidence is never listed or delivered by CMS.
+- CMS media list/read/attach rejects all non-PUBLIC_CONTENT purpose values; cross-purpose attachment and purpose mutation are denied.
 - Gallery source records do not expose standalone public endpoint; only published revision associations render.
 - Page slug rename creates SlugRedirect and rejects collision/cycle.
 - CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
