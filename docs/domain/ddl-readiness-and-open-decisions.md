@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: baseline DDL V1 telah direkonsiliasi dan diuji pada PostgreSQL 18.7 CI, 5 Desember 2026. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
+> Status: baseline DDL V1 telah direkonsiliasi dan migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, 5 Desember 2026. Run #135 pada PR #17 gagal pada catalog assertion setelah migration karena jumlah operational index aktual 38, sementara assertion masih mengharapkan 37. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
 
 ## 1. Kondisi desain saat ini
 
