@@ -205,29 +205,6 @@ export class MfaService {
           AND id <> ${user.sessionId}::uuid
           AND revoked_at IS NULL
       `;
-      const consumedCounter = await tx.$executeRaw`
-        UPDATE mfa_credentials
-        SET last_accepted_counter = ${BigInt(matched.counter)}
-        WHERE id = ${matched.credentialId}::uuid
-          AND revoked_at IS NULL
-          AND verified_at IS NOT NULL
-          AND (last_accepted_counter IS NULL OR last_accepted_counter < ${BigInt(matched.counter)})
-      `;
-      if (consumedCounter !== 1) {
-        await this.audit.record(tx, {
-          actorUserId: session.user_id,
-          action: 'AUTH_MFA_VERIFY',
-          entityType: 'SESSION',
-          entityId: session.session_id,
-          outcome: 'DENIED',
-          requestId: context.requestId,
-          sourceIp: context.sourceIp,
-          userAgent: context.userAgent,
-          reason: 'TOTP_REPLAY',
-        });
-        return false;
-      }
-
       await tx.$executeRaw`
         UPDATE sessions
         SET device_metadata = COALESCE(device_metadata, '{}'::jsonb)
@@ -326,6 +303,29 @@ export class MfaService {
           sourceIp: context.sourceIp,
           userAgent: context.userAgent,
           reason: 'INVALID_TOTP',
+        });
+        return false;
+      }
+
+      const consumedCounter = await tx.$executeRaw`
+        UPDATE mfa_credentials
+        SET last_accepted_counter = ${BigInt(matched.counter)}
+        WHERE id = ${matched.credentialId}::uuid
+          AND revoked_at IS NULL
+          AND verified_at IS NOT NULL
+          AND (last_accepted_counter IS NULL OR last_accepted_counter < ${BigInt(matched.counter)})
+      `;
+      if (consumedCounter !== 1) {
+        await this.audit.record(tx, {
+          actorUserId: session.user_id,
+          action: 'AUTH_MFA_VERIFY',
+          entityType: 'SESSION',
+          entityId: session.session_id,
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason: 'TOTP_REPLAY',
         });
         return false;
       }
