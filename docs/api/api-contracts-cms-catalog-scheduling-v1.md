@@ -80,7 +80,6 @@ FAQ and Navigation are mutable source records; the public API must never query t
 |---|---|---|
 | GET \`/public/site\` | Published SiteConfiguration snapshot: header/footer, navigation, FAQ, global metadata | Owner must be PUBLISHED and published revision exists |
 | GET \`/public/pages/{slug}\` | Published Page snapshot, template key, revision ID, safe SEO metadata | Draft/preview never returned |
-| GET \`/public/pages/{slug}/related\` | Only if a fixed template requires related published content | Do not expose Admin draft identifiers |
 
 Article is not part of CMS V1 public/admin contract. Prisma \`Article\`/category tables are not evidence that article runtime or article publication is in scope; they remain unused/future until revisioning and product scope are explicitly approved.
 
@@ -113,9 +112,8 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
 | GET \`/admin/cms/galleries\` | \`cms.gallery.read\` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
-| POST \`/admin/cms/galleries\` | \`cms.gallery.manage\` | \`name\`, \`description?\` | Gallery album | No arbitrary public binary URL |
+| POST \`/admin/cms/galleries\` | \`cms.gallery.manage\` | \`name\`, \`description?\` | Gallery album | Slug unique; no arbitrary public binary URL |
 | PUT \`/admin/cms/galleries/{albumId}/items\` | \`cms.gallery.manage\` | Ordered items with \`mediaAssetId\`, \`sortOrder\`, \`caption?\` | Validated gallery item list | Each media must be CLEAN/PUBLIC before publication |
-| POST \`/admin/cms/galleries/{albumId}/publish\` | \`cms.gallery.manage\` | \`expectedRevisionId?\` if revision support is enabled | Publication result | Public content is emitted through the relevant Page/SiteConfiguration/TravelProduct snapshot |
 
 Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint.
 
