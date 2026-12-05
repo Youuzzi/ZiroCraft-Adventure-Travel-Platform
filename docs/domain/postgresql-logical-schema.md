@@ -345,7 +345,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 - Versi PostgreSQL final, collation, connection pooling, serta strategi migration.
 - Durasi retensi per kategori data/PII/evidence dan mekanisme pemenuhan hak subjek data.
 
-## 16. Kriteria review sebelum migration
+## 16. Kriteria konsistensi dan implementasi
 
 - Seluruh keputusan yang sudah disepakati tercermin konsisten di tabel dan transaksi.
 - Tidak ada tabel `tenant_id` untuk isolasi antarinstalasi.
@@ -359,9 +359,9 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 - FK, CHECK, UNIQUE, indeks, retensi, dan aturan transaksi dapat diuji.
 
 
-## Lampiran A. Penguatan integritas sebelum DDL
+## Lampiran A. Penguatan integritas yang diwujudkan pada DDL
 
-Bagian ini merupakan hasil review teknis terhadap rancangan logis. Ketentuan berikut wajib diterjemahkan menjadi constraint, indeks, dan transaksi yang dapat diuji sebelum migration awal disetujui.
+Bagian ini merupakan hasil review teknis terhadap rancangan logis. Ketentuan berikut menjadi dasar constraint, indeks, dan transaksi pada Prisma baseline migration 0001 serta SQL integrity migration 0002. Pengujian perilaku runtime tetap dilanjutkan melalui integration/concurrency tests.
 
 ### A.1 Sumber harga Booking
 
@@ -417,7 +417,7 @@ Bagian ini merupakan hasil review teknis terhadap rancangan logis. Ketentuan ber
 - Snapshot harga harus memuat deskripsi, kuantitas, unit price, subtotal, diskon/biaya, mata uang, dan sumber kalkulasi yang cukup untuk menjelaskan nilai historis tanpa membaca master yang dapat berubah.
 - Data identitas peserta dan kontak darurat harus dikumpulkan seminimal mungkin, memiliki kebijakan akses/retensi, serta tidak dimasukkan ke audit payload atau log umum.
 
-### A.7 Kriteria kelulusan desain sebelum migration
+### A.7 Kriteria konsistensi implementasi
 
 Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki rancangan dan test yang jelas:
 1. Dua transaksi bersamaan memperebutkan slot terakhir: tepat satu yang berhasil.
