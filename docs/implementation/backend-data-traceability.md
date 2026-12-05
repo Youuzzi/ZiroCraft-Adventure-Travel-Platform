@@ -24,8 +24,8 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
 |---|---|---|---|---|---|---|
 | IAM-001 | User, Session, AuditEvent | Identity.Login | POST /auth/login | Public login; account state | IAM-LOGIN-001..006 | Endpoint awal ada; full security tests pending |
-| IAM-002 | Session, MFACredential, AuditEvent | Identity.CompleteMfaLogin | POST /auth/mfa/totp/verify | MFA_PENDING challenge-bound | IAM-MFA-LOGIN-001..008 | Rancangan; PR #17 belum merged |
-| IAM-003 | Session, RecoveryCode, AuditEvent | Identity.RecoverMfaLogin | POST /auth/mfa/recovery/verify | MFA_PENDING challenge-bound | IAM-MFA-RECOVERY-001..006 | Rancangan |
+| IAM-002 | Session, MFACredential, AuditEvent | Identity.CompleteMfaLogin | POST /auth/mfa/verify | MFA_PENDING challenge-bound | IAM-MFA-LOGIN-001..008 | Rancangan; PR #17 belum merged |
+| IAM-003 | Session, RecoveryCode, AuditEvent | Identity.RecoverMfaLogin | POST /auth/mfa/recovery | MFA_PENDING challenge-bound | IAM-MFA-RECOVERY-001..006 | Rancangan |
 | IAM-004 | Session, AuditEvent | Identity.Logout | POST /auth/logout | Valid/optional session | IAM-SESSION-LOGOUT-001..003 | Endpoint awal ada |
 | IAM-005 | User, UserRole, Role, RolePermission, Permission, Session | Identity.GetCurrentUser | GET /auth/me | Session active | IAM-ME-001..004 | Endpoint awal ada |
 | IAM-006..009 | MFACredential, RecoveryCode, Session, AuditEvent | Identity.ManageMfa | /auth/mfa/* | self-management + step-up | IAM-MFA-LIFECYCLE-001..012 | Rancangan/partial branch |
