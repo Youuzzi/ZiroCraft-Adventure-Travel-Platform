@@ -1,6 +1,6 @@
 # Data Dictionary PostgreSQL V1
 
-> Status: kontrak tipe data dan nullability kanonis untuk 95 tabel dan 796 kolom eksplisit. Seluruh tabel telah diturunkan ke Prisma Schema dan Prisma baseline migration 0001; constraint lintas domain berada pada SQL integrity migration 0002. Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
+> Status: kontrak tipe data dan nullability kanonis untuk 96 tabel dan 808 kolom eksplisit. Seluruh tabel telah diturunkan ke Prisma Schema dan Prisma baseline migration 0001; SQL integrity migration 0002; security migrations 0003–0005. Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
 ## 1. Konvensi umum
 
@@ -40,9 +40,9 @@ Kolom umum:
 | `permissions` | `id uuid`, `code varchar(100)`, `description text`, `created_at timestamptz` | description nullable | PK; UNIQUE code |
 | `user_roles` | `user_id uuid`, `role_id uuid`, `assigned_by_user_id uuid`, `created_at timestamptz` | assigned_by nullable untuk bootstrap | PK (user_id, role_id); FK ke users/roles |
 | `role_permissions` | `role_id uuid`, `permission_id uuid` | NOT NULL | PK gabungan; FK ke roles/permissions |
-| `sessions` | `id uuid`, `user_id uuid`, `token_hash varchar(128)`, `expires_at timestamptz`, `revoked_at timestamptz`, `device_metadata jsonb`, `created_at timestamptz` | revoked_at/device_metadata nullable | UNIQUE token_hash; FK user; CHECK expires_at > created_at |
-| `mfa_credentials` | `id uuid`, `user_id uuid`, `type varchar(32)`, `secret_ciphertext text`, `verified_at timestamptz`, `revoked_at timestamptz`, `created_at timestamptz` | verified_at/revoked_at nullable | FK user; CHECK type allowlist; secret tidak boleh plaintext |
-| `recovery_codes` | `id uuid`, `user_id uuid`, `code_hash varchar(128)`, `used_at timestamptz`, `created_at timestamptz` | used_at nullable | FK user; UNIQUE (user_id, code_hash) |
+| `sessions` | `id uuid`, `user_id uuid`, `token_hash varchar(128)`, `expires_at timestamptz`, `challenge_expires_at timestamptz`, `revoked_at timestamptz`, `device_metadata jsonb`, `created_at timestamptz` | revoked_at/device_metadata nullable | UNIQUE token_hash; FK user; CHECK expires_at > created_at |
+| `mfa_credentials` | `id uuid`, `user_id uuid`, `type varchar(32)`, `secret_ciphertext text`, `last_accepted_counter bigint`, `verified_at timestamptz`, `revoked_at timestamptz`, `created_at timestamptz` | verified_at/revoked_at nullable | FK user; CHECK type allowlist; secret tidak boleh plaintext |
+| `recovery_codes` | `id uuid`, `user_id uuid`, `code_hash varchar(128)`, `used_at timestamptz`, `revoked_at timestamptz`, `created_at timestamptz` | used_at nullable | FK user; UNIQUE (user_id, code_hash) |
 
 ## 3. CMS, media, dan katalog
 
