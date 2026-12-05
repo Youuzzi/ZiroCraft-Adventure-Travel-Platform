@@ -1,11 +1,12 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import type { CanActivate } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { ExecutionContext } from '@nestjs/common';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { STEP_UP_MAX_AGE_SECONDS } from './step-up.decorator.js';
 
 @Injectable()
-export class StepUpGuard {
+export class StepUpGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
