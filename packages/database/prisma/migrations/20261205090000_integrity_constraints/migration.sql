@@ -321,7 +321,7 @@ ALTER TABLE add_ons
 
 ALTER TABLE product_add_ons
   ADD CONSTRAINT product_add_ons_quantity_range_ck CHECK (min_quantity >= 0 AND (max_quantity IS NULL OR max_quantity >= min_quantity)),
-  ADD CONSTRAINT product_add_ons_override_amount_ck CHECK (price_override IS NULL OR price_override >= 0);
+  ADD CONSTRAINT product_add_ons_price_override_ck CHECK (price_override IS NULL OR price_override >= 0);
 
 ALTER TABLE departures
   ADD CONSTRAINT departures_status_ck CHECK (status IN ('DRAFT', 'PUBLISHED', 'CANCELLED', 'ABORTED', 'COMPLETED')),
