@@ -529,6 +529,43 @@ ALTER TABLE audit_events
 -- Immutability guards. Mutations are recorded as new events/records.
 -- ---------------------------------------------------------------------------
 
+CREATE OR REPLACE FUNCTION enforce_draft_revision_pointer()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+DECLARE
+  owner_status text;
+  draft_revision_id uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'pages' THEN
+    SELECT status, current_draft_revision_id INTO owner_status, draft_revision_id FROM pages WHERE id = NEW.id;
+  ELSIF TG_TABLE_NAME = 'travel_products' THEN
+    SELECT status, current_draft_revision_id INTO owner_status, draft_revision_id FROM travel_products WHERE id = NEW.id;
+  ELSE
+    SELECT status, current_draft_revision_id INTO owner_status, draft_revision_id FROM site_configurations WHERE id = NEW.id;
+  END IF;
+  IF owner_status = 'DRAFT' AND draft_revision_id IS NULL THEN
+    RAISE EXCEPTION 'DRAFT content owner must reference its current draft revision at transaction commit';
+  END IF;
+  RETURN NULL;
+END;
+$func$;
+
+CREATE CONSTRAINT TRIGGER pages_draft_pointer_at_commit
+  AFTER INSERT OR UPDATE ON pages
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION enforce_draft_revision_pointer();
+
+CREATE CONSTRAINT TRIGGER travel_products_draft_pointer_at_commit
+  AFTER INSERT OR UPDATE ON travel_products
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION enforce_draft_revision_pointer();
+
+CREATE CONSTRAINT TRIGGER site_configurations_draft_pointer_at_commit
+  AFTER INSERT OR UPDATE ON site_configurations
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION enforce_draft_revision_pointer();
+
 CREATE OR REPLACE FUNCTION reject_append_only_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -746,6 +783,72 @@ CREATE TRIGGER outbox_message_payload_immutable
 CREATE TRIGGER outbox_messages_no_delete
   BEFORE DELETE ON outbox_messages
   FOR EACH ROW EXECUTE FUNCTION reject_append_only_mutation();
+
+CREATE OR REPLACE FUNCTION validate_page_revision_public_media()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  IF NEW.publication_state = 'PUBLISHED' AND OLD.publication_state = 'DRAFT'
+     AND EXISTS (
+       SELECT 1 FROM page_revision_media prm
+       JOIN media_assets ma ON ma.id = prm.media_asset_id
+       WHERE prm.page_revision_id = NEW.id
+         AND (ma.scan_status <> 'CLEAN' OR ma.visibility <> 'PUBLIC')
+     ) THEN
+    RAISE EXCEPTION 'published Page revision may reference only CLEAN and PUBLIC media';
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER page_revision_public_media_check
+  BEFORE UPDATE OF publication_state ON page_revisions
+  FOR EACH ROW EXECUTE FUNCTION validate_page_revision_public_media();
+
+CREATE OR REPLACE FUNCTION validate_travel_product_revision_public_media()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  IF NEW.publication_state = 'PUBLISHED' AND OLD.publication_state = 'DRAFT'
+     AND EXISTS (
+       SELECT 1 FROM travel_product_revision_media prm
+       JOIN media_assets ma ON ma.id = prm.media_asset_id
+       WHERE prm.travel_product_revision_id = NEW.id
+         AND (ma.scan_status <> 'CLEAN' OR ma.visibility <> 'PUBLIC')
+     ) THEN
+    RAISE EXCEPTION 'published TravelProduct revision may reference only CLEAN and PUBLIC media';
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER travel_product_revision_public_media_check
+  BEFORE UPDATE OF publication_state ON travel_product_revisions
+  FOR EACH ROW EXECUTE FUNCTION validate_travel_product_revision_public_media();
+
+CREATE OR REPLACE FUNCTION validate_site_configuration_revision_public_media()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  IF NEW.publication_state = 'PUBLISHED' AND OLD.publication_state = 'DRAFT'
+     AND EXISTS (
+       SELECT 1 FROM site_configuration_revision_media prm
+       JOIN media_assets ma ON ma.id = prm.media_asset_id
+       WHERE prm.site_configuration_revision_id = NEW.id
+         AND (ma.scan_status <> 'CLEAN' OR ma.visibility <> 'PUBLIC')
+     ) THEN
+    RAISE EXCEPTION 'published SiteConfiguration revision may reference only CLEAN and PUBLIC media';
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER site_configuration_revision_public_media_check
+  BEFORE UPDATE OF publication_state ON site_configuration_revisions
+  FOR EACH ROW EXECUTE FUNCTION validate_site_configuration_revision_public_media();
 
 CREATE OR REPLACE FUNCTION guard_page_revision_media()
 RETURNS trigger
