@@ -518,6 +518,18 @@ export class MfaService {
         `;
       }
 
+      await tx.$executeRaw`
+        UPDATE sessions
+        SET device_metadata = jsonb_set(
+          COALESCE(device_metadata, '{}'::jsonb),
+          '{mfa_verified_at}',
+          to_jsonb((NOW() - INTERVAL '301 seconds')::text)
+        )
+        WHERE id = ${user.sessionId}::uuid
+          AND user_id = ${user.userId}::uuid
+          AND revoked_at IS NULL
+      `;
+
       await this.audit.record(tx, {
         actorUserId: user.userId,
         action: 'MFA_RECOVERY_CODES_ROTATED',
