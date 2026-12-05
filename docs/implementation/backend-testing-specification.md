@@ -1,0 +1,172 @@
+# Spesifikasi Pengujian Backend V1
+
+> Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
+
+## 1. Tujuan dan release gate
+
+Pengujian harus membuktikan behavior backend, bukan hanya controller dapat merespons. Setiap use case kritis harus memiliki bukti untuk happy path, negative authorization, invalid transition, failure/rollback, idempotency, concurrency bila relevan, audit, dan data protection.
+
+Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau schema validation. Operasi yang mengandalkan PostgreSQL lock, constraint, trigger, dan transaction harus dibuktikan dengan PostgreSQL nyata.
+
+## 2. Lapisan pengujian
+
+| Lapisan | Fokus | Dependensi | Kriteria |
+|---|---|---|---|
+| Unit | Domain policy, calculation, validation, state transition, mapping | Isolated; fake hanya pada port boundary | Cepat, deterministic, no database |
+| Application/service | Orchestration, permission decision, transaction invocation, audit/outbox intent | Test doubles untuk adapter; real policy | Membuktikan urutan dan error mapping |
+| PostgreSQL integration | Repository, FK/CHECK/unique/trigger, transactions, locks, rollback, idempotency | PostgreSQL 18.7 atau versi target yang sama | Wajib untuk semua critical writes |
+| API integration | Routing, DTO, guards, cookies, response/error, serialization | NestJS app + PostgreSQL test DB | Membuktikan kontrak endpoint dan auth |
+| End-to-end | Public booking, Admin workflows, payment, operations, finance | Full application stack dengan provider sandbox/fake server | Menguji alur lintas modul dari boundary nyata |
+| Contract | Module ports, provider adapters, event envelope, API/OpenAPI compatibility | Consumer/provider contract fixtures | Breaking change terdeteksi |
+| Security | Authentication, authorization, CSRF/Origin, rate limit, replay, PII/evidence, audit redaction | Real app; PostgreSQL untuk stateful security | Negative tests wajib |
+| Migration/catalog | Clean deploy, upgrade, schema counts, indexes, constraints, triggers | PostgreSQL target version | Wajib pada setiap migration PR |
+
+## 3. Test ID dan traceability
+
+- Gunakan format `<DOMAIN>-<USECASE>-<NNN>`, misalnya `BKG-OPEN-001`, `PAY-VERIFY-004`, `IAM-MFA-LOGIN-003`.
+- ID pada Katalog Use Case adalah parent group. Test ID spesifik dapat ditambahkan ketika file test dibuat.
+- Data Traceability harus menghubungkan setiap use case kritis ke test file/ID dan CI run.
+- Test harus menguji behavior eksternal dan invariant; jangan mengikat test ke private method atau struktur folder yang tidak kontraktual.
+- Test yang disabled/skipped/flaky tidak dihitung sebagai acceptance evidence tanpa alasan dan waiver tertulis.
+
+## 4. PostgreSQL integration requirements
+
+Gunakan PostgreSQL versi sama dengan CI/target (saat ini pipeline memakai PostgreSQL 18.7). SQLite, in-memory substitute, mocked repository, atau test database yang berbeda engine tidak dapat menggantikan bukti untuk:
+
+- Row lock dan `FOR UPDATE`.
+- `FOR UPDATE SKIP LOCKED`.
+- Conditional UPDATE dan row count.
+- Unique/partial/expression indexes.
+- Composite foreign keys.
+- CHECK constraints dan triggers.
+- Transaction rollback dan isolation behavior.
+- Deadlock/serialization retry.
+- Concurrent idempotency and duplicate submission.
+- Append-only AuditEvent.
+- Migration order dan clean deployment.
+
+Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpisah dan sinkronisasi barrier yang deterministic. Assert final database state, bukan hanya HTTP response.
+
+## 5. Critical concurrency suite
+
+| Test group | Skenario | Hasil wajib |
+|---|---|---|
+| SCH-CAPACITY | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
+| BKG-OFFER | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
+| PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
+| PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
+| PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
+| SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
+| BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
+| INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
+| IAM-TOTP | Dua request memakai TOTP counter sama | Hanya satu diterima |
+| IAM-RECOVERY | Dua request memakai recovery code sama | Hanya satu mengonsumsi code |
+| FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
+| IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
+
+## 6. Authentication and authorization suite
+
+Setiap Admin endpoint harus memiliki:
+- Anonymous → 401.
+- Invalid/expired/revoked session → 401.
+- User non-ACTIVE → deny dan session revocation behavior.
+- Authenticated tanpa permission → 403.
+- Permission benar tetapi resource scope salah → deny tanpa resource enumeration.
+- Cross-module privilege denial (CMS → Finance, Finance → Payment write, Payment verify → refund payout).
+- Missing/stale step-up untuk operasi yang diwajibkan → deny.
+- CSRF/Origin matrix untuk cookie mutation, termasuk Origin absent, Referer absent, allowlisted, non-allowlisted, malformed, dan cross-site.
+- Durable rate limit across multiple application instances untuk login/MFA/recovery/step-up dan public anti-abuse.
+- Session revocation setelah suspend/disable/password change/MFA replacement sesuai policy.
+- MFA TOTP replay dan recovery single-use.
+- Audit success/denial/failure sesuai event contract.
+
+Public endpoint harus menguji tidak ada akses draft/preview, participant PII, private evidence, Admin Finance, AuditEvent, Restricted Evidence, dan Booking lain.
+
+## 7. Data protection and audit suite
+
+- Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
+- Field allowlist diuji dengan seeded sensitive values untuk mendeteksi kebocoran.
+- Default participant response masked/minimal; full identity membutuhkan explicit permission, purpose, step-up dan audit.
+- Evidence object hanya private storage; tidak ada public URL atau unsigned permanent URL.
+- AuditEvent append-only: UPDATE/DELETE ditolak oleh DB trigger/runtime grants.
+- Sensitive read/disclosure audit terjadi sebelum/bersama disclosure; audit failure fail-closed.
+- Data erasure/anonymization tidak menghapus financial records yang masih memiliki retention basis; Legal Hold mencegah deletion pada subject terkait.
+
+## 8. CMS, Catalog, and Media suite
+
+- Draft edit tidak mengubah public revision.
+- Preview memerlukan permission dan tidak masuk public cache.
+- Publish menggunakan expected revision; concurrent publish menghasilkan satu pemenang.
+- Unpublish menghentikan public visibility tetapi menyimpan history.
+- Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
+- Slug collision/redirect diuji.
+- Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
+- Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
+- Meeting Point dan itinerary compatibility eksplisit; tidak ada implicit wildcard.
+- Price calculation decimal/currency dan tamper resistance.
+
+## 9. Booking, Payment, Scheduling suite
+
+- Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik.
+- Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
+- Meeting Point dan itinerary snapshots konsisten.
+- FULL 100% atau DP 50% + satu balance 50%; nominal dari server.
+- Submission, verification, PaymentTransaction, PaymentObligation dan Booking state tidak disatukan.
+- Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
+- Under/overpayment masuk exception review.
+- Cancellation request tidak otomatis cancel/release/refund.
+- Operator cancellation menyediakan pilihan 100% refund dana diterima atau no-cost reschedule.
+- Refund PAID hanya setelah successful payout aggregate dan proof/reference terpenuhi.
+- Failed payout tidak dihitung sebagai uang keluar.
+- Partial payout tetap disabled sampai disetujui NUN.
+- Expiry/reschedule/worker retry idempotent; policy yang belum final tidak diuji sebagai business default.
+
+## 10. Operations, Crew, Finance, and Outbox suite
+
+- Manifest mengagregasi seluruh Booking pada Departure.
+- Registered, attendance, dan actually departed berbeda dan dapat direkonsiliasi.
+- CrewProfile tidak otomatis menjadi staff account.
+- Departure History immutable dan tidak menyalin full NIK/evidence.
+- Finance read-only atas Booking/Payment source facts.
+- Expense void/adjustment append-only dan memiliki reason/audit.
+- Reconciliation tidak melebihi source transaction.
+- Outbox enqueue berada dalam source transaction; rollback tidak mengirim.
+- Worker claim/lease/reclaim, backoff, max attempts, dead-letter dan alert diuji.
+- At-least-once duplicate delivery tidak menghasilkan duplicate business effect.
+- Notification/provider outage tidak membatalkan source transaction yang telah commit.
+
+## 11. Test data and environment
+
+- Gunakan fixture builder yang menghasilkan UUID/reference unik dan relasi valid.
+- Jangan menggunakan data peserta/PII nyata pada test; gunakan synthetic values.
+- Test secrets dibuat sementara dan tidak pernah dicommit.
+- Test environment harus memisahkan database dan storage dari development/production.
+- Test cleanup tidak boleh bergantung pada urutan test; gunakan isolated transaction/schema/database sesuai kemampuan test.
+- Seed RBAC eksplisit per test; jangan mengandalkan role default implisit.
+- Uji multi-tenant tidak diperlukan dalam satu deployment NUN V1; isolasi deployment per klien tetap diuji di deployment/architecture layer.
+
+## 12. CI quality gates
+
+CI pada main saat ini menjalankan lint, typecheck, test, build, Prisma validation/client generation, migration deployment, dan PostgreSQL catalog assertions. Pipeline belum memiliki separate formatting step; jangan mendokumentasikan format sebagai check aktif sampai workflow benar-benar menambahkannya.
+
+Setiap PR yang mengubah schema wajib menjalankan clean migration dan catalog assertions. Setiap PR use case wajib menjalankan unit/integration tests relevan dan negative authorization. Test yang memerlukan provider eksternal menggunakan deterministic fake/sandbox, bukan live production credential.
+
+Release gate minimum:
+1. CI seluruh job hijau.
+2. Migration clean deploy/upgrade dan catalog assertions hijau.
+3. Critical concurrency suite hijau.
+4. Security negative tests dan data leak tests hijau.
+5. OpenAPI/API contract tidak drift.
+6. Docs, traceability, lifecycle dan status implementasi diperbarui.
+7. Tidak ada critical/high vulnerability atau exception yang belum disetujui.
+
+## 13. Kriteria waiver
+
+Waiver test hanya boleh digunakan bila:
+- test tidak dapat dijalankan karena dependency eksternal yang tidak tersedia;
+- ada penjelasan risiko, scope, owner, expiry date, dan compensating control;
+- tidak mencakup bypass authorization, payment/capacity concurrency, PII/evidence exposure, atau data integrity critical path;
+- CI tetap menunjukkan secara eksplisit test mana yang di-waive.
+
+Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, isolation leak, time dependency, shared fixture, atau environment instability sebagai root cause.
+

@@ -40,6 +40,8 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
 - [Matriks authorization backend V1](implementation/backend-authorization-matrix.md)
 - [Data traceability backend V1](implementation/backend-data-traceability.md)
+- [Kontrak integrasi antar modul backend V1](implementation/backend-module-integration-contracts.md)
+- [Spesifikasi pengujian backend V1](implementation/backend-testing-specification.md)
 - [Strategi kualitas dan rekayasa](architecture/engineering-quality-strategy.md)
 - [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
 
