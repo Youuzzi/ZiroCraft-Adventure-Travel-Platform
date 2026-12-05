@@ -162,6 +162,7 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 8. Strategi versi dan kompatibilitas.
 9. Pengujian kontrak otomatis.
 10. Catatan integrasi frontend beserta status endpoint.
+11. [Kontrak autentikasi dan otorisasi Admin API](./authentication-and-authorization.md) untuk endpoint login/logout/me yang sudah menjadi implementasi awal.
 
 ## 10. Kriteria penerimaan
 Frontend tidak menebak field, status, error, atau izin. Setiap endpoint yang diserahkan memiliki kontrak, contoh, aturan otorisasi, dan pengujian yang dapat dijalankan.
