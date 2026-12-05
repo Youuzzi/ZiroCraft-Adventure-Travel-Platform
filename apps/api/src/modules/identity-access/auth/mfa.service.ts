@@ -491,8 +491,8 @@ export class MfaService {
     user: AuthenticatedUser,
     context: AuditRequestContext,
   ): Promise<{ recoveryCodes: string[] }> {
-    if (!user.mfaEnabled) {
-      throw new UnauthorizedException('MFA is not enabled for this account');
+    if (!user.mfaEnabled || user.mfaMethod !== 'TOTP') {
+      throw new UnauthorizedException('A fresh TOTP step-up is required');
     }
 
     const recoveryCodes = generateRecoveryCodes();
