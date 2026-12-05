@@ -28,7 +28,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 |---|---|---|---|---|
 | API / Health | Complete baseline contract | N/A | Health runtime exists | Foundation available; production hardening remains |
 | Identity / Access | Security spec and permission matrix complete | Schema + MFA replay/challenge/recovery/rate-limit migrations are on main | Partial | PARTIAL: MFA security foundation implemented on main and PostgreSQL CI passed; remaining identity workflows and production hardening include full browser E2E, broader session revocation, secret provisioning, and key restore/rotation drills |
-| CMS | Runtime specification, fixed template registry contract, use cases, API, authorization, traceability, integration and testing blueprint | Page/revision/site config/media/navigation/FAQ/gallery models and revision-pointer triggers exist | None | READY FOR IMPLEMENTATION AFTER PR #31 merges and frontend signs off template keys; provider adapter remains behind a provider-neutral port |
+| CMS | Runtime specification, fixed template registry contract, use cases, API, authorization, traceability, integration and testing blueprint | Page/revision/site config/media/navigation/FAQ/gallery models and revision-pointer triggers exist; MediaAsset purpose is missing (SG-008) | None | BLOCKED until SG-008 purpose classification migration/guards merge; then frontend template-key sign-off. Provider adapter remains behind a provider-neutral port |
 | Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
 | Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; SG-002 attendance and SG-003/004 preparation/crew are separate schema blockers |
@@ -46,16 +46,17 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 The following order is mandatory unless a dependency review proves otherwise:
 
 1. Identity/Security foundation is merged via PR #29; keep browser E2E, session lifecycle and key restore/rotation as production hardening. Next implementation domain is CMS.
-2. Implement CMS static pages, SiteConfiguration, fixed template registry, revision publication and media adapter boundary according to CMS Runtime Implementation Specification. Product detail pages remain Catalog-owned.
-3. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
-4. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
-5. Apply SG-001 schema migration and implement Booking/Private Trip, including per-participant intake. Do not accept Booker-submitted PII for other participants.
-6. Implement Payment obligations, submission evidence, verification and recognized transactions. Refund automation remains policy-gated.
-7. Apply SG-002/SG-003/SG-004 migrations and implement Operations/Crew: live attendance, preparation/checklist, planned crew, TripExecution, history.
-8. Implement Finance-lite read/write workflows with source-of-truth boundaries.
-9. Implement Outbox/Notification workers and provider adapters.
-10. Integration/E2E/concurrency/security tests across the full booking/payment/operations journey.
-11. Production readiness, deployment, backup/restore, observability and incident runbooks.
+2. Resolve SG-008: add immutable MediaAsset purpose classification and domain-purpose guards before any CMS media runtime.
+3. Implement CMS static pages, SiteConfiguration, fixed template registry, revision publication and media adapter boundary according to CMS Runtime Implementation Specification. Product detail pages remain Catalog-owned.
+4. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
+5. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
+6. Apply SG-001 schema migration and implement Booking/Private Trip, including per-participant intake. Do not accept Booker-submitted PII for other participants.
+7. Implement Payment obligations, submission evidence, verification and recognized transactions. Refund automation remains policy-gated.
+8. Apply SG-002/SG-003/SG-004 migrations and implement Operations/Crew: live attendance, preparation/checklist, planned crew, TripExecution, history.
+9. Implement Finance-lite read/write workflows with source-of-truth boundaries.
+10. Implement Outbox/Notification workers and provider adapters.
+11. Integration/E2E/concurrency/security tests across the full booking/payment/operations journey.
+12. Production readiness, deployment, backup/restore, observability and incident runbooks.
 
 SG-005 durable rate limiting is implemented on main via PR #29 with PostgreSQL-backed buckets and a passing multi-client integration test. SG-006 is resolved by removing the unused challenge expiry index; CI #181/#182 catalog assertions pass.
 
