@@ -1,6 +1,6 @@
 # Rancangan Skema Logis PostgreSQL
 
-> Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 95 tabel dan telah diwujudkan pada Prisma Schema serta migration 0001–0002. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
+> Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 96 tabel dan telah diwujudkan pada Prisma Schema serta migration 0001–0002. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 ## 1. Tujuan dan batas
 
@@ -48,9 +48,10 @@ Status Booking, status kewajiban pembayaran, status bukti pembayaran, status ref
 | `permissions` | `id`, `code`, `description` | `code` unik |
 | `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; FK ke users dan roles |
 | `role_permissions` | `role_id`, `permission_id` | PK gabungan |
-| `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, `device_metadata`, `created_at` | Token mentah tidak disimpan; indeks `user_id`, `expires_at`; metadata perangkat dibatasi |
-| `mfa_credentials` | `id`, `user_id`, `type`, `secret_ciphertext`, `verified_at`, `revoked_at` | Secret dienkripsi; jangan pernah dicatat di log |
-| `recovery_codes` | `id`, `user_id`, `code_hash`, `used_at` | Hash kode unik per user; kode sekali pakai |
+| `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `challenge_expires_at`, `revoked_at`, `device_metadata`, `created_at` | Token mentah tidak disimpan; indeks `user_id`, `expires_at`; metadata perangkat dibatasi |
+| `mfa_credentials` | `id`, `user_id`, `type`, `secret_ciphertext`, `last_accepted_counter`, `verified_at`, `revoked_at` | Secret dienkripsi; jangan pernah dicatat di log |
+| `recovery_codes` | `id`, `user_id`, `code_hash`, `used_at`, `revoked_at` | Hash kode unik per user; kode sekali pakai |
+| `rate_limit_buckets` | `id`, `action`, `scope_hash`, `window_started_at`, `attempt_count`, `blocked_until`, `expires_at`, timestamps | HMAC scope untuk account/IP; atomic upsert; tidak menyimpan raw email/IP/session token; expiry cleanup memakai index |
 
 Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun pelanggan ditambahkan di masa depan, itu merupakan domain terpisah.
 
@@ -433,3 +434,11 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 11. Relasi transaksi utama tidak dapat menunjuk record yang tidak ada.
 12. Proses pembatalan/kedaluwarsa berulang tidak melepas kapasitas lebih dari sekali.
 
+
+
+### Security lifecycle columns and rate limit buckets
+
+- `sessions.challenge_expires_at` membatasi masa hidup session `MFA_PENDING`; kolom dikosongkan setelah challenge berhasil.
+- `mfa_credentials.last_accepted_counter` menyimpan counter TOTP terakhir yang dikonsumsi secara monotonik melalui conditional update.
+- `recovery_codes.revoked_at` membedakan kode yang dicabut saat rotation dari kode yang sudah digunakan.
+- `rate_limit_buckets` menyimpan HMAC scope dan counter per action/window; raw account identifier, IP, cookie, dan session token tidak disimpan.

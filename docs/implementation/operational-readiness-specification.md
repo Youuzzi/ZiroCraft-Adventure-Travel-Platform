@@ -263,3 +263,23 @@ Production launch is blocked until:
 - Payment gateway (if any) versus manual transfer/QRIS verification.
 - Monitoring/logging/tracing platform and retention.
 - RPO, RTO, SLO, support hours, alert escalation and operational budget.
+
+
+## Security environment variables — Identity V1
+
+The deployment environment must provision these values outside Git and outside container image layers:
+
+| Variable | Contract | Notes |
+|---|---|---|
+| `MFA_ENCRYPTION_KEY_V1` | Base64 of exactly 32 random bytes | Retain while V1 ciphertext exists |
+| `MFA_ENCRYPTION_KEY_V2` | Base64 of exactly 32 random bytes | Provision before selecting V2 as active writer |
+| `MFA_ENCRYPTION_ACTIVE_KEY_VERSION` | `v1` or `v2`; default `v1` | Reader accepts both versions while keys remain provisioned |
+| `RATE_LIMIT_HMAC_KEY` | Base64 of exactly 32 random bytes | Separate from MFA encryption keys; current implementation has single-key rotation semantics |
+| `RATE_LIMIT_WINDOW_SECONDS` | 60–3600; default 300 | Shared fixed window |
+| `RATE_LIMIT_MAX_ATTEMPTS` | 2–50; default 5 | Counts all requests for each action/account and action/IP bucket |
+| `RATE_LIMIT_BLOCK_SECONDS` | 60–3600; default 300 | Block duration |
+| `TRUST_PROXY` | Exact trusted hop count or trusted proxy CIDRs; default `0` | Never set to `true`; `request.ip` is used for rate-limit IP scope |
+
+Generate secret material with a cryptographically secure generator (for example, `openssl rand -base64 32`) and store it in the selected secret manager. The rate-limit HMAC key is not versioned for dual-read rotation in this V1 implementation; rotate only after the maximum active block window has elapsed, or implement dual-key transition before rotation. MFA V1→V2 encryption rotation requires a re-encryption job and restore drill before V1 retirement.
+
+Do not mark production readiness complete until secret provisioning, trusted proxy topology, key access control, key backup/restore, and rotation ownership have been exercised in the deployment environment.

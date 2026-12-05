@@ -177,3 +177,8 @@ Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, 
 
 
 Schema-level test dependencies for SG-001 through SG-006 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The corresponding tests become required after each migration is approved and merged.
+
+
+## 14. Identity security PostgreSQL suite
+
+CI integration suite `identity-security.postgres.integration.spec.ts` menggunakan dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi oleh satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite ini berjalan ketika `DATABASE_URL` tersedia (CI menyediakan PostgreSQL 18.7). Tambahkan kasus recovery-code single-use/rotation rollback, Origin middleware API integration, session revocation, dan encryption restore drill sebelum menyatakan seluruh Identity security test gate lengkap.

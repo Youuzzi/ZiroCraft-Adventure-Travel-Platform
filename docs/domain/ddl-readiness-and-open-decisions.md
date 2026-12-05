@@ -1,13 +1,13 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: baseline DDL V1 telah direkonsiliasi dan migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, 5 Desember 2026. Run #135 pada PR #17 gagal pada catalog assertion setelah migration karena jumlah operational index aktual 38, sementara assertion masih mengharapkan 37. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
+> Status: baseline DDL V1 telah direkonsiliasi dan migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, 5 Desember 2026. PR #17 lama memiliki index MFA expiry yang tidak digunakan; branch pengganti menghapus index itu dan menambahkan rate-limit expiry index yang benar-benar digunakan cleanup job. Catalog assertions disesuaikan dengan hasil yang disengaja. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
 
 ## 1. Kondisi desain saat ini
 
-- Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **95 tabel dan 796 kolom eksplisit**.
-- DDL Design memetakan seluruh 95 tabel; Prisma baseline migration 0001 membuat 95 tabel dan SQL integrity migration 0002 menambahkan constraint/index/trigger lintas domain.
+- Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **96 tabel dan 808 kolom eksplisit**.
+- DDL Design memetakan seluruh 96 tabel; Prisma baseline migration 0001 membuat 95 tabel; security migration 0004 menambah tabel `rate_limit_buckets`, sedangkan migration 0003/0005 menambah kolom lifecycle MFA/recovery. SQL integrity migration 0002 tetap memiliki constraint/index/trigger domain awal.
 - Kedua migration berhasil dijalankan pada database PostgreSQL 18.7 kosong melalui GitHub Actions CI.
-- CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build; seluruh job terakhir yang diverifikasi berstatus sukses.
+- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; branch security replacement masih menunggu validasi penuh.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
 - Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -94,7 +94,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 |---|---|---|
 | PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
 | Migration | 0001 Prisma baseline + 0002 SQL integrity berhasil pada database kosong | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
-| Schema catalog | CI memeriksa 95 tabel, PK/FK, composite FK, unique/partial indexes, operational indexes, CHECK, trigger, serta beberapa objek kritis | Perluas assertion bila ada objek baru pada migration berikutnya |
+| Schema catalog | CI memeriksa 96 tabel, PK/FK, composite FK, unique/partial indexes, 38 operational indexes, 169 CHECK, trigger, serta security indexes/columns | Selaraskan assertion dengan setiap migration baru |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
 | Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, dan payout tests |
@@ -119,8 +119,8 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema dan Data Dictionary konsisten: 95 tabel / 796 kolom.
-- [x] Seluruh 95 tabel Data Dictionary tercakup pada DDL Design dan Prisma Schema.
+- [x] Logical Schema dan Data Dictionary konsisten: 96 tabel / 808 kolom.
+- [x] Seluruh 96 tabel Data Dictionary tercakup pada DDL Design dan Prisma Schema.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.

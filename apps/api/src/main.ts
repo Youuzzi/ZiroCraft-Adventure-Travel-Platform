@@ -6,6 +6,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { createOriginPolicyMiddleware } from './security/origin-policy.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
@@ -20,6 +21,17 @@ async function bootstrap(): Promise<void> {
   });
 
   app.use(helmet());
+
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy && trustProxy !== '0' && trustProxy !== 'false') {
+    app.getHttpAdapter().getInstance().set(
+      'trust proxy',
+      /^\d+$/.test(trustProxy)
+        ? Number(trustProxy)
+        : trustProxy.split(',').map((entry) => entry.trim()).filter(Boolean),
+    );
+  }
+
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(
     new ValidationPipe({
@@ -45,18 +57,7 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
-    const origin = request.headers.origin;
-    if (origin && origins.length > 0 && !origins.includes(origin)) {
-      response.status(403).json({
-        statusCode: 403,
-        code: 'ORIGIN_NOT_ALLOWED',
-        requestId: request.requestId,
-      });
-      return;
-    }
-    next();
-  });
+  app.use(createOriginPolicyMiddleware(origins));
 
   app.enableShutdownHooks();
   const port = Number(process.env.PORT ?? 8080);

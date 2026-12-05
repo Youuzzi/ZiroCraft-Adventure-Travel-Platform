@@ -114,6 +114,7 @@ model Session {
   user_id String @db.Uuid
   token_hash String @db.VarChar(128)
   expires_at DateTime @db.Timestamptz(6)
+  challenge_expires_at DateTime? @db.Timestamptz(6)
   revoked_at DateTime? @db.Timestamptz(6)
   device_metadata Json?
   created_at DateTime @default(now()) @db.Timestamptz(6)
@@ -128,6 +129,7 @@ model MFACredential {
   user_id String @db.Uuid
   type String @db.VarChar(32)
   secret_ciphertext String @db.Text
+  last_accepted_counter BigInt?
   verified_at DateTime? @db.Timestamptz(6)
   revoked_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
@@ -141,6 +143,7 @@ model RecoveryCode {
   user_id String @db.Uuid
   code_hash String @db.VarChar(128)
   used_at DateTime? @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_user_id User @relation("R_recovery_codes_user_id", fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1689,3 +1692,19 @@ model AppSetting {
   @@map("app_settings")
 }
 
+
+model RateLimitBucket {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  action String @db.VarChar(64)
+  scope_hash String @db.VarChar(128)
+  window_started_at DateTime @db.Timestamptz(6)
+  attempt_count Int @default(0)
+  blocked_until DateTime? @db.Timestamptz(6)
+  expires_at DateTime @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([action, scope_hash, window_started_at])
+  @@index([expires_at])
+  @@map("rate_limit_buckets")
+}

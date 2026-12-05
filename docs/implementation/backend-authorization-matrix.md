@@ -35,8 +35,6 @@
 | `identity.user.manage` | Suspend/disable/activate sesuai lifecycle | Tidak boleh mengubah system role atau menaikkan privilege sendiri |
 | `identity.role.read` | Membaca role/permission mapping | Tidak menampilkan secret |
 | `identity.role.manage` | Mengubah role grants | Step-up; larang self-escalation dan privilege grant di luar delegation boundary |
-| `identity.mfa.manage_self` | Enroll/verify MFA milik sendiri | Tidak boleh mengelola MFA user lain |
-| `identity.mfa.rotate_recovery` | Rotate recovery codes sendiri | Step-up fresh; semua code lama diinvalidasi |
 | `cms.page.read` | Membaca page/revision Admin | Draft hanya untuk actor dengan permission; preview terpisah |
 | `cms.page.create` | Membuat page draft | Template dan field allowlist |
 | `cms.page.update` | Mengubah draft | Expected revision dan owner/resource check |
@@ -206,3 +204,10 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Mekanisme otorisasi workload identity dan provider callback pada deployment final.
 
 Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai keputusan klien. Sampai diputuskan, akses sensitif menggunakan deny-by-default.
+
+
+## Self-service MFA authorization boundary
+
+- MFA enrollment, verification, step-up, and recovery-code rotation are self-service operations bound to the authenticated `request.auth.userId`; the routes do not accept a target user ID and cannot manage another staff account.
+- Self-service MFA does not depend on a staff RBAC permission grant. `SessionAuthGuard` enforces active full-session ownership; `StepUpGuard` additionally protects recovery rotation with a fresh TOTP proof (300 seconds). A recovery-code login is not accepted as step-up proof.
+- Cross-user MFA reset/revocation is a separate privileged workflow and is not implemented by these self-service endpoints.

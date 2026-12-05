@@ -27,7 +27,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Module | Design/API/use-case docs | Schema foundation | Runtime on main | Readiness / blocker |
 |---|---|---|---|---|
 | API / Health | Complete baseline contract | N/A | Health runtime exists | Foundation available; production hardening remains |
-| Identity / Access | Security spec and permission matrix complete | Initial schema exists; MFA additions remain on PR #17 | Partial | BLOCKED: rebase/fix PR #17, TOTP replay, Origin, rate limit, recovery rotation, PostgreSQL tests, key rotation |
+| Identity / Access | Security spec and permission matrix complete | Initial schema exists; MFA additions remain on PR #17 | Partial | IN PROGRESS: replacement branch implements TOTP replay CAS, strict Origin/Referer, durable rate limit, recovery rotation, and V1/V2 key envelopes; merge blocked on PostgreSQL CI, API integration, and operational key rotation/restore gates |
 | CMS | Module blueprint, use cases, API contracts, publication audit complete | Page/revision/site config/media/navigation/FAQ/gallery models exist | None | READY AFTER security gate; template registry/content schema and storage adapter contract must be finalized |
 | Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
@@ -57,7 +57,7 @@ The following order is mandatory unless a dependency review proves otherwise:
 10. Integration/E2E/concurrency/security tests across the full booking/payment/operations journey.
 11. Production readiness, deployment, backup/restore, observability and incident runbooks.
 
-SG-005 durable rate limiting belongs in the Identity/Security implementation sequence. SG-006 index decision must close in PR #17.
+SG-005 durable rate limiting is implemented in the Identity replacement branch with PostgreSQL-backed buckets and a multi-client integration test. SG-006 is resolved by removing the unused challenge expiry index; CI catalog assertions verify the intentional index set.
 
 ## 4. Definition of Ready per implementation PR
 

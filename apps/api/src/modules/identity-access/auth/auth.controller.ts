@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Post,
@@ -18,28 +19,34 @@ import type { AuthenticatedUser } from './auth.types.js';
 import { LoginDto } from './login.dto.js';
 import { buildSessionCookie, clearSessionCookie, readSessionToken } from './session-cookie.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
+import { RateLimitService } from '../security/rate-limit.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService, private readonly rateLimit: RateLimitService) {}
 
   @Post('login')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: LoginDto,
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string }> {
-    const session = await this.auth.login(body.email, body.password, auditRequestContext(request));
+  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string; mfaRequired: boolean }> {
+    const context = auditRequestContext(request);
+    await this.rateLimit.consume('AUTH_LOGIN', body.email, context.sourceIp, response, context.requestId);
+    const session = await this.auth.login(body.email, body.password, context);
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     response.setHeader('Set-Cookie', buildSessionCookie(session.token, maxAge));
     return {
       user: session.user,
       expiresAt: session.expiresAt.toISOString(),
+      mfaRequired: session.mfaRequired,
     };
   }
 
   @Post('logout')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Req() request: ApiRequest,
@@ -51,10 +58,11 @@ export class AuthController {
   }
 
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard)
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
-  ): { user: { id: string; email: string; displayName: string }; permissions: string[] } {
+  ): { user: { id: string; email: string; displayName: string }; permissions: string[]; mfaEnabled: boolean } {
     return {
       user: {
         id: user.userId,
@@ -62,6 +70,7 @@ export class AuthController {
         displayName: user.displayName,
       },
       permissions: user.permissions,
+      mfaEnabled: user.mfaEnabled,
     };
   }
 }

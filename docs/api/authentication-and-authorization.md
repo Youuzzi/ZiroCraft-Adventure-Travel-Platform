@@ -42,7 +42,20 @@ Login response (token hanya berada di Set-Cookie):
 }
 ```
 
-## 3. Authorization
+## 3. MFA API (replacement branch; not yet on main)
+
+| Method | Path | Auth context | Perilaku |
+|---|---|---|---|
+| POST | `/api/v1/auth/mfa/enroll` | Full session + rate limit | Start TOTP enrollment; secret shown once |
+| POST | `/api/v1/auth/mfa/enroll/verify` | Full session + rate limit | Verify enrollment; issue recovery codes once |
+| POST | `/api/v1/auth/mfa/verify` | MFA_PENDING challenge + rate limit | Consume matched TOTP counter and promote current session |
+| POST | `/api/v1/auth/mfa/recovery` | MFA_PENDING challenge + rate limit | Consume one recovery code and promote current session |
+| POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
+| POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
+
+MFA endpoints listed here are present only in the replacement implementation branch until its PR is merged. `MFA_PENDING` sessions are accepted only by the two challenge endpoints; ordinary Admin routes reject them.
+
+## 4. Authorization
 
 - `SessionAuthGuard` memverifikasi cookie terhadap session hash, expiry, revocation, dan status user.
 - `RequirePermissions(...)` mendeklarasikan permission code pada controller/handler.
@@ -51,15 +64,15 @@ Login response (token hanya berada di Set-Cookie):
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
-## 4. Request security dan audit
+## 5. Request security dan audit
 
 - API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan request ID yang diterbitkan server pada header `X-Request-Id`.
-- `CORS_ORIGINS` adalah allowlist origin eksplisit; wajib terisi pada production. Origin yang tidak dikenal ditolak.
+- `CORS_ORIGINS` adalah allowlist origin eksplisit; wajib terisi pada production. Unsafe methods require exact allowlisted Origin or an allowlisted Referer fallback; missing/malformed/untrusted origin is rejected. Safe GET/HEAD/OPTIONS requests are not blocked by the mutation-origin policy.
 - Login success/denial dan logout menulis `AuditEvent` dalam transaksi yang sama dengan perubahan session jika relevan.
 - Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
 - Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
 
-## 5. Gerbang keamanan sebelum production
+## 6. Gerbang keamanan sebelum production
 
 - Implementasikan TOTP enrollment/challenge dan MFA step-up; session password-only tidak boleh memperoleh akses setelah MFA aktif.
 - Implementasikan recovery code single-use dan audit untuk enrollment/revocation/recovery.
@@ -70,11 +83,16 @@ Login response (token hanya berada di Set-Cookie):
 - Uji permission negative cases, audit redaction/leak tests, runtime DB role, dan session lifecycle terhadap PostgreSQL.
 - Enkripsi PII dan Restricted Evidence melalui key manager/KMS; jangan memakai key material dari repository.
 
-## 6. Batas keputusan bisnis
+## 7. Batas keputusan bisnis
 
 Role mapping Owner/Admin/Content Editor/Finance, siapa yang memperoleh permission sensitif, dan prosedur pemulihan akun adalah konfigurasi/operasional NUN. Permission codes, session enforcement, audit integrity, dan MFA mechanisms merupakan tanggung jawab engineering ZiroCraft.
 
 
-## Spesifikasi implementasi security
+## 8. Spesifikasi implementasi security
 
 Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 belum merged; endpoint MFA yang tercantum sebagai rancangan tidak dianggap tersedia pada main sampai blocker security/CI ditutup.
+
+
+## 9. Security implementation status
+
+Replacement branch `fix/identity-mfa-security-foundation` adds matched-counter replay prevention, MFA_PENDING challenge expiry, recovery-code rotation, durable PostgreSQL rate limiting, strict Origin/Referer enforcement, and versioned AES-GCM key envelopes. These changes are not available on `main` until merged. PostgreSQL lifecycle/concurrency integration tests and operational key-rotation/restore exercises remain mandatory merge and production gates.
