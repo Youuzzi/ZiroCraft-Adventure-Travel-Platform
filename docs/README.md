@@ -37,6 +37,9 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Kebutuhan API dan integrasi](api/api-and-integration-requirements.md)
 - [Kontrak API V1](api/api-contracts-v1.md)
 - [Blueprint implementasi backend](implementation/README.md)
+- [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
+- [Matriks authorization backend V1](implementation/backend-authorization-matrix.md)
+- [Data traceability backend V1](implementation/backend-data-traceability.md)
 - [Strategi kualitas dan rekayasa](architecture/engineering-quality-strategy.md)
 - [Arsitektur website publik, Admin Dashboard, dan Finance](architecture/public-admin-finance-architecture.md)
 
