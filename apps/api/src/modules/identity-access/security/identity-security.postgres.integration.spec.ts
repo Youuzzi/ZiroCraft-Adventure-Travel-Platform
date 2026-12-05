@@ -118,7 +118,7 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
       SELECT id FROM sessions WHERE user_id = ${userId}::uuid AND device_metadata->>'auth_level' = 'MFA_VERIFIED' LIMIT 1
     `;
     verifiedSessionId = verified[0]?.id;
-    const verifiedIndex = sessionIds.indexOf(verifiedSessionId ?? '');
+    const verifiedIndex = sessionIds.findIndex((id) => id === verifiedSessionId);
     verifiedToken = verifiedIndex >= 0 ? tokens[verifiedIndex] : undefined;
     pendingToken = tokens.find((token) => token !== verifiedToken);
     const auth = new AuthService(dbA, new PasswordHasher(), audit);
