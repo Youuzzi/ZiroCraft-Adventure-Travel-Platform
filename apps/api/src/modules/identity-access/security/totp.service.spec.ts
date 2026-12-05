@@ -12,8 +12,8 @@ describe('TotpService', () => {
 
   it('accepts only six numeric digits', () => {
     const secret = totp.generateSecret();
-    expect(totp.matchCounter(secret, '12345')).toBe(false);
-    expect(totp.matchCounter(secret, '12345a')).toBe(false);
+    expect(totp.matchCounter(secret, '12345')).toBeNull();
+    expect(totp.matchCounter(secret, '12345a')).toBeNull();
   });
 
   it('generates an otpauth URI with issuer and account label', () => {
