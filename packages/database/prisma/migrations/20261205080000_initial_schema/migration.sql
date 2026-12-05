@@ -1479,9 +1479,6 @@ CREATE UNIQUE INDEX "departure_cancellation_resolutions_id_booking_id_key" ON "d
 CREATE UNIQUE INDEX "capacity_allocations_booking_id_allocation_sequence_key" ON "capacity_allocations"("booking_id", "allocation_sequence");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "capacity_allocations_booking_id_key" ON "capacity_allocations"("booking_id");
-
--- CreateIndex
 CREATE UNIQUE INDEX "private_trip_requests_id_travel_product_id_key" ON "private_trip_requests"("id", "travel_product_id");
 
 -- CreateIndex
@@ -1525,9 +1522,6 @@ CREATE UNIQUE INDEX "booking_refund_policy_snapshots_booking_id_key" ON "booking
 
 -- CreateIndex
 CREATE UNIQUE INDEX "booking_cancellation_requests_id_booking_id_key" ON "booking_cancellation_requests"("id", "booking_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "booking_cancellation_requests_booking_id_key" ON "booking_cancellation_requests"("booking_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "idempotency_records_scope_idempotency_key_key" ON "idempotency_records"("scope", "idempotency_key");
@@ -1594,9 +1588,6 @@ CREATE UNIQUE INDEX "departure_history_participants_departure_history_record_id_
 
 -- CreateIndex
 CREATE UNIQUE INDEX "data_retention_policies_data_category_policy_version_key" ON "data_retention_policies"("data_category", "policy_version");
-
--- CreateIndex
-CREATE UNIQUE INDEX "data_retention_policies_data_category_key" ON "data_retention_policies"("data_category");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "restricted_evidence_records_storage_key_key" ON "restricted_evidence_records"("storage_key");
