@@ -2,6 +2,7 @@ import { Injectable, Logger, TooManyRequestsException } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
+import { hashSessionToken } from '../auth/session-token.js';
 
 const WINDOW_SECONDS = 300;
 const MAX_ATTEMPTS = 5;
@@ -85,9 +86,7 @@ export class RateLimitService {
   ): Promise<void> {
     let accountScope = 'missing-challenge';
     if (sessionToken) {
-      const tokenHash = createHmac('sha256', this.getKey())
-        .update(sessionToken)
-        .digest('hex');
+      const tokenHash = hashSessionToken(sessionToken);
       const sessions = await this.prisma.$queryRaw<Array<{ user_id: string }>>`
         SELECT user_id
         FROM sessions
