@@ -51,7 +51,7 @@ Login response (token hanya berada di Set-Cookie):
 | POST | `/api/v1/auth/mfa/verify` | MFA_PENDING challenge + rate limit | Consume matched TOTP counter and promote current session |
 | POST | `/api/v1/auth/mfa/recovery` | MFA_PENDING challenge + rate limit | Consume one recovery code and promote current session |
 | POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
-| POST | `/api/v1/auth/mfa/recovery/rotate` | Full session + step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
+| POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
 
 MFA endpoints listed here are present only in the replacement implementation branch until its PR is merged. `MFA_PENDING` sessions are accepted only by the two challenge endpoints; ordinary Admin routes reject them.
 
