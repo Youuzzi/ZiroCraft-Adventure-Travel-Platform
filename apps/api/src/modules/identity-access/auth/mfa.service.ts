@@ -510,6 +510,7 @@ export class MfaService {
           AND revoked_at IS NULL
           AND expires_at > NOW()
           AND device_metadata->>'auth_level' = 'MFA_VERIFIED'
+          AND device_metadata->>'mfa_method' = 'TOTP'
           AND (device_metadata->>'mfa_verified_at')::timestamptz > NOW() - INTERVAL '300 seconds'
         FOR UPDATE
       `;
