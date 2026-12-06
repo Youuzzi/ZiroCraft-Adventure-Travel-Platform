@@ -456,6 +456,6 @@ Tidak boleh diisi dengan asumsi implementasi:
 - Deadline pelunasan: paling lambat H-3 sebelum keberangkatan.
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
-- Data Pemesan terpisah dari intake tiap peserta. Participant PII dikirim oleh participant melalui slot/token per orang, dengan NIK/KTP dalam restricted encrypted handling.
+- Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang, dengan konfirmasi kebenaran data per peserta. Tidak ada participant slot/token, invitation link, OTP, atau endpoint intake terpisah. NIK/KTP tetap memakai restricted encrypted handling.
 - Apakah DP cukup untuk Booking CONFIRMED tetap PENDING NUN.
 
