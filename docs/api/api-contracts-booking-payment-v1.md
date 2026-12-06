@@ -313,7 +313,7 @@ Schema proposal detail for participant-specific intake is maintained in [Bluepri
 
 ### 9.1 Booker and participant intake
 
-Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record and submits their own data through a per-slot opaque intake context; Booker does not submit PII for other participants. Required participant fields:
+Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record and submits/confirms their own data through a per-slot opaque intake context; the form may prefill/copy Booker data as a convenience, but Booker cannot submit or alter another participant's PII. Required participant fields:
 
 - full name as on KTP;
 - region/citizenship (e.g. Local/WNI);
