@@ -88,17 +88,31 @@ Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race,
 
 ### Ownership dan use case
 
-CMS memiliki structured pages/content, navigation, FAQ, header/footer/site configuration, content revisions, publication state, dan asosiasi media. Admin mengisi field pada template tetap; V1 bukan page builder.
+CMS owns static Page/PageRevision, SiteConfiguration and its revision, Navigation, FAQ, Gallery source records, MediaAsset metadata, revision-media associations, template registry, publication lifecycle, and public CMS read projection.
 
-Use case: create/edit draft, preview revision, publish/unpublish, list/search/edit content, manage navigation/FAQ/site config, upload media ke quarantine, scan/approve/reject, attach/detach, dan public/private delivery.
+Catalog owns TravelProduct/TravelProductRevision and all product/pricing/scheduling relations. A public Open Trip/Private Trip detail page is a Catalog TravelProduct page, not a second CMS Page. CMS may consume CatalogPublishedReadPort for home-page product cards but cannot write Catalog tables.
+
+CMS V1 is structured content with fixed code-owned templates. Admin fills allowed fields and supported repeatable lists only; cannot create components, rearrange sections, or build arbitrary layouts. No Article runtime/page builder in V1.
+
+Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-implementation-specification.md) as the detailed implementation source of truth.
 
 ### Invariants
 
-Draft edit tidak mengubah public response sampai publish. Public API hanya membaca published revision/snapshot. Published revision dan asosiasi media historis immutable. Media yang belum lolos scan tidak dapat dipublikasikan. Private/evidence media tidak pernah memiliki public URL. Detach/delete tidak boleh merusak revision historis yang masih merujuk media.
+- Page, TravelProduct, and SiteConfiguration use current_draft_revision_id and published_revision_id; owner/revision composite FKs, deferred pointer triggers, and one-draft partial unique indexes are already in schema.
+- PageRevision.content_snapshot stores schemaVersion/templateVersion and template-defined structured fields. Template registry is code-owned.
+- Navigation/FAQ/header/footer public state is frozen in SiteConfigurationRevision; mutable source rows are never read directly by public API.
+- TravelProduct public presentation is owned by Catalog and frozen in TravelProductRevision.
+- Draft edits do not change public response until publish. Published/SUPERSEDED revisions remain immutable.
+- Publish is atomic with owner pointer update, AuditEvent and OutboxMessage.
+- MediaAsset storage_key is opaque; public delivery requires purpose PUBLIC_CONTENT + CLEAN + PUBLIC + association to the currently published revision. PRIVATE/RESTRICTED/evidence media never receive public delivery.
+- MediaAsset schema currently lacks purpose classification (SG-008); CMS media listing/upload/attach is blocked until purpose isolation is migrated and tested.
+- GalleryAlbum/GalleryItem are source records, not standalone public publication owners.
+- Media storage uses a provider-neutral port; direct object storage SDK calls stay outside CMS application/domain services.
 
 ### Acceptance tests
 
-Draft isolation, preview authorization, publish concurrency, immutable revision, unpublish behavior, malware-scan states, public/private media access, cross-owner reference rejection, cache invalidation, dan audit publication.
+Template allowlist/schema version validation; draft/public separation; optimistic concurrency; owner/revision pointer integrity; publish/unpublish atomicity; audit/outbox rollback; SiteConfiguration navigation/FAQ snapshot; slug redirect; media quarantine and scanner trust; CLEAN/PUBLIC/published-association delivery gates; private evidence non-disclosure; historical media reference retention; Catalog ownership isolation; cache invalidation/outbox retry.
+
 
 ## 7. Destination Catalog and Pricing
 
