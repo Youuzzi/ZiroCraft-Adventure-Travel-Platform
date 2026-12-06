@@ -102,7 +102,7 @@ Response tidak mengembalikan full identity reference, internal storage key, Paym
 | GET `/admin/bookings` | `booking.read` | Query status, Departure, date range, reference, pagination | Booking summaries | PII masked by default |
 | GET `/admin/bookings/{bookingId}` | `booking.read` | — | Booking detail + snapshots | Sensitive fields require separate PII permissions |
 
-Public summary tidak boleh mengembalikan data semua participant. Participant melihat hanya data/record yang menjadi scope access context-nya. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
+Public summary tidak boleh mengembalikan data semua participant. Booker hanya melihat ringkasan Booking dan informasi pembayaran melalui first-party Booking access context yang dibuat oleh website setelah checkout (misalnya secure same-site session/cookie); booking reference saja tidak memberi akses. Tidak ada magic link, payment link, atau OTP pelanggan. Participant PII tidak otomatis ditampilkan kepada Booker; setiap response dibatasi pada kebutuhan dan access scope. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
 
 ### 2.3 Participant records and checkout intake
 
