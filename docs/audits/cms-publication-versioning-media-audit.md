@@ -58,8 +58,9 @@
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
 - scan_status dan visibility independen. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
-- Public delivery mensyaratkan scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role yang diizinkan template, dan owner status PUBLISHED.
-- Payment proof, refund payout proof, expense attachments, Restricted Evidence, dan private crew docs tidak boleh keluar melalui CMS public response.
+- Public delivery mensyaratkan purpose PUBLIC_CONTENT, scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role yang diizinkan template, dan owner status PUBLISHED.
+- Payment proof, refund payout proof, expense attachments, Restricted Evidence, dan private crew docs tidak boleh keluar melalui CMS public response atau CMS Media Library. KTP dicari/dibuka hanya melalui Restricted Evidence API dengan granular RBAC; tidak pernah melalui CMS.
+- Asset tanpa relation/provenance yang dapat dibuktikan tidak boleh otomatis diklasifikasikan PUBLIC_CONTENT atau OPERATIONAL_PRIVATE. Unclassified assets tetap blocked sampai ditinjau; cross-purpose references harus di-split.
 - Client tidak dapat mengubah scan status. Hanya authenticated scanner worker/callback yang boleh memindahkan state.
 - Revision-media FK menggunakan RESTRICT. Historical references tidak boleh rusak akibat detach/delete.
 - Orphan cleanup/physical object deletion harus memeriksa seluruh domain references dan retention/legal hold melalui worker/outbox.
@@ -71,6 +72,7 @@
 3. Upload selalu ke private quarantine, server memverifikasi object, scanner menentukan CLEAN/REJECTED/QUARANTINED.
 4. Rich text menggunakan restricted representation + sanitizer; raw HTML/CSS/JS tidak diizinkan.
 5. MIME/size/dimension allowlist, image variants, CDN cache, signed/public delivery, orphan cleanup, dan retention window harus ditetapkan.
+7. SG-008 purpose backfill, immutability trigger, and DB association-purpose guards must be merged and tested before CMS media runtime.
 6. Public product page tetap Catalog-owned; CMS hanya memakai CatalogPublishedReadPort untuk product cards/selection.
 
 Tidak ada kebijakan NUN yang belum diputuskan untuk menetapkan batas ownership dan publication model ini. NUN mengelola nilai konten dan pilihan publikasi; ZiroCraft memiliki template, validation, revision engine, storage abstraction, media security, dan transaction contract.
