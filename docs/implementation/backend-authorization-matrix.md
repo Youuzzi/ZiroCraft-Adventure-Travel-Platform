@@ -40,7 +40,7 @@
 | `cms.page.update` | Mengubah draft | Expected revision dan owner/resource check |
 | `cms.page.preview` | Preview draft | Authenticated; no public cache/share by default |
 | `cms.page.publish` | Publish/unpublish revision | Step-up sesuai policy; optimistic concurrency; audit/outbox; media must be CLEAN/PUBLIC and revision-owned |
-| `cms.media.read` | Membaca media metadata | Hanya purpose PUBLIC_CONTENT; tidak dapat enumerate PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT/RESTRICTED_EVIDENCE/OPERATIONAL_PRIVATE |
+| `cms.media.read` | Membaca media metadata | Hanya purpose PUBLIC_CONTENT; tidak dapat enumerate PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT/OPERATIONAL_PRIVATE |
 | `cms.media.upload` | Upload media ke private quarantine | Size/type/checksum/object verification; scanner worker only may set CLEAN |
 | `cms.site_configuration.read` | Membaca revision/pointer konfigurasi situs | Admin-only; draft/preview tidak public |
 | `cms.site_configuration.manage` | Mengubah/menerbitkan konfigurasi situs | Expected revision, step-up sesuai policy, audit |
@@ -223,4 +223,4 @@ Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai
 
 ### Media purpose isolation
 
-CMS media list/read/attach hanya boleh mengakses MediaAsset dengan purpose PUBLIC_CONTENT. Domain Payment, Refund, Finance, dan Restricted Evidence menetapkan purpose masing-masing di server-side upload workflow. Purpose tidak dapat dipilih client, diubah setelah create, atau dibagikan lintas purpose. SG-008 migration dan purpose-mismatch guards adalah blocker sebelum CMS media runtime.
+CMS media list/read/attach hanya boleh mengakses MediaAsset dengan purpose PUBLIC_CONTENT. Domain Payment, Refund, dan Finance menetapkan purpose masing-masing di server-side upload workflow. RestrictedEvidenceRecord tetap memakai encrypted evidence storage terpisah dan permission evidence.*; tidak termasuk MediaAsset purpose. Purpose tidak dapat dipilih client, diubah setelah create, atau dibagikan lintas purpose. SG-008 migration dan purpose-mismatch guards adalah blocker sebelum CMS media runtime.
