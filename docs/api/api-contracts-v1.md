@@ -152,7 +152,7 @@ Response sukses memuat:
 - `participantIntake`: `requiredCount`, `completedCount` (slot/token memerlukan model schema baru).
 - `createdAt` dan `requestId`.
 
-Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Aturan jatuh tempo dan kebijakan bisnis yang belum ditetapkan tidak boleh diasumsikan oleh API.
+Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Balance deadline paling lambat H-3 telah dikonfirmasi. Penanganan expiry/late payment dan Booking CONFIRMED setelah DP vs lunas tetap policy NUN.
 
 ## 4. CMS dan media Admin
 
@@ -321,3 +321,15 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Nama endpoint dan field hanya dapat diubah melalui perubahan kontrak terdokumentasi; frontend tidak boleh menebak dari nama tabel Prisma.
 - OpenAPI machine-readable harus dihasilkan sebelum integrasi frontend dianggap contract-complete.
 - Kebijakan NUN yang belum diputuskan tetap menjadi konfigurasi/decision point. Kontrak API tidak boleh mengarang nominal refund, kapasitas release, retensi, atau aturan bisnis lainnya.
+
+
+## Client-confirmed payment and participant requirements
+
+- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with exactly 50% DP and one final 50% balance. DP is not a minimum and is not customer-configurable. All Open Trip and Private Trip products support DP.
+- Balance deadline: no later than H-3 before Departure.
+- Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
+- Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
+- Booker data is separate from per-participant intake. Each participant submits their own required identity/operational data. Do not accept Booker-submitted PII for other participants.
+- Booking CONFIRMED after DP vs full payment remains a NUN decision.
+
+See [Client Decision Register](../business/client-decisions-and-open-items.md).
