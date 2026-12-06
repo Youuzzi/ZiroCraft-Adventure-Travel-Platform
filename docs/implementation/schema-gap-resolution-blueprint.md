@@ -15,73 +15,53 @@
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
 
-## 2. SG-001 — BookingParticipantIntake
+## 2. SG-001 — Participant data on public checkout (re-scope)
 
-### 2.1 Masalah
+### 2.1 Temuan dan keputusan alur
 
-Booking memiliki participant_count, sedangkan BookingParticipant.full_name wajib terisi. Schema saat ini tidak mendukung placeholder slot atau akses terpisah agar setiap peserta mengisi data miliknya sendiri. Menerima satu array participants[] dari Booker akan melanggar requirement bahwa Booker tidak mengisi PII peserta lain.
+Desain SG-001 sebelumnya mengusulkan `BookingParticipantIntake` dengan token, delivery channel, expiry, revocation, dan reissue. Proposal tersebut tidak sesuai dengan alur pelanggan yang ditetapkan: seluruh data peserta diisi langsung pada halaman checkout website publik, bukan melalui tautan intake terpisah.
 
-### 2.2 Model proposal
+Alur yang menjadi baseline:
+1. Pengunjung memilih trip, paket, Departure, Meeting Point, jumlah peserta, dan add-on pada website publik.
+2. Checkout menampilkan Data Pemesan dan satu form Data Peserta untuk setiap orang.
+3. Setiap peserta mempunyai record tersendiri dan mengonfirmasi kebenaran data pada bagian form masing-masing.
+4. Seluruh data peserta dikirim bersama checkout Booking dalam satu request; server membuat BookingParticipant records dalam transaksi Booking.
+5. Setelah Booking dibuat, pelanggan tetap berada di website NUN pada halaman pembayaran yang terikat ke Booking. Tidak ada payment link terpisah, external hosted checkout redirect, participant invitation link, OTP, atau reissue link dalam baseline V1.
 
-Model: BookingParticipantIntake  
-Table: booking_participant_intakes
+### 2.2 Dampak schema
 
-| Field | Type proposal | Rule |
-|---|---|---|
-| id | UUID PK | Opaque internal identifier |
-| booking_id | UUID FK | Booking owner, ON DELETE RESTRICT |
-| slot_number | INT | 1..participant_count |
-| token_hash | VARCHAR(128) | Hash token high-entropy; UNIQUE; plaintext never stored |
-| status | VARCHAR(24) | PENDING, COMPLETED, EXPIRED, REVOKED |
-| expires_at | TIMESTAMPTZ | Required |
-| revoked_at | TIMESTAMPTZ nullable | Set saat reissue/revoke |
-| consumed_at | TIMESTAMPTZ nullable | Set setelah participant submission sukses |
-| participant_id | UUID nullable FK | UNIQUE; diisi setelah BookingParticipant dibuat |
-| created_at / updated_at | TIMESTAMPTZ | Audit timestamps |
+**SG-001 token-intake model dibatalkan.** Jangan membuat tabel `BookingParticipantIntake` untuk menyimpan token atau workflow undangan. Lakukan audit terhadap model `BookingParticipant` yang sudah ada dan cocokkan seluruh field dengan confirmed participant requirements pada [Client Decision Register](../business/client-decisions-and-open-items.md).
 
-Constraints/indexes:
-- UNIQUE(booking_id, slot_number).
-- UNIQUE(token_hash).
-- UNIQUE(participant_id) ketika tidak NULL.
-- FK participant_id ke BookingParticipant dengan ON DELETE RESTRICT/SET NULL sesuai retention/anonymization decision.
-- Index untuk PENDING + expires_at agar expiry/reissue worker efisien.
-- Status CHECK allowlist; COMPLETED mensyaratkan participant_id dan consumed_at; PENDING tidak boleh memiliki consumed_at.
-- Tidak ada raw token, full NIK, identity document, atau participant PII di tabel intake.
-- Service transaction memastikan jumlah intake slots sama dengan Booking.participant_count. Ini invariant lintas-row yang tidak dapat dijamin CHECK sederhana.
+Migration hanya diperlukan jika audit membuktikan ada field wajib, participant confirmation timestamp/flag, evidence association, constraint, atau relasi yang belum didukung. Jika schema yang ada sudah dapat menyimpan seluruh data per peserta, tidak perlu migration baru hanya untuk membuat slot/token. Catat hasil audit secara eksplisit sebelum menutup SG-001.
 
-### 2.3 Lifecycle dan transaction
+Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidence contract; perubahan UX ini tidak mengurangi kewajiban perlindungan data.
 
-1. POST /public/bookings menerima participantCount, bukan data PII participants[].
-2. Dalam satu transaksi, Booking, snapshot, add-ons, PaymentObligation, capacity allocation, status history, Outbox, idempotency record, dan N intake slots dibuat.
-3. Setiap peserta menerima token berbeda melalui delivery channel yang nanti diputuskan. Token plaintext hanya disampaikan sekali; DB menyimpan hash.
-4. Participant mengirim data ke /public/participant-intake/current dengan Authorization scheme ParticipantIntake.
-5. Server hash token, lock intake row, validasi PENDING + belum expired/revoked, lalu membuat satu BookingParticipant dan mengubah intake menjadi COMPLETED dalam transaksi yang sama.
-6. Reuse token, token expired, token revoked, atau token untuk slot lain ditolak.
-7. Admin dapat reissue token; token lama direvoke atomik sebelum token baru dibuat.
-8. Sebelum TripExecution dimulai/final roster difinalisasi, semua required intake slots harus COMPLETED.
+### 2.3 Transaction dan API requirements
 
-Token possession tidak membuktikan identitas peserta. Jika NUN ingin memastikan hanya pemilik nomor/email yang dapat mengisi, dibutuhkan verified delivery channel/OTP. Keputusan delivery channel dan identity verification tetap open; jangan menganggap shared link setara dengan verifikasi identitas.
+- `POST /public/bookings` menerima `participantCount` dan `participants[]`; jumlah elemen harus sama dengan participantCount.
+- Setiap elemen peserta berisi field wajib sesuai register keputusan, termasuk relasi/upload evidence KTP melalui alur storage privat dan konfirmasi kebenaran data.
+- Backend memvalidasi semua peserta sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib.
+- Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, history, audit, outbox, dan idempotency result harus mengikuti transaction boundary Booking.
+- Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
+- Jika kapasitas tidak tersedia atau satu peserta gagal validasi, seluruh transaksi checkout gagal secara atomik; jangan meninggalkan Booking/slot peserta parsial.
+- Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
+- Konfirmasi pada form adalah attestation bahwa data yang dimasukkan benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
 
-### 2.4 Policy gates
+### 2.4 Policy boundary
 
-- Apakah Booking boleh dibuat/dibayar ketika participant intake belum lengkap?
-- Apakah Booking CONFIRMED mensyaratkan semua participant intake lengkap?
-- Batas waktu intake dan perilaku ketika peserta tidak mengisi.
-- Siapa yang boleh reissue token dan apakah reissue memerlukan alasan.
-- Delivery channel: email, WhatsApp, atau link yang dibagikan Booker.
-- Apakah OTP/identity verification diwajibkan.
-- Field participant wajib dan dokumen tambahan per product/mountain; minimum necessary, bukan full NIK secara global.
+Kebutuhan field peserta sudah dikonfirmasi dan tidak perlu ditanyakan ulang. Tidak ada keputusan NUN yang diperlukan untuk delivery channel, OTP, expiry token, atau reissue karena mekanisme tersebut tidak menjadi bagian dari flow.
 
-### 2.5 Security tests
+Satu keputusan bisnis yang mungkin masih relevan adalah apakah Booking boleh dibuat jika data peserta belum lengkap. Baseline engineering yang direkomendasikan: semua field wajib peserta harus lengkap pada checkout sebelum Booking dibuat. Jangan mengubahnya menjadi link follow-up tanpa keputusan baru.
 
-- Token disimpan sebagai hash dan tidak muncul pada logs.
-- Token valid hanya untuk satu Booking/slot.
-- Dua concurrent submissions dengan token sama menghasilkan satu BookingParticipant.
-- Token tidak dapat membaca/mengubah slot lain.
-- Expiry/revocation/reissue atomik.
-- participant_id tidak dapat terikat ke dua intake slots.
-- Booking participantCount dan intake slot count konsisten.
-- Participant intake belum lengkap memblokir departure finalization/start sesuai invariant.
+### 2.5 Acceptance tests
+
+- Checkout satu peserta membuat satu BookingParticipant.
+- Checkout beberapa peserta membuat tepat satu record per peserta dan jumlahnya sama dengan participantCount.
+- Data Peserta tampil langsung pada checkout dan setiap bagian memiliki konfirmasi data.
+- Tidak ada participant-intake token, invitation link, OTP, atau endpoint intake terpisah.
+- Checkout gagal atomik bila field wajib salah/tidak lengkap atau kapasitas tidak tersedia.
+- Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta.
+- NIK/KTP tidak muncul pada log/audit biasa dan evidence tidak dapat diakses publik.
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
