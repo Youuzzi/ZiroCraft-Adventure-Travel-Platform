@@ -148,7 +148,8 @@ Jangan catat binary file, NIK plaintext, full KTP address, signed URL, storage c
 
 SG-008 menangani MediaAsset purpose/domain classification untuk aset media lintas CMS, Catalog, Payment, Refund, dan Finance. RestrictedEvidenceRecord tetap jalur terpisah.
 
-- purpose adalah domain/purpose owner dan immutable setelah create.
+- purpose adalah domain/purpose owner dan immutable setelah create; allowed values yang direkomendasikan: PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE.
+- PUBLIC_CONTENT mencakup Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations; purpose finansial ditetapkan oleh Payment/Refund/Finance service.
 - visibility tetap menjelaskan PUBLIC/PRIVATE/RESTRICTED delivery visibility.
 - scan_status tetap menjelaskan hasil quarantine/scanning.
 - Ketiganya adalah kontrol terpisah dan tidak saling menggantikan.
