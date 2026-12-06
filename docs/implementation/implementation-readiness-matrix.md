@@ -32,7 +32,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
 | Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; SG-002 attendance and SG-003/004 preparation/crew are separate schema blockers |
-| Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Booking/participant/offer/snapshot/capacity models exist | None | BLOCKED for participant intake until SG-001 BookingParticipantIntake; access token delivery/verification and participant required fields confirmed; participant intake delivery/verification and schema migration remain |
+| Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Booking/participant/offer/snapshot/capacity models exist | None | BLOCKED pending audit that existing BookingParticipant schema stores all confirmed participant fields and checkout confirmation. Former token-based SG-001 is superseded; no participant invitation link, OTP, or separate intake endpoint. Apply migration only if schema audit identifies a concrete missing field/constraint. |
 | Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models exist | None | PARTIAL: FULL and 50/50 DP fixed; manual reconciliation after bank/provider verification is supported; participant-side cancellation/refund policy remains open; do not automate them |
 | Operations | Manifest, TripExecution, checklist, attendance/history API and tests documented | TripExecution/checklist/history models exist | None | BLOCKED for full V1 by SG-002 live attendance and SG-003 pre-trip checklist persistence |
 | Crew | CrewProfile and assignment contracts documented | CrewProfile/CrewAssignment exist | None | BLOCKED for planned pre-start assignment by SG-004 DepartureCrewAssignment |
@@ -49,7 +49,7 @@ The following order is mandatory unless a dependency review proves otherwise:
 2. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
 3. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
 4. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
-5. Apply SG-001 schema migration and implement Booking/Private Trip, including per-participant intake. Do not accept Booker-submitted PII for other participants.
+5. Re-audit SG-001 against direct website checkout: submit participant forms in the same Booking checkout and create one BookingParticipant per person. Do not implement token-based intake links or OTP. Apply schema migration only for verified missing persistence/constraints.
 6. Implement Payment obligations, submission evidence, verification and recognized transactions. Refund automation remains policy-gated.
 7. Apply SG-002/SG-003/SG-004 migrations and implement Operations/Crew: live attendance, preparation/checklist, planned crew, TripExecution, history.
 8. Implement Finance-lite read/write workflows with source-of-truth boundaries.
@@ -78,13 +78,13 @@ Every implementation PR must:
 These are not reasons to block unrelated technical foundations, but no implementation may invent their policy outcome:
 
 - Meeting Point adjustment sign and application basis (per participant/per Booking).
-- Participant intake delivery/verification (channel, token expiry/revocation, OTP/identity verification) and schema migration. Required participant fields are already confirmed.
+- Direct-checkout participant persistence audit: verify BookingParticipant fields, per-person confirmation, and private KTP evidence association. No participant link delivery, token expiry/revocation, reissue, or OTP.
 - Under/overpayment operational resolution.
 - Customer-requested cancellation eligibility, DP treatment, refund amount and refund SLA start.
 - Capacity release after participant cancellation.
 - Exact cancellation reason categories and force majeure details.
 - Data retention durations by category/legal basis and disclosure process.
-- Payment gateway vs manual transfer/QRIS provider, notification providers and storage/hosting vendors.
+- Payment provider integration details for QRIS, Virtual Account, and e-Wallet; the customer journey must remain on the NUN website and must not depend on a separate payment link or external hosted-checkout redirect. Manual proof submission/reconciliation remains supported.
 
 Technical services must expose flexible, validated structures and keep unresolved decisions behind explicit configuration/policy gates.
 
