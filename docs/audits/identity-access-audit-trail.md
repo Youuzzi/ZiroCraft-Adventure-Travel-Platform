@@ -92,7 +92,7 @@ Tiga lapisan data tetap dipisahkan:
 | Password login/session cookie | Implementasi awal | MFA challenge, rate limit, invitation/provisioning, dan integration tests |
 | Hash/revocation session token | Implementasi awal | Secure cookie/session lifecycle tests dan revoke-all flows |
 | RBAC guard | Fondasi tersedia | Permission catalog/seed, endpoint coverage, authorization tests |
-| TOTP dan recovery code | Sedang diimplementasikan pada PR #17, belum merged | Replay protection, key management, challenge expiry, rotation, dan PostgreSQL integration tests |
+| TOTP dan recovery code | Implemented on main via PR #29/#30; PostgreSQL replay/recovery/rate-limit tests passed in CI. Remaining production gates include Owner provisioning, broader session lifecycle, key management/restore drills, sensitive-read coverage, and full browser E2E | Replay protection, key management, challenge expiry, rotation, dan PostgreSQL integration tests |
 | Enkripsi identitas peserta | Siap secara desain | KMS envelope encryption dan key rotation |
 | Audit sensitive read/disclosure | Siap secara kontrak | Audit interceptor/use case coverage |
 | AuditEvent append-only | Trigger tersedia | Runtime DB grants dan tamper tests |
@@ -108,4 +108,9 @@ Tiga lapisan data tetap dipisahkan:
 - Prosedur operasional verifikasi permintaan data pihak berwenang.
 - Kebijakan data-subject request dan kanal pengajuan yang akan digunakan.
 
-Implementasi awal pada repository menyediakan login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, origin allowlist, dan AuditEvent writer dengan redaction dasar. Ini belum siap production: MFA TOTP/recovery/step-up, login rate limiting, initial Owner provisioning, password reset/invitation, PII/evidence encryption, sensitive-read coverage, runtime DB grants, dan integration tests harus diselesaikan sebelum membuka Admin Dashboard ke pengguna.
+Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, dan PostgreSQL durable rate limiting (PR #29/#30; CI #181/#182 pada baseline sebelumnya). Ini belum siap production: initial Owner provisioning/invitation, password reset, full participant PII/restricted evidence encryption and authorization, sensitive-read coverage, runtime DB grants, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
+
+
+## Decision alignment
+
+Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada dummy accounts atau shared default credentials. Owner mengelola akun staf setelah provisioning aman. Required participant identity fields dan data minimization sudah ditetapkan pada [Client Decision Register](../business/client-decisions-and-open-items.md); full NIK/KTP tidak boleh masuk audit/log biasa.
