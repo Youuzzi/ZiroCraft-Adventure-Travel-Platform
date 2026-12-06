@@ -76,12 +76,26 @@ interface PaymentObligationPort {
 
 ### 4.1 Public content publication
 
-1. CMS memvalidasi draft revision dan relasi media.
-2. CMS memeriksa semua media yang akan dipublikasikan telah lolos scan dan dapat diakses pada visibility yang sesuai.
-3. CMS mempromosikan revision secara atomik menggunakan expected revision.
-4. CMS mencatat AuditEvent dan OutboxMessage pada transaksi yang sama.
-5. Setelah commit, cache/index/publication consumers memproses event.
-6. Kegagalan consumer tidak membatalkan publication yang telah commit; retry harus idempoten.
+Ownership split:
+- CMS publishes static Page and SiteConfiguration snapshots.
+- Catalog publishes TravelProduct snapshots and product detail pages.
+- CMS cannot write Catalog tables; homepage product cards use CatalogPublishedReadPort.
+- Navigation/FAQ source rows are not public sources; SiteConfigurationRevision is the published global snapshot.
+- Gallery source rows are not standalone public publications; associations must be copied to a published Page/SiteConfiguration/TravelProduct revision.
+
+CMS Page publish:
+1. CMS locks Page owner and current draft revision.
+2. Validate expectedRevisionId, templateKey/templateVersion/schemaVersion, required fields, slug and media associations.
+3. Verify all media are CLEAN, visibility-compatible, and attached to this revision with an allowed usage role.
+4. Atomically supersede prior published revision, promote draft, update owner pointers/status, and insert AuditEvent + OutboxMessage.
+5. After commit, cache/index consumers process CMS_PAGE_PUBLISHED. Consumer failure retries idempotently; publication remains committed.
+
+SiteConfiguration publish snapshots header/footer/navigation/FAQ/global SEO and switches them atomically. Source-row edits alone do not change public output.
+
+Catalog product publication follows the same revision-pointer pattern inside Catalog ownership and emits catalog.product.published.v1. CMS does not publish a TravelProduct on Catalog's behalf.
+
+Public reads resolve owner status PUBLISHED + published_revision_id only. Draft preview is authenticated/no-store. Public media delivery additionally requires CLEAN + PUBLIC + published revision association; payment/refund/expense/restricted evidence is excluded.
+
 
 ### 4.2 Open Trip Booking
 
