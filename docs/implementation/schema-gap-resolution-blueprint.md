@@ -261,7 +261,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 Suggested order:
 1. PR #29 sudah menutup SG-005/SG-006, termasuk TOTP replay CAS, challenge enforcement, Origin, durable rate limit, recovery rotation, dan tests.
-2. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
+2. Schema PR untuk memperluas BookingParticipant sesuai kebutuhan direct checkout, termasuk mapping field, FK/index/CHECK, restricted KTP evidence association, dan PostgreSQL migration/catalog assertions. Jangan membuat BookingParticipantIntake atau token model.
 3. Schema PR for SG-002 DepartureParticipantAttendance.
 4. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
 5. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
