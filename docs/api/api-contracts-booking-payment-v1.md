@@ -45,7 +45,7 @@ Request contract:
       "phone": "081234567891",
       "ktpAddress": "Alamat sesuai KTP",
       "hikingBookingCode": "MRB-2026-001234",
-      "ktpEvidenceUploadId": "uuid",
+      "ktpEvidenceId": "uuid",
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
       "participantConfirmation": true
@@ -108,7 +108,7 @@ Public summary tidak boleh mengembalikan data semua participant. Booker hanya me
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, bukti KTP melalui upload flow privat, dan konfirmasi bahwa data pada bagian tersebut benar. Server membuat satu BookingParticipant untuk setiap elemen dalam transaksi Booking.
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, opaque `ktpEvidenceId` yang mengacu ke `RestrictedEvidenceRecord` hasil upload privat, dan konfirmasi bahwa data pada bagian tersebut benar. File KTP tidak diunggah sebagai public MediaAsset. Server membuat satu BookingParticipant untuk setiap elemen dalam transaksi Booking.
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Konfirmasi pada form checkout adalah pernyataan kebenaran data, bukan verifikasi identitas berbasis OTP.
 
