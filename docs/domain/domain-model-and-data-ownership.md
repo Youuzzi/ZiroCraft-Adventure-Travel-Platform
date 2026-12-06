@@ -262,6 +262,6 @@ Hal berikut masih terbuka:
 
 ## Keputusan klien yang relevan dengan ownership domain
 
-Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual dan mengisi data dirinya sendiri melalui participant intake yang terisolasi. Field peserta wajib dan klasifikasi data sensitif ditetapkan pada [Client Decision Register](../business/client-decisions-and-open-items.md). NIK tidak boleh menjadi primary key; NIK/KTP wajib dienkripsi dan dibatasi melalui restricted evidence access.
+Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual; seluruh form peserta dikumpulkan langsung pada halaman checkout website publik, satu bagian per orang, dengan konfirmasi kebenaran data per peserta. Tidak ada participant intake link/token atau OTP pelanggan. Field peserta wajib ditetapkan pada [Client Decision Register](../business/client-decisions-and-open-items.md). Schema main saat ini belum menyimpan seluruh field tersebut; perluasan BookingParticipant dan konfirmasi per orang dilacak pada SG-001. NIK tidak boleh menjadi primary key; NIK/KTP wajib dienkripsi dan dibatasi melalui restricted evidence access.
 
 Payment V1: FULL 100% atau DP tepat 50% + satu balance 50%, semua Open Trip/Private Trip mendukung DP, balance deadline H-3. Admin dapat manual reconcile dana yang sudah masuk setelah pemeriksaan rekening/provider dashboard. Apakah DP cukup untuk Booking CONFIRMED tetap policy NUN.
