@@ -12,7 +12,7 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Audit Meeting Point dan variasi paket](./meeting-point-and-package-variation-schema-review.md) — review historis; kontrak aktif berada pada logical schema, data dictionary, dan DDL design.
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
-- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 95 tabel/796 kolom, migration chain, dan PostgreSQL catalog assertions.
+- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 96 tabel/808 kolom, migration chain, dan PostgreSQL catalog assertions.
 - [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
 - [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
@@ -32,4 +32,4 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 
 ## Cara membaca
 
-Model domain menjadi landasan konseptual; Logical Schema dan Data Dictionary menjadi kontrak tabel/kolom. DDL Design diwujudkan melalui Prisma baseline migration 0001 dan SQL integrity migration 0002. Migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, tetapi run #135 gagal pada catalog assertion karena ekspektasi 37 operational indexes sedangkan katalog aktual menunjukkan 38. Karena itu, jangan menyatakan verifikasi CI terbaru sepenuhnya lulus sampai index ke-38 diidentifikasi dan assertion diperbaiki. Audit lifecycle tersedia pada direktori audits; perilaku runtime/concurrency, privilege, dan kesiapan production tetap harus diuji sebelum deployment.
+Model domain menjadi landasan konseptual; Logical Schema dan Data Dictionary menjadi kontrak tabel/kolom. DDL Design diwujudkan melalui Prisma baseline migration 0001 dan SQL integrity migration 0002. Migration chain telah diverifikasi melalui pipeline CI yang lebih baru; kegagalan catalog assertion run #135 adalah temuan historis dan bukan status CI terkini. Selalu gunakan hasil run CI terbaru pada commit yang sedang direview. Jumlah model/kolom dan catalog assertions harus diperbarui bersama setiap perubahan migration. Audit lifecycle tersedia pada direktori audits; perilaku runtime/concurrency, privilege, dan kesiapan production tetap harus diuji sebelum deployment.

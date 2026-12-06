@@ -91,14 +91,24 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 2. Kunci/conditional update Departure melalui Scheduling.
 3. Validasi ulang status, booking window, kapasitas, product/package/Meeting Point.
 4. Minta quote authoritative dan snapshot ke Pricing.
-5. Buat/resolve Booker dan Booking beserta participant, add-on, price/terms/itinerary snapshot melalui Booking.
-6. Buat PaymentObligation melalui Payment.
-7. Buat CapacityAllocation melalui Scheduling.
-8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
-9. Commit satu transaksi.
-10. Setiap participant menyelesaikan intake slot miliknya sendiri melalui token single-use; setiap submission membuat satu BookingParticipant. Booker tidak dapat mengisi PII participant lain.
+5. Buat/resolve Booker dan Booking beserta seluruh BookingParticipant. Setiap peserta berasal dari satu object participants[] dan temporary KTP upload CLEAN di-claim menjadi RestrictedEvidenceRecord pada transaction boundary yang sama.
+6. Buat BookingAddOn, price/terms/refund-policy/itinerary snapshots, dan PaymentObligation melalui owning module ports.
+7. Panggil Operations.RegisterDepartureParticipants melalui application port dengan transaction context yang sama untuk membuat DepartureParticipantAttendance PENDING per peserta. Operations tetap pemilik write; Booking tidak menulis tabel Operations secara langsung.
+8. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
+9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
+10. Commit satu transaksi.
 
-Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger harus rollback. Jangan memanggil email/payment provider sebelum commit.
+Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan participantCount, seluruh required fields/confirmation lengkap, dan upload intent terikat pada context+slot yang benar. Tidak ada customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
+
+Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, attendance registration, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
+
+#### 4.2.1 Checkout-bound Restricted Evidence upload
+
+KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Booking tidak boleh dibuat lebih awal hanya untuk memperoleh ID peserta. Gunakan anonymous checkout context, server-issued participant slots, temporary upload intents, private quarantine storage, dan scanner. Browser menerima short-lived write-only upload authorization; ini transport internal website, bukan link intake/payment dan tidak dikirim keluar.
+
+Pada submit Booking, orchestrator memvalidasi bahwa setiap upload intent milik checkout context dan slot peserta yang benar, object ada, checksum/size sesuai, scan state CLEAN, belum expired, dan belum claimed. Satu SQL transaction membuat Booking/BookingParticipant, RestrictedEvidenceRecord untuk peserta terkait, dan menandai temporary upload CLAIMED. Idempotency memastikan retry tidak membuat Booking/evidence ganda. SQL rollback harus meninggalkan temporary upload yang masih retryable; object storage tidak dianggap ikut transaksi SQL.
+
+Temporary cleanup hanya menghapus upload expired yang belum claimed setelah reconciliation/grace period. CLAIMED object tidak boleh dihapus. KTP tidak menggunakan MediaAsset/CMS. Rincian lifecycle, scanner failure, RBAC, audit, dan test contract ada di [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
 
 ### 4.3 Private Trip Offer acceptance
 
@@ -130,7 +140,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 ### 4.6 Operations dan Departure History
 
-Operations membaca BookingParticipant melalui ManifestParticipantQuery. Live attendance harus dicatat pada operational attendance model terpisah (schema gap), lalu disalin ke DepartureHistoryParticipant saat finalisasi. Crew menyediakan CrewProfile; planned Departure assignment dan PRE_TRIP checklist memerlukan schema/sequence design karena CrewAssignment/ChecklistRecord saat ini bergantung pada TripExecution. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
+Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking/CapacityAllocation yang eligible menurut Booking lifecycle; Booking cancelled/expired/released tidak masuk active manifest. Booking orchestrator mendaftarkan peserta ke Operations melalui application port dalam transaction context yang sama; Operations membuat satu DepartureParticipantAttendance PENDING per peserta. Live attendance mencatat PENDING/PRESENT/ABSENT dan PENDING/DEPARTED/NOT_DEPARTED; status terminal disalin ke DepartureHistoryParticipant saat finalisasi. Attendance rows historis dari Booking yang kemudian cancelled/expired tetap dipertahankan tetapi dikecualikan dari active roster. DeparturePreparation menyimpan snapshot PRE_TRIP sebelum TripExecution; ON_TRIP/POST_TRIP checklist tetap milik TripExecution. DepartureCrewAssignment menyimpan rencana kru sebelum start; saat TripExecution mulai, CONFIRMED assignments disalin idempotently ke CrewAssignment aktual. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
 
 ### 4.7 Finance read and reconciliation
 
@@ -248,4 +258,4 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 
 
-Schema gap proposals for participant intake, operational attendance, PRE_TRIP preparation, planned crew assignment, and durable rate limiting are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The integration contracts must not use workarounds that violate those boundaries.
+Schema gap proposals for direct-checkout participant persistence, checkout-bound Restricted Evidence upload, MediaAsset purpose classification, operational attendance, PRE_TRIP preparation, and planned crew assignment are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). The integration contracts must not use workarounds that violate those boundaries.

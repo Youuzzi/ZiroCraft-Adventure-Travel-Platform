@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
-> Status diperbarui 6 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `13e43b7`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+> Status diperbarui 6 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `8464474f3f2bbedc01d8f2dbe2ea73f436a77346`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -34,13 +34,13 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 BookingParticipantIntake | Belum dimigrasikan | Participant-specific intake tidak boleh diimplementasikan dengan Booker mengirim PII seluruh peserta |
+| SG-001 direct checkout participant persistence | Migration belum diterapkan | BookingParticipant belum memiliki seluruh field peserta/confirmation. Perluasan model + PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
 | SG-006 MFA challenge expiry index | Selesai/reconciled | Index yang tidak dipakai query dihapus; expiry check tetap berjalan |
-| SG-008 MediaAsset purpose | Belum dimigrasikan | CMS media runtime harus diblokir sampai purpose isolation dan DB association guards tersedia |
+| SG-008 MediaAsset purpose | Belum dimigrasikan | Immutable purpose (PUBLIC_CONTENT/PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT/OPERATIONAL_PRIVATE), safe backfill, dan DB association-purpose guards harus tersedia sebelum CMS/Media runtime |
 
 RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri dengan storage key dan encryption key reference; SG-008 MediaAsset purpose tidak boleh dianggap berlaku pada RestrictedEvidenceRecord.
 

@@ -41,7 +41,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | SCH-003 | Departure, CapacityAllocation | Scheduling.AvailabilityQuery | GET /public/departures | Public catalog scope | SCH-AVAILABILITY-001..005 | Rancangan |
 | SCH-004..007 | Departure, CapacityAllocation | Scheduling.CapacityAllocation | Internal application interface / worker | Booking orchestration; system reconciliation | SCH-CAPACITY-001..014 | Internal contract TBD |
 | SCH-008 | Departure, DepartureCancellationEvent, DepartureCancellationResolution | Scheduling.OperatorCancellation | Admin Departure cancellation endpoint TBD | scheduling cancellation permission TBD; scope Departure | SCH-CANCEL-001..006 | Endpoint/permission code TBD |
-| BKG-001..003 | Booker, Booking, proposed BookingParticipantIntake (new schema model), BookingParticipant, BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantIntake | POST /public/bookings; GET/PUT /public/participant-intake/current (ParticipantIntake Authorization header); GET /public/bookings/{reference}/summary | Public + per-participant verified intake context | BKG-OPEN-001..014, BKG-PAX-INTAKE-001..010 | Rancangan; participant intake requires schema migration
+| BKG-001..003 | Booker, Booking, BookingParticipant, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, RestrictedEvidenceRecord, BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantCheckout + Evidence.Intake | POST /public/checkout/contexts; participant-slot KTP upload-intent/complete/status endpoints; POST /public/bookings (`participants[]` + `ktpUploadIntentId`); website-bound booking/payment page | Anonymous checkout context bound to participant slots; evidence.intake service permission; no customer account/OTP/intake link | BKG-OPEN-001..014, BKG-PAX-CHECKOUT-001..010, EVD-CHECKOUT-001..020 | Rancangan; SG-001 schema/storage/scanner contract required before Booking runtime
 | BKG-004 | PrivateTripRequest | Booking.CreatePrivateTripRequest | POST /public/private-trip-requests | Public; abuse/rate limit | BKG-PRIVATE-REQUEST-001..006 | Rancangan |
 | BKG-005..007 | PrivateTripRequest, PrivateTripOffer, PrivateTripOfferLine, Departure, Booking, CapacityAllocation, PaymentObligation | Booking.PrivateTripOffer | /admin/private-trip/*; POST /public/private-trip-offers/{id}/accept | booking.private_trip.*; verified recipient | BKG-PRIVATE-OFFER-001..016 | Rancangan |
 | BKG-008..009 | BookingCancellationRequest, Booking, BookingStatusHistory, Departure, CapacityAllocation | Booking.Cancellation | /admin/bookings/*/cancellation-requests/*/review; public request endpoint TBD | booking.cancellation.review; verified booking access | BKG-CANCEL-001..012 | Request endpoint TBD |
@@ -51,9 +51,9 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | PAY-004..005 | PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Booking, AuditEvent | Payment.Verification | POST /admin/payments/submissions/{id}/verify; provider webhook TBD | payment.submission.verify; provider identity | PAY-VERIFY-001..014 | Provider endpoint TBD |
 | PAY-006..008 | Refund, RefundPayout, RefundPayoutAttempt, PaymentTransaction, PaymentObligation | Payment.Refund | /admin/refunds/* | payment.refund.*; source-payment scope | PAY-REFUND-001..016 | Rancangan |
 | PAY-009 | PaymentTransaction, RefundPayout, ReconciliationRecord | Payment.ReconciliationRead | Admin query contract TBD | payment/refund read permission | PAY-RECON-001..008 | TBD |
-| OPS-001..003 | Departure, Booking, BookingParticipant, proposed DepartureParticipantAttendance (new schema model), DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; attendance endpoint | operations.manifest.read, operations.attendance.manage, PII scopes | OPS-MANIFEST-001..014 | Rancangan; live attendance requires schema migration |
-| OPS-004..006 | TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote; proposed pre-trip preparation records (schema gap) | Operations.TripExecution | /admin/operations/* | operations.execution.manage, operations.checklist.* | OPS-EXECUTION-001..012 | Rancangan; PRE_TRIP persistence needs schema/sequence design |
-| OPS-007 | CrewProfile, proposed DepartureCrewAssignment (pre-start schema gap), CrewAssignment | Crew.Assignment | /admin/crew; /admin/operations/departures/{id}/crew-assignments | crew.read/manage/pii.read, operations.crew.assign | CREW-ASSIGN-001..008 | Rancangan; planned assignment requires schema revision |
+| OPS-001..003 | Departure, Booking, BookingParticipant, DepartureParticipantAttendance, DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; scoped attendance update/finalize | operations.manifest.read, operations.attendance.read/manage, participant PII scopes | OPS-MANIFEST-001..014 | Rancangan; SG-002 migration requires status model, composite integrity, and Operations registration port |
+| OPS-004..006 | DeparturePreparation, DeparturePreparationChecklistRecord, TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote | Operations.DeparturePreparation + Operations.TripExecution | /admin/operations/departures/{id}/preparation; /execution/* | operations.preparation.read/manage, operations.execution.manage, operations.checklist.* | OPS-EXECUTION-001..012 | Rancangan; SG-003 migration required; PRE_TRIP snapshots separate from execution checklists |
+| OPS-007 | CrewProfile, DepartureCrewAssignment, TripExecution, CrewAssignment | Crew.Assignment | /admin/crew; /admin/operations/departures/{id}/planned-crew-assignments; /execution/crew-assignments | crew.read/manage/pii.read, operations.crew.assign | CREW-ASSIGN-001..008 | Rancangan; SG-004 planned/actual separation, overlap validation, and idempotent execution snapshot required |
 | OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | GET /admin/operations/departures/{id}/history; POST /admin/operations/departures/{id}/history/finalize | operations.departure_history.read/finalize | OPS-HISTORY-001..010 | Rancangan |
 | FIN-001 | Booking, PaymentTransaction, Refund, RefundPayout, Expense, FinanceAdjustment, ReconciliationRecord | Finance.OverviewQuery | GET /admin/finance/overview | finance.read; finance data scope | FIN-OVERVIEW-001..008 | Rancangan |
 | FIN-002..003 | Expense, ExpenseCategory, AuditEvent | Finance.ExpenseManagement | /admin/finance/expenses/* | finance.expense.* | FIN-EXPENSE-001..010 | Rancangan |
@@ -61,7 +61,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | FIN-005 | ReconciliationRecord, PaymentTransaction | Finance.Reconciliation | POST /admin/finance/reconciliations | finance.reconciliation.create | FIN-RECON-001..010 | Rancangan |
 | FIN-006 | Read models from source domains + Finance models | Finance.Reporting | GET /admin/finance/reports/{reportKey}; export endpoint | finance.report.* | FIN-REPORT-001..010 | Rancangan |
 | INT-001..004 | OutboxMessage, NotificationTemplate, NotificationDelivery, NotificationDeliveryAttempt | Integration.OutboxAndNotification | Worker entry points; /admin/integrations/outbox; /admin/notifications/* | Workload identity; outbox.read/replay, notification.template.*, notification.delivery.read | INT-OUTBOX-001..014 | Internal contract TBD |
-| INT-005..007 | AuditEvent, LegalHoldCase, LegalHoldSubject, RestrictedEvidenceRecord, DataRetentionPolicy | Security.AuditAndDisclosure | /admin/audit-events; /admin/restricted-evidence/*; /admin/legal-holds/*; /admin/data-retention-policies/* | audit.read, evidence.intake/restricted.read/disclose, legal_hold.*, retention_policy.* | SEC-AUDIT-001..014 | Rancangan |
+| INT-005..007 | AuditEvent, LegalHoldCase, LegalHoldSubject, RestrictedEvidenceRecord, DataRetentionPolicy, temporary restricted upload records | Security.AuditAndDisclosure + Evidence.RestrictedAccess | /admin/audit-events; scoped /admin/restricted-evidence/search and detail/file access; /admin/legal-holds/*; /admin/data-retention-policies/* | audit.read, evidence.intake, evidence.restricted.search/metadata.read/file.read, evidence.disclose, participant.pii.read, participant.identity.read_full, legal_hold.*, retention_policy.* | SEC-AUDIT-001..014, EVD-ACCESS-001..012 | Rancangan; role grants and evidence storage/access runtime pending |
 
 ## 4. Mandatory module-level traceability before coding
 
@@ -91,7 +91,7 @@ Before affected modules become Ready, expand these missing endpoint/worker contr
 - Catalog itinerary and package inclusion/add-on administration.
 - Operator Departure cancellation and reschedule.
 - Public cancellation request and secure Booking access/verification.
-- Participant-specific intake slots/tokens and delivery/verification contract (new schema model required).
+- Direct checkout participant field persistence and per-person confirmation; no customer account, intake token, participant delivery link, or OTP. Temporary private KTP upload must be bound to anonymous checkout context and participant slot, scanned, and claimed into RestrictedEvidenceRecord atomically.
 - Operational attendance table distinct from DepartureHistoryParticipant snapshot.
 - Departure-level planned crew assignments and PRE_TRIP checklist persistence before TripExecution starts.
 - Booking expiry and reschedule worker entry points.
@@ -109,15 +109,15 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 
 | Gap | Target model/decision | Status |
 |---|---|---|
-| SG-001 | BookingParticipantIntake token/slot model | Proposed; migration required |
+| SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Participant field migration and ephemeral upload persistence design required; no participant intake token/account |
 | SG-002 | DepartureParticipantAttendance operational table | Proposed; migration required |
 | SG-003 | DeparturePreparation and PRE_TRIP records | Proposed; migration required |
 | SG-004 | DepartureCrewAssignment planned records | Proposed; migration required |
 | SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
 | SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
-| SG-008 | MediaAsset purpose classification and association guards | Missing on main; migration required before CMS media runtime |
+| SG-008 | MediaAsset purpose classification and association guards; RestrictedEvidence remains separate | Missing on main; migration required before CMS/Media runtime; audit every MediaAsset relation and enforce DB purpose guards |
 
-These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md).
+These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
 
 ### Identity security traceability delta
 
@@ -128,4 +128,4 @@ These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution
 | IAM-018 | RecoveryCode, Session, AuditEvent | Identity.RotateRecoveryCodes | POST /auth/mfa/recovery/rotate | `identity.mfa.rotate_recovery` + 300s step-up | Atomic revoke/insert transaction; PostgreSQL rollback/concurrency coverage pending |
 
 
-Client-confirmed data requirements and policy boundaries are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Participant field requirements are not open; participant intake schema/delivery is the remaining engineering gap.
+Client-confirmed data requirements and policy boundaries are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Participant field requirements are not open; remaining engineering task is to verify that BookingParticipant persistence supports the direct checkout form. No delivery link, token, or OTP infrastructure is required.

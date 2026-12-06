@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Logical Schema telah direkonsiliasi menjadi 95 Prisma models/796 scalar columns dan dua migration utama telah dibuat. Implementasi runtime baru mencakup bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
+> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Logical Schema dan Prisma baseline telah direkonsiliasi menjadi 96 model/tabel dan 808 scalar columns dengan lima migration pada baseline main setelah PR #32. Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime baru mencakup bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
 
 ## Gaya arsitektur
 
@@ -66,7 +66,7 @@ Struktur berikut adalah peta target arsitektur. Keberadaan schema/database model
 
 - apps/api: aplikasi NestJS dan bootstrap API sudah tersedia.
 - apps/api/src/modules/health: liveness/readiness sudah tersedia.
-- apps/api/src/modules/identity-access: fondasi identity/access sedang diimplementasikan; PR #17 masih draft dan belum menjadi baseline main.
+- apps/api/src/modules/identity-access: fondasi Identity/Access tersedia pada main; detail kemampuan dan production hardening mengikuti status implementasi terbaru.
 - packages/database: Prisma schema, client, dan migration sudah tersedia.
 - cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
 

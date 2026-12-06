@@ -108,7 +108,18 @@ Aplikasi memvalidasi format request dan menghitung kalkulasi awal dari sumber te
 
 Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan kelayakan diperiksa kembali saat transaksi.
 
-### 4.2 Urutan transaksi
+### 4.2 Upload evidence sebelum transaksi Booking
+
+Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak boleh dipaksakan ke dalam SQL transaction Booking.
+
+1. Website membuat PublicCheckoutContext dengan expiry terbatas dan CheckoutParticipantSlot yang dibuat server.
+2. Browser meminta TemporaryRestrictedUpload intent untuk slot yang benar; backend memberi write-only short-lived authorization untuk satu object di private quarantine storage.
+3. Browser mengunggah KTP; backend memverifikasi object/checksum/size dan scanner memprosesnya di luar transaksi Booking.
+4. Checkout hanya dapat difinalisasi setelah setiap KTP wajib berstatus CLEAN. TemporaryRestrictedUpload harus terikat pada PublicCheckoutContext + CheckoutParticipantSlot, belum expired, dan belum claimed.
+5. Upload authorization bukan akun pelanggan, login, OTP, invitation link, atau payment link. Tidak dikirim keluar dari sesi website.
+6. File tetap private dan tidak menjadi MediaAsset. Detail lifecycle, retry, cleanup, RBAC, dan audit ada di [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
+
+### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim idempotency key.
 2. Kunci baris Departure atau lakukan conditional UPDATE atomik pada counter.
@@ -116,13 +127,13 @@ Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan
 4. Hitung ulang harga dari data server yang konsisten.
 5. Buat Booker bila belum ada sesuai aturan deduplikasi yang aman.
 6. Buat Booking berstatus awal `PENDING_PAYMENT`.
-7. Buat participant intake slots per peserta, add-on, snapshot harga, dan snapshot syarat/refund policy. BookingParticipant dibuat setelah masing-masing peserta mengirim intake miliknya.
-8. Buat satu PaymentObligation dengan payment plan yang dipilih dan instruksi pembayaran yang sesuai.
+7. Buat satu BookingParticipant per peserta dari `participants[]` yang dikirim pada checkout; buat RestrictedEvidenceRecord untuk KTP peserta dan ubah TemporaryRestrictedUpload terkait menjadi CLAIMED. Validasi context, slot, scan CLEAN, expiry, dan claim uniqueness dilakukan sebelum/di dalam transaction boundary.
+8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih; siapkan halaman pembayaran internal website yang terikat pada Booking.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
 10. Buat BookingStatusHistory, AuditEvent, dan OutboxMessage.
 11. Simpan hasil idempotensi dan commit.
 
-**Blocking schema/implementation gap — participant-specific intake:** pola bisnis telah diputuskan: setiap participant mengisi data miliknya sendiri; Booker tidak boleh mengisi PII peserta lain. Prisma schema main belum memiliki participant intake slot/token sehingga SG-001 migration dan delivery/verification contract harus selesai sebelum implementasi. Ini bukan keputusan apakah field wajib peserta perlu ditetapkan ulang. Prisma schema saat ini belum memiliki participant intake slot/token dan `BookingParticipant.full_name` NOT NULL sehingga placeholder belum dapat dibuat. Sebelum implementasi, desain model intake/token, delivery/verification, expiry/revocation, serta perubahan langkah 7 menjadi pembuatan intake slots dan submission per participant. Kontrak usulan ada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md). Jangan mengimplementasikan payload `participants[]` yang diisi satu Booker sebagai jalan pintas. Kebijakan kapan Booking/Payment dapat dikonfirmasi relatif terhadap kelengkapan intake juga harus ditetapkan.
+**Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]` dan backend membuat satu BookingParticipant per orang dalam transaksi Booking. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend tetap menggunakan anonymous checkout context + participant slots hanya untuk mengikat temporary KTP upload ke orang yang benar; mekanisme ini bukan alur login atau intake terpisah. `BookingParticipant.full_name` yang NOT NULL sesuai prinsip bahwa Booking tidak dibuat dengan placeholder kosong. Migration SG-001 memperluas BookingParticipant untuk field yang belum ada dan menambahkan persistence temporary upload intent yang dibutuhkan; RestrictedEvidenceRecord permanen dibuat dan dihubungkan ke participant saat Booking berhasil. Kontrak payload dan alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
 Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan satu transaksi dan urutan lock konsisten.
 
@@ -456,6 +467,6 @@ Tidak boleh diisi dengan asumsi implementasi:
 - Deadline pelunasan: paling lambat H-3 sebelum keberangkatan.
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
-- Data Pemesan terpisah dari intake tiap peserta. Participant PII dikirim oleh participant melalui slot/token per orang, dengan NIK/KTP dalam restricted encrypted handling.
+- Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang, dengan konfirmasi kebenaran data per peserta. Tidak ada participant slot/token, invitation link, OTP, atau endpoint intake terpisah. NIK/KTP tetap memakai restricted encrypted handling.
 - Apakah DP cukup untuk Booking CONFIRMED tetap PENDING NUN.
 

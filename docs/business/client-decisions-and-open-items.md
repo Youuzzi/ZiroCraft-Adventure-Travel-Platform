@@ -38,13 +38,16 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp (format 08/62/+62 dinormalisasi), dan email.
 - Data per peserta wajib: nama lengkap sesuai KTP, region/kewarganegaraan, tanggal lahir, NIK 16 digit, gender, nomor WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI resmi, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat.
 - Catatan kesehatan/alergi bersifat opsional.
-- Participant dapat mengisi manual, melakukan prefill/copy dari Data Pemesan, atau memakai TigaDewa ID bila lookup/integrasi benar-benar tersedia. Prefill dari Data Pemesan hanya membantu pengisian: peserta tetap harus meninjau dan mengonfirmasi data miliknya sendiri melalui intake context individual. Booker tidak boleh mengirim atau mengubah PII peserta lain atas nama mereka.
-- Login/registrasi akun pendaki yang sudah ada atau pengisian manual boleh disediakan. TigaDewa ID/integrasi lookup bukan fitur yang dianggap tersedia; integrasi hanya jika kelak benar-benar dibangun.
+- Participant dapat mengisi manual, melakukan prefill/copy dari Data Pemesan, atau memakai TigaDewa ID bila lookup/integrasi benar-benar tersedia. Seluruh formulir Data Peserta ditampilkan langsung pada halaman checkout website publik, sebagai bagian dari satu proses pemesanan. Setiap peserta memiliki bagian/formulir dan record individual, serta memberikan konfirmasi kebenaran datanya pada bagian tersebut. Tidak ada intake link terpisah, token undangan peserta, pengiriman ulang link, atau OTP sebagai syarat checkout. Prefill/copy dari Data Pemesan hanya kemudahan pengisian dan tetap harus ditinjau serta dikonfirmasi untuk peserta yang bersangkutan.
+- V1 tidak menyediakan akun pelanggan, login/registrasi pelanggan, atau OTP. Booker dan peserta mengisi data pada checkout; prefill/copy dari Data Pemesan boleh menjadi kemudahan pengisian, tetapi setiap peserta tetap meninjau dan mengonfirmasi datanya. TigaDewa ID/integrasi lookup bukan fitur yang dianggap tersedia; integrasi hanya jika kelak benar-benar dibangun.
 - Peserta wajib membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
-- NIK dan KTP adalah data identitas sensitif: enkripsi, restricted evidence archive, akses sangat terbatas, access logging, masking, dan redaksi audit/log wajib. Jangan memakai NIK sebagai primary key atau menaruh full NIK/KTP pada audit biasa.
+- NIK dan KTP adalah data identitas sensitif: enkripsi, restricted evidence archive, akses sangat terbatas, access logging, masking, dan redaksi audit/log wajib. Jangan memakai NIK sebagai primary key atau menaruh full NIK/KTP pada audit biasa. Foto KTP diunggah melalui temporary private storage yang terikat pada checkout context dan slot peserta, lalu di-claim menjadi RestrictedEvidenceRecord setelah Booking berhasil. Admin/staf hanya dapat mencari metadata atau membuka file jika memperoleh permission RBAC terpisah sesuai tugas, scope Booking/participant/Departure, step-up, reason, dan audit.
 - Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Batas ukuran upload KTP harus satu angka konsisten pada implementasi; konflik lama 5MB vs 20MB tidak boleh dipertahankan.
+- Semua field peserta yang berstatus wajib dikumpulkan langsung pada checkout sebelum Booking dibuat. Setiap peserta memiliki bagian form dan konfirmasi kebenaran data sendiri.
 
 ### 2.5 Pembayaran
+- Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
+- Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
 - Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = DP tepat 50% dari total, lalu satu kali pelunasan sisa 50%. Tidak ada cicilan tahap ketiga dan pelanggan tidak mengirim persentase/nominal DP arbitrer.
 - DP 50% adalah angka tetap (bukan “minimal 50%”). Backend menghitung nominal dan pembulatan sesuai kontrak uang.
@@ -75,10 +78,13 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 8. **Penyesuaian harga Meeting Point:** arti nilai positif/nol/negatif dan apakah diterapkan per peserta atau per Booking.
 9. **Booking/payment expiry:** kapan booking unpaid/DP kedaluwarsa, perlakuan pembayaran terlambat, dan apakah kapasitas dilepas.
 10. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
-11. **Participant intake delivery/verification:** kanal undangan/token (WhatsApp/email/share link), OTP/identity verification, expiry/revocation, dan apakah Booking/konfirmasi boleh berjalan sebelum seluruh intake lengkap.
-12. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
+11. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
+
+- Membangun satu alur website publik dari detail trip → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat alur payment link atau participant intake link terpisah.
+- Formulir peserta ditampilkan per orang di checkout. Setiap peserta mendapat record sendiri dan konfirmasi kebenaran data pada form yang sama. Konfirmasi tersebut adalah pernyataan data, bukan klaim verifikasi identitas melalui OTP.
+- OTP bukan kebutuhan customer checkout. MFA/TOTP untuk akun staf/Admin dan tindakan internal yang sensitif adalah kontrol keamanan terpisah; jangan menerapkannya sebagai hambatan pendaftaran pelanggan.
 
 - Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
 - Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.

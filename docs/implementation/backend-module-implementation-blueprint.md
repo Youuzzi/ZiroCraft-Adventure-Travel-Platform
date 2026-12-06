@@ -286,7 +286,7 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 
 | Gap | Proposal | Modul terdampak |
 |---|---|---|
-| SG-001 | BookingParticipantIntake | Booking / participant intake |
+| SG-001 | BookingParticipant direct-checkout persistence audit | Booking / public checkout participant forms |
 | SG-002 | DepartureParticipantAttendance | Operations / manifest |
 | SG-003 | DeparturePreparation + preparation checklist records | Operations / PRE_TRIP checklist |
 | SG-004 | DepartureCrewAssignment | Crew / pre-start planning |

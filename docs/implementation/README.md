@@ -12,11 +12,12 @@
 - [Matriks Authorization Backend V1](./backend-authorization-matrix.md) — permission, resource scope, step-up, pemisahan fungsi, dan negative authorization tests.
 - [Data Traceability Backend V1](./backend-data-traceability.md) — use case ke Prisma model, application boundary, endpoint/worker, permission, dan test evidence.
 - [Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) — request/response, permission, error dan aturan publication/pricing untuk domain awal.
-- [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, payment stage, verification, cancellation, refund dan participant intake gap.
+- [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, direct participant checkout, temporary KTP upload, payment stage, verification, cancellation, dan refund.
 - [Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) — manifest, attendance, TripExecution, checklist, crew, finance-lite, outbox, notification, audit, Legal Hold dan retention.
 - [Spesifikasi Implementasi Identity dan Security V1](./identity-security-implementation-specification.md) — session, MFA_PENDING, TOTP replay, recovery rotation, step-up, Origin/CSRF, durable rate limit, key management dan security test gates.
 - [Spesifikasi Operational Readiness dan Deployment V1](./operational-readiness-specification.md) — topology, configuration/secrets, database roles, migrations, workers, storage, observability, backup/restore, incident response dan production gates.
-- [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) — desain schema untuk participant intake, live attendance, pre-trip preparation, planned crew assignment, durable rate limit dan index MFA challenge.
+- [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) — schema gap audit untuk participant checkout persistence, live attendance, pre-trip preparation, planned crew assignment, durable rate limit dan index MFA challenge.
+- [Restricted Evidence dan Checkout Upload Contract V1](./restricted-evidence-and-checkout-upload-contract.md) — temporary private KTP upload, participant-slot binding, scanner/claim lifecycle, failure handling, granular RBAC, Admin search, file access, audit, dan security tests.
 - [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md) — baseline runtime, kesiapan tiap modul, blocker, urutan implementasi, Definition of Ready dan V1 exclusions.
 
 - [Kontrak Integrasi Antar Modul Backend V1](./backend-module-integration-contracts.md) — batas komunikasi, application ports, transaction context, orkestrasi, Outbox, dan failure handling.
