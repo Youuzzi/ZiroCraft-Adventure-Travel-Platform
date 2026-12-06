@@ -48,8 +48,9 @@ Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam pake
 6. Pemesan menyetujui atau menolak penawaran.
 7. Penerimaan penawaran mengunci revisi yang dipilih dan memastikan belum ada revisi lain pada request yang sama berstatus diterima.
 8. Setelah jadwal ditetapkan, sistem mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
-9. Dalam transaksi yang sama, sistem membuat Booking resmi, snapshot harga/kebijakan, dan satu PaymentObligation. Penawaran diterima hanya dapat dikonversi satu kali.
-10. Pembayaran mengikuti pilihan FULL atau DP + satu kali pelunasan.
+9. Pada halaman penerimaan penawaran/checkout website, pemesan mengisi Data Pemesan dan satu form Data Peserta untuk setiap orang, lalu mengonfirmasi penawaran dan memilih FULL atau DP + satu kali pelunasan.
+10. Dalam transaksi yang sama, sistem membuat Booking resmi, satu BookingParticipant per orang, snapshot harga/kebijakan, CapacityAllocation, dan satu PaymentObligation. Penawaran diterima hanya dapat dikonversi satu kali.
+11. Pemesan tetap berada di website NUN untuk instruksi pembayaran, pengiriman bukti, dan melihat status pembayaran; tidak ada payment link atau participant intake link terpisah.
 
 PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
 
