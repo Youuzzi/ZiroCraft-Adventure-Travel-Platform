@@ -159,7 +159,7 @@ SG-008 menangani MediaAsset purpose/domain classification untuk aset media linta
 - DB constraints/association guards harus mencegah cross-purpose association, bukan hanya filter frontend/API.
 - Public delivery hanya untuk asset dengan purpose public-content, visibility PUBLIC, scan CLEAN, dan terikat ke published revision valid.
 
-Rincian model, backfill/default strategy, association guards, dan migration SG-008 harus diselesaikan terpisah dari Restricted Evidence schema. Menambah kolom purpose saja tidak cukup tanpa mengaudit seluruh relasi yang saat ini menunjuk MediaAsset.
+Migration SG-008 harus mengaudit semua relasi MediaAsset dan memakai staged backfill. Jangan memberi default PUBLIC_CONTENT atau OPERATIONAL_PRIVATE secara massal. Asset tanpa relation/provenance yang dapat dibuktikan tetap unclassified/blocked; lakukan manual classification, quarantine/retire, atau hentikan migration dengan daftar unresolved IDs. Asset yang direferensikan lintas purpose group harus di-split dan di-attach ulang oleh domain owner. Setelah semua asset terklasifikasi, enforce NOT NULL, immutable-purpose trigger, dan DB association-purpose guards. Menambah kolom purpose saja tidak cukup.
 
 ## 7. Schema design checklist before migration
 
