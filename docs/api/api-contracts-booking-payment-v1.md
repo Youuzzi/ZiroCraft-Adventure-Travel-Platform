@@ -19,7 +19,7 @@
 
 | Method & path | Actor / permission | Request | Response |
 |---|---|---|---|
-| POST `/public/bookings` | Public; rate-limited | Header `Idempotency-Key`; body di bawah | Booking reference, initial status, price snapshot summary, payment obligation summary, payment instructions reference |
+| POST `/public/bookings` | Public; rate-limited | Header `Idempotency-Key`; body di bawah | Booking reference, initial status, price snapshot summary, payment obligation summary, and internal NUN website payment route |
 
 Request contract:
 
@@ -50,8 +50,8 @@ Rules:
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; customer tidak memilih persentase/nominal DP.
-- Booking, participant intake slots (new schema model), price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result harus berada dalam transaction boundary yang ditetapkan. BookingParticipant rows dibuat kemudian oleh masing-masing participant melalui intake submission.
-- Setiap participant memasukkan data untuk dirinya sendiri. Request hanya membawa jumlah peserta; detail peserta disubmit satu per satu melalui participant intake token di header authorization (lihat §2.3).
+- Booking, BookingParticipant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result berada dalam transaction boundary yang ditetapkan. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
+- Form peserta ditampilkan per orang dalam satu sesi checkout website. Setiap bagian peserta memiliki konfirmasi kebenaran data. Tidak ada token intake, undangan/link terpisah, delivery channel, reissue, atau OTP.
 
 Response example:
 
@@ -175,12 +175,14 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 
 ### 4.2 Read payment instructions
 
+Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang terikat pada Booking (misalnya route pembayaran milik website NUN). API memasok instruksi untuk halaman tersebut; API tidak membuat atau mengembalikan hosted payment URL/link terpisah. Alur pelanggan V1 tidak mengarahkan browser ke halaman pembayaran eksternal.
+
 | Method & path | Actor | Response | Rule |
 |---|---|---|---|
 | GET `/public/bookings/{bookingReference}/payment-instructions` | Verified Booking access | Active instruction(s): stage, expected amount, destination name/account, validity | Never expose bank configuration to unverified caller |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
 
-Manual transfer/QRIS evidence verification is the V1 baseline. A payment gateway/webhook is not assumed enabled; provider selection and integration contract remain separate.
+Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
 
 ### 4.3 Submit payment evidence
 
@@ -285,8 +287,8 @@ Rules:
 
 ## 10. Open schema/API decisions before implementation
 
-1. Participant-specific intake token table, delivery channel, expiry, revocation, and verification.
-2. Required participant fields and additional documents per product/mountain; minimum necessary only.
+1. Audit apakah schema BookingParticipant yang ada telah menyimpan seluruh field peserta yang dikonfirmasi dan konfirmasi per peserta; tambahkan persistence/constraint hanya jika ada yang belum tersedia.
+2. Required participant fields sudah dikonfirmasi; dokumen tambahan per product/mountain hanya jika ada persyaratan resmi yang terverifikasi.
 3. Verified Booker/participant access mechanism for public Booking summary, payment submission and Offer acceptance.
 4. Under/overpayment operational resolution and whether an exception state/model is required.
 5. Due dates, unpaid Booking expiry, late-payment handling and resubmission windows.
@@ -298,14 +300,14 @@ Rules:
 
 
 
-Schema proposal detail for participant-specific intake is maintained in [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), especially SG-001. Do not implement Booking participant intake before its schema/delivery policy gate is closed.
+Proposal SG-001 token-based participant intake telah dibatalkan. Lihat [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md) untuk audit ulang apakah BookingParticipant yang ada perlu penyesuaian agar mendukung data checkout langsung. Jangan membuat ulang participant invitation link atau OTP.
 
 
 ## 9. Client-confirmed participant and payment requirements
 
 ### 9.1 Booker and participant intake
 
-Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record and submits/confirms their own data through a per-slot opaque intake context; the form may prefill/copy Booker data as a convenience, but Booker cannot submit or alter another participant's PII. Required participant fields:
+Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; setiap bagian peserta memiliki konfirmasi kebenaran data masing-masing. Tidak ada per-slot opaque intake context atau link peserta terpisah. Required participant fields:
 
 - full name as on KTP;
 - region/citizenship (e.g. Local/WNI);
@@ -334,6 +336,6 @@ NIK/KTP are sensitive identity data: encrypt at rest, store documents in restric
 
 ### 9.3 Refund and cancellation boundary
 
-Operator/NUN cancellation: customer chooses 100% refund of money received without deduction OR reschedule to another date without extra charge. Participant-side cancellation/refund policy remains pending. Partial/multiple payout is disabled until NUN approval; recommended V1 is one successful payout per approved Refund. Production paid checkout is recommended to require a published, displayed, accepted refund policy snapshot; final go-live gate remains pending NUN.
+Operator/NUN cancellation: customer chooses 100% refund of money received without deduction OR reschedule to another date without extra charge. Participant-side cancellation/refund policy remains pending. Partial/multiple payout is disabled until NUN approval; recommended V1 is one successful payout per approved Refund. Production paid checkout is recommended to require a published, displayed, accepted refund policy snapshot; final go-live gate remains pending NUN. Payment instructions, proof submission, and payment status are handled on the NUN website's own booking/payment page; no separate payment link or external hosted-checkout redirect is part of the V1 customer journey.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md) for confirmed decisions and open items.
