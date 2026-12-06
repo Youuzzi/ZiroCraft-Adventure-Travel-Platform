@@ -57,6 +57,9 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | CMS-008 | Complete and scan media | Admin/system scanner | Verifikasi upload dan catat scan result | Media PENDING_SCAN tidak dapat dipublikasikan; scanner callback terautentikasi | Spoofed callback, scan failure, malware rejection |
 | CMS-009 | Attach/detach media | Admin; resource update permission | Kaitkan media ke revision/owner | Ownership check; historical revision tidak rusak | Cross-owner attach denied, historical reference retained |
 | CMS-010 | Read published public content | Public | Ambil published snapshot untuk website | Draft, preview, private media dan PII tidak pernah keluar | Draft non-disclosure, slug redirect, cache invalidation |
+| CMS-011 | Process media scan | System scanner worker | Set scan result dan emit event | Authenticated workload; error tidak pernah dianggap CLEAN | Spoofed callback, malware rejection, retry/idempotency |
+| CMS-012 | Manage gallery source records | Admin; cms.gallery.manage | Kelola GalleryAlbum/GalleryItem source records | Gallery bukan standalone public owner; media harus di-attach ke published revision | Cross-owner attach denied, no standalone public gallery |
+| CMS-013 | Rename static Page slug | Admin; cms.page.update | Update slug dan buat SlugRedirect atomik | Reject collision/cycle; edit content tidak otomatis rename | Redirect old slug, cycle prevention, concurrent rename |
 
 ## 5. Destination Catalog and Pricing
 
