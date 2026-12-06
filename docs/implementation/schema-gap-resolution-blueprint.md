@@ -296,7 +296,24 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
 - Public delivery mensyaratkan purpose PUBLIC_CONTENT + visibility PUBLIC + scan_status CLEAN + association ke revision yang sedang published.
 - Media delivery service tidak menerima arbitrary asset ID tanpa memeriksa purpose, owner/revision association, dan published pointer.
 
-### 8.4 Migration/backfill
+### 8.4 Association-purpose guards
+
+A CHECK constraint on MediaAsset.purpose cannot validate a foreign row in another table. Enforce association compatibility with PostgreSQL constraint triggers (or equivalent DB-enforced guard functions), not application-only checks:
+
+| Association table / FK owner | Required MediaAsset purpose |
+|---|---|
+| PageRevisionMedia | PUBLIC_CONTENT |
+| SiteConfigurationRevisionMedia | PUBLIC_CONTENT |
+| TravelProductRevisionMedia | PUBLIC_CONTENT |
+| ProductMedia | PUBLIC_CONTENT |
+| GalleryItem | PUBLIC_CONTENT |
+| PaymentSubmission.proof_media_asset_id | PAYMENT_PROOF |
+| RefundPayout.proof_media_asset_id | REFUND_PROOF |
+| Expense.attachment_media_asset_id | EXPENSE_ATTACHMENT |
+
+Triggers must validate both INSERT and UPDATE of media_asset_id/proof_media_asset_id/attachment_media_asset_id. A purpose update is rejected once the asset exists; changing purpose requires creating a new MediaAsset and reattaching through the owning domain workflow. MediaAsset deletion remains RESTRICTed while referenced. RestrictedEvidenceRecord is intentionally absent from this matrix because it has its own storage_key + encryption_key_reference and is not backed by MediaAsset.
+
+### 8.5 Migration/backfill
 
 1. Tambahkan nullable purpose sementara.
 2. Backfill berdasarkan relation tables:
@@ -308,10 +325,10 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
    - Tidak memiliki relation → OPERATIONAL_PRIVATE.
 3. Jika satu asset memiliki referensi dari lebih dari satu purpose group, migration harus gagal dengan daftar conflicting asset IDs; jangan memilih purpose secara otomatis. Asset harus di-split dan setiap domain diarahkan ke asset yang benar.
 4. Set NOT NULL + CHECK allowlist.
-5. Tambahkan trigger/service invariants untuk menolak purpose mutation dan association purpose mismatch.
+5. Tambahkan immutable-purpose trigger dan DB constraint triggers untuk seluruh association table pada §8.4; application services juga memvalidasi sebelum write agar error dapat dipetakan ke domain response.
 6. Catalog assertion memeriksa kolom, CHECK, dan purpose mismatch guards.
 
-### 8.5 Acceptance tests
+### 8.6 Acceptance tests
 
 - CMS list/read tidak mengembalikan PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, atau OPERATIONAL_PRIVATE. RestrictedEvidenceRecord tetap terpisah dan hanya dapat diakses melalui evidence scope.
 - CMS attach menolak asset non-PUBLIC_CONTENT.
