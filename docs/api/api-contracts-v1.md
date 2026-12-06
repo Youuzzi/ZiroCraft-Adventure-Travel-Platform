@@ -107,13 +107,11 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/departures` | Jadwal dan ketersediaan | `travelProductId`, rentang tanggal | Departure, Meeting Point yang tersedia, indikator kapasitas | — |
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
 | `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
-| `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Token akses privat/one-time atau mekanisme verifikasi yang disetujui | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
+| `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Verified Booker access context/session | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
 | `GET /public/bookings/{reference}/payment-instructions` | Instruksi transfer aktif | Verified Booking access | Stage, expected amount, destination details, validity | — |
 | `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
-| `GET /public/participant-intake/current` | Membuka form untuk satu participant slot | `Authorization: ParticipantIntake <token>` | Form/field schema untuk satu slot | — |
-| `PUT /public/participant-intake/current` | Mengirim data participant sendiri | Participant fields + token header | Participant reference dan completion status | Wajib |
 | `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status | Wajib |
-| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer | Verified recipient context | Booking/Departure/payment summary | Wajib |
+| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer dan menyelesaikan checkout | Verified recipient context + participant checkout data | Booking/Departure/payment summary | Wajib |
 | `POST /public/private-trip-offers/{offerCode}/decline` | Menolak Offer | Verified recipient context | Offer status | Wajib |
 
 ### 3.1 Contoh pembuatan Booking Open Trip
