@@ -24,13 +24,14 @@ Kondisi gagal: slug tidak ditemukan, konten belum terbit, produk tidak aktif, at
 Contoh: satu pemesan memilih tiga peserta.
 1. Pengunjung memilih produk, jadwal, paket, titik kumpul, opsi tambahan, dan jumlah peserta.
 2. Frontend meminta ketersediaan terbaru. Pemeriksaan ini belum menjadi reservasi permanen.
-3. Pemesan mengisi kontak dan data seluruh peserta.
-4. Backend memvalidasi produk, jadwal, harga, jumlah peserta, dan kapasitas.
-5. Backend mengalokasikan kapasitas per peserta. Dalam satu transaksi basis data, backend membuat Booking, menyimpan peserta, add-on, dan snapshot harga.
-6. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
-7. Pemesan memilih bayar penuh atau DP sesuai aturan yang berlaku. Jika DP dipilih, sistem menyimpan kewajiban pelunasan satu kali beserta tenggatnya.
-8. Pemesan menerima ringkasan dan instruksi pembayaran.
-9. Pemesanan terlihat pada modul Pemesanan portal admin.
+3. Pemesan mengisi Data Pemesan (nama sesuai KTP, WhatsApp, email) dan jumlah peserta; sistem membuat satu intake slot terpisah untuk setiap peserta.
+4. Setiap peserta mengisi data miliknya sendiri melalui intake context/token yang terpisah; Booker tidak mengirim PII peserta lain. Peserta dapat mengisi manual atau menggunakan opsi salin data dirinya sendiri.
+5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan data sesuai policy perjalanan.
+6. Backend mengalokasikan kapasitas per peserta. Dalam transaksi basis data, backend membuat Booking, intake slots, add-on, dan snapshot harga/terms/refund policy. BookingParticipant dibuat dari submission peserta, bukan placeholder dengan PII yang diisi Booker.
+7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
+8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP. Backend menghitung nominal, bukan customer.
+9. Pemesan menerima ringkasan, policy yang berlaku, dan instruksi pembayaran. Pelunasan wajib paling lambat H-3 sebelum keberangkatan.
+10. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
 Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebelum commit, permintaan ditolak dan pemesan diminta memilih ulang. Tidak boleh terjadi kelebihan kapasitas.
 
@@ -53,17 +54,18 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 
 ## 5. Pembayaran transfer manual
 
-1. Pemesan memilih bayar penuh atau DP sesuai kebijakan paket/penawaran.
-2. Sistem membuat satu PaymentObligation untuk total Booking dan instruksi tahap FULL atau DEPOSIT.
+1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP.
+2. Sistem membuat satu PaymentObligation untuk total Booking dan instruksi tahap FULL atau DEPOSIT. Backend menghitung nominal DP; tidak menerima nominal/persentase arbitrer.
 3. Pemesan melakukan transfer di luar sistem.
 4. Pemesan mengirim referensi dan bukti pembayaran.
 5. Backend memvalidasi format, ukuran, kepemilikan pemesanan, tahap pembayaran, dan status yang masih dapat menerima bukti.
 6. Sistem mencatat PaymentSubmission menunggu verifikasi.
 7. Petugas berizin memeriksa nominal, tanggal, rekening tujuan, dan bukti.
 8. Petugas menyetujui atau menolak dengan alasan.
-9. Jika DP diverifikasi, sistem mencatat sisa pelunasan dan tenggatnya. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
-10. Pemesan menerima pemberitahuan.
-11. Finance membaca fakta pembayaran untuk rekonsiliasi.
+9. Jika DP diverifikasi, sistem mencatat sisa pelunasan 50% dengan deadline paling lambat H-3 sebelum keberangkatan. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
+10. Admin juga memeriksa mutasi rekening atau dashboard provider. Jika dana nyata telah diterima tetapi belum tercermin pada sistem, Admin melakukan manual reconciliation di Dashboard; catat actor, waktu, reference, alasan, dan audit. Bukti upload bukan transaksi yang diakui.
+11. Invalid proof ditolak dan dapat dikirim ulang. Under/overpayment atau nominal/tahap tidak cocok masuk exception/review dan tidak otomatis membuat kewajiban lunas.
+12. Finance membaca fakta pembayaran yang telah diakui untuk rekonsiliasi.
 
 V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak didukung. Submission yang ditolak tidak menghasilkan PaymentTransaction; pemesan dapat mengirim bukti baru sesuai aturan.
 
@@ -80,7 +82,7 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 9. Pemesanan dapat kedaluwarsa setelah tenggat bila kebijakan mengaktifkannya. Expiry bukan cancellation request dan harus memiliki transisi serta pelepasan kapasitas yang idempoten.
 10. Pembayaran yang masuk setelah kedaluwarsa harus masuk proses pengecualian/review, bukan otomatis mengonfirmasi pemesanan.
 
-Kebijakan nominal/tenggat refund, force majeure, cuaca/keselamatan, penggantian peserta, dan waktu pelepasan slot belum ditetapkan.
+Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan oleh peserta (eligibility, time window, nominal refund/DP, biaya, sakit/kecelakaan, force majeure, penggantian peserta) dan kapan kapasitas dilepas tetap menunggu keputusan NUN. Partial/multiple payout dinonaktifkan sampai disetujui; rekomendasi V1 adalah satu payout sukses per Refund. Paid checkout production direkomendasikan diblokir bila belum ada refund policy resmi yang dipublikasikan, ditampilkan, disetujui, dan disimpan sebagai snapshot; status keputusan ini masih pending.
 
 ## 7. Operasional perjalanan
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
@@ -120,9 +122,9 @@ Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/
 6. Perubahan peran, status akun, verifikasi pembayaran, dan konfigurasi keamanan dicatat.
 7. Penonaktifan akun mencegah sesi baru dan mencabut sesi aktif sesuai kebijakan.
 
-## 11. Kandidat status awal
+## 11. Ringkasan status domain
 
-Status berikut adalah kandidat konseptual, bukan enum final.
+Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/status-lifecycle-catalog.md). Dokumen ini hanya ringkasan alur; kebijakan bisnis yang belum diputuskan tidak boleh disimpulkan dari status teknis.
 
 ### Pemesanan
 - PENDING_PAYMENT — menunggu pembayaran sesuai skema yang dipilih.
@@ -144,7 +146,7 @@ Status berikut adalah kandidat konseptual, bukan enum final.
 - REJECTED — ditolak dengan alasan.
 - WITHDRAWN — ditarik sesuai aturan.
 
-Status dan transisi final tetap divalidasi oleh domain. Pembatalan tidak otomatis berarti refund selesai.
+Transisi CONFIRMED yang dipicu oleh DP atau full payment masih menunggu keputusan NUN. Pembatalan tidak otomatis berarti refund selesai.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
@@ -160,3 +162,7 @@ Status dan transisi final tetap divalidasi oleh domain. Pembatalan tidak otomati
 - Proses kedaluwarsa/notifikasi berjalan berulang.
 
 Setiap alur akan memiliki diagram transisi dan pengujian jalur berhasil, validasi gagal, konflik bersamaan, otorisasi, dan pengulangan permintaan.
+
+## 13. Referensi keputusan klien
+
+Keputusan CONFIRMED dan daftar PENDING NUN dirangkum pada [Register Keputusan Bisnis NUN ADVENTURE V1](client-decisions-and-open-items.md). Register tersebut menjadi acuan untuk mencegah pertanyaan ulang atas hal yang sudah diputuskan.
