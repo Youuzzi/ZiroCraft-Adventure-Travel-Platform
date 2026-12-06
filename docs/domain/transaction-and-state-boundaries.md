@@ -134,7 +134,7 @@ Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tun
 | Status TripExecution | Operations | Tidak mengubah status pembayaran |
 | Status Expense | Finance | Tidak mengubah fakta sumber Payment/Booking |
 
-### Kandidat status Booking
+### Status Booking
 
 - PENDING_PAYMENT
 - CONFIRMED
@@ -144,7 +144,7 @@ Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tun
 
 Allowlist teknis dan baseline state machine ditetapkan pada [Status Lifecycle Catalog](./status-lifecycle-catalog.md). Transisi PENDING_PAYMENT ke CONFIRMED tetap mengikuti policy NUN: apakah DP 50% cukup atau harus lunas belum diputuskan. Kebijakan pembatalan peserta, refund, expiry, dan pelepasan kapasitas tetap menunggu NUN.
 
-V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. DP ditetapkan 50% (ROUND ke dua desimal); balance adalah sisa kewajiban. Deadline dan produk yang mengizinkan DP ditetapkan sesuai konfigurasi NUN.
+V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. DP ditetapkan 50% (ROUND ke dua desimal); balance adalah sisa kewajiban. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Pelunasan paling lambat H-3 sebelum keberangkatan. Penanganan expiry/late payment masih PENDING NUN.
 
 ### Kandidat status kewajiban pembayaran
 
