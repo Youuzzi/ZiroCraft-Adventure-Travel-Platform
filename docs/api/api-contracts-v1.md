@@ -106,7 +106,11 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/travel-products/{slug}` | Detail produk | — | Snapshot produk, paket aktif, fasilitas, itinerary, syarat, media publik | — |
 | `GET /public/departures` | Jadwal dan ketersediaan | `travelProductId`, rentang tanggal | Departure, Meeting Point yang tersedia, indikator kapasitas | — |
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
-| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (dipersingkat; setiap peserta wajib mengirim seluruh field pada kontrak Booking & Payment) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
+| `POST /public/checkout/contexts` | Membuat konteks checkout anonim + participant slots untuk sesi website | `participantCount` | Context/slot references + secure same-site cookie; bukan akun pelanggan | Wajib |
+| `POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Membuat temporary KTP upload intent | File metadata, size, MIME, checksum | Upload ID + short-lived write-only authorization ke private quarantine | Wajib |
+| `POST /public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Menyelesaikan transfer dan memulai scan | Completion metadata | Scan status PENDING_SCAN; backend memverifikasi object | Wajib |
+| `GET /public/checkout/contexts/{contextId}/uploads/{uploadId}` | Memeriksa status upload milik context | — | PENDING_SCAN/CLEAN/REJECTED; no storage key/URL | — |
+| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (setiap peserta mengirim field lengkap + ktpUploadIntentId) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
 | `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Verified Booker access context/session | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
 | `GET /public/bookings/{reference}/payment-instructions` | Instruksi transfer aktif | Verified Booking access | Stage, expected amount, destination details, validity | — |
 | `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
@@ -143,7 +147,7 @@ Request:
 
 Header wajib: `Idempotency-Key: <random-unique-value>`.
 
-Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta; backend membuat satu BookingParticipant per orang dalam transaksi yang sama. Seluruh form peserta dan konfirmasi data berada di website checkout, tanpa token/link intake terpisah atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta dan ktpUploadIntentId yang terikat pada participant slot yang benar. Backend memvalidasi upload CLEAN dan meng-claim-nya menjadi RestrictedEvidenceRecord saat membuat BookingParticipant dalam transaksi yang sama. Seluruh form peserta dan konfirmasi data berada di website checkout; tidak ada akun pelanggan, token/link intake terpisah, atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
 
 Response sukses memuat:
 
@@ -276,9 +280,9 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Sanitized delivery metadata | — |
 | GET `/admin/notifications/templates` | `notification.template.read` | Template per channel | — |
 | POST `/admin/notifications/templates` | `notification.template.manage` | Template per channel | Wajib |
-| GET `/admin/restricted-evidence` | `evidence.restricted.read` | Metadata scoped case/subject | — |
-| POST `/admin/restricted-evidence` | `evidence.intake` | Booking/participant, evidence type, retention basis/policy, checksum | Wajib |
-| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.read` + step-up | Purpose/reason and case reference | Wajib |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search` | Booking/participant/Departure context + evidence type | — |
+| GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | Metadata minimal; PII masked by default | — |
+| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh step-up | Purpose/reason, subject scope | Short-lived file access; audit wajib | Wajib |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
 | GET `/admin/legal-holds` | `legal_hold.read` | Case and scoped subjects | — |
 | POST `/admin/legal-holds` | `legal_hold.manage` + step-up | Case and scoped subjects | Wajib |
@@ -287,7 +291,7 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | Category, basis, duration/action, effective period | Wajib |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Wajib |
 
-Outbox worker memakai workload identity, bukan Admin session. Delivery bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent append-only; Restricted Evidence encrypted/private, case-scoped, purpose-bound, dan tidak pernah memiliki public URL. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan mengabaikan subject yang masih di-hold.
+Outbox worker memakai workload identity, bukan Admin session. Delivery bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent append-only; Restricted Evidence encrypted/private, case-scoped, purpose-bound, dan tidak pernah memiliki public URL. Admin search hanya dari Booking/participant/Departure scope; tidak ada global KTP listing, NIK search, atau bulk export V1. Search, metadata read, dan file read adalah permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Jabatan Admin tidak otomatis memberi akses KTP. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan mengabaikan subject yang masih di-hold.
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
@@ -312,7 +316,7 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 - Finance: `finance.read`, `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/Evidence/Retention: `audit.read`, `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
-- Sensitive data permissions harus dipisah: `participant.pii.read`, `participant.identity.read_full`, `evidence.restricted.read`, `evidence.disclose`.
+- Sensitive data permissions harus dipisah: `participant.pii.read`, `participant.identity.read_full`, `evidence.restricted.search`, `evidence.restricted.metadata.read`, `evidence.restricted.file.read`, `evidence.disclose`. `evidence.intake` adalah capability internal service/use-case, bukan grant Admin untuk mencari atau membuka file.
 
 ## 12. Batas implementasi dan artefak lanjutan
 
