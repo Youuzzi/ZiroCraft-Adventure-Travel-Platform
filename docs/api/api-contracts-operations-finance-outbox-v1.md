@@ -102,10 +102,12 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 | GET `/admin/operations/departures/{departureId}/planned-crew-assignments` | `crew.read` | — | Departure-level planned assignments |
 | PUT `/admin/operations/departures/{departureId}/planned-crew-assignments` | `operations.crew.assign` | `items[]`: `crewProfileId`, `assignmentRole`, `status`, `notes?` | PLANNED/CONFIRMED assignments |
 | GET `/admin/operations/departures/{departureId}/execution/crew-assignments` | `crew.read` | — | Actual CrewAssignment snapshot |
+| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.assign` | `crewProfileId`, `assignmentRole`, `reason?` | Actual ad-hoc CrewAssignment; only after TripExecution start |
+| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.assign` | `reason` | REMOVED actual assignment + AuditEvent |
 
 CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new PLANNED/CONFIRMED assignment. Crew phone is private; crew.read does not expose phonePrivate. Reading it requires crew.pii.read and assignment/Departure scope. CrewProfile does not create User/Admin login.
 
-**Blocking schema gap:** current CrewAssignment requires trip_execution_id, but planned crew assignment occurs before TripExecution. Add DepartureCrewAssignment as a separate plan. Prevent overlapping active assignments for the same CrewProfile across Departure time windows. At TripExecution start, copy CONFIRMED planned assignments into actual CrewAssignment idempotently and retain source linkage. Planned and actual crew must remain separately auditable; do not create a fake TripExecution.
+**Blocking schema gap:** current CrewAssignment requires trip_execution_id, but planned crew assignment occurs before TripExecution. Add DepartureCrewAssignment as a separate plan. Prevent overlapping active assignments for the same CrewProfile across Departure time windows. At TripExecution start, copy CONFIRMED planned assignments into actual CrewAssignment idempotently and retain source linkage. Planned and actual crew must remain separately auditable; planned assignments become immutable after TripExecution starts. Actual add/remove uses execution-scoped CrewAssignment rows and removal is soft-state with reason/audit; do not create a fake TripExecution.
 
 
 
