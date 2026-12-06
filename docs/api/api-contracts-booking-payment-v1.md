@@ -348,7 +348,7 @@ Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+6
 - KTP image;
 - emergency contact name, relationship, and phone.
 
-Health/allergy notes are optional. Existing hiker account login/registration or manual entry may be supported. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
+Health/allergy notes are optional. V1 uses guest checkout only: no customer account login/registration. Participants enter their data manually in the checkout forms; prefill/copy from Booker data is an optional convenience and each participant must review and confirm their own data. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
 
 NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. Upload maximum must be one consistent configured limit; the legacy 5MB/20MB contradiction must be removed before implementation.
 
