@@ -123,8 +123,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` berisi token, delivery channel, expiry, revocation, dan reissue dibatalkan karena tidak sesuai alur checkout yang dipilih.
-- Lakukan audit terhadap model `BookingParticipant` yang ada. Migration baru hanya diperlukan jika field identitas/intake, participant confirmation, atau constraint yang diperlukan belum tersedia. Jangan membuat tabel token-intake sebagai pengganti form checkout.
-- Apabila schema saat ini sudah dapat menyimpan seluruh data per peserta, cukup gunakan payload/API transaction yang sesuai; jangan membuat schema gap semata-mata untuk mempertahankan desain link yang tidak dibutuhkan.
+- Lakukan audit terhadap model `BookingParticipant` yang ada. Schema main telah diaudit dan belum memiliki beberapa field wajib peserta serta konfirmasi per peserta. Migration SG-001 diperlukan untuk memperluas BookingParticipant dan validasi/evidence association; migration tersebut tidak membuat tabel token-intake. Rincian mapping dan migration gate ada pada blueprint SG-001.
 
 ## 3. Private Trip Request dan Offer
 
