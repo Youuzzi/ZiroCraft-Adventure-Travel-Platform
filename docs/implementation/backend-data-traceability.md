@@ -41,7 +41,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | SCH-003 | Departure, CapacityAllocation | Scheduling.AvailabilityQuery | GET /public/departures | Public catalog scope | SCH-AVAILABILITY-001..005 | Rancangan |
 | SCH-004..007 | Departure, CapacityAllocation | Scheduling.CapacityAllocation | Internal application interface / worker | Booking orchestration; system reconciliation | SCH-CAPACITY-001..014 | Internal contract TBD |
 | SCH-008 | Departure, DepartureCancellationEvent, DepartureCancellationResolution | Scheduling.OperatorCancellation | Admin Departure cancellation endpoint TBD | scheduling cancellation permission TBD; scope Departure | SCH-CANCEL-001..006 | Endpoint/permission code TBD |
-| BKG-001..003 | Booker, Booking, proposed BookingParticipantIntake (new schema model), BookingParticipant, BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantIntake | POST /public/bookings; GET/PUT /public/participant-intake/current (ParticipantIntake Authorization header); GET /public/bookings/{reference}/summary | Public + per-participant verified intake context | BKG-OPEN-001..014, BKG-PAX-INTAKE-001..010 | Rancangan; participant intake requires schema migration
+| BKG-001..003 | Booker, Booking, BookingParticipant (participant data collected on public checkout), BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantIntake | POST /public/bookings; GET/PUT /public/participant-intake/current (ParticipantIntake Authorization header); GET /public/bookings/{reference}/summary | Public checkout + Booking-scoped access context | BKG-OPEN-001..014, BKG-PAX-INTAKE-001..010 | Rancangan; direct checkout requires audit of participant fields/confirmation and KTP evidence persistence
 | BKG-004 | PrivateTripRequest | Booking.CreatePrivateTripRequest | POST /public/private-trip-requests | Public; abuse/rate limit | BKG-PRIVATE-REQUEST-001..006 | Rancangan |
 | BKG-005..007 | PrivateTripRequest, PrivateTripOffer, PrivateTripOfferLine, Departure, Booking, CapacityAllocation, PaymentObligation | Booking.PrivateTripOffer | /admin/private-trip/*; POST /public/private-trip-offers/{id}/accept | booking.private_trip.*; verified recipient | BKG-PRIVATE-OFFER-001..016 | Rancangan |
 | BKG-008..009 | BookingCancellationRequest, Booking, BookingStatusHistory, Departure, CapacityAllocation | Booking.Cancellation | /admin/bookings/*/cancellation-requests/*/review; public request endpoint TBD | booking.cancellation.review; verified booking access | BKG-CANCEL-001..012 | Request endpoint TBD |
@@ -109,7 +109,7 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 
 | Gap | Target model/decision | Status |
 |---|---|---|
-| SG-001 | BookingParticipantIntake token/slot model | Proposed; migration required |
+| SG-001 | Direct checkout participant persistence audit | Re-scoped; migration only if an existing required field/constraint is missing |
 | SG-002 | DepartureParticipantAttendance operational table | Proposed; migration required |
 | SG-003 | DeparturePreparation and PRE_TRIP records | Proposed; migration required |
 | SG-004 | DepartureCrewAssignment planned records | Proposed; migration required |
@@ -128,4 +128,4 @@ These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution
 | IAM-018 | RecoveryCode, Session, AuditEvent | Identity.RotateRecoveryCodes | POST /auth/mfa/recovery/rotate | `identity.mfa.rotate_recovery` + 300s step-up | Atomic revoke/insert transaction; PostgreSQL rollback/concurrency coverage pending |
 
 
-Client-confirmed data requirements and policy boundaries are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Participant field requirements are not open; participant intake schema/delivery is the remaining engineering gap.
+Client-confirmed data requirements and policy boundaries are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Participant field requirements are not open; remaining engineering task is to verify that BookingParticipant persistence supports the direct checkout form. No delivery link, token, or OTP infrastructure is required.
