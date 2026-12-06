@@ -88,35 +88,27 @@ Response tidak mengembalikan full identity reference, internal storage key, Paym
 
 Public summary tidak boleh mengembalikan data semua participant. Participant melihat hanya data/record yang menjadi scope access context-nya. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
 
-### 2.3 Participant records and per-person intake
+### 2.3 Participant records and checkout intake
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Schema gap yang wajib diselesaikan sebelum implementasi participant intake:** Prisma schema saat ini belum memiliki participant intake slot/token. Booking request hanya mengirim `participantCount`; sistem membuat satu intake slot per orang. Setiap orang mengisi record miliknya sendiri melalui access link/token yang berbeda. Booker tidak dapat mengisi atau mengubah PII peserta lain.
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, bukti KTP melalui upload flow privat, dan konfirmasi bahwa data pada bagian tersebut benar. Server membuat satu BookingParticipant untuk setiap elemen dalam transaksi Booking.
 
-Kontrak target:
-- `GET /public/participant-intake/current` menampilkan form untuk satu slot tanpa membocorkan Booking/participant lain.
-- `PUT /public/participant-intake/current` mengirim fullName, region/citizenship, dateOfBirth, NIK (16 digits), gender, participant WhatsApp, KTP address, official hiking/SIMAKSI booking code, KTP image, emergency contact name/relationship/phone; health/allergy notes optional. Server creates one BookingParticipant with stable reference and restricted identity/evidence links.
-- Opaque token dikirim melalui header `Authorization: ParticipantIntake <token>`, bukan URL/query string; authorization header wajib di-redact dari logs.
-- Token disimpan sebagai hash, terikat ke satu Booking dan slot, memiliki expiry, revocation, consumed timestamp, serta rate limit.
-- Token tidak boleh digunakan untuk melihat/mengubah participant lain atau Booking/payment summary.
-- Audit hanya mencatat participant reference, access context, waktu dan outcome; bukan full identity data.
-- Diperlukan model baru, misalnya `BookingParticipantIntake`, dengan booking_id, slot_number, token_hash, status, expires_at, revoked_at, consumed_at, dan participant_id nullable/unique. Model ini tidak menyimpan full identity reference. `BookingParticipant.full_name` saat ini NOT NULL dan tidak mendukung placeholder kosong.
+Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Konfirmasi pada form checkout adalah pernyataan kebenaran data, bukan verifikasi identitas berbasis OTP.
 
-Delivery channel (secure share link, email, or WhatsApp), identity verification/OTP, expiry/revocation and schema migration still require engineering design and, where channel choice affects NUN operations, client input. Required participant fields above are CONFIRMED and must not be asked again. Additional mountain/permit-specific documents remain conditional on a verified official requirement. Do not create public endpoints that accept participantId without token/context.
+Aturan implementasi:
+- Data Pemesan dan Data Peserta adalah bagian berbeda pada checkout; Booker tetap dicatat sebagai pemesan.
+- Setiap peserta disimpan sebagai record independen. Form boleh menyediakan prefill/copy dari Data Pemesan, tetapi data peserta harus ditampilkan kembali untuk ditinjau dan dikonfirmasi pada bagian peserta tersebut.
+- Backend memvalidasi kelengkapan dan jumlah data peserta sebelum membuat Booking. Jangan membuat placeholder BookingParticipant dengan `full_name` kosong.
+- Setiap peserta memiliki stable opaque reference. NIK tidak pernah menjadi primary key.
+- KTP/NIK ditangani sebagai data identitas sensitif: encryption at rest, restricted evidence storage, masking, permission scope sempit, access logging, dan redaksi audit/log.
+- Upload KTP memakai satu batas ukuran konsisten yang ditetapkan implementasi; hapus kontradiksi batas 5MB/20MB dari UI/spec.
+- Additional mountain/permit-specific documents hanya ditambahkan bila ada persyaratan resmi yang terverifikasi.
 
-### 2.4 Booking snapshot
-
-Snapshot minimal membekukan:
-- Product name/slug/participation type dan published revision reference.
-- Package code/name/terms/base price serta inclusions pada waktu Booking.
-- Meeting Point name/address/instructions dan price calculation context.
-- Itinerary variant/custom itinerary snapshot.
-- Add-on descriptions, quantity, unit price dan line total.
-- Subtotal, discount, fees, taxes (bila dikonfigurasi), grand total dan currency.
-- Refund/terms policy code/version/rules yang berlaku saat Booking dibuat.
-
-Booking reference immutable dan dapat dipakai Admin untuk pencarian. PaymentTransaction reference berbeda untuk setiap recognized payment; Departure reference berbeda untuk jadwal; Participant reference berbeda untuk tiap orang.
+Schema decision:
+- SG-001 lama yang mengusulkan `BookingParticipantIntake` berisi token, delivery channel, expiry, revocation, dan reissue dibatalkan karena tidak sesuai alur checkout yang dipilih.
+- Lakukan audit terhadap model `BookingParticipant` yang ada. Migration baru hanya diperlukan jika field identitas/intake, participant confirmation, atau constraint yang diperlukan belum tersedia. Jangan membuat tabel token-intake sebagai pengganti form checkout.
+- Apabila schema saat ini sudah dapat menyimpan seluruh data per peserta, cukup gunakan payload/API transaction yang sesuai; jangan membuat schema gap semata-mata untuk mempertahankan desain link yang tidak dibutuhkan.
 
 ## 3. Private Trip Request dan Offer
 
