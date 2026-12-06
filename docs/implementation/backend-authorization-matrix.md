@@ -14,6 +14,7 @@
 8. Setiap perubahan privilege, akses data sensitif, ekspor, keputusan uang, dan disclosure menghasilkan AuditEvent.
 9. Bila audit diwajibkan untuk aksi sensitif dan audit gagal, aksi harus fail closed.
 10. Permission yang belum terdaftar tidak boleh diterima hanya karena pola nama atau role yang dikenal.
+11. Jabatan Admin tidak otomatis memberi akses Restricted Evidence. Search metadata, metadata detail, full identity, dan file access adalah permission terpisah. Role grants ditentukan NUN berdasarkan job responsibility; CMS/Finance/manifest permissions tidak imply evidence access.
 
 ## 2. Actor dan konteks akses
 
@@ -115,14 +116,16 @@
 | `notification.delivery.read` | Membaca delivery metadata | Recipient masked/normalized; no provider secrets |
 | `notification.template.read` | Membaca template notification | Provider credentials tidak ditampilkan |
 | `notification.template.manage` | Mengubah template notification | Template validation/versioning and audit |
-| `evidence.intake` | Menyimpan Restricted Evidence | Valid legal basis/retention policy, encrypted storage |
+| `evidence.intake` | Terima/claim Restricted Evidence dari checkout/storage worker | Service/use-case only; context + participant slot valid, scan CLEAN, retention policy; bukan grant pencarian/download Admin |
 | `legal_hold.read` | Membaca Legal Hold cases | Subject-scoped access |
 | `legal_hold.manage` | Membuat/menutup Legal Hold | Fresh step-up, reason/authority, audit |
 | `retention_policy.read` | Membaca retention policies | Policy metadata only |
 | `retention_policy.manage` | Membuat/approve/retire retention policy | Fresh step-up; approver/basis/effective period wajib |
 | `participant.pii.read` | Read allowed participant PII | Purpose-bound and Departure/Booking scope; default mask |
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
-| `evidence.restricted.read` | Read Restricted Evidence | Narrow case/subject scope; step-up; short-lived access |
+| `evidence.restricted.search` | Cari metadata Restricted Evidence | Wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing |
+| `evidence.restricted.metadata.read` | Membaca metadata satu evidence | Subject/Booking scope; data minimum; PII permission terpisah |
+| `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence | Explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access |
 | `evidence.disclose` | Disclose evidence to authorized recipient | Verify authority/legal basis, subject scope, recipient; audit before/with disclosure |
 
 ## 4. Recommended control separation (not final NUN role assignment)
@@ -139,7 +142,7 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Finance | Tidak memiliki write permission ke Booking/Payment source of truth |
 | Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
 | Identity administration | Role grant terbatas pada delegation boundary; tidak dapat menaikkan privilege sendiri |
-| Restricted evidence | Akses per case/subject, bukan akses folder global |
+| Restricted evidence | Search metadata hanya melalui Booking/participant/Departure scope; file access terpisah, subject-scoped, step-up + reason + audit; tidak ada folder global/bulk export |
 | System worker | Service identity terpisah dari user Admin; scope hanya job yang dibutuhkan |
 
 ## 5. Step-up policy matrix
@@ -157,7 +160,9 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 | Record refund payout success | Fresh MFA step-up |
 | Export Finance report | Step-up atau approval sesuai klasifikasi |
 | Read full participant identity | Fresh step-up + purpose/reason + audit |
-| Access/disclose restricted evidence | Fresh step-up + case/legal basis + audit |
+| Search restricted evidence metadata | Explicit search permission + Booking/participant/Departure scope + audit metadata |
+| Read restricted evidence metadata | Explicit metadata permission + subject scope + audit |
+| Open/download restricted evidence file | Fresh step-up + explicit file-read permission + reason/purpose + subject scope + short-lived access + audit |
 
 ## 6. Authorization decision algorithm
 
@@ -197,7 +202,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 ## 8. Open decisions
 
 - Role names dan role-to-permission mapping final NUN.
-- Siapa yang mendapat participant PII/full identity dan restricted evidence.
+- Role/staff NUN mana yang memperoleh permission search, metadata-read, dan file-read Restricted Evidence; permission codes dan enforcement boundary ditetapkan ZiroCraft.
 - Apakah refund approval dan payout harus selalu dilakukan dua orang berbeda.
 - Daftar publikasi/katalog/Finance export yang mewajibkan step-up.
 - Purpose/reason taxonomy untuk sensitive read/disclosure.
