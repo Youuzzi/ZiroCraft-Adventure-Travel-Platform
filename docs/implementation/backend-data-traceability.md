@@ -115,6 +115,7 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 | SG-004 | DepartureCrewAssignment planned records | Proposed; migration required |
 | SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
 | SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
+| SG-008 | MediaAsset purpose classification and association guards | Missing on main; migration required before CMS media runtime |
 
 These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md).
 
@@ -125,3 +126,6 @@ These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution
 | IAM-016 | RateLimitBucket, AuditEvent | Identity.ConsumeLoginRateLimit | POST /auth/login | Account + client IP HMAC scopes; 429 + Retry-After | Unit + PostgreSQL multi-client concurrency test |
 | IAM-017 | RateLimitBucket, AuditEvent | Identity.ConsumeMfaRateLimit | MFA verify/recovery/enroll verify/step-up/recovery rotate | Challenge owner resolves to user; HMAC scope; no raw identifiers | Unit + PostgreSQL multi-client concurrency test |
 | IAM-018 | RecoveryCode, Session, AuditEvent | Identity.RotateRecoveryCodes | POST /auth/mfa/recovery/rotate | `identity.mfa.rotate_recovery` + 300s step-up | Atomic revoke/insert transaction; PostgreSQL rollback/concurrency coverage pending |
+
+
+Client-confirmed data requirements and policy boundaries are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Participant field requirements are not open; participant intake schema/delivery is the remaining engineering gap.
