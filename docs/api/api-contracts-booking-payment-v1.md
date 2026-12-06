@@ -31,10 +31,26 @@ Request contract:
   "meetingPointId": "uuid",
   "booker": {
     "fullName": "Nama pemesan",
-    "email": "optional",
-    "phone": "optional"
+    "email": "pemesan@email.com",
+    "phone": "081234567890"
   },
   "participantCount": 2,
+  "participants": [
+    {
+      "fullName": "Nama Peserta 1",
+      "region": "Local/WNI",
+      "dateOfBirth": "1998-05-12",
+      "nik": "encrypted-on-server",
+      "gender": "FEMALE",
+      "phone": "081234567891",
+      "ktpAddress": "Alamat sesuai KTP",
+      "hikingBookingCode": "MRB-2026-001234",
+      "ktpEvidenceUploadId": "uuid",
+      "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
+      "participantConfirmation": true
+    },
+    { "fullName": "Nama Peserta 2", "participantConfirmation": true }
+  ],
   "addOns": [
     { "addOnId": "uuid", "quantity": 1 }
   ],
@@ -43,7 +59,7 @@ Request contract:
 ```
 
 Rules:
-- `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. Backend membuat slot intake per peserta; Booker tidak mengirim data PII peserta lain.
+- `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §9.1 harus disediakan. Setiap peserta mengonfirmasi data pada bagian form masing-masing.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
 - Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
@@ -60,9 +76,9 @@ Response example:
   "bookingReference": "BK-2027-000001",
   "status": "PENDING_PAYMENT",
   "participantCount": 2,
-  "participantIntake": {
+  "participantSummary": {
     "requiredCount": 2,
-    "completedCount": 0
+    "completedCount": 2
   },
   "currency": "IDR",
   "grandTotal": "2000000.00",
