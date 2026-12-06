@@ -377,9 +377,11 @@ Trigger memvalidasi INSERT dan UPDATE pada media_asset_id/proof_media_asset_id/a
    - Tidak memiliki relation → OPERATIONAL_PRIVATE.
    - RestrictedEvidenceRecord tidak di-backfill ke MediaAsset karena merupakan encrypted storage subsystem terpisah.
 3. Jika satu asset direferensikan lebih dari satu purpose group, migration harus gagal dengan daftar conflicting asset IDs. Jangan memilih purpose otomatis; asset harus di-split dan tiap domain diarahkan ke asset yang benar.
-4. Set NOT NULL + CHECK allowlist setelah backfill tervalidasi.
-5. Tambahkan immutable-purpose trigger dan DB association-purpose triggers untuk seluruh relasi di §8.4; application services juga memvalidasi agar error dapat dipetakan ke domain response.
-6. Catalog assertion memeriksa kolom, CHECK, immutability, dan purpose mismatch guards.
+4. Asset tanpa relation tidak otomatis diberi OPERATIONAL_PRIVATE. Purpose hanya ditetapkan dari relation yang terverifikasi atau provenance/upload workflow yang dapat dibuktikan. Asset tanpa klasifikasi tetap NULL/unclassified selama tahap review dan tidak boleh di-list/deliver; lakukan manual classification, quarantine/retire, atau migration harus gagal dengan daftar unresolved asset IDs.
+5. Asset yang terhubung lintas purpose group membuat migration gagal; split asset dan reattach melalui workflow pemilik domain sebelum lanjut.
+6. Set NOT NULL + CHECK allowlist hanya setelah tidak ada conflicting/unclassified asset.
+7. Tambahkan immutable-purpose trigger dan DB association-purpose triggers untuk seluruh relasi di §8.4; application services juga memvalidasi agar error dapat dipetakan ke domain response.
+8. Catalog assertion memeriksa kolom, CHECK, immutability, dan purpose mismatch guards.
 
 ### 8.6 Acceptance tests
 
@@ -388,6 +390,7 @@ Trigger memvalidasi INSERT dan UPDATE pada media_asset_id/proof_media_asset_id/a
 - Payment/Refund/Expense attach menolak PUBLIC_CONTENT dan purpose domain lain.
 - Purpose tidak dapat diubah setelah asset dibuat.
 - Asset yang dirujuk dua domain purpose berbeda membuat migration/backfill gagal dan memerlukan split.
+- Asset tanpa relation/provenance tidak otomatis menjadi OPERATIONAL_PRIVATE; tetap unclassified/blocked sampai ditinjau atau migration gagal.
 - Public delivery menolak non-PUBLIC_CONTENT meskipun visibility PUBLIC dan scan_status CLEAN.
 - Cross-domain permission tests membuktikan CMS Editor tidak dapat enumerate atau download bukti Finance/Payment.
 
