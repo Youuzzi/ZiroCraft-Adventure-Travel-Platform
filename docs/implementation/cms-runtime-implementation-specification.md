@@ -72,11 +72,11 @@ Contoh content object:
           "highlights": [
             { "title": "string", "description": "string" }
           ]
-        },
-        "mediaSlots": {
-          "heroImage": "HERO",
-          "gallery": "GALLERY_IMAGE"
         }
+      },
+      "mediaSlots": {
+        "heroImage": "HERO",
+        "gallery": "GALLERY_IMAGE"
       },
       "seo": {
         "title": "string",
@@ -145,7 +145,7 @@ PublishPageRevision transaction:
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
 3. Lock draft revision dan validasi owner ID, state DRAFT, schema version, template version, required fields, slug, SEO, dan media associations.
-4. Validasi setiap referenced MediaAsset: CLEAN, visibility sesuai, tidak REJECTED/QUARANTINED, dan association scope cocok dengan Page revision.
+4. Validasi setiap referenced MediaAsset: purpose PUBLIC_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
 7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, set owner status PUBLISHED.
@@ -190,7 +190,7 @@ Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
 | createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry | Upload ke private quarantine; short-lived |
 | verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
 | readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
-| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | Hanya CLEAN + PUBLIC + attached published revision |
+| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | Hanya purpose PUBLIC_CONTENT + CLEAN + PUBLIC + attached published revision + allowed usage role |
 | deleteObject | storage key | result | Hanya setelah reference/retention check; outbox/retry |
 
 Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih. API contract tidak boleh mengunci provider-specific headers, bucket name, CDN hostname, atau presigned URL format.
@@ -204,7 +204,7 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
 6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
-8. Hanya CLEAN asset yang boleh dilampirkan ke published revision; public delivery juga mensyaratkan visibility PUBLIC dan association ke published Page/SiteConfiguration/TravelProduct revision.
+8. Asset hanya boleh dilampirkan ke CMS/Catalog content jika purpose PUBLIC_CONTENT; untuk publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TravelProduct revision.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
@@ -358,7 +358,7 @@ Audit metadata must not contain file bytes, signed URLs, storage credentials, pr
 | CMS-REV-002 | Two concurrent draft saves | Exactly one expected revision wins |
 | CMS-REV-003 | Edit after publish | New DRAFT; published snapshot remains unchanged |
 | CMS-PUB-001 | Publish wrong revision ID | Reject |
-| CMS-PUB-002 | Publish with PENDING_SCAN/PRIVATE media | Reject; transaction rolls back |
+| CMS-PUB-002 | Publish with non-PUBLIC_CONTENT, PENDING_SCAN, or non-PUBLIC media | Reject; transaction rolls back |
 | CMS-PUB-003 | Concurrent publish | Exactly one revision becomes PUBLISHED |
 | CMS-PUB-004 | Audit/outbox insert failure | Owner/revision pointer update rolls back |
 | CMS-PUB-005 | Unpublish | Public 404 after cache invalidation; history retained |
@@ -369,7 +369,7 @@ Audit metadata must not contain file bytes, signed URLs, storage credentials, pr
 | CMS-MEDIA-003 | PUBLIC + PENDING_SCAN | No public delivery |
 | CMS-MEDIA-004 | CLEAN + PRIVATE | No public delivery |
 | CMS-MEDIA-005 | CLEAN + PUBLIC but not attached to published revision | No public delivery |
-| CMS-MEDIA-006 | Payment proof MediaAsset requested through CMS public API | Denied/not found |
+| CMS-MEDIA-006 | Payment/refund/expense/restricted MediaAsset requested through CMS list/read/public API | Denied/not found; no metadata leakage |
 | CMS-MEDIA-007 | Detach media referenced by historical revision | Historical reference remains valid |
 | CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-PUBLIC_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
