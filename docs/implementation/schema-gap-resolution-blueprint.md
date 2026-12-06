@@ -141,7 +141,7 @@ Rows dibuat untuk setiap BookingParticipant saat Booking finalization melalui Op
 2. Petugas membuka manifest berdasarkan Departure; default PENDING ditampilkan sebagai belum diperiksa, bukan absent.
 3. Check-in mengubah attendance_status menjadi PRESENT dan mencatat actor/time. No-show yang telah dipastikan diubah menjadi ABSENT.
 4. Setelah proses boarding, petugas mencatat DEPARTED atau NOT_DEPARTED. DEPARTED hanya valid bila PRESENT.
-5. Sebelum finalisasi manifest/history, semua peserta harus memiliki keputusan terminal: PRESENT/ABSENT dan DEPARTED/NOT_DEPARTED. PENDING memblokir finalization kecuali workflow correction/escalation yang eksplisit kelak ditetapkan.
+5. Sebelum finalisasi manifest/history, semua peserta dalam active/eligible Departure roster harus memiliki keputusan terminal: PRESENT/ABSENT dan DEPARTED/NOT_DEPARTED. Booking yang dibatalkan/expired/released dikecualikan dari active roster berdasarkan Booking/CapacityAllocation source of truth; attendance rows historis tetap dipertahankan dan tidak dihapus. PENDING pada active roster memblokir finalization.
 6. DepartureHistory finalization membaca roster dan attendance dalam snapshot transaction, lalu memetakan PRESENT → was_present=true, DEPARTED → actually_departed=true, ABSENT/NOT_DEPARTED → false. History revision lama immutable; koreksi historis menghasilkan revision baru dengan reason/actor, bukan update snapshot lama.
 
 V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasional yang memiliki permission correction dapat mengubah dengan reason wajib dan audit. Dual control dapat ditambahkan jika kebijakan NUN kelak memerlukannya.
@@ -149,6 +149,7 @@ V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasion
 ### 3.5 Tests
 
 - Participant dari Booking/Departure lain ditolak oleh composite integrity.
+- Participant dari Booking cancelled/expired/released tidak muncul pada active manifest/finalization; attendance history tidak dihapus.
 - Row attendance otomatis dibuat satu kali untuk setiap BookingParticipant pada Booking finalization; retry/idempotency tidak menggandakan row.
 - Duplicate row untuk participant/Departure ditolak.
 - PENDING dibedakan dari ABSENT; manifest tidak menganggap peserta belum dicek sebagai no-show.
