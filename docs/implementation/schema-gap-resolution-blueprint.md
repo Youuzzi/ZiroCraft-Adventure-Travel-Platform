@@ -262,7 +262,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ### 8.1 Masalah
 
-MediaAsset dipakai lintas domain: PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, ProductMedia/GalleryItem, PaymentSubmission proof, RefundPayout proof, dan Expense attachment. Schema saat ini membedakan visibility dan scan_status, tetapi tidak menyimpan purpose/domain ownership. Akibatnya CMS media list/read/attach berisiko menampilkan metadata private evidence kepada actor yang hanya memiliki cms.media.read. Visibility PRIVATE saja tidak menjelaskan domain pemilik atau siapa yang boleh mengelola metadata.
+MediaAsset dipakai lintas domain: PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, ProductMedia/GalleryItem, PaymentSubmission proof, RefundPayout proof, dan Expense attachment. RestrictedEvidenceRecord TIDAK memakai MediaAsset; record tersebut menyimpan storage_key dan encryption_key_reference sendiri pada encrypted evidence archive. Schema saat ini membedakan visibility dan scan_status, tetapi tidak menyimpan purpose/domain ownership. Akibatnya CMS media list/read/attach berisiko menampilkan metadata private evidence kepada actor yang hanya memiliki cms.media.read. Visibility PRIVATE saja tidak menjelaskan domain pemilik atau siapa yang boleh mengelola metadata.
 
 ### 8.2 Model proposal
 
@@ -271,14 +271,13 @@ Tambahkan field immutable:
 | Field | Type proposal | Rule |
 |---|---|---|
 | purpose | VARCHAR(32) NOT NULL | Server-assigned; client tidak boleh memilih atau mengubah |
-| values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, OPERATIONAL_PRIVATE |
+| values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE |
 
 Purpose mapping:
 - PUBLIC_CONTENT: Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations. Dapat PUBLIC/PRIVATE saat draft, tetapi hanya CLEAN + PUBLIC + published association yang dapat dikirim public.
 - PAYMENT_PROOF: PaymentSubmission proof; private, tidak dapat diakses CMS.
 - REFUND_PROOF: RefundPayout proof; private, tidak dapat diakses CMS.
 - EXPENSE_ATTACHMENT: Expense attachment; private, hanya Finance scope.
-- RESTRICTED_EVIDENCE: restricted legal/incident evidence; hanya evidence scope.
 - OPERATIONAL_PRIVATE: file private lain yang belum memiliki domain publik; deny by default.
 
 Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol terpisah:
@@ -293,7 +292,7 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
 - Payment/Refund/Finance/Evidence upload routes menetapkan purpose sesuai domain.
 - GET /admin/cms/media hanya mengembalikan purpose PUBLIC_CONTENT dan metadata aman; tidak boleh query semua MediaAsset.
 - CMS attachment service hanya menerima PUBLIC_CONTENT. Payment/Refund/Expense/Evidence service hanya menerima purpose miliknya.
-- Purpose immutable setelah create. Cross-purpose association ditolak; satu MediaAsset tidak boleh dipakai sekaligus sebagai public content dan financial/restricted evidence.
+- Purpose immutable setelah create. Cross-purpose association ditolak; satu MediaAsset tidak boleh dipakai sekaligus sebagai public content dan financial evidence.
 - Public delivery mensyaratkan purpose PUBLIC_CONTENT + visibility PUBLIC + scan_status CLEAN + association ke revision yang sedang published.
 - Media delivery service tidak menerima arbitrary asset ID tanpa memeriksa purpose, owner/revision association, dan published pointer.
 
@@ -305,7 +304,7 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
    - PaymentSubmission → PAYMENT_PROOF.
    - RefundPayout → REFUND_PROOF.
    - Expense → EXPENSE_ATTACHMENT.
-   - Restricted evidence relation → RESTRICTED_EVIDENCE.
+   - RestrictedEvidenceRecord is a separate encrypted storage subsystem, not a MediaAsset relation; do not backfill it into MediaAsset.purpose.
    - Tidak memiliki relation → OPERATIONAL_PRIVATE.
 3. Jika satu asset memiliki referensi dari lebih dari satu purpose group, migration harus gagal dengan daftar conflicting asset IDs; jangan memilih purpose secara otomatis. Asset harus di-split dan setiap domain diarahkan ke asset yang benar.
 4. Set NOT NULL + CHECK allowlist.
@@ -314,7 +313,7 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
 
 ### 8.5 Acceptance tests
 
-- CMS list/read tidak mengembalikan PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, atau OPERATIONAL_PRIVATE.
+- CMS list/read tidak mengembalikan PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, atau OPERATIONAL_PRIVATE. RestrictedEvidenceRecord tetap terpisah dan hanya dapat diakses melalui evidence scope.
 - CMS attach menolak asset non-PUBLIC_CONTENT.
 - Payment/Refund/Expense attach menolak PUBLIC_CONTENT.
 - Purpose tidak dapat diubah setelah asset dibuat.
