@@ -43,6 +43,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Peserta wajib membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
 - NIK dan KTP adalah data identitas sensitif: enkripsi, restricted evidence archive, akses sangat terbatas, access logging, masking, dan redaksi audit/log wajib. Jangan memakai NIK sebagai primary key atau menaruh full NIK/KTP pada audit biasa.
 - Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Batas ukuran upload KTP harus satu angka konsisten pada implementasi; konflik lama 5MB vs 20MB tidak boleh dipertahankan.
+- Semua field peserta yang berstatus wajib dikumpulkan langsung pada checkout sebelum Booking dibuat. Setiap peserta memiliki bagian form dan konfirmasi kebenaran data sendiri.
 
 ### 2.5 Pembayaran
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
@@ -77,13 +78,13 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 8. **Penyesuaian harga Meeting Point:** arti nilai positif/nol/negatif dan apakah diterapkan per peserta atau per Booking.
 9. **Booking/payment expiry:** kapan booking unpaid/DP kedaluwarsa, perlakuan pembayaran terlambat, dan apakah kapasitas dilepas.
 10. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
-11. **Kelengkapan data peserta dan konfirmasi Booking:** aturan operasional apakah Booking boleh dibuat ketika bagian data peserta belum lengkap, serta apakah seluruh data wajib harus lengkap sebelum Booking dapat dibuat/dibayar. Mekanisme UI dan penyimpanan checkout adalah tanggung jawab engineering; tidak ada kebutuhan link intake, delivery channel, reissue, atau OTP.
-12. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
+11. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
 - Membangun satu alur website publik dari detail trip → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat alur payment link atau participant intake link terpisah.
 - Formulir peserta ditampilkan per orang di checkout. Setiap peserta mendapat record sendiri dan konfirmasi kebenaran data pada form yang sama. Konfirmasi tersebut adalah pernyataan data, bukan klaim verifikasi identitas melalui OTP.
+- OTP bukan kebutuhan customer checkout. MFA/TOTP untuk akun staf/Admin dan tindakan internal yang sensitif adalah kontrol keamanan terpisah; jangan menerapkannya sebagai hambatan pendaftaran pelanggan.
 
 - Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
 - Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.
