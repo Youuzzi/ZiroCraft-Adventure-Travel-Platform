@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
-> Status diperbarui 6 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `13e43b7`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+> Status diperbarui 6 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `8464474f3f2bbedc01d8f2dbe2ea73f436a77346`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -34,7 +34,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 BookingParticipantIntake | Belum dimigrasikan | Participant-specific intake tidak boleh diimplementasikan dengan Booker mengirim PII seluruh peserta |
+| SG-001 direct checkout participant persistence | Re-scope; audit belum selesai | Form peserta berada langsung di checkout; migration hanya bila field/constraint confirmed memang belum tersedia. Tidak ada token/link intake atau OTP. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
