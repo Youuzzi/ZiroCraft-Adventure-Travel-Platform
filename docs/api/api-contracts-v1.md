@@ -280,7 +280,7 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Sanitized delivery metadata | — |
 | GET `/admin/notifications/templates` | `notification.template.read` | Template per channel | — |
 | POST `/admin/notifications/templates` | `notification.template.manage` | Template per channel | Wajib |
-| GET `/admin/restricted-evidence/search` | `evidence.restricted.search` | Booking/participant/Departure context + evidence type | — |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` for name/phone filters | Booking/participant/Departure context + evidence type; name/phone only within scope, no NIK search | — |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | Metadata minimal; PII masked by default | — |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh step-up | Purpose/reason, subject scope | Short-lived file access; audit wajib | Wajib |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
