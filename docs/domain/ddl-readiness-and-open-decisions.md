@@ -147,7 +147,7 @@ Keputusan DP 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open 
 
 ## Schema gaps discovered during implementation blueprinting
 
-Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh use case/API contract. Gap utama meliputi participant intake slots/tokens, live attendance terpisah dari Departure History, pre-trip checklist persistence, planned crew assignment, durable rate limiting, dan keputusan index MFA challenge expiry. Rancangan field/constraint/migration order tersedia pada [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md). Jangan menganggap model usulan sudah ada pada schema main.
+Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh use case/API contract. Gap aktif meliputi participant intake slots/tokens (SG-001), live attendance terpisah dari Departure History (SG-002), pre-trip checklist persistence (SG-003), planned crew assignment (SG-004), dan MediaAsset purpose classification/guards (SG-008). SG-005 durable rate limiting dan SG-006 MFA challenge expiry telah diselesaikan pada main. Rancangan field/constraint/migration order tersedia pada [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md). Jangan menganggap model usulan sudah ada pada schema main.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
