@@ -184,7 +184,7 @@ Child: DeparturePreparationChecklistRecord
 - notes; skipped_reason nullable; completed_by_user_id/completed_at; status_recorded_by_user_id/status_recorded_at; updated_by_user_id/updated_at; version.
 - UNIQUE(departure_preparation_id, checklist_item_id).
 
-Only OperationalChecklist.scope = PRE_TRIP templates are instantiated. Snapshot fields preserve the label/order/required state that applied when preparation was created. ChecklistItem/OperationalChecklist source records are deactivated/versioned rather than destructively deleted while referenced.
+Only active OperationalChecklist.scope = PRE_TRIP templates and active ChecklistItem rows are instantiated. Add ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true so individual items can be retired without deletion; OperationalChecklist.is_active controls the whole template. Snapshot fields preserve checklist name, label/order/required state at creation. Source rows are deactivated rather than destructively deleted while referenced.
 
 ### 4.3 Lifecycle
 
@@ -248,8 +248,8 @@ Constraints and rules:
 
 1. Admin plans crew on Departure before TripExecution exists.
 2. Planned assignments are confirmed by an authorized actor. Planning does not imply that the crew member has started actual work.
-3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Extend CrewAssignment with unique nullable departure_crew_assignment_id source FK and assigned_by_user_id, plus unique execution/crew/role key so retries cannot duplicate actual assignments.
-4. Existing CrewAssignment remains the actual execution fact; it may also gain assigned_by_user_id/source link for traceability. Ad-hoc crew changes after start are recorded against execution with actor/reason and AuditEvent.
+3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Extend CrewAssignment with unique nullable departure_crew_assignment_id source FK, assigned_by_user_id, status ACTIVE/REMOVED, removed_at, removed_by_user_id, removal_reason, plus unique execution/crew/role key so retries cannot duplicate actual assignments.
+4. Existing CrewAssignment remains the actual execution fact; it may also gain assigned_by_user_id/source link for traceability. Ad-hoc additions after start create actual rows; removals are state transitions with actor/reason/AuditEvent, never physical deletes. Planned assignments are immutable after TripExecution starts.
 5. DepartureHistory snapshots planned and actual crew separately. CrewProfile remains distinct from User/staff identity; crew does not gain Admin access by being assigned.
 
 ### 5.4 Tests
