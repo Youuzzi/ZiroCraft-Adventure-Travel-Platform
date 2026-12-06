@@ -224,4 +224,4 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 ## Known gap — MediaAsset purpose
 
-Data dictionary saat ini mencerminkan schema main: MediaAsset belum memiliki purpose/domain classification. SG-008 mengusulkan immutable purpose (PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, OPERATIONAL_PRIVATE). Jangan menampilkan purpose sebagai kolom yang sudah ada sebelum migration SG-008 merged.
+Data dictionary saat ini mencerminkan schema main: MediaAsset belum memiliki purpose/domain classification. SG-008 mengusulkan immutable purpose (PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE). Jangan menampilkan purpose sebagai kolom yang sudah ada sebelum migration SG-008 merged.
