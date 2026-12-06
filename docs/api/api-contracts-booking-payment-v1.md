@@ -166,10 +166,10 @@ Offer payload:
 
 | Method & path | Actor | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient; Idempotency-Key | Acceptance confirmation | Booking reference, Departure reference, payment obligation summary | Atomic conversion |
+| POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient; Idempotency-Key | Acceptance, `participants[]`, payment plan, required checkout confirmations | Booking reference, Departure reference, payment obligation summary, internal website payment route | Atomic conversion |
 | POST `/public/private-trip-offers/{offerCode}/decline` | Verified Offer recipient; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
 
-Acceptance atomically validates Request/Offer/recipient/expiry, creates or assigns Departure, creates Booking and participant placeholders/records, snapshots, GROUP capacity allocation and PaymentObligation, then sets Offer ACCEPTED and Request CONVERTED. One accepted Offer per Request and one Booking per Offer. Capacity unit GROUP is one unit per private group; participant_count remains separate for manifest.
+Acceptance is completed through the NUN website checkout/offer-acceptance page. The customer reviews the agreed Offer, completes Data Pemesan and one inline form per participant, selects FULL or DP, and confirms the booking. Acceptance atomically validates Request/Offer/recipient/expiry, creates or assigns Departure, creates Booking and one BookingParticipant per submitted participant, snapshots, GROUP capacity allocation and PaymentObligation, then sets Offer ACCEPTED and Request CONVERTED. The customer remains on the NUN website for payment instructions and evidence submission; no separate payment link or participant intake link is issued. One accepted Offer per Request and one Booking per Offer. Capacity unit GROUP is one unit per private group; participant_count remains separate for manifest.
 
 ## 4. Payment obligation, instructions, and submission
 
