@@ -6,7 +6,7 @@
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | Tidak ada per-participant intake slot/token; BookingParticipant.full_name NOT NULL | BookingParticipantIntake | Ya, sebelum Booking participant intake |
+| SG-001 | Booking | Perlu audit apakah BookingParticipant menyimpan seluruh field confirmed participant checkout, per-person confirmation, dan KTP evidence association | Audit existing BookingParticipant; no token-intake model | Migration conditional only if concrete missing persistence/constraint is proven |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
@@ -251,7 +251,7 @@ Do not combine all schema gaps into one large migration unless migration orderin
 ## 9. Cross-cutting invariants
 
 - No hard delete of BookingParticipant/crew/attendance facts while transaction/history references exist.
-- Participant intake tokens and rate-limit scope hashes are secrets/identifiers, not business identity.
+- Tidak ada participant intake token pada checkout V1. Rate-limit scope hashes tetap merupakan identifier teknis, bukan business identity.
 - DepartureHistory is immutable; live attendance is not stored by editing history rows.
 - TripExecution means actual execution has started; it is not a pre-trip planning container.
 - Planned crew assignment and actual execution assignment are distinct facts.
@@ -261,9 +261,9 @@ Do not combine all schema gaps into one large migration unless migration orderin
 
 ## 10. Decisions still required before schema implementation
 
-1. Participant intake token delivery and identity verification (share link vs verified email/WhatsApp/OTP).
-2. Whether payment/Booking confirmation is allowed before all participant intake slots complete.
-3. Intake expiry, reminder, reissue and incomplete participant handling.
+1. Audit field/constraint coverage for participant forms submitted directly in public checkout.
+2. Whether Booking creation requires all participant forms to be complete (engineering baseline recommendation: yes; only ask NUN if operational exception is genuinely required).
+3. Whether any official mountain/permit requirement adds fields beyond the confirmed participant baseline.
 4. Required participant fields and per-product additional documents.
 5. Attendance correction authority and whether a second approver is needed.
 6. Whether crew may hold multiple assignment roles on one Departure.
