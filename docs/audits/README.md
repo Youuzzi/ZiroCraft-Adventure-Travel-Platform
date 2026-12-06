@@ -11,3 +11,8 @@ Dokumen audit berikut menjadi catatan hasil review lintas domain sebelum dan sel
 ## Batas penggunaan
 
 Audit ini adalah kontrak engineering dan daftar kontrol implementasi. Audit tidak menggantikan keputusan bisnis, persetujuan kebijakan NUN, kontrak API, integration/concurrency tests, atau production security review.
+
+
+## Canonical client decisions
+
+Business decisions confirmed by the user and policies still awaiting NUN approval are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Audit documents must not reopen CONFIRMED items as client questions; technical design remains ZiroCraft responsibility.
