@@ -271,7 +271,7 @@ Tambahkan field immutable:
 | Field | Type proposal | Rule |
 |---|---|---|
 | purpose | VARCHAR(32) NOT NULL | Server-assigned; client tidak boleh memilih atau mengubah |
-| values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE |
+| Allowed values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE |
 
 Purpose mapping:
 - PUBLIC_CONTENT: Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations. Dapat PUBLIC/PRIVATE saat draft, tetapi hanya CLEAN + PUBLIC + published association yang dapat dikirim public.
@@ -289,9 +289,9 @@ Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol
 
 - CMS upload-intent route menetapkan purpose PUBLIC_CONTENT di server; request client tidak menerima field purpose.
 - Catalog product media upload juga menetapkan PUBLIC_CONTENT.
-- Payment/Refund/Finance/Evidence upload routes menetapkan purpose sesuai domain.
+- Payment/Refund/Finance upload routes menetapkan purpose sesuai domain. RestrictedEvidenceRecord tidak memakai MediaAsset dan tetap menggunakan encrypted evidence storage terpisah.
 - GET /admin/cms/media hanya mengembalikan purpose PUBLIC_CONTENT dan metadata aman; tidak boleh query semua MediaAsset.
-- CMS attachment service hanya menerima PUBLIC_CONTENT. Payment/Refund/Expense/Evidence service hanya menerima purpose miliknya.
+- CMS attachment service hanya menerima PUBLIC_CONTENT. Payment/Refund/Expense services hanya menerima purpose miliknya; Restricted Evidence memakai evidence-specific storage/access service.
 - Purpose immutable setelah create. Cross-purpose association ditolak; satu MediaAsset tidak boleh dipakai sekaligus sebagai public content dan financial evidence.
 - Public delivery mensyaratkan purpose PUBLIC_CONTENT + visibility PUBLIC + scan_status CLEAN + association ke revision yang sedang published.
 - Media delivery service tidak menerima arbitrary asset ID tanpa memeriksa purpose, owner/revision association, dan published pointer.
