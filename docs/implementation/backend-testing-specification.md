@@ -60,7 +60,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
-| OPS-ATTENDANCE | Dua admin memperbarui attendance peserta sama; actual_departed tanpa was_present | State konsisten; correction auditable; invalid attendance ditolak |
+| OPS-ATTENDANCE | Dua admin memperbarui attendance peserta sama; PENDING vs ABSENT; DEPARTED tanpa PRESENT; participant/Departure mismatch | State konsisten; composite scope enforced; stale version ditolak; correction auditable; invalid transition ditolak |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
 | IAM-TOTP | Dua request memakai TOTP counter sama | Hanya satu diterima |
@@ -139,8 +139,8 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Registered, attendance, dan actually departed berbeda dan dapat direkonsiliasi.
-- Operational attendance concurrency/correction dan constraint actual_departed => was_present diuji pada PostgreSQL.
-- PRE_TRIP checklist dan planned crew assignment tidak boleh memakai TripExecution IN_PROGRESS palsu; schema/sequence gap wajib ditutup sebelum test implementasi.
+- Operational attendance row dibuat idempotently saat Booking participant didaftarkan; PENDING tidak disamakan dengan ABSENT; DEPARTED mensyaratkan PRESENT; composite Booking/Departure/participant integrity dan correction reason diuji pada PostgreSQL.
+- DeparturePreparation snapshot PRE_TRIP dibuat sebelum TripExecution; required item incomplete memblokir READY/start; template edit tidak mengubah snapshot. Planned crew assignment dibuat pada Departure dan konflik jadwal kru diuji tanpa TripExecution palsu.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
