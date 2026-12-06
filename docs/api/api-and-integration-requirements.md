@@ -163,9 +163,9 @@ Frontend tidak menebak field, status, error, atau izin. Setiap endpoint yang dis
 
 ## Participant and payment policy alignment
 
-Booking creation accepts participantCount and creates isolated participant intake slots; it must not accept a Booker-filled `participants[]` payload containing other participants' PII. Each participant submits their own required data through a dedicated intake context. Required fields are recorded in the [Client Decision Register](../business/client-decisions-and-open-items.md).
+Booking checkout is completed on the public NUN website. The checkout form collects Data Pemesan and one individual form per participant in the same session; the Booking request carries `participantCount` and `participants[]`, with one independently validated participant object per person. The website does not issue separate participant intake links, tokens, OTP, or reissue invitations. Required fields are recorded in the [Client Decision Register](../business/client-decisions-and-open-items.md).
 
 Payment supports FULL 100% or exact 50% DP plus one final 50% balance for all Open Trip and Private Trip products. Balance deadline is H-3. Target methods are QRIS, Virtual Account, and e-Wallet, subject to actual provider integration. Admin manual reconciliation is allowed after independent bank/provider verification. DP confirmation policy, expiry, participant cancellation/refund, and checkout refund-policy gate remain open as listed in the register.
 
 
-> **Deprecation/contract correction:** contoh request lama yang menampilkan `participants[]` sebagai PII yang dikirim Booker tidak berlaku untuk alur Booking V1. Booking request hanya mengirim participantCount dan membuat intake slots. Setiap peserta mengirim data dirinya sendiri melalui participant intake context/token. Jangan mengimplementasikan contoh lama tersebut.
+> **Deprecation/contract correction:** contoh request lama yang hanya mengirim `participantCount` lalu membuat token-intake slots sudah tidak berlaku. Gunakan `participants[]` pada checkout website, satu object per peserta dengan konfirmasi data masing-masing. Jangan mengimplementasikan participant invitation link, token, OTP, atau endpoint intake terpisah.
