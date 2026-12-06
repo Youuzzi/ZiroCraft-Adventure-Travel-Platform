@@ -174,7 +174,7 @@ The following are not implementation defaults and must remain policy/configurati
 - Booking unpaid expiry duration and late-payment handling.
 - Reschedule fees, limits and price-difference rules.
 - Meeting Point adjustment sign/meaning and per-person vs per-booking unit.
-- Required participant fields and per-product additional documents.
+- Participant intake delivery/verification channel, token expiry/revocation, OTP/identity verification, and any additional documents only when a verified mountain/permit requirement exists. Required baseline participant fields are CONFIRMED.
 - Retention duration by data category and legal basis.
 - Whether partial refund payout is ever enabled (disabled until NUN approval).
 - Provider/payment gateway and notification provider selection.
@@ -183,3 +183,6 @@ The following are not implementation defaults and must remain policy/configurati
 ## 14. Completion rule
 
 Use case implementation is not complete merely because its endpoint returns success. It must satisfy the linked permission, resource scope, transaction, state transition, audit, privacy, idempotency, failure and PostgreSQL integration tests. Update this catalog and the traceability matrix in the same PR as material behavior changes.
+
+
+Participant intake field baseline (including KTP/NIK, SIMAKSI code/address, emergency contact, and optional health/allergy notes) is confirmed and listed in [Client Decision Register](../business/client-decisions-and-open-items.md). Do not reopen it as a client design question. SG-001 slot/token schema and its secure delivery/verification contract remain implementation dependencies.
