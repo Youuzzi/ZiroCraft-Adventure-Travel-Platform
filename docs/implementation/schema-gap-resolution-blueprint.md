@@ -85,6 +85,16 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 - Scanner error/unavailable tidak fail-open; checkout tidak dapat claim evidence selain CLEAN.
 - Retry/rollback/idempotency dan expiry cleanup mengikuti Restricted Evidence contract.
 
+### 2.7 Temporary upload persistence proposal
+
+SG-001 includes three ephemeral models in addition to the confirmed BookingParticipant field extension. These are proposed schema names, not implemented models:
+
+- **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, expires_at, timestamps. No User/Booker account relation.
+- **CheckoutParticipantSlot**: checkout_context_id, slot_number, opaque ID, created_at; UNIQUE(checkout_context_id, slot_number). One slot per participant.
+- **TemporaryRestrictedUpload**: participant_slot_id, evidence_type, opaque storage_key, expected/actual MIME/size/checksum, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED, scan_status PENDING/CLEAN/REJECTED, expires_at, claimed_at, claimed_evidence_record_id UNIQUE, timestamps.
+
+A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per slot. Partial unique index and unique claimed_evidence_record_id enforce this. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup deletes only expired unclaimed uploads after reconciliation/grace period. Exact TTL and upload size are engineering configuration, not NUN business decisions.
+
 ## 3. SG-002 — DepartureParticipantAttendance
 
 ### 3.1 Masalah yang diverifikasi pada schema main
