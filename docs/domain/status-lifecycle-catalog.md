@@ -29,7 +29,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Apakah DP 50% sudah cukup untuk CONFIRMED atau harus lunas adalah kebijakan NUN yang belum ditetapkan. Allowlist tetap final; trigger CONFIRMED harus memakai policy konfigurasi yang eksplisit, bukan asumsi kode.
+- DP tepat 50% telah ditetapkan sebagai payment plan, tetapi apakah Booking menjadi CONFIRMED setelah DP terverifikasi atau hanya setelah lunas tetap menunggu keputusan NUN. Allowlist teknis final; trigger CONFIRMED harus mengikuti policy eksplisit, bukan asumsi kode.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
@@ -58,7 +58,7 @@ Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN.
 Decision allowlist: ACCEPTED, REJECTED. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 ### 2.7 PaymentTransaction
-Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu DP 50% dan satu balance sisa 50%. Tidak ada cicilan tahap ketiga.
+Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu DP tepat 50% dan satu balance sisa 50%. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Deadline pelunasan adalah H-3 sebelum keberangkatan. Tidak ada cicilan tahap ketiga.
 
 ### 2.8 PrivateTripRequest
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
@@ -209,7 +209,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 ## 4. Policy NUN yang tetap terpisah
 
 Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis yang belum dibuat. Yang masih memerlukan NUN:
-- Apakah DP 50% cukup untuk Booking CONFIRMED atau harus lunas.
+- Apakah Booking CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
 - Eligibility, nominal, dan timeline refund untuk pembatalan oleh peserta.
 - Apakah kapasitas dilepas segera atau ditahan setelah participant-side cancellation.
 - Penanganan under/overpayment yang memerlukan keputusan Admin.
@@ -226,3 +226,14 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - Booking status transition juga membuat BookingStatusHistory.
 - Setiap aksi sensitif membuat AuditEvent; audit failure tidak boleh diam-diam diabaikan.
 - CHECK SQL berasal dari allowlist dokumen ini. Test harus mencakup seluruh transisi sah, transisi terlarang, state terminal, dan konkurensi.
+
+
+## 6. Keputusan pembayaran terkonfirmasi dan batas policy
+
+- DP adalah tepat 50%, bukan minimum 50%. FULL 100% tetap tersedia.
+- Semua Open Trip dan Private Trip mendukung DP.
+- Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
+- Payment plan dan deadline tersebut tidak menentukan Booking CONFIRMED policy; keputusan apakah DP cukup atau harus lunas tetap PENDING NUN.
+- Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
+
+Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
