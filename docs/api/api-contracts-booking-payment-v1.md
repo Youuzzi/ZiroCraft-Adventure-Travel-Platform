@@ -45,7 +45,7 @@ Request contract:
       "phone": "081234567891",
       "ktpAddress": "Alamat sesuai KTP",
       "hikingBookingCode": "MRB-2026-001234",
-      "ktpEvidenceId": "uuid",
+      "ktpUploadIntentId": "uuid",
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
       "participantConfirmation": true
@@ -67,7 +67,7 @@ Rules:
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; customer tidak memilih persentase/nominal DP.
 - Booking, BookingParticipant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result berada dalam transaction boundary yang ditetapkan. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
-- Form peserta ditampilkan per orang dalam satu sesi checkout website. Setiap bagian peserta memiliki konfirmasi kebenaran data. Tidak ada token intake, undangan/link terpisah, delivery channel, reissue, atau OTP.
+- Form peserta ditampilkan per orang dalam satu sesi checkout website. Setiap bagian peserta memiliki konfirmasi kebenaran data. Tidak ada akun pelanggan, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
 
 Response example:
 
@@ -104,13 +104,25 @@ Response tidak mengembalikan full identity reference, internal storage key, Paym
 
 Public summary tidak boleh mengembalikan data semua participant. Booker hanya melihat ringkasan Booking dan informasi pembayaran melalui first-party Booking access context yang dibuat oleh website setelah checkout (misalnya secure same-site session/cookie); booking reference saja tidak memberi akses. Tidak ada magic link, payment link, atau OTP pelanggan. Participant PII tidak otomatis ditampilkan kepada Booker; setiap response dibatasi pada kebutuhan dan access scope. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
 
-### 2.3 Participant records and checkout intake
+### 2.3 Participant records and checkout
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, opaque `ktpEvidenceId` yang mengacu ke `RestrictedEvidenceRecord` hasil upload privat, dan konfirmasi bahwa data pada bagian tersebut benar. File KTP tidak diunggah sebagai public MediaAsset. Server membuat satu BookingParticipant untuk setiap elemen dalam transaksi Booking.
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, opaque `ktpUploadIntentId` yang mengacu ke temporary private upload intent milik checkout context dan participant slot yang sama, dan konfirmasi bahwa data pada bagian tersebut benar. Upload harus berstatus CLEAN sebelum checkout dapat difinalisasi. Pada transaksi Booking, server membuat satu BookingParticipant dan RestrictedEvidenceRecord permanen untuk peserta tersebut, lalu meng-claim upload intent secara atomik. File KTP tidak diunggah sebagai public MediaAsset.
 
-Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Konfirmasi pada form checkout adalah pernyataan kebenaran data, bukan verifikasi identitas berbasis OTP.
+Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Konfirmasi pada form checkout adalah pernyataan kebenaran data.
+
+#### Checkout context dan KTP upload endpoints (proposed contract)
+
+| Method & path | Access context | Request | Response / invariant |
+|---|---|---|---|
+| POST `/public/checkout/contexts` | Anonymous public checkout; abuse/rate limit | `participantCount` | Opaque context + participant slot references; secure same-site context cookie set by server |
+| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | File metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot |
+| POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING_SCAN |
+| GET `/public/checkout/contexts/{contextId}/uploads/{uploadId}` | Same checkout context | — | PENDING_SCAN/CLEAN/REJECTED; no storage key or download URL |
+| POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntentId` per participant | Booking created only when every required upload is CLEAN and bound to the matching participant slot |
+
+These are proposed route contracts to be finalized in the API implementation contract. The upload authorization is an internal browser-to-private-storage transport, not a customer-facing link. It is write-only, one object, short-lived, and never sent by email/WhatsApp. The backend verifies object existence and scanner result; browser completion callback is not trusted.
 
 Aturan implementasi:
 - Data Pemesan dan Data Peserta adalah bagian berbeda pada checkout; Booker tetap dicatat sebagai pemesan.
@@ -122,8 +134,9 @@ Aturan implementasi:
 - Additional mountain/permit-specific documents hanya ditambahkan bila ada persyaratan resmi yang terverifikasi.
 
 Schema decision:
-- SG-001 lama yang mengusulkan `BookingParticipantIntake` berisi token, delivery channel, expiry, revocation, dan reissue dibatalkan karena tidak sesuai alur checkout yang dipilih.
-- Lakukan audit terhadap model `BookingParticipant` yang ada. Schema main telah diaudit dan belum memiliki beberapa field wajib peserta serta konfirmasi per peserta. Migration SG-001 diperlukan untuk memperluas BookingParticipant dan validasi/evidence association; migration tersebut tidak membuat tabel token-intake. Rincian mapping dan migration gate ada pada blueprint SG-001.
+- SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
+- Schema main belum memiliki beberapa field wajib peserta serta konfirmasi per peserta. Migration SG-001 perlu memperluas BookingParticipant dan menambah persistence temporary checkout/upload intent yang diperlukan; tidak membuat participant-intake token table.
+- Temporary upload harus di-claim menjadi RestrictedEvidenceRecord setelah checkout berhasil. Detail schema/lifecycle/RBAC ada pada [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md) dan [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md).
 
 ## 3. Private Trip Request dan Offer
 
@@ -322,7 +335,7 @@ Proposal SG-001 token-based participant intake telah dibatalkan. Lihat [Blueprin
 
 ### 9.1 Booker and participant intake
 
-Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; setiap bagian peserta memiliki konfirmasi kebenaran data masing-masing. Tidak ada per-slot opaque intake context atau link peserta terpisah. Required participant fields:
+Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; setiap bagian peserta memiliki konfirmasi kebenaran data masing-masing. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque khusus untuk mengikat file KTP ke orang yang benar; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Required participant fields:
 
 - full name as on KTP;
 - region/citizenship (e.g. Local/WNI);
