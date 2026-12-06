@@ -53,7 +53,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 |---|---|---|
 | SCH-CAPACITY | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
 | BKG-OFFER | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
-| BKG-PAX-INTAKE | Dua request memakai token intake participant yang sama; token dicoba pada slot/Booking lain | Hanya satu submission berhasil; token tidak dapat membaca/mengubah slot lain |
+| BKG-PAX-CHECKOUT | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau konfirmasi peserta tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
