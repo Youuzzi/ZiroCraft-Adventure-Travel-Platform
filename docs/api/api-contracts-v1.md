@@ -106,7 +106,7 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/travel-products/{slug}` | Detail produk | — | Snapshot produk, paket aktif, fasilitas, itinerary, syarat, media publik | — |
 | `GET /public/departures` | Jadwal dan ketersediaan | `travelProductId`, rentang tanggal | Departure, Meeting Point yang tersedia, indikator kapasitas | — |
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
-| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
+| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (dipersingkat; setiap peserta wajib mengirim seluruh field pada kontrak Booking & Payment) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
 | `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Verified Booker access context/session | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
 | `GET /public/bookings/{reference}/payment-instructions` | Instruksi transfer aktif | Verified Booking access | Stage, expected amount, destination details, validity | — |
 | `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
@@ -133,6 +133,10 @@ Request:
     "phone": "+62..."
   },
   "participantCount": 2,
+  "participants": [
+    { "fullName": "Nama peserta 1", "participantConfirmation": true },
+    { "fullName": "Nama peserta 2", "participantConfirmation": true }
+  ],
   "paymentPlan": "DEPOSIT_AND_BALANCE"
 }
 ```
