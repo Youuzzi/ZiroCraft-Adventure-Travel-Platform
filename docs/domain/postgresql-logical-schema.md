@@ -446,4 +446,4 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 
 ## MediaAsset domain isolation gap
 
-MediaAsset saat ini membedakan visibility dan scan_status, tetapi belum membedakan purpose/domain owner. Karena tabel ini dipakai oleh CMS/Catalog serta Payment/Refund/Expense/Restricted Evidence, CMS media listing dapat berisiko enumerasi metadata lintas domain. SG-008 menambahkan purpose classification dan DB guards; lihat [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
+MediaAsset saat ini membedakan visibility dan scan_status, tetapi belum membedakan purpose/domain owner. Karena tabel ini dipakai oleh CMS/Catalog serta Payment/Refund/Expense, CMS media listing dapat berisiko enumerasi metadata lintas domain. SG-008 menambahkan purpose classification dan DB guards; lihat [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
