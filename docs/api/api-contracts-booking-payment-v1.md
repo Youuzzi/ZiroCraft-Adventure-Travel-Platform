@@ -307,3 +307,41 @@ Rules:
 
 
 Schema proposal detail for participant-specific intake is maintained in [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), especially SG-001. Do not implement Booking participant intake before its schema/delivery policy gate is closed.
+
+
+## 9. Client-confirmed participant and payment requirements
+
+### 9.1 Booker and participant intake
+
+Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record and submits their own data through a per-slot opaque intake context; Booker does not submit PII for other participants. Required participant fields:
+
+- full name as on KTP;
+- region/citizenship (e.g. Local/WNI);
+- date of birth;
+- NIK (16 digits);
+- gender;
+- participant WhatsApp phone;
+- address as on KTP for SIMAKSI registration;
+- official hiking/SIMAKSI booking code;
+- KTP image;
+- emergency contact name, relationship, and phone.
+
+Health/allergy notes are optional. Existing hiker account login/registration or manual entry may be supported. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
+
+NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. Upload maximum must be one consistent configured limit; the legacy 5MB/20MB contradiction must be removed before implementation.
+
+### 9.2 Payment rules and manual reconciliation
+
+- FULL = 100% once; DEPOSIT_AND_BALANCE = exactly 50% DP then one final 50% balance. DP is not a minimum or customer-selected percentage. No third installment.
+- All Open Trip and Private Trip products support DP; FULL remains available.
+- Balance deadline is no later than H-3 before Departure.
+- Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
+- Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
+- Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
+- Whether a verified 50% DP makes Booking CONFIRMED or remains PENDING_PAYMENT is still a NUN policy decision.
+
+### 9.3 Refund and cancellation boundary
+
+Operator/NUN cancellation: customer chooses 100% refund of money received without deduction OR reschedule to another date without extra charge. Participant-side cancellation/refund policy remains pending. Partial/multiple payout is disabled until NUN approval; recommended V1 is one successful payout per approved Refund. Production paid checkout is recommended to require a published, displayed, accepted refund policy snapshot; final go-live gate remains pending NUN.
+
+See [Client Decision Register](../business/client-decisions-and-open-items.md) for confirmed decisions and open items.
