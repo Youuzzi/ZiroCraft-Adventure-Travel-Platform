@@ -125,7 +125,7 @@ Permission codes adalah kontrak ZiroCraft; role assignment final ditentukan NUN 
 | participant.pii.read | Baca PII peserta yang diperlukan | Booking/Departure scope; data minimization |
 | participant.identity.read_full | Baca identitas penuh/NIK | Fresh step-up, reason, explicit audit; no bulk access |
 
-Existing broad evidence.restricted.read harus dipecah/diubah menjadi semantik search, metadata-read, dan file-read sebelum runtime implementation; jangan diam-diam mengartikan satu grant sebagai ketiganya. Permission evaluation tetap default-deny.
+Jika legacy evidence.restricted.read masih ada pada seed/branch lama, migrasikan secara eksplisit ke permission search, metadata-read, dan file-read sebelum runtime implementation; jangan diam-diam mengartikan satu grant sebagai ketiganya. Permission evaluation tetap default-deny.
 
 ### 5.3 UI and query behavior
 
