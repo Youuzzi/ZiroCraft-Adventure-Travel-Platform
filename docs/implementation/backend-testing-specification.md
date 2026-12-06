@@ -140,7 +140,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Registered, attendance, dan actually departed berbeda dan dapat direkonsiliasi.
 - Operational attendance row dibuat idempotently saat Booking participant didaftarkan; PENDING tidak disamakan dengan ABSENT; DEPARTED mensyaratkan PRESENT; composite Booking/Departure/participant integrity dan correction reason diuji pada PostgreSQL.
-- DeparturePreparation snapshot PRE_TRIP dibuat sebelum TripExecution; required item incomplete memblokir READY/start; template edit tidak mengubah snapshot. Planned crew assignment dibuat pada Departure dan konflik jadwal kru diuji tanpa TripExecution palsu.
+- DeparturePreparation snapshot PRE_TRIP dibuat sebelum TripExecution; required item incomplete memblokir READY/start; template/item deactivation tidak mengubah snapshot lama dan inactive item tidak masuk preparation baru. Planned crew assignment dibuat pada Departure dan konflik jadwal kru diuji tanpa TripExecution palsu. Actual CrewAssignment copy idempotent; removal menjadi REMOVED dengan reason/audit, bukan hard delete.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
