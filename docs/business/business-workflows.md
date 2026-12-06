@@ -29,7 +29,7 @@ Contoh: satu pemesan memilih tiga peserta.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan data sesuai policy perjalanan.
 6. Backend mengalokasikan kapasitas per peserta. Dalam transaksi basis data, backend membuat Booking, intake slots, add-on, dan snapshot harga/terms/refund policy. BookingParticipant dibuat dari submission peserta, bukan placeholder dengan PII yang diisi Booker.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
-8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP. Backend menghitung nominal, bukan customer.
+8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet; provider aktual bergantung integrasi. Backend menghitung nominal, bukan customer.
 9. Pemesan menerima ringkasan, policy yang berlaku, dan instruksi pembayaran. Pelunasan wajib paling lambat H-3 sebelum keberangkatan.
 10. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
@@ -54,7 +54,7 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 
 ## 5. Pembayaran transfer manual
 
-1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP.
+1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
 2. Sistem membuat satu PaymentObligation untuk total Booking dan instruksi tahap FULL atau DEPOSIT. Backend menghitung nominal DP; tidak menerima nominal/persentase arbitrer.
 3. Pemesan melakukan transfer di luar sistem.
 4. Pemesan mengirim referensi dan bukti pembayaran.
