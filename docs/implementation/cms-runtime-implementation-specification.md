@@ -215,8 +215,8 @@ visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak
 - CLEAN + PUBLIC tanpa published association tidak boleh menghasilkan public URL.
 - Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
 - PRIVATE dan RESTRICTED tidak memiliki public delivery route.
-- Payment proof, refund payout proof, expense attachment, restricted evidence, crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list, meskipun direpresentasikan melalui MediaAsset.
-- CMS media list/read/attach hanya boleh mengakses purpose PUBLIC_CONTENT. Purpose PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, RESTRICTED_EVIDENCE, dan OPERATIONAL_PRIVATE harus terisolasi dari CMS permissions.
+- Payment proof, refund payout proof, expense attachment, restricted evidence, dan crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list. RestrictedEvidenceRecord memakai encrypted evidence storage terpisah, bukan MediaAsset.
+- CMS media list/read/attach hanya boleh mengakses purpose PUBLIC_CONTENT. Purpose PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, dan OPERATIONAL_PRIVATE harus terisolasi dari CMS permissions.
 - API tidak pernah mengembalikan storage_key, storage credentials, quarantine URL, scanner internals, atau raw object metadata yang sensitif.
 - Public delivery URL dibuat oleh MediaDeliveryService/adapter, bukan disimpan pada content_snapshot.
 - Detach media tidak menghapus asset yang direferensikan revision historis/transaction.
