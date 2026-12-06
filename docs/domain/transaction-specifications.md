@@ -116,13 +116,13 @@ Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan
 4. Hitung ulang harga dari data server yang konsisten.
 5. Buat Booker bila belum ada sesuai aturan deduplikasi yang aman.
 6. Buat Booking berstatus awal `PENDING_PAYMENT`.
-7. Buat participant checkout records per peserta, add-on, snapshot harga, dan snapshot syarat/refund policy. BookingParticipant dibuat setelah masing-masing peserta mengirim intake miliknya.
-8. Buat satu PaymentObligation dengan payment plan yang dipilih dan instruksi pembayaran yang sesuai.
+7. Buat satu BookingParticipant per peserta dari `participants[]` yang dikirim pada checkout, add-on, snapshot harga, dan snapshot syarat/refund policy.
+8. Buat satu PaymentObligation dengan payment plan yang dipilih dan siapkan halaman pembayaran internal website yang terikat pada Booking.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
 10. Buat BookingStatusHistory, AuditEvent, dan OutboxMessage.
 11. Simpan hasil idempotensi dan commit.
 
-**Blocking schema/implementation gap — participant-specific intake:** pola bisnis telah diputuskan: setiap participant mengisi data miliknya sendiri; Booker tidak boleh mengisi PII peserta lain. Prisma schema main belum memiliki participant checkout form slot/token sehingga SG-001 migration dan delivery/verification contract harus selesai sebelum implementasi. Ini bukan keputusan apakah field wajib peserta perlu ditetapkan ulang. Prisma schema saat ini belum memiliki participant intake slot/token dan `BookingParticipant.full_name` NOT NULL sehingga placeholder belum dapat dibuat. Sebelum implementasi, desain model intake/token, delivery/verification, expiry/revocation, serta perubahan langkah 7 menjadi pembuatan intake slots dan submission per participant. Kontrak usulan ada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md). Jangan mengimplementasikan payload `participants[]` yang diisi satu Booker sebagai jalan pintas. Kebijakan kapan Booking/Payment dapat dikonfirmasi relatif terhadap kelengkapan intake juga harus ditetapkan.
+**Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]` dan backend membuat satu BookingParticipant per orang dalam transaksi Booking. Tidak ada participant intake slot/token, link undangan, delivery/verification channel, OTP, expiry, atau reissue. `BookingParticipant.full_name` yang NOT NULL sesuai dengan prinsip bahwa Booking tidak dibuat dengan placeholder kosong. Sebelum implementasi, audit model BookingParticipant yang ada untuk memastikan seluruh field peserta yang telah dikonfirmasi, konfirmasi kebenaran data per orang, dan relasi restricted KTP evidence sudah tersedia. Buat migration hanya bila audit membuktikan field/constraint yang hilang; jangan mempertahankan SG-001 token model yang sudah dibatalkan. Kontrak payload dan alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md).
 
 Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan satu transaksi dan urutan lock konsisten.
 
