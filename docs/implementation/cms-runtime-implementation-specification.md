@@ -410,10 +410,10 @@ NUN owns content values, copy, images, package/product details, and which conten
 ## 11. Definition of Ready for CMS implementation
 
 CMS runtime coding may start only when:
-1. This specification and API contracts are merged to main.
+1. This specification and aligned API contracts are merged to main (currently this document is on draft PR #31 and is not yet merged).
 2. CMS template registry keys and versioning envelope are agreed with the frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
-4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are merged; CMS media list/read/attach are purpose-scoped.
+4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are merged before CMS media list/read/attach runtime is implemented. **Current main does not contain SG-008; this item is NOT complete and remains a blocking prerequisite.**
 5. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
 6. Permission matrix and data traceability map every CMS use case to owner model, service, endpoint/worker, permission, and test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
