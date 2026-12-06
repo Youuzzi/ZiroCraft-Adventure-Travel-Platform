@@ -17,7 +17,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. DP V1 tepat 50% dan FULL 100%; tenggat pembayaran dan kebijakan refund peserta tetap menunggu NUN.
+10. DP V1 tepat 50% dan FULL 100%; semua Open Trip dan Private Trip mendukung DP. Pelunasan paling lambat H-3 sebelum Departure. Kebijakan refund peserta dan Booking CONFIRMED setelah DP tetap menunggu NUN.
 
 ### Identifier dan pencarian lintas transaksi
 
@@ -104,7 +104,7 @@ Aplikasi memvalidasi format request dan menghitung kalkulasi awal dari sumber te
 - Titik kumpul tersedia untuk Departure; penyesuaian harga mengikuti aturan paket.
 - Jumlah peserta valid dan memenuhi batas paket.
 - Kontak pemesan dan data peserta memenuhi field wajib yang telah ditetapkan.
-- Kebijakan refund yang wajib ditampilkan/disetujui tersedia. Jika belum ada kebijakan resmi, perilaku checkout harus mengikuti keputusan go-live; sistem tidak boleh mengarang aturan.
+- Kebijakan refund yang wajib ditampilkan/disetujui tersedia. Rekomendasi engineering: paid public checkout production diblokir bila tidak ada refund policy resmi yang published, ditampilkan, disetujui, dan disimpan sebagai immutable snapshot. Ini masih PENDING NUN/go-live decision; sistem tidak boleh mengarang aturan.
 
 Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan kelayakan diperiksa kembali saat transaksi.
 
@@ -448,3 +448,14 @@ Tidak boleh diisi dengan asumsi implementasi:
 - [ ] Outbox memiliki lease, retry, dead-letter, dan delivery attempt history.
 - [ ] Kebijakan bisnis yang memengaruhi uang/expiry sudah disetujui klien.
 - [ ] Pengujian integrasi menggunakan PostgreSQL nyata direncanakan.
+
+
+## Keputusan pembayaran dan intake yang telah dikonfirmasi (6 Desember 2026)
+
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu kali pelunasan sisa 50%; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga atau nominal arbitrer.
+- Deadline pelunasan: paling lambat H-3 sebelum keberangkatan.
+- Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
+- Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
+- Data Pemesan terpisah dari intake tiap peserta. Participant PII dikirim oleh participant melalui slot/token per orang, dengan NIK/KTP dalam restricted encrypted handling.
+- Apakah DP cukup untuk Booking CONFIRMED tetap PENDING NUN.
+
