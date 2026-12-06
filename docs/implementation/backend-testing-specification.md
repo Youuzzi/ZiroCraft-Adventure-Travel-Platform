@@ -54,6 +54,8 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | SCH-CAPACITY | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
 | BKG-OFFER | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
 | BKG-PAX-CHECKOUT | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau konfirmasi peserta tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
+| EVD-CHECKOUT | Upload intent salah context/slot, scanner belum CLEAN, expired/claimed, atau evidence ditukar antar peserta | Checkout ditolak; tidak ada evidence association lintas peserta |
+| EVD-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu participant per slot, satu evidence claim per participant |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
@@ -89,7 +91,14 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
 - Field allowlist diuji dengan seeded sensitive values untuk mendeteksi kebocoran.
 - Default participant response masked/minimal; full identity membutuhkan explicit permission, purpose, step-up dan audit.
-- Evidence object hanya private storage; tidak ada public URL atau unsigned permanent URL.
+- Evidence object hanya private storage; tidak ada public URL atau unsigned permanent URL. Temporary KTP upload hanya melalui checkout context + participant slot dan write-only short-lived authorization.
+- Scanner unavailable/error tidak fail-open; hanya CLEAN evidence yang dapat di-claim.
+- SQL rollback mempertahankan temporary upload retryable dan tidak meninggalkan BookingParticipant/RestrictedEvidenceRecord parsial.
+- Cleanup menghapus expired unclaimed objects secara idempotent dan tidak pernah menghapus CLAIMED/Legal Hold evidence.
+- Restricted Evidence search, metadata read, dan file read diuji sebagai permission terpisah; role tanpa grant ditolak.
+- Evidence search selalu subject-scoped; global search, NIK search, dan bulk export tidak tersedia secara default.
+- File read memerlukan fresh step-up, purpose/reason, short-lived access, dan AuditEvent; signed URL/storage key tidak masuk log.
+- CMS/MediaAsset list/attach/delivery tidak dapat membaca atau mengaitkan RestrictedEvidenceRecord.
 - AuditEvent append-only: UPDATE/DELETE ditolak oleh DB trigger/runtime grants.
 - Sensitive read/disclosure audit terjadi sebelum/bersama disclosure; audit failure fail-closed.
 - Data erasure/anonymization tidak menghapus financial records yang masih memiliki retention basis; Legal Hold mencegah deletion pada subject terkait.
@@ -101,6 +110,9 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Publish menggunakan expected revision; concurrent publish menghasilkan satu pemenang.
 - Unpublish menghentikan public visibility tetapi menyimpan history.
 - Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
+- MediaAsset purpose immutable dan scoped; CMS/Catalog tidak dapat list/attach Payment, Refund, atau Expense assets.
+- Public delivery mensyaratkan purpose public-content, visibility PUBLIC, scan CLEAN, dan published relation valid.
+- RestrictedEvidenceRecord tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
@@ -176,7 +188,7 @@ Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, 
 
 
 
-Schema-level test dependencies for SG-001 through SG-006 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The corresponding tests become required after each migration is approved and merged.
+Schema-level test dependencies for SG-001 through SG-008 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). The corresponding tests become required after each migration is approved and merged.
 
 
 ## 14. Identity security PostgreSQL suite
