@@ -310,7 +310,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ### 8.1 Masalah yang diverifikasi
 
-Schema main memiliki MediaAsset dengan storage_key, original_filename, mime_type, size_bytes, checksum, visibility, scan_status, dan relasi ke CMS, Catalog, Payment proof, Refund payout proof, serta Expense attachment. MediaAsset belum memiliki purpose/domain ownership. RestrictedEvidenceRecord memiliki storage_key dan encryption_key_reference sendiri dan tidak menggunakan relasi MediaAsset; pemisahan ini harus dipertahankan.
+Schema main memiliki MediaAsset dengan storage_key, original_filename, mime_type, size_bytes, checksum, visibility, scan_status, dan relasi GalleryItem, ProductMedia, PageRevisionMedia, TravelProductRevisionMedia, SiteConfigurationRevisionMedia, PaymentSubmission, RefundPayout, serta Expense. MediaAsset belum memiliki purpose/domain ownership. RestrictedEvidenceRecord memiliki storage_key dan encryption_key_reference sendiri dan tidak menggunakan relasi MediaAsset; pemisahan ini harus dipertahankan.
 
 Tanpa purpose classification, permission CMS media dapat berpotensi membaca/mengelola metadata asset milik Payment/Refund/Finance apabila query tidak melakukan filter yang benar. Visibility PRIVATE saja tidak menjawab domain owner dan allowed association.
 
