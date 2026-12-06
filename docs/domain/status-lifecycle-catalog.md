@@ -212,7 +212,6 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - Apakah Booking CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
 - Eligibility, nominal, dan timeline refund untuk pembatalan oleh peserta.
 - Apakah kapasitas dilepas segera atau ditahan setelah participant-side cancellation.
-- Penanganan under/overpayment yang memerlukan keputusan Admin.
 - Durasi retensi per kategori dan dasar hukum/operasionalnya.
 - Provider dan konfigurasi kanal notifikasi yang benar-benar dipakai.
 - Detail alasan operasional dan format laporan Finance.
