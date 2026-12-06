@@ -11,6 +11,7 @@
 - [Katalog Use Case Backend V1](./backend-use-case-catalog.md) — aktor, prasyarat, hasil, invariant, transaksi, dan acceptance tests per use case.
 - [Matriks Authorization Backend V1](./backend-authorization-matrix.md) — permission, resource scope, step-up, pemisahan fungsi, dan negative authorization tests.
 - [Data Traceability Backend V1](./backend-data-traceability.md) — use case ke Prisma model, application boundary, endpoint/worker, permission, dan test evidence.
+- [Spesifikasi Implementasi Runtime CMS V1](./cms-runtime-implementation-specification.md) — fixed templates, ownership CMS vs Catalog, revision transaction, media adapter, public-read, authorization, dan acceptance tests.
 - [Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) — request/response, permission, error dan aturan publication/pricing untuk domain awal.
 - [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, direct participant checkout, temporary KTP upload, payment stage, verification, cancellation, dan refund.
 - [Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) — manifest, attendance, TripExecution, checklist, crew, finance-lite, outbox, notification, audit, Legal Hold dan retention.
