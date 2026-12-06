@@ -27,7 +27,7 @@ Manifest rules:
 - Satu Booking memiliki banyak BookingParticipant records.
 - Registered roster tidak sama dengan attendance dan tidak sama dengan actually departed.
 - Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
-- Participant intake yang belum lengkap ditandai sebagai incomplete; jangan membuat data peserta fiktif untuk memenuhi jumlah.
+- Data peserta dikumpulkan langsung pada checkout website. Booking tidak boleh dibuat dengan participant record fiktif atau placeholder untuk memenuhi jumlah; validasi kelengkapan `participants[]` dilakukan sebelum commit.
 
 ### 2.2 Attendance recording — schema gap
 
