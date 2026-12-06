@@ -45,7 +45,7 @@ Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; Check
 
 1. Browser meminta checkout context ketika customer memulai checkout.
 2. Backend membuat context acak berentropi tinggi, expiry terbatas, dan participant slot opaque sesuai jumlah peserta.
-3. Context credential disimpan pada browser dengan cookie aman (Secure, HttpOnly, SameSite sesuai deployment) atau mekanisme setara yang tidak mengekspos token pada URL.
+3. Context credential disimpan pada browser dengan cookie aman (Secure, HttpOnly, SameSite sesuai deployment) atau mekanisme setara yang tidak mengekspos token pada URL. Cookie hanya dikirim ke API checkout; semua state-changing checkout requests memvalidasi Origin allowlist dan CSRF protection sesuai security contract. Context ID di path adalah locator, bukan credential. Public endpoints tetap rate-limited.
 4. Server mengikat semua slot dan upload intents pada context tersebut. Client tidak boleh memilih/menebak object key atau mengubah slot milik context lain. participant_count dan slot membership immutable selama context aktif. Jika jumlah peserta berubah, revoke context lama dan buat context/slot baru; frontend mempertahankan slot ID pada form peserta saat urutan UI berubah.
 5. Context bukan login, tidak membuat customer account, dan tidak membuktikan identitas hukum Booker/peserta.
 
