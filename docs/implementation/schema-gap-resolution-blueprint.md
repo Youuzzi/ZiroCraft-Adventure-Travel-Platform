@@ -6,7 +6,7 @@
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | Perlu audit apakah BookingParticipant menyimpan seluruh field confirmed participant checkout, per-person confirmation, dan KTP evidence association | Audit existing BookingParticipant; no token-intake model | Migration conditional only if concrete missing persistence/constraint is proven |
+| SG-001 | Booking | BookingParticipant saat ini belum menyimpan region, tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan konfirmasi per peserta; identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + validasi checkout; tanpa token-intake model | Ya, migration field/constraint diperlukan sebelum Booking runtime menerima seluruh data peserta |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
@@ -32,11 +32,31 @@ Alur yang menjadi baseline:
 
 **SG-001 token-intake model dibatalkan.** Jangan membuat tabel `BookingParticipantIntake` untuk menyimpan token atau workflow undangan. Lakukan audit terhadap model `BookingParticipant` yang sudah ada dan cocokkan seluruh field dengan confirmed participant requirements pada [Client Decision Register](../business/client-decisions-and-open-items.md).
 
-Migration hanya diperlukan jika audit membuktikan ada field wajib, participant confirmation timestamp/flag, evidence association, constraint, atau relasi yang belum didukung. Jika schema yang ada sudah dapat menyimpan seluruh data per peserta, tidak perlu migration baru hanya untuk membuat slot/token. Catat hasil audit secara eksplisit sebelum menutup SG-001.
+Audit langsung terhadap `packages/database/prisma/schema.prisma` pada main menunjukkan field yang tersedia saat ini: `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, serta relasi ke `RestrictedEvidenceRecord`. Field wajib yang belum tersedia: region/kewarganegaraan, date of birth, gender, KTP address, official hiking/SIMAKSI booking code, emergency contact relationship, dan per-participant confirmation timestamp/flag. Karena itu SG-001 tetap memerlukan migration, tetapi bentuknya adalah perluasan `BookingParticipant` dan constraint/validasi yang diperlukan — bukan `BookingParticipantIntake` token table. KTP image dapat direlasikan melalui `RestrictedEvidenceRecord` dengan evidence type yang sesuai; jangan menaruh storage key atau file publik pada BookingParticipant.
 
 Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidence contract; perubahan UX ini tidak mengurangi kewajiban perlindungan data.
 
-### 2.3 Transaction dan API requirements
+### 2.3 Proposed persistence mapping (belum diterapkan)
+
+| Kebutuhan checkout | Kondisi schema main | Arah perubahan |
+|---|---|---|
+| Full name | `full_name` tersedia | Gunakan field existing |
+| NIK | `identity_reference_ciphertext` tersedia nullable | Pastikan kontrak field ini memang NIK; wajibkan pada validasi Booking baru dan jangan menyimpan plaintext |
+| Phone peserta | `phone` tersedia nullable | Wajibkan pada validasi Booking baru |
+| Emergency contact name/phone | Keduanya tersedia nullable | Wajibkan pada validasi Booking baru |
+| Region/kewarganegaraan | Belum ada | Tambahkan field terstruktur |
+| Date of birth | Belum ada | Tambahkan field tipe DATE |
+| Gender | Belum ada | Tambahkan field dengan allowlist yang ditentukan kontrak |
+| KTP address | Belum ada | Tambahkan penyimpanan terlindungi/encrypted sesuai klasifikasi PII |
+| Official hiking/SIMAKSI booking code | Belum ada | Tambahkan field dengan batas panjang/format yang ditentukan API |
+| Emergency contact relationship | Belum ada | Tambahkan field |
+| Health/allergy notes | `special_notes` tersedia | Gunakan hanya untuk catatan opsional yang memang diperlukan; batasi akses |
+| KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dan evidence type khusus; bukan public MediaAsset |
+| Participant data confirmation | Belum ada | Tambahkan timestamp/record konfirmasi per peserta |
+
+Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada.
+
+### 2.4 Transaction dan API requirements
 
 - `POST /public/bookings` menerima `participantCount` dan `participants[]`; jumlah elemen harus sama dengan participantCount.
 - Setiap elemen peserta berisi field wajib sesuai register keputusan, termasuk relasi/upload evidence KTP melalui alur storage privat dan konfirmasi kebenaran data.
@@ -47,13 +67,13 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 - Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
 - Konfirmasi pada form adalah attestation bahwa data yang dimasukkan benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
 
-### 2.4 Policy boundary
+### 2.5 Policy boundary
 
 Kebutuhan field peserta sudah dikonfirmasi dan tidak perlu ditanyakan ulang. Tidak ada keputusan NUN yang diperlukan untuk delivery channel, OTP, expiry token, atau reissue karena mekanisme tersebut tidak menjadi bagian dari flow.
 
 Satu keputusan bisnis yang mungkin masih relevan adalah apakah Booking boleh dibuat jika data peserta belum lengkap. Baseline engineering yang direkomendasikan: semua field wajib peserta harus lengkap pada checkout sebelum Booking dibuat. Jangan mengubahnya menjadi link follow-up tanpa keputusan baru.
 
-### 2.5 Acceptance tests
+### 2.6 Acceptance tests
 
 - Checkout satu peserta membuat satu BookingParticipant.
 - Checkout beberapa peserta membuat tepat satu record per peserta dan jumlahnya sama dengan participantCount.
