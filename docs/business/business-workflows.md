@@ -25,7 +25,7 @@ Contoh: satu pemesan memilih tiga peserta.
 1. Pengunjung memilih produk, jadwal, paket, titik kumpul, opsi tambahan, dan jumlah peserta.
 2. Frontend meminta ketersediaan terbaru. Pemeriksaan ini belum menjadi reservasi permanen.
 3. Pemesan mengisi Data Pemesan (nama sesuai KTP, WhatsApp, email) dan jumlah peserta; sistem membuat satu intake slot terpisah untuk setiap peserta.
-4. Setiap peserta mengisi data miliknya sendiri melalui intake context/token yang terpisah; Booker tidak mengirim PII peserta lain. Peserta dapat mengisi manual atau menggunakan opsi salin data dirinya sendiri.
+4. Setiap peserta mengisi data miliknya sendiri melalui intake context/token yang terpisah; Booker tidak mengirim PII peserta lain. Peserta dapat mengisi manual atau melakukan prefill/copy dari Data Pemesan; peserta tetap meninjau dan mengonfirmasi data miliknya sendiri melalui intake individual.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan data sesuai policy perjalanan.
 6. Backend mengalokasikan kapasitas per peserta. Dalam transaksi basis data, backend membuat Booking, intake slots, add-on, dan snapshot harga/terms/refund policy. BookingParticipant dibuat dari submission peserta, bukan placeholder dengan PII yang diisi Booker.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
@@ -82,7 +82,7 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 9. Pemesanan dapat kedaluwarsa setelah tenggat bila kebijakan mengaktifkannya. Expiry bukan cancellation request dan harus memiliki transisi serta pelepasan kapasitas yang idempoten.
 10. Pembayaran yang masuk setelah kedaluwarsa harus masuk proses pengecualian/review, bukan otomatis mengonfirmasi pemesanan.
 
-Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan oleh peserta (eligibility, time window, nominal refund/DP, biaya, sakit/kecelakaan, force majeure, penggantian peserta) dan kapan kapasitas dilepas tetap menunggu keputusan NUN. Partial/multiple payout dinonaktifkan sampai disetujui; rekomendasi V1 adalah satu payout sukses per Refund. Paid checkout production direkomendasikan diblokir bila belum ada refund policy resmi yang dipublikasikan, ditampilkan, disetujui, dan disimpan sebagai snapshot; status keputusan ini masih pending.
+Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan oleh peserta (eligibility, time window, nominal refund/DP, biaya, sakit/kecelakaan, force majeure, penggantian peserta) dan kapan kapasitas dilepas tetap menunggu keputusan NUN. Partial/multiple payout dinonaktifkan sampai disetujui; rekomendasi V1 adalah satu payout sukses per Refund. Paid checkout production direkomendasikan diblokir bila belum ada refund policy resmi yang dipublikasikan, ditampilkan, disetujui, dan disimpan sebagai snapshot; status keputusan ini masih pending.
 
 ## 7. Operasional perjalanan
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
