@@ -9,7 +9,7 @@
 | NestJS API foundation | Ada |
 | Health module | Runtime tersedia |
 | Identity & Access | Identity runtime foundation and MFA security hardening are on main (PR #29; CI #181/#182 passed) |
-| Prisma/PostgreSQL | 95 Prisma models, migrations, constraints/indexes dan catalog assertions tersedia |
+| Prisma/PostgreSQL | 96 Prisma models, 5 migrations, constraints/indexes dan catalog assertions tersedia |
 | CMS runtime | Belum ada |
 | Catalog/Product/Pricing runtime | Belum ada |
 | Departure/Scheduling/Capacity runtime | Belum ada |
@@ -32,8 +32,8 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist | None | READY AFTER CMS contract; versioned TravelProduct contentSnapshot field registry required |
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
 | Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; SG-002 attendance and SG-003/004 preparation/crew are separate schema blockers |
-| Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Booking/participant/offer/snapshot/capacity models exist | None | BLOCKED for participant intake until SG-001 BookingParticipantIntake; access token delivery/verification and participant required fields open |
-| Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models exist | None | PARTIAL: FULL and 50/50 DP fixed; under/overpayment handling and customer cancellation/refund policy remain open; do not automate them |
+| Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Booking/participant/offer/snapshot/capacity models exist | None | BLOCKED for participant intake until SG-001 BookingParticipantIntake; access token delivery/verification and participant required fields confirmed; participant intake delivery/verification and schema migration remain |
+| Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models exist | None | PARTIAL: FULL and 50/50 DP fixed; manual reconciliation after bank/provider verification is supported; participant-side cancellation/refund policy remains open; do not automate them |
 | Operations | Manifest, TripExecution, checklist, attendance/history API and tests documented | TripExecution/checklist/history models exist | None | BLOCKED for full V1 by SG-002 live attendance and SG-003 pre-trip checklist persistence |
 | Crew | CrewProfile and assignment contracts documented | CrewProfile/CrewAssignment exist | None | BLOCKED for planned pre-start assignment by SG-004 DepartureCrewAssignment |
 | Finance | Finance-lite API, ownership and traceability documented | Expense/category/adjustment/reconciliation models exist | None | PARTIAL: implement operational records only; report metric definitions and formal accounting policy must remain explicit |
@@ -78,7 +78,7 @@ Every implementation PR must:
 These are not reasons to block unrelated technical foundations, but no implementation may invent their policy outcome:
 
 - Meeting Point adjustment sign and application basis (per participant/per Booking).
-- Participant required fields, identity documents and participant intake verification/delivery.
+- Participant intake delivery/verification (channel, token expiry/revocation, OTP/identity verification) and schema migration. Required participant fields are already confirmed.
 - Under/overpayment operational resolution.
 - Customer-requested cancellation eligibility, DP treatment, refund amount and refund SLA start.
 - Capacity release after participant cancellation.
@@ -112,3 +112,6 @@ A module is Ready only when:
 6. Implementation PR CI and main CI are green.
 
 This matrix is the implementation source of truth for sequencing. Update it after every implementation PR merge.
+
+
+Client decisions that must not be reopened: exact 50% DP (not minimum), FULL 100% remains available, all Open Trip/Private Trip support DP, H-3 balance deadline, required participant data, one real bootstrap Owner/no dummy accounts, and NUN-operator cancellation choice. See [Client Decision Register](../business/client-decisions-and-open-items.md).
