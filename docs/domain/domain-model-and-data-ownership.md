@@ -1,6 +1,6 @@
 # Model Domain dan Kepemilikan Data
 
-> Status: Model domain kanonis V1 yang telah direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema (95 tabel/796 kolom). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
+> Status: Model domain kanonis V1 yang telah direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema (96 tabel/808 kolom). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
 
 ## Tujuan dan batas model
 
@@ -243,7 +243,7 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 
 Hal berikut masih terbuka:
-1. Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan pilihan FULL/DP per produk.
+1. Booking confirmation setelah DP vs setelah lunas, expiry/payment-late handling, dan refund policy peserta.
 2. Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 4. Field peserta wajib, emergency contact, dan dokumen khusus perjalanan.
@@ -258,3 +258,10 @@ Hal berikut masih terbuka:
 - Booking, kapasitas, bukti pembayaran, transaksi pembayaran, dan Finance tidak saling mencampur.
 - Data klien tidak memerlukan pemisahan tenant di dalam database karena setiap instalasi memiliki database tersendiri.
 - Pertanyaan bisnis terbuka ditandai jelas sebelum dibuat menjadi constraint atau enum final.
+
+
+## Keputusan klien yang relevan dengan ownership domain
+
+Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual dan mengisi data dirinya sendiri melalui participant intake yang terisolasi. Field peserta wajib dan klasifikasi data sensitif ditetapkan pada [Client Decision Register](../business/client-decisions-and-open-items.md). NIK tidak boleh menjadi primary key; NIK/KTP wajib dienkripsi dan dibatasi melalui restricted evidence access.
+
+Payment V1: FULL 100% atau DP tepat 50% + satu balance 50%, semua Open Trip/Private Trip mendukung DP, balance deadline H-3. Admin dapat manual reconcile dana yang sudah masuk setelah pemeriksaan rekening/provider dashboard. Apakah DP cukup untuk Booking CONFIRMED tetap policy NUN.

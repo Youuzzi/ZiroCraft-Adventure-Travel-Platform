@@ -120,7 +120,7 @@ Requirements:
 6. Concurrent rotation requests harus menghasilkan satu hasil valid; request kedua ditolak/retry idempoten.
 7. Rotation tidak boleh mengubah TOTP secret atau mematikan MFA.
 
-Branch pengganti menambahkan `POST /auth/mfa/recovery/rotate`, protected by authenticated self-session and fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests masih menjadi merge gate. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
+Main melalui PR #29 menyediakan `POST /auth/mfa/recovery/rotate`, protected by authenticated self-session and fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests passed in CI #181/#182. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
 
 ## 6. Step-up authentication
 

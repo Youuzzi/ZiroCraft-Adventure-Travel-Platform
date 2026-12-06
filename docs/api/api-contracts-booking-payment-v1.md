@@ -96,14 +96,14 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Kontrak target:
 - `GET /public/participant-intake/current` menampilkan form untuk satu slot tanpa membocorkan Booking/participant lain.
-- `PUT /public/participant-intake/current` mengirim `fullName` (wajib), `phone?`, `emergencyContactName?`, `emergencyContactPhone?`, `specialNotes?`, dan `identityReference?` hanya bila policy menyetujui; server membuat satu BookingParticipant dengan stable reference.
+- `PUT /public/participant-intake/current` mengirim fullName, region/citizenship, dateOfBirth, NIK (16 digits), gender, participant WhatsApp, KTP address, official hiking/SIMAKSI booking code, KTP image, emergency contact name/relationship/phone; health/allergy notes optional. Server creates one BookingParticipant with stable reference and restricted identity/evidence links.
 - Opaque token dikirim melalui header `Authorization: ParticipantIntake <token>`, bukan URL/query string; authorization header wajib di-redact dari logs.
 - Token disimpan sebagai hash, terikat ke satu Booking dan slot, memiliki expiry, revocation, consumed timestamp, serta rate limit.
 - Token tidak boleh digunakan untuk melihat/mengubah participant lain atau Booking/payment summary.
 - Audit hanya mencatat participant reference, access context, waktu dan outcome; bukan full identity data.
 - Diperlukan model baru, misalnya `BookingParticipantIntake`, dengan booking_id, slot_number, token_hash, status, expires_at, revoked_at, consumed_at, dan participant_id nullable/unique. Model ini tidak menyimpan full identity reference. `BookingParticipant.full_name` saat ini NOT NULL dan tidak mendukung placeholder kosong.
 
-Delivery channel (dibagikan Booker, email, WhatsApp), identity verification/OTP, expiry, required fields dan migration schema harus diputuskan/dirancang sebelum implementasi. Jangan membuat public endpoint yang menerima participantId tanpa token/context. NIK dan dokumen tambahan per produk tetap open decision; jangan diwajibkan secara global.
+Delivery channel (secure share link, email, or WhatsApp), identity verification/OTP, expiry/revocation and schema migration still require engineering design and, where channel choice affects NUN operations, client input. Required participant fields above are CONFIRMED and must not be asked again. Additional mountain/permit-specific documents remain conditional on a verified official requirement. Do not create public endpoints that accept participantId without token/context.
 
 ### 2.4 Booking snapshot
 
@@ -307,3 +307,41 @@ Rules:
 
 
 Schema proposal detail for participant-specific intake is maintained in [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), especially SG-001. Do not implement Booking participant intake before its schema/delivery policy gate is closed.
+
+
+## 9. Client-confirmed participant and payment requirements
+
+### 9.1 Booker and participant intake
+
+Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record and submits/confirms their own data through a per-slot opaque intake context; the form may prefill/copy Booker data as a convenience, but Booker cannot submit or alter another participant's PII. Required participant fields:
+
+- full name as on KTP;
+- region/citizenship (e.g. Local/WNI);
+- date of birth;
+- NIK (16 digits);
+- gender;
+- participant WhatsApp phone;
+- address as on KTP for SIMAKSI registration;
+- official hiking/SIMAKSI booking code;
+- KTP image;
+- emergency contact name, relationship, and phone.
+
+Health/allergy notes are optional. Existing hiker account login/registration or manual entry may be supported. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
+
+NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. Upload maximum must be one consistent configured limit; the legacy 5MB/20MB contradiction must be removed before implementation.
+
+### 9.2 Payment rules and manual reconciliation
+
+- FULL = 100% once; DEPOSIT_AND_BALANCE = exactly 50% DP then one final 50% balance. DP is not a minimum or customer-selected percentage. No third installment.
+- All Open Trip and Private Trip products support DP; FULL remains available.
+- Balance deadline is no later than H-3 before Departure.
+- Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
+- Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
+- Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
+- Whether a verified 50% DP makes Booking CONFIRMED or remains PENDING_PAYMENT is still a NUN policy decision.
+
+### 9.3 Refund and cancellation boundary
+
+Operator/NUN cancellation: customer chooses 100% refund of money received without deduction OR reschedule to another date without extra charge. Participant-side cancellation/refund policy remains pending. Partial/multiple payout is disabled until NUN approval; recommended V1 is one successful payout per approved Refund. Production paid checkout is recommended to require a published, displayed, accepted refund policy snapshot; final go-live gate remains pending NUN.
+
+See [Client Decision Register](../business/client-decisions-and-open-items.md) for confirmed decisions and open items.

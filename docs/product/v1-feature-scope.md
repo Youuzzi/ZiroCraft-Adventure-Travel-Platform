@@ -62,7 +62,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on layanan yang melekat pada perjalanan. Add-on bukan mekanisme untuk menjual barang, menyewakan alat, atau membuat transaksi transportasi mandiri.
 - Sistem membuat referensi unik dan satu kewajiban pembayaran total.
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
-- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; peserta tidak dapat menentukan DP arbitrer. Tenggat DP/pelunasan dan penanganan pembayaran terlambat tetap memerlukan keputusan NUN.
+- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; peserta tidak dapat menentukan DP arbitrer. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan; expiry dan penanganan pembayaran terlambat tetap memerlukan keputusan NUN.
 - Transfer manual, unggah bukti, verifikasi, penolakan, dan pencatatan refund menjadi alur awal.
 - Kebijakan refund disiapkan agar dapat dikonfigurasi; angka dan kondisi refund belum menjadi aturan resmi sebelum dikonfirmasi klien.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
@@ -112,15 +112,23 @@ Keputusan yang sudah disepakati untuk V1:
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 - Pembayaran berupa FULL 100% atau DP tepat 50% + satu kali pelunasan 50%; tidak ada cicilan bertahap atau nominal DP arbitrer.
 
-Hal yang masih perlu dikonfirmasi:
-1. Tenggat DP/pelunasan, penanganan pembayaran terlambat, dan apakah semua produk mengizinkan pilihan FULL maupun DEPOSIT_AND_BALANCE.
-2. Kebijakan refund final dan biaya pembatalan.
-3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-4. Kebutuhan Finance untuk kas/bank, kategori biaya, lampiran, dan ekspor.
-5. Data peserta wajib dan informasi darurat yang relevan untuk keselamatan.
-6. Apakah kru akan login atau hanya dicatat sebagai data penugasan.
-7. Kanal notifikasi dan penyedia email.
+Hal yang masih menunggu keputusan NUN:
+1. Apakah Booking menjadi CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
+2. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
+3. Kapan capacity allocation dilepas setelah cancellation dan bagaimana booking/payment expiry serta late payment ditangani.
+4. Keputusan go-live refund policy gate untuk paid checkout; rekomendasi engineering adalah block production checkout tanpa published, displayed, accepted policy snapshot.
+5. Apakah partial/multiple payout diaktifkan; rekomendasi V1 satu payout sukses per Refund.
+6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
+7. Retention durations per category bila tidak sudah ditentukan hukum.
+8. Participant intake delivery channel/verification preference jika membutuhkan OTP/WhatsApp/email dari NUN.
+9. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
+
+Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN.
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
 Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
+
+## 7. Rekonsiliasi keputusan klien
+
+DP tepat 50% (bukan minimum), satu kali pelunasan 50%, FULL 100% tetap tersedia, semua produk Open Trip/Private Trip mendukung DP, dan balance deadline H-3 sudah CONFIRMED. Data peserta wajib per orang dan satu bootstrap Owner tanpa dummy account juga CONFIRMED. Pembatalan oleh NUN memberi pilihan 100% refund dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Keputusan bisnis lain yang masih terbuka terdaftar pada [Client Decision Register](../business/client-decisions-and-open-items.md).

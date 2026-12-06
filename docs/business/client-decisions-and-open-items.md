@@ -1,0 +1,100 @@
+# Register Keputusan Bisnis NUN ADVENTURE V1
+
+> Status: living decision register. Keputusan berlabel **CONFIRMED** adalah baseline yang sudah disampaikan user dan tidak boleh ditanyakan ulang kepada NUN. **PENDING NUN** berarti keputusan bisnis belum diberikan. **ENGINEERING** berarti tanggung jawab desain/implementasi ZiroCraft, bukan pertanyaan untuk NUN.
+
+## 1. Tujuan dan otoritas
+
+Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jawab. Jika dokumen lama bertentangan, gunakan register ini untuk klasifikasi keputusan; domain/API/implementation specification tetap menjadi sumber detail teknis. Setiap perubahan keputusan harus dicatat dengan tanggal, dampak, dan dokumen turunan yang diperbarui.
+
+- ZiroCraft bertanggung jawab atas arsitektur Core, database, API, workflow teknis, state machine, RBAC/permission, keamanan, validasi, audit, integrasi, testing, deployment, dan mekanisme konfigurasi.
+- NUN bertanggung jawab atas kebijakan yang mengubah hasil bisnis: harga/arti komersial, syarat pembatalan/refund, keputusan operasional, konten, dan penetapan staf yang akan diberi akses.
+- Jangan meminta NUN merancang struktur database, API, permission matrix, atau mekanisme teknis yang sudah ditetapkan ZiroCraft.
+
+## 2. Keputusan CONFIRMED — jangan ditanyakan ulang
+
+### 2.1 Produk dan ruang lingkup
+- Produk adalah Adventure Tour Operator Platform; ZiroCraft memiliki dan memelihara Core yang reusable dan brand-neutral. NUN ADVENTURE adalah klien/reference implementation pertama.
+- Open Trip dan Private Trip adalah dua model partisipasi. One Day Trip dan Tektok adalah dua label untuk format yang sama, bukan dua produk dengan aturan berbeda. Camping adalah format/pengalaman lain.
+- V1 tidak mencakup merchandise, penyewaan alat mandiri, transportasi/armada mandiri, rental kendaraan, atau inventaris/reservasi penginapan mandiri.
+- Transportasi boleh menjadi fasilitas/add-on/komponen paket atau quotation trip bila relevan; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada sistem rental/fleet mandiri.
+- Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan add-on yang melekat pada perjalanan; tidak ada multi-trip cart V1.
+
+### 2.2 Arsitektur, CMS, dan website
+- Instalasi klien berdiri sendiri dengan backend, database, deployment, domain, dan kredensial sendiri. Tidak ada shared operational database lintas klien untuk V1.
+- Domain NUN: `nunadventure.com` (public website), `admin.nunadventure.com` (satu Admin Dashboard), `api.nunadventure.com` (API). Finance adalah modul di Admin Dashboard, bukan aplikasi/subdomain tersendiri.
+- CMS adalah structured content management dengan template/field tetap, bukan page builder. Admin dapat membuat/mengedit konten terstruktur, preview, publish, dan unpublish. Tidak dapat mengatur layout bebas atau membuat komponen baru.
+- CMS mengelola halaman statis seperti Home, About, Services, Contact, Header/Footer, serta konfigurasi situs. Detail TravelProduct/Open Trip/Private Trip dimiliki Catalog, bukan diduplikasi sebagai CMS Page.
+- NUN mengelola konten dan data katalog melalui CMS/Admin yang disediakan. ZiroCraft menyiapkan template, field, validasi, preview, publikasi, dan API.
+- Draft tidak mengubah konten publik sampai dipublikasikan. Public API hanya mengembalikan published snapshot yang aman.
+
+### 2.3 Akun awal dan akses
+- Setiap instalasi NUN memiliki tepat satu akun bootstrap Owner yang nyata dan menjadi milik NUN.
+- Tidak membuat akun dummy, akun contoh, atau akun tambahan palsu.
+- Owner mengaktifkan akun melalui provisioning aman dengan kredensial unik/sekali pakai; tidak ada shared default password. Owner kemudian mengundang/membuat Admin dan staf.
+- ZiroCraft merancang RBAC, permission, backend guards, default-deny, MFA/step-up, session security, dan audit. NUN hanya menetapkan orang/staf nyata yang perlu diberi akses sesuai tanggung jawab.
+
+### 2.4 Booking dan peserta
+- Setiap peserta adalah record individual dengan stable opaque participant reference; peserta tidak digabung berdasarkan nama/NIK. Booker dan peserta adalah peran yang dapat berbeda.
+- Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp (format 08/62/+62 dinormalisasi), dan email.
+- Data per peserta wajib: nama lengkap sesuai KTP, region/kewarganegaraan, tanggal lahir, NIK 16 digit, gender, nomor WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI resmi, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat.
+- Catatan kesehatan/alergi bersifat opsional.
+- Participant dapat mengisi manual, melakukan prefill/copy dari Data Pemesan, atau memakai TigaDewa ID bila lookup/integrasi benar-benar tersedia. Prefill dari Data Pemesan hanya membantu pengisian: peserta tetap harus meninjau dan mengonfirmasi data miliknya sendiri melalui intake context individual. Booker tidak boleh mengirim atau mengubah PII peserta lain atas nama mereka.
+- Login/registrasi akun pendaki yang sudah ada atau pengisian manual boleh disediakan. TigaDewa ID/integrasi lookup bukan fitur yang dianggap tersedia; integrasi hanya jika kelak benar-benar dibangun.
+- Peserta wajib membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
+- NIK dan KTP adalah data identitas sensitif: enkripsi, restricted evidence archive, akses sangat terbatas, access logging, masking, dan redaksi audit/log wajib. Jangan memakai NIK sebagai primary key atau menaruh full NIK/KTP pada audit biasa.
+- Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Batas ukuran upload KTP harus satu angka konsisten pada implementasi; konflik lama 5MB vs 20MB tidak boleh dipertahankan.
+
+### 2.5 Pembayaran
+- Semua produk Open Trip dan Private Trip mendukung DP.
+- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = DP tepat 50% dari total, lalu satu kali pelunasan sisa 50%. Tidak ada cicilan tahap ketiga dan pelanggan tidak mengirim persentase/nominal DP arbitrer.
+- DP 50% adalah angka tetap (bukan “minimal 50%”). Backend menghitung nominal dan pembulatan sesuai kontrak uang.
+- Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
+- Metode yang perlu didukung: QRIS, Virtual Account, dan e-Wallet. Integrasi provider/availability aktual adalah keputusan engineering berdasarkan provider yang dipilih dan tidak boleh diklaim otomatis tersedia sebelum integrasi selesai.
+- Verifikasi manual tetap didukung. Admin memeriksa mutasi rekening/dashboard provider; bila dana nyata masuk tetapi belum tercermin di sistem, Admin melakukan rekonsiliasi manual melalui Dashboard dengan actor, waktu, referensi, alasan, dan audit.
+- Bukti yang diunggah bukan transaksi uang yang diakui. Submission menunggu verifikasi; bukti invalid ditolak dan dapat dikirim ulang. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
+- FULL tetap tersedia bersama DP. Semua Open Trip dan Private Trip mendukung pilihan DP; jangan mengubahnya menjadi DP-only tanpa keputusan baru.
+
+### 2.6 Pembatalan oleh NUN
+- Jika NUN membatalkan trip karena cuaca/force majeure/kuota tidak terpenuhi atau alasan pembatalan operator yang tercakup dalam keputusan ini, pelanggan memilih: refund 100% dari dana yang telah diterima tanpa potongan, atau reschedule ke tanggal lain tanpa biaya tambahan.
+- Ini tidak menetapkan kebijakan pembatalan yang diminta peserta sendiri.
+
+### 2.7 Refund operational channel
+- V1 tidak menyediakan public refund request form. Pelanggan menghubungi kanal resmi NUN; Admin mencatat dan memproses permintaan di Dashboard.
+- Refund approval, payout attempt, dan payout yang benar-benar berhasil adalah fakta terpisah. Payout manual dicatat dengan reference dan bukti transfer.
+- Finance V1 adalah operational recordkeeping/reconciliation, bukan ERP/general ledger/full accounting.
+
+## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
+
+1. **Booking confirmation setelah DP:** apakah Booking menjadi CONFIRMED setelah DP 50% terverifikasi atau tetap menunggu pelunasan penuh. Ini belum diputuskan.
+2. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
+3. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
+4. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.
+5. **Refund policy pada checkout:** rekomendasi engineering adalah paid public checkout hanya dibuka bila policy resmi yang berlaku sudah dipublikasikan, ditampilkan, dan disetujui customer; simpan immutable policy version/snapshot pada Booking. Jika belum ada policy, block paid checkout production. Ini belum dinyatakan sebagai keputusan final user/NUN.
+6. **SLA refund:** apakah target tujuh hari digunakan, kapan hitungan dimulai (permintaan, persetujuan, atau dokumen lengkap), dan pengecualiannya.
+7. **Kategori alasan cancellation dan aktor operasional:** finalisasi kategori bisnis dan kewenangan pengambil keputusan bila dibutuhkan.
+8. **Penyesuaian harga Meeting Point:** arti nilai positif/nol/negatif dan apakah diterapkan per peserta atau per Booking.
+9. **Booking/payment expiry:** kapan booking unpaid/DP kedaluwarsa, perlakuan pembayaran terlambat, dan apakah kapasitas dilepas.
+10. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
+11. **Participant intake delivery/verification:** kanal undangan/token (WhatsApp/email/share link), OTP/identity verification, expiry/revocation, dan apakah Booking/konfirmasi boleh berjalan sebelum seluruh intake lengkap.
+12. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
+
+## 4. ENGINEERING — tanggung jawab ZiroCraft
+
+- Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
+- Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.
+- Admin UI must not rely on hidden buttons as authorization. Backend enforces every request.
+- Public surfaces must never expose participant PII, drafts, payment/refund proof, Finance records, crew private data, or internal notes.
+- Participant manifest distinguishes registered participant vs actual attendance/departed roster. Historical Departure records and Restricted Evidence Archive are separate from operational data and ordinary audit logs.
+- Stable IDs are opaque UUIDs; NIK is never a key.
+- Retention execution, legal hold, backup expiry/deletion propagation, and erasure workflows are engineering mechanisms; NUN supplies only business/legal retention requirements that are not already prescribed.
+
+## 5. Related canonical documents
+
+- [Business workflows](business-workflows.md)
+- [Domain model and data ownership](../domain/domain-model-and-data-ownership.md)
+- [Transaction specifications](../domain/transaction-specifications.md)
+- [Status and lifecycle catalog](../domain/status-lifecycle-catalog.md)
+- [Booking/Payment API contracts](../api/api-contracts-booking-payment-v1.md)
+- [Refund/cancellation schema review](../domain/refund-cancellation-schema-review.md)
+- [Implementation readiness](../implementation/implementation-readiness-matrix.md)
+

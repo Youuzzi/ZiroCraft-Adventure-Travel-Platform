@@ -145,7 +145,7 @@ Hal-hal berikut tidak boleh ditentukan oleh desain teknis:
 - apakah checkout boleh berlangsung sebelum policy resmi tersedia dan disetujui;
 - kapan capacity allocation dilepas untuk setiap jenis pembatalan.
 
-Interpretasi H-7/H-3 yang pernah dibahas tidak diperlakukan sebagai policy final sampai owner mengonfirmasi secara tertulis.
+Deadline pelunasan H-3 sebelum keberangkatan telah dikonfirmasi dan berlaku untuk payment balance; ini bukan refund SLA. Target refund tujuh hari dan titik mulai perhitungannya tetap PENDING NUN.
 
 ## 8. Rencana rekonsiliasi dokumen
 
@@ -166,3 +166,14 @@ Catatan implementasi: Prisma Schema dan migration 0001–0002 kini tersedia dan 
 ## 9. Kesimpulan audit
 
 Fondasi pemisahan cancellation case, refund obligation/decision, payout aktual, dan payment facts sudah tercermin pada schema. Gap yang tersisa adalah enforcement lintas-record melalui lock kanonis dan pengujian concurrency, serta keputusan bisnis yang memang milik NUN. Audit ini tidak mengaktifkan angka contoh atau kebijakan payout.
+
+
+## 10. Keputusan klien yang telah dikonfirmasi dan open policy
+
+**CONFIRMED:** Jika NUN membatalkan trip, pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Refund tetap dicatat melalui Admin Dashboard dan payout aktual harus memiliki reference serta bukti.
+
+**PENDING NUN:** pembatalan peserta, perlakuan DP, refund window/amount, force majeure pada pembatalan peserta, participant substitution, capacity release timing, refund SLA, dan aktivasi partial/multiple payout. Model multi-payout yang tersedia tidak berarti fitur tersebut aktif. Rekomendasi V1 adalah satu payout sukses per Refund.
+
+**Checkout gate:** rekomendasi engineering adalah paid public checkout production memerlukan refund policy resmi yang published, displayed, accepted, dan snapshot tersimpan pada Booking. Keputusan final go-live masih pending.
+
+Payment deadline H-3 adalah pelunasan trip, bukan H-3 refund rule. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).

@@ -27,7 +27,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema telah direkonsiliasi pada 95 tabel dan 796 kolom eksplisit. Dua migration (Prisma baseline + SQL integrity layer) sudah berhasil dijalankan pada database PostgreSQL 18.7 yang bersih di CI. Domain modules, workflow integration/concurrency tests, seed strategy, dan production rollout plan menjadi tahap berikutnya. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema telah direkonsiliasi pada 96 tabel dan 808 kolom eksplisit. Lima migration (Prisma baseline, SQL integrity, MFA/recovery, durable rate limit, dan recovery rotation) sudah berhasil dijalankan pada database PostgreSQL 18.7 yang bersih di CI. Domain modules, workflow integration/concurrency tests, seed strategy, dan production rollout plan menjadi tahap berikutnya. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
 
 ## Local development
 
@@ -40,5 +40,8 @@ Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema telah direkonsili
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema saat ini memuat 95 model dan 796 kolom, 84 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. SQL integrity migration menambahkan 24 composite FKs lintas domain, 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 31 triggers. Seluruh chain lulus `prisma migrate deploy` pada PostgreSQL 18.7 CI; jangan deploy ke production sebelum seed, backup, dan release plan disetujui.
+Prisma Schema saat ini memuat 96 model dan 808 kolom, 84 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. SQL integrity migration menambahkan 24 composite FKs lintas domain, 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 31 triggers. Seluruh chain lulus `prisma migrate deploy` pada PostgreSQL 18.7 CI; jangan deploy ke production sebelum seed, backup, dan release plan disetujui.
 
+
+
+Keputusan bisnis NUN yang sudah dikonfirmasi dan yang masih menunggu NUN dipisahkan dalam [Register Keputusan Bisnis NUN ADVENTURE V1](docs/business/client-decisions-and-open-items.md). Dokumen tersebut adalah indeks keputusan klien canonical.

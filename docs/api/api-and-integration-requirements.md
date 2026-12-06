@@ -160,3 +160,12 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 
 ## 10. Kriteria penerimaan
 Frontend tidak menebak field, status, error, atau izin. Setiap endpoint yang diserahkan memiliki kontrak, contoh, aturan otorisasi, dan pengujian yang dapat dijalankan.
+
+## Participant and payment policy alignment
+
+Booking creation accepts participantCount and creates isolated participant intake slots; it must not accept a Booker-filled `participants[]` payload containing other participants' PII. Each participant submits their own required data through a dedicated intake context. Required fields are recorded in the [Client Decision Register](../business/client-decisions-and-open-items.md).
+
+Payment supports FULL 100% or exact 50% DP plus one final 50% balance for all Open Trip and Private Trip products. Balance deadline is H-3. Target methods are QRIS, Virtual Account, and e-Wallet, subject to actual provider integration. Admin manual reconciliation is allowed after independent bank/provider verification. DP confirmation policy, expiry, participant cancellation/refund, and checkout refund-policy gate remain open as listed in the register.
+
+
+> **Deprecation/contract correction:** contoh request lama yang menampilkan `participants[]` sebagai PII yang dikirim Booker tidak berlaku untuk alur Booking V1. Booking request hanya mengirim participantCount dan membuat intake slots. Setiap peserta mengirim data dirinya sendiri melalui participant intake context/token. Jangan mengimplementasikan contoh lama tersebut.
