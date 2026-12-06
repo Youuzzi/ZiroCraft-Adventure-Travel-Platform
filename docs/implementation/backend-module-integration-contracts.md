@@ -91,15 +91,16 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 2. Kunci/conditional update Departure melalui Scheduling.
 3. Validasi ulang status, booking window, kapasitas, product/package/Meeting Point.
 4. Minta quote authoritative dan snapshot ke Pricing.
-5. Buat/resolve Booker dan Booking beserta participant, add-on, price/terms/itinerary snapshot melalui Booking.
-6. Buat PaymentObligation melalui Payment.
-7. Buat CapacityAllocation melalui Scheduling.
-8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
-9. Commit satu transaksi.
-10. Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta dan membuat satu BookingParticipant per object dalam transaksi Booking yang sama. Tidak ada customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Setiap bagian form peserta memiliki konfirmasi kebenaran data. Booker tidak boleh menerima akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
-11. Setelah BookingParticipant dibuat, orchestrator memanggil Operations.RegisterDepartureParticipants melalui application port dengan transaction context yang sama untuk membuat DepartureParticipantAttendance PENDING per peserta. Operations tetap pemilik write; Booking tidak menulis tabel Operations secara langsung. Jika port gagal, seluruh transaksi Booking rollback.
+5. Buat/resolve Booker dan Booking beserta seluruh BookingParticipant. Setiap peserta berasal dari satu object participants[] dan temporary KTP upload CLEAN di-claim menjadi RestrictedEvidenceRecord pada transaction boundary yang sama.
+6. Buat BookingAddOn, price/terms/refund-policy/itinerary snapshots, dan PaymentObligation melalui owning module ports.
+7. Panggil Operations.RegisterDepartureParticipants melalui application port dengan transaction context yang sama untuk membuat DepartureParticipantAttendance PENDING per peserta. Operations tetap pemilik write; Booking tidak menulis tabel Operations secara langsung.
+8. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
+9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
+10. Commit satu transaksi.
 
-Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger harus rollback. Jangan memanggil email/payment provider sebelum commit.
+Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan participantCount, seluruh required fields/confirmation lengkap, dan upload intent terikat pada context+slot yang benar. Tidak ada customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
+
+Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, attendance registration, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
 #### 4.2.1 Checkout-bound Restricted Evidence upload
 
