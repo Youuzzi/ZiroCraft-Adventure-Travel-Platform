@@ -116,7 +116,7 @@ Table: departure_participant_attendances
 | booking_participant_id | UUID FK | Peserta terdaftar |
 | attendance_status | VARCHAR(24) | PENDING, PRESENT, ABSENT |
 | departure_status | VARCHAR(24) | PENDING, DEPARTED, NOT_DEPARTED |
-| checked_in_at / checked_in_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor check-in |
+| attendance_recorded_at / attendance_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan PRESENT/ABSENT |
 | departure_recorded_at / departure_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan aktual berangkat |
 | correction_reason | TEXT nullable | Wajib untuk perubahan setelah status awal dicatat |
 | version | INT | Optimistic concurrency |
@@ -171,7 +171,7 @@ Parent: DeparturePreparation (departure_id UNIQUE)
 
 - id UUID PK; departure_id UUID FK UNIQUE.
 - status: DRAFT, READY, STARTED, CLOSED.
-- prepared_at, prepared_by_user_id, ready_at, ready_by_user_id, started_at, closed_at, closed_by_user_id.
+- trip_execution_id nullable UNIQUE FK, prepared_at, prepared_by_user_id, ready_at, ready_by_user_id, started_at, closed_at, closed_by_user_id.
 - version, created_at, updated_at.
 
 Child: DeparturePreparationChecklistRecord
@@ -180,7 +180,7 @@ Child: DeparturePreparationChecklistRecord
 - checklist_item_id FK ke template item sumber.
 - checklist_name_snapshot, scope_snapshot, item_label_snapshot, sort_order_snapshot, is_required_snapshot.
 - status: PENDING, COMPLETED, SKIPPED.
-- notes; skipped_reason nullable; completed_by_user_id/completed_at; updated_by_user_id/updated_at; version.
+- notes; skipped_reason nullable; completed_by_user_id/completed_at; status_recorded_by_user_id/status_recorded_at; updated_by_user_id/updated_at; version.
 - UNIQUE(departure_preparation_id, checklist_item_id).
 
 Only OperationalChecklist.scope = PRE_TRIP templates are instantiated. Snapshot fields preserve the label/order/required state that applied when preparation was created. ChecklistItem/OperationalChecklist source records are deactivated/versioned rather than destructively deleted while referenced.
@@ -247,7 +247,7 @@ Constraints and rules:
 
 1. Admin plans crew on Departure before TripExecution exists.
 2. Planned assignments are confirmed by an authorized actor. Planning does not imply that the crew member has started actual work.
-3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Add a unique source link (e.g. departure_crew_assignment_id) and unique execution/crew/role key so retries cannot duplicate actual assignments.
+3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Extend CrewAssignment with unique nullable departure_crew_assignment_id source FK and assigned_by_user_id, plus unique execution/crew/role key so retries cannot duplicate actual assignments.
 4. Existing CrewAssignment remains the actual execution fact; it may also gain assigned_by_user_id/source link for traceability. Ad-hoc crew changes after start are recorded against execution with actor/reason and AuditEvent.
 5. DepartureHistory snapshots planned and actual crew separately. CrewProfile remains distinct from User/staff identity; crew does not gain Admin access by being assigned.
 
