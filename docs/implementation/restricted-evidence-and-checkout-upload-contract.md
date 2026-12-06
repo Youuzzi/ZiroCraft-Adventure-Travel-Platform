@@ -31,7 +31,13 @@ Booking belum ada ketika peserta mengisi formulir dan mengunggah KTP. Karena itu
 - Temporary restricted upload: catatan upload sementara yang mengikat object key privat, checkout context, participant slot, checksum, scan state, expiry, dan status claim.
 - Nama, NIK, alamat KTP, tanggal lahir, dan binary KTP tidak boleh ditaruh dalam log atau metadata audit. Hindari menyimpan PII pada temporary upload row; data peserta dikirim dan divalidasi pada submit checkout.
 
-Nama model/tabel di atas konseptual. Rancangan schema final harus memilih apakah checkout context dan upload intent menjadi satu atau dua model, tetapi relasi session → slot → upload harus dapat dibuktikan server-side dan diuji pada PostgreSQL.
+Nama model/tabel berikut adalah rekomendasi schema yang dipilih untuk rancangan V1 (belum dimigrasikan):
+
+1. **PublicCheckoutContext** — satu anonymous checkout context; menyimpan context_token_hash, participant_count, status (ACTIVE/COMPLETED/EXPIRED/REVOKED), expires_at, created_at, updated_at. Cookie credential disimpan dalam bentuk hash saja; context ID bukan credential.
+2. **CheckoutParticipantSlot** — satu row per peserta; menyimpan checkout_context_id, slot_number, created_at. UNIQUE(checkout_context_id, slot_number). Slot ID opaque dan tidak berisi PII.
+3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED), scan_status (PENDING/CLEAN/REJECTED), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent pada satu waktu.
+
+Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; CheckoutParticipantSlot 1:N TemporaryRestrictedUpload; TemporaryRestrictedUpload 0..1 RestrictedEvidenceRecord setelah claim. Constraint/partial unique index mencegah dua active upload untuk slot yang sama dan satu upload di-claim ke lebih dari satu evidence record. PublicCheckoutContext bukan customer account dan tidak berelasi ke User/Booker identity.
 
 ## 3. End-to-end upload dan checkout lifecycle
 
@@ -156,18 +162,18 @@ Rincian model, backfill/default strategy, association guards, dan migration SG-0
 
 ## 7. Schema design checklist before migration
 
-1. Putuskan apakah ephemeral context dan temporary upload intent menjadi satu model atau dua.
-2. Context token disimpan sebagai hash; tidak ada token plaintext pada DB/log.
+1. Audit field/constraint final untuk PublicCheckoutContext, CheckoutParticipantSlot, dan TemporaryRestrictedUpload terhadap Prisma/DDL existing.
+2. Context token disimpan sebagai hash; tidak ada token plaintext pada DB/log. Context ID bukan authentication credential.
 3. Slot identifier opaque dan unique dalam context; server memvalidasi slot ownership.
-4. Upload intent memiliki object key unique, expiry, scan state, checksum/size, claim state, dan claimed evidence reference.
-5. Constraint/transaction mencegah satu temporary upload di-claim ke dua participant.
-6. Booking transaction mengubah temporary upload menjadi CLAIMED dan membuat RestrictedEvidenceRecord atomically pada database.
+4. Upload intent memiliki object key unique, expiry, upload/scan state, checksum/size, claim state, dan claimed evidence reference.
+5. Partial unique constraint mencegah lebih dari satu active upload per slot; unique claim mencegah satu upload di-claim ke dua participant.
+6. Booking transaction membuat RestrictedEvidenceRecord dan mengubah temporary upload menjadi CLAIMED atomically pada database.
 7. Cleanup hanya memilih unclaimed expired records; CLAIMED/Legal Hold tidak boleh dihapus.
 8. FK/unique/index/check constraints dan partial indexes diuji pada PostgreSQL.
 9. Object storage reconciliation dan scanner worker failure tidak dapat mengubah status menjadi CLEAN secara tidak sah.
-10. SG-008 purpose association guards mencakup setiap relasi MediaAsset yang ada saat migration dibuat.
+10. SG-008 purpose association guards mencakup seluruh relasi MediaAsset yang terinventarisasi.
 
-Jangan menamai atau menambahkan model Prisma final sebelum audit field/constraint existing, DDL, relation ownership, dan migration ordering selesai.
+Jangan menambahkan model Prisma sebelum audit field/constraint existing, DDL, relation ownership, dan migration ordering selesai.
 
 ## 8. Acceptance and security test contract
 
