@@ -67,7 +67,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ### 4.4 Peserta dan PII
 - [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, region/WNI, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, foto KTP, emergency contact name/relationship/phone. Health/allergy notes optional.
-- [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Participant intake delivery/verification tetap memerlukan desain engineering dan keputusan kanal/OTP bila dibutuhkan.
+- [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Form seluruh peserta berada langsung di checkout website; tidak ada participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
 - [x] Retention policy versioned dan Legal Hold sudah dimodelkan; durasi per kategori tetap menunggu dasar hukum/operasional.
@@ -147,7 +147,7 @@ Keputusan DP 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open 
 
 ## Schema gaps discovered during implementation blueprinting
 
-Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh use case/API contract. Gap aktif meliputi participant intake slots/tokens (SG-001), live attendance terpisah dari Departure History (SG-002), pre-trip checklist persistence (SG-003), planned crew assignment (SG-004), dan MediaAsset purpose classification/guards (SG-008). SG-005 durable rate limiting dan SG-006 MFA challenge expiry telah diselesaikan pada main. Rancangan field/constraint/migration order tersedia pada [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md). Jangan menganggap model usulan sudah ada pada schema main.
+Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh use case/API contract. Gap aktif meliputi perluasan field participant checkout dan konfirmasi per orang pada BookingParticipant (SG-001), live attendance terpisah dari Departure History (SG-002), pre-trip checklist persistence (SG-003), planned crew assignment (SG-004), dan MediaAsset purpose classification/guards (SG-008). SG-005 durable rate limiting dan SG-006 MFA challenge expiry telah diselesaikan pada main. Rancangan field/constraint/migration order tersedia pada [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md). Jangan menganggap model usulan sudah ada pada schema main.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
