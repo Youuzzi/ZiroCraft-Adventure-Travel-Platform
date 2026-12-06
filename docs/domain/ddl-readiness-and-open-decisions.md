@@ -6,7 +6,7 @@
 
 - Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **96 tabel dan 808 kolom eksplisit**.
 - DDL Design memetakan seluruh 96 tabel; Prisma baseline migration 0001 membuat 95 tabel; security migration 0004 menambah tabel `rate_limit_buckets`, sedangkan migration 0003/0005 menambah kolom lifecycle MFA/recovery. SQL integrity migration 0002 tetap memiliki constraint/index/trigger domain awal.
-- Kedua migration berhasil dijalankan pada database PostgreSQL 18.7 kosong melalui GitHub Actions CI.
+- Kelima migration telah diterapkan pada baseline PostgreSQL 18.7 CI. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; branch security replacement masih menunggu validasi penuh.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
@@ -134,7 +134,7 @@ Keputusan DP 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open 
 
 ## 8. Urutan kerja berikutnya
 
-1. Lanjutkan implementasi backend berdasarkan urutan dependensi domain; Prisma Schema dan dua migration database sudah tersedia.
+1. Lanjutkan implementasi backend berdasarkan urutan dependensi domain; Prisma Schema dan lima migration database sudah tersedia.
 2. Bangun repository/use case per domain dengan authorization backend, transaction boundary, idempotency, dan outbox sesuai kontrak.
 3. Tambahkan integration/concurrency tests untuk capacity, PrivateTripOffer conversion, payment, refund, expiry, cancellation, dan outbox.
 4. Uji runtime database roles, audit redaction, Legal Hold/retention worker, dan restricted evidence authorization.
