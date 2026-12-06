@@ -45,7 +45,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 
 The following order is mandatory unless a dependency review proves otherwise:
 
-1. Identity/Security foundation is merged via PR #29; keep browser E2E, session lifecycle and key restore/rotation as production hardening. Next implementation domain is CMS.
+1. Identity/Security foundation is merged via PR #29; keep browser E2E, session lifecycle and key restore/rotation as production hardening. SG-008 must be completed before CMS/Media runtime; CMS content-only design may proceed behind that boundary.
 2. Apply SG-008 purpose classification/backfill/association guards before enabling CMS/Media upload, list, attach, or public delivery runtime. CMS content services may be developed behind this boundary.
 3. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
 4. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
