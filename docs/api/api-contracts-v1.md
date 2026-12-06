@@ -141,7 +141,7 @@ Request:
 
 Header wajib: `Idempotency-Key: <random-unique-value>`.
 
-Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Booking membuat participant intake slots; setiap orang mengirim data sendiri melalui token terpisah. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser. Participant intake token/schema merupakan blocking schema gap sebelum implementasi.
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta; backend membuat satu BookingParticipant per orang dalam transaksi yang sama. Seluruh form peserta dan konfirmasi data berada di website checkout, tanpa token/link intake terpisah atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
 
 Response sukses memuat:
 
@@ -329,7 +329,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Balance deadline: no later than H-3 before Departure.
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
-- Booker data is separate from per-participant intake. Each participant submits their own required identity/operational data. Do not accept Booker-submitted PII for other participants.
+- Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; setiap bagian peserta memiliki konfirmasi kebenaran data. Jangan membuat alur token/link intake terpisah atau OTP.
 - Booking CONFIRMED after DP vs full payment remains a NUN decision.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).
