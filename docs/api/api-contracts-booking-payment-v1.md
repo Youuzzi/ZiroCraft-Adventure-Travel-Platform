@@ -34,22 +34,22 @@ Request contract:
     "email": "pemesan@email.com",
     "phone": "081234567890"
   },
-  "participantCount": 2,
+  "participantCount": 1,
   "participants": [
     {
-      "fullName": "Nama Peserta 1",
+      "fullName": "Nama Peserta",
       "region": "Local/WNI",
       "dateOfBirth": "1998-05-12",
-      "nik": "encrypted-on-server",
+      "nik": "<16-digit NIK sent over TLS; encrypted by server>",
       "gender": "FEMALE",
       "phone": "081234567891",
       "ktpAddress": "Alamat sesuai KTP",
       "hikingBookingCode": "MRB-2026-001234",
       "ktpEvidenceUploadId": "uuid",
+      "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
       "participantConfirmation": true
-    },
-    { "fullName": "Nama Peserta 2", "participantConfirmation": true }
+    }
   ],
   "addOns": [
     { "addOnId": "uuid", "quantity": 1 }
