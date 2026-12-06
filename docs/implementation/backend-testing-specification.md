@@ -60,7 +60,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
-| OPS-ATTENDANCE | Dua admin memperbarui attendance peserta sama; PENDING vs ABSENT; DEPARTED tanpa PRESENT; participant/Departure mismatch | State konsisten; composite scope enforced; stale version ditolak; correction auditable; invalid transition ditolak |
+| OPS-ATTENDANCE | Dua admin memperbarui attendance peserta sama; PENDING vs ABSENT; DEPARTED tanpa PRESENT; participant/Departure mismatch; Booking cancelled/expired | State konsisten; composite scope enforced; stale version ditolak; cancelled roster excluded; correction auditable; invalid transition ditolak |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
 | IAM-TOTP | Dua request memakai TOTP counter sama | Hanya satu diterima |
