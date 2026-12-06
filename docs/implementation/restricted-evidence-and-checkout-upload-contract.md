@@ -1,0 +1,201 @@
+# Restricted Evidence dan Checkout Upload Contract V1
+
+> Status: rancangan teknis untuk dimatangkan sebelum implementasi. Dokumen ini menetapkan batas domain, lifecycle, RBAC, audit, failure handling, dan acceptance tests. Ini bukan klaim bahwa schema, object storage, scanner, API, atau runtime telah tersedia.
+
+## 1. Keputusan produk dan batasan
+
+- Public checkout V1 tidak memerlukan akun pelanggan, login pelanggan, OTP pelanggan, participant invitation link, atau halaman pengisian peserta terpisah.
+- Booker mengisi data Booker dan seluruh peserta pada satu checkout website. Setiap peserta memiliki satu form dan konfirmasi/attestation sendiri.
+- Semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat.
+- Foto KTP adalah Restricted Evidence. Foto KTP tidak pernah menjadi MediaAsset, CMS media, Catalog media, Payment proof, atau public URL.
+- Browser boleh mengunggah langsung ke private object storage menggunakan upload authorization sementara dari backend. URL bertanda tangan hanya transport teknis di dalam sesi website; tidak dikirim melalui WhatsApp/email dan bukan participant intake link atau payment link.
+- Akun pelanggan adalah pengembangan terpisah di masa depan. Tidak ada akun pelanggan yang diperlukan untuk V1.
+
+## 2. Domain ownership
+
+### 2.1 Permanent business records
+
+- Booking adalah aggregate pemesanan yang dibuat saat checkout berhasil.
+- BookingParticipant adalah satu orang peserta yang terdaftar pada Booking.
+- RestrictedEvidenceRecord adalah metadata permanen bukti privat setelah Booking berhasil dan file di-claim ke peserta yang tepat.
+- MediaAsset hanya untuk media milik domain Media/CMS/Catalog/Payment/Finance sesuai purpose classification SG-008. KTP tidak boleh direferensikan oleh relasi MediaAsset.
+
+Schema main saat dokumen ini ditulis telah memiliki BookingParticipant.identity_reference_ciphertext, phone, emergency_contact_name/phone, special_notes, dan relasi RestrictedEvidenceRecord. Field participant yang masih menjadi SG-001 harus ditetapkan berdasarkan Client Decision Register dan audit Prisma/DDL; jangan mengasumsikan semua field usulan sudah ada.
+
+### 2.2 Ephemeral checkout state
+
+Booking belum ada ketika peserta mengisi formulir dan mengunggah KTP. Karena itu sistem membutuhkan state sementara yang tidak berpura-pura menjadi Booking:
+
+- Checkout context/session: konteks anonim sementara untuk satu proses checkout. Tidak mewakili akun pelanggan atau identitas terverifikasi.
+- Participant slot: slot opaque yang dibuat server untuk setiap peserta dalam checkout context. Slot 1/2/3 bukan identitas bisnis permanen.
+- Temporary restricted upload: catatan upload sementara yang mengikat object key privat, checkout context, participant slot, checksum, scan state, expiry, dan status claim.
+- Nama, NIK, alamat KTP, tanggal lahir, dan binary KTP tidak boleh ditaruh dalam log atau metadata audit. Hindari menyimpan PII pada temporary upload row; data peserta dikirim dan divalidasi pada submit checkout.
+
+Nama model/tabel di atas konseptual. Rancangan schema final harus memilih apakah checkout context dan upload intent menjadi satu atau dua model, tetapi relasi session → slot → upload harus dapat dibuktikan server-side dan diuji pada PostgreSQL.
+
+## 3. End-to-end upload dan checkout lifecycle
+
+### Phase A — Create checkout context
+
+1. Browser meminta checkout context ketika customer memulai checkout.
+2. Backend membuat context acak berentropi tinggi, expiry terbatas, dan participant slot opaque sesuai jumlah peserta.
+3. Context credential disimpan pada browser dengan cookie aman (Secure, HttpOnly, SameSite sesuai deployment) atau mekanisme setara yang tidak mengekspos token pada URL.
+4. Server mengikat semua slot dan upload intents pada context tersebut. Client tidak boleh memilih/menebak object key atau mengubah slot milik context lain.
+5. Context bukan login, tidak membuat customer account, dan tidak membuktikan identitas hukum Booker/peserta.
+
+### Phase B — Upload KTP untuk satu slot peserta
+
+1. Browser meminta upload authorization ke backend dengan context aktif, slot peserta, metadata file, ukuran, MIME yang diharapkan, dan checksum bila tersedia.
+2. Backend memvalidasi context belum kedaluwarsa, slot memang milik context, jumlah upload sesuai kebijakan, file type/size allowlist, rate limit, dan tidak ada upload aktif yang bertentangan.
+3. Backend membuat upload intent dan object key acak yang hanya berlaku untuk satu objek di private quarantine storage.
+4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission.
+5. Browser mengunggah file langsung ke storage. Object tidak mempunyai public ACL dan tidak dapat dibaca dari CMS/public website.
+6. Backend memverifikasi object benar-benar ada dan metadata/checksum/size sesuai intent; jangan mempercayai callback browser sebagai bukti upload berhasil.
+7. Scanner tepercaya memindai object di quarantine. Status sekurangnya PENDING_SCAN, CLEAN, REJECTED. Kegagalan scanner tetap pending/blocked, bukan dianggap clean.
+8. Upload baru dapat dipakai checkout bila status CLEAN. File invalid/rejected tidak dapat di-claim; customer dapat mengunggah ulang sesuai retry policy.
+
+Upload authorization adalah URL teknis sementara, bukan link untuk mengisi data peserta. Jangan menyimpan URL bertanda tangan di database, audit log, analytics, atau application log.
+
+### Phase C — Submit Booking
+
+1. Browser mengirim satu request checkout berisi Booker, participants[], pilihan perjalanan, departure, Meeting Point, package/add-ons, dan referensi opaque upload intent untuk slot peserta masing-masing.
+2. Backend memvalidasi jumlah participants[] sama dengan participantCount, seluruh required fields lengkap, setiap participant confirmation ada, dan setiap upload intent milik context+slot yang benar.
+3. Backend memvalidasi ulang status scanner CLEAN, object existence, checksum/size, belum expired, belum claimed, serta satu upload tidak dipakai dua peserta.
+4. Backend menjalankan satu database transaction untuk membuat Booking, seluruh BookingParticipant, snapshot, allocation, payment obligation, history/audit/outbox/idempotency records sesuai Booking transaction contract, RestrictedEvidenceRecord untuk file wajib, dan status temporary upload menjadi CLAIMED.
+5. Permanent RestrictedEvidenceRecord menunjuk object key privat yang sama setelah claim; file tidak dipindahkan ke bucket publik atau MediaAsset. Bila provider memerlukan copy/move, operasi itu harus menjadi staged workflow eksplisit dengan retry/reconciliation; jangan menganggap object storage ikut dalam transaksi SQL.
+6. Setelah commit sukses, context/upload intents ditutup dari pemakaian ulang. Customer tetap di website NUN untuk langkah pembayaran.
+
+### Phase D — Failure, retry, expiry
+
+| Failure | Required behavior |
+|---|---|
+| Upload PUT gagal/terputus | Intent tidak dianggap complete; retry hanya untuk authorization/object key yang masih valid atau intent baru |
+| Object ada tetapi metadata/checksum tidak cocok | Reject/quarantine; tidak dapat dipakai checkout |
+| Scanner unavailable/error | Tetap blocked PENDING_SCAN/error; jangan fail-open |
+| Scanner menolak file | Tandai REJECTED, cegah claim, izinkan retry upload |
+| Checkout validation gagal sebelum SQL transaction | Tidak membuat Booking; file CLEAN tetap sementara dan dapat dipakai ulang selama context valid |
+| SQL transaction rollback | Tidak ada Booking/participant/evidence claim parsial; upload tetap temporary dan retryable |
+| Commit berhasil tetapi browser kehilangan response | Idempotency key mengembalikan Booking yang sama; jangan membuat Booking/peserta/evidence duplikat |
+| Object storage dan DB tidak sinkron | Reconciliation worker mendeteksi orphan/missing object; jangan membuka object |
+| Context/upload kedaluwarsa | Tidak dapat digunakan lagi; cleanup worker menghapus temporary object dan metadata sesuai retention/hold rules |
+| Booking berhasil, cleanup berjalan | CLAIMED object tidak boleh dihapus temporary cleanup worker |
+
+Object cleanup harus idempotent, retryable, dan tidak menghapus file yang sudah di-claim atau berada dalam legal hold. Gunakan grace period dan reconciliation sebelum penghapusan permanen. TTL dan file-size limit final harus konsisten di API, storage policy, scanner, docs, dan frontend; jangan mengarang angka sebelum mismatch batas upload lama direkonsiliasi.
+
+## 4. Data protection dan storage controls
+
+- Bucket/container restricted tidak public; block public access dan public ACL.
+- Encryption at rest dengan key management terpisah dari secret aplikasi; TLS in transit.
+- Object key opaque/random; jangan gunakan nama, NIK, booking reference, atau nama file asli sebagai object key.
+- Simpan original filename hanya bila diperlukan; sanitasi dan batasi akses metadata.
+- Validate actual file signature/content, bukan hanya extension atau browser MIME.
+- Allowlist format image yang benar-benar dibutuhkan; reject executable/polyglot/unsupported content.
+- Batas ukuran, dimensi, jumlah upload per slot/context, checksum, dan timeout enforced di backend serta storage policy.
+- Scanner harus berasal dari komponen tepercaya. Scanner timeout/error tidak berarti file aman.
+- No public CDN, public bucket, public ACL, CMS gallery, static asset path, atau anonymous GET untuk Restricted Evidence.
+- Download hanya melalui authorization decision dan short-lived access; jangan expose storage key atau permanent object URL.
+- NIK/identity reference disimpan encrypted at rest; tidak di plaintext logs, search index umum, audit payload, analytics, atau error telemetry.
+- Health/allergy notes juga PII sensitif dan hanya ditampilkan sesuai purpose/permission.
+
+## 5. Admin search, RBAC, and evidence viewing
+
+### 5.1 Search diperbolehkan, tetapi tidak global secara default
+
+Admin/staff dengan grant yang sesuai boleh menemukan evidence melalui konteks operasional yang sah, misalnya Booking reference, participant reference, atau Departure/manifest yang menjadi scope tugasnya.
+
+Search V1 tidak menyediakan global listing seluruh KTP, pencarian NIK plaintext, bulk export, atau enumerasi lintas Booking/Departure. Search result hanya mengembalikan metadata minimum: evidence reference, evidence type, participant/booking reference yang sudah di-scope, scan/retention state, dan timestamp yang diperlukan. Nama/nomor telepon/PII tambahan memerlukan permission PII terpisah.
+
+### 5.2 Separate permissions
+
+Permission codes adalah kontrak ZiroCraft; role assignment final ditentukan NUN berdasarkan tugas staf. Jangan memberi seluruh permission ini otomatis kepada setiap role bernama Admin.
+
+| Permission | Allowed operation | Required boundary |
+|---|---|---|
+| evidence.intake | Terima/claim Restricted Evidence melalui Booking/worker flow | Service/use-case only; valid context, scan CLEAN, retention policy |
+| evidence.restricted.search | Cari metadata evidence | Booking/participant/Departure scope; tidak mengembalikan binary/storage key |
+| evidence.restricted.metadata.read | Baca metadata satu evidence | Subject/Booking scope; PII tetap masked kecuali permission terpisah |
+| evidence.restricted.file.read | Buka/download file KTP | Explicit subject scope, fresh step-up, reason, audit, short-lived read authorization |
+| evidence.disclose | Disclosure ke pihak berwenang | Legal basis, recipient, subject scope, reason, approval/audit sesuai policy |
+| participant.pii.read | Baca PII peserta yang diperlukan | Booking/Departure scope; data minimization |
+| participant.identity.read_full | Baca identitas penuh/NIK | Fresh step-up, reason, explicit audit; no bulk access |
+
+Existing broad evidence.restricted.read harus dipecah/diubah menjadi semantik search, metadata-read, dan file-read sebelum runtime implementation; jangan diam-diam mengartikan satu grant sebagai ketiganya. Permission evaluation tetap default-deny.
+
+### 5.3 UI and query behavior
+
+- Dashboard menyediakan pencarian dari halaman Booking, detail peserta, dan manifest Departure.
+- Query API selalu memerlukan resource context dan melakukan authorization sebelum membaca metadata sensitif.
+- Search endpoint tidak menerima unbounded query, unrestricted pagination, atau arbitrary export.
+- Result list tidak memuat image thumbnail atau pre-signed GET URL.
+- File view action menjalankan ulang authorization saat file dibuka; akses metadata sebelumnya tidak cukup.
+- File access authorization menghasilkan short-lived read-only URL atau proxied stream. Prefer proxied stream bila praktis; jika signed GET digunakan, TTL sangat singkat, scope satu object, tidak dicatat di log, dan tidak dapat dipakai untuk list/write.
+- CMS Editor, Catalog Editor, Finance-only, manifest-only, dan public visitor tidak memperoleh Restricted Evidence access hanya karena dapat membaca modul mereka.
+- NUN menentukan staf/role yang memperoleh grant tersebut; system tidak menyamakan jabatan Admin dengan akses seluruh KTP.
+
+### 5.4 Audit requirements
+
+Catat minimal: actor/service identity, action (SEARCH, METADATA_READ, FILE_ACCESS_GRANTED, FILE_ACCESS_DENIED, DISCLOSE), evidence/subject reference, related Booking/Departure scope, timestamp, request/correlation ID, outcome, purpose/reason, step-up context, dan recipient/legal-basis reference bila relevan.
+
+Jangan catat binary file, NIK plaintext, full KTP address, signed URL, storage credentials, raw checkout token, atau full request body. Audit failure pada akses file/disclosure harus fail closed. Audit search/access harus cukup untuk investigasi tanpa menggandakan PII.
+
+## 6. SG-008 — MediaAsset is not Restricted Evidence
+
+SG-008 menangani MediaAsset purpose/domain classification untuk aset media lintas CMS, Catalog, Payment, Refund, dan Finance. RestrictedEvidenceRecord tetap jalur terpisah.
+
+- purpose adalah domain/purpose owner dan immutable setelah create.
+- visibility tetap menjelaskan PUBLIC/PRIVATE/RESTRICTED delivery visibility.
+- scan_status tetap menjelaskan hasil quarantine/scanning.
+- Ketiganya adalah kontrol terpisah dan tidak saling menggantikan.
+- CMS/Catalog media list dan attach hanya boleh melihat purpose yang diizinkan.
+- Payment proof, Refund payout proof, dan Expense attachment harus memiliki purpose masing-masing dan tidak bisa dipasang sebagai CMS content.
+- KTP tidak boleh memiliki MediaAsset row atau menggunakan cms.media.* permission.
+- DB constraints/association guards harus mencegah cross-purpose association, bukan hanya filter frontend/API.
+- Public delivery hanya untuk asset dengan purpose public-content, visibility PUBLIC, scan CLEAN, dan terikat ke published revision valid.
+
+Rincian model, backfill/default strategy, association guards, dan migration SG-008 harus diselesaikan terpisah dari Restricted Evidence schema. Menambah kolom purpose saja tidak cukup tanpa mengaudit seluruh relasi yang saat ini menunjuk MediaAsset.
+
+## 7. Schema design checklist before migration
+
+1. Putuskan apakah ephemeral context dan temporary upload intent menjadi satu model atau dua.
+2. Context token disimpan sebagai hash; tidak ada token plaintext pada DB/log.
+3. Slot identifier opaque dan unique dalam context; server memvalidasi slot ownership.
+4. Upload intent memiliki object key unique, expiry, scan state, checksum/size, claim state, dan claimed evidence reference.
+5. Constraint/transaction mencegah satu temporary upload di-claim ke dua participant.
+6. Booking transaction mengubah temporary upload menjadi CLAIMED dan membuat RestrictedEvidenceRecord atomically pada database.
+7. Cleanup hanya memilih unclaimed expired records; CLAIMED/Legal Hold tidak boleh dihapus.
+8. FK/unique/index/check constraints dan partial indexes diuji pada PostgreSQL.
+9. Object storage reconciliation dan scanner worker failure tidak dapat mengubah status menjadi CLEAN secara tidak sah.
+10. SG-008 purpose association guards mencakup setiap relasi MediaAsset yang ada saat migration dibuat.
+
+Jangan menamai atau menambahkan model Prisma final sebelum audit field/constraint existing, DDL, relation ownership, dan migration ordering selesai.
+
+## 8. Acceptance and security test contract
+
+- Anonymous checkout tanpa akun/login/OTP dapat membuat checkout context.
+- Context/slot tidak dapat ditebak, dipakai lintas context, atau dialihkan ke slot peserta lain.
+- Expired context dan upload authorization ditolak.
+- Signed upload authorization hanya PUT satu object, bounded content type/length/checksum, no GET/list, dan expiry enforced.
+- Object tidak dapat diakses dari public website/CDN/CMS.
+- Spoofed MIME, extension mismatch, oversized file, malformed image, duplicate object, checksum mismatch, dan scanner rejection ditolak.
+- Scanner timeout/unavailable tidak fail-open.
+- Checkout tiga peserta mengikat upload 1→participant 1, upload 2→participant 2, upload 3→participant 3; swapping slot/upload ditolak.
+- Missing/duplicate upload untuk required KTP menolak checkout sebelum commit.
+- Concurrent finalize dengan idempotency key sama hanya membuat satu Booking dan satu evidence association per participant.
+- SQL rollback tidak meninggalkan Booking/participant/evidence claim parsial; temporary upload tetap retryable.
+- Cleanup tidak menghapus CLAIMED evidence; expired unclaimed orphan dibersihkan idempotently.
+- CMS list/search tidak dapat menemukan Restricted Evidence.
+- User dengan evidence.restricted.search saja tidak dapat membaca metadata detail/binary bila permission terpisah tidak ada.
+- Metadata read tidak otomatis mengizinkan file read.
+- File read memerlukan subject scope, fresh step-up, reason, short-lived access, dan AuditEvent.
+- Finance/CMS/Catalog/manifest-only roles tidak dapat mengakses KTP tanpa explicit grants.
+- No bulk evidence export/global search by default; denial dan allowed access auditable.
+- Audit payload/logs tidak berisi NIK, file binary, signed URL, atau storage secret.
+- SG-008 purpose cross-association dan public delivery guards diverifikasi dengan PostgreSQL catalog/integration tests.
+
+## 9. Implementation boundaries
+
+1. Finalize contract ini bersama schema-gap blueprint, authorization matrix, API/integration contracts, data traceability, dan test spec.
+2. Reconcile SG-008 terhadap setiap relasi MediaAsset dan CMS blueprint branch.
+3. Siapkan migration dan PR terpisah; jangan gabungkan temporary Restricted Evidence state dengan MediaAsset purpose classification.
+4. Implementasikan storage/scanner adapter setelah schema, provider-neutral port, secrets, lifecycle, dan failure behavior disetujui.
+5. Jangan klaim runtime readiness sampai code, PostgreSQL tests, security tests, storage/scanner integration, dan CI evidence tersedia.
