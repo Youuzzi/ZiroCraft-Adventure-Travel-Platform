@@ -1,6 +1,6 @@
 # Batas Transaksi dan Konsistensi Data
 
-> Status: Rancangan konseptual. Implementasi SQL, isolation level, locking, enum, dan state machine final ditetapkan setelah skema dan kebijakan bisnis dikonfirmasi.
+> Status: Baseline transaksi teknis; implementation details follow canonical domain specifications. Business policies remain independently configurable where marked pending.
 
 ## Tujuan
 
@@ -142,7 +142,7 @@ Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tun
 - EXPIRED
 - COMPLETED
 
-Daftar ini belum menjadi enum final. Transisi dari PENDING_PAYMENT ke CONFIRMED harus mengikuti aturan pembayaran/DP yang disepakati. Penanganan pembatalan setelah pembayaran, perubahan jadwal, dan status menunggu penawaran perlu ditentukan.
+Allowlist teknis dan baseline state machine ditetapkan pada [Status Lifecycle Catalog](./status-lifecycle-catalog.md). Transisi PENDING_PAYMENT ke CONFIRMED tetap mengikuti policy NUN: apakah DP 50% cukup atau harus lunas belum diputuskan. Kebijakan pembatalan peserta, refund, expiry, dan pelepasan kapasitas tetap menunggu NUN.
 
 V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. DP ditetapkan 50% (ROUND ke dua desimal); balance adalah sisa kewajiban. Deadline dan produk yang mengizinkan DP ditetapkan sesuai konfigurasi NUN.
 
@@ -213,3 +213,8 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 - Retensi idempotency record dan outbox.
 - Retensi per kategori dan konfigurasi policy; durasi belum ditetapkan.
 - Versi PostgreSQL telah dipatok pada major 18, patch awal 18.7; parameter koneksi/pool masih perlu diuji.
+
+
+## Client decision alignment
+
+DP tepat 50%, FULL 100%, semua Open Trip/Private Trip mendukung DP, dan pelunasan H-3 adalah keputusan CONFIRMED. Under/overpayment tidak otomatis diakui; Admin dapat manual reconcile dana yang benar-benar diterima setelah memeriksa sumber eksternal. Pembatalan oleh NUN memberikan pilihan refund 100% dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Participant-side cancellation/refund, Booking confirmation after DP, expiry, checkout refund-policy gate, dan partial/multiple payout tetap pending. See [Client Decision Register](../business/client-decisions-and-open-items.md).
