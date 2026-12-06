@@ -112,14 +112,18 @@ Keputusan yang sudah disepakati untuk V1:
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 - Pembayaran berupa FULL 100% atau DP tepat 50% + satu kali pelunasan 50%; tidak ada cicilan bertahap atau nominal DP arbitrer.
 
-Hal yang masih perlu dikonfirmasi:
-1. Penanganan pembayaran terlambat/expiry dan apakah Booking menjadi CONFIRMED setelah DP 50% atau setelah lunas.
-2. Kebijakan refund final dan biaya pembatalan.
-3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-4. Kebutuhan Finance untuk kas/bank, kategori biaya, lampiran, dan ekspor.
-5. Data peserta wajib dan informasi darurat yang relevan untuk keselamatan.
-6. Apakah kru akan login atau hanya dicatat sebagai data penugasan.
-7. Kanal notifikasi dan penyedia email.
+Hal yang masih menunggu keputusan NUN:
+1. Apakah Booking menjadi CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
+2. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
+3. Kapan capacity allocation dilepas setelah cancellation dan bagaimana booking/payment expiry serta late payment ditangani.
+4. Keputusan go-live refund policy gate untuk paid checkout; rekomendasi engineering adalah block production checkout tanpa published, displayed, accepted policy snapshot.
+5. Apakah partial/multiple payout diaktifkan; rekomendasi V1 satu payout sukses per Refund.
+6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
+7. Retention durations per category bila tidak sudah ditentukan hukum.
+8. Participant intake delivery channel/verification preference jika membutuhkan OTP/WhatsApp/email dari NUN.
+9. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
+
+Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN.
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
