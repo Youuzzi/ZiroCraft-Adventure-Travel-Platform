@@ -100,6 +100,14 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 
 Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
+#### 4.2.1 Checkout-bound Restricted Evidence upload
+
+KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Booking tidak boleh dibuat lebih awal hanya untuk memperoleh ID peserta. Gunakan anonymous checkout context, server-issued participant slots, temporary upload intents, private quarantine storage, dan scanner. Browser menerima short-lived write-only upload authorization; ini transport internal website, bukan link intake/payment dan tidak dikirim keluar.
+
+Pada submit Booking, orchestrator memvalidasi bahwa setiap upload intent milik checkout context dan slot peserta yang benar, object ada, checksum/size sesuai, scan state CLEAN, belum expired, dan belum claimed. Satu SQL transaction membuat Booking/BookingParticipant, RestrictedEvidenceRecord untuk peserta terkait, dan menandai temporary upload CLAIMED. Idempotency memastikan retry tidak membuat Booking/evidence ganda. SQL rollback harus meninggalkan temporary upload yang masih retryable; object storage tidak dianggap ikut transaksi SQL.
+
+Temporary cleanup hanya menghapus upload expired yang belum claimed setelah reconciliation/grace period. CLAIMED object tidak boleh dihapus. KTP tidak menggunakan MediaAsset/CMS. Rincian lifecycle, scanner failure, RBAC, audit, dan test contract ada di [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
+
 ### 4.3 Private Trip Offer acceptance
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
@@ -248,4 +256,4 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 
 
-Schema gap proposals for direct-checkout participant persistence, operational attendance, PRE_TRIP preparation, planned crew assignment, and durable rate limiting are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The integration contracts must not use workarounds that violate those boundaries.
+Schema gap proposals for direct-checkout participant persistence, checkout-bound Restricted Evidence upload, MediaAsset purpose classification, operational attendance, PRE_TRIP preparation, and planned crew assignment are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). The integration contracts must not use workarounds that violate those boundaries.
