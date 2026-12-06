@@ -96,7 +96,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 7. Buat CapacityAllocation melalui Scheduling.
 8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
 9. Commit satu transaksi.
-10. Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta dan membuat satu BookingParticipant per object dalam transaksi Booking yang sama. Tidak ada participant intake slot/token, invitation link, OTP, atau endpoint intake terpisah. Setiap bagian form peserta memiliki konfirmasi kebenaran data. Booker tidak boleh menerima akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
+10. Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta dan membuat satu BookingParticipant per object dalam transaksi Booking yang sama. Tidak ada participant intake slot/token, invitation link, OTP, atau endpoint intake terpisah. Setiap bagian form peserta memiliki konfirmasi kebenaran data. Booker tidak boleh menerima akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.\n11. Setelah BookingParticipant dibuat, orchestrator memanggil Operations.RegisterDepartureParticipants melalui application port dengan transaction context yang sama untuk membuat DepartureParticipantAttendance PENDING per peserta. Operations tetap pemilik write; Booking tidak menulis tabel Operations secara langsung. Jika port gagal, seluruh transaksi Booking rollback.
 
 Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
@@ -138,7 +138,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 ### 4.6 Operations dan Departure History
 
-Operations membaca BookingParticipant melalui ManifestParticipantQuery. Live attendance harus dicatat pada operational attendance model terpisah (schema gap), lalu disalin ke DepartureHistoryParticipant saat finalisasi. Crew menyediakan CrewProfile; planned Departure assignment dan PRE_TRIP checklist memerlukan schema/sequence design karena CrewAssignment/ChecklistRecord saat ini bergantung pada TripExecution. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
+Operations membaca BookingParticipant melalui ManifestParticipantQuery. Booking orchestrator mendaftarkan peserta ke Operations melalui application port dalam transaction context yang sama; Operations membuat satu DepartureParticipantAttendance PENDING per peserta. Live attendance mencatat PENDING/PRESENT/ABSENT dan PENDING/DEPARTED/NOT_DEPARTED; status terminal disalin ke DepartureHistoryParticipant saat finalisasi. DeparturePreparation menyimpan snapshot PRE_TRIP sebelum TripExecution; ON_TRIP/POST_TRIP checklist tetap milik TripExecution. DepartureCrewAssignment menyimpan rencana kru sebelum start; saat TripExecution mulai, CONFIRMED assignments disalin idempotently ke CrewAssignment aktual. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
 
 ### 4.7 Finance read and reconciliation
 
