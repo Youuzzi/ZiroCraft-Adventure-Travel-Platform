@@ -118,6 +118,14 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
 - Meeting Point dan itinerary compatibility eksplisit; tidak ada implicit wildcard.
 - Price calculation decimal/currency dan tamper resistance.
+- Template registry rejects unknown template/field/schema versions; templateVersion remains compatible with published revisions.
+- Page draft optimistic concurrency and partial unique one-draft invariant are enforced.
+- Publish validates expected revision, CLEAN/PUBLIC media association and owner pointers; concurrent publish has exactly one winner.
+- Audit/outbox failure rolls back publication; consumer failure retries without reverting committed publication.
+- Navigation/FAQ source edits do not alter public output until SiteConfiguration snapshot publish.
+- Media upload uses private quarantine, server-side object verification, authenticated scan; client cannot set CLEAN.
+- Gallery source records do not expose standalone public endpoint; only published revision associations render.
+- CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
 
 ## 9. Booking, Payment, Scheduling suite
 

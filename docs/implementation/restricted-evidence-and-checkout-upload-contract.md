@@ -109,7 +109,7 @@ Object cleanup harus idempotent, retryable, dan tidak menghapus file yang sudah 
 
 Admin/staff dengan grant yang sesuai boleh menemukan evidence melalui konteks operasional yang sah, misalnya Booking reference, participant reference, atau Departure/manifest yang menjadi scope tugasnya.
 
-Search V1 tidak menyediakan global listing seluruh KTP, pencarian NIK plaintext, bulk export, atau enumerasi lintas Booking/Departure. Search result hanya mengembalikan metadata minimum: evidence reference, evidence type, participant/booking reference yang sudah di-scope, scan/retention state, dan timestamp yang diperlukan. Nama/nomor telepon/PII tambahan memerlukan permission PII terpisah.
+Search V1 tidak menyediakan global listing seluruh KTP, pencarian NIK plaintext, bulk export, atau enumerasi lintas Booking/Departure. Search result hanya mengembalikan metadata minimum: evidence reference, evidence type, participant/booking reference yang sudah di-scope, scan/retention state, dan timestamp yang diperlukan. Pencarian nama peserta/nomor WhatsApp hanya boleh dilakukan bila actor juga memiliki participant.pii.read dan query tetap dibatasi ke Booking/Departure scope yang boleh diaksesnya. NIK tidak menjadi search key.
 
 ### 5.2 Separate permissions
 

@@ -205,7 +205,7 @@ AuditEvent is append-only. No create/update/delete endpoint is exposed to Admin;
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/restricted-evidence/search` | `evidence.restricted.search` | Booking/participant/Departure scope + evidence type filters | Scoped minimal metadata only; no storage key/binary |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Scoped minimal metadata only; no storage key/binary/NIK search |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | Purpose/reason, subject scope | Short-lived authorized file access | Access is re-authorized and audited; no permanent URL |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
