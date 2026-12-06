@@ -120,7 +120,7 @@ Hal yang masih menunggu keputusan NUN:
 5. Apakah partial/multiple payout diaktifkan; rekomendasi V1 satu payout sukses per Refund.
 6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
 7. Retention durations per category bila tidak sudah ditentukan hukum.
-8. Participant intake delivery channel/verification preference jika membutuhkan OTP/WhatsApp/email dari NUN.
+8. Kelengkapan Data Peserta pada checkout: apakah Booking boleh dibuat ketika satu atau lebih form peserta belum lengkap. Tidak ada keputusan delivery channel, OTP, atau participant intake link.
 9. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
 
 Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN.
