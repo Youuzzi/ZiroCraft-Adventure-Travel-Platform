@@ -50,7 +50,7 @@ The following order is mandatory unless a dependency review proves otherwise:
 3. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
 4. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
 5. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
-6. Apply SG-001 participant field and checkout-bound temporary Restricted Evidence schema changes in a bounded migration/PR. Implement participant forms in the same public website checkout and atomically claim clean uploads into RestrictedEvidenceRecord. No customer account, token intake, invitation link, or OTP. for confirmed missing BookingParticipant fields and per-person confirmation. Implement all participant forms in the same public website checkout; create one BookingParticipant per person. Do not implement token-based intake links or OTP.
+6. Apply SG-001 participant-field and checkout-bound temporary Restricted Evidence schema changes in a bounded migration/PR. Implement participant forms in the same public website checkout and atomically claim clean uploads into RestrictedEvidenceRecord. No customer account, participant intake token/link, or OTP.
 7. Implement Payment obligations, submission evidence, verification and recognized transactions. Refund automation remains policy-gated.
 8. Apply SG-002/SG-003/SG-004 migrations and implement Operations/Crew: live attendance, preparation/checklist, planned crew, TripExecution, history.
 9. Implement Finance-lite read/write workflows with source-of-truth boundaries.
