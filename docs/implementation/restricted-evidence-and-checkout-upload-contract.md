@@ -46,7 +46,7 @@ Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; Check
 1. Browser meminta checkout context ketika customer memulai checkout.
 2. Backend membuat context acak berentropi tinggi, expiry terbatas, dan participant slot opaque sesuai jumlah peserta.
 3. Context credential disimpan pada browser dengan cookie aman (Secure, HttpOnly, SameSite sesuai deployment) atau mekanisme setara yang tidak mengekspos token pada URL.
-4. Server mengikat semua slot dan upload intents pada context tersebut. Client tidak boleh memilih/menebak object key atau mengubah slot milik context lain.
+4. Server mengikat semua slot dan upload intents pada context tersebut. Client tidak boleh memilih/menebak object key atau mengubah slot milik context lain. participant_count dan slot membership immutable selama context aktif. Jika jumlah peserta berubah, revoke context lama dan buat context/slot baru; frontend mempertahankan slot ID pada form peserta saat urutan UI berubah.
 5. Context bukan login, tidak membuat customer account, dan tidak membuktikan identitas hukum Booker/peserta.
 
 ### Phase B — Upload KTP untuk satu slot peserta
@@ -185,7 +185,7 @@ Jangan menambahkan model Prisma sebelum audit field/constraint existing, DDL, re
 - Object tidak dapat diakses dari public website/CDN/CMS.
 - Spoofed MIME, extension mismatch, oversized file, malformed image, duplicate object, checksum mismatch, dan scanner rejection ditolak.
 - Scanner timeout/unavailable tidak fail-open.
-- Checkout tiga peserta mengikat upload 1→participant 1, upload 2→participant 2, upload 3→participant 3; swapping slot/upload ditolak.
+- Checkout tiga peserta mengirim checkoutParticipantSlotId + ktpUploadIntentId per participant; backend memastikan kedua ID menunjuk slot yang sama. Reordering form tidak boleh menukar binding; swapping slot/upload ditolak. Perubahan participantCount memerlukan context/slot baru.
 - Missing/duplicate upload untuk required KTP menolak checkout sebelum commit.
 - Concurrent finalize dengan idempotency key sama hanya membuat satu Booking dan satu evidence association per participant.
 - SQL rollback tidak meninggalkan Booking/participant/evidence claim parsial; temporary upload tetap retryable.
