@@ -41,7 +41,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | SCH-003 | Departure, CapacityAllocation | Scheduling.AvailabilityQuery | GET /public/departures | Public catalog scope | SCH-AVAILABILITY-001..005 | Rancangan |
 | SCH-004..007 | Departure, CapacityAllocation | Scheduling.CapacityAllocation | Internal application interface / worker | Booking orchestration; system reconciliation | SCH-CAPACITY-001..014 | Internal contract TBD |
 | SCH-008 | Departure, DepartureCancellationEvent, DepartureCancellationResolution | Scheduling.OperatorCancellation | Admin Departure cancellation endpoint TBD | scheduling cancellation permission TBD; scope Departure | SCH-CANCEL-001..006 | Endpoint/permission code TBD |
-| BKG-001..003 | Booker, Booking, BookingParticipant (participant data collected on public checkout), BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantIntake | POST /public/bookings; GET/PUT /public/participant-intake/current (ParticipantIntake Authorization header); GET /public/bookings/{reference}/summary | Public checkout + Booking-scoped access context | BKG-OPEN-001..014, BKG-PAX-INTAKE-001..010 | Rancangan; direct checkout requires audit of participant fields/confirmation and KTP evidence persistence
+| BKG-001..003 | Booker, Booking, BookingParticipant (participant data collected on public checkout), BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantCheckout | POST /public/bookings (`participants[]`); GET /public/bookings/{reference}/summary; website-bound booking/payment page | Public checkout + Booking-scoped access context | BKG-OPEN-001..014, BKG-PAX-CHECKOUT-001..010 | Rancangan; direct checkout requires audit of participant fields/confirmation and KTP evidence persistence
 | BKG-004 | PrivateTripRequest | Booking.CreatePrivateTripRequest | POST /public/private-trip-requests | Public; abuse/rate limit | BKG-PRIVATE-REQUEST-001..006 | Rancangan |
 | BKG-005..007 | PrivateTripRequest, PrivateTripOffer, PrivateTripOfferLine, Departure, Booking, CapacityAllocation, PaymentObligation | Booking.PrivateTripOffer | /admin/private-trip/*; POST /public/private-trip-offers/{id}/accept | booking.private_trip.*; verified recipient | BKG-PRIVATE-OFFER-001..016 | Rancangan |
 | BKG-008..009 | BookingCancellationRequest, Booking, BookingStatusHistory, Departure, CapacityAllocation | Booking.Cancellation | /admin/bookings/*/cancellation-requests/*/review; public request endpoint TBD | booking.cancellation.review; verified booking access | BKG-CANCEL-001..012 | Request endpoint TBD |
@@ -91,7 +91,7 @@ Before affected modules become Ready, expand these missing endpoint/worker contr
 - Catalog itinerary and package inclusion/add-on administration.
 - Operator Departure cancellation and reschedule.
 - Public cancellation request and secure Booking access/verification.
-- Participant-specific intake slots/tokens and delivery/verification contract (new schema model required).
+- Direct checkout participant field persistence and per-person confirmation; no intake token, delivery link, or OTP model.
 - Operational attendance table distinct from DepartureHistoryParticipant snapshot.
 - Departure-level planned crew assignments and PRE_TRIP checklist persistence before TripExecution starts.
 - Booking expiry and reschedule worker entry points.
