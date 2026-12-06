@@ -148,3 +148,7 @@ Keputusan DP/refund dan laporan Finance dapat tetap berupa konfigurasi/policy, t
 ## Schema gaps discovered during implementation blueprinting
 
 Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh use case/API contract. Gap utama meliputi participant intake slots/tokens, live attendance terpisah dari Departure History, pre-trip checklist persistence, planned crew assignment, durable rate limiting, dan keputusan index MFA challenge expiry. Rancangan field/constraint/migration order tersedia pada [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md). Jangan menganggap model usulan sudah ada pada schema main.
+
+## SG-008 — MediaAsset purpose isolation (blocking CMS media runtime)
+
+Schema main saat ini memiliki visibility dan scan_status, tetapi belum memiliki purpose/domain classification. Karena MediaAsset direferensikan CMS/Catalog dan Payment/Refund/Finance, CMS media list/read/attach belum boleh diimplementasikan hanya dengan filter visibility. RestrictedEvidenceRecord menggunakan encrypted evidence storage terpisah, bukan MediaAsset. Tambahkan immutable purpose + CHECK allowlist + purpose-mismatch guards sebelum CMS media runtime. Detail migration/backfill dan acceptance tests ada di [Schema Gap Resolution Blueprint SG-008](../implementation/schema-gap-resolution-blueprint.md).

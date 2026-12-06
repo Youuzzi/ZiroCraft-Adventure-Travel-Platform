@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 masih proposal dan belum diterapkan pada Prisma/migration. Setiap proposal tersisa harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih proposal dan belum diterapkan pada Prisma/migration. Setiap proposal tersisa harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -12,6 +12,7 @@
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
+| SG-008 | CMS/Media | MediaAsset tidak memiliki purpose/domain classification padahal direferensikan CMS/Catalog dan Payment/Refund/Expense | Tambah immutable MediaAsset.purpose, scoped list/attach/delivery, dan DB purpose guards | Blocking sebelum CMS/Media runtime; migration belum dibuat |
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
 
@@ -257,18 +258,99 @@ PR #17 awal menambahkan `sessions_pending_challenge_expiry_idx`, tetapi query ch
 PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_expires_at` dan server-side expiry checks tetap dipertahankan. Catalog assertions memastikan index tersebut tidak ada dan expiry index rate-limit yang benar-benar digunakan cleanup job tersedia.
 
 
-## 8. Migration and implementation sequence
+## 8. SG-008 — MediaAsset purpose classification
+
+### 8.1 Masalah
+
+MediaAsset dipakai lintas domain: PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, ProductMedia/GalleryItem, PaymentSubmission proof, RefundPayout proof, dan Expense attachment. RestrictedEvidenceRecord TIDAK memakai MediaAsset; record tersebut menyimpan storage_key dan encryption_key_reference sendiri pada encrypted evidence archive. Schema saat ini membedakan visibility dan scan_status, tetapi tidak menyimpan purpose/domain ownership. Akibatnya CMS media list/read/attach berisiko menampilkan metadata private evidence kepada actor yang hanya memiliki cms.media.read. Visibility PRIVATE saja tidak menjelaskan domain pemilik atau siapa yang boleh mengelola metadata.
+
+### 8.2 Model proposal
+
+Tambahkan field immutable:
+
+| Field | Type proposal | Rule |
+|---|---|---|
+| purpose | VARCHAR(32) NOT NULL | Server-assigned; client tidak boleh memilih atau mengubah |
+| Allowed values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE |
+
+Purpose mapping:
+- PUBLIC_CONTENT: Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations. Dapat PUBLIC/PRIVATE saat draft, tetapi hanya CLEAN + PUBLIC + published association yang dapat dikirim public.
+- PAYMENT_PROOF: PaymentSubmission proof; private, tidak dapat diakses CMS.
+- REFUND_PROOF: RefundPayout proof; private, tidak dapat diakses CMS.
+- EXPENSE_ATTACHMENT: Expense attachment; private, hanya Finance scope.
+- OPERATIONAL_PRIVATE: file private lain yang belum memiliki domain publik; deny by default.
+
+Purpose tidak menggantikan visibility atau scan_status. Ketiganya adalah kontrol terpisah:
+- purpose = domain/purpose owner;
+- visibility = PUBLIC/PRIVATE/RESTRICTED;
+- scan_status = PENDING_SCAN/CLEAN/REJECTED/QUARANTINED.
+
+### 8.3 API/service rules
+
+- CMS upload-intent route menetapkan purpose PUBLIC_CONTENT di server; request client tidak menerima field purpose.
+- Catalog product media upload juga menetapkan PUBLIC_CONTENT.
+- Payment/Refund/Finance upload routes menetapkan purpose sesuai domain. RestrictedEvidenceRecord tidak memakai MediaAsset dan tetap menggunakan encrypted evidence storage terpisah.
+- GET /admin/cms/media hanya mengembalikan purpose PUBLIC_CONTENT dan metadata aman; tidak boleh query semua MediaAsset.
+- CMS attachment service hanya menerima PUBLIC_CONTENT. Payment/Refund/Expense services hanya menerima purpose miliknya; Restricted Evidence memakai evidence-specific storage/access service.
+- Purpose immutable setelah create. Cross-purpose association ditolak; satu MediaAsset tidak boleh dipakai sekaligus sebagai public content dan financial evidence.
+- Public delivery mensyaratkan purpose PUBLIC_CONTENT + visibility PUBLIC + scan_status CLEAN + association ke revision yang sedang published.
+- Media delivery service tidak menerima arbitrary asset ID tanpa memeriksa purpose, owner/revision association, dan published pointer.
+
+### 8.4 Association-purpose guards
+
+A CHECK constraint on MediaAsset.purpose cannot validate a foreign row in another table. Enforce association compatibility with PostgreSQL constraint triggers (or equivalent DB-enforced guard functions), not application-only checks:
+
+| Association table / FK owner | Required MediaAsset purpose |
+|---|---|
+| PageRevisionMedia | PUBLIC_CONTENT |
+| SiteConfigurationRevisionMedia | PUBLIC_CONTENT |
+| TravelProductRevisionMedia | PUBLIC_CONTENT |
+| ProductMedia | PUBLIC_CONTENT |
+| GalleryItem | PUBLIC_CONTENT |
+| PaymentSubmission.proof_media_asset_id | PAYMENT_PROOF |
+| RefundPayout.proof_media_asset_id | REFUND_PROOF |
+| Expense.attachment_media_asset_id | EXPENSE_ATTACHMENT |
+
+Triggers must validate both INSERT and UPDATE of media_asset_id/proof_media_asset_id/attachment_media_asset_id. A purpose update is rejected once the asset exists; changing purpose requires creating a new MediaAsset and reattaching through the owning domain workflow. MediaAsset deletion remains RESTRICTed while referenced. RestrictedEvidenceRecord is intentionally absent from this matrix because it has its own storage_key + encryption_key_reference and is not backed by MediaAsset.
+
+### 8.5 Migration/backfill
+
+1. Tambahkan nullable purpose sementara.
+2. Backfill berdasarkan relation tables:
+   - PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, ProductMedia, GalleryItem → PUBLIC_CONTENT.
+   - PaymentSubmission → PAYMENT_PROOF.
+   - RefundPayout → REFUND_PROOF.
+   - Expense → EXPENSE_ATTACHMENT.
+   - RestrictedEvidenceRecord is a separate encrypted storage subsystem, not a MediaAsset relation; do not backfill it into MediaAsset.purpose.
+   - Tidak memiliki relation → OPERATIONAL_PRIVATE.
+3. Jika satu asset memiliki referensi dari lebih dari satu purpose group, migration harus gagal dengan daftar conflicting asset IDs; jangan memilih purpose secara otomatis. Asset harus di-split dan setiap domain diarahkan ke asset yang benar.
+4. Set NOT NULL + CHECK allowlist.
+5. Tambahkan immutable-purpose trigger dan DB constraint triggers untuk seluruh association table pada §8.4; application services juga memvalidasi sebelum write agar error dapat dipetakan ke domain response.
+6. Catalog assertion memeriksa kolom, CHECK, dan purpose mismatch guards.
+
+### 8.6 Acceptance tests
+
+- CMS list/read tidak mengembalikan PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, atau OPERATIONAL_PRIVATE. RestrictedEvidenceRecord tetap terpisah dan hanya dapat diakses melalui evidence scope.
+- CMS attach menolak asset non-PUBLIC_CONTENT.
+- Payment/Refund/Expense attach menolak PUBLIC_CONTENT.
+- Purpose tidak dapat diubah setelah asset dibuat.
+- Asset yang dirujuk dua domain purpose berbeda membuat migration/backfill gagal dan memerlukan split.
+- Public delivery menolak non-PUBLIC_CONTENT meskipun visibility PUBLIC dan scan_status CLEAN.
+- Cross-domain permission tests membuktikan CMS Editor tidak dapat enumerate atau download bukti Finance/Payment.
+
+## 9. Migration and implementation sequence
 
 Suggested order:
 1. PR #29 sudah menutup SG-005/SG-006, termasuk TOTP replay CAS, challenge enforcement, Origin, durable rate limit, recovery rotation, dan tests.
-2. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
-3. Schema PR for SG-002 DepartureParticipantAttendance.
-4. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
-5. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
+2. Schema PR for SG-008 MediaAsset purpose classification and purpose-mismatch guards. This must merge before CMS media runtime.
+3. Schema PR for SG-001 BookingParticipantIntake, including FK/index/check design and PostgreSQL migration/catalog assertions.
+4. Schema PR for SG-002 DepartureParticipantAttendance.
+5. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
+6. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
 
 Do not combine all schema gaps into one large migration unless migration ordering/foreign keys make that safer and the review remains bounded.
 
-## 9. Cross-cutting invariants
+## 10. Cross-cutting invariants
 
 - No hard delete of BookingParticipant/crew/attendance facts while transaction/history references exist.
 - Participant intake tokens and rate-limit scope hashes are secrets/identifiers, not business identity.
@@ -279,7 +361,7 @@ Do not combine all schema gaps into one large migration unless migration orderin
 - Legal Hold/retention rules govern erasure; backups are not indefinite archives.
 - Every schema change needs PostgreSQL integration tests, concurrency tests where relevant, catalog assertions, and docs update.
 
-## 10. Decisions still required before schema implementation
+## 11. Decisions still required before schema implementation
 
 1. Participant intake token delivery and identity verification (share link vs verified email/WhatsApp/OTP).
 2. Whether payment/Booking confirmation is allowed before all participant intake slots complete.
@@ -289,6 +371,7 @@ Do not combine all schema gaps into one large migration unless migration orderin
 6. Whether crew may hold multiple assignment roles on one Departure.
 7. Whether pre-trip checklist skipped items require one or two approvals.
 8. Rate-limit HMAC dual-key rotation is a future engineering hardening item; current single-key operational limits are documented in the Identity Security Specification.
+9. SG-008 purpose backfill must fail on cross-domain reference conflicts; do not auto-share or silently reclassify sensitive evidence.
 
 
 ## Sequencing dependency

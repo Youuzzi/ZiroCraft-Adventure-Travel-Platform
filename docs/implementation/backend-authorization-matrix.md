@@ -39,9 +39,9 @@
 | `cms.page.create` | Membuat page draft | Template dan field allowlist |
 | `cms.page.update` | Mengubah draft | Expected revision dan owner/resource check |
 | `cms.page.preview` | Preview draft | Authenticated; no public cache/share by default |
-| `cms.page.publish` | Publish/unpublish revision | Step-up sesuai policy; optimistic concurrency; audit |
-| `cms.media.read` | Membaca media metadata | Private/quarantine object tidak otomatis dapat di-download |
-| `cms.media.upload` | Upload media ke quarantine | Size/type/checksum; malware scan sebelum publish |
+| `cms.page.publish` | Publish/unpublish revision | Step-up sesuai policy; optimistic concurrency; audit/outbox; media must be CLEAN/PUBLIC and revision-owned |
+| `cms.media.read` | Membaca media metadata | Hanya purpose PUBLIC_CONTENT; tidak dapat enumerate PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT/OPERATIONAL_PRIVATE |
+| `cms.media.upload` | Upload media ke private quarantine | Size/type/checksum/object verification; scanner worker only may set CLEAN |
 | `cms.site_configuration.read` | Membaca revision/pointer konfigurasi situs | Admin-only; draft/preview tidak public |
 | `cms.site_configuration.manage` | Mengubah/menerbitkan konfigurasi situs | Expected revision, step-up sesuai policy, audit |
 | `cms.navigation.read` | Membaca navigation source records | Tidak membaca draft/published snapshot lintas scope |
@@ -50,7 +50,7 @@
 | `cms.faq.manage` | Mengelola FAQ source records | Perubahan public menunggu SiteConfiguration publish |
 | `cms.gallery.read` | Membaca album/item galeri | Hanya metadata; media download tetap terpisah |
 | `cms.gallery.manage` | Mengelola album/item galeri | Hanya media yang sesuai ownership/visibility |
-| `cms.media.manage` | Operasi scan/rescan dan lifecycle media | Tidak dapat menandai CLEAN tanpa scanner trust |
+| `cms.media.manage` | Rescan and media lifecycle operations | Scanner trust; no public delivery unless CLEAN + PUBLIC + attached to published revision |
 | `catalog.product.read` | Membaca katalog Admin | Draft scope; tidak membuka private evidence |
 | `catalog.product.create` | Membuat product draft | Field/category allowlist |
 | `catalog.product.update` | Mengubah product draft | Expected revision; snapshot transaksi tidak berubah |
@@ -211,3 +211,16 @@ Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai
 - MFA enrollment, verification, step-up, and recovery-code rotation are self-service operations bound to the authenticated `request.auth.userId`; the routes do not accept a target user ID and cannot manage another staff account.
 - Self-service MFA does not depend on a staff RBAC permission grant. `SessionAuthGuard` enforces active full-session ownership; `StepUpGuard` additionally protects recovery rotation with a fresh TOTP proof (300 seconds). A recovery-code login is not accepted as step-up proof.
 - Cross-user MFA reset/revocation is a separate privileged workflow and is not implemented by these self-service endpoints.
+
+
+### CMS resource boundaries
+
+- cms.page.* permissions apply only to static Page/PageRevision resources; Product detail is Catalog-owned and requires catalog.product.*.
+- cms.gallery.manage edits source records only; it does not publish a standalone gallery endpoint.
+- cms.media.upload grants quarantine upload only, not arbitrary download or access to private payment/refund/expense evidence.
+- Public media delivery is policy-gated (CLEAN + PUBLIC + current published revision association), not granted by cms.media.read.
+
+
+### Media purpose isolation
+
+CMS media list/read/attach hanya boleh mengakses MediaAsset dengan purpose PUBLIC_CONTENT. Domain Payment, Refund, dan Finance menetapkan purpose masing-masing di server-side upload workflow. RestrictedEvidenceRecord tetap memakai encrypted evidence storage terpisah dan permission evidence.*; tidak termasuk MediaAsset purpose. Purpose tidak dapat dipilih client, diubah setelah create, atau dibagikan lintas purpose. SG-008 migration dan purpose-mismatch guards adalah blocker sebelum CMS media runtime.
