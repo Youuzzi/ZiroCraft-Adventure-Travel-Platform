@@ -87,9 +87,11 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
-### 3.1 Masalah
+### 3.1 Masalah yang diverifikasi pada schema main
 
-DepartureHistoryParticipant menyimpan was_present, actually_departed, attendance_recorded_at, tetapi merupakan child dari immutable DepartureHistoryRecord. Tidak ada operational attendance record untuk check-in/correction sebelum history difinalisasi.
+DepartureHistoryParticipant sudah menyimpan snapshot nullable untuk was_present, actually_departed, dan attendance_recorded_at, tetapi row tersebut dimiliki oleh DepartureHistoryRecord yang merupakan snapshot historis. Tidak ada row operasional untuk check-in/correction ketika Departure masih berjalan. Mengubah DepartureHistoryParticipant secara langsung akan merusak prinsip history immutable.
+
+Departure dan Booking sudah terhubung: Booking memiliki departure_id; BookingParticipant memiliki booking_id. TripExecution unik per Departure dan dibuat saat eksekusi dimulai. Attendance tidak boleh dipaksakan masuk ke TripExecution atau history snapshot.
 
 ### 3.2 Model proposal
 
@@ -99,121 +101,156 @@ Table: departure_participant_attendances
 | Field | Type proposal | Rule |
 |---|---|---|
 | id | UUID PK | Opaque identifier |
-| departure_id | UUID FK | Departure owner |
-| booking_participant_id | UUID FK | Participant yang terdaftar |
-| was_present | BOOLEAN | Required, default false |
-| actually_departed | BOOLEAN | Required, default false |
-| recorded_at | TIMESTAMPTZ nullable | Waktu attendance dicatat |
-| recorded_by_user_id | UUID nullable FK User | Actor |
-| correction_reason | TEXT nullable | Wajib untuk koreksi setelah initial record |
+| departure_id | UUID FK | Departure scope |
+| booking_id | UUID FK | Booking parent untuk composite integrity |
+| booking_participant_id | UUID FK | Peserta terdaftar |
+| attendance_status | VARCHAR(24) | PENDING, PRESENT, ABSENT |
+| departure_status | VARCHAR(24) | PENDING, DEPARTED, NOT_DEPARTED |
+| checked_in_at / checked_in_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor check-in |
+| departure_recorded_at / departure_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan aktual berangkat |
+| correction_reason | TEXT nullable | Wajib untuk perubahan setelah status awal dicatat |
 | version | INT | Optimistic concurrency |
 | created_at / updated_at | TIMESTAMPTZ | Audit timestamps |
 
-Constraints/indexes:
+Rows dibuat untuk setiap BookingParticipant saat Booking finalization melalui Operations application port dalam transaction context yang sama; tidak ada cross-module direct table write. Default attendance_status/departure_status adalah PENDING. Dengan demikian manifest dapat membedakan belum diperiksa dari ABSENT. Booking rollback juga rollback attendance rows.
+
+### 3.3 Constraints dan integrity
+
 - UNIQUE(departure_id, booking_participant_id).
-- actually_departed = true mensyaratkan was_present = true.
-- Composite FK/constraint memastikan BookingParticipant benar-benar milik Booking pada Departure yang sama; jangan hanya mengandalkan client input.
-- Index departure_id untuk manifest.
-- ON DELETE RESTRICT untuk participant/departure historis.
-- Perubahan attendance menulis AuditEvent dan menggunakan expected version.
+- Composite FK memastikan booking_id memang milik departure_id dan booking_participant_id memang milik booking_id. Rekomendasi: unique pair pada Booking(id, departure_id) dan BookingParticipant(id, booking_id), lalu FK composite dari attendance; bila Prisma relation mapping tidak memadai, enforce melalui SQL constraint/trigger yang diuji catalog.
+- CHECK allowlist untuk kedua status.
+- departure_status = DEPARTED mensyaratkan attendance_status = PRESENT.
+- attendance_status = ABSENT tidak boleh berpasangan dengan departure_status = DEPARTED.
+- Setiap perubahan status memerlukan actor. Transisi dari PENDING tidak memerlukan correction_reason; perubahan atas keputusan yang sudah tercatat wajib reason.
+- UPDATE memakai expected version/optimistic concurrency; perubahan menghasilkan AuditEvent. Tidak ada hard delete selama Booking/Departure/history masih direferensikan.
+- Index manifest pada departure_id + attendance_status + departure_status; index subject pada booking_participant_id untuk query scoped.
 
-### 3.3 Transaction dan history snapshot
+### 3.4 Lifecycle dan history snapshot
 
-- Attendance update lock row dan validate Departure/Booking/participant membership.
-- Correction wajib menyertakan reason dan actor.
-- DepartureHistory finalization membaca registered roster + attendance table dalam satu konsisten snapshot transaction.
-- DepartureHistoryParticipant dibuat dari fakta tersebut; snapshot menjadi immutable.
-- Historical participant_id boleh kemudian di-null-kan sesuai retention/anonymization policy, tetapi participant_reference_snapshot dan booking_reference_snapshot tetap ada.
+1. Booking berhasil; Operations membuat satu row PENDING per participant melalui application port dalam transaction yang sama.
+2. Petugas membuka manifest berdasarkan Departure; default PENDING ditampilkan sebagai belum diperiksa, bukan absent.
+3. Check-in mengubah attendance_status menjadi PRESENT dan mencatat actor/time. No-show yang telah dipastikan diubah menjadi ABSENT.
+4. Setelah proses boarding, petugas mencatat DEPARTED atau NOT_DEPARTED. DEPARTED hanya valid bila PRESENT.
+5. Sebelum finalisasi manifest/history, semua peserta harus memiliki keputusan terminal: PRESENT/ABSENT dan DEPARTED/NOT_DEPARTED. PENDING memblokir finalization kecuali workflow correction/escalation yang eksplisit kelak ditetapkan.
+6. DepartureHistory finalization membaca roster dan attendance dalam snapshot transaction, lalu memetakan PRESENT → was_present=true, DEPARTED → actually_departed=true, ABSENT/NOT_DEPARTED → false. History revision lama immutable; koreksi historis menghasilkan revision baru dengan reason/actor, bukan update snapshot lama.
 
-### 3.4 Tests
+V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasional yang memiliki permission correction dapat mengubah dengan reason wajib dan audit. Dual control dapat ditambahkan jika kebijakan NUN kelak memerlukannya.
 
-- Participant dari Departure lain ditolak.
+### 3.5 Tests
+
+- Participant dari Booking/Departure lain ditolak oleh composite integrity.
+- Row attendance otomatis dibuat satu kali untuk setiap BookingParticipant pada Booking finalization; retry/idempotency tidak menggandakan row.
 - Duplicate row untuk participant/Departure ditolak.
-- actually_departed tanpa was_present ditolak.
-- Concurrent attendance updates tidak lost update.
-- Correction selalu memiliki reason/actor/audit.
-- Final history snapshot konsisten dengan attendance source pada waktu finalization.
+- PENDING dibedakan dari ABSENT; manifest tidak menganggap peserta belum dicek sebagai no-show.
+- DEPARTED tanpa PRESENT ditolak.
+- ABSENT + DEPARTED ditolak.
+- Concurrent attendance updates tidak lost update; stale version ditolak.
+- Koreksi status setelah initial decision wajib reason, actor, dan AuditEvent.
+- History finalization memblokir PENDING dan membuat snapshot konsisten.
+- History revision lama tidak dapat diubah setelah correction revision dibuat.
 
 ## 4. SG-003 — DeparturePreparation dan PRE_TRIP checklist
 
-### 4.1 Masalah
+### 4.1 Masalah yang diverifikasi pada schema main
 
-ChecklistRecord saat ini wajib memiliki trip_execution_id. TripExecution hanya dibuat saat Departure benar-benar dimulai. PRE_TRIP checklist tidak boleh dipaksa masuk ke TripExecution IN_PROGRESS palsu.
+OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required. Namun ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
 
 ### 4.2 Model proposal
 
-Parent: DeparturePreparation (departure_id UNIQUE)  
+Parent: DeparturePreparation (departure_id UNIQUE)
+
+- id UUID PK; departure_id UUID FK UNIQUE.
+- status: DRAFT, READY, STARTED, CLOSED.
+- prepared_at, prepared_by_user_id, ready_at, ready_by_user_id, started_at, closed_at, closed_by_user_id.
+- version, created_at, updated_at.
+
 Child: DeparturePreparationChecklistRecord
 
-DeparturePreparation minimal:
-- id UUID PK.
-- departure_id UUID FK UNIQUE.
-- status: DRAFT, READY, STARTED, CLOSED.
-- prepared_at, prepared_by_user_id, ready_at, closed_at.
-- created_at, updated_at.
-
-DeparturePreparationChecklistRecord minimal:
-- id UUID PK.
-- departure_preparation_id FK.
-- checklist_item_id nullable FK (source template item; nullable untuk preserve snapshot after source archive).
+- id UUID PK; departure_preparation_id FK.
+- checklist_item_id FK ke template item sumber.
 - checklist_name_snapshot, scope_snapshot, item_label_snapshot, sort_order_snapshot, is_required_snapshot.
-- status PENDING, COMPLETED, SKIPPED.
-- notes, completed_by_user_id, completed_at.
-- unique (departure_preparation_id, stable checklist item identity/snapshot key).
+- status: PENDING, COMPLETED, SKIPPED.
+- notes; skipped_reason nullable; completed_by_user_id/completed_at; updated_by_user_id/updated_at; version.
+- UNIQUE(departure_preparation_id, checklist_item_id).
 
-Only PRE_TRIP checklist templates are instantiated into DeparturePreparationChecklistRecord. ON_TRIP/POST_TRIP remain attached to TripExecution ChecklistRecord.
+Only OperationalChecklist.scope = PRE_TRIP templates are instantiated. Snapshot fields preserve the label/order/required state that applied when preparation was created. ChecklistItem/OperationalChecklist source records are deactivated/versioned rather than destructively deleted while referenced.
 
 ### 4.3 Lifecycle
 
-- Admin creates/updates preparation for Departure.
-- Active PRE_TRIP checklist templates are snapshotted; later template edits do not rewrite existing preparation.
-- Required items must be COMPLETED before preparation READY.
-- SKIPPED requires reason and explicit permission.
-- TripExecution start validates preparation readiness and snapshots relevant preparation state.
-- DepartureHistory captures preparation outcome.
-- No fake TripExecution is created before actual start.
+1. Departure preparation is created when the Departure is scheduled/activated, not when TripExecution starts.
+2. System instantiates active PRE_TRIP templates into immutable checklist-item snapshots. Changes to source templates do not rewrite existing DeparturePreparationChecklistRecord rows.
+3. Required items must become COMPLETED before parent status READY. Optional items may remain PENDING or be SKIPPED with reason. Required items cannot be skipped in V1; an incomplete required item blocks READY.
+4. READY transition records actor/time and validates all required snapshots in one transaction. Reopen from READY to DRAFT requires explicit permission, reason, and audit; it clears readiness timestamp but does not delete item history.
+5. TripExecution start requires READY when active required PRE_TRIP items exist. If no required PRE_TRIP templates are configured, the system may mark an empty preparation READY through the same validated transition. No fake TripExecution is created.
+6. At actual TripExecution start, preparation state is snapshotted/linked to execution. Once TripExecution has started, preparation checklist rows are read-only; operational changes are recorded in execution notes/events, not by rewriting pre-trip facts.
+7. DepartureHistory captures preparation status and required-item outcomes.
+
+V1 does not require dual approval to skip optional checklist items. Required checklist items cannot be skipped. A future exception process would need a separate explicit policy and audit.
 
 ### 4.4 Tests
 
-- PRE_TRIP records exist before TripExecution.
-- Template edit does not rewrite existing snapshot.
-- Required incomplete items block READY/start.
-- SKIPPED requires reason.
-- TripExecution start is idempotent and copies correct preparation snapshot.
+- PRE_TRIP records exist before TripExecution; ON_TRIP/POST_TRIP remain under TripExecution ChecklistRecord.
+- DeparturePreparation is unique per Departure.
+- Template edit/deactivation does not rewrite existing snapshot.
+- Required incomplete item blocks READY and TripExecution start.
+- Optional SKIPPED requires reason.
+- Reopen READY requires permission/reason/audit and cannot erase previous change history.
+- TripExecution start is idempotent and captures the correct preparation snapshot.
+- Started/closed preparation cannot be silently edited.
+- No code path creates TripExecution merely to host pre-trip records.
 
 ## 5. SG-004 — DepartureCrewAssignment
 
-### 5.1 Masalah
+### 5.1 Masalah yang diverifikasi pada schema main
 
-CrewAssignment currently requires trip_execution_id. Crew planning happens before trip start, so the schema cannot represent planned crew without creating a false IN_PROGRESS TripExecution.
+CrewProfile adalah identitas operasional kru (full_name, public_bio, phone_private, status), bukan User/staff account. CrewAssignment saat ini wajib trip_execution_id sehingga hanya merepresentasikan assignment saat eksekusi sudah dimulai. Planned crew untuk Departure sebelum start tidak dapat disimpan tanpa membuat TripExecution palsu.
 
 ### 5.2 Model proposal
 
 Model: DepartureCrewAssignment  
 Table: departure_crew_assignments
 
-Fields:
-- id UUID PK.
-- departure_id UUID FK.
-- crew_profile_id UUID FK.
-- assignment_role VARCHAR(64).
-- status: PLANNED, CONFIRMED, CANCELLED.
-- notes nullable.
-- assigned_by_user_id nullable FK User.
-- created_at, updated_at.
+| Field | Type proposal | Rule |
+|---|---|---|
+| id | UUID PK | Opaque identifier |
+| departure_id | UUID FK | Departure yang direncanakan |
+| crew_profile_id | UUID FK | Kru yang ditugaskan |
+| assignment_role | VARCHAR(64) | Role code yang tervalidasi |
+| status | VARCHAR(24) | PLANNED, CONFIRMED, CANCELLED |
+| notes | TEXT nullable | Catatan operasional |
+| assigned_by_user_id | UUID FK User | Actor yang membuat assignment |
+| confirmed_by_user_id / confirmed_at | UUID / TIMESTAMPTZ nullable | Confirmation actor/time |
+| cancelled_by_user_id / cancelled_at | UUID / TIMESTAMPTZ nullable | Cancellation actor/time |
+| cancellation_reason | TEXT nullable | Wajib saat CANCELLED |
+| created_at / updated_at | TIMESTAMPTZ | Timestamps |
 
-Constraints:
-- Unique (departure_id, crew_profile_id, assignment_role) or unique (departure_id, crew_profile_id) if NUN wants one role per crew; final cardinality is a business configuration choice.
-- Only ACTIVE CrewProfile can receive new PLANNED/CONFIRMED assignment.
-- Assignment to another client/installation is impossible by database isolation.
-- CrewProfile deactivation must not erase historical assignments.
+Constraints and rules:
+
+- UNIQUE(departure_id, crew_profile_id, assignment_role). Satu kru boleh memegang lebih dari satu role pada Departure bila ditugaskan eksplisit; role yang sama tidak boleh diduplikasi untuk kru yang sama.
+- Only ACTIVE CrewProfile may receive new PLANNED/CONFIRMED assignments. Deactivation does not delete past assignment facts.
+- Departure/crew relation must belong to the same installation/database.
+- Assignment time window comes from Departure.starts_at/ends_at. Active PLANNED/CONFIRMED assignments for the same CrewProfile must not overlap another Departure. Enforce with PostgreSQL exclusion constraint on a tstzrange where practical; otherwise serialize assignment changes by CrewProfile and check overlap inside transaction.
+- CANCELLED requires actor, timestamp, and reason. Cancellation is a state transition, not physical deletion.
+- Changes require AuditEvent and expected version/optimistic concurrency.
 
 ### 5.3 Execution transition
 
-- Planned assignments are managed on Departure before start.
-- At TripExecution start, active CONFIRMED assignments are copied into CrewAssignment for actual execution snapshot.
-- Changes after start are recorded against execution with actor/reason.
-- DepartureHistory snapshots planned and actual crew separately if the distinction is operationally needed.
+1. Admin plans crew on Departure before TripExecution exists.
+2. Planned assignments are confirmed by an authorized actor. Planning does not imply that the crew member has started actual work.
+3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Add a unique source link (e.g. departure_crew_assignment_id) and unique execution/crew/role key so retries cannot duplicate actual assignments.
+4. Existing CrewAssignment remains the actual execution fact; it may also gain assigned_by_user_id/source link for traceability. Ad-hoc crew changes after start are recorded against execution with actor/reason and AuditEvent.
+5. DepartureHistory snapshots planned and actual crew separately. CrewProfile remains distinct from User/staff identity; crew does not gain Admin access by being assigned.
+
+### 5.4 Tests
+
+- Planned assignment can be created before TripExecution exists.
+- Inactive CrewProfile cannot receive new assignment; existing history remains readable.
+- Duplicate departure/crew/role is rejected; one crew may have multiple distinct roles on the same Departure.
+- Overlapping confirmed/planned assignments for one CrewProfile are rejected under concurrent requests.
+- Cancelled assignment requires actor/time/reason and is retained.
+- TripExecution start copies confirmed plan exactly once; retries do not duplicate CrewAssignment.
+- Actual execution assignment changes are auditable and do not rewrite the planned snapshot.
+- CrewProfile is not automatically mapped to User or staff permissions.
 
 ## 6. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
