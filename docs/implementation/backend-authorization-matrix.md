@@ -92,6 +92,8 @@
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
 | `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |
 | `operations.checklist.manage` | Update checklist | Scope Departure; state validation/audit |
+| `operations.preparation.read` | Read DeparturePreparation and PRE_TRIP snapshots | Departure scope; read-only |
+| `operations.preparation.manage` | Create preparation, update checklist items, mark READY/reopen | Departure scope; required-item validation, reason/audit on reopen |
 | `operations.departure_history.read` | Membaca Departure History snapshot | PII minimal/masked; snapshot immutable |
 | `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
