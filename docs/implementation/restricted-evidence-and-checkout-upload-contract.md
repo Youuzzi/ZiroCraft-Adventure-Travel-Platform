@@ -48,7 +48,7 @@ Nama model/tabel di atas konseptual. Rancangan schema final harus memilih apakah
 1. Browser meminta upload authorization ke backend dengan context aktif, slot peserta, metadata file, ukuran, MIME yang diharapkan, dan checksum bila tersedia.
 2. Backend memvalidasi context belum kedaluwarsa, slot memang milik context, jumlah upload sesuai kebijakan, file type/size allowlist, rate limit, dan tidak ada upload aktif yang bertentangan.
 3. Backend membuat upload intent dan object key acak yang hanya berlaku untuk satu objek di private quarantine storage.
-4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission.
+4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission. Storage CORS hanya mengizinkan origin website NUN, method/header yang diperlukan, dan tidak mengirim cookie ke object storage; upload URL tidak boleh masuk Referer, analytics, atau log.
 5. Browser mengunggah file langsung ke storage. Object tidak mempunyai public ACL dan tidak dapat dibaca dari CMS/public website.
 6. Backend memverifikasi object benar-benar ada dan metadata/checksum/size sesuai intent; jangan mempercayai callback browser sebagai bukti upload berhasil.
 7. Scanner tepercaya memindai object di quarantine. Status sekurangnya PENDING_SCAN, CLEAN, REJECTED. Kegagalan scanner tetap pending/blocked, bukan dianggap clean.
