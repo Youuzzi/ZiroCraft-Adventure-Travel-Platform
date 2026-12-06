@@ -96,7 +96,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 7. Buat CapacityAllocation melalui Scheduling.
 8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
 9. Commit satu transaksi.
-10. Setiap participant menyelesaikan intake slot miliknya sendiri melalui token single-use; setiap submission membuat satu BookingParticipant. Booker tidak dapat mengisi PII participant lain.
+10. Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta dan membuat satu BookingParticipant per object dalam transaksi Booking yang sama. Tidak ada participant intake slot/token, invitation link, OTP, atau endpoint intake terpisah. Setiap bagian form peserta memiliki konfirmasi kebenaran data. Booker tidak boleh menerima akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
 Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
@@ -248,4 +248,4 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 
 
-Schema gap proposals for participant intake, operational attendance, PRE_TRIP preparation, planned crew assignment, and durable rate limiting are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The integration contracts must not use workarounds that violate those boundaries.
+Schema gap proposals for direct-checkout participant persistence, operational attendance, PRE_TRIP preparation, planned crew assignment, and durable rate limiting are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). The integration contracts must not use workarounds that violate those boundaries.
