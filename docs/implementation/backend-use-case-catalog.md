@@ -90,7 +90,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| BKG-001 | Create Open Trip Booking | Public; product/departure/package valid | Buat Booking, participant intake slots (schema gap), snapshots, capacity allocation, payment obligation | Satu product + satu Departure + participantCount + trip add-ons; atomic/idempotent | Last-seat race, duplicate request, rollback |
+| BKG-001 | Create Open Trip Booking | Public; product/departure/package valid | Buat Booking, BookingParticipant records dari checkout `participants[]`, snapshots, capacity allocation, payment obligation | Satu product + satu Departure + participantCount + trip add-ons; atomic/idempotent | Last-seat race, duplicate request, rollback |
 | BKG-002 | Participant-specific intake | Each participant; unique one-time intake context | Setiap orang mengirim data untuk slot miliknya; buat satu BookingParticipant | Booker tidak dapat mengisi/mengubah data peserta lain; token hash, expiry, single-use | Token replay, cross-slot access, duplicate names, PII redaction |
 | BKG-003 | Read Booking summary | Public; secure verification/access token | Return minimal booking summary | Reference alone bukan authorization; no unrelated participant PII | Invalid/expired token, enumeration, scope |
 | BKG-004 | Create Private Trip Request | Public | Simpan request awal terpisah dari Booking | Request bukan Booking dan belum mengalokasikan final capacity/payment | Duplicate idempotency, no premature booking |
@@ -121,7 +121,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| OPS-001 | Build Departure manifest | Admin; manifest read + applicable PII permissions | Aggregate all Bookings, participant intake completeness, participant rows and attendance for Departure | Registered vs attendance vs actually departed distinct; SG-002 live attendance model | Multiple bookings aggregation, no cross-departure leak |
+| OPS-001 | Build Departure manifest | Admin; manifest read + applicable PII permissions | Aggregate all Bookings, participant checkout data completeness, participant rows and attendance for Departure | Registered vs attendance vs actually departed distinct; SG-002 live attendance model | Multiple bookings aggregation, no cross-departure leak |
 | OPS-002 | Record attendance | Admin; attendance manage | Record check-in on proposed DepartureParticipantAttendance (SG-002) | Attendance history auditable; does not rewrite participant identity | Invalid state, duplicate scan, concurrency/correction |
 | OPS-003 | Record actually departed roster | Admin; attendance manage | Capture actual-departed fact in operational attendance then snapshot to history | Distinct from registered roster; actually_departed requires was_present | Omitted/extra participant, invalid constraint, correction |
 | OPS-004 | Manage TripExecution | Admin; execution manage | Start/update/complete operational execution | Valid lifecycle; snapshot facts preserved | Invalid transition, concurrent completion |
@@ -174,7 +174,7 @@ The following are not implementation defaults and must remain policy/configurati
 - Booking unpaid expiry duration and late-payment handling.
 - Reschedule fees, limits and price-difference rules.
 - Meeting Point adjustment sign/meaning and per-person vs per-booking unit.
-- Participant intake delivery/verification channel, token expiry/revocation, OTP/identity verification, and any additional documents only when a verified mountain/permit requirement exists. Required baseline participant fields are CONFIRMED.
+- Direct checkout participant persistence: verify existing BookingParticipant fields, per-person confirmation, and restricted KTP evidence association. No participant link delivery, token expiry/revocation, reissue, or OTP. Additional documents only when a verified mountain/permit requirement exists. Required baseline participant fields are CONFIRMED.
 - Retention duration by data category and legal basis.
 - Whether partial refund payout is ever enabled (disabled until NUN approval).
 - Provider/payment gateway and notification provider selection.
@@ -185,4 +185,4 @@ The following are not implementation defaults and must remain policy/configurati
 Use case implementation is not complete merely because its endpoint returns success. It must satisfy the linked permission, resource scope, transaction, state transition, audit, privacy, idempotency, failure and PostgreSQL integration tests. Update this catalog and the traceability matrix in the same PR as material behavior changes.
 
 
-Participant intake field baseline (including KTP/NIK, SIMAKSI code/address, emergency contact, and optional health/allergy notes) is confirmed and listed in [Client Decision Register](../business/client-decisions-and-open-items.md). Do not reopen it as a client design question. SG-001 slot/token schema and its secure delivery/verification contract remain implementation dependencies.
+Participant field baseline (including KTP/NIK, SIMAKSI code/address, emergency contact, and optional health/allergy notes) is confirmed and listed in [Client Decision Register](../business/client-decisions-and-open-items.md). Do not reopen it as a client design question. The participant form is part of the public website checkout; SG-001 is limited to auditing any missing persistence/constraint, not token or delivery infrastructure.
