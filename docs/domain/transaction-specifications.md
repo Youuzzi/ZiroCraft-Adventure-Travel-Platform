@@ -112,10 +112,10 @@ Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan
 
 Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak boleh dipaksakan ke dalam SQL transaction Booking.
 
-1. Website membuat anonymous checkout context dengan expiry terbatas dan participant slots yang dibuat server.
-2. Browser meminta upload intent untuk slot yang benar; backend memberi write-only short-lived authorization untuk satu object di private quarantine storage.
+1. Website membuat PublicCheckoutContext dengan expiry terbatas dan CheckoutParticipantSlot yang dibuat server.
+2. Browser meminta TemporaryRestrictedUpload intent untuk slot yang benar; backend memberi write-only short-lived authorization untuk satu object di private quarantine storage.
 3. Browser mengunggah KTP; backend memverifikasi object/checksum/size dan scanner memprosesnya di luar transaksi Booking.
-4. Checkout hanya dapat difinalisasi setelah setiap KTP wajib berstatus CLEAN. Upload intent harus terikat pada checkout context + participant slot, belum expired, dan belum claimed.
+4. Checkout hanya dapat difinalisasi setelah setiap KTP wajib berstatus CLEAN. TemporaryRestrictedUpload harus terikat pada PublicCheckoutContext + CheckoutParticipantSlot, belum expired, dan belum claimed.
 5. Upload authorization bukan akun pelanggan, login, OTP, invitation link, atau payment link. Tidak dikirim keluar dari sesi website.
 6. File tetap private dan tidak menjadi MediaAsset. Detail lifecycle, retry, cleanup, RBAC, dan audit ada di [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
@@ -127,7 +127,7 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 4. Hitung ulang harga dari data server yang konsisten.
 5. Buat Booker bila belum ada sesuai aturan deduplikasi yang aman.
 6. Buat Booking berstatus awal `PENDING_PAYMENT`.
-7. Buat satu BookingParticipant per peserta dari `participants[]` yang dikirim pada checkout; buat RestrictedEvidenceRecord untuk KTP peserta dan ubah temporary upload intent terkait menjadi CLAIMED. Validasi context, slot, scan CLEAN, expiry, dan claim uniqueness dilakukan sebelum/di dalam transaction boundary.
+7. Buat satu BookingParticipant per peserta dari `participants[]` yang dikirim pada checkout; buat RestrictedEvidenceRecord untuk KTP peserta dan ubah TemporaryRestrictedUpload terkait menjadi CLAIMED. Validasi context, slot, scan CLEAN, expiry, dan claim uniqueness dilakukan sebelum/di dalam transaction boundary.
 8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih; siapkan halaman pembayaran internal website yang terikat pada Booking.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
 10. Buat BookingStatusHistory, AuditEvent, dan OutboxMessage.
