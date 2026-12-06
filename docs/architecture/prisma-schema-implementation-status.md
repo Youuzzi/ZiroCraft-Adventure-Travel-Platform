@@ -34,7 +34,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 direct checkout participant persistence | Re-scope; audit belum selesai | Form peserta berada langsung di checkout; migration hanya bila field/constraint confirmed memang belum tersedia. Tidak ada token/link intake atau OTP. |
+| SG-001 direct checkout participant persistence | Migration belum diterapkan | BookingParticipant saat ini belum memiliki region, date of birth, gender, KTP address, hiking/SIMAKSI code, emergency-contact relationship, dan per-person confirmation. Perlu perluasan model; tidak ada token/link intake atau OTP. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
