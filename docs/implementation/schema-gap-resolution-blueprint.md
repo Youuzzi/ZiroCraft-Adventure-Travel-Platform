@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 masih proposal dan belum diterapkan pada Prisma/migration. Setiap proposal tersisa harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih proposal dan belum diterapkan pada Prisma/migration. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -12,6 +12,7 @@
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
+| SG-008 | CMS/Media | MediaAsset belum memiliki purpose/domain classification dan association guards untuk relasi lintas CMS, Catalog, Payment, Refund, dan Finance | Immutable purpose + scoped list/attach/delivery + DB guards; RestrictedEvidence tetap jalur terpisah | Blocking sebelum CMS/Media runtime; migration belum dibuat |
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
 
@@ -59,7 +60,7 @@ Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/
 ### 2.4 Transaction dan API requirements
 
 - `POST /public/bookings` menerima `participantCount` dan `participants[]`; jumlah elemen harus sama dengan participantCount.
-- Setiap elemen peserta berisi field wajib sesuai register keputusan, termasuk relasi/upload evidence KTP melalui alur storage privat dan konfirmasi kebenaran data.
+- Setiap elemen peserta berisi field wajib sesuai register keputusan, konfirmasi per peserta, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
 - Backend memvalidasi semua peserta sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib.
 - Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, history, audit, outbox, dan idempotency result harus mengikuti transaction boundary Booking.
 - Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
@@ -69,9 +70,7 @@ Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/
 
 ### 2.5 Policy boundary
 
-Kebutuhan field peserta sudah dikonfirmasi dan tidak perlu ditanyakan ulang. Tidak ada keputusan NUN yang diperlukan untuk delivery channel, OTP, expiry token, atau reissue karena mekanisme tersebut tidak menjadi bagian dari flow.
-
-Satu keputusan bisnis yang mungkin masih relevan adalah apakah Booking boleh dibuat jika data peserta belum lengkap. Baseline engineering yang direkomendasikan: semua field wajib peserta harus lengkap pada checkout sebelum Booking dibuat. Jangan mengubahnya menjadi link follow-up tanpa keputusan baru.
+Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat. Temporary upload context bukan akun pelanggan dan bukan bukti verifikasi identitas.
 
 ### 2.6 Acceptance tests
 
@@ -82,6 +81,9 @@ Satu keputusan bisnis yang mungkin masih relevan adalah apakah Booking boleh dib
 - Checkout gagal atomik bila field wajib salah/tidak lengkap atau kapasitas tidak tersedia.
 - Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta.
 - NIK/KTP tidak muncul pada log/audit biasa dan evidence tidak dapat diakses publik.
+- Upload authorization hanya dapat menulis satu object privat dan tidak memberi read/list access.
+- Scanner error/unavailable tidak fail-open; checkout tidak dapat claim evidence selain CLEAN.
+- Retry/rollback/idempotency dan expiry cleanup mengikuti Restricted Evidence contract.
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
@@ -257,18 +259,57 @@ PR #17 awal menambahkan `sessions_pending_challenge_expiry_idx`, tetapi query ch
 PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_expires_at` dan server-side expiry checks tetap dipertahankan. Catalog assertions memastikan index tersebut tidak ada dan expiry index rate-limit yang benar-benar digunakan cleanup job tersedia.
 
 
-## 8. Migration and implementation sequence
+## 8. SG-008 — MediaAsset purpose/domain classification
+
+### 8.1 Masalah yang diverifikasi
+
+Schema main memiliki MediaAsset dengan storage_key, original_filename, mime_type, size_bytes, checksum, visibility, scan_status, dan relasi ke CMS, Catalog, Payment proof, Refund payout proof, serta Expense attachment. MediaAsset belum memiliki purpose/domain ownership. RestrictedEvidenceRecord memiliki storage_key dan encryption_key_reference sendiri dan tidak menggunakan relasi MediaAsset; pemisahan ini harus dipertahankan.
+
+Tanpa purpose classification, permission CMS media dapat berpotensi membaca/mengelola metadata asset milik Payment/Refund/Finance apabila query tidak melakukan filter yang benar. Visibility PRIVATE saja tidak menjawab domain owner dan allowed association.
+
+### 8.2 Rekomendasi model dan invariants
+
+- Tambahkan purpose immutable yang ditetapkan server saat upload intent dibuat, bukan dipilih bebas oleh client.
+- Pertahankan visibility dan scan_status sebagai kontrol terpisah: purpose = domain/purpose owner; visibility = audience/delivery; scan_status = trust state.
+- Purpose harus mencakup setiap relasi MediaAsset yang ada pada schema saat migration dirancang: CMS/public content, Catalog/product media, Payment proof, Refund payout proof, dan Expense attachment. Nilai enum final harus diturunkan dari audit semua relation/consumer, bukan diasumsikan dari daftar ini saja.
+- CMS/Catalog hanya boleh list/read/attach purpose public-content yang sesuai. Payment/Refund/Finance hanya boleh mengakses purpose milik domain masing-masing.
+- DB-level association guards menolak hubungan cross-purpose; service/API filtering saja tidak cukup.
+- Public delivery hanya jika purpose memang public-content, visibility PUBLIC, scan CLEAN, dan asset terhubung ke published revision yang valid.
+- KTP/Restricted Evidence tidak memiliki MediaAsset row, tidak menggunakan cms.media.* permission, dan tidak ikut MediaAsset public-delivery pipeline.
+
+### 8.3 Backfill dan migration strategy
+
+1. Inventarisasi semua MediaAsset row dan setiap relation consumer di schema, SQL DDL, API, seed, dan docs.
+2. Definisikan mapping purpose per association; data ambigu harus dikarantina/ditinjau, bukan otomatis diberi public purpose.
+3. Tambahkan purpose dengan staged migration/backfill yang aman. Jangan memberikan default PUBLIC secara massal.
+4. Tambahkan CHECK/FK/trigger atau relational guard yang dapat membuktikan association purpose; pilih mekanisme yang konsisten dengan Prisma dan catalog tests.
+5. Tambahkan index untuk query purpose + status/visibility yang benar-benar dipakai.
+6. Setelah backfill diverifikasi, enforce NOT NULL/immutability dan tutup compatibility path lama.
+7. Uji rollback/forward recovery dan pastikan tidak ada file privat menjadi publik selama deploy.
+
+### 8.4 Acceptance tests
+
+- CMS media query tidak mengembalikan Payment/Refund/Expense assets.
+- Payment/Refund/Expense tidak dapat attach asset dengan purpose domain lain.
+- Asset public hanya dapat di-deliver ketika CLEAN, PUBLIC, purpose sesuai, dan published relation valid.
+- purpose tidak dapat diubah setelah create melalui API maupun direct database path yang tersedia untuk aplikasi.
+- Backfill tidak mengklasifikasikan data ambigu menjadi public.
+- RestrictedEvidenceRecord tidak dapat dimasukkan ke CMS gallery, ProductMedia, PageRevisionMedia, atau public site configuration.
+- Test semua relasi MediaAsset pada schema main, bukan hanya CMS.
+
+## 9. Migration and implementation sequence
 
 Suggested order:
 1. PR #29 sudah menutup SG-005/SG-006, termasuk TOTP replay CAS, challenge enforcement, Origin, durable rate limit, recovery rotation, dan tests.
-2. Schema PR untuk memperluas BookingParticipant sesuai kebutuhan direct checkout, termasuk mapping field, FK/index/CHECK, restricted KTP evidence association, dan PostgreSQL migration/catalog assertions. Jangan membuat BookingParticipantIntake atau token model.
-3. Schema PR for SG-002 DepartureParticipantAttendance.
-4. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
-5. Update Prisma model, SQL migration, schema DDL audit, logical schema, data dictionary, data traceability, API contracts, use-case tests and transaction specs in the same PR as each remaining schema change.
+2. Matangkan dan implementasikan SG-001 dalam bounded PR: participant field/constraint audit, checkout context + temporary restricted upload intent, RestrictedEvidence claim transaction, PostgreSQL migration/catalog assertions, storage/scanner failure contract, dan tests. Jangan membuat BookingParticipantIntake/token model.
+3. Implementasikan SG-008 dalam bounded PR terpisah sebelum CMS/Media runtime: purpose backfill, association guards, scoped media queries/delivery, dan tests.
+4. Schema PR for SG-002 DepartureParticipantAttendance.
+5. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
+6. Update Prisma, SQL DDL, logical schema, data dictionary, traceability, API contracts, use-case tests, transaction specs, authorization matrix, and testing spec in the same PR as each schema/runtime change.
 
 Do not combine all schema gaps into one large migration unless migration ordering/foreign keys make that safer and the review remains bounded.
 
-## 9. Cross-cutting invariants
+## 10. Cross-cutting invariants
 
 - No hard delete of BookingParticipant/crew/attendance facts while transaction/history references exist.
 - Tidak ada participant intake token pada checkout V1. Rate-limit scope hashes tetap merupakan identifier teknis, bukan business identity.
@@ -279,17 +320,17 @@ Do not combine all schema gaps into one large migration unless migration orderin
 - Legal Hold/retention rules govern erasure; backups are not indefinite archives.
 - Every schema change needs PostgreSQL integration tests, concurrency tests where relevant, catalog assertions, and docs update.
 
-## 10. Decisions still required before schema implementation
+## 11. Decisions still required before schema implementation
 
-1. Audit field/constraint coverage for participant forms submitted directly in public checkout.
-2. Whether Booking creation requires all participant forms to be complete (engineering baseline recommendation: yes; only ask NUN if operational exception is genuinely required).
-3. Whether any official mountain/permit requirement adds fields beyond the confirmed participant baseline.
-4. Required participant fields and per-product additional documents.
-5. Attendance correction authority and whether a second approver is needed.
-6. Whether crew may hold multiple assignment roles on one Departure.
-7. Whether pre-trip checklist skipped items require one or two approvals.
-8. Rate-limit HMAC dual-key rotation is a future engineering hardening item; current single-key operational limits are documented in the Identity Security Specification.
+1. Engineering audit: exact field/constraint mapping for participant requirements and current NIK ciphertext semantics.
+2. Engineering design: one-vs-two ephemeral persistence models for checkout context and temporary upload intents; TTL, object-size limit, retry/grace period, and provider-neutral scanner/storage adapter.
+3. Engineering audit: full MediaAsset relation inventory, purpose enum, and safe backfill mapping.
+4. Attendance correction authority and whether a second approver is needed.
+5. Whether crew may hold multiple assignment roles on one Departure.
+6. Whether pre-trip checklist skipped items require one or two approvals.
+7. Rate-limit HMAC dual-key rotation is a future engineering hardening item; current single-key operational limits are documented in the Identity Security Specification.
 
+No customer OTP, customer account, participant invitation link, or participant intake delivery decision is open for V1.
 
 ## Sequencing dependency
 
