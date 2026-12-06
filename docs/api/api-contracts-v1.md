@@ -147,7 +147,7 @@ Response sukses memuat:
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
 - `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositAmount` (tepat 50% untuk DEPOSIT_AND_BALANCE), `nextPaymentStage`.
-- `participantIntake`: `requiredCount`, `completedCount` (slot/token memerlukan model schema baru).
+- `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
 Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Balance deadline paling lambat H-3 telah dikonfirmasi. Penanganan expiry/late payment dan Booking CONFIRMED setelah DP vs lunas tetap policy NUN.
