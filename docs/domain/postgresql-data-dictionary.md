@@ -1,5 +1,8 @@
 # Data Dictionary PostgreSQL V1
 
+> **SG-003/SG-004 amendment notice:** Proposed `departure_preparations`, `departure_preparation_checklist_records`, `departure_crew_assignments` lifecycle fields, and SG-004 CrewRole/overlap additions described below are superseded and must not be migrated for V1. A minimal Departure crew roster persistence contract remains to be specified. Existing execution-bound `crew_assignments` remains distinct. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: kontrak tipe data dan nullability kanonis untuk 99 tabel dan 862 kolom eksplisit pada main setelah PR #40 (historical pre-SG-001 baseline: 96 tabel/808 kolom). Prisma Schema and migrations 0001–0005 provide the original baseline; PR #40 adds migration `20261207100000_sg001_booking_public_checkout` (three tables and 54 new scalar columns including participant slot binding and scanner provenance). Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
 **Policy/schema delta 7 Desember 2026:** DP DEPOSIT_AND_BALANCE minimal 50% dan kurang dari 100%, dengan satu pelunasan seluruh sisa. Migration `20261207100000_sg001_booking_public_checkout` pada main (PR #40) mengganti CHECK fisik tepat-50% menjadi rentang tersebut; payment service calculation/runtime tetap perlu implementasi dan integration tests.
