@@ -1,6 +1,6 @@
 # Schema Gap Design Closure — Master Workplan V1
 
-> Status: SG-001 schema/API delivery is merged to main via PR #40. SG-008 engineering design is closed and frozen via PR #44; this document coordinates remaining design closure for SG-002, SG-003, and SG-004 plus implementation readiness sequencing. The current `main` branch remains the implementation source of truth.
+> Status: SG-001 schema/API delivery is merged to main via PR #40. SG-008 engineering design is closed/frozen via PR #44 and its schema/migration is merged via PR #46; this document coordinates remaining design closure for SG-002, SG-003, and SG-004 plus SG-008 runtime readiness sequencing. The current `main` branch remains the implementation source of truth.
 
 ## 1. Tujuan dan batas
 
@@ -26,12 +26,12 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
 | SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions passed clean PostgreSQL 18.7 PR CI #47816998631 and main CI #47817463800. Remaining: provider/scanner capability, application encryption/age tests, WNI operational sign-off, paid-checkout go-live dependencies and SG-002 Operations port runtime integration |
-| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | DESIGN CLOSED and frozen via PR #44 (CI #47843018589 passed). Implementation not started. Remaining implementation gates: target DB/storage preflight + versioned manifest, schema/migration/trigger implementation and tests; select provider/scanner/CDN adapters before activating upload runtime. |
+| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | DESIGN CLOSED/frozen via PR #44; Prisma + migration + purpose/claim guards merged via PR #46 (CI #47846784125 passed). Media runtime not started. Remaining gates: read-only preflight on each populated target DB/storage, resolve any manifest blockers, provision/verify provider/scanner/CDN adapters, then implement domain-scoped upload/complete/claim/delivery workers. |
 | SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
 | SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Booking confirmation/Operations transaction, API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is legacy history backfill classification and DB state/immutability guards |
 
-SG-001 engineering design and schema/API migration are closed and passed CI; runtime readiness remains separate. SG-008 engineering design is now closed/frozen, but its schema/runtime implementation has not started and remains subject to the data/provider gates below. SG-002, SG-003, and SG-004 remain design proposals and DESIGN HOLD until their explicit NUN gates in [Client Decision Register](../business/client-decisions-and-open-items.md) and engineering/data reviews are resolved.
+SG-001 engineering design and schema/API migration are closed and passed CI; runtime readiness remains separate. SG-008 engineering design is closed/frozen and its schema/database enforcement is merged; media runtime remains unimplemented and subject to the data/provider gates below. SG-002, SG-003, and SG-004 remain design proposals and DESIGN HOLD until their explicit NUN gates in [Client Decision Register](../business/client-decisions-and-open-items.md) and engineering/data reviews are resolved.
 
 ## 2. Verified baseline on main
 
@@ -69,7 +69,7 @@ Design closure focus:
 
 ### SG-008 — CMS Media boundary
 
-Frozen design baseline: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md), DESIGN CLOSED via PR #44 (CI #47843018589 passed). Five purposes and eight association guards are final for V1; OPERATIONAL_PRIVATE remains excluded until a real Operations/Crew association exists. No Prisma/SQL/runtime implementation has started.
+Frozen design baseline: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md), DESIGN CLOSED via PR #44 (CI #47843018589 passed). Five purposes and eight association guards are final for V1; OPERATIONAL_PRIVATE remains excluded until a real Operations/Crew association exists. Prisma model, migration, and database enforcement are merged; upload/storage/scanner runtime has not started.
 
 Verified existing schema:
 - `MediaAsset` memiliki storage metadata, visibility, scan status, uploader, dan storage key.

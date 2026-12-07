@@ -4,8 +4,8 @@
 
 ## 1. Baseline schema
 
-- Main now has 99 models/tables and 862 scalar columns after PR #40 merged SG-001 (three tables and 54 scalar columns). The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation and clean PostgreSQL 18.7 migration/catalog PR CI #47816998631 and main push CI #47817463800 both passed; no production deployment has occurred.
-- Logical Schema dan Data Dictionary juga mencatat 99 tabel / 862 kolom pada main.
+- Main now has 100 models/tables and 876 scalar columns after PR #46 merged SG-008 on top of SG-001. The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation, clean PostgreSQL 18.7 migration/catalog assertions, and SG-008 behavior probes passed in PR CI #47846784125 and main push CI #47847232577; no production deployment has occurred.
+- Frozen Logical Schema dan Data Dictionary remain historical design baselines; current main Prisma schema contains 100 tables / 876 scalar columns. SG-008's frozen design package is the additive contract for the new media purpose boundary.
 - Enam migration berada pada main:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
@@ -13,7 +13,7 @@
   4. `20261206100000_durable_rate_limit_buckets`
   5. `20261206110000_recovery_code_rotation`
   6. `20261207100000_sg001_booking_public_checkout`
-- SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification **belum** ada pada Prisma schema/migration main.
+- SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
 - Enam migration telah menjadi baseline CI pada main. Status CI harus tetap diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
 ## 2. Migration and CI scope
@@ -41,7 +41,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
 | SG-006 MFA challenge expiry index | Selesai/reconciled | Index yang tidak dipakai query dihapus; expiry check tetap berjalan |
-| SG-008 MediaAsset purpose | Belum dimigrasikan | Immutable purpose (`CMS_CONTENT`/`CATALOG_CONTENT`/`PAYMENT_PROOF`/`REFUND_PROOF`/`EXPENSE_ATTACHMENT`), safe backfill, dan DB association-purpose guards harus tersedia sebelum CMS/Media runtime; `OPERATIONAL_PRIVATE` tidak termasuk allowlist V1 sampai association Operations/Crew nyata tersedia |
+| SG-008 MediaAsset purpose | Schema/migration merged via PR #46; runtime not started | Main now has immutable purpose, MediaAssetUploadIntent, fail-closed backfill, eight association-purpose guards, financial source binding, and purpose-aware publication checks. Target DB/storage preflight and provider/scanner adapter verification remain required before runtime activation; `OPERATIONAL_PRIVATE` stays excluded from V1 |
 
 RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri dengan storage key dan encryption key reference; SG-008 MediaAsset purpose tidak boleh dianggap berlaku pada RestrictedEvidenceRecord.
 
