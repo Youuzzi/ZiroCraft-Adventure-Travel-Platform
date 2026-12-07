@@ -87,7 +87,7 @@ BEGIN
       AND pg_get_constraintdef(oid) ILIKE '%deposit_amount >=%'
       AND pg_get_constraintdef(oid) ILIKE '%deposit_amount < amount_due%'
   ) THEN
-    RAISE EXCEPTION 'DP CHECK must require non-null deposit >=50% and <100%';
+    RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
   END IF;
 
   IF table_count <> 99 THEN
