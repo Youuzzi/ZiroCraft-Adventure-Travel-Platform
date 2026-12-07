@@ -253,6 +253,47 @@ FROM expenses e
 JOIN media_assets ma ON ma.id = e.attachment_media_asset_id
 WHERE e.attachment_media_asset_id IS NOT NULL;
 
+-- Preserve an auditable migration record for every legacy financial intent.
+-- Timestamp fields on these intents are estimates from the nearest persisted source timestamps.
+WITH backfilled_intents AS (
+  SELECT mai.id AS intent_id, mai.purpose, 'PaymentSubmission'::text AS subject_type,
+         ps.id AS subject_id, 'payment_submissions.submitted_at'::text AS claim_timestamp_source
+  FROM payment_submissions ps
+  JOIN media_asset_upload_intents mai ON mai.media_asset_id = ps.proof_media_asset_id
+  WHERE ps.proof_media_asset_id IS NOT NULL
+  UNION ALL
+  SELECT mai.id, mai.purpose, 'RefundPayout', rp.id, 'refund_payouts.paid_at'
+  FROM refund_payouts rp
+  JOIN media_asset_upload_intents mai ON mai.media_asset_id = rp.proof_media_asset_id
+  WHERE rp.proof_media_asset_id IS NOT NULL
+  UNION ALL
+  SELECT mai.id, mai.purpose, 'Expense', e.id, 'expenses.updated_at'
+  FROM expenses e
+  JOIN media_asset_upload_intents mai ON mai.media_asset_id = e.attachment_media_asset_id
+  WHERE e.attachment_media_asset_id IS NOT NULL
+)
+INSERT INTO audit_events (
+  actor_user_id, action, entity_type, entity_id, subject_type, subject_id,
+  outcome, reason, metadata, created_at
+)
+SELECT
+  NULL,
+  'MEDIA_UPLOAD_INTENT_BACKFILLED',
+  'MediaAssetUploadIntent',
+  intent_id,
+  subject_type,
+  subject_id,
+  'SUCCESS',
+  'Legacy financial media intent backfilled by SG-008 migration; historical upload/claim timestamps are estimated.',
+  jsonb_build_object(
+    'migration', '20261207150000_sg008_media_asset_purpose_isolation',
+    'purpose', purpose,
+    'timestamps_estimated', true,
+    'claim_timestamp_source', claim_timestamp_source
+  ),
+  clock_timestamp()
+FROM backfilled_intents;
+
 CREATE UNIQUE INDEX payment_submissions_proof_media_asset_id_key
   ON payment_submissions (proof_media_asset_id)
   WHERE proof_media_asset_id IS NOT NULL;
