@@ -117,6 +117,7 @@ Required invariants:
 - CHECK ensures target XOR/required target according to purpose. No generic polymorphic `resource_type/resource_id` pointer.
 - Financial upload intent is one-time claim. Claim status and source association are changed in the same DB transaction; source association also has unique proof/attachment index.
 - `MediaAsset.scan_status = CLEAN` is required before claim; upload-intent status alone never implies scanner approval.
+- MediaAssetUploadIntent is a durable upload-workflow record, not a mandatory row for every MediaAsset; legacy/imported CMS/Catalog MediaAsset may exist without an intent. New upload workflows create one intent for each new asset.
 - `media_asset_id`, `purpose`, and typed target references are immutable after intent creation. Only status/claimed_at lifecycle fields may transition under the owning workflow. Allowed status transitions: AUTHORIZED → UPLOADED → CLAIMED (financial only), or AUTHORIZED/UPLOADED → EXPIRED/REVOKED; invalid/reverse transitions are rejected.
 - CMS/Catalog assets may remain unclaimed and be attached to multiple same-purpose revision/source records. Financial evidence is one-to-one with its source record.
 - Expired/revoked/unclaimed assets are cleanup candidates only after object/reference/legal-hold reconciliation.
@@ -219,10 +220,13 @@ Sebelum migration enforcement:
 | PaymentSubmission proof saja | PAYMENT_PROOF |
 | RefundPayout proof saja | REFUND_PROOF |
 | Expense attachment saja | EXPENSE_ATTACHMENT |
-| Beberapa associations dalam satu purpose group | Satu asset boleh dipakai bersama dalam purpose group itu |
+| Beberapa CMS_CONTENT/CATALOG_CONTENT associations dalam satu purpose group | Satu asset boleh dipakai bersama dalam purpose group itu |
+| Satu financial asset direferensikan oleh lebih dari satu source record dalam purpose yang sama | Split per source record; financial proof/attachment tidak boleh dipakai ulang walaupun purpose sama |
 | References lintas dua atau lebih purpose groups | Split asset: salin binary ke object key baru, buat MediaAsset baru dengan purpose kedua, lalu pindahkan association rows sesuai domain owner |
 | Tidak ada association | Gunakan provenance upload yang dapat dibuktikan; jika tidak ada, biarkan unclassified/blocked dan lakukan manual review atau retire |
 | Object missing/checksum invalid | Quarantine; jangan klasifikasikan atau publish |
+
+Untuk setiap legacy financial association yang valid dan unik, buat MediaAssetUploadIntent berstatus CLAIMED dengan typed target yang cocok (Booking, RefundPayoutAttempt, atau Expense) dan claimed_at yang dapat ditelusuri. Jika satu asset dipakai oleh lebih dari satu financial source record, split binary/MediaAsset terlebih dahulu dan buat satu intent CLAIMED per source record. Legacy CMS/Catalog asset tidak wajib memiliki upload intent.
 
 Jangan menebak purpose dari `uploaded_by_user_id` saja. Uploader dapat memiliki lebih dari satu tanggung jawab; provenance harus berasal dari route/domain upload yang dapat dibuktikan atau association yang tidak ambigu.
 
@@ -241,8 +245,8 @@ Semua langkah harus idempotent dan resumable. SQL rollback tidak boleh menghapus
 ### 6.4 Migration stages
 
 - **Stage A — Expand:** add nullable purpose; no default; add migration job/manifest if cross-purpose copies exist. Existing application writes must begin supplying purpose before strict enforcement.
-- **Stage B — Classify/split:** inventory and backfill; resolve cross-purpose copies; quarantine unknown/orphan assets.
-- **Stage C — Verify:** assert every referenced asset has exactly one purpose consistent with every association; assert no cross-purpose reuse; assert storage object exists and checksum/version matches.
+- **Stage B — Classify/split:** inventory and backfill; resolve cross-purpose and financial same-purpose reuse; create CLAIMED MediaAssetUploadIntent for every legacy financial proof/attachment; quarantine unknown/orphan assets.
+- **Stage C — Verify:** assert every referenced asset has exactly one purpose consistent with every association; assert no cross-purpose or financial same-purpose reuse; assert each financial association has one CLAIMED upload intent bound to its exact source resource; assert storage object exists and checksum/version matches.
 - **Stage D — Enforce:** set purpose NOT NULL; add CHECK allowlist; add immutable purpose/storage_key triggers; add eight association-purpose guards; extend publication triggers to check CMS_CONTENT/CATALOG_CONTENT according to revision owner.
 - **Stage E — Contract:** remove transitional fallback/filter paths; update API list/read/attach/delivery and monitoring; keep migration manifest for audit until rollback window closes.
 
