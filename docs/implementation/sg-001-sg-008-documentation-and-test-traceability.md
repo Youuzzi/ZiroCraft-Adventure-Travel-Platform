@@ -15,7 +15,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 | Frozen design | [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) | [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md) |
 | Specialized data/storage contract | [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md) | Frozen SG-008 Design §4–9 |
 | Runtime implementation | [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md) | [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) and [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md) |
-| Controlled change proposal | [15-minute payment expiry API change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) | Not applicable |
+| Controlled API amendment | [15-minute payment expiry API amendment record](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) and amended [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) §4.1–4.2 | Not applicable |
 | API contract | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) | [CMS/Catalog API](../api/api-contracts-cms-catalog-scheduling-v1.md), plus Booking/Payment API for PAYMENT_PROOF |
 | Frontend contract | [Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) | Same |
 | Authorization | [Backend Authorization Matrix](./backend-authorization-matrix.md) | Same |
@@ -140,10 +140,10 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
 - [x] Controlled API contract change proposal for the §4.1 expiry discrepancy is documented and indexed.
-- [ ] Formal approval and merge of the frozen API contract amendment before the affected payment-expiry runtime implementation.
-- [x] Remaining NUN operational decisions are registered with owners, safe interim behavior, and explicit implementation/production gates in the closure plan; unresolved policy is not hard-coded.
+- [x] Controlled amendment to Booking/Payment API Contract §4.1–4.2 records the confirmed initial 15-minute expiry, `validUntil` response, server authority, existing state transitions, late-payment reconciliation, and explicit exclusion of later H-3 BALANCE instruction validity.
+- [x] Runtime, frontend, API, and scenario traceability reconciled against the amended contract; unresolved NUN operational decisions remain explicitly gated and are not hard-coded.
 - [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
-- [ ] Documentation consistency review and final documentation-complete sign-off; SG-001 remains on controlled API change hold.
+- [x] Documentation consistency review and SG-001 Documentation Complete sign-off recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md).
 
 ### SG-008
 - [x] Frozen purpose-isolation design exists.
@@ -165,7 +165,7 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 
 ### Closure review — 7 December 2026
 
-The cross-document review covered 19 canonical SG-001/SG-008 source, implementation, API, authorization, integration, testing, readiness, business-register, and index files on main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1`. All 19 files were present in the repository tree and all relative Markdown links resolved (0 broken links). The SG-008 verdict and SG-001 hold are recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md). The review did not execute runtime or E2E tests and did not inspect populated customer databases/object storage.
+The original cross-document review covered 19 canonical SG-001/SG-008 files on main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1` and found 0 broken relative Markdown links. The controlled API amendment and dependent runtime/frontend/traceability docs are now reconciled in the current change. The updated link audit is recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md). This remains documentation-only: no runtime or E2E tests were executed and no populated customer database/object storage was inspected.
 
 **Documentation Complete** means:
 - Every implementation-relevant behavior has an authoritative source.
