@@ -156,7 +156,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 |---|---|---|---|
 | `trip_executions` | `id uuid`, `departure_id uuid`, `status varchar(24)`, `started_at timestamptz NOT NULL`, `completed_at timestamptz`, `summary text`, `created_at timestamptz`, `updated_at timestamptz` | completed_at/summary nullable | UNIQUE departure_id; FK departure; created only when Departure actually starts; completed >= started; no TripExecution for cancellation before start |
 | `operational_checklists` | `id uuid`, `name varchar(160)`, `scope varchar(32)`, `is_active boolean`, `created_at timestamptz`, `updated_at timestamptz` | active true | CHECK scope allowlist |
-| `checklist_items` | `id uuid`, `operational_checklist_id uuid`, `label varchar(240)`, `sort_order integer`, `is_required boolean` | sort_order 0; required true | FK checklist; CHECK sort_order >= 0 |
+| `checklist_items` | `id uuid`, `operational_checklist_id uuid`, `label varchar(240)`, `sort_order integer`, `is_required boolean` | sort_order 0; required true; SG-003 proposes `is_active boolean NOT NULL DEFAULT true` | FK checklist; CHECK sort_order >= 0 |
 | `checklist_records` | `id uuid`, `trip_execution_id uuid`, `checklist_item_id uuid`, `checklist_name_snapshot varchar(160)`, `scope_snapshot varchar(32)`, `item_label_snapshot varchar(240)`, `sort_order_snapshot integer`, `is_required_snapshot boolean`, `status varchar(24)`, `notes text`, `completed_by_user_id uuid`, `completed_at timestamptz`, `created_at timestamptz` | notes/actor/time nullable; snapshots NOT NULL | UNIQUE (trip_execution_id, checklist_item_id); FK execution/item/user; CHECK sort_order_snapshot >= 0; snapshots preserve historical template meaning |
 | `crew_profiles` | `id uuid`, `full_name varchar(180)`, `public_bio text`, `phone_private varchar(40)`, `status varchar(24)`, `created_at timestamptz`, `updated_at timestamptz` | bio/phone nullable | data privat dibatasi; bukan user login |
 | `crew_assignments` | `id uuid`, `trip_execution_id uuid`, `crew_profile_id uuid`, `assignment_role varchar(64)`, `notes text`, `created_at timestamptz`, `updated_at timestamptz` | notes nullable | FK execution/profile; unique sesuai kebijakan role assignment |
@@ -234,6 +234,18 @@ Partial indexes, functional indexes, and cross-row guards remain SQL migration-o
 Add proposed `media_asset_upload_intents` with `id uuid`, `media_asset_id uuid UNIQUE`, `purpose varchar(32)`, nullable typed targets `booking_id`, `refund_payout_attempt_id`, `expense_id`, `status`, `expires_at`, `claimed_at`, and timestamps. Composite FK `(media_asset_id,purpose)` must match MediaAsset; CHECK binds PAYMENT_PROOF to Booking, REFUND_PROOF to RefundPayoutAttempt, EXPENSE_ATTACHMENT to Expense, and leaves CMS_CONTENT/CATALOG_CONTENT targetless. This is proposed schema, not current state.
 
 Add `media_assets.purpose varchar(32) NOT NULL` after staged classification/backfill. Final CHECK allowlist contains only the five purposes above. CMS_CONTENT and CATALOG_CONTENT are deliberately separate; no cross-purpose sharing. OPERATIONAL_PRIVATE is not included until an actual Operations/Crew MediaAsset association exists. Purpose is server-assigned and immutable. PostgreSQL association-purpose triggers must cover INSERT and UPDATE on all eight FK paths; publish triggers must additionally check owner-specific purpose. Visibility and scan_status remain independent. Financial evidence references are one-to-one: partial UNIQUE indexes for non-null PaymentSubmission/Expense references and UNIQUE RefundPayout proof reference prevent proof reuse. CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose.
+
+## SG-003 proposed DeparturePreparation delta — not yet migrated
+
+> Current main has no preparation tables. The proposal is detailed in [SG-003 Design V1](../implementation/sg-003-departure-preparation-design.md); it does not describe current deployed schema.
+
+| Table | Proposed fields | Key constraints |
+|---|---|---|
+| `departure_preparations` | `id uuid`, `departure_id uuid`, `status varchar(24)`, `version integer`, `template_set_hash varchar(128)`, snapshot captured actor/time, `no_checklist_reason text`, ready/reopen/cancel actor/time/reason fields, timestamps | UNIQUE departure_id; FK Departure; status DRAFT/READY/CANCELLED; READY marker required; zero item snapshot requires no_checklist_reason; optimistic version |
+| `departure_preparation_checklist_records` | `id uuid`, `departure_preparation_id uuid`, `source_checklist_id uuid`, `source_checklist_item_id uuid`, template name/scope and item label/order/required snapshots, status, notes, completed actor/time, timestamps | FK parent/template/item; composite FK source item+template; UNIQUE(preparation_id, source_checklist_item_id); PRE_TRIP only; required cannot SKIP; optional SKIP requires reason |
+| `checklist_items` | Proposed `is_active boolean NOT NULL DEFAULT true` | Deactivate rather than delete; new preparations copy active items only; old snapshots never change |
+
+`ChecklistRecord` remains tied to TripExecution for ON_TRIP/POST_TRIP; do not repurpose it for PRE_TRIP.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
