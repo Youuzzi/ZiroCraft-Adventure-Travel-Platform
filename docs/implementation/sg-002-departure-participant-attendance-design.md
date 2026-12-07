@@ -65,6 +65,10 @@ Constraints:
 
 This composite FK chain proves the attendance row's participant belongs to the referenced Booking and the Booking belongs to the same Departure. Do not rely on three independent FKs alone.
 
+### 3.2 `DepartureHistoryRecord` revision metadata
+
+Add `revision_reason text NULL`. Revision 1 may omit it; revision_number > 1 requires a non-empty reason. Captured actor/time remain server-generated. This makes post-finalization correction reason queryable without parsing arbitrary snapshot JSON.
+
 ### 3.2 `DepartureHistoryParticipant` extension
 
 Add:
