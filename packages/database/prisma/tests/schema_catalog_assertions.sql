@@ -153,8 +153,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 35 THEN
-    RAISE EXCEPTION 'expected 35 user triggers, found %', trigger_count;
+  IF trigger_count <> 37 THEN
+    RAISE EXCEPTION 'expected 37 user triggers, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
@@ -176,6 +176,12 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'restricted_evidence_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'public_checkout_contexts_identity_immutable' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'checkout_participant_slots_immutable' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'audit_events_append_only' AND NOT tgisinternal
