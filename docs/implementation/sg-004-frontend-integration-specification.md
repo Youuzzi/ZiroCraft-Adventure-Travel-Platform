@@ -54,7 +54,7 @@ The start workflow shows a pre-start crew summary:
 Actual Crew is visible/editable only while TripExecution is IN_PROGRESS.
 
 - Planned-to-actual rows show source planned assignment and role; the source link is read-only.
-- Ad-hoc actual addition requires an ACTIVE CrewProfile, active CrewRole, operations.crew.actual.manage, non-empty notes as the reason, and overlap validation. The source planned link is null.
+- Ad-hoc actual addition requires an ACTIVE CrewProfile, active CrewRole, operations.crew.actual.manage, a non-empty `reason`, and overlap validation. The API persists that reason in `CrewAssignment.notes`; the source planned link is null.
 - Removal requires a reason and expectedVersion; it changes ACTIVE to REMOVED with actor/time/audit. No hard delete.
 - COMPLETED/ABORTED TripExecution is read-only for actual crew.
 - Do not allow actual rows to rewrite or delete planned history.
