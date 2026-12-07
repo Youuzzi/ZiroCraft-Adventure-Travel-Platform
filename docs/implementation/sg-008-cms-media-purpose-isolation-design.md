@@ -1,6 +1,6 @@
 # SG-008 — CMS Media Purpose and Domain Isolation Design V1
 
-> Status: **ENGINEERING DESIGN — proposed classification and enforcement contract.** This is a design artifact only. No Prisma field, SQL migration, trigger, API/runtime, object-storage configuration, or backfill job has been changed. Current schema remains without MediaAsset purpose.
+> Status: **ENGINEERING DESIGN CLOSED — V1 technical baseline.** This document is the frozen SG-008 design contract for implementation. No Prisma field, SQL migration, trigger, API/runtime, object-storage configuration, or backfill job has been changed; current main still has no MediaAsset.purpose field.
 
 ## 1. Tujuan dan keputusan desain
 
@@ -119,7 +119,7 @@ Required invariants:
 - `MediaAsset.scan_status = CLEAN` is required before claim; upload-intent status alone never implies scanner approval.
 - MediaAssetUploadIntent is a durable upload-workflow record, not a mandatory row for every MediaAsset; legacy/imported CMS/Catalog MediaAsset may exist without an intent. New upload workflows create one intent for each new asset.
 - CHECK `(status = 'CLAIMED') = (claimed_at IS NOT NULL)`; CLAIMED is valid only for PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT. CMS_CONTENT/CATALOG_CONTENT upload intents remain UPLOADED and are never one-time claimed. UPLOADED/CLAIMED require uploaded_at; expires_at only expires the upload authorization, not an already verified upload. Unassociated UPLOADED assets become cleanup candidates after uploaded_at + configured grace if no association/legal hold exists.
-- `media_asset_id`, `purpose`, and typed target references are immutable after intent creation. Only status/claimed_at lifecycle fields may transition under the owning workflow. Allowed status transitions: AUTHORIZED → UPLOADED → CLAIMED (financial only), or AUTHORIZED/UPLOADED → EXPIRED/REVOKED; invalid/reverse transitions are rejected.
+- `media_asset_id`, `purpose`, and typed target references are immutable after intent creation. Only status/claimed_at lifecycle fields may transition under the owning workflow. Allowed status transitions: AUTHORIZED → UPLOADED; AUTHORIZED → EXPIRED setelah expires_at; AUTHORIZED/UPLOADED → REVOKED bila dibatalkan atau ditolak security workflow; UPLOADED → CLAIMED hanya untuk financial purpose. EXPIRED, REVOKED, dan CLAIMED terminal. EXPIRED hanya berlaku sebelum upload terverifikasi; UPLOADED tidak menjadi expired hanya karena expires_at lewat.
 - CMS/Catalog assets may remain unclaimed and be attached to multiple same-purpose revision/source records. Financial evidence is one-to-one with its source record.
 - Expired/revoked/unclaimed assets are cleanup candidates only after object/reference/legal-hold reconciliation.
 
@@ -128,7 +128,7 @@ This model binds Payment proof to Booking before PaymentSubmission exists, Refun
 Target-binding guards on financial associations must validate both purpose and source resource:
 - PaymentSubmission: the upload intent must be PAYMENT_PROOF, unexpired, UPLOADED, MediaAsset CLEAN, and `MediaAssetUploadIntent.booking_id` must equal the Booking reached through `PaymentSubmission.payment_obligation_id`. Claim intent and create PaymentSubmission in the same transaction.
 - RefundPayout: the upload intent must be REFUND_PROOF and target a RefundPayoutAttempt whose `refund_id` equals the payout's `refund_id`; the successful attempt's `payout_id` must point to that RefundPayout. Use a deferred constraint trigger or equivalent transaction-level validation because payout and attempt link are completed in one transaction.
-- Expense: the upload intent must be EXPENSE_ATTACHMENT, target the same Expense.id, be unexpired/UPLOADED, and MediaAsset must be CLEAN. Attach and mark CLAIMED atomically.
+- Expense: upload intent harus EXPENSE_ATTACHMENT, target Expense.id yang sama, berstatus UPLOADED, dan MediaAsset CLEAN + RESTRICTED. expires_at tidak diperiksa ulang setelah status UPLOADED. Attach dan mark CLAIMED secara atomik.
 - A claimed financial upload intent cannot be re-used or moved to another source record. Association UPDATE that changes the proof/attachment must require a new intent and must preserve the old asset's audit/retention lifecycle.
 
 ### 4.4 Purpose guard matrix
@@ -359,38 +359,180 @@ Asset deletion is not a CMS endpoint. Orphan cleanup checks all eight associatio
 - Purpose is not accepted from client request or changed by scanner callback.
 - RestrictedEvidence/KTP cannot be created as MediaAsset and is not visible in any MediaAsset list.
 
-## 9. Open decisions and implementation gates
+## 9. Final engineering contract — V1
 
-### ENGINEERING — ZiroCraft
-- Finalize permission names and exact step-up policy; role assignments remain NUN-owned.
-- Select storage provider, scanner, immutable object-version strategy, and CDN/delivery adapter.
-- Determine whether `OPERATIONAL_PRIVATE` is needed only when a real Operations/Crew MediaAsset association is introduced.
-- Implement migration manifest/job, purpose trigger, association guards, publication trigger extension, API filters, and tests.
+Bagian ini menutup keputusan teknis yang sebelumnya masih berupa rekomendasi. API path dan permission yang sudah ditetapkan di API contract/Authorization Matrix tetap canonical; SG-008 tidak membuat permission atau route generik baru.
 
-### Data-dependent gates
-- Run the preflight query against the actual target database before selecting backfill actions. The repository migrations establish schema only; they do not prove production data is empty or all objects exist.
-- If no existing MediaAsset rows exist in target deployment, record the zero-row proof and still install purpose/guard enforcement before CMS Media runtime.
-- If any ambiguous or cross-purpose assets exist, resolve via manifest before purpose becomes NOT NULL.
+### 9.1 Final purpose and visibility matrix
 
-## 10. Design closure verdict
+| Purpose | Allowed visibility | Upload owner | Claim behavior | Public delivery |
+|---|---|---|---|---|
+| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; may attach to multiple CMS associations | Only current published Page/SiteConfiguration revision |
+| CATALOG_CONTENT | PUBLIC, PRIVATE | Catalog | UPLOADED; may attach to multiple Catalog associations | Only current published TravelProduct revision |
+| PAYMENT_PROOF | RESTRICTED only | Payment | One-time CLAIMED by one PaymentSubmission | Never |
+| REFUND_PROOF | RESTRICTED only | Refund/Payment | One-time CLAIMED by one RefundPayout | Never |
+| EXPENSE_ATTACHMENT | RESTRICTED only | Finance | One-time CLAIMED by one Expense | Never |
 
-The domain classification, association map, ownership boundaries, enforcement strategy, backfill rules, failure handling, and acceptance tests are specified. SG-008 can move to **ENGINEERING DESIGN REVIEW** after the preflight SQL inventory query set is added to the migration runbook and the permission matrix/API/CMS specs are reconciled.
+Database CHECK must reject RESTRICTED for CMS/Catalog V1 assets and reject PUBLIC/PRIVATE for financial purposes. This keeps Restricted Evidence/KTP outside MediaAsset. Visibility remains independent of purpose; PUBLIC alone never grants public delivery.
 
-SG-008 remains **DESIGN HOLD** until:
-1. The eight association paths are covered in API/runtime contracts and tests.
-2. The existing migration trigger behavior is reconciled with purpose-aware publish/delivery checks.
-3. Permission matrix includes explicit proof/attachment binary read boundaries.
-4. Preflight/backfill manifest and rollback procedure are executable and reviewed.
-5. Implementation Readiness Matrix authorizes a separate implementation PR.
+### 9.2 Final Prisma/SQL shape
 
-This design does not authorize schema/runtime changes.
+MediaAsset:
+- Add purpose String @db.VarChar(32) with no default and final NOT NULL.
+- Add @@unique([id, purpose]) to support composite references.
+- Add a CHECK for the five-purpose allowlist and a purpose/visibility CHECK matching §9.1.
+- Keep storage_key unique and immutable. The storage adapter must enforce write-once object semantics; an immutable database key alone does not prevent an object-store overwrite.
+- purpose, storage_key, mime_type, size_bytes, and checksum become immutable after upload verification. scan_status is changed only by the trusted scanner workflow. Visibility changes are owner-authorized and must be rejected while a currently published revision still depends on the asset if the change would make that revision non-public.
 
-## 11. Related documents
+MediaAssetUploadIntent:
+- id UUID PK
+- media_asset_id UUID NOT NULL UNIQUE
+- purpose VARCHAR(32) NOT NULL
+- booking_id UUID NULL
+- refund_payout_attempt_id UUID NULL
+- expense_id UUID NULL
+- status VARCHAR(24) NOT NULL
+- expires_at TIMESTAMPTZ NOT NULL
+- uploaded_at TIMESTAMPTZ NULL
+- claimed_at TIMESTAMPTZ NULL
+- created_at, updated_at, and optional created_by_user_id (nullable for public Booking payment proof).
+- Composite FK (media_asset_id, purpose) → media_assets(id, purpose).
+- Typed FKs to bookings(id), refund_payout_attempts(id), and expenses(id), all ON DELETE RESTRICT.
+- CHECK target shape: CMS_CONTENT/CATALOG_CONTENT require all three target columns NULL; PAYMENT_PROOF requires only booking_id; REFUND_PROOF requires only refund_payout_attempt_id; EXPENSE_ATTACHMENT requires only expense_id.
+- CHECK status/timestamp shape: AUTHORIZED has no uploaded_at/claimed_at; UPLOADED has uploaded_at and no claimed_at; CLAIMED has both timestamps and is financial-only; EXPIRED/REVOKED cannot be claimed. A DB trigger enforces legal transitions and immutability of asset/purpose/target columns.
+- Add indexes for (status, expires_at), (purpose, status, uploaded_at), and each non-null typed target lookup. Do not add a generic resource_type/resource_id.
 
-- [CMS Publication, Versioning, and Media Audit](../audits/cms-publication-versioning-media-audit.md)
-- [CMS Runtime Implementation Specification](./cms-runtime-implementation-specification.md)
-- [Backend Authorization Matrix](./backend-authorization-matrix.md)
-- [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
-- [PostgreSQL Data Dictionary](../domain/postgresql-data-dictionary.md)
-- [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
-- [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+Financial source uniqueness:
+- Partial unique index on payment_submissions(proof_media_asset_id) WHERE proof_media_asset_id IS NOT NULL.
+- Unique index/constraint on refund_payouts(proof_media_asset_id).
+- Partial unique index on expenses(attachment_media_asset_id) WHERE attachment_media_asset_id IS NOT NULL.
+- Existing nullable behavior stays: PaymentSubmission and Expense may have no attachment when their workflow/method permits it; RefundPayout continues to require proof.
+
+Eight association guards:
+- One generic purpose guard receives the expected purpose as a fixed trigger argument; callers cannot supply it.
+- It runs on INSERT and UPDATE of the media reference, rejects missing/wrong-purpose/deleting assets, and preserves the existing FK.
+- For financial paths, target-binding validation also checks the exact source resource and one-time intent claim. CMS/Catalog paths check only their fixed purpose plus existing owner/revision guards.
+- The trigger obtains locks in the canonical order: domain aggregate/attempt → upload intent → MediaAsset. It must not lock MediaAsset first and then wait for an upload intent while another claim transaction holds those rows in reverse order.
+- Publication triggers for Page, SiteConfiguration, and TravelProduct additionally verify the matching purpose (CMS_CONTENT or CATALOG_CONTENT) alongside existing CLEAN + PUBLIC checks.
+
+### 9.3 Upload intent lifecycle and expiry semantics
+
+| State | Meaning | Allowed next state |
+|---|---|---|
+| AUTHORIZED | Server created asset + intent; upload capability issued | UPLOADED, EXPIRED, REVOKED |
+| UPLOADED | Server verified exact object bytes/size/MIME/checksum; scanner may still be pending | CLAIMED (financial only), REVOKED |
+| CLAIMED | Financial asset atomically attached to its exact source | Terminal |
+| EXPIRED | Upload was not completed before expires_at | Terminal |
+| REVOKED | Owner/security workflow cancelled an unclaimed intent | Terminal |
+
+- Upload capability TTL: 15 minutes. It is single-object, write-only, and cannot list/read/overwrite storage objects.
+- A completed upload is not expired by the 15-minute capability TTL. A financial claim may occur later while the source workflow remains eligible and the intent remains UPLOADED.
+- Upload completion verifies object existence, actual byte count, checksum, MIME sniffing, and object immutability before setting UPLOADED; browser callback values are never trusted as proof.
+- MediaAsset.scan_status remains PENDING_SCAN until the authenticated scanner reports CLEAN/REJECTED/QUARANTINED. Upload completion never sets CLEAN.
+- Scanner failure/timeout is fail-closed: keep the object quarantined, record a retryable scan job, and never fall back to public delivery.
+- CMS/Catalog intents stay UPLOADED after attachment; attachment is represented by their association tables and may be reused within the same purpose. Financial intents become CLAIMED exactly once.
+- A rejected or abandoned financial upload is revoked and becomes a cleanup candidate; a new submission/attempt requires a new asset and intent.
+
+### 9.4 File validation and storage adapter contract
+
+V1 accepted content:
+- CMS_CONTENT/CATALOG_CONTENT: JPEG and PNG images only.
+- PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT: JPEG, PNG, and PDF.
+- HEIC, SVG, GIF/animated images, archives, executables, office macro documents, and all unlisted MIME types are rejected in V1.
+- Maximum upload size is 10 MiB per object. Images are limited to 12,000 pixels on either edge and 40 megapixels total. PDFs are limited to 20 pages.
+- Validate extension, declared MIME, and sniffed content independently; mismatch is rejected. Sanitize filenames; storage keys are random server-generated values. Strip image EXIF/location metadata and generate delivery-safe image variants. PDF active content, embedded files, password-protected files, malformed structures, and scanner-detected threats are rejected/quarantined.
+- HEIC stays disabled; enabling it requires verified decoder + scanner support and a separately approved change proposal.
+
+Provider-neutral MediaStoragePort must implement:
+1. createUploadTarget: private quarantine target, one object, write-only, 15-minute expiry, no list/read/overwrite.
+2. verifyUploadedObject: server-side object existence, byte count, checksum, sniffed MIME, and immutable object/version verification.
+3. readObjectForScan: exact verified object bytes, worker-only credential.
+4. getDeliveryReference: opaque reference only after purpose/visibility/scan/revision/usage-role checks; never return storage_key.
+5. deleteObject: idempotent deletion by opaque internal object reference, invoked through retryable worker/outbox.
+
+The adapter must make a verified object immutable before scanner approval (write-once key or immutable object version). Scanner and delivery must refer to the same immutable bytes. No provider-specific SDK, bucket name, URL, or credential may enter domain/application contracts. Provider/scanner/CDN selection is a deployment decision and does not change this schema/API baseline.
+
+### 9.5 Canonical API and authorization map
+
+These existing contracts are canonical; do not create a generic /media upload endpoint or accept client-supplied purpose.
+
+| Domain | Existing route boundary | Purpose/target binding | Permission |
+|---|---|---|---|
+| CMS | POST /admin/cms/media/upload-intents, POST /admin/cms/media/{mediaAssetId}/complete, GET /admin/cms/media | CMS_CONTENT; no financial target | cms.media.upload, cms.media.read, cms.media.manage for rescan/lifecycle |
+| Catalog | POST /admin/catalog/media/upload-intents, POST /admin/catalog/media/{mediaAssetId}/complete, GET /admin/catalog/media | CATALOG_CONTENT; no financial target | catalog.product.media.upload, catalog.product.media.read, catalog.product.media.manage |
+| Payment | POST /public/bookings/{bookingReference}/payment-proof-upload-intents, then POST /public/bookings/{bookingReference}/payment-submissions | PAYMENT_PROOF bound to Booking; submission claims once | Verified Booking access + rate limit + Idempotency-Key; binary read payment.submission.proof.read |
+| Refund | POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents, then POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/complete | REFUND_PROOF bound to exact RefundPayoutAttempt; successful completion creates RefundPayout and claims once | payment.refund.payout + fresh MFA step-up; binary read payment.refund.payout.proof.read |
+| Finance | POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, then PUT /admin/finance/expenses/{expenseId}/attachment | EXPENSE_ATTACHMENT bound to exact Expense; attach claims once | finance.expense.attachment.upload; binary read finance.expense.attachment.read |
+
+For Payment, Refund, and Finance, the server derives purpose and visibility; clients never submit either value. Payment public mutations require verified Booking access, rate limiting, exact Origin/CSRF controls already defined for public mutations, and Idempotency-Key. Staff upload/attach operations require resource scope and audit. Refund payout completion requires fresh step-up and cannot record success without the exact CLEAN proof intent. Metadata read never implies financial binary read.
+
+CMS/Catalog metadata and preview are scoped to their own purpose. Public delivery is only through MediaDeliveryService and the current published revision; no UUID, storage key, direct bucket URL, stale draft URL, or permanent private signed URL bypass is allowed.
+
+### 9.6 Transaction, concurrency, and idempotency contract
+
+- Create intent: validate actor/resource/purpose and file metadata; in one SQL transaction create MediaAsset (PENDING_SCAN) + MediaAssetUploadIntent (AUTHORIZED) + AuditEvent/Outbox. Commit before obtaining the provider upload target. If target creation fails, revoke the intent and enqueue cleanup; retry with the same idempotency key returns the same logical intent or a deterministic conflict.
+- Complete upload: verify the immutable object outside the SQL transaction; then lock intent → asset, transition AUTHORIZED to UPLOADED, preserve scan state PENDING_SCAN, and enqueue scanner work + audit in one transaction. Repeated completion with identical verified object is idempotent; different bytes/checksum are rejected.
+- CMS/Catalog attach: lock owner aggregate/revision → asset; verify purpose, CLEAN, visibility, role, and existing DRAFT/owner constraints; create association and audit in the same transaction. Do not claim the CMS/Catalog upload intent.
+- Payment claim: lock Booking → PaymentObligation → upload intent → MediaAsset; verify Booking target, PAYMENT_PROOF, UPLOADED, CLEAN, RESTRICTED; create PaymentSubmission and mark intent CLAIMED in the same transaction. The intent expiry is not re-evaluated after UPLOADED.
+- Refund claim: lock Refund → RefundPayoutAttempt → upload intent → MediaAsset; verify same Refund, exact attempt, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; create RefundPayout, link the successful attempt through payout_id, and mark intent CLAIMED in the same transaction. A deferred constraint trigger validates the payout/attempt cycle at commit.
+- Expense claim: lock Expense → upload intent → MediaAsset; verify exact Expense target, EXPENSE_ATTACHMENT, UPLOADED, CLEAN, RESTRICTED; set attachment and CLAIMED in the same transaction.
+- A claim uses conditional state transition WHERE status = UPLOADED; only one concurrent claimant can win. All public mutating upload/submission routes require Idempotency-Key; staff create/complete/attach operations are idempotent by scoped request key or expected resource version.
+- Storage copy/delete and scanner calls never run while holding Booking/Refund/Expense locks. External effects use outbox/retry after commit.
+
+### 9.7 Cleanup, retention, and rollback
+
+- Upload authorization expiry is 15 minutes. AUTHORIZED intents past expiry transition to EXPIRED. Financial UPLOADED-but-unclaimed assets become cleanup candidates after 24 hours; CMS/Catalog UPLOADED assets remain available in their Media Library and become cleanup candidates only after 30 days without any association.
+- REJECTED/QUARANTINED assets follow a separate security investigation/retention rule; they are not immediately deleted by ordinary orphan cleanup.
+- Cleanup rechecks all eight association tables, upload intent state, Legal Hold, and active DataRetentionPolicy. It must use a row-lock/conditional delete protocol so a concurrent association either commits first (cleanup sees/rejects the reference) or loses to the asset deletion/FK. Historical revision and financial references remain RESTRICT-protected.
+- For an eligible unreferenced asset, one DB transaction records an internal deletion outbox event and removes the unclaimed upload-intent/MediaAsset rows; the outbox worker deletes the exact immutable object after commit. Storage deletion is idempotent/retryable. Never expose the internal storage key in API, public outbox projections, or AuditEvent.
+- Claimed financial assets remain retained with their source records according to the active retention policy and Legal Hold. Replacing an Expense attachment requires a new intent; the prior claimed intent and asset remain auditable/retained and are not re-used.
+- Cross-purpose copy is copy → verify checksum/version → SQL association remap + new asset insert → reconcile. The source object is never deleted during the migration/rollback window.
+- Migration uses expand/backfill/verify/enforce/contract stages. Before purpose NOT NULL, every active MediaAsset must have one provable purpose; every cross-purpose and same-purpose financial reuse must be split; every legacy financial reference must have one correctly bound CLAIMED intent; every referenced object must exist and match checksum.
+- Unknown/orphan assets are never assigned a default purpose. Resolve provenance explicitly or quarantine/retire them outside the active MediaAsset set with a versioned manifest. If unresolved records cannot safely leave the active set, stop before NOT NULL enforcement.
+- Rollback before data split may revert additive columns/triggers after application rollback. After object copies or association remaps, rollback is manifest-driven and preserves both source/target objects until reconciliation; do not rely on a destructive automatic down migration. Prefer forward repair or verified database/storage restore.
+
+### 9.8 Required acceptance evidence
+
+Database/migration:
+- Clean PostgreSQL migration deploy and Prisma validate/generate.
+- Upgrade fixture tests for: one CMS purpose, one Catalog purpose, one financial purpose, CMS+Catalog cross-purpose reuse, CMS+financial reuse, financial same-purpose reuse across multiple source rows, orphan with provenance, orphan without provenance, missing object, checksum mismatch, and refund payout without matching successful attempt.
+- All eight association INSERT and UPDATE paths reject wrong purpose; nullable PaymentSubmission/Expense references remain NULL-capable; RefundPayout proof remains required.
+- CHECK tests for five purposes, purpose/visibility matrix, upload-intent target XOR, status/timestamp consistency, and unknown purpose rejection.
+- Concurrency tests for double claim, two source rows racing to claim one intent, association-vs-cleanup race, scanner retry, and immutable-purpose/storage-key update attempts.
+- Cross-purpose split is idempotent, resumable, checksum-preserving, and leaves source objects intact until the rollback window closes.
+
+Application/security:
+- Permission tests for every CMS/Catalog/Payment/Refund/Finance route and resource scope.
+- Client-supplied purpose/visibility and scan status are rejected/ignored; scanner callback without authenticated worker identity is rejected.
+- CMS cannot enumerate/read/attach Catalog or financial assets; Catalog cannot enumerate/read/attach CMS or financial assets.
+- Payment proof can only be claimed by a PaymentSubmission whose PaymentObligation resolves to the same Booking as the intent.
+- Refund proof can only be claimed by the exact RefundPayoutAttempt linked to the resulting RefundPayout and same Refund.
+- Finance attachment can only be claimed by the exact Expense.
+- Public delivery requires CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + current published revision + allowed role. Direct storage key/UUID/stale URL cannot bypass the delivery service.
+- Payment/Refund/Finance binary reads require their dedicated proof/attachment permission, resource scope, reason, audit, and step-up where defined. RestrictedEvidence/KTP never enters MediaAsset.
+- Scanner/storage failure is fail-closed; audit/outbox failure rolls back the corresponding DB state transition; no signed URL, file bytes, storage credentials, PII, or full proof metadata enters logs/audit.
+
+## 10. Implementation readiness and sequencing
+
+### Design decisions closed by ZiroCraft
+- Five-purpose allowlist and all eight association mappings are final for V1.
+- OPERATIONAL_PRIVATE is excluded until a real Operations/Crew MediaAsset association is designed.
+- RestrictedEvidenceRecord and KTP remain separate from MediaAsset.
+- Purpose/visibility/status/target-binding invariants, immutable object contract, upload expiry semantics, API boundaries, permissions, transaction locks, backfill behavior, cleanup, and acceptance tests are closed in this document.
+- No additional NUN business decision is required to implement SG-008. NUN chooses role grants and manages content; ZiroCraft owns the technical boundary and enforcement.
+
+### Implementation gates (not design-open decisions)
+1. Run read-only preflight against each actual target database and storage environment; repository CI schema validation does not prove production/dev data is empty or object storage is complete.
+2. Record zero-row proof or approve a versioned migration manifest for classification/splitting/quarantine. Stop on ambiguous provenance, missing object, checksum mismatch, or unresolved cross-purpose references.
+3. Provider/scanner/CDN vendors are not schema blockers. Before upload runtime is activated, select provider adapters and verify private quarantine, immutable object semantics, worker-only scan access, delivery invalidation, and deletion retry.
+4. Implement Prisma model + additive migration + purpose/visibility CHECKs + immutable-purpose/storage guards + eight association guards + publication trigger extensions + financial uniqueness and source-binding constraints.
+5. Pass PostgreSQL migration, backfill fixture, security, concurrency, and rollback tests before merging the schema PR.
+6. Implement domain-scoped upload/complete/attach/read flows and storage/scanner workers only after DB enforcement is merged. Do not ship a generic media endpoint.
+7. Enable CMS/Catalog media runtime only after SG-008 DB guards and provider-neutral storage/scanner adapter are verified. Payment/Refund/Finance proof flows use the same Media boundary with their own purpose and permissions.
+8. Production activation additionally requires secrets/credential provisioning, backup/restore, monitoring/alerting, retention/legal-hold verification, CDN/cache invalidation, and an operational rollback runbook.
+
+## 11. Design closure verdict
+
+SG-008 is **ENGINEERING DESIGN CLOSED — IMPLEMENTATION NOT YET STARTED**. This document is the frozen technical baseline for the SG-008 implementation. The design does not authorize a production rollout; implementation must pass the gates in §10.
+
+Implementation PRs must follow this document and must not edit it as part of ordinary schema/runtime work. If implementation discovers a genuine contradiction or new requirement, stop the affected change and submit a separate change proposal with evidence, impact analysis, and approval before revising this baseline.
