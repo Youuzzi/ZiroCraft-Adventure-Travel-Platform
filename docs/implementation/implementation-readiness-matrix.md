@@ -47,7 +47,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 
 Design work must close in dependency-aware order. The approved discussion sequence and detailed per-gap workplan are maintained in [Schema Gap Design Closure — Master Workplan V1](./schema-gap-design-closure-workplan.md):
 
-1. **SG-001 — Booking/checkout:** engineering design and Prisma/SQL/API migration are merged to main via PR #40; PR CI #47816998631 and main push CI #47817463800 passed clean PostgreSQL migration/catalog validation. Runtime checkout, encryption/age services, storage/scanner adapters, JPEG/PNG upload validation, WNI operational sign-off; HEIC stays disabled in V1 unless decoder/scanner support is verified and explicitly enabled, refund policy, and SG-002 port integration remain release gates.
+1. **SG-001 — Booking/checkout:** engineering design and Prisma/SQL baseline are merged via PR #40. Runtime checkout, encryption/age services, storage/scanner adapters, JPEG/PNG upload validation, refund policy, and SG-002 port integration remain implementation/release gates. WNI-only is a NUN tenant policy; Core schema must remain nationality-neutral. Initial payment-instruction expiry is 15 minutes; a separate change proposal is required because frozen API Contract §4.1 still says expiry is undecided. The runtime implementation must not begin the affected expiry path until that contract change is approved.
 2. **SG-008 — CMS/Media boundary:** design and database enforcement are closed/merged via PRs #44 and #46. Next: run target DB/storage preflight, verify provider/scanner adapters, then implement domain-scoped upload/complete/claim/read/delivery and cleanup workers. RestrictedEvidence remains separate.
 3. **SG-003 — PRE_TRIP preparation:** finalize template/version snapshots, required/optional item behavior, readiness/reopen rules, audit and TripExecution handoff.
 4. **SG-004 — planned crew:** finalize role cardinality, overlap prevention, confirmation/cancellation lifecycle, actual execution assignment snapshot and history.
@@ -85,6 +85,7 @@ These are not reasons to block unrelated technical foundations, but no implement
 - Exact cancellation reason categories and force majeure details.
 - Final data retention durations by category/legal basis and disclosure process; category-based configurable retention mechanism is accepted as engineering baseline.
 - Payment provider integration details for QRIS, Virtual Account, and e-Wallet; the customer journey must remain on the NUN website and must not depend on a separate payment link or external hosted-checkout redirect. Manual proof submission/reconciliation remains supported.
+- Formal approval of [SG-001 15-minute payment expiry contract change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md), since frozen Booking/Payment API Contract §4.1 has not yet been amended.
 
 Technical services must expose flexible, validated structures and keep unresolved decisions behind explicit configuration/policy gates.
 
