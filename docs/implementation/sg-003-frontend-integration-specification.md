@@ -1,5 +1,8 @@
 # SG-003 — PRE_TRIP Frontend Integration Specification
 
+> **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** Do not build the Preparation tab, checklist UI, READY/reopen actions, or PRE_TRIP evidence controls described below. Participant packing guidance is ordinary existing CMS editorial content; operational coordination is offline. Follow [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: Documentation specification only. Admin Dashboard implementation has not started. This document does not resolve NUN policy gates or authorize runtime work.
 
 ## 1. Scope and ownership
