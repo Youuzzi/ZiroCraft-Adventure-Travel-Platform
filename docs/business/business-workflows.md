@@ -29,7 +29,7 @@ Contoh: satu pemesan memilih tiga peserta.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan seluruh data peserta sesuai policy perjalanan.
 6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, history, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
-8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet; provider aktual bergantung integrasi. Backend menghitung nominal, bukan customer.
+8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet; provider aktual bergantung integrasi. Backend menghitung nominal, bukan customer.
 9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode pembayaran, melakukan pembayaran, mengisi referensi, dan mengunggah bukti jika metode/provider memerlukan verifikasi manual. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
 10. Sistem menampilkan status pembayaran (misalnya menunggu verifikasi) di website. Pelunasan wajib paling lambat H-3 sebelum keberangkatan. Admin memverifikasi melalui Admin Dashboard.
 11. Pemesanan terlihat pada modul Booking di Admin Dashboard.
@@ -56,7 +56,7 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 
 ## 5. Pembayaran melalui website NUN
 
-1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan sisa 50%; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
+1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
 2. Sistem membuat satu PaymentObligation untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend menghitung nominal DP; tidak menerima nominal/persentase arbitrer.
 3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran. Jika metode yang digunakan memerlukan transfer manual, pemesan melakukan transfer melalui aplikasi bank/e-wallet miliknya, lalu kembali ke halaman pembayaran website yang sama untuk memasukkan referensi dan mengunggah bukti. Perpindahan ke aplikasi bank milik pelanggan bukan payment redirect dari website NUN.
 4. Jika provider mendukung konfirmasi melalui API/webhook, sistem memperbarui status dari konfirmasi provider yang tervalidasi tanpa mengharuskan pelanggan membuka payment link terpisah. Provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
@@ -64,7 +64,7 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 6. Sistem mencatat PaymentSubmission menunggu verifikasi jika bukti manual dikirim.
 7. Petugas berizin memeriksa nominal, tanggal, rekening tujuan, dan bukti; Admin juga dapat memeriksa mutasi rekening atau dashboard provider.
 8. Petugas menyetujui atau menolak dengan alasan. Jika dana nyata telah diterima tetapi belum tercermin pada sistem, Admin melakukan manual reconciliation melalui Dashboard dengan actor, waktu, reference, alasan, nominal yang diakui, dan audit.
-9. Jika DP diverifikasi, sistem mencatat sisa pelunasan 50% dengan deadline paling lambat H-3 sebelum keberangkatan. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
+9. Jika DP diverifikasi, sistem mencatat sisa pelunasan sesuai total kewajiban dikurangi DP yang telah dibayar dengan deadline paling lambat H-3 sebelum keberangkatan. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
 10. Bukti upload bukan transaksi yang diakui. Invalid proof ditolak dan dapat dikirim ulang dari halaman pembayaran website. Under/overpayment atau nominal/tahap tidak cocok masuk exception/review dan tidak otomatis membuat kewajiban lunas.
 11. Finance membaca fakta pembayaran yang telah diakui untuk rekonsiliasi.
 
