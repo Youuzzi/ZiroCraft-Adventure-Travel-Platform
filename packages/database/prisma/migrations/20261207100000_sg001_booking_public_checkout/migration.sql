@@ -58,6 +58,10 @@ CREATE TABLE temporary_restricted_uploads (
   storage_object_version VARCHAR(240),
   upload_status VARCHAR(24) NOT NULL,
   scan_status VARCHAR(24) NOT NULL,
+  scan_completed_at TIMESTAMPTZ(6),
+  scanner_engine VARCHAR(80),
+  scanner_version VARCHAR(80),
+  scan_result_code VARCHAR(80),
   expires_at TIMESTAMPTZ(6) NOT NULL,
   claimed_at TIMESTAMPTZ(6),
   delete_reserved_at TIMESTAMPTZ(6),
@@ -162,6 +166,11 @@ ALTER TABLE temporary_restricted_uploads
   ADD CONSTRAINT temporary_restricted_uploads_evidence_type_ck CHECK (evidence_type = 'KTP_FRONT'),
   ADD CONSTRAINT temporary_restricted_uploads_upload_status_ck CHECK (upload_status IN ('AUTHORIZED', 'UPLOADED', 'CLAIMED', 'EXPIRED', 'REVOKED', 'DELETING', 'DELETED')),
   ADD CONSTRAINT temporary_restricted_uploads_scan_status_ck CHECK (scan_status IN ('PENDING', 'CLEAN', 'REJECTED', 'ERROR')),
+  ADD CONSTRAINT temporary_restricted_uploads_scan_provenance_ck CHECK (
+    (scan_status = 'PENDING' AND scan_completed_at IS NULL AND scanner_engine IS NULL AND scanner_version IS NULL AND scan_result_code IS NULL)
+    OR
+    (scan_status IN ('CLEAN', 'REJECTED', 'ERROR') AND scan_completed_at IS NOT NULL AND scanner_engine IS NOT NULL AND length(trim(scanner_engine)) > 0 AND scanner_version IS NOT NULL AND length(trim(scanner_version)) > 0 AND scan_result_code IS NOT NULL AND length(trim(scan_result_code)) > 0)
+  ),
   ADD CONSTRAINT temporary_restricted_uploads_expected_mime_ck CHECK (expected_mime_type IN ('image/jpeg', 'image/png', 'image/heic', 'image/heif')),
   ADD CONSTRAINT temporary_restricted_uploads_verified_mime_ck CHECK (verified_mime_type IS NULL OR verified_mime_type IN ('image/jpeg', 'image/png', 'image/heic', 'image/heif')),
   ADD CONSTRAINT temporary_restricted_uploads_size_ck CHECK (size_bytes IS NULL OR size_bytes BETWEEN 1 AND 10485760),
