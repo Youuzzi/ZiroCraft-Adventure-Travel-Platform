@@ -63,7 +63,7 @@ Kolom umum:
 | `faq_items` | `id uuid`, `question varchar(500)`, `answer text`, `category varchar(100)`, `sort_order integer`, `is_published boolean`, `created_at timestamptz`, `updated_at timestamptz` | category nullable; sort_order default 0; is_published default false | CHECK sort_order >= 0; source/editing table only; public FAQ comes from SiteConfiguration published snapshot |
 | `navigation_menus` | `id uuid`, `code varchar(64)`, `name varchar(120)`, `created_at timestamptz`, `updated_at timestamptz` | NOT NULL | UNIQUE code; source/editing table only; public navigation comes from SiteConfiguration published snapshot |
 | `navigation_items` | `id uuid`, `menu_id uuid`, `parent_id uuid`, `label varchar(160)`, `target_type varchar(32)`, `target_value varchar(500)`, `sort_order integer`, `is_active boolean`, `created_at timestamptz`, `updated_at timestamptz` | parent nullable; sort_order default 0; is_active true | FK menu dan self-reference; CHECK sort_order >= 0; validasi siklus tree di aplikasi; source/editing table only, public navigation comes from SiteConfiguration published snapshot |
-| `media_assets` | `id uuid`, `storage_key varchar(500)`, `original_filename varchar(255)`, `mime_type varchar(160)`, `size_bytes bigint`, `checksum varchar(128)`, `visibility varchar(24)`, `scan_status varchar(24)`, `uploaded_by_user_id uuid`, `created_at timestamptz` | uploaded_by nullable untuk import sistem; storage_key opaque dan bukan public URL; binary berada di object storage | UNIQUE storage_key; CHECK size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED; FK uploader; public delivery requires CLEAN + PUBLIC |
+| `media_assets` | `id uuid`, `storage_key varchar(500)`, `original_filename varchar(255)`, `mime_type varchar(160)`, `size_bytes bigint`, `checksum varchar(128)`, `visibility varchar(24)`, `scan_status varchar(24)`, `uploaded_by_user_id uuid`, `created_at timestamptz` | uploaded_by nullable untuk import sistem; storage_key opaque dan bukan public URL; binary berada di object storage; purpose belum ada pada schema main (SG-008) | UNIQUE storage_key; CHECK size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED; FK uploader; purpose classification/guards belum diterapkan |
 | `gallery_albums` | `id uuid`, `slug varchar(180)`, `title varchar(240)`, `description text`, `status varchar(24)`, `created_at timestamptz`, `updated_at timestamptz` | description nullable | UNIQUE lower(slug) |
 | `gallery_items` | `id uuid`, `album_id uuid`, `media_asset_id uuid`, `caption text`, `sort_order integer`, `created_at timestamptz` | caption nullable; sort_order default 0 | FK album/media; CHECK sort_order >= 0; source/editing table only, public gallery comes from revision media snapshots |
 | `slug_redirects` | `id uuid`, `entity_type varchar(40)`, `old_slug varchar(180)`, `target_path varchar(500)`, `created_at timestamptz` | NOT NULL | UNIQUE (entity_type, lower(old_slug)); target_path bukan FK |
@@ -217,6 +217,20 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `temporary_restricted_uploads` | `id uuid`, `checkout_context_id`, `participant_slot_id`, `evidence_type`, unique opaque `storage_key`, expected/verified MIME, size, checksum, upload status, scan status, expiry, claim timestamp, unique claimed evidence reference | Composite FK slot+context; partial unique active attempt per slot+evidence_type; unique/FK claim; state changes restricted to trusted backend/scanner |
 
 Partial indexes, functional indexes, and cross-row guards remain SQL migration-owned where Prisma cannot express them. CHECK constraints are row-local; use composite FK/unique/trigger as appropriate for cross-row invariants. No polymorphic target FK is proposed.
+
+## SG-008 proposed MediaAsset purpose delta — not yet migrated
+
+> Current Prisma/SQL schema has no purpose column. The proposal below is documented in [SG-008 Design V1](../implementation/sg-008-cms-media-purpose-isolation-design.md) and is not current database state.
+
+| Association owner | Proposed MediaAsset purpose |
+|---|---|
+| GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia | CMS_CONTENT |
+| ProductMedia, TravelProductRevisionMedia | CATALOG_CONTENT |
+| PaymentSubmission.proof_media_asset_id | PAYMENT_PROOF |
+| RefundPayout.proof_media_asset_id | REFUND_PROOF |
+| Expense.attachment_media_asset_id | EXPENSE_ATTACHMENT |
+
+Add `media_assets.purpose varchar(32) NOT NULL` after staged classification/backfill. Final CHECK allowlist contains only the five purposes above. CMS_CONTENT and CATALOG_CONTENT are deliberately separate; no cross-purpose sharing. OPERATIONAL_PRIVATE is not included until an actual Operations/Crew MediaAsset association exists. Purpose is server-assigned and immutable. PostgreSQL association-purpose triggers must cover INSERT and UPDATE on all eight FK paths; publish triggers must additionally check owner-specific purpose. Visibility and scan_status remain independent.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
