@@ -61,7 +61,7 @@ TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecut
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.read` | — | Preparation status + checklist snapshots |
+| GET `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.read` | — | Preparation status/version, noChecklistReason, template hash, checklist snapshots |
 | POST `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.manage` | `templateIds[]` (may be empty only if no applicable checklist is confirmed) | One DRAFT preparation + immutable snapshots of selected active PRE_TRIP items; one per Departure |
 | PUT `/admin/operations/departures/{departureId}/preparation/checklist/{recordId}` | `operations.preparation.manage` | `status` COMPLETED/SKIPPED, `notes?`, `expectedVersion` | Updated preparation item |
 | POST `/admin/operations/departures/{departureId}/preparation/ready` | `operations.preparation.manage` | `expectedVersion`, `noChecklistReason?` | READY only if all required items COMPLETED; if no snapshot items, non-empty noChecklistReason required |
@@ -74,8 +74,8 @@ TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecut
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem |
-| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope PRE_TRIP/ON_TRIP/POST_TRIP, `items[]` | Checklist template |
-| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope PRE_TRIP/ON_TRIP/POST_TRIP, `items[]` with `isActive?` (default true) | Checklist template |
+| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields including item isActive; source edits do not mutate existing preparation snapshots | Updated template |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | Updated ChecklistRecord |
 
