@@ -37,9 +37,9 @@ Nama model/tabel berikut adalah rekomendasi schema yang dipilih untuk rancangan 
 
 1. **PublicCheckoutContext** — satu anonymous checkout context; menyimpan context_token_hash, participant_count, status (ACTIVE/COMPLETED/EXPIRED/REVOKED), expires_at, created_at, updated_at. Cookie credential disimpan dalam bentuk hash saja; context ID bukan credential.
 2. **CheckoutParticipantSlot** — satu row per peserta; menyimpan checkout_context_id, slot_number, created_at. UNIQUE(checkout_context_id, slot_number). Slot ID opaque dan tidak berisi PII.
-3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED), scan_status (PENDING/CLEAN/REJECTED), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent per evidence_type pada satu waktu. Allowlist KTP_FRONT; KTP_BACK hanya bila kebijakan intake mengharuskannya.
+3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED), scan_status (PENDING/CLEAN/REJECTED/ERROR), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent per evidence_type pada satu waktu. Allowlist KTP_FRONT; KTP_BACK hanya bila kebijakan intake mengharuskannya.
 
-Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; CheckoutParticipantSlot 1:N TemporaryRestrictedUpload; TemporaryRestrictedUpload 0..1 RestrictedEvidenceRecord setelah claim. Constraint/partial unique index mencegah dua active upload untuk slot yang sama dan satu upload di-claim ke lebih dari satu evidence record. PublicCheckoutContext bukan customer account dan tidak berelasi ke User/Booker identity.
+Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; CheckoutParticipantSlot 1:N TemporaryRestrictedUpload; TemporaryRestrictedUpload 0..1 RestrictedEvidenceRecord setelah claim. Constraint/partial unique index mencegah dua active upload untuk kombinasi slot+evidence_type yang sama dan satu upload di-claim ke lebih dari satu evidence record. PublicCheckoutContext bukan customer account dan tidak berelasi ke User/Booker identity.
 
 ## 3. End-to-end upload dan checkout lifecycle
 
@@ -169,7 +169,7 @@ Migration SG-008 harus mengaudit semua relasi MediaAsset dan memakai staged back
 2. Context token disimpan sebagai hash; tidak ada token plaintext pada DB/log. Context ID bukan authentication credential.
 3. Slot identifier opaque dan unique dalam context; server memvalidasi slot ownership.
 4. Upload intent memiliki object key unique, expiry, upload/scan state, checksum/size, claim state, dan claimed evidence reference.
-5. Partial unique constraint mencegah lebih dari satu active upload per slot; unique claim mencegah satu upload di-claim ke dua participant.
+5. Partial unique constraint mencegah lebih dari satu active upload per slot+evidence_type; unique claim mencegah satu upload di-claim ke dua participant.
 6. Booking transaction membuat RestrictedEvidenceRecord dan mengubah temporary upload menjadi CLAIMED atomically pada database.
 7. Cleanup hanya memilih unclaimed expired records; CLAIMED/Legal Hold tidak boleh dihapus.
 8. FK/unique/index/check constraints dan partial indexes diuji pada PostgreSQL.
