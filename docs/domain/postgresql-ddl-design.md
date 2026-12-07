@@ -108,7 +108,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99 tabel, 862 kolom setelah SG-001 checkout persistence). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (100 tabel, 876 kolom setelah SG-001 checkout persistence dan SG-008 media-purpose schema). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -141,7 +141,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99
 | `faq_items` | — | CHECK sort_order >= 0; draft source only; public FAQ is in SiteConfigurationRevision snapshot |
 | `navigation_menus` | — | UNIQUE `code`; draft source only; public navigation is in SiteConfigurationRevision snapshot |
 | `navigation_items` | `menu_id → navigation_menus`, `parent_id → navigation_items` nullable | CHECK sort_order >= 0; self-parent dilarang; siklus tree dicegah di service; draft source only |
-| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE storage_key; CHECK size_bytes >= 0; visibility IN ('PUBLIC','PRIVATE','RESTRICTED'); scan_status IN ('PENDING_SCAN','CLEAN','REJECTED','QUARANTINED'); public delivery requires CLEAN + PUBLIC |
+| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE storage_key; CHECK purpose allowlist (CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT) and purpose/visibility matrix; immutable purpose/storage identity; public delivery requires CMS_CONTENT/CATALOG_CONTENT + CLEAN + PUBLIC + published revision |
+| `media_asset_upload_intents` | `media_asset_id,purpose → media_assets(id,purpose)`, optional typed `booking_id`, `refund_payout_attempt_id`, `expense_id`, `created_by_user_id → users` | UNIQUE media_asset_id and (media_asset_id,purpose); target-shape/status CHECKs; indexes status/expiry and purpose/status/uploaded; one-time financial claim; no CMS/Catalog financial target mixing |
 | `gallery_albums` | — | UNIQUE lower(slug); CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); draft/source only until gallery publication snapshot is attached to a revision |
 | `gallery_items` | `album_id → gallery_albums`, `media_asset_id → media_assets` | CHECK sort_order >= 0; index album/order; draft source only |
 | `slug_redirects` | — | UNIQUE (`entity_type`, lower(`old_slug`)); target_path adalah nilai navigasi, bukan FK |
@@ -360,7 +361,7 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK komposit/siklik ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama.
 
 1. **Identity:** users, roles, permissions.
-2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
+2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, media_asset_upload_intents, gallery_albums, slug_redirects.
 3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
 4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes, rate_limit_buckets.
 5. **CMS children:** page_revisions, site_configuration_revisions, page_revision_media, site_configuration_revision_media, article_category_assignments, navigation_items, gallery_items.
