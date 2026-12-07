@@ -86,7 +86,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 9. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
 10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
-11. **Peserta dewasa tidak hadir saat checkout:** apakah Booker boleh menyelesaikan entry dan melanjutkan checkout, atau peserta wajib meninjau serta mengonfirmasi sendiri? Baseline: Booker boleh membantu mengisi tetapi tidak boleh mengonfirmasi atas nama peserta dewasa lain.
+
 12. **Vocabulary gender peserta — CONFIRMED:** kode internal `MALE`/`FEMALE`, label UI `Laki-laki`/`Perempuan`. Referensi eRinjani TNGR yang ditinjau menggunakan `Male`/`Female`; perbedaan destinasi tertentu ditangani saat onboarding destinasi.
 13. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
 14. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
@@ -102,7 +102,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
 - Membangun satu alur website publik dari detail trip → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat alur payment link atau participant intake link terpisah.
-- Formulir peserta ditampilkan per orang di checkout. Setiap peserta mendapat record sendiri dan konfirmasi kebenaran data pada form yang sama. Konfirmasi tersebut adalah pernyataan data, bukan klaim verifikasi identitas melalui OTP.
+- Formulir peserta ditampilkan per orang di checkout dan boleh seluruhnya diisi oleh Booker. Setiap peserta mendapat record sendiri; satu attestation Booker mencakup seluruh data yang dikirim. Tidak ada konfirmasi individual peserta.
 - OTP bukan kebutuhan customer checkout. MFA/TOTP untuk akun staf/Admin dan tindakan internal yang sensitif adalah kontrol keamanan terpisah; jangan menerapkannya sebagai hambatan pendaftaran pelanggan.
 
 - Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
