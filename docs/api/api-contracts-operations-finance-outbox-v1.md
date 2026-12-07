@@ -50,21 +50,22 @@ Before history finalization, every participant must have terminal attendance/dep
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `startedAt`, optional initial summary | TripExecution IN_PROGRESS |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | optional initial summary; server timestamp | TripExecution IN_PROGRESS; requires Preparation READY |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
-| POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `completedAt`, `summary?` | COMPLETED |
-| POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`, `abortedAt` | ABORTED |
+| POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
+| POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
 
-TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution per Departure. Start/complete/abort idempotent; terminal state tidak kembali aktif. Start requires DeparturePreparation READY when active required PRE_TRIP templates exist.
+TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution per Departure. Start/complete/abort idempotent; terminal state tidak kembali aktif. Start requires a READY DeparturePreparation for every Departure (recommended V1 policy); if no checklist items apply, READY requires an explicit no-checklist reason. No client timestamp is accepted.
 
 ### 3.2 DeparturePreparation — SG-003
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.read` | — | Preparation status + checklist snapshots |
-| POST `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.manage` | Optional template selection | DRAFT preparation + snapshotted active PRE_TRIP items |
+| POST `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.manage` | `templateIds[]` (may be empty only if no applicable checklist is confirmed) | One DRAFT preparation + immutable snapshots of selected active PRE_TRIP items; one per Departure |
 | PUT `/admin/operations/departures/{departureId}/preparation/checklist/{recordId}` | `operations.preparation.manage` | `status` COMPLETED/SKIPPED, `notes?`, `expectedVersion` | Updated preparation item |
-| POST `/admin/operations/departures/{departureId}/preparation/ready` | `operations.preparation.manage` | `expectedVersion` | READY only if all required items COMPLETED |
+| POST `/admin/operations/departures/{departureId}/preparation/ready` | `operations.preparation.manage` | `expectedVersion`, `noChecklistReason?` | READY only if all required items COMPLETED; if no snapshot items, non-empty noChecklistReason required |
+| POST `/admin/operations/departures/{departureId}/preparation/reopen` | `operations.preparation.manage` | `expectedVersion`, `reason` | DRAFT; only before TripExecution exists; AuditEvent required |
 
 **Blocking schema gap:** current ChecklistRecord requires trip_execution_id and cannot persist before trip start. Add DeparturePreparation + DeparturePreparationChecklistRecord. Only PRE_TRIP templates are snapshotted into preparation; ON_TRIP/POST_TRIP remain attached to TripExecution ChecklistRecord. Required items cannot be SKIPPED in V1; optional SKIPPED requires reason. Template edits must not rewrite an existing preparation snapshot. Reopening READY requires permission/reason/audit. No fake IN_PROGRESS TripExecution is allowed.
 
@@ -73,7 +74,7 @@ TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecut
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem |
-| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope PRE_TRIP/ON_TRIP/POST_TRIP, `items[]` | Checklist template |
 | PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | Updated ChecklistRecord |
