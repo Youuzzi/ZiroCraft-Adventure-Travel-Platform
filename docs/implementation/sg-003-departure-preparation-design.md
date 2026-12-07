@@ -64,6 +64,10 @@ Constraints:
 - Parent status/version changes use optimistic expectedVersion; state changes audit.
 - `reopened_*` menyimpan reopen terakhir; seluruh event reopen/ready tetap berada di AuditEvent (append-only).
 
+### 3.1.1 ChecklistItem retirement support
+
+Tambahkan `ChecklistItem.is_active boolean NOT NULL DEFAULT true`. OperationalChecklist.is_active mengaktifkan/menonaktifkan seluruh template; ChecklistItem.is_active mengaktifkan/menonaktifkan satu item tanpa destructive delete. Preparation baru hanya menyalin item aktif. Perubahan is_active/label/order/required setelah snapshot tidak mengubah Preparation lama. Source rows yang sudah direferensikan tetap RESTRICT-protected.
+
 ### 3.2 `DeparturePreparationChecklistRecord`
 
 Satu row per item snapshot:
@@ -79,6 +83,7 @@ Satu row per item snapshot:
 
 Constraints:
 - FK parent Preparation, source Checklist, source ChecklistItem.
+- Tambahkan UNIQUE target `(ChecklistItem.id, ChecklistItem.operational_checklist_id)` dan composite FK `(source_checklist_item_id, source_checklist_id)` agar pasangan template/item tidak dapat dipalsukan.
 - UNIQUE `(departure_preparation_id, source_checklist_item_id)`.
 - scope_snapshot must be PRE_TRIP.
 - sort_order_snapshot >= 0.
@@ -93,8 +98,8 @@ The snapshot stores both source references for traceability and snapshot text/fl
 
 The current template schema has only scope and is_active; it cannot determine product-specific applicability. Therefore the engineering baseline is:
 - Admin explicitly selects one or more active PRE_TRIP templates when creating a DeparturePreparation.
-- Server rejects template IDs that are inactive, wrong-scope, duplicated, or outside the installation.
-- In one transaction, lock selected templates and their ChecklistItems in deterministic order, snapshot the current template name/scope and all items sorted by sort_order then stable ID, create the parent and child records, compute template_set_hash, and commit.
+- Server rejects template IDs that are inactive, wrong-scope, duplicated, or outside the installation; inactive ChecklistItem rows are not copied.
+- In one transaction, lock selected active templates and their active ChecklistItems in deterministic order, snapshot the current template name/scope and active items sorted by sort_order then stable ID, create the parent and child records, compute template_set_hash, and commit.
 - Template edits after snapshot affect only future preparations.
 - No free-form template fields or raw HTML are copied into checklist records.
 - ON_TRIP/POST_TRIP templates are never copied into preparation.
