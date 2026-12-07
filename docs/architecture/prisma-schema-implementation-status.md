@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 7 Desember 2026. Angka dan status merujuk branch `main` pada commit `60d7ec38821db3798444fbb654e304c2a82841e5`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 7 Desember 2026. Angka dan status merujuk baseline branch `main` setelah PR #42; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
