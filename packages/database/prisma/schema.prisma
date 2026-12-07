@@ -1054,7 +1054,7 @@ model TemporaryRestrictedUpload {
   verified_mime_type String? @db.VarChar(100)
   size_bytes BigInt?
   checksum String? @db.VarChar(128)
-  encryption_key_reference String? @db.VarChar(160)
+  encryption_key_reference String? @db.VarChar(240)
   storage_object_version String? @db.VarChar(240)
   upload_status String @db.VarChar(24)
   scan_status String @db.VarChar(24)
