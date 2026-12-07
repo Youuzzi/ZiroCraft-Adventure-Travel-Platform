@@ -1024,6 +1024,7 @@ model PublicCheckoutContext {
   rel_booking_id Booking? @relation("R_public_checkout_contexts_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_checkout_participant_slots_checkout_context_id CheckoutParticipantSlot[] @relation("R_checkout_participant_slots_checkout_context_id")
   rel_temporary_restricted_uploads_checkout_context_id TemporaryRestrictedUpload[] @relation("R_temporary_restricted_uploads_checkout_context_id")
+  @@index([status, expires_at, absolute_expires_at])
   @@map("public_checkout_contexts")
 }
 
