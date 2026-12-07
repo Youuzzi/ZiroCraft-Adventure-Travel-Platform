@@ -44,6 +44,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
 - [Schema Gap Design Closure — Master Workplan V1](implementation/schema-gap-design-closure-workplan.md)
+- [SG-001 — Booking dan Public Checkout Design V1](implementation/sg-001-booking-public-checkout-design.md)
 - [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
