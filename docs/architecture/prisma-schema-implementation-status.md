@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 7 Desember 2026. Angka dan status merujuk branch `main` pada commit `22633cb8154d2e1add10af85c87e4291d4322720`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 7 Desember 2026. Angka dan status merujuk branch `main` pada commit `60d7ec38821db3798444fbb654e304c2a82841e5`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -41,7 +41,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
 | SG-006 MFA challenge expiry index | Selesai/reconciled | Index yang tidak dipakai query dihapus; expiry check tetap berjalan |
-| SG-008 MediaAsset purpose | Belum dimigrasikan | Immutable purpose (PUBLIC_CONTENT/PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT/OPERATIONAL_PRIVATE), safe backfill, dan DB association-purpose guards harus tersedia sebelum CMS/Media runtime |
+| SG-008 MediaAsset purpose | Belum dimigrasikan | Immutable purpose (`CMS_CONTENT`/`CATALOG_CONTENT`/`PAYMENT_PROOF`/`REFUND_PROOF`/`EXPENSE_ATTACHMENT`), safe backfill, dan DB association-purpose guards harus tersedia sebelum CMS/Media runtime; `OPERATIONAL_PRIVATE` tidak termasuk allowlist V1 sampai association Operations/Crew nyata tersedia |
 
 RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri dengan storage key dan encryption key reference; SG-008 MediaAsset purpose tidak boleh dianggap berlaku pada RestrictedEvidenceRecord.
 
@@ -63,4 +63,4 @@ Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikas
 
 Masih diperlukan Owner provisioning/invitation/password reset, DB runtime grants, full PII/restricted evidence encryption and authorization review, audit redaction/sensitive-read review, integration/concurrency/security tests, object storage and scanning, backup/restore, deployment/monitoring, and rollback drills.
 
-**Kesimpulan:** Prisma schema dan lima migration merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
+**Kesimpulan:** Prisma schema dan enam migration merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
