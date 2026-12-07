@@ -311,90 +311,37 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ## 8. SG-008 — MediaAsset purpose/domain classification
 
-### 8.1 Masalah yang diverifikasi pada schema main
+> Detailed canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). This section is a high-level summary; the linked design owns the full association inventory, purpose map, migration stages, DB trigger strategy, access permissions, failure handling, and tests.
 
-MediaAsset dipakai lintas domain melalui GalleryItem, ProductMedia, PageRevisionMedia, TravelProductRevisionMedia, SiteConfigurationRevisionMedia, PaymentSubmission.proof_media_asset_id, RefundPayout.proof_media_asset_id, dan Expense.attachment_media_asset_id. MediaAsset memiliki storage_key, original_filename, mime_type, size_bytes, checksum, visibility, scan_status, dan uploaded_by_user_id, tetapi belum memiliki purpose/domain ownership.
+### 8.1 Verified gap
 
-RestrictedEvidenceRecord menyimpan storage_key dan encryption_key_reference sendiri pada encrypted evidence archive dan tidak menggunakan relasi MediaAsset. Pemisahan ini wajib dipertahankan. Visibility PRIVATE saja tidak menjelaskan domain pemilik atau siapa yang boleh mengelola metadata; CMS media list/read/attach berisiko mengembalikan metadata asset Payment/Refund/Finance kepada actor yang hanya memiliki cms.media.read.
+Prisma and SQL migrations currently define MediaAsset metadata, visibility, scan state, and eight independent association paths, but no purpose/owner-domain field or association-purpose guard. Existing publication triggers validate CLEAN + PUBLIC but cannot validate domain purpose. RestrictedEvidenceRecord remains a separate encrypted storage subsystem and must never become MediaAsset.
 
-### 8.2 Model proposal
+### 8.2 Proposed V1 purpose vocabulary
 
-Tambahkan field purpose immutable pada MediaAsset:
-
-| Field | Type proposal | Rule |
-|---|---|---|
-| purpose | VARCHAR(32) NOT NULL | Server-assigned; client tidak boleh memilih atau mengubah |
-| Allowed values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE |
-
-Purpose mapping:
-
-- PUBLIC_CONTENT: Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations. Asset dapat PRIVATE selama draft; public delivery hanya jika CLEAN + PUBLIC + attached ke revision published yang valid.
-- PAYMENT_PROOF: PaymentSubmission proof; private dan hanya Payment scope.
-- REFUND_PROOF: RefundPayout proof; private dan hanya Refund/Payment scope.
-- EXPENSE_ATTACHMENT: Expense attachment; private dan hanya Finance scope.
-- OPERATIONAL_PRIVATE: MediaAsset private operasional lain yang tidak memiliki public purpose; default deny dan tidak dapat diakses CMS/public API.
-- KTP/Restricted Evidence tidak memiliki MediaAsset row dan tidak masuk purpose enum ini.
-
-Purpose tidak menggantikan visibility atau scan_status:
-- purpose = domain/purpose owner;
-- visibility = PUBLIC/PRIVATE/RESTRICTED;
-- scan_status = PENDING_SCAN/CLEAN/REJECTED/QUARANTINED.
-
-### 8.3 API/service rules
-
-- CMS upload-intent menetapkan purpose PUBLIC_CONTENT di server; request client tidak menerima field purpose.
-- Catalog product media upload menetapkan PUBLIC_CONTENT.
-- Payment/Refund/Finance upload routes menetapkan purpose sesuai domain.
-- GET /admin/cms/media hanya mengembalikan PUBLIC_CONTENT dan metadata aman; tidak boleh query seluruh MediaAsset.
-- CMS attachment service hanya menerima PUBLIC_CONTENT. Payment/Refund/Expense services hanya menerima purpose miliknya.
-- Purpose immutable setelah create. Cross-purpose association ditolak; satu MediaAsset tidak boleh dipakai sekaligus sebagai public content dan financial evidence.
-- Public delivery mensyaratkan PUBLIC_CONTENT + visibility PUBLIC + scan_status CLEAN + association ke revision yang sedang published.
-- Media delivery service tidak menerima arbitrary asset ID tanpa memeriksa purpose, owner/revision association, dan published pointer.
-
-### 8.4 Database association-purpose guards
-
-CHECK pada MediaAsset.purpose tidak dapat memvalidasi row di tabel relasi lain. Enforce kompatibilitas melalui PostgreSQL constraint triggers atau equivalent DB-enforced guard functions, bukan application-only checks:
-
-| Association table / FK owner | Required MediaAsset purpose |
+| Purpose | Owner and association paths |
 |---|---|
-| PageRevisionMedia | PUBLIC_CONTENT |
-| SiteConfigurationRevisionMedia | PUBLIC_CONTENT |
-| TravelProductRevisionMedia | PUBLIC_CONTENT |
-| ProductMedia | PUBLIC_CONTENT |
-| GalleryItem | PUBLIC_CONTENT |
-| PaymentSubmission.proof_media_asset_id | PAYMENT_PROOF |
-| RefundPayout.proof_media_asset_id | REFUND_PROOF |
-| Expense.attachment_media_asset_id | EXPENSE_ATTACHMENT |
+| `CMS_CONTENT` | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
+| `CATALOG_CONTENT` | ProductMedia, TravelProductRevisionMedia |
+| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id |
+| `REFUND_PROOF` | RefundPayout.proof_media_asset_id |
+| `EXPENSE_ATTACHMENT` | Expense.attachment_media_asset_id |
 
-Trigger memvalidasi INSERT dan UPDATE pada media_asset_id/proof_media_asset_id/attachment_media_asset_id. Purpose update ditolak setelah asset dibuat; perubahan purpose harus membuat MediaAsset baru dan reattach melalui owning domain workflow. MediaAsset delete tetap RESTRICT ketika direferensikan. RestrictedEvidenceRecord tidak termasuk matrix ini karena memakai storage_key + encryption_key_reference sendiri.
+CMS and Catalog are intentionally separate. Same binary needed by both domains must be copied to a distinct MediaAsset/storage key; one asset cannot be shared cross-purpose. `OPERATIONAL_PRIVATE` is not included in V1 because no Operations/Crew MediaAsset association exists in the audited schema. Add it only with a concrete future association.
 
-### 8.5 Migration/backfill
+Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
 
-1. Tambahkan purpose nullable sementara.
-2. Backfill berdasarkan relation tables:
-   - PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, ProductMedia, GalleryItem → PUBLIC_CONTENT.
-   - PaymentSubmission → PAYMENT_PROOF.
-   - RefundPayout → REFUND_PROOF.
-   - Expense → EXPENSE_ATTACHMENT.
-   - Tidak memiliki relation → OPERATIONAL_PRIVATE.
-   - RestrictedEvidenceRecord tidak di-backfill ke MediaAsset karena merupakan encrypted storage subsystem terpisah.
-3. Jika satu asset direferensikan lebih dari satu purpose group, migration harus gagal dengan daftar conflicting asset IDs. Jangan memilih purpose otomatis; asset harus di-split dan tiap domain diarahkan ke asset yang benar.
-4. Asset tanpa relation tidak otomatis diberi OPERATIONAL_PRIVATE. Purpose hanya ditetapkan dari relation yang terverifikasi atau provenance/upload workflow yang dapat dibuktikan. Asset tanpa klasifikasi tetap NULL/unclassified selama tahap review dan tidak boleh di-list/deliver; lakukan manual classification, quarantine/retire, atau migration harus gagal dengan daftar unresolved asset IDs.
-5. Asset yang terhubung lintas purpose group membuat migration gagal; split asset dan reattach melalui workflow pemilik domain sebelum lanjut.
-6. Set NOT NULL + CHECK allowlist hanya setelah tidak ada conflicting/unclassified asset.
-7. Tambahkan immutable-purpose trigger dan DB association-purpose triggers untuk seluruh relasi di §8.4; application services juga memvalidasi agar error dapat dipetakan ke domain response.
-8. Catalog assertion memeriksa kolom, CHECK, immutability, dan purpose mismatch guards.
+### 8.3 Enforcement and backfill
 
-### 8.6 Acceptance tests
+- Add purpose nullable without default; classify by all eight association columns.
+- CMS associations map to CMS_CONTENT; Catalog associations to CATALOG_CONTENT; Payment, Refund, and Finance map to their respective proof/attachment purpose.
+- Same-purpose multiple associations are allowed. Cross-purpose references require a verified object copy, new MediaAsset row, and reattachment by each owning domain.
+- Unassociated assets require provable upload provenance; otherwise they remain unclassified/blocked. Never default to public or OPERATIONAL_PRIVATE.
+- After preflight and backfill, enforce NOT NULL + allowlist, immutable purpose/storage key, eight association-purpose DB guards, and purpose-aware publication triggers.
+- Query/list/attach/delivery must enforce the same owner-purpose boundary. CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only.
+- RestrictedEvidenceRecord/KTP is outside this matrix.
 
-- CMS list/read tidak mengembalikan PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, atau OPERATIONAL_PRIVATE; RestrictedEvidenceRecord tetap terpisah.
-- CMS attach menolak asset non-PUBLIC_CONTENT.
-- Payment/Refund/Expense attach menolak PUBLIC_CONTENT dan purpose domain lain.
-- Purpose tidak dapat diubah setelah asset dibuat.
-- Asset yang dirujuk dua domain purpose berbeda membuat migration/backfill gagal dan memerlukan split.
-- Asset tanpa relation/provenance tidak otomatis menjadi OPERATIONAL_PRIVATE; tetap unclassified/blocked sampai ditinjau atau migration gagal.
-- Public delivery menolak non-PUBLIC_CONTENT meskipun visibility PUBLIC dan scan_status CLEAN.
-- Cross-domain permission tests membuktikan CMS Editor tidak dapat enumerate atau download bukti Finance/Payment.
+See SG-008 Design V1 for detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
 
 ## 9. Design closure gate — no implementation yet
 
