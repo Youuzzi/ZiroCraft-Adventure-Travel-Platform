@@ -214,7 +214,7 @@ See SG-008 Runtime Implementation Specification for provider-neutral adapter and
 
 ## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001 and SG-008 database/schema baselines are merged to main; SG-003/SG-004 documentation closure was merged via PR #60. SG-003 has no PRE_TRIP persistence; the current audit branch adds only a fail-closed CHECK restricting operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster proposal but no roster migration. SG-002 remains the next design/documentation workstream. Runtime implementation remains on hold until the full-document audit and readiness review are complete.**
+**SG-001 and SG-008 database/schema baselines are merged to main; SG-003/SG-004 documentation closure was merged via PR #60 and the SG-003 checklist-scope CHECK was merged via PR #61. SG-003 has no PRE_TRIP persistence; main restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster proposal but no roster migration. SG-002 remains the next design/documentation workstream after the repository-wide documentation audit/readiness review. Runtime implementation remains on hold until that review is complete.**
 
 Next sequence:
 1. Finish and merge this repository-wide documentation/schema consistency audit.
