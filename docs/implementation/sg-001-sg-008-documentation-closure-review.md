@@ -1,14 +1,14 @@
 # SG-001 / SG-008 Documentation Closure Review
 
 > Review date: 7 December 2026  
-> Review baseline: main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1` (PR #53 merge)  
-> Scope: documentation consistency and relative-link integrity only. No runtime, provider, populated target database, or production verification is claimed.
+> Original baseline: main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1` (PR #53 merge); controlled amendment baseline: this SG-001 API amendment PR.  
+> Scope: documentation consistency and relative-link integrity only. No runtime, provider, populated target database, E2E, or production verification is claimed.
 
 ## 1. Executive verdict
 
 | Workstream | Documentation verdict | Runtime verdict |
 |---|---|---|
-| SG-001 — Booking/Public Checkout | **DOCUMENTATION CHANGE-CONTROL HOLD** | Not implemented |
+| SG-001 — Booking/Public Checkout | **DOCUMENTATION COMPLETE** | Not implemented |
 | SG-008 — CMS Media Purpose Isolation | **DOCUMENTATION COMPLETE** | Not implemented |
 
 These verdicts are intentionally separate. A documentation-complete status is not implementation-complete, E2E-passed, or production-ready.
@@ -24,11 +24,11 @@ The review checked 19 canonical files covering:
 - Client decision register and implementation readiness matrix.
 - Documentation indexes and the SG-001/SG-008 closure plan.
 
-All 19 files were present in the main repository tree. Relative Markdown links across those files were resolved against the repository tree: **0 broken relative links**.
+All 19 original review files were present in the main repository tree and their relative Markdown links resolved: **0 broken relative links**. After the controlled amendment, all 10 touched canonical API/runtime/frontend/traceability/closure/readiness/index files were re-fetched from the amendment branch and checked against its full repository tree: all 10 were present and **0 broken relative links** were found.
 
-PR #53 CI run #547 passed the repository workflow, including Prisma validation/client generation, PostgreSQL 18.7 migration/catalog assertions, SG-008 read-only preflight and purpose-behavior checks, lint, typecheck, tests, and build. These checks validate the repository code and clean CI database only; they do not establish populated customer database or object-storage readiness.
+PR #53 CI run #547, PR #54 CI run #549, and main push CI run #550 passed Prisma validation/client generation, PostgreSQL 18.7 migration/catalog assertions, SG-008 read-only preflight and purpose-behavior checks, lint, typecheck, tests, and build. These checks validate the repository code and clean CI database only; they do not establish populated customer database or object-storage readiness.
 
-## 3. SG-001 — controlled API change hold
+## 3. SG-001 — controlled API amendment complete
 
 ### Completed documentation
 - Frozen SG-001 design and specialized Restricted Evidence contract are indexed.
@@ -38,12 +38,10 @@ PR #53 CI run #547 passed the repository workflow, including Prisma validation/c
 - Initial payment-instruction expiry is recorded as 15 minutes, with capacity release, authoritative server deadline, display-only browser countdown, and late-payment reconciliation.
 - Unresolved NUN decisions have named owners, downstream impact, and explicit safe interim behavior/activation gates.
 
-### Blocking discrepancy
-Frozen [Booking/Payment API Contract §4.1](../api/api-contracts-booking-payment-v1.md) still describes initial expiry timing as undecided. That conflicts with the confirmed 15-minute business rule. The separate [controlled change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) is documented and indexed, but it is not itself an approved API amendment.
+### Controlled amendment result
+The controlled [Booking/Payment API Contract §4.1–4.2](../api/api-contracts-booking-payment-v1.md) amendment now records the 15-minute initial `FULL`/`DEPOSIT` instruction deadline, server-generated `validUntil`, the existing schema state transitions (`Booking.EXPIRED`, `CapacityAllocation.RELEASED`, `PaymentInstruction.REVOKED`), and late-payment reconciliation. The [amendment record](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) documents the rationale and impact. Runtime/frontend/traceability specifications are reconciled to the canonical contract.
 
-**Required before SG-001 Documentation Complete and before implementing the affected expiry path:** approve and merge the API contract amendment, then reconcile the runtime/frontend/traceability documents against the amended canonical contract.
-
-Other NUN-owned items remain explicitly gated, including participant cancellation/refund policy, final H-3 consequence for reachable participants, destination-specific SIMAKSI mapping, launch payment-method operations, checkout recovery procedure, retention schedule/Legal Hold authority, and Restricted Evidence staff role assignment. ZiroCraft must not invent these policies.
+The amendment does not alter the H-3 `BALANCE` due schedule, define the later balance-instruction validity, or settle remaining NUN-owned cancellation/refund, reachable-participant H-3, destination mapping, launch provider operations, retention/legal-hold, or Restricted Evidence role-assignment decisions. Those remain explicit implementation/production gates. ZiroCraft must not invent these policies.
 
 ## 4. SG-008 — Documentation Complete
 
@@ -70,7 +68,7 @@ No frozen SG-001/SG-008 design, API, authorization, module integration, transact
 
 ## 6. Next actions
 
-1. Keep SG-008 in Documentation Complete; do not start runtime implementation until the relevant environment/provider gates are satisfied.
-2. Obtain formal approval for the SG-001 15-minute expiry API contract amendment and merge it through controlled change.
-3. Re-run the SG-001 consistency review after the amendment; only then record SG-001 Documentation Complete.
-4. Keep runtime implementation and E2E execution as later, distinct stages.
+1. Keep SG-001 and SG-008 in Documentation Complete; runtime implementation remains a separate stage.
+2. Before affected SG-001 runtime work, follow the amended API contract exactly and complete application/security/provider readiness gates.
+3. Obtain the remaining NUN-owned policy decisions before activating their affected production workflows.
+4. Keep runtime implementation, integration testing, browser E2E, and production readiness as later, distinct stages.
