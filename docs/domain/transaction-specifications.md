@@ -447,7 +447,7 @@ Status allowlist Departure dan TripExecution tetap ditutup setelah state machine
 - Write AuditEvent/OutboxMessage atomically. Retry with the same key returns the same TripExecution and actual crew; any failure rolls back TripExecution and all handoff changes.
 
 **Actual add/remove and CrewProfile lifecycle**
-- Ad-hoc actual add locks Departure → TripExecution → active CrewRole → CrewProfile → CrewAssignment; require TripExecution IN_PROGRESS, operations.crew.actual.manage, non-empty notes as reason, and overlap validation. source_planned_assignment_id is NULL.
+- Ad-hoc actual add locks Departure → TripExecution → active CrewRole → CrewProfile → CrewAssignment; require TripExecution IN_PROGRESS, operations.crew.actual.manage, and a non-empty API `reason` persisted in `CrewAssignment.notes`, plus overlap validation. source_planned_assignment_id is NULL.
 - Actual removal locks the same resources, requires reason and expectedVersion, and changes ACTIVE → REMOVED with actor/time/audit. No hard delete.
 - COMPLETED/ABORTED freezes actual CrewAssignment rows. An IN_PROGRESS actual assignment reserves the CrewProfile until execution becomes terminal, so overruns block conflicting future planned assignments.
 - CrewProfile INACTIVE/ARCHIVED transition locks the profile and is rejected while PLANNED/CONFIRMED planned rows or ACTIVE assignments on IN_PROGRESS executions remain.
