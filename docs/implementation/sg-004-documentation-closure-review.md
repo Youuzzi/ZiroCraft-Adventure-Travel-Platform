@@ -1,5 +1,8 @@
 # SG-004 Documentation Closure Review
 
+> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT.** The earlier planned/actual automation package is retained as audit history, not the current V1 scope. SG-004 now retains only a simple Departure crew roster; see [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md). Cross-document reconciliation remains required before closure.
+
+
 > Review scope: documentation consistency only. No Prisma migration, PostgreSQL trigger execution, concurrency test execution, Admin UI implementation, browser E2E, or production behavior is claimed.
 
 ## 1. Verdict

@@ -1,5 +1,8 @@
 # Spesifikasi Transaksi dan Konsistensi
 
+> **SG-003/SG-004 amendment notice:** The SG-003 PRE_TRIP snapshot/readiness lock protocol and SG-004 planned/actual overlap, row-lock, and atomic handoff protocols below are superseded for V1. No PRE_TRIP Preparation transaction or READY gate is required. Crew roster writes are simple Departure-scoped administrative transactions; no automated cross-Departure overlap/buffer validation or TripExecution handoff is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Remaining generic/SG-002 transaction rules are unaffected.
+
+
 > Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final.
 
 ## 1. Tujuan dan prinsip global
@@ -44,36 +47,28 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 
 1. IdempotencyRecord (unique claim) untuk operasi idempoten.
 2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
-3. OperationalChecklist rows (khusus PRE_TRIP snapshot), urut berdasarkan UUID menaik.
-4. ChecklistItem rows (khusus PRE_TRIP snapshot), urut berdasarkan UUID menaik.
-5. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-6. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-7. Booking rows, urut berdasarkan UUID menaik.
-8. BookingCancellationRequest bila use case memutuskan cancellation.
-9. PaymentObligation.
-10. PaymentSubmission.
-11. PaymentTransaction.
-12. Refund.
-13. DeparturePreparation (untuk readiness/reopen/TripExecution start).
-14. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewRole/CrewProfile lock).
-15. CrewRole rows, urut code menaik.
-16. CrewProfile rows, urut UUID menaik.
-17. DepartureParticipantAttendance rows, urut participant_reference/id.
-18. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
-19. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+3. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+4. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+5. Booking rows, urut berdasarkan UUID menaik.
+6. BookingCancellationRequest bila use case memutuskan cancellation.
+7. PaymentObligation.
+8. PaymentSubmission.
+9. PaymentTransaction.
+10. Refund.
+11. TripExecution (existing row, atau insert di dalam transaksi start).
+12. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+13. DepartureParticipantAttendance rows, urut participant_reference/id.
+14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. Checkout context/upload locks hanya digunakan pada finalization; upload-intent creation mengunci context → upload tanpa mengunci Departure/Booking, sedangkan cleanup hanya mengunci upload row dan tidak pernah mengambil lock parent.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
 - Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → DepartureParticipantAttendance. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
-- Booking confirmation, attendance marking, preparation, planned/actual crew, Departure schedule update, dan history finalization selalu mengunci Departure lebih dahulu. Booking confirmation tidak boleh mengunci Booking sebelum Departure.
-- PRE_TRIP preparation create mengunci IdempotencyRecord → Departure → selected OperationalChecklist rows sorted → active ChecklistItem rows sorted; snapshot parent/children, hash, actor/time, AuditEvent, and OutboxMessage are committed atomically. Template-management writes lock template → item and never acquire Departure, preventing a reverse lock cycle.
-- Preparation item update/READY/reopen mengunci Departure → DeparturePreparation → child records in stable ID order; every successful mutation increments parent version. Append locks Departure → source template/item → DeparturePreparation → child rows to preserve the canonical lock order, requires parent DRAFT, recomputes the hash over the full ordered snapshot set, and preserves all prior snapshot rows.
-- TripExecution start mengunci Departure → DeparturePreparation only when the approved mandatory-preparation policy applies → TripExecution insert → CrewRole rows sorted → CrewProfile rows sorted → planned assignment rows. It rejects any unresolved PLANNED assignment, copies CONFIRMED rows only, marks them ACTUALIZED, and creates actual rows in the same transaction. If crew validation/handoff fails, TripExecution insert and all crew changes roll back.
-- Material Departure schedule/route/Meeting Point changes mengunci Departure → DeparturePreparation → CrewProfile sorted → assignment rows; if Preparation is READY, the same transaction returns it to DRAFT, clears the current ready marker, increments version, and records system actor/reason/audit. Departure cancellation before execution locks Departure → Preparation and makes it CANCELLED. History finalization locks Departure → Preparation → history rows and snapshots the preparation state.
-- Planned assignment create/replacement locks Departure → CrewRole rows sorted → CrewProfile rows sorted → planned assignment rows. Confirm/withdraw/cancel locks Departure → CrewProfile → planned row and validates expectedVersion. Actual add/remove locks Departure → TripExecution → CrewRole → CrewProfile → actual row. Departure schedule update locks Departure → DeparturePreparation → CrewProfile sorted → planned/actual assignment rows and revalidates overlap. CrewProfile deactivation locks CrewProfile and rejects while active PLANNED/CONFIRMED or IN_PROGRESS ACTIVE assignments exist; CrewRole deactivation locks the role row and prevents new assignment but does not rewrite existing/history rows.
-- Attendance marking locks Departure → attendance rows sorted. History finalization locks Departure → DeparturePreparation → attendance rows sorted → history rows, so the archived preparation and participant facts share one consistent snapshot. Booking confirmation adds Booking/Payment locks before attendance according to the canonical order.
+- Booking confirmation, attendance marking, Departure crew roster writes, Departure schedule update, and history finalization lock Departure before their scoped child rows. Booking confirmation does not lock Booking before Departure.
+- Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for SG-004 V1.
+- TripExecution start locks Departure and inserts TripExecution; it does not lock or validate a PRE_TRIP Preparation and does not copy crew roster rows.
+- Attendance marking locks Departure → attendance rows sorted. History finalization locks Departure → attendance rows sorted → roster rows sorted → history rows, so participant and crew snapshots share one consistent view. Booking confirmation adds Booking/Payment locks before attendance according to the canonical order.
 - History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
@@ -386,36 +381,16 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 
 ## 10. Departure execution dan historical roster
 
-`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP disimpan pada DeparturePreparation; planned crew disimpan pada DepartureCrewAssignment.
+`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP guidance is CMS editorial content; the current crew roster is a separate Departure-scoped administrative record.
 
-### 10.1 SG-003 — PRE_TRIP preparation transaction contracts
+### 10.1 SG-003 — simplified PRE_TRIP boundary
 
-**Create and snapshot**
-1. Claim IdempotencyRecord; same key/same payload returns the original preparation, same key/different payload conflicts.
-2. Lock Departure and verify it is eligible, not cancelled, and has no TripExecution.
-3. Lock explicitly selected OperationalChecklist rows and active ChecklistItem rows in deterministic UUID order. Reject inactive/wrong-scope/duplicate/foreign templates, inactive items, or a selected template with no active items.
-4. Create exactly one DeparturePreparation (DRAFT, version 1), snapshot active PRE_TRIP template/item fields and source IDs, and compute lowercase SHA-256 hex over canonical UTF-8 JSON with fixed field order (sourceChecklistId, sourceChecklistItemId, checklistNameSnapshot, scopeSnapshot, itemLabelSnapshot, sortOrderSnapshot, isRequiredSnapshot); sort templates by UUID and items by sort_order then item UUID. The empty applicable set hashes the canonical empty array. Persist actor/time.
-5. Write AuditEvent and OutboxMessage in the same transaction; no external calls or evidence upload occur.
-
-**Update checklist / append**
-- Item update/READY/reopen locks Departure → Preparation → child row(s); require expectedVersion and increment parent version on every accepted mutation. Append locks Departure → source OperationalChecklist/ChecklistItem → Preparation → child rows to preserve canonical lock order.
-- COMPLETED captures actor/time from server. SKIPPED is allowed only for optional snapshot items and requires non-empty notes as the skip reason. Reopen an item to PENDING only while parent is DRAFT and with a separate non-empty reason/audit.
-- Append is allowed only while parent is DRAFT, only from an active PRE_TRIP template/item, requires reason/audit, and inserts a new immutable source snapshot; recompute template_set_hash over the complete ordered snapshot set and clear no_checklist_reason; never rewrite/delete existing snapshot rows.
-
-**Mark READY / reopen**
-- Lock Departure → Preparation → child rows; verify expectedVersion and every required item COMPLETED. Empty child set requires explicit no-checklist reason.
-- READY sets server ready actor/time and increments version. Reopen requires permission, non-empty reason, and audit; clears the current ready marker, records last reopen metadata, sets DRAFT, and increments version. CANCELLED is terminal.
-
-**Execution start / schedule change / cancellation / history**
-- Execution start locks Departure → Preparation when the approved mandatory-preparation policy applies, validates READY/expected version, inserts TripExecution, then locks referenced CrewRole rows by code and CrewProfile rows by UUID before planned/actual assignment rows. It rejects unresolved PLANNED rows, copies CONFIRMED rows only, marks sources ACTUALIZED, and writes audit/outbox atomically. Failure rolls back TripExecution and leaves Preparation READY.
-- Material schedule/route/Meeting Point change locks Departure → Preparation and invalidates READY to DRAFT in the same transaction. Non-material display edits do not invalidate readiness.
-- Departure cancellation before TripExecution start makes Preparation CANCELLED atomically. If execution already exists, use TripExecution ABORTED lifecycle; do not mutate preparation.
-- Departure History finalization locks Departure → DeparturePreparation → TripExecution → CrewRole rows by code → CrewProfile rows by UUID → attendance rows → planned/actual assignment rows → history rows; it snapshots preparation status/version/hash, participant facts, and planned/actual crew with display-name snapshots. Previous history revisions remain immutable.
+SG-003 has no PRE_TRIP operational persistence transaction. Participant packing/equipment guidance is published through existing CMS editorial content. Admin coordination of participants and crew remains offline. TripExecution start must not lock or validate a DeparturePreparation record and must not enforce a PRE_TRIP READY gate.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
 2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
-4. If NUN approves the recommended mandatory-preparation policy, TripExecution start requires DeparturePreparation READY (no-checklist reason wajib jika snapshot kosong); until approval, this is a documented recommendation, not an active runtime rule. The transaction locks Departure → Preparation when applicable → inserts TripExecution → locks referenced CrewRole rows by code → CrewProfile rows by UUID → planned assignment rows. It rejects unresolved PLANNED rows, copies only CONFIRMED rows into actual CrewAssignment, marks sources ACTUALIZED, and commits audit/outbox atomically. Planned/actual facts remain separate; actual add/remove after start uses reason/audit.
+4. TripExecution start does not depend on PRE_TRIP readiness or crew roster confirmation and performs no automatic crew handoff.
 5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
 6. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
 7. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
@@ -424,39 +399,14 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 
 Status allowlist Departure dan TripExecution tetap ditutup setelah state machine lintas domain diaudit; aturan snapshot/attendance di atas tidak bergantung pada tebakan status.
 
-### 10.2 SG-004 — planned/actual crew assignment transactions
+### 10.2 SG-004 — minimal Departure crew roster transactions
 
-**Create planned assignment**
-1. Claim IdempotencyRecord; same key/same payload returns the original row, same key/different payload conflicts.
-2. Lock Departure; reject if TripExecution already exists or Departure is not assignable.
-3. Lock CrewRole rows by code, then CrewProfile rows by UUID. Require the role to be active for a new assignment and CrewProfile ACTIVE.
-4. Lock/re-read overlapping planned and IN_PROGRESS actual assignment rows after the CrewProfile lock. Apply the approved overlap buffer (baseline 0 minutes until NUN decides otherwise); reject conflict with CREW_SCHEDULE_CONFLICT.
-5. Insert PLANNED row with actor/time, version 1, AuditEvent and OutboxMessage in the same transaction. Never hard-delete assignment history.
-
-**Confirm / withdraw / cancel / replace**
-- Confirm locks Departure → CrewProfile → planned row, checks expectedVersion and captures confirming actor/time. Whether confirmation represents Admin offline confirmation or crew self-acceptance remains a NUN policy gate.
-- Withdraw/cancel locks the same resources, requires non-empty reason, changes state and records actor/time/audit; terminal rows are immutable.
-- Replace locks Departure → new CrewRole → old/new CrewProfile rows sorted → old/new planned rows. In one transaction mark old row SUPERSEDED with reason and insert a new PLANNED row; overlap validation occurs after all locks.
-- Every POST command uses Idempotency-Key; PUT edits use expectedVersion. Every accepted planned-row mutation increments version.
-
-**TripExecution start handoff**
-- Claim IdempotencyRecord, lock Departure, and lock DeparturePreparation only if the approved SG-003 mandatory-preparation policy requires it.
-- Insert TripExecution within the uncommitted transaction, then lock all referenced CrewRole rows by code, CrewProfile rows by UUID, and all planned rows in stable ID order. A role deactivated after its planned assignment was created does not invalidate that existing plan or block its handoff; it only blocks new assignments.
-- Reject start if any planned assignment remains PLANNED; Admin must confirm it or transition it to WITHDRAWN/CANCELLED/SUPERSEDED with reason. Do not add a NOT_ACTUALIZED status.
-- Copy each CONFIRMED planned row exactly once into an ACTIVE CrewAssignment with source_planned_assignment_id and matching Departure/CrewProfile/role; transition source to ACTUALIZED. Source rows already terminal are not copied.
-- Write AuditEvent/OutboxMessage atomically. Retry with the same key returns the same TripExecution and actual crew; any failure rolls back TripExecution and all handoff changes.
-
-**Actual add/remove and CrewProfile lifecycle**
-- Ad-hoc actual add locks Departure → TripExecution → active CrewRole → CrewProfile → CrewAssignment; require TripExecution IN_PROGRESS, operations.crew.actual.manage, and a non-empty API `reason` persisted in `CrewAssignment.notes`, plus overlap validation. source_planned_assignment_id is NULL.
-- Actual removal locks the same resources, requires reason and expectedVersion, and changes ACTIVE → REMOVED with actor/time/audit. No hard delete.
-- COMPLETED/ABORTED freezes actual CrewAssignment rows. An IN_PROGRESS actual assignment reserves the CrewProfile until execution becomes terminal, so overruns block conflicting future planned assignments.
-- CrewProfile INACTIVE/ARCHIVED transition locks the profile and is rejected while PLANNED/CONFIRMED planned rows or ACTIVE assignments on IN_PROGRESS executions remain.
-- CrewRole code is immutable. Deactivation prevents new assignments but does not rewrite existing planned/actual rows or history.
-
-**Departure schedule changes and history**
-- Material Departure schedule changes lock Departure → DeparturePreparation → CrewProfile rows sorted → planned/actual assignment rows; reject changes after TripExecution exists and reject any newly created overlap.
-- Departure History finalization locks Departure → DeparturePreparation when applicable → TripExecution → CrewRole rows by code → CrewProfile rows by UUID → attendance rows → planned/actual assignment rows → history rows. Snapshot planned and actual crew separately, including role code/display-name and CrewProfile display-name snapshots, status, source link, and transition reasons. Never include phone_private or credentials.
-- Use READ COMMITTED with CrewProfile row-lock then re-query overlap state, or SERIALIZABLE with bounded retry. REPEATABLE READ without a serializable retry strategy is not accepted for these write paths.
+- List roster entries under the authorized Departure scope; never return private crew phone in the roster projection.
+- Add/edit/remove roster entries in ordinary database transactions. Validate Departure tenant/scope, CrewProfile existence and ACTIVE status for new or changed assignments, and a non-empty trimmed role label.
+- Persist server actor and timestamps; write AuditEvent for add/edit/remove. Apply the common idempotency and optimistic-concurrency conventions where the API contract requires them.
+- Do not acquire CrewRole locks, inspect other Departures, calculate overlap/buffer, enforce multi-role cardinality, or create PLANNED/CONFIRMED/ACTUALIZED states.
+- TripExecution start does not copy or transition Departure roster entries. Departure History finalization snapshots the current roster display name and role label without private phone.
+- Existing execution-bound CrewAssignment, if used for separate actual-execution facts, remains independent and does not require a source link to the Departure roster.
 
 ## 11. Booking expiry dan worker
 

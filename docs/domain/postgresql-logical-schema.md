@@ -1,5 +1,8 @@
 # Rancangan Skema Logis PostgreSQL
 
+> **SG-003/SG-004 amendment notice:** The proposed PRE_TRIP Preparation entities and SG-004 planned assignment lifecycle/CrewRole/overlap extensions below are superseded for V1. Do not implement them. A minimal Departure-scoped crew roster model is specified in [SG-004 Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md); existing execution-bound CrewAssignment remains separate. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+
+
  > Status: Model logis kanonis pada main setelah PR #40 memiliki 99 tabel/862 kolom. Baseline historis sebelum SG-001 pada 5 Desember 2026 adalah 96 tabel/808 kolom; migration `20261207100000_sg001_booking_public_checkout` kini menjadi bagian dari main. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 **Policy/schema delta 7 Desember 2026:** DP minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa. SG-001 migration pada main mengganti SQL CHECK tepat 50% dengan batas minimum 50% dan kurang dari 100%; service calculation/tests tetap perlu implementasi.
@@ -220,20 +223,7 @@ Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, 
 | `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist |
 | `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required`, proposed `is_active boolean NOT NULL DEFAULT true` | Item template; deactivation excludes item from future snapshots but never changes existing PRE_TRIP snapshots |
 | `checklist_records` | `id`, `trip_execution_id`, `checklist_item_id`, `checklist_name_snapshot`, `scope_snapshot`, `item_label_snapshot`, `sort_order_snapshot`, `is_required_snapshot`, `status`, `notes`, `completed_by_user_id`, `completed_at`, `created_at` | UNIQUE (`trip_execution_id`, `checklist_item_id`); snapshot template/item mencegah perubahan template mengubah makna checklist historis |
-| `departure_preparations` | SG-003 proposed: `id`, `departure_id`, `status`, `version`, deterministic `template_set_hash`, snapshot actor/time, `no_checklist_reason`, ready/reopen/cancel metadata | Not in current schema; one per Departure; READY requirement remains a NUN policy gate; no checklist items requires explicit reason if marked READY |
-| `departure_preparation_checklist_records` | SG-003 proposed: parent, source template/item IDs, template/item name/scope/label/order/required snapshots, status, notes, completion actor/time | Not in current schema; PRE_TRIP-only; immutable source/snapshot fields; required cannot SKIP; optional SKIP requires non-empty reason; no writes after TripExecution exists |
-| `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status` | Profil profesional, bukan akun login |
-| `crew_roles` | SG-004 proposed: `code`, `display_name`, `is_active`, `sort_order` | Not in current schema; controlled immutable role-code catalogue; inactive codes remain historical only |
-| `departure_crew_assignments` | SG-004 proposed: id/departure/crew/role, PLANNED/CONFIRMED/WITHDRAWN/CANCELLED/SUPERSEDED/ACTUALIZED, actor/time/reason/version metadata | Not in current schema; planned facts before execution; UNIQUE Departure/CrewProfile/role baseline; overlap guarded across Departure windows; no hard delete |
-| `crew_assignments` | Existing actual: id/trip_execution/crew/role/notes; SG-004 adds departure_id, source_planned_assignment_id, ACTIVE/REMOVED, removal actor/time/reason, version | Actual facts only; composite source link to same planned Departure/CrewProfile/role; soft removal; ad-hoc actual notes carry reason; no dashboard access grant |
-| `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id` | Catatan operasional dengan akses terbatas |
-
-Manifest operasional dapat berupa query/view peserta aktif pada Departure. Saat Departure ditutup selesai/dibatalkan, sistem membuat `departure_history_records` immutable beserta `departure_history_participants` yang membedakan peserta terdaftar dari peserta yang benar-benar hadir/berangkat. Koreksi historis dibuat sebagai revisi append-only.
-
-## 11. Departure History, Restricted Evidence, and Legal Hold
-
-| Tabel | Kolom penting | Relasi dan aturan |
-|---|---|---|
+| `departure_crew_roster_entries` | SG-004 proposed minimal current roster: Departure, CrewProfile, editable role label, optional note, actor/timestamps | No confirmation/lifecycle state, CrewRole catalogue, overlap/buffer automation, or TripExecution handoff; schema proposal pending |
 | `departure_history_records` | Existing: `id`, `departure_id`, `trip_execution_id`, `revision_number`, `snapshot_data`, `captured_at`, `captured_by_user_id`, `created_at`; SG-002 proposes `revision_reason` | Snapshot final jadwal, produk/format, Meeting Point, itinerary, kru, dan fakta operasional; UNIQUE (`departure_id`, `revision_number`); append-only; revision > 1 requires reason |
 | `departure_history_participants` | Existing: `id`, `departure_history_record_id`, `participant_id`, `participant_reference_snapshot`, `booking_reference_snapshot`, `was_present`, `actually_departed`, `attendance_recorded_at`; SG-002 proposes `registration_status_snapshot`, `departure_recorded_at` | Immutable roster snapshot; cancelled/rescheduled registration differs from ABSENT; no name/NIK/evidence binary |
 | `departure_participant_attendances` | SG-002 proposed: `id`, `departure_id`, `booking_id`, `booking_participant_id`, registration/attendance/departure statuses, actor/time/version | Not in current schema; one operational row per participant/Departure; composite FKs and two-axis state checks |

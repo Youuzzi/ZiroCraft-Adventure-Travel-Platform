@@ -1,5 +1,8 @@
 # Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
 
+> **SG-003/SG-004 amendment notice (current authority):** For SG-003, PRE_TRIP DeparturePreparation endpoints, permissions, schema, readiness gate, and PRE_TRIP checklist workflow below are superseded and out of V1 scope. TripExecution start has no PRE_TRIP readiness dependency. For SG-004, planned crew lifecycle/role-catalogue/overlap/handoff routes below are superseded; V1 uses the minimal Departure-scoped crew roster described in [the controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Existing CrewProfile privacy and execution-bound actual CrewAssignment boundaries remain. The replacement roster CRUD is specified in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md); do not implement the superseded routes.
+
+
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
 
 ## 1. Prinsip
@@ -47,49 +50,32 @@ Before history finalization, every ACTIVE participant must have terminal attenda
 
 | POST `/admin/operations/departure-history/{historyId}/revisions` | `operations.departure_history.revise` + fresh step-up | `reason`, participant correction set, `expectedRevision` | New immutable history revision; old revisions untouched |
 
-## 3. TripExecution dan DeparturePreparation
+## 3. TripExecution and execution checklists
 
 ### 3.1 TripExecution
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `Idempotency-Key`, optional `expectedPreparationVersion` when the approved mandatory-preparation policy applies, optional initial summary; server timestamp | TripExecution IN_PROGRESS; conditional SG-003 READY gate; rejects unresolved PLANNED crew rows; atomically snapshots CONFIRMED planned crew into actual CrewAssignment and marks sources ACTUALIZED |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `Idempotency-Key`, optional initial summary; server timestamp | TripExecution IN_PROGRESS; no PRE_TRIP readiness gate and no planned-crew handoff |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
 
-TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution per Departure. Start/complete/abort idempotent; terminal state tidak kembali aktif. If NUN approves the recommended mandatory-preparation policy, start requires a READY DeparturePreparation for every applicable Departure; if no checklist items apply, READY requires an explicit no-checklist reason. Until approval, do not enforce the recommended gate as a confirmed business rule. No client timestamp is accepted.
+TripExecution lifecycle: IN_PROGRESS → COMPLETED or ABORTED. One TripExecution per Departure. Start/complete/abort are idempotent; terminal state cannot return to active. No client timestamp is accepted. Starting execution is not blocked by the absence of PRE_TRIP checklist/readiness or an empty/unconfirmed crew roster.
 
-### 3.2 DeparturePreparation — SG-003
+### 3.2 Execution checklist templates and records
 
-| Method & path | Permission | Request | Response / invariant |
-|---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.read` | — | Preparation status/version, noChecklistReason, template hash, checklist snapshots |
-| POST `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.manage` | `Idempotency-Key`, `templateIds[]` (may be empty only if no applicable checklist is confirmed) | One DRAFT preparation + immutable snapshots of selected active PRE_TRIP items; one per Departure; duplicate same-key/same-payload returns original result |
-| PUT `/admin/operations/departures/{departureId}/preparation/checklist/{recordId}` | `operations.preparation.manage` | `status` PENDING/COMPLETED/SKIPPED, `notes?`, `reason?`, `expectedVersion` | PENDING reopens a prior item only while parent is DRAFT and requires non-empty reason/audit; COMPLETED captures actor/time server-side; SKIPPED only for optional item and requires non-empty notes (the skip reason); every mutation increments parent version |
-| POST `/admin/operations/departures/{departureId}/preparation/checklist` | `operations.preparation.manage` | `Idempotency-Key`, `sourceChecklistId`, `sourceChecklistItemId`, `expectedVersion`, `reason` | Append one new active PRE_TRIP item snapshot to a DRAFT preparation; reason/audit required; existing snapshot rows are never overwritten/deleted |
-| POST `/admin/operations/departures/{departureId}/preparation/ready` | `operations.preparation.manage` | `Idempotency-Key`, `expectedVersion`, `noChecklistReason?` | READY only if all required items COMPLETED; if no snapshot items, non-empty noChecklistReason required |
-| POST `/admin/operations/departures/{departureId}/preparation/reopen` | `operations.preparation.manage` | `Idempotency-Key`, `expectedVersion`, `reason` | DRAFT; only before TripExecution exists; AuditEvent required |
-
-**Blocking schema gap:** current ChecklistRecord requires trip_execution_id and cannot persist before trip start. Add DeparturePreparation + DeparturePreparationChecklistRecord and ChecklistItem.is_active. Only PRE_TRIP templates are snapshotted into preparation; ON_TRIP/POST_TRIP remain attached to TripExecution ChecklistRecord. Required items cannot be SKIPPED; optional SKIPPED requires non-empty notes/reason. Template edits must not rewrite an existing preparation snapshot. Reopening READY requires permission/reason/audit. No fake IN_PROGRESS TripExecution is allowed.
-
-The three unresolved policy choices remain explicit NUN gates: (1) Admin-selected templates versus all active PRE_TRIP templates, (2) whether every Departure must be READY before execution start, and (3) whether any checklist item requires photo/document evidence. Until decided, keep the affected template-selection/readiness/evidence behavior disabled behind configuration/feature gates; the engineering baseline is Admin-selected active templates, mandatory READY, and status+notes only with no evidence attachments.
-
-Expected domain errors include PREPARATION_ALREADY_EXISTS, PREPARATION_NOT_FOUND, PREPARATION_NOT_READY, PREPARATION_VERSION_CONFLICT, PREPARATION_LOCKED_BY_EXECUTION, REQUIRED_ITEM_INCOMPLETE, NO_CHECKLIST_REASON_REQUIRED, TEMPLATE_NOT_ACTIVE_OR_PRE_TRIP, CHECKLIST_ITEM_NOT_ACTIVE, CHECKLIST_ITEM_ALREADY_SNAPSHOTTED, IDEMPOTENCY_KEY_REUSED, and DEPARTURE_NOT_STARTABLE. All POST state-changing commands with Idempotency-Key return the original result for the same key/payload and reject key reuse with a different payload. PUT item updates use expectedVersion; after a lost response the client reads canonical state rather than issuing a blind duplicate mutation. Return generic scoped not-found/forbidden responses where disclosure of Departure existence would violate authorization.
-
-### 3.3 TripExecution checklist templates and records
+ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing guidance is editorial CMS content; there is no PRE_TRIP checklist template selection or DeparturePreparation aggregate in V1.
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem |
-| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope PRE_TRIP/ON_TRIP/POST_TRIP, `items[]` with `isActive?` (default true) | Checklist template |
-| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields including item isActive; source edits do not mutate existing preparation snapshots | Updated template |
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (ON_TRIP/POST_TRIP only for V1 use) |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
+| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | Updated ChecklistRecord |
 
-ChecklistRecord is only for ON_TRIP/POST_TRIP. PRE_TRIP is exclusively DeparturePreparation.
-
-### 3.4 Operational notes
+### 3.3 Operational notes
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
@@ -98,48 +84,33 @@ ChecklistRecord is only for ON_TRIP/POST_TRIP. PRE_TRIP is exclusively Departure
 
 OperationalNote must be tied to TripExecution, category allowlist, and must not be used to store excessive health/PII or evidence documents.
 
-
-
 ## 4. Crew
 
-> Planned/actual separation, overlap lock protocol, source linkage, role catalogue, and history contract: [SG-004 Design V1](../implementation/sg-004-planned-crew-assignment-design.md).
-
-### 4.1 CrewProfile and role catalogue
+### 4.1 CrewProfile
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
-| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED; rejected while active planned or in-progress actual assignments exist |
-| GET `/admin/operations/crew-roles` | `crew.read` | Query isActive | CrewRole code/displayName list |
-| POST `/admin/operations/crew-roles` | `operations.crew.roles.manage` | `Idempotency-Key`, `code`, `displayName`, `sortOrder` | Active CrewRole; code immutable after creation |
-| PUT `/admin/operations/crew-roles/{code}` | `operations.crew.roles.manage` | `displayName?`, `sortOrder?`, `isActive?`, `expectedVersion` | Updated role; code remains immutable; deactivation does not rewrite historical assignment |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED, subject to existing execution-assignment integrity |
 
-### 4.2 Planned crew assignments (before TripExecution)
+### 4.2 Departure crew roster — SG-004
 
-| Method & path | Permission | Request | Response / invariant |
-|---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/planned-crew-assignments` | `crew.read` | — | Departure-level plan and assignment history |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments` | `operations.crew.assign` | `crewProfileId`, `assignmentRole`, `notes?`, `Idempotency-Key` | PLANNED; CrewProfile and role must be ACTIVE; overlap checked |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/confirm` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion` | CONFIRMED + actor/time; semantics of crew self-acceptance remains a NUN gate |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/withdraw` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion`, `reason` | WITHDRAWN; reason/audit; releases overlap reservation |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/cancel` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion`, `reason` | CANCELLED; reason/audit |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/replace` | `operations.crew.assign` | `Idempotency-Key`, `newCrewProfileId`, `assignmentRole`, `expectedVersion`, `reason` | Old row SUPERSEDED + new PLANNED row atomically; no hard delete |
-
-### 4.3 Actual crew assignments (after TripExecution start)
+The Admin Dashboard records the current roster for each Departure. Crew confirmation, availability, replacement coordination, and communication remain offline through WhatsApp/phone. This roster is not a crew acceptance or planned-to-actual workflow.
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/execution/crew-assignments` | `crew.read` | — | Actual CrewAssignment rows; includes ACTIVE/REMOVED and source planned link |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.actual.manage` | `Idempotency-Key`, `crewProfileId`, `assignmentRole`, `reason`, `expectedVersion` | Ad-hoc ACTIVE actual assignment; only while TripExecution IN_PROGRESS; overlap checked |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.actual.manage` | `Idempotency-Key`, `reason`, `expectedVersion` | REMOVED actual assignment + actor/time/reason; soft state only while TripExecution IN_PROGRESS; terminal execution is immutable |
+| GET `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster read | — | Current Departure roster; public CrewProfile fields only |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster manage | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Roster entry; CrewProfile must be ACTIVE |
+| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Updated current roster entry |
+| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Removes current roster entry; AuditEvent required |
 
-TripExecution start copies all CONFIRMED planned assignments into actual CrewAssignment rows in the same transaction as TripExecution creation. Source rows become ACTUALIZED and are linked through source_planned_assignment_id. Start is rejected while any planned row remains PLANNED; Admin must confirm or transition it to WITHDRAWN/CANCELLED/SUPERSEDED with reason. No NOT_ACTUALIZED state is added. For ad-hoc actual crew add, request `reason` is persisted to the existing `CrewAssignment.notes` field and is mandatory when source_planned_assignment_id is NULL. Retry with the same Idempotency-Key/payload returns the same TripExecution and actual crew rows.
+Role labels are editable text pending confirmation of NUN's actual vocabulary. No fixed CrewRole catalogue, crew confirmation status, multi-role validation, cross-Departure overlap/buffer engine, or TripExecution handoff is required. See [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
-CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new PLANNED/CONFIRMED or actual assignments. Crew phone is private; crew.read does not expose phonePrivate. Reading it requires crew.pii.read and assignment/Departure scope. CrewProfile does not create User/Admin login or Dashboard access.
+### 4.3 Actual crew during execution
 
-**Overlap enforcement:** API pre-check improves error messages, but PostgreSQL trigger + CrewProfile row-lock protocol is authoritative across planned/actual tables and Departure schedule changes. Conflict returns 409 `CREW_SCHEDULE_CONFLICT`. The same crew may have multiple roles on one Departure only if the confirmed NUN policy allows it. All POST state-changing crew/role commands require Idempotency-Key; same key/same payload returns original result, same key/different payload returns 409. PUT updates to CrewProfile/CrewRole require the resource's expectedVersion; stale versions return 409 and clients refresh canonical state before explicit resubmission.
+If actual crew participation is recorded during an IN_PROGRESS TripExecution, it remains a separate execution fact and is not copied automatically from the Departure roster. Existing actual-crew permissions and lifecycle apply only where separately retained and implemented. No planned source link or ACTUALIZED transition is introduced by SG-004 V1.
 
 ## 5. Departure History
 
@@ -272,7 +243,7 @@ Retention worker harus:
 
 ## 9. Permission catalog additions
 
-- Operations: `operations.attendance.manage`, `operations.attendance.correct`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.departure_history.revise`, `operations.crew.assign`, `operations.crew.actual.manage`, `operations.crew.roles.manage`, `crew.manage`, `crew.read`, `crew.pii.read`.
+- Operations: `operations.attendance.manage`, `operations.attendance.correct`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.departure_history.revise`, `operations.crew.roster.read`, `operations.crew.roster.manage`, `operations.crew.actual.manage` (only if the separate execution-only workflow is retained), `crew.manage`, `crew.read`, `crew.pii.read`.
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
@@ -289,14 +260,9 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 | `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
-| `CREW_ROLE_INACTIVE` | 422 | CrewRole tidak aktif atau tidak valid |
-| `CREW_SCHEDULE_CONFLICT` | 409 | Planned/actual crew interval overlap after lock/revalidation |
-| `CREW_ASSIGNMENT_ALREADY_EXISTS` | 409 | Unique Departure/CrewProfile/role assignment already exists |
-| `CREW_ASSIGNMENT_VERSION_CONFLICT` | 409 | expectedVersion stale |
-| `CREW_ASSIGNMENT_NOT_MUTABLE` | 409 | Planned/actual assignment terminal or TripExecution terminal |
-| `CREW_SOURCE_ASSIGNMENT_MISMATCH` | 422 | Planned source does not match Departure/CrewProfile/role |
-| `UNRESOLVED_PLANNED_CREW` | 409 | PLANNED rows remain when TripExecution start is requested |
-| `CREW_HAS_ACTIVE_ASSIGNMENTS` | 409 | CrewProfile deactivation blocked by active planned/actual assignment |
+| `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Duplicate current Departure/CrewProfile/role-label roster entry |
+| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry is not within the authorized Departure scope |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile is not ACTIVE for a new/changed roster assignment |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Same key used with different request payload |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |

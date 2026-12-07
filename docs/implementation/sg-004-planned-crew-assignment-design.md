@@ -1,5 +1,8 @@
 # SG-004 — Planned Crew Assignment and Actual Crew Handoff Design V1
 
+> **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** The planned/actual lifecycle, CrewRole catalogue, overlap triggers/buffers, confirmation state machine, and atomic TripExecution handoff described below are not V1 requirements. Current V1 retains only a simple Admin-maintained crew roster per Departure; offline confirmation/availability/coordination remain NUN responsibilities. Follow [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR FOUR NUN POLICY GATES.** SG-004 domain, API, authorization, transaction, overlap, schema-dictionary, lifecycle, test traceability, integration, frontend, and readiness specifications are cross-linked. The four NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migration, runtime API, trigger, worker, or production activation. Current main still stores CrewAssignment only under TripExecution.
 
 ## 1. Tujuan dan keputusan utama

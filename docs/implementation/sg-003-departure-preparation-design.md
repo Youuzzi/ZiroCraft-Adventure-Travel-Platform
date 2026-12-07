@@ -1,5 +1,8 @@
 # SG-003 — Departure PRE_TRIP Preparation Design V1
 
+> **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** This detailed checklist/readiness design is retained for traceability only. The current NUN operating model has no internal PRE_TRIP checklist, DeparturePreparation aggregate, readiness state, evidence workflow, or mandatory TripExecution readiness gate. Follow [SG-003/SG-004 Controlled Operational Simplification Amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR THREE NUN POLICY GATES.** SG-003 design, API, authorization, transaction, schema-dictionary, traceability, testing, integration, and frontend specifications are cross-linked. The three NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migrations, API runtime, worker code, or production activation. Current main continues to store ChecklistRecord only under TripExecution.
 
 ## 1. Tujuan dan keputusan utama

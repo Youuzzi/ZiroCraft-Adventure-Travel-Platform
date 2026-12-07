@@ -1,5 +1,8 @@
 # SG-001 / SG-008 Documentation and Test Traceability V1
 
+> **SG-003/SG-004 amendment notice:** Historical SG-003/SG-004 traceability rows in this index must be read under the current [controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md): SG-003 has no PRE_TRIP readiness subsystem; SG-004 retains a minimal Departure crew roster only. Reconcile scenario IDs and implementation readiness before closure.
+
+
 > Status: **DOCUMENTATION COMPLETION TRACKER — TEST EXECUTION DEFERRED UNTIL IMPLEMENTATION.** This living document links the frozen requirements to implementation specifications, frontend behavior, test design, and release evidence. It does not claim that runtime code or E2E tests exist.
 
 ## 1. Purpose and change control

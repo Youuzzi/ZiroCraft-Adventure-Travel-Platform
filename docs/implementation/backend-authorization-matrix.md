@@ -1,5 +1,8 @@
 # Matriks Authorization Backend V1
 
+
+
+
 > Status: kontrak teknis permission dan resource-scope untuk rancangan implementasi. Dokumen ini tidak menetapkan role assignment final NUN. Permission codes dimiliki ZiroCraft; NUN menentukan staf/role mana yang memperoleh grants sesuai tanggung jawab. Default adalah deny.
 
 ## 1. Prinsip enforcement
@@ -99,15 +102,13 @@
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
 | `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |
 | `operations.checklist.manage` | Update checklist | Scope Departure; state validation/audit |
-| `operations.preparation.read` | Read DeparturePreparation and PRE_TRIP snapshots | Departure scope; read-only |
-| `operations.preparation.manage` | Create preparation, snapshot templates, update/append checklist items, mark READY, reopen, cancel | Departure scope; required-item/no-checklist validation, expectedVersion, reason/audit on reopen/cancel |
 | `operations.departure_history.read` | Membaca Departure History snapshot | PII minimal/masked; snapshot immutable |
 | `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
 | `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/deactivate POST requires Idempotency-Key; PUT requires expectedVersion; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
-| `operations.crew.assign` | Create/confirm/withdraw/cancel/replace DepartureCrewAssignment | Departure scope; ACTIVE CrewProfile/role; overlap trigger; expectedVersion and reason/audit |
+| `operations.crew.roster.read` | Read current crew roster for a Departure | Departure scope; display/public CrewProfile fields only; never exposes private phone |
+| `operations.crew.roster.manage` | Add, edit, and remove current Departure crew roster entries | Departure scope; ACTIVE CrewProfile for new/changed assignments; non-empty role label; administrative AuditEvent |
 | `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start | Execution scope; reason for ad-hoc add/remove; soft removal + audit; overlap trigger |
-| `operations.crew.roles.manage` | Manage CrewRole catalogue | Create POST requires Idempotency-Key; PUT requires expectedVersion; role code immutable; inactive roles cannot be assigned; historical rows remain readable |
 | `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
 
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |

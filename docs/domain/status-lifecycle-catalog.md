@@ -1,5 +1,8 @@
 # Katalog Status dan Lifecycle Domain V1
 
+> **SG-003/SG-004 amendment notice:** DeparturePreparation, DeparturePreparationChecklistRecord, DepartureCrewAssignment lifecycle states, and the SG-004 CrewRole lifecycle below are historical proposals superseded for V1. No PRE_TRIP readiness state machine or planned crew assignment state machine is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: baseline teknis final untuk CHECK allowlist dan state machine V1, 5 Desember 2026. Status tidak menetapkan kebijakan komersial NUN yang masih terbuka. Kondisi yang bergantung pada kebijakan tersebut ditandai eksplisit.
 
 ## 1. Prinsip
@@ -147,35 +150,13 @@ Operational row is created only when Booking becomes CONFIRMED; checkout PENDING
 - Valid combinations: PENDING/PENDING; PRESENT/PENDING; PRESENT/DEPARTED; PRESENT/NOT_DEPARTED; ABSENT/NOT_DEPARTED. CANCELLED/RESCHEDULED registration is excluded from active manifest.
 - Before history finalization, every ACTIVE row must have terminal attendance/departure decisions. Finalized rows are immutable; post-finalization correction creates a new history revision.
 
-### 2.20 DeparturePreparation — SG-003 proposed
-Allowlist: DRAFT, READY, CANCELLED.
-- Created once per Departure; captures immutable snapshots of selected active PRE_TRIP template/items. Template edits/deactivation never mutate existing snapshots.
-- DRAFT → READY only when all required items are COMPLETED; optional items may remain PENDING or be SKIPPED with a reason. Required items cannot be SKIPPED.
-- READY may reopen to DRAFT only with permission, non-empty reason, expectedVersion, and audit, and only before TripExecution exists.
-- Departure cancellation makes preparation CANCELLED. If NUN approves the mandatory-preparation policy, TripExecution start requires READY; an empty applicable checklist still requires an explicit no-checklist acknowledgement/reason. Until approval, mandatory readiness is a recommendation, not an active business rule.
-- Once TripExecution exists (including ABORTED), preparation/checklist snapshots are read-only.
+### 2.20 SG-003 — PRE_TRIP
 
-### 2.21 DeparturePreparationChecklistRecord — SG-003 proposed
-Allowlist: PENDING, COMPLETED, SKIPPED.
-- PENDING → COMPLETED or SKIPPED; SKIPPED is allowed only for optional items and requires non-empty notes as the skip reason.
-- Required item must be COMPLETED before preparation READY. Existing snapshots are not rewritten by template changes.
+No operational PRE_TRIP lifecycle aggregate exists in V1. Participant packing/equipment guidance is editorial CMS content; offline NUN coordination is outside system state. No Preparation, READY, checklist completion, or evidence state is defined.
 
-### 2.22 DepartureCrewAssignment — SG-004 proposed
-Allowlist: PLANNED, CONFIRMED, WITHDRAWN, CANCELLED, SUPERSEDED, ACTUALIZED.
-- PLANNED → CONFIRMED, WITHDRAWN, CANCELLED, SUPERSEDED.
-- CONFIRMED → WITHDRAWN, CANCELLED, SUPERSEDED, ACTUALIZED.
-- TripExecution start rejects while any PLANNED row remains; Admin must confirm or transition each unresolved row to a reasoned terminal state before start.
-- ACTUALIZED records the immutable handoff to an actual CrewAssignment; do not reuse or re-actualize it.
-- Only PLANNED/CONFIRMED reserve crew availability; terminal/superseded rows remain for audit. No hard delete.
+### 2.21 SG-004 — Departure crew roster
 
-### 2.23 CrewAssignment — SG-004 proposed actual assignment state
-Allowlist: ACTIVE, REMOVED.
-- Created only as an atomic TripExecution-start snapshot of CONFIRMED planned assignment or as an explicitly audited ad-hoc addition while execution is IN_PROGRESS; ad-hoc source-null rows require non-empty notes as reason.
-- ACTIVE → REMOVED only while TripExecution is IN_PROGRESS, with actor/time/reason and audit. COMPLETED/ABORTED execution freezes actual assignment rows.
-- Actualized source planned assignment, Departure, CrewProfile, and role must match. Removal is soft state; no hard delete.
-
-### 2.24 CrewRole — SG-004 proposed
-`is_active=true/false`; only active role codes may be used for new planned/actual assignments. Role code is immutable; deactivate old code and create a new code for a renamed business role. Historical assignments keep the original code/display-name snapshot.
+The current Departure crew roster is a mutable administrative record with add/edit/remove operations, not a state machine. Crew confirmation, availability, and replacement coordination remain offline. See the minimal roster specification. Existing execution-bound CrewAssignment remains a separate execution fact.
 
 ### 2.25 CMS owners and revisions
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
