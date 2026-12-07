@@ -27,8 +27,8 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 Design package references:
 - [SG-001 — Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
 - [SG-008 — CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
-- [SG-003 — PRE_TRIP Preparation](./sg-003-departure-preparation-design.md)
-- [SG-004 — Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md)
+- [SG-003 — Controlled operational simplification](./sg-003-sg-004-operational-simplification-amendment.md)
+- [SG-004 — Minimal Departure Crew Roster](./sg-004-minimal-departure-crew-roster-specification.md)
 - [SG-002 — Participant Attendance](./sg-002-departure-participant-attendance-design.md)
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
@@ -62,8 +62,8 @@ Design package references:
 | PAY-006..008 | Refund, RefundPayout, RefundPayoutAttempt, PaymentTransaction, PaymentObligation, MediaAsset (REFUND_PROOF), MediaAssetUploadIntent | Payment.Refund | /admin/refunds/* | payment.refund.*; source-payment scope; payout proof separately permissioned | PAY-REFUND-001..016 | Database exact-attempt proof binding and one-time claim guards merged via PR #46; refund payout runtime remains unimplemented |
 | PAY-009 | PaymentTransaction, RefundPayout, ReconciliationRecord | Payment.ReconciliationRead | Admin query contract TBD | payment/refund read permission | PAY-RECON-001..008 | TBD |
 | OPS-001..003 | Departure, Booking, BookingParticipant, DepartureParticipantAttendance, DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; scoped attendance update/finalize | operations.manifest.read, operations.attendance.read/manage/correct, operations.departure_history.finalize/revise, participant PII scopes | OPS-MANIFEST-001..014 | Rancangan; SG-002 migration requires status model, composite integrity, and Operations registration port |
-| OPS-004..006 | DeparturePreparation, DeparturePreparationChecklistRecord, TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote | Operations.DeparturePreparation + Operations.TripExecution | /admin/operations/departures/{id}/preparation; /execution/* | operations.preparation.read/manage, operations.execution.manage, operations.checklist.*; ChecklistItem.is_active retirement | SG003-PREP-001..019 | Documentation package complete; three NUN policy gates remain; migration/runtime not implemented; PRE_TRIP snapshots separate from execution checklists |
-| OPS-007 | CrewProfile, CrewRole, DepartureCrewAssignment, TripExecution, CrewAssignment | Crew.Assignment | /admin/crew; /admin/operations/departures/{id}/planned-crew-assignments; /execution/crew-assignments; /admin/operations/crew-roles | crew.read/manage/pii.read, operations.crew.assign, operations.crew.actual.manage, operations.crew.roles.manage | SG004-CREW-001..023 | Documentation package complete; four NUN policy gates remain; planned/actual separation, idempotent handoff, CrewRole catalogue, composite source linkage, overlap triggers and audit are documented; schema/runtime not implemented |
+| OPS-004..006 | TripExecution, OperationalChecklist, ChecklistRecord, OperationalNote | Operations.TripExecution | /admin/operations/departures/{id}/execution/* | operations.execution.manage, operations.checklist.* (ON_TRIP/POST_TRIP only) | SG003-OPS-001..004 | SG-003 simplified: participant packing guidance is existing CMS editorial content; no PRE_TRIP persistence/readiness workflow; offline coordination; runtime not implemented |
+| OPS-007 | CrewProfile, DepartureCrewRosterEntry, optional execution-bound CrewAssignment | Operations.DepartureCrewRoster | /admin/crew; /admin/operations/departures/{id}/crew-roster | crew.read/manage/pii.read; scoped operations.crew.roster.read/manage | SG004-ROSTER-001..006 | Minimal Admin-maintained Departure roster; offline crew confirmation/availability; no role catalogue, multi-role engine, overlap/buffer automation, lifecycle state machine, or TripExecution handoff; schema/runtime not implemented |
 | OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | GET /admin/operations/departures/{id}/history; POST /admin/operations/departures/{id}/history/finalize | operations.departure_history.read/finalize | OPS-HISTORY-001..010 | Rancangan |
 | FIN-001 | Booking, PaymentTransaction, Refund, RefundPayout, Expense, FinanceAdjustment, ReconciliationRecord | Finance.OverviewQuery | GET /admin/finance/overview | finance.read; finance data scope | FIN-OVERVIEW-001..008 | Rancangan |
 | FIN-002..003 | Expense, ExpenseCategory, MediaAsset (EXPENSE_ATTACHMENT), MediaAssetUploadIntent, AuditEvent | Finance.ExpenseManagement + FinanceMediaManagement | /admin/finance/expenses/* + /admin/finance/media/* | finance.expense.*; attachment read/upload separately permissioned; EXPENSE_ATTACHMENT purpose | FIN-EXPENSE-001..010 | Database exact-Expense binding and one-time attachment claim guards merged via PR #46; attachment upload/read runtime remains unimplemented |
@@ -103,7 +103,7 @@ Before affected modules become Ready, expand these missing endpoint/worker contr
 - Public cancellation request and secure Booking access/verification.
 - Direct checkout participant persistence and one Booker-level attestation; no participant self-confirmation, customer account, intake token, participant delivery link, or OTP. Temporary private KTP upload is bound to anonymous checkout context and participant slot, scanned, and claimed into RestrictedEvidenceRecord atomically.
 - Operational attendance table distinct from DepartureHistoryParticipant snapshot.
-- Departure-level planned crew assignments and PRE_TRIP checklist persistence before TripExecution starts. SG-003 API/frontend/transaction/DB/test contracts are cross-linked; Admin template applicability, mandatory readiness, and per-item evidence remain NUN policy gates.
+- SG-003 has no PRE_TRIP persistence or readiness dependency; participant packing guidance uses existing CMS editorial content. SG-004 requires only a simple Departure crew roster record; see controlled amendment and minimal roster specification.
 - Booking expiry and reschedule worker entry points.
 - Payment obligation creation and provider webhook (if gateway selected).
 - Payment/refund reconciliation read contract.
@@ -121,8 +121,8 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 |---|---|---|
 | SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Participant field migration and ephemeral upload persistence design required; no participant intake token/account |
 | SG-002 | DepartureParticipantAttendance operational table | Proposed; migration required |
-| SG-003 | DeparturePreparation and PRE_TRIP records | Proposed; migration required |
-| SG-004 | DepartureCrewAssignment planned records | Proposed; migration required |
+| SG-003 | No PRE_TRIP operational persistence; existing CMS content only | No schema migration required |
+| SG-004 | Minimal DepartureCrewRosterEntry | Proposed; migration required after contract review |
 | SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
 | SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
 > SG-008 canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT and CATALOG_CONTENT are separate purposes; financial proof purposes are isolated and RestrictedEvidence remains separate.
