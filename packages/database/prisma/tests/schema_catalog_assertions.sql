@@ -1,4 +1,4 @@
--- Catalog assertions for the canonical 95-table PostgreSQL schema.
+-- Catalog assertions for the canonical 99-table PostgreSQL schema on the SG-001 feature branch.
 -- Run only after prisma migrate deploy against a clean test database.
 
 DO $assert$
