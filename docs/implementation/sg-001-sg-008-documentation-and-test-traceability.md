@@ -63,6 +63,10 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-PRI-002 | Concurrent Offer acceptance | PostgreSQL concurrency | One Booking and one GROUP allocation per Offer/Request invariant |
 | SG001-PAY-001 | FULL and DP amount boundaries, both trip types | Unit + API + PostgreSQL | FULL=100%; DP>=50% and <100%; one final remainder only |
 | SG001-PAY-002 | Proof submitted vs payment verified vs recognized transaction | API integration | Submission alone never marks paid/confirmed |
+| SG001-EXP-001 | 15-minute payment-instruction expiry for Open Trip and public Private Trip | API + PostgreSQL + worker | Server deadline persisted; unpaid attempt expires and releases capacity once; browser timer cannot extend it |
+| SG001-EXP-002 | Provider callback after deadline but payment succeeded before deadline | Provider adapter + API integration | Authenticated provider timestamp proves timely payment despite delayed webhook |
+| SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
+| SG001-EXP-004 | Concurrent expiry worker and payment callback | PostgreSQL concurrency + provider adapter | Deterministic single outcome; no double capacity release or duplicate confirmation |
 | SG001-OPS-001 | Confirmation + SG-002 registration succeeds atomically | PostgreSQL integration | One attendance row per participant and Booking confirmed |
 | SG001-OPS-002 | Operations port fails or confirmation retried | PostgreSQL concurrency | Whole confirmation rolls back; retry is idempotent |
 | SG001-PRIV-001 | Encryption, masking, restricted search/metadata/file permissions, audit redaction | Security + integration | Least privilege; no PII/evidence leakage |
@@ -88,6 +92,10 @@ No production database migration, provider provisioning, populated target prefli
 | SG008-READ-003 | RestrictedEvidence isolation | PostgreSQL + API | KTP/evidence never appears in MediaAsset list, attach, or delivery |
 | SG008-DEL-001 | Public delivery for draft, stale, private, pending, rejected, quarantined, detached asset | API + CDN/cache | No public delivery |
 | SG008-CLEAN-001 | Claim vs cleanup race, exact-version delete, Legal Hold | PostgreSQL concurrency + storage | No claimed/legal-held object deleted; retry idempotent |
+| SG008-RET-001 | Category/purpose retention policy evaluation | Unit + PostgreSQL | Correct trigger/duration applied by category; no global TTL assumption |
+| SG008-RET-002 | Legal Hold blocks primary and derived-object deletion | API + worker + storage | Hold is authoritative, audited, and prevents all deletion paths |
+| SG008-RET-003 | Retention deletion across DB, object versions, variants, CDN cache, and backups | Worker + provider integration | Deletion is auditable, retryable, reconciled, and backup expiry documented |
+| SG008-OBS-001 | Storage/scanner/CDN/KMS/worker outage and backlog alerting | Observability integration | Alerts fire with redacted diagnostics and actionable ownership |
 | SG008-REC-001 | Orphan object/row reconciliation and deletion retry | Worker integration | Reportable, bounded, idempotent reconciliation |
 | SG008-FE-001 | CMS/Catalog upload, scan status, attach, publish, retry | Browser E2E | Domain-isolated UI follows server state |
 | SG008-FE-002 | Financial proof/attachment and restricted access | Browser E2E | No public URL; correct permission and source binding |
@@ -126,9 +134,9 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] Backend runtime implementation specification added.
 - [x] Frontend integration contract added.
 - [x] SG-specific test traceability added.
-- [ ] NUN operational WNI verification sign-off.
+- [x] NUN V1 WNI-only policy recorded as tenant-level business policy; shared Core schema neutrality remains an engineering requirement.
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
-- [ ] NUN expiry/late-payment and destination permit mapping decisions closed where required for launch.
+- [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
 - [ ] NUN operational decisions and policy gates are approved or explicitly isolated behind documented hard gates (see closure plan).
 - [ ] ZiroCraft encryption/storage/scanner/provider capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
@@ -140,7 +148,7 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] Media runtime implementation specification added.
 - [x] Frontend integration contract added.
 - [x] SG-specific test traceability added.
-- [ ] Retention/legal-hold owner and required policy by purpose are approved or explicitly isolated behind a documented hard gate.
+- [x] Category/purpose-based configurable retention, Legal Hold, audited deletion, and backup-expiry mechanism accepted as engineering baseline; final durations/legal authority remain pending NUN.
 - [ ] ZiroCraft storage/scanner/delivery capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
 
