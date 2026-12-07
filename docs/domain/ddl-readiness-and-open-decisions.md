@@ -6,7 +6,7 @@
 
 - Main now aligns Logical Schema, Data Dictionary, and Prisma at **99 tables and 862 scalar columns** after PR #40; the pre-SG-001 historical baseline was 96 tables/808 columns.
 - DDL Design maps all 99 tables on main; baseline migration 0001 created 95 tables, security migration 0004 added `rate_limit_buckets`, and PR #40 migration adds three checkout/upload tables. Security migrations 0003/0005 add MFA/recovery lifecycle columns.
-- Kelima migration telah diterapkan pada baseline PostgreSQL 18.7 CI. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
+- Enam migration telah diterapkan pada baseline PostgreSQL 18.7 CI, termasuk SG-001 checkout/upload migration merged melalui PR #40. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
