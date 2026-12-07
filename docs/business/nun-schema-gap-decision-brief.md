@@ -11,18 +11,14 @@
 - **Engineering direction:** This is a V1 eligibility policy, not a permanent database restriction. Keep participant identity separate from identity-document representation so WNA can be added later through a deliberate additive design (for example passport/document type and issuing country), without treating NIK as the universal identity key.
 - **Client confirmation:** Confirm NUN's operational launch policy is WNI-only. Record the client sign-off in the Client Decision Register; do not ask NUN to choose database structure.
 
-### 1.2 Participant age and self-attestation
+### 1.2 Participant age and Booker-managed group checkout — decided
 - **Product-owner V1 baseline:** Participants must already be at least 17 years old at checkout and have a KTP. Participants under 17 and parent/guardian attestation are out of V1 scope. Age is calculated server-side from date of birth at checkout time.
-- **Remaining question:** If an adult participant is not present during checkout, may the Booker complete the data entry and continue, or must the participant review and attest personally?
-- **Recommended approach:** Booker may assist with data entry but must not attest on another adult participant's behalf. No OTP, customer account, or separate participant link is introduced.
-- **Impact:** Whether checkout may proceed when a participant is absent.
+- **Decision:** One Booker may enter and submit all required data for every participant in the same checkout, including participants who are not physically present. Each participant still requires a complete individual data record; participants do not need to visit the website, log in, or confirm individually.
+- **System responsibility:** Provide repeatable participant forms, validate each participant's required fields, and record one Booker-level attestation for the submitted group data. Do not create participant OTP, account, invitation, or self-confirmation workflow.
 
-
-### 1.3 Which gender values must the form accept?
-- **Recommendation:** Use controlled codes `MALE` and `FEMALE`, displayed in Indonesian UI as **Laki-laki** and **Perempuan**, matching the sex field on KTP.
-- **Confirm:** Does the official SIMAKSI/hiking permit form use the same two choices, or does it require another vocabulary?
-- **Impact:** API/schema allowlist and validation.
-
+### 1.3 Gender vocabulary — decided
+- **Decision:** Use controlled codes `MALE` and `FEMALE`, displayed in Indonesian UI as **Laki-laki** and **Perempuan**.
+- **Reference check:** The TNGR eRinjani guide reviewed for this design presents `Male` and `Female`. Other destination-specific permit requirements can be checked when NUN onboards the destination.
 
 ### 1.4 KTP image side — decided
 - **Product-owner decision:** V1 requires the front side only (`KTP_FRONT`). Do not request or store a back-side image unless a future official requirement is separately confirmed.
