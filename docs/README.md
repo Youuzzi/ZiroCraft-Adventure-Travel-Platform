@@ -30,6 +30,8 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 
 - [Visi produk dan kebutuhan](product/product-vision-and-requirements.md)
 - [Cakupan fitur V1](product/v1-feature-scope.md)
+- [Register keputusan bisnis NUN ADVENTURE](business/client-decisions-and-open-items.md)
+- [NUN Schema Gap Design Decision Brief](business/nun-schema-gap-decision-brief.md)
 - [Model domain dan kepemilikan data](domain/domain-model-and-data-ownership.md)
 - [Data dictionary PostgreSQL V1](domain/postgresql-data-dictionary.md)
 - [Status implementasi Prisma Schema dan migration](architecture/prisma-schema-implementation-status.md)
