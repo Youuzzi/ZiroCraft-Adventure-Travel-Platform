@@ -129,6 +129,7 @@ Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure
 | SG003-PREP-016 — history snapshot | API + PostgreSQL | History captures Preparation status/version/hash/item states; old history revisions immutable |
 | SG003-PREP-017 — privacy | Security/API | Notes/history contain no participant PII, KTP, health details, or evidence bytes |
 | SG003-PREP-018 — no evidence attachment | API/security | No generic MediaAsset or file upload route exists for PRE_TRIP until separate evidence policy/contract is approved |
+| SG003-PREP-019 — idempotent append and transitions | API/idempotency | Duplicate same-key/same-payload append/READY/reopen returns original result without duplicate child rows or duplicate audit events; same key/different payload conflicts |
 
 The earlier acceptance bullets are retained as implementation-level assertions; these IDs provide traceable evidence targets.
 
