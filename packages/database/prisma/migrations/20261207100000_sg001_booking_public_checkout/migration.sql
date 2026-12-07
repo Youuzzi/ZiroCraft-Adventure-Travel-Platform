@@ -9,6 +9,7 @@ ALTER TABLE bookings
   ADD COLUMN attestation_text_version VARCHAR(40);
 
 ALTER TABLE booking_participants
+  ADD COLUMN checkout_participant_slot_id UUID,
   ADD COLUMN date_of_birth DATE,
   ADD COLUMN gender_code VARCHAR(24),
   ADD COLUMN ktp_address_ciphertext BYTEA,
@@ -79,6 +80,7 @@ ALTER TABLE restricted_evidence_records
   CHECK (evidence_type <> 'KTP_FRONT' OR (participant_id IS NOT NULL AND booking_id IS NOT NULL));
 
 ALTER TABLE public_checkout_contexts
+  ADD CONSTRAINT public_checkout_contexts_token_hash_length_ck CHECK (octet_length(context_token_hash) = 32),
   ADD CONSTRAINT public_checkout_contexts_context_token_hash_key UNIQUE (context_token_hash),
   ADD CONSTRAINT public_checkout_contexts_booking_id_key UNIQUE (booking_id),
   ADD CONSTRAINT public_checkout_contexts_departure_id_fkey
@@ -111,6 +113,11 @@ CREATE UNIQUE INDEX checkout_participant_slots_checkout_context_id_slot_number_k
   ON checkout_participant_slots (checkout_context_id, slot_number);
 CREATE UNIQUE INDEX checkout_participant_slots_id_checkout_context_id_key
   ON checkout_participant_slots (id, checkout_context_id);
+ALTER TABLE booking_participants
+  ADD CONSTRAINT booking_participants_checkout_participant_slot_id_fkey
+  FOREIGN KEY (checkout_participant_slot_id) REFERENCES checkout_participant_slots(id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+CREATE UNIQUE INDEX booking_participants_checkout_participant_slot_id_key
+  ON booking_participants (checkout_participant_slot_id);
 
 ALTER TABLE temporary_restricted_uploads
   ADD CONSTRAINT temporary_restricted_uploads_checkout_context_id_fkey
@@ -146,6 +153,9 @@ ALTER TABLE temporary_restricted_uploads
 CREATE UNIQUE INDEX temporary_restricted_uploads_one_active_slot_evidence_uq
   ON temporary_restricted_uploads (participant_slot_id, evidence_type)
   WHERE upload_status IN ('AUTHORIZED', 'UPLOADED') AND scan_status <> 'REJECTED';
+CREATE UNIQUE INDEX temporary_restricted_uploads_one_claimed_slot_evidence_uq
+  ON temporary_restricted_uploads (participant_slot_id, evidence_type)
+  WHERE upload_status = 'CLAIMED';
 CREATE INDEX public_checkout_contexts_status_expires_at_absolute_expires_at_idx
   ON public_checkout_contexts (status, expires_at, absolute_expires_at);
 CREATE INDEX temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx
@@ -172,7 +182,8 @@ ALTER TABLE booking_participants
     intake_schema_version = 0
     OR
     (
-      identity_reference_ciphertext IS NOT NULL AND octet_length(identity_reference_ciphertext) > 0
+      checkout_participant_slot_id IS NOT NULL
+      AND identity_reference_ciphertext IS NOT NULL AND octet_length(identity_reference_ciphertext) > 0
       AND phone IS NOT NULL AND length(trim(phone)) > 0
       AND date_of_birth IS NOT NULL
       AND gender_code IS NOT NULL AND gender_code IN ('MALE', 'FEMALE')
@@ -250,6 +261,16 @@ BEGIN
       AND evidence_type = 'KTP_FRONT'
       AND participant_id IN (SELECT id FROM booking_participants WHERE booking_id = target_booking_id);
 
+  IF EXISTS (
+    SELECT 1
+    FROM booking_participants bp
+    JOIN checkout_participant_slots s ON s.id = bp.checkout_participant_slot_id
+    JOIN public_checkout_contexts c ON c.id = s.checkout_context_id
+    WHERE bp.booking_id = target_booking_id AND c.booking_id IS DISTINCT FROM target_booking_id
+  ) THEN
+    RAISE EXCEPTION 'V1 participant checkout slot must belong to the same completed Booking context';
+  END IF;
+
   IF actual_ktp_fronts <> expected_participants THEN
     RAISE EXCEPTION 'V1 checkout Booking requires exactly one KTP_FRONT evidence record per participant';
   END IF;
@@ -270,6 +291,72 @@ CREATE CONSTRAINT TRIGGER restricted_evidence_v1_checkout_complete_at_commit
   AFTER INSERT OR UPDATE OR DELETE ON restricted_evidence_records
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION enforce_v1_booking_checkout_completeness();
+
+
+-- Completed context must match the resulting Booking, all participant slots and claimed uploads.
+CREATE OR REPLACE FUNCTION enforce_public_checkout_context_completion()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+  booking_departure_id UUID;
+  booking_offer_id UUID;
+  booking_participant_count INTEGER;
+  booking_intake_version SMALLINT;
+  slot_count INTEGER;
+  claimed_upload_count INTEGER;
+  correctly_bound_claim_count INTEGER;
+BEGIN
+  IF NEW.status <> 'COMPLETED' THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT departure_id, private_trip_offer_id, participant_count, checkout_intake_version
+    INTO booking_departure_id, booking_offer_id, booking_participant_count, booking_intake_version
+    FROM bookings WHERE id = NEW.booking_id;
+
+  IF NOT FOUND OR booking_intake_version <> 1 OR booking_participant_count <> NEW.participant_count THEN
+    RAISE EXCEPTION 'Completed checkout context must reference a matching V1 Booking';
+  END IF;
+
+  IF (NEW.checkout_kind = 'OPEN_TRIP_BOOKING' AND (booking_departure_id IS DISTINCT FROM NEW.departure_id OR booking_offer_id IS NOT NULL))
+     OR (NEW.checkout_kind = 'PRIVATE_TRIP_OFFER_ACCEPTANCE' AND booking_offer_id IS DISTINCT FROM NEW.private_trip_offer_id) THEN
+    RAISE EXCEPTION 'Completed checkout context target does not match Booking target';
+  END IF;
+
+  SELECT count(*) INTO slot_count
+    FROM checkout_participant_slots WHERE checkout_context_id = NEW.id;
+  IF slot_count <> NEW.participant_count THEN
+    RAISE EXCEPTION 'Completed checkout context requires exactly one slot per participant';
+  END IF;
+
+  SELECT count(*) INTO claimed_upload_count
+    FROM temporary_restricted_uploads
+    WHERE checkout_context_id = NEW.id AND upload_status = 'CLAIMED' AND evidence_type = 'KTP_FRONT';
+  IF claimed_upload_count <> NEW.participant_count THEN
+    RAISE EXCEPTION 'Completed checkout context requires one claimed KTP_FRONT upload per slot';
+  END IF;
+
+  SELECT count(*) INTO correctly_bound_claim_count
+    FROM temporary_restricted_uploads u
+    JOIN restricted_evidence_records e ON e.id = u.claimed_evidence_record_id
+    JOIN booking_participants p ON p.id = e.participant_id AND p.booking_id = e.booking_id
+    WHERE u.checkout_context_id = NEW.id
+      AND u.upload_status = 'CLAIMED'
+      AND e.booking_id = NEW.booking_id
+      AND p.checkout_participant_slot_id = u.participant_slot_id;
+  IF correctly_bound_claim_count <> NEW.participant_count THEN
+    RAISE EXCEPTION 'Every claimed KTP_FRONT upload must belong to its exact BookingParticipant slot';
+  END IF;
+
+  RETURN NULL;
+END;
+$function$;
+
+CREATE CONSTRAINT TRIGGER public_checkout_contexts_completion_guard
+  AFTER INSERT OR UPDATE ON public_checkout_contexts
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION enforce_public_checkout_context_completion();
 
 -- DP must be at least 50% and strictly less than 100%; FULL remains exactly 100%.
 ALTER TABLE payment_obligations
