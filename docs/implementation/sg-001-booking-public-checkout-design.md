@@ -347,8 +347,8 @@ No schema change is authorized by this document. Before implementation:
 
 ## 10. Open gates and explicit non-decisions
 
-### 10.1 PENDING NUN — only business semantics
-Tidak ada lagi semantic gate bisnis SG-001 terkait siapa yang mengisi data peserta atau vocabulary gender. Booker boleh mengisi seluruh data peserta dalam satu checkout; gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi, bukan dengan menahan baseline V1.
+### 10.1 Business semantics closed; operational gates remain
+Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout dan memberikan satu attestation; tidak ada konfirmasi individual. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi. Yang tetap terbuka bukan semantic gate checkout, melainkan NUN operational sign-off untuk prosedur verifikasi eligibility WNI-only serta kebijakan refund sebelum paid checkout production.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
 - Satu file image per peserta; 10 MiB; JPEG/PNG/HEIC; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
