@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **ENGINEERING DESIGN CLOSED — Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47815062540 (commit `5ad5bf4`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
+> Status: **ENGINEERING DESIGN CLOSED — Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910 (commit `b485984`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
