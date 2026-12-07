@@ -101,6 +101,27 @@ Alternatif composite FK dengan discriminator purpose pada setiap association row
 
 Financial proof/attachment assets must not be reused across source records. Add partial UNIQUE indexes for non-null `payment_submissions.proof_media_asset_id` and `expenses.attachment_media_asset_id`, and a UNIQUE constraint/index for required `refund_payouts.proof_media_asset_id`. CMS_CONTENT and CATALOG_CONTENT may be reused by multiple associations within their own purpose because revision snapshots legitimately reuse a common visual asset.
 
+### 4.3 Domain-bound upload intent persistence
+
+The current Prisma schema has no durable MediaAsset upload-intent model. For financial evidence, purpose alone is not enough: a PAYMENT_PROOF asset uploaded while viewing Booking A must not be attachable to Booking B. Add a typed `MediaAssetUploadIntent` model as the durable binding between the created MediaAsset, domain purpose, source resource, expiry, and one-time claim.
+
+Proposed fields:
+- `id uuid PK`, `media_asset_id uuid UNIQUE NOT NULL`, `purpose varchar(32) NOT NULL`
+- `booking_id uuid NULL`, `refund_payout_attempt_id uuid NULL`, `expense_id uuid NULL`
+- `status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`
+- `expires_at timestamptz NOT NULL`, `claimed_at timestamptz NULL`, timestamps, optional creator identity.
+
+Required invariants:
+- Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; add UNIQUE `(id, purpose)` on MediaAsset.
+- Target columns are purpose-bound: PAYMENT_PROOF requires exactly booking_id; REFUND_PROOF requires exactly refund_payout_attempt_id; EXPENSE_ATTACHMENT requires exactly expense_id; CMS_CONTENT/CATALOG_CONTENT have no financial target columns.
+- CHECK ensures target XOR/required target according to purpose. No generic polymorphic `resource_type/resource_id` pointer.
+- Financial upload intent is one-time claim. Claim status and source association are changed in the same DB transaction; source association also has unique proof/attachment index.
+- `MediaAsset.scan_status = CLEAN` is required before claim; upload-intent status alone never implies scanner approval.
+- CMS/Catalog assets may remain unclaimed and be attached to multiple same-purpose revision/source records. Financial evidence is one-to-one with its source record.
+- Expired/revoked/unclaimed assets are cleanup candidates only after object/reference/legal-hold reconciliation.
+
+This model binds Payment proof to Booking before PaymentSubmission exists, Refund proof to a specific RefundPayoutAttempt, and Finance attachment to an Expense. Therefore Finance flow creates Expense first without attachment, then uploads and attaches; failed upload does not corrupt or duplicate the Expense record.
+
 ### 4.3 Purpose guard matrix
 
 | Association | Expected purpose | Null allowed |
