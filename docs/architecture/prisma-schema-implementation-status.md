@@ -1,18 +1,21 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 7 Desember 2026. Angka dan status merujuk baseline branch `main` setelah PR #42; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 8 Desember 2026. Angka dan status merujuk baseline audit branch setelah SG-003 scope closure; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
 - Main now has 100 models/tables and 876 scalar columns after PR #46 merged SG-008 on top of SG-001. The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation, clean PostgreSQL 18.7 migration/catalog assertions, and SG-008 behavior probes passed in PR CI #47846784125 and main push CI #47847232577; no production deployment has occurred.
 - Frozen Logical Schema dan Data Dictionary remain historical design baselines; current main Prisma schema contains 100 tables / 876 scalar columns. SG-008's frozen design package is the additive contract for the new media purpose boundary.
-- Enam migration berada pada main:
+- Tujuh migration berada pada main sebelum SG-003 scope closure:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
   3. `20261205100000_mfa_replay_and_challenge_expiry`
   4. `20261206100000_durable_rate_limit_buckets`
   5. `20261206110000_recovery_code_rotation`
   6. `20261207100000_sg001_booking_public_checkout`
+  7. `20261207150000_sg008_media_asset_purpose_isolation`
+
+- Audit branch menambahkan migration kedelapan `20261208100000_sg003_execution_checklist_scopes`, yang fail-closed bila menemukan scope selain ON_TRIP/POST_TRIP.
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
 - Enam migration telah menjadi baseline CI pada main. Status CI harus tetap diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
@@ -37,8 +40,8 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 |---|---|---|
 | SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
-| SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
-| SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
+| SG-003 PRE_TRIP readiness/persistence | Dihapus dari scope V1; audit branch menambahkan CHECK ON_TRIP/POST_TRIP only | Tidak ada DeparturePreparation atau PRE_TRIP checklist template; migration menolak legacy/unknown scope tanpa menghapus data |
+| SG-004 minimal Departure crew roster | Belum dimigrasikan | Roster sederhana per Departure masih berupa proposal; execution-bound CrewAssignment tetap terpisah |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
 | SG-006 MFA challenge expiry index | Selesai/reconciled | Index yang tidak dipakai query dihapus; expiry check tetap berjalan |
 | SG-008 MediaAsset purpose | Schema/migration merged via PR #46; runtime not started | Main now has immutable purpose, MediaAssetUploadIntent, fail-closed backfill, eight association-purpose guards, financial source binding, and purpose-aware publication checks. Target DB/storage preflight and provider/scanner adapter verification remain required before runtime activation; `OPERATIONAL_PRIVATE` stays excluded from V1 |
