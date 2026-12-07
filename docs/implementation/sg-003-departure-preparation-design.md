@@ -1,6 +1,6 @@
 # SG-003 — Departure PRE_TRIP Preparation Design V1
 
-> Status: **ENGINEERING DESIGN — baseline proposed; two operational-policy gates remain for NUN confirmation.** This document does not add Prisma models, SQL migrations, API runtime, or worker code. Current main continues to store ChecklistRecord only under TripExecution.
+> Status: **ENGINEERING DESIGN — baseline proposed; three operational-policy gates remain for NUN confirmation.** This document does not add Prisma models, SQL migrations, API runtime, or worker code. Current main continues to store ChecklistRecord only under TripExecution.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -50,6 +50,7 @@ Satu row per Departure:
 - `version integer NOT NULL` untuk optimistic concurrency
 - `template_set_hash varchar(128)` — digest dari template/item snapshot yang dipilih; bukan pengganti snapshot data
 - `snapshot_captured_at timestamptz`, `snapshot_captured_by_user_id uuid`
+- `no_checklist_reason text NULL` — wajib jika tidak ada item snapshot dan preparation tetap ditandai READY.
 - `ready_at timestamptz NULL`, `ready_by_user_id uuid NULL`
 - `reopened_at timestamptz NULL`, `reopened_by_user_id uuid NULL`, `reopen_reason text NULL`
 - `cancelled_at timestamptz NULL`, `cancel_reason text NULL`
@@ -58,7 +59,7 @@ Satu row per Departure:
 Constraints:
 - UNIQUE `departure_id`; FK ke Departure.
 - `version > 0`.
-- READY iff ready_at/ready_by_user_id terisi; DRAFT tidak memiliki current ready marker; CANCELLED iff cancelled_at/cancel_reason terisi.
+- READY iff ready_at/ready_by_user_id terisi; jika tidak ada child item, READY juga memerlukan no_checklist_reason yang eksplisit. DRAFT tidak memiliki current ready marker; CANCELLED iff cancelled_at/cancel_reason terisi.
 - CANCELLED terminal.
 - Parent status/version changes use optimistic expectedVersion; state changes audit.
 - `reopened_*` menyimpan reopen terakhir; seluruh event reopen/ready tetap berada di AuditEvent (append-only).
@@ -107,7 +108,7 @@ This is preferable to silently applying every active PRE_TRIP template to every 
 | Current | Event | Next | Rule |
 |---|---|---|---|
 | absent | Create + snapshot templates | DRAFT | Departure must be eligible for preparation; one parent per Departure |
-| DRAFT | Mark READY | READY | All required snapshot items COMPLETED; expectedVersion matches |
+| DRAFT | Mark READY | READY | All required snapshot items COMPLETED; if no items, noChecklistReason required; expectedVersion matches |
 | READY | Reopen | DRAFT | operations.preparation.manage + non-empty reason + AuditEvent; only before TripExecution exists |
 | DRAFT/READY | Departure cancelled | CANCELLED | System/operator transaction; reason and audit |
 | CANCELLED | Any mutation | unchanged | Terminal |
@@ -132,11 +133,11 @@ A READY transition is rejected if any `is_required_snapshot=true` row is not COM
 
 ### 6.1 Readiness gate on execution start
 
-The TripExecution start use case must:
+The TripExecution start use case must require a READY DeparturePreparation for every Departure (recommended V1 invariant), including an explicit no-checklist acknowledgement when no items apply. It must:
 1. Lock Departure first, following the existing Scheduling/Operations lock order.
 2. Validate Departure is in a startable status and has no existing TripExecution.
 3. Lock DeparturePreparation (if required by the applicable template policy).
-4. Validate Preparation READY, expected version, all required rows COMPLETED, and no cancelled state.
+4. Validate Preparation READY, expected version, all required rows COMPLETED, no cancelled state, and no-checklist reason when child count is zero.
 5. Create TripExecution IN_PROGRESS with server timestamp; do not trust client startedAt.
 6. In the same transaction, mark Preparation as locked by execution start (either immutable trigger checks existence of TripExecution or explicit locked_at/execution_started_at snapshot field).
 7. Continue SG-004 planned crew snapshot handoff in the same transaction once that design is closed.
@@ -200,7 +201,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ### PENDING NUN — operational policy
 1. **Template applicability:** apakah Admin memilih template PRE_TRIP yang berlaku untuk setiap Departure (rekomendasi teknis V1), atau seluruh template PRE_TRIP aktif otomatis berlaku ke semua Departure?
-2. **No applicable checklist:** jika tidak ada template yang berlaku, apakah Departure boleh READY dengan acknowledgement + reason, atau Departure wajib mempunyai minimal satu checklist PRE_TRIP? Jangan otomatis melewati readiness gate tanpa keputusan ini.
+2. **Preparation mandatory:** rekomendasi engineering adalah setiap Departure wajib memiliki Preparation READY sebelum TripExecution. Jika tidak ada item applicable, Admin harus memberi no-checklist acknowledgement + reason. NUN perlu mengonfirmasi apakah kebijakan ini berlaku untuk semua trip.
 3. **Evidence per item:** apakah ada item PRE_TRIP yang wajib menyertakan foto/dokumen bukti? Rekomendasi V1: checklist hanya status + notes; evidence memerlukan kontrak storage/retention terpisah.
 
 ### ENGINEERING — ZiroCraft
@@ -222,7 +223,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 - READY requires expectedVersion; stale update returns conflict.
 - Reopen READY requires permission + reason + AuditEvent and only before TripExecution.
 - No preparation/checklist update after TripExecution exists, including ABORTED.
-- TripExecution start is rejected when required Preparation is not READY; no fake TripExecution row is created.
+- TripExecution start is rejected when Preparation is missing or not READY; no fake TripExecution row is created. Empty preparation requires an explicit no-checklist reason.
 - Schedule/route/Meeting Point material change invalidates READY.
 - Departure cancellation makes Preparation terminal CANCELLED.
 - History snapshot records preparation state and item snapshots; old history revisions remain immutable.
