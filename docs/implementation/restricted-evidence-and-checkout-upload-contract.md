@@ -1,6 +1,6 @@
 # Restricted Evidence dan Checkout Upload Contract V1
 
-> Status: kontrak engineering SG-001 yang telah direkonsiliasi dengan Prisma model, PostgreSQL migration, dan API contract pada feature branch `feat/sg-001-engineering-design-schema-api`. Ini bukan klaim bahwa perubahan sudah berada di `main` atau production; object-storage/scanner adapters dan public runtime belum diimplementasikan.
+> Status: kontrak engineering SG-001 yang telah direkonsiliasi dengan Prisma model, PostgreSQL migration, dan API contract yang merged ke `main` melalui PR #40. Ini bukan klaim bahwa perubahan telah deployed ke production; object-storage/scanner adapters dan public runtime belum diimplementasikan.
 
 ## 1. Keputusan produk dan batasan
 
@@ -176,7 +176,7 @@ Migration SG-008 harus mengaudit semua relasi MediaAsset dan memakai staged back
 9. Object storage reconciliation dan scanner worker failure tidak dapat mengubah status menjadi CLEAN secara tidak sah.
 10. SG-008 purpose association guards mencakup seluruh relasi MediaAsset yang terinventarisasi.
 
-Prisma models and the SG-001 migration now exist on the feature branch. Further schema changes require updating Prisma, SQL, dictionary/DDL, and PostgreSQL catalog/integration assertions together.
+Prisma models and the SG-001 migration are merged to main via PR #40. Further schema changes require updating Prisma, SQL, dictionary/DDL, and PostgreSQL catalog/integration assertions together.
 
 ## 8. Acceptance and security test contract
 
