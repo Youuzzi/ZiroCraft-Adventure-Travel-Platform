@@ -54,7 +54,7 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 
 1. **Identifier independen:** Booking Reference dibuat saat Booking dibuat; Participant Reference stabil per peserta; Payment Transaction Reference dibuat per transaksi yang diakui; Departure Reference mengidentifikasi jadwal. UUID tetap menjadi PK dan payment reference bukan identitas peserta.
 2. **Participant privacy:** identitas sensitif disimpan terenkripsi; data peserta hanya diakses melalui permission backend; manifest tidak menyalin NIK/dokumen; akses, ekspor, dan disclosure dicatat.
-3. **Payment plan:** FULL = 100%; DEPOSIT_AND_BALANCE DP minimal ROUND(amount_due × 50%, 2) dan kurang dari 100%, balance adalah seluruh sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah.
+3. **Payment policy target (confirmed 7 Dec 2026):** FULL = 100%; DEPOSIT_AND_BALANCE DP minimal ROUND(amount_due × 50%, 2) dan kurang dari 100%, balance adalah seluruh sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah. **Physical schema on main has not yet been changed:** current Prisma/SQL check still encodes exactly 50%; no schema/runtime change is included in this documentation reconciliation.
 4. **Operator cancellation:** dipisahkan dari cancellation request peserta. Satu event per Departure dan resolution per Booking; FULL_REFUND mengembalikan 100% dana yang diterima tanpa potongan, satu Refund per transaksi sumber; RESCHEDULE tanpa biaya tambahan.
 5. **Private Trip Offer:** snapshot jadwal, Meeting Point, itinerary, product, line items, currency, dan terms. Saat ACCEPTED, schedule dan Meeting Point harus final; konversi Offer → Departure → Booking atomik.
 6. **CMS publication:** fixed templates, bukan page builder. Pages, TravelProducts, dan SiteConfiguration memiliki draft/published revision pointers dengan FK komposit pemilik; SiteConfiguration membekukan header/footer, navigation, FAQ, dan global SEO. Draft tidak mengubah konten publik; Publish atomik menerapkan snapshot. Public APIs dan Booking pricing membaca published revision saja. Articles tetap non-public di V1. Media publik wajib CLEAN + PUBLIC.
@@ -77,7 +77,7 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 ## 5. Keputusan yang masih terbuka dan tidak memblokir baseline teknis
 
 - Makna/tanda `price_adjustment` Meeting Point dan apakah berlaku per peserta atau per Booking.
-- Field peserta wajib dan kebutuhan dokumen khusus per perjalanan.
+- Kebutuhan dokumen tambahan di luar field peserta V1 yang sudah dikonfirmasi, bila ada persyaratan gunung/izin yang dapat diverifikasi.
 - Penanganan bisnis pembayaran kurang/lebih.
 - Kebijakan pembatalan peserta, kelayakan/nominal refund peserta, dan pelepasan kapasitas setelah pembatalan peserta.
 - Payout sebagian tetap tidak diaktifkan sampai NUN menyetujuinya.
