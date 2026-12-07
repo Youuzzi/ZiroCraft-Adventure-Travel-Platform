@@ -84,6 +84,16 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 13. **Attestation peserta minor/tidak hadir:** apakah Booker/wali boleh mengonfirmasi data atas nama peserta yang belum dewasa atau tidak hadir saat checkout, atau konfirmasi harus dilakukan oleh peserta itu sendiri. Checkout V1 tidak memakai OTP/akun sehingga checkbox bukan verifikasi identitas.
 14. **Vocabulary gender peserta:** konfirmasi pilihan gender yang harus tersedia dan apakah mengikuti field pada KTP/form resmi perizinan pendakian. Jangan membuat enum produksi berdasarkan asumsi.
 15. **Sisi foto KTP:** apakah checkout meminta foto sisi depan saja atau kedua sisi. Rekomendasi minimisasi data adalah sisi depan saja kecuali ada persyaratan resmi yang membutuhkan sisi belakang.
+16. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
+17. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
+18. **Pembatalan setelah check-in dan manifest kosong:** jika peserta membatalkan setelah dicatat PRESENT, apakah masih boleh dibatalkan atau harus diproses sebagai PRESENT/NOT_DEPARTED? Apakah Departure dengan nol peserta aktif boleh difinalisasi tanpa approval tambahan?
+19. **Template PRE_TRIP applicability:** apakah Admin memilih template PRE_TRIP yang berlaku untuk setiap Departure (rekomendasi engineering karena schema saat ini tidak punya applicability by product), atau seluruh template PRE_TRIP aktif otomatis berlaku ke semua Departure?
+20. **Preparation wajib:** apakah setiap Departure wajib memiliki DeparturePreparation READY sebelum TripExecution dimulai? Rekomendasi engineering: ya; jika tidak ada checklist applicable, Admin harus memberikan no-checklist acknowledgement + reason.
+21. **Evidence checklist:** apakah item PRE_TRIP tertentu wajib disertai foto/dokumen bukti? Rekomendasi V1: status + notes saja; evidence memerlukan aturan akses/retensi terpisah.
+22. **Multi-role kru:** apakah satu CrewProfile boleh memegang lebih dari satu role pada Departure yang sama? Baseline teknis mengizinkan beberapa role berbeda; jika tidak, enforce satu role per kru/Departure.
+23. **Konfirmasi kru:** apakah CONFIRMED berarti Admin telah mengonfirmasi penugasan setelah kontak offline, atau kru wajib menyatakan menerima/available? V1 tidak menyediakan Crew login; self-confirmation memerlukan kanal terpisah.
+24. **Buffer jadwal kru:** berapa jeda sebelum/sesudah Departure untuk mobilisasi, perjalanan, dan istirahat agar dua penugasan tidak dianggap aman hanya karena jamnya tidak overlap? Baseline teknis 0 menit sampai NUN menetapkan kebijakan.
+25. **Vocabulary role kru:** daftar role operasional yang dipakai NUN (misalnya lead guide, assistant guide, logistics, driver, atau role lain). ZiroCraft akan menyimpan kode role terkontrol; NUN menentukan istilah/role bisnisnya.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
