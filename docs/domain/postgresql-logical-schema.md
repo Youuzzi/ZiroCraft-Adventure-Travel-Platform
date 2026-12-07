@@ -74,7 +74,7 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 | `faq_items` | `id`, `question`, `answer`, `category`, `sort_order`, `is_published` | Draft source; public FAQ is copied into SiteConfigurationRevision snapshot |
 | `navigation_menus` | `id`, `code`, `name` | Draft source; public navigation is copied into SiteConfigurationRevision snapshot; code unik |
 | `navigation_items` | `id`, `menu_id`, `parent_id`, `label`, `target_type`, `target_value`, `sort_order`, `is_active` | Draft source; public navigation is copied into SiteConfigurationRevision snapshot; FK self-reference untuk menu bertingkat |
-| `media_assets` | `id`, `storage_key`, `original_filename`, `mime_type`, `size_bytes`, `checksum`, `visibility`, `scan_status`, `uploaded_by_user_id` | Storage key unik; binary berada di object storage; public delivery requires scan_status CLEAN and visibility PUBLIC |
+| `media_assets` | `id`, `storage_key`, `original_filename`, `mime_type`, `size_bytes`, `checksum`, `visibility`, `scan_status`, `uploaded_by_user_id` | Baseline main belum memiliki purpose; SG-008 mengusulkan CMS_CONTENT/CATALOG_CONTENT/PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT dan DB association guards; binary berada di object storage |
 | `gallery_albums` | `id`, `slug`, `title`, `description`, `status` | Draft source; public gallery media is copied into Page/TravelProduct revision media; `slug` unik |
 | `gallery_items` | `id`, `album_id`, `media_asset_id`, `caption`, `sort_order` | Draft source; public gallery media is copied into revision media; FK ke album dan media |
 | `slug_redirects` | `id`, `entity_type`, `old_slug`, `target_path`, `created_at` | UNIQUE (`entity_type`, `old_slug`) |
