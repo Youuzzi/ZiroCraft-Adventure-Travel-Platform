@@ -232,11 +232,12 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
 | `trip_executions` | `departure_id → departures` | UNIQUE departure_id; CHECK status IN ('IN_PROGRESS','COMPLETED','ABORTED'); started_at NOT NULL; completed_at >= started_at; created only when Departure actually starts |
-| `operational_checklists` | — | CHECK scope IN ('PRE_TRIP','ON_TRIP','POST_TRIP') |
+| `operational_checklists` | — | CHECK scope IN ('ON_TRIP','POST_TRIP'); enforced by `operational_checklists_scope_v1_ck`; legacy/unknown scope causes migration preflight failure |
 | `checklist_items` | `operational_checklist_id → operational_checklists` | sort_order >= 0; index (checklist_id, sort_order) |
 | `checklist_records` | `trip_execution_id → trip_executions`, `checklist_item_id → checklist_items`, `completed_by_user_id → users` nullable | UNIQUE (trip_execution_id, checklist_item_id); CHECK status IN ('PENDING','COMPLETED','SKIPPED'); SKIPPED requires notes; template/item snapshots preserve history |
 | `crew_profiles` | — | CHECK status IN ('ACTIVE','INACTIVE','ARCHIVED'); not a login account; private contact access restricted |
-| `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | index execution; UNIQUE assignment sesuai aturan role final, jangan dipaksakan sebelum diputuskan |
+| `departure_crew_roster_entries` | `departure_id → departures`, `crew_profile_id → crew_profiles`, `created_by_user_id/updated_by_user_id → users` | Proposed SG-004 current roster: non-empty `role_label varchar(80)`, optional notes, version > 0; unique normalized role per crew/Departure; no role catalogue, confirmation state, overlap/buffer trigger, or TripExecution handoff |
+| `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | Execution-bound actual fact only; no planned source link; existing assignment_role/notes retained |
 | `operational_notes` | `trip_execution_id → trip_executions`, `created_by_user_id → users` nullable | index (execution_id, created_at); akses terbatas |
 | `outbox_messages` | — | UNIQUE deduplication_key; event_version > 0; attempt_count >= 0; CHECK status IN ('PENDING','PROCESSING','RETRY_WAIT','PROCESSED','DEAD_LETTER'); worker partial index on ready state + available_at; PROCESSING requires lease; lease_owner/lease_until present together; PROCESSED requires processed_at; DEAD_LETTER requires dead_lettered_at; immutable payload; audited DEAD_LETTER→RETRY_WAIT replay; inserted in same transaction as source mutation |
 | `notification_templates` | — | UNIQUE (code, channel); channel IN ('EMAIL','WHATSAPP','SMS','IN_APP') |
@@ -399,7 +400,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 ## 10. Kriteria implementasi dan verifikasi
 
-- [x] Semua 99 tabel dan 862 kolom cocok dengan Data Dictionary/Prisma pada main setelah PR #40.
+- [x] Baseline main berisi 100 tabel dan 876 scalar columns; Data Dictionary/Logical Schema/Prisma/migrations direkonsiliasi untuk SG-001 dan SG-008.
 - [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
