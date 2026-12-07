@@ -51,7 +51,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 | Admin | Mengelola kegiatan operasional sesuai izin |
 | Content Editor | Mengelola halaman, artikel, media, dan konten publik |
 | Finance | Memeriksa transaksi, pencatatan keuangan, dan laporan sesuai izin |
-| Operations | Menangani jadwal, peserta, persiapan, dan pelaksanaan perjalanan |
+| Operations | Menangani jadwal, manifest/attendance, roster kru sederhana, checklist pelaksanaan, dan catatan perjalanan; koordinasi PRE_TRIP tetap offline |
 | Kru lapangan | Menjalankan tugas perjalanan sesuai penugasan; bukan otomatis pengguna aplikasi |
 | Petugas verifikasi pembayaran | Memeriksa bukti dan mencatat keputusan sesuai izin yang diberikan |
 
@@ -66,8 +66,8 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 5. **Jadwal dan kapasitas:** keberangkatan, kuota, ketersediaan, dan status jadwal.
 6. **Pemesanan:** data pemesan, peserta, referensi pemesanan, status, pembatalan, dan kedaluwarsa.
 7. **Pembayaran:** tagihan, instruksi, bukti transfer, verifikasi, pengembalian dana, dan integrasi penyedia pembayaran bila diaktifkan.
-8. **Operasional perjalanan:** daftar peserta, kesiapan, manifest, penugasan, dan pelaksanaan.
-9. **Tim dan kru:** data kru, kualifikasi atau informasi relevan, serta penugasan.
+8. **Operasional perjalanan:** daftar peserta, manifest/attendance, checklist ON_TRIP/POST_TRIP, roster kru sederhana per Departure, dan catatan pelaksanaan. Panduan peserta adalah konten paket CMS; koordinasi PRE_TRIP dilakukan offline.
+9. **Tim dan kru:** CrewProfile dan pencatatan roster per Departure dengan role label bebas; konfirmasi/availability offline. Tidak ada role catalogue, multi-role/overlap automation, atau planned-to-actual handoff V1.
 10. **Keuangan:** pencatatan fakta keuangan, biaya, rekonsiliasi, dan laporan.
 11. **Administrasi dan keamanan:** identitas, RBAC, MFA, audit, notifikasi, dan pengaturan instalasi.
 
