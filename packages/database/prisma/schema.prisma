@@ -29,6 +29,7 @@ model User {
   rel_page_revisions_edited_by_user_id PageRevision[] @relation("R_page_revisions_edited_by_user_id")
   rel_articles_author_user_id Article[] @relation("R_articles_author_user_id")
   rel_media_assets_uploaded_by_user_id MediaAsset[] @relation("R_media_assets_uploaded_by_user_id")
+  rel_media_asset_upload_intents_created_by_user_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_created_by_user_id")
   rel_travel_product_revisions_edited_by_user_id TravelProductRevision[] @relation("R_travel_product_revisions_edited_by_user_id")
   rel_site_configuration_revisions_edited_by_user_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_edited_by_user_id")
   rel_departure_cancellation_events_cancelled_by_user_id DepartureCancellationEvent[] @relation("R_departure_cancellation_events_cancelled_by_user_id")
@@ -361,6 +362,7 @@ model MediaAsset {
   mime_type String @db.VarChar(160)
   size_bytes BigInt
   checksum String @db.VarChar(128)
+  purpose String @db.VarChar(32)
   visibility String @db.VarChar(24)
   scan_status String @db.VarChar(24)
   uploaded_by_user_id String? @db.Uuid
@@ -375,7 +377,10 @@ model MediaAsset {
   rel_payment_submissions_proof_media_asset_id PaymentSubmission[] @relation("R_payment_submissions_proof_media_asset_id")
   rel_refund_payouts_proof_media_asset_id RefundPayout[] @relation("R_refund_payouts_proof_media_asset_id")
   rel_expenses_attachment_media_asset_id Expense[] @relation("R_expenses_attachment_media_asset_id")
+  rel_upload_intent MediaAssetUploadIntent? @relation("R_media_asset_upload_intents_media_asset_id")
+  @@unique([id, purpose])
   @@unique([storage_key])
+  @@index([purpose, scan_status, visibility], map: "media_assets_purpose_scan_visibility_idx")
   @@map("media_assets")
 }
 
@@ -965,6 +970,7 @@ model Booking {
   rel_refunds_booking_id Refund[] @relation("R_refunds_booking_id")
   rel_restricted_evidence_records_booking_id RestrictedEvidenceRecord[] @relation("R_restricted_evidence_records_booking_id")
   rel_public_checkout_context_id PublicCheckoutContext? @relation("R_public_checkout_contexts_booking_id")
+  rel_media_asset_upload_intents_booking_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_booking_id")
   @@unique([id, travel_product_id, currency, grand_total])
   @@unique([booking_reference])
   @@unique([id, departure_id])
@@ -1368,6 +1374,7 @@ model RefundPayoutAttempt {
   rel_refund_id Refund @relation("R_refund_payout_attempts_refund_id", fields: [refund_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_payout_id RefundPayout? @relation("R_refund_payout_attempts_payout_id", fields: [payout_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_initiated_by_user_id User? @relation("R_refund_payout_attempts_initiated_by_user_id", fields: [initiated_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_media_asset_upload_intents_refund_payout_attempt_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_refund_payout_attempt_id")
   @@unique([refund_id, attempt_number])
   @@unique([payout_id])
   @@map("refund_payout_attempts")
@@ -1430,7 +1437,8 @@ model Expense {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_expense_category_id ExpenseCategory @relation("R_expenses_expense_category_id", fields: [expense_category_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_attachment_media_asset_id MediaAsset? @relation("R_expenses_attachment_media_asset_id", fields: [attachment_media_asset_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_attachment_media_asset_id MediaAsset? @relation("R_expenses_attachment_media_asset_id", fields: [attachment_media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_upload_intents_expense_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_expense_id")
   rel_created_by_user_id User? @relation("R_expenses_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   @@map("expenses")
 }
@@ -1799,4 +1807,36 @@ model RateLimitBucket {
   @@unique([action, scope_hash, window_started_at])
   @@index([expires_at])
   @@map("rate_limit_buckets")
+}
+
+
+model MediaAssetUploadIntent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  media_asset_id String @unique @db.Uuid
+  purpose String @db.VarChar(32)
+  booking_id String? @db.Uuid
+  refund_payout_attempt_id String? @db.Uuid
+  expense_id String? @db.Uuid
+  status String @db.VarChar(24)
+  expires_at DateTime @db.Timestamptz(6)
+  uploaded_at DateTime? @db.Timestamptz(6)
+  claimed_at DateTime? @db.Timestamptz(6)
+  created_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  rel_media_asset_id MediaAsset @relation("R_media_asset_upload_intents_media_asset_id", fields: [media_asset_id, purpose], references: [id, purpose], onDelete: Restrict, onUpdate: Restrict, map: "media_asset_upload_intents_media_asset_purpose_fkey")
+  rel_booking_id Booking? @relation("R_media_asset_upload_intents_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_refund_payout_attempt_id RefundPayoutAttempt? @relation("R_media_asset_upload_intents_refund_payout_attempt_id", fields: [refund_payout_attempt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_expense_id Expense? @relation("R_media_asset_upload_intents_expense_id", fields: [expense_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_created_by_user_id User? @relation("R_media_asset_upload_intents_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@unique([media_asset_id, purpose])
+  @@index([status, expires_at], map: "media_asset_upload_intents_status_expires_idx")
+  @@index([purpose, status, uploaded_at], map: "media_asset_upload_intents_purpose_status_uploaded_idx")
+  @@index([booking_id])
+  @@index([refund_payout_attempt_id])
+  @@index([expense_id])
+  @@index([created_by_user_id])
+  @@map("media_asset_upload_intents")
 }

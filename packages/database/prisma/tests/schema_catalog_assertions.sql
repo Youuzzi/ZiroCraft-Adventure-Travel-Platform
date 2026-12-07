@@ -1,4 +1,4 @@
--- Catalog assertions for the canonical 99-table PostgreSQL schema on the SG-001 feature branch.
+-- Catalog assertions for the canonical 100-table PostgreSQL schema after SG-008 schema delivery.
 -- Run only after prisma migrate deploy against a clean test database.
 
 DO $assert$
@@ -90,29 +90,29 @@ BEGIN
     RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
   END IF;
 
-  IF table_count <> 99 THEN
-    RAISE EXCEPTION 'expected 99 application tables, found %', table_count;
+  IF table_count <> 100 THEN
+    RAISE EXCEPTION 'expected 100 application tables, found %', table_count;
   END IF;
-  IF primary_key_count <> 99 THEN
-    RAISE EXCEPTION 'expected 99 primary keys, found %', primary_key_count;
+  IF primary_key_count <> 100 THEN
+    RAISE EXCEPTION 'expected 100 primary keys, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 182 THEN
-    RAISE EXCEPTION 'expected 182 foreign keys, found %', foreign_key_count;
+  IF foreign_key_count <> 187 THEN
+    RAISE EXCEPTION 'expected 187 foreign keys, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 32 THEN
-    RAISE EXCEPTION 'expected 32 composite foreign keys, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 33 THEN
+    RAISE EXCEPTION 'expected 33 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 116 THEN
-    RAISE EXCEPTION 'expected 116 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 122 THEN
+    RAISE EXCEPTION 'expected 122 non-primary unique indexes, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 23 THEN
-    RAISE EXCEPTION 'expected 23 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 25 THEN
+    RAISE EXCEPTION 'expected 25 partial/expression unique indexes, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 41 THEN
-    RAISE EXCEPTION 'expected 41 operational indexes, found %', operational_index_count;
+  IF operational_index_count <> 48 THEN
+    RAISE EXCEPTION 'expected 48 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 192 THEN
-    RAISE EXCEPTION 'expected 192 CHECK constraints, found %', check_count;
+  IF check_count <> 197 THEN
+    RAISE EXCEPTION 'expected 197 CHECK constraints, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
@@ -170,8 +170,40 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 40 THEN
-    RAISE EXCEPTION 'expected 40 user triggers, found %', trigger_count;
+  IF trigger_count <> 53 THEN
+    RAISE EXCEPTION 'expected 53 user triggers, found %', trigger_count;
+  END IF;
+
+  IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_media_asset_id_purpose_key') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_media_asset_id_key') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_status_expires_idx') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_purpose_status_uploaded_idx') IS NULL
+     OR to_regclass('public.payment_submissions_proof_media_asset_id_key') IS NULL
+     OR to_regclass('public.refund_payouts_proof_media_asset_id_key') IS NULL
+     OR to_regclass('public.expenses_attachment_media_asset_id_key') IS NULL THEN
+    RAISE EXCEPTION 'SG-008 media purpose indexes are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'media_assets' AND column_name = 'purpose'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'media_asset_upload_intents'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'media_asset_upload_intents' AND column_name = 'refund_payout_attempt_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'media_assets_purpose_ck' AND contype = 'c'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'media_assets_purpose_visibility_ck' AND contype = 'c'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'media_asset_upload_intents_target_shape_ck' AND contype = 'c'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'media_asset_upload_intents_status_ck' AND contype = 'c'
+  ) THEN
+    RAISE EXCEPTION 'SG-008 purpose schema objects or CHECK constraints are missing';
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
@@ -219,6 +251,22 @@ BEGIN
     WHERE tgname = 'page_revision_public_media_check' AND NOT tgisinternal
   ) THEN
     RAISE EXCEPTION 'one or more critical integrity triggers are missing';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_identity_immutable' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_visibility_change_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_lifecycle_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zz_gallery_items_media_purpose_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zz_page_revision_media_purpose_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zz_site_configuration_revision_media_purpose_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zz_product_media_purpose_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zz_travel_product_revision_media_purpose_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_submissions_proof_intent_claim' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payouts_proof_intent_claim' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payouts_proof_attempt_binding' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'expenses_attachment_intent_claim' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_claimed_source_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'SG-008 purpose/claim enforcement triggers are missing';
   END IF;
 
   RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
