@@ -53,7 +53,7 @@ Before history finalization, every ACTIVE participant must have terminal attenda
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | optional initial summary; server timestamp | TripExecution IN_PROGRESS; requires Preparation READY |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | optional initial summary; server timestamp | TripExecution IN_PROGRESS; requires Preparation READY and atomically snapshots CONFIRMED planned crew into actual CrewAssignment |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
