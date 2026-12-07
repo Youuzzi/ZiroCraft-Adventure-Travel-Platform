@@ -107,18 +107,21 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 4. Minta quote authoritative dan snapshot ke Pricing.
 5. Buat/resolve Booker dan Booking beserta seluruh BookingParticipant. Setiap peserta berasal dari satu object participants[] dan temporary KTP upload CLEAN di-claim menjadi RestrictedEvidenceRecord pada transaction boundary yang sama.
 6. Buat BookingAddOn, price/terms/refund-policy/itinerary snapshots, dan PaymentObligation melalui owning module ports.
-7. Panggil Operations.RegisterDepartureParticipants melalui application port dengan transaction context yang sama untuk membuat DepartureParticipantAttendance PENDING per peserta. Operations tetap pemilik write; Booking tidak menulis tabel Operations secara langsung.
-8. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
-9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
-10. Commit satu transaksi.
+7. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
+8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
+9. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT dan belum membuat attendance row.
 
 Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan participantCount, seluruh required fields/confirmation lengkap, dan upload intent terikat pada context+slot yang benar. Tidak ada customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
-Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, attendance registration, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
+Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/participant, PaymentObligation, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
 > Detailed contract and current design gates: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The context is bound to one typed Departure or PrivateTripOffer target, not merely participant_count.
 
-#### 4.2.1 Checkout-bound Restricted Evidence upload
+#### 4.2.2 Booking confirmation and attendance registration
+
+Attendance is not created during public checkout because the new Booking is PENDING_PAYMENT. When Booking later transitions to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as Booking.status/confirmed_at. Operations creates one ACTIVE/PENDING/PENDING DepartureParticipantAttendance per BookingParticipant; duplicate confirmation is idempotent. If Operations registration fails, Booking confirmation rolls back. Payment verification triggers the Booking confirmation use case but never writes Operations tables directly. The exact DP-vs-FULL confirmation trigger remains a NUN business decision. See [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md).
+
+### 4.2.1 Checkout-bound Restricted Evidence upload
 
 KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Booking tidak boleh dibuat lebih awal hanya untuk memperoleh ID peserta. Gunakan anonymous checkout context, server-issued participant slots, temporary upload intents, private quarantine storage, dan scanner. Browser menerima short-lived write-only upload authorization; ini transport internal website, bukan link intake/payment dan tidak dikirim keluar.
 
@@ -160,7 +163,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 > Detailed PRE_TRIP template snapshot, readiness gate, and execution lock: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Operations owns Preparation tables; Booking/Scheduling do not write them directly.
 
-Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking/CapacityAllocation yang eligible menurut Booking lifecycle; Booking cancelled/expired/released tidak masuk active manifest. Booking orchestrator mendaftarkan peserta ke Operations melalui application port dalam transaction context yang sama; Operations membuat satu DepartureParticipantAttendance PENDING per peserta. Live attendance mencatat PENDING/PRESENT/ABSENT dan PENDING/DEPARTED/NOT_DEPARTED; status terminal disalin ke DepartureHistoryParticipant saat finalisasi. Attendance rows historis dari Booking yang kemudian cancelled/expired tetap dipertahankan tetapi dikecualikan dari active roster. DeparturePreparation menyimpan snapshot PRE_TRIP sebelum TripExecution; ON_TRIP/POST_TRIP checklist tetap milik TripExecution. DepartureCrewAssignment menyimpan rencana kru sebelum start; saat TripExecution mulai, CONFIRMED assignments disalin idempotently ke CrewAssignment aktual. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
+Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking CONFIRMED dan CapacityAllocation eligible; Booking cancelled/expired/released tidak masuk active manifest. Booking confirmation orchestrator mendaftarkan peserta ke Operations melalui application port dalam transaction context yang sama; initial PENDING_PAYMENT checkout tidak membuat attendance row. Cancellation/reschedule setelah confirmation mengubah registration_status melalui Operations port. Live attendance mencatat PENDING/PRESENT/ABSENT dan PENDING/DEPARTED/NOT_DEPARTED; status terminal disalin ke DepartureHistoryParticipant saat finalisasi. Attendance rows historis dari Booking yang kemudian cancelled/expired tetap dipertahankan tetapi dikecualikan dari active roster. DeparturePreparation menyimpan snapshot PRE_TRIP sebelum TripExecution; ON_TRIP/POST_TRIP checklist tetap milik TripExecution. DepartureCrewAssignment menyimpan rencana kru sebelum start; saat TripExecution mulai, CONFIRMED assignments disalin idempotently ke CrewAssignment aktual. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
 
 ### 4.7 Finance read and reconciliation
 
