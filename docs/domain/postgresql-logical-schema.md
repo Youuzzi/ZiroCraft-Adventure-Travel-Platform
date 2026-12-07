@@ -220,7 +220,9 @@ Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, 
 | `departure_preparations` | SG-003 proposed: `id`, `departure_id`, `status`, `version`, `template_set_hash`, readiness/reopen/cancel metadata, `no_checklist_reason` | Not in current schema; one per Departure; READY required before TripExecution start; no checklist items requires explicit reason |
 | `departure_preparation_checklist_records` | SG-003 proposed: parent, source template/item IDs, template/item snapshot fields, status, notes, completion actor/time | Not in current schema; PRE_TRIP-only; immutable snapshot fields; required cannot SKIP; optional SKIP requires reason |
 | `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status` | Profil profesional, bukan akun login |
-| `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes` | FK ke eksekusi dan profil kru |
+| `crew_roles` | SG-004 proposed: `code`, `display_name`, `is_active`, `sort_order` | Not in current schema; controlled operational role catalogue |
+| `departure_crew_assignments` | SG-004 proposed: `id`, `departure_id`, `crew_profile_id`, `assignment_role`, status, confirmation/reason/version metadata | Not in current schema; planned facts before execution; overlap guarded across Departure windows |
+| `crew_assignments` | Existing actual: `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`; SG-004 adds `departure_id`, `source_planned_assignment_id`, ACTIVE/REMOVED status, removal metadata | Actual facts only; composite source link to planned assignment; soft removal; no dashboard access grant |
 | `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id` | Catatan operasional dengan akses terbatas |
 
 Manifest operasional dapat berupa query/view peserta aktif pada Departure. Saat Departure ditutup selesai/dibatalkan, sistem membuat `departure_history_records` immutable beserta `departure_history_participants` yang membedakan peserta terdaftar dari peserta yang benar-benar hadir/berangkat. Koreksi historis dibuat sebagai revisi append-only.
