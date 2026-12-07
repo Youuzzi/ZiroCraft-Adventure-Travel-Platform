@@ -183,13 +183,13 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Articles (non-public V1) dan GalleryAlbum: DRAFT, PUBLISHED, UNPUBLISHED. Articles tidak boleh di-route publik sampai revision lifecycle disetujui.
 
-### 2.20 Destination and ExperienceCategory
+### 2.25 Destination and ExperienceCategory
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
 - INACTIVE tidak tersedia untuk relasi baru tetapi referensi historis dipertahankan.
 - ARCHIVED terminal untuk pemakaian baru; tidak menghapus snapshot lama.
 
-### 2.21 MediaAsset
+### 2.26 MediaAsset
 - visibility: PUBLIC, PRIVATE, RESTRICTED.
 - scan_status: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - PENDING_SCAN → CLEAN atau REJECTED.
@@ -198,16 +198,16 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - REJECTED terminal.
 - Public delivery mensyaratkan CLEAN + PUBLIC; perubahan visibility tidak melewati scan.
 
-### 2.22 User MFA
+### 2.27 User MFA
 mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at terisi dan revoked_at NULL. Recovery code hashed, single-use. MFA step-up policy ditegakkan oleh authorization service; credential state bukan user status.
 
-### 2.23 Finance
+### 2.28 Finance
 - Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
 - RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
 - FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
 - ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
 
-### 2.24 Outbox and notifications
+### 2.29 Outbox and notifications
 - OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
   - PENDING/RETRY_WAIT → PROCESSING saat worker memperoleh lease.
   - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
@@ -219,7 +219,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
-### 2.25 Legal Hold and retention
+### 2.30 Legal Hold and retention
 - LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya subject yang tertaut; CLOSED melepas hold setelah proses penutupan tercatat.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan retention_days. Durasi tiap kategori tetap menunggu validasi dasar hukum/operasional; tidak ada default universal.
 - AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.
