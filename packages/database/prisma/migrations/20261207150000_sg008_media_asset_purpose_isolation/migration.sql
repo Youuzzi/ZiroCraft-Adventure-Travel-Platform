@@ -311,6 +311,16 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $func$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'AUTHORIZED'
+       OR NEW.uploaded_at IS NOT NULL
+       OR NEW.claimed_at IS NOT NULL
+       OR NEW.expires_at <= NEW.created_at THEN
+      RAISE EXCEPTION 'New MediaAssetUploadIntent must start AUTHORIZED with a future expiry';
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF TG_OP = 'DELETE' THEN
     IF OLD.status = 'CLAIMED' THEN
       RAISE EXCEPTION 'Claimed financial upload intents are retained with their source record';
@@ -364,7 +374,7 @@ END;
 $func$;
 
 CREATE TRIGGER media_asset_upload_intents_lifecycle_guard
-  BEFORE UPDATE OR DELETE ON media_asset_upload_intents
+  BEFORE INSERT OR UPDATE OR DELETE ON media_asset_upload_intents
   FOR EACH ROW EXECUTE FUNCTION guard_media_asset_upload_intent_lifecycle();
 
 CREATE OR REPLACE FUNCTION guard_cms_catalog_media_purpose()
