@@ -243,7 +243,7 @@ Private Trip acceptance uses the same participant and evidence contract. The acc
 
 When the authoritative Booking lifecycle transitions a Booking from a non-confirmed state to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as the Booking status/confirmed_at update. It creates exactly one ACTIVE/PENDING/PENDING `DepartureParticipantAttendance` row for every BookingParticipant. The unique Departure + BookingParticipant key makes retry idempotent. If the Operations port fails, the Booking confirmation transaction rolls back; there is no confirmed Booking without the required attendance registration.
 
-The payment verification outcome triggers this use case, but the DP-vs-FULL confirmation policy remains PENDING NUN. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port.
+The payment verification outcome triggers this use case, but the DP-vs-FULL confirmation policy remains PENDING NUN. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking → PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
 
 ### 6.3 Idempotency and lost response
 
