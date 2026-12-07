@@ -116,7 +116,7 @@ Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure
 | SG003-PREP-003 — template/item selection | PostgreSQL + API | Inactive/wrong-scope/duplicate/foreign template or inactive item rejected; empty selected template rejected |
 | SG003-PREP-004 — source ownership | PostgreSQL constraints | ChecklistItem/template pair mismatch rejected by composite FK |
 | SG003-PREP-005 — immutable snapshot | PostgreSQL integration | Template/item edits or deactivation do not rewrite existing snapshot values/hash |
-| SG003-PREP-006 — required/optional item rules | API + PostgreSQL | Required SKIPPED rejected; optional SKIPPED requires non-empty reason; COMPLETED captures actor/time |
+| SG003-PREP-006 — required/optional item rules | API + PostgreSQL | Required SKIPPED rejected; optional SKIPPED requires non-empty notes as skip reason; COMPLETED captures actor/time |
 | SG003-PREP-007 — READY gate | API + PostgreSQL | Required incomplete blocks READY; zero-item READY requires noChecklistReason |
 | SG003-PREP-008 — optimistic version | API + concurrency | Stale expectedVersion returns 409; every accepted child/parent mutation increments parent version |
 | SG003-PREP-009 — reopen/correct item | Authorization + API | Reopen requires permission/reason/audit and only before execution; item PENDING correction requires DRAFT + reason |
