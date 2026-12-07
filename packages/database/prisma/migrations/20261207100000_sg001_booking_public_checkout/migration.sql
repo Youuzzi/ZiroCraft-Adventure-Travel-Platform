@@ -54,7 +54,7 @@ CREATE TABLE temporary_restricted_uploads (
   verified_mime_type VARCHAR(100),
   size_bytes BIGINT,
   checksum VARCHAR(128),
-  encryption_key_reference VARCHAR(160),
+  encryption_key_reference VARCHAR(240),
   storage_object_version VARCHAR(240),
   upload_status VARCHAR(24) NOT NULL,
   scan_status VARCHAR(24) NOT NULL,
