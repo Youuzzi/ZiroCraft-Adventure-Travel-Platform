@@ -390,7 +390,7 @@ Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+6
 
 Health/allergy notes are optional. V1 uses guest checkout only: no customer account login/registration. Booker may enter all participants' data in the checkout forms; every participant still has a complete individual record, but no participant self-entry or individual confirmation is required. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
 
-NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. Upload maximum must be one consistent configured limit; the legacy 5MB/20MB contradiction must be removed before implementation.
+NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. V1 KTP upload baseline is 10 MiB per image; JPEG/PNG, with HEIC disabled until decoder/scanner capability is verified. One backend configuration source controls UI, upload authorization, storage, scanner and tests.
 
 ### 9.2 Payment rules and manual reconciliation
 
