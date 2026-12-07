@@ -10,7 +10,7 @@ Authority order:
 1. Frozen [SG-001 Booking and Public Checkout Design](./sg-001-booking-public-checkout-design.md).
 2. [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
 3. [Booking and Payment API Contract](../api/api-contracts-booking-payment-v1.md).
-4. Existing Prisma schema/migrations on \`main\`.
+4. Existing Prisma schema/migrations on `main`.
 5. [Backend Authorization Matrix](./backend-authorization-matrix.md), [Module Integration Contracts](./backend-module-integration-contracts.md), and [Backend Testing Specification](./backend-testing-specification.md).
 6. This document for implementation sequencing, logical component boundaries, operational behavior, and traceability only.
 
@@ -53,12 +53,12 @@ Controllers remain thin: parse DTOs, enforce request-level guards, invoke an app
 ## 4. Anonymous checkout context lifecycle
 
 ### 4.1 Create context
-Canonical endpoint: \`POST /public/checkout/contexts\`.
+Canonical endpoint: `POST /public/checkout/contexts`.
 
-- Accept exactly one typed target: \`departureId\` for Open Trip or \`privateTripOfferId\` for Private Trip Offer acceptance.
-- Accept immutable \`participantCount\` and checkout kind.
+- Accept exactly one typed target: `departureId` for Open Trip or `privateTripOfferId` for Private Trip Offer acceptance.
+- Accept immutable `participantCount` and checkout kind.
 - Validate target is eligible and visible to public checkout; Private Trip acceptance additionally requires verified Offer-recipient access.
-- Create one context and exactly \`participantCount\` participant slots in one transaction.
+- Create one context and exactly `participantCount` participant slots in one transaction.
 - Bind context to one target and count. Changing either requires revoke/expire and create a new context.
 - Set opaque context credential only in a host-only, Secure, HttpOnly cookie. Never return cookie secret in JSON, URL, logs, analytics, or client storage.
 - Context ID and slot IDs are identifiers, not credentials. Require cookie binding and exact Origin/CSRF checks for mutations.
@@ -83,7 +83,7 @@ Required V1 fields:
 - Legal name as shown on KTP.
 - Date of birth.
 - NIK as a string (never numeric JSON); exactly 16 decimal digits, preserving leading zeroes.
-- Gender code \`MALE\` or \`FEMALE\`; Indonesian labels are presentation-only.
+- Gender code `MALE` or `FEMALE`; Indonesian labels are presentation-only.
 - Participant WhatsApp.
 - KTP address required for SIMAKSI.
 - Official hiking/permit booking code.
@@ -102,17 +102,17 @@ The exact DTO field names and required/optional flags remain those in the canoni
 - Destination-specific SIMAKSI/permit mapping must be checked during destination onboarding. Do not silently transform gender codes.
 
 ### 5.4 Booker attestation
-Require \`bookerAttestation: true\` for checkout. The server generates the timestamp and persists the agreed attestation text version. The browser must not provide the timestamp or text version. This is a Booker-level statement covering the submitted group; it is not individual participant confirmation or identity verification.
+Require `bookerAttestation: true` for checkout. The server generates the timestamp and persists the agreed attestation text version. The browser must not provide the timestamp or text version. This is a Booker-level statement covering the submitted group; it is not individual participant confirmation or identity verification.
 
 ## 6. Restricted KTP upload workflow
 
 KTP evidence is a separate Restricted Evidence subsystem. It must never be stored, listed, attached, or delivered through SG-008 MediaAsset.
 
 ### 6.1 Intent creation
-Canonical endpoint: \`POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents\`.
+Canonical endpoint: `POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents`.
 
 - Require matching active context cookie, exact Origin/CSRF, rate limit, and slot ownership.
-- Accept only \`KTP_FRONT\` in V1.
+- Accept only `KTP_FRONT` in V1.
 - Enforce JPEG/PNG allowlist and the single 10 MiB engineering limit. HEIC remains disabled unless a later explicit capability and policy gate is satisfied.
 - Server generates opaque object key and intent; client never chooses bucket, key, visibility, evidence owner, or scan status.
 - Return only intent ID, short-lived write-only upload target, expiry, and required transport headers.
@@ -120,8 +120,8 @@ Canonical endpoint: \`POST /public/checkout/contexts/{contextId}/participants/{s
 
 ### 6.2 Completion and scanning
 Canonical endpoints:
-- \`POST /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}/complete\`
-- \`GET /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}\`
+- `POST /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}/complete`
+- `GET /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}`
 
 Completion is a request for server verification, not proof of upload. The backend verifies the exact immutable object version, actual bytes, size, MIME, checksum, and object binding outside a database transaction. It then records UPLOADED and queues scanning. Only a trusted scanner identity can record terminal scan outcome and provenance. Browser input cannot set CLEAN.
 
@@ -135,7 +135,7 @@ If the Booking transaction rolls back, no permanent evidence association may rem
 ## 7. Booking creation use cases
 
 ### 7.1 Open Trip
-Canonical endpoint: \`POST /public/bookings\`.
+Canonical endpoint: `POST /public/bookings`.
 
 Pre-transaction:
 1. Validate idempotency key and request shape.
@@ -149,12 +149,12 @@ Pre-transaction:
 Transaction:
 - Lock resources in the canonical lock order in the frozen SG-001 design.
 - Revalidate capacity, Departure/product state, price snapshot inputs, context state, idempotency, and evidence claimability after locks.
-- Create Booking as \`PENDING_PAYMENT\`, Booker snapshot/attestation, exactly one BookingParticipant per submitted participant, restricted evidence claims, immutable product/package/Meeting Point/itinerary/price/terms/refund-policy snapshots, add-ons, CapacityAllocation/counter, one PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and one-time context completion.
+- Create Booking as `PENDING_PAYMENT`, Booker snapshot/attestation, exactly one BookingParticipant per submitted participant, restricted evidence claims, immutable product/package/Meeting Point/itinerary/price/terms/refund-policy snapshots, add-ons, CapacityAllocation/counter, one PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and one-time context completion.
 - Do not create DepartureParticipantAttendance during checkout.
 - Commit all database facts atomically.
 
 ### 7.2 Private Trip Offer acceptance
-Canonical endpoint: \`POST /public/private-trip-offers/{offerCode}/accept\`.
+Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Require verified Offer-recipient access and a checkout context bound to that exact Offer.
 - Require the participant count to equal the immutable Offer count.
@@ -163,8 +163,8 @@ Canonical endpoint: \`POST /public/private-trip-offers/{offerCode}/accept\`.
 - One accepted Offer per Request and one Booking per Offer. A failed transaction leaves no partial conversion.
 
 ### 7.3 Payment plan
-- \`FULL\`: one payment of 100%.
-- \`DEPOSIT_AND_BALANCE\`: one DP payment of at least 50% and less than 100%, then one final payment of the full remainder.
+- `FULL`: one payment of 100%.
+- `DEPOSIT_AND_BALANCE`: one DP payment of at least 50% and less than 100%, then one final payment of the full remainder.
 - Both Open Trip and Private Trip support both options.
 - No third installment.
 - Backend recalculates and validates all amounts; never trust client totals.
@@ -175,7 +175,7 @@ Canonical endpoint: \`POST /public/private-trip-offers/{offerCode}/accept\`.
 - Payment proof submission is not a recognized transaction and does not confirm Booking.
 - Only accepted verification and recorded recognized payment facts may invoke the Booking confirmation use case.
 - A verified selected DP stage (at least the agreed DP amount) or verified FULL stage triggers confirmation according to the frozen contract.
-- The Booking confirmation use case updates Booking and invokes \`Operations.RegisterDepartureParticipants\` in the same PostgreSQL transaction through the SG-002 port.
+- The Booking confirmation use case updates Booking and invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction through the SG-002 port.
 - It creates exactly one ACTIVE/PENDING/PENDING attendance row per BookingParticipant. Booking must not write Operations tables directly.
 - If the Operations port fails, the entire confirmation transaction rolls back. No confirmed Booking may exist without its attendance registration.
 - Duplicate verification/confirmation is idempotent. A late, duplicate, underpaid, overpaid, or wrong-stage submission follows the documented exception path and cannot silently confirm Booking.
@@ -217,7 +217,7 @@ Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse
 ## 12. Implementation sequence and Definition of Ready
 
 1. Close NUN operational/business gates in §13.
-2. Verify frozen schema/API/permission contracts against current \`main\`; do not alter them silently.
+2. Verify frozen schema/API/permission contracts against current `main`; do not alter them silently.
 3. Provision and verify encryption/key-management, private Restricted Evidence storage, scanner, and deletion capability.
 4. Implement context and participant-intake application services.
 5. Implement Restricted Evidence adapter/worker lifecycle and claim/cleanup.
