@@ -217,6 +217,8 @@ Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, 
 | `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist |
 | `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required` | Item template |
 | `checklist_records` | `id`, `trip_execution_id`, `checklist_item_id`, `checklist_name_snapshot`, `scope_snapshot`, `item_label_snapshot`, `sort_order_snapshot`, `is_required_snapshot`, `status`, `notes`, `completed_by_user_id`, `completed_at`, `created_at` | UNIQUE (`trip_execution_id`, `checklist_item_id`); snapshot template/item mencegah perubahan template mengubah makna checklist historis |
+| `departure_preparations` | SG-003 proposed: `id`, `departure_id`, `status`, `version`, `template_set_hash`, readiness/reopen/cancel metadata, `no_checklist_reason` | Not in current schema; one per Departure; READY required before TripExecution start; no checklist items requires explicit reason |
+| `departure_preparation_checklist_records` | SG-003 proposed: parent, source template/item IDs, template/item snapshot fields, status, notes, completion actor/time | Not in current schema; PRE_TRIP-only; immutable snapshot fields; required cannot SKIP; optional SKIP requires reason |
 | `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status` | Profil profesional, bukan akun login |
 | `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes` | FK ke eksekusi dan profil kru |
 | `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id` | Catatan operasional dengan akses terbatas |
