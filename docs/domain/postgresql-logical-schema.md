@@ -1,6 +1,6 @@
 # Rancangan Skema Logis PostgreSQL
 
-> Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 96 tabel dan telah diwujudkan pada Prisma Schema serta migration 0001–0002. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
+ > Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 96 tabel dan telah diwujudkan pada Prisma Schema serta migration 0001–0005 (termasuk tiga security migrations). Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 ## 1. Tujuan dan batas
 
@@ -191,8 +191,8 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 - Setiap Booking memiliki satu PaymentObligation untuk total tagihannya.
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
-- DP `DEPOSIT_AND_BALANCE` tepat 50% dari grand total dan pelunasan 50% sisanya; tidak ada rentang DP configurable.
-- Untuk rencana DP, `deposit_amount = ROUND(amount_due * 0.50, 2)`; `balance_amount = amount_due - deposit_amount`.
+- DP `DEPOSIT_AND_BALANCE` minimal 50% dan kurang dari 100% dari grand total; satu pelunasan membayar seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
+- Untuk rencana DP, `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `< amount_due`; `balance_amount = amount_due - deposit_amount`.
 - Pembayaran yang diterima untuk tahap DEPOSIT harus sesuai nominal DP yang diwajibkan; pembayaran BALANCE harus sesuai sisa kewajiban. Nominal kurang/lebih masuk proses review dan tidak otomatis dianggap sebagai tahap selesai.
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
@@ -337,7 +337,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 ## 15. Hal yang tetap terbuka
 
-- Tenggat pembayaran DP/pelunasan dan aturan pembayaran terlambat.
+- Penanganan pembayaran terlambat/expiry dan operasional pemilihan nominal DP di atas batas minimum.
 - Kebijakan refund peserta, biaya pembatalan peserta, dan pelepasan kapasitas setelah pembatalan peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Data peserta wajib dan informasi keselamatan yang benar-benar diperlukan.
