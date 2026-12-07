@@ -175,7 +175,7 @@ BEGIN
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
-     OR to_regclass('public.media_asset_upload_intents_media_asset_id_key') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_media_asset_id_purpose_key') IS NULL
      OR to_regclass('public.media_asset_upload_intents_status_expires_idx') IS NULL
      OR to_regclass('public.media_asset_upload_intents_purpose_status_uploaded_idx') IS NULL
      OR to_regclass('public.payment_submissions_proof_media_asset_id_key') IS NULL
