@@ -127,8 +127,8 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/execution/crew-assignments` | `crew.read` | — | Actual CrewAssignment rows; includes ACTIVE/REMOVED and source planned link |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.actual.manage` | `crewProfileId`, `assignmentRole`, `reason`, `expectedVersion` | Ad-hoc ACTIVE actual assignment; only after TripExecution start; overlap checked |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.actual.manage` | `reason`, `expectedVersion` | REMOVED actual assignment + actor/time/reason; soft state only |
+| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.actual.manage` | `crewProfileId`, `assignmentRole`, `reason`, `expectedVersion` | Ad-hoc ACTIVE actual assignment; only while TripExecution IN_PROGRESS; overlap checked |
+| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.actual.manage` | `reason`, `expectedVersion` | REMOVED actual assignment + actor/time/reason; soft state only while TripExecution IN_PROGRESS; terminal execution is immutable |
 
 TripExecution start copies all CONFIRMED planned assignments into actual CrewAssignment rows in the same transaction as TripExecution creation. Source rows become ACTUALIZED and are linked through source_planned_assignment_id. PLANNED but unconfirmed assignments are not copied; they must be resolved or explicitly left not actualized with reason. Retry is idempotent.
 
