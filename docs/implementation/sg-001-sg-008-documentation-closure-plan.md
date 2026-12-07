@@ -9,6 +9,7 @@ This plan is the closure checklist for the documentation phase. It must be read 
 - [Client Decision Register](../business/client-decisions-and-open-items.md) — business decisions and decision ownership.
 - [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md) — canonical documents, scenario IDs, and test layers.
 - [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md).
+- [SG-001 15-Minute Payment Expiry Contract Change Proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) — required change-control item; frozen API contract remains unchanged until approved.
 - [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md).
 - [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md).
 - [Implementation Readiness Matrix](./implementation-readiness-matrix.md).
@@ -113,7 +114,7 @@ The following distinctions must remain explicit across all documents:
 2. **Policy vs mechanism:** NUN owns cancellation/refund, expiry consequences, eligibility procedure, retention durations, and operational role assignment. ZiroCraft owns validation, state enforcement, encryption, authorization mechanisms, storage, scanning, and audit.
 3. **Documentation vs environment evidence:** clean PostgreSQL CI proves migration/preflight behavior only against that CI database. It does not prove populated target DB or object-store integrity.
 4. **Documentation vs runtime:** scenario IDs and acceptance criteria are test plans, not executed test results. E2E execution remains deferred until the real runtime/frontend/integrations exist.
-5. **Frozen sources:** this plan is living. Do not edit frozen SG designs, API contracts, authorization matrix, module integration contracts, transaction specs, or backend testing specification to make them appear aligned. Raise a change proposal if a true conflict is discovered.
+5. **Frozen sources:** this plan is living. Do not edit frozen SG designs, API contracts, authorization matrix, module integration contracts, transaction specs, or backend testing specification to make them appear aligned. The new 15-minute initial payment deadline conflicts with the current wording in the frozen Booking/Payment API Contract §4.1; the separate [change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) must be reviewed and approved before the affected runtime work. The frozen API file remains untouched.
 
 ## 6. Documentation-complete exit criteria
 
