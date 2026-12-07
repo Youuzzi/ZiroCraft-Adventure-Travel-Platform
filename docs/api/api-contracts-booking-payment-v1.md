@@ -227,7 +227,7 @@ Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtu
 
 Rules:
 - Submission is a claim, not recognized money.
-- Proof media must be private, uploaded through authorized flow, malware-scanned, and never publicly addressable.
+- Proof media must be created by the Payment upload workflow with server-assigned purpose PAYMENT_PROOF and visibility RESTRICTED, malware-scanned, and never publicly addressable. A CMS_CONTENT/CATALOG_CONTENT asset cannot be attached.
 - `submittedAmount` records what customer claims to have transferred; it does not override server-calculated expected stage amount.
 - Rejected submission may be resubmitted as a new claim for that stage. Accepted stage cannot be resubmitted as another recognized transaction.
 - Same idempotency key/payload does not create duplicate submission.
@@ -238,7 +238,7 @@ Rules:
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/payments/submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
-| GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission + authorized evidence access |
+| GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission metadata; binary proof requires separate `payment.submission.proof.read` with Booking scope and audit |
 | POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
@@ -278,12 +278,12 @@ Refund is managed by Admin; no public refund form. Refund is linked to a specifi
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
-| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofMediaAssetId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofMediaAssetId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success; proof must be REFUND_PROOF + RESTRICTED |
 
 Rules:
 - Refund approval is not proof that money was sent.
 - Only successful RefundPayout counts as money out; failed RefundPayoutAttempt does not count.
-- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference.
+- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference. Payout proof is server-assigned REFUND_PROOF, not CMS media; binary read requires `payment.refund.payout.proof.read`, fresh step-up, reason, and audit.
 - Partial payout/multiple successful transfers are disabled until NUN approves. Under current V1 policy, one successful payout must fulfill approved amount.
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Operator cancellation resolution `FULL_REFUND` means 100% of received funds; backend calculates source-linked refunds. It must not accept arbitrary client-supplied amount.
