@@ -164,7 +164,7 @@ SG-003 and SG-004 may be designed in parallel after shared Departure/TripExecuti
 
 ## 5. Design review and release gates
 
-A gap remains DESIGN HOLD until all of the following are true:
+SG-002, SG-003, and SG-004 remain DESIGN HOLD until all of the following are true. SG-008 has passed this design-closure gate; its separate implementation gates are recorded in the frozen SG-008 design and readiness matrix:
 
 - Current main Prisma, migrations, SQL constraints/triggers, data dictionary, DDL, API/use-case, domain, security, and testing docs have been reconciled.
 - All business rules are classified CONFIRMED / PENDING NUN / ENGINEERING.
