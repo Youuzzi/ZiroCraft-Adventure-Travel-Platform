@@ -76,7 +76,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP minimal 50% (minimum dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [x] SG-001 main migration (PR #40) replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and boundary integration tests remain to be implemented.
+- [x] SG-001 main migration (PR #40) replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and service-level boundary integration tests remain to be implemented; PostgreSQL CHECK boundary validation passed in CI.
 - [x] Nominal tahap divalidasi server-side; DP minimal 50% dan kurang dari 100%, balance adalah seluruh sisa kewajiban.
 - [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
