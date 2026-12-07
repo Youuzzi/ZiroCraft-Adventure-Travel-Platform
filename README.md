@@ -40,7 +40,7 @@ Prisma Schema dan migration `main` sekarang memuat 100 model/tabel dan 876 kolom
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema saat ini memuat 100 model dan 876 kolom skalar. PostgreSQL catalog setelah tujuh migration memuat 187 foreign keys (33 composite FKs), 122 non-primary unique indexes (25 partial/expression unique indexes), 48 operational indexes, 197 CHECK constraints, dan 53 triggers. Clean migration/catalog validation SG-008 lulus pada PR CI #47846784125; main push CI setelah merge PR #46 sedang diverifikasi. Tidak ada production deployment. Jangan deploy ke production sebelum target DB/storage preflight, seed, backup, dan release plan disetujui.
+Prisma Schema saat ini memuat 100 model dan 876 kolom skalar. PostgreSQL catalog setelah tujuh migration memuat 187 foreign keys (33 composite FKs), 122 non-primary unique indexes (25 partial/expression unique indexes), 48 operational indexes, 197 CHECK constraints, dan 53 triggers. Clean migration/catalog validation SG-008 lulus pada PR CI #47846784125 dan main push CI #47847232577. Tidak ada production deployment. Jangan deploy ke production sebelum target DB/storage preflight, seed, backup, dan release plan disetujui.
 
 
 
