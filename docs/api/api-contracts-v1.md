@@ -154,11 +154,11 @@ Response sukses memuat:
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositAmount` (tepat 50% untuk DEPOSIT_AND_BALANCE), `nextPaymentStage`.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositAmount` (minimal 50% dan kurang dari 100% untuk DEPOSIT_AND_BALANCE), `nextPaymentStage`.
 - `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
-Skema DP V1 yang sudah menjadi keputusan engineering saat ini adalah tepat 50% diikuti satu pelunasan 50%; FULL adalah 100%. Balance deadline paling lambat H-3 telah dikonfirmasi. Penanganan expiry/late payment dan Booking CONFIRMED setelah DP vs lunas tetap policy NUN.
+Skema DP V1 adalah satu pembayaran awal minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Balance deadline paling lambat H-3 telah dikonfirmasi. Penanganan expiry/late payment dan Booking CONFIRMED setelah DP vs lunas tetap policy NUN.
 
 ## 4. CMS dan media Admin
 
@@ -331,7 +331,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 
 ## Client-confirmed payment and participant requirements
 
-- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with exactly 50% DP and one final 50% balance. DP is not a minimum and is not customer-configurable. All Open Trip and Private Trip products support DP.
+- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with one DP payment of at least 50% and less than 100%, followed by one final payment of the entire remaining balance. All Open Trip and Private Trip products support DP.
 - Balance deadline: no later than H-3 before Departure.
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
