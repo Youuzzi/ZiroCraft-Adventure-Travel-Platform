@@ -67,6 +67,7 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-EXP-002 | Provider callback after deadline but payment succeeded before deadline | Provider adapter + API integration | Authenticated provider timestamp proves timely payment despite delayed webhook |
 | SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
 | SG001-EXP-004 | Concurrent expiry worker and payment callback | PostgreSQL concurrency + provider adapter | Deterministic single outcome; no double capacity release or duplicate confirmation |
+| SG001-EXP-005 | Frontend countdown reaches deadline and refreshes server state | Frontend component + API integration | Client cannot extend deadline, confirm payment, or reacquire capacity; expired guidance follows authoritative API state |
 | SG001-OPS-001 | Confirmation + SG-002 registration succeeds atomically | PostgreSQL integration | One attendance row per participant and Booking confirmed |
 | SG001-OPS-002 | Operations port fails or confirmation retried | PostgreSQL concurrency | Whole confirmation rolls back; retry is idempotent |
 | SG001-PRIV-001 | Encryption, masking, restricted search/metadata/file permissions, audit redaction | Security + integration | Least privilege; no PII/evidence leakage |
@@ -138,7 +139,7 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
 - [ ] NUN operational decisions and policy gates are approved or explicitly isolated behind documented hard gates (see closure plan).
-- [ ] ZiroCraft encryption/storage/scanner/provider capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
+- [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
 
 ### SG-008
@@ -149,7 +150,7 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] Frontend integration contract added.
 - [x] SG-specific test traceability added.
 - [x] Category/purpose-based configurable retention, Legal Hold, audited deletion, and backup-expiry mechanism accepted as engineering baseline; final durations/legal authority remain pending NUN.
-- [ ] ZiroCraft storage/scanner/delivery capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
+- [x] ZiroCraft storage/scanner/delivery/KMS/monitoring capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
 
 ### SG-008 later environment / activation gates — not Documentation Complete checkboxes
