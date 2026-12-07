@@ -58,6 +58,9 @@ Design constraints:
 
 Design closure focus:
 - Reconcile confirmed DP policy with current SQL: migration integrity currently enforces exactly 50%; Booking/Payment implementation is blocked until Prisma, SQL, API, transaction, and tests all support minimum 50% and strictly less than 100%.
+- Deep review identified an attestation payload gap: the current boolean cannot distinguish participant self-attestation from parent/legal-guardian attestation. The API/schema must capture declared attestor mode/name/relationship and server timestamp, without claiming identity verification, subject to NUN policy closure.
+- Align the initial PENDING_PAYMENT checkout transaction with the separate CONFIRMED transition transaction; attendance must never be created during checkout.
+- Close the KTP cleanup race with a DB-mediated DELETING reservation, exact object-version deletion, and claim-vs-cleanup concurrency tests; no automatic lifecycle deletion may bypass the DB state.
 - Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, confirmation semantics.
 - Anonymous checkout credential lifecycle, cookie/CSRF/Origin/rate-limit, context expiry/revocation, participant slot binding, participant-count changes.
 - Upload intent, file verification, scanner trust boundary, quarantine, CLEAN gate, retry, idempotency, TTL/size/formats, storage-provider-neutral adapter.
