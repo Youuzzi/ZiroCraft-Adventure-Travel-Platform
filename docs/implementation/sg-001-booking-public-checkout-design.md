@@ -71,7 +71,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
-| `participantConfirmation` | Belum ada | `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)` |
+| `participantConfirmation` | Belum ada | `attestation_mode varchar(32)`, `attestor_full_name varchar(180)?`, `attestor_relationship varchar(80)?`, `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)` |
 | Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp server-side dan versi teks attestation |
 
 Catatan:
@@ -86,7 +86,7 @@ Catatan:
 
 ### 3.3 Attestation per peserta
 
-Setiap peserta mempunyai checkbox/confirmation tersendiri pada bagian form peserta. Backend menerima boolean true hanya sebagai sinyal bahwa UI menyampaikan attestation tersebut; server menyimpan `data_confirmed_at` dan `confirmation_text_version`. Nilai timestamp tidak diterima dari browser.
+Setiap peserta mempunyai konfirmasi tersendiri pada bagian form peserta. Contract API mengirim mode attestation (`PARTICIPANT_SELF` atau `PARENT_OR_LEGAL_GUARDIAN`) dan, untuk wali, nama serta hubungan yang dinyatakan. Server memvalidasi versi teks yang diterima, lalu menyimpan `attestation_mode`, deklarasi attestor yang relevan, `data_confirmed_at`, dan `confirmation_text_version`. Timestamp tidak diterima dari browser. Field attestor tidak membuktikan identitas atau hubungan hukum; jangan menyebutnya verified guardian.
 
 Tidak ada OTP, akun peserta, atau tanda tangan elektronik pada V1. Sistem tidak boleh menyatakan bahwa identitas peserta telah diverifikasi hanya karena attestation dicentang. Wording harus menyatakan kebenaran data dan tanggung jawab pengisi secara jujur.
 
