@@ -48,7 +48,7 @@ Satu row per Departure:
 - `departure_id uuid UNIQUE NOT NULL`
 - `status varchar(24) NOT NULL`: `DRAFT`, `READY`, `CANCELLED`
 - `version integer NOT NULL` untuk optimistic concurrency
-- `template_set_hash varchar(128)` — digest dari template/item snapshot yang dipilih; bukan pengganti snapshot data
+- `template_set_hash varchar(128) NOT NULL` — lowercase SHA-256 hex digest (64 characters) of the canonical ordered template/item snapshot; not a replacement for snapshot data
 - `snapshot_captured_at timestamptz`, `snapshot_captured_by_user_id uuid`
 - `no_checklist_reason text NULL` — wajib jika tidak ada item snapshot dan preparation tetap ditandai READY.
 - `ready_at timestamptz NULL`, `ready_by_user_id uuid NULL`
@@ -61,7 +61,9 @@ Constraints:
 - `version > 0`.
 - READY iff ready_at/ready_by_user_id terisi; jika tidak ada child item, READY juga memerlukan no_checklist_reason yang eksplisit. DRAFT tidak memiliki current ready marker; CANCELLED iff cancelled_at/cancel_reason terisi.
 - CANCELLED terminal.
-- Parent status/version changes use optimistic expectedVersion; state changes audit.
+- Parent and child mutations use optimistic expectedVersion; every accepted parent/child mutation increments parent version and state changes are audited.
+- `template_set_hash` is computed from canonical UTF-8 JSON with fixed field order (sourceChecklistId, sourceChecklistItemId, checklistNameSnapshot, scopeSnapshot, itemLabelSnapshot, sortOrderSnapshot, isRequiredSnapshot), templates ordered by UUID and items by sort_order then item UUID. Empty applicable set hashes the canonical empty array.
+- Appending a new item recomputes the hash over the complete ordered snapshot set and clears no_checklist_reason; existing child snapshot rows remain unchanged.
 - `reopened_*` menyimpan reopen terakhir; seluruh event reopen/ready tetap berada di AuditEvent (append-only).
 
 ### 3.1.1 ChecklistItem retirement support
@@ -92,14 +94,14 @@ Constraints:
 - Required item cannot be SKIPPED; it must be COMPLETED before READY.
 - Source template/item rows remain RESTRICT-protected; deleting/changing master data cannot erase snapshot fields.
 
-The snapshot stores both source references for traceability and snapshot text/flags for historical truth. Template edits/deactivation do not rewrite existing records. If an additional requirement must be added to an existing preparation, it must be an explicit append operation with reopen reason/audit; existing snapshot rows are never overwritten or deleted.
+The snapshot stores both source references for traceability and snapshot text/flags for historical truth. Template edits/deactivation do not rewrite existing records. If an additional requirement must be added to an existing preparation, it must be an explicit append operation with reopen reason/audit; existing snapshot rows are never overwritten or deleted. Appending recomputes the parent template_set_hash and clears no_checklist_reason.
 
 ## 4. Template selection and snapshot policy
 
 The current template schema has only scope and is_active; it cannot determine product-specific applicability. Therefore the engineering baseline is:
 - Admin explicitly selects one or more active PRE_TRIP templates when creating a DeparturePreparation.
 - Server rejects template IDs that are inactive, wrong-scope, duplicated, or outside the installation; inactive ChecklistItem rows are not copied. A selected template must contain at least one active ChecklistItem; an empty/no-applicable preparation is represented by no selected template and a no_checklist_reason at READY, avoiding loss of selected-template provenance.
-- In one transaction, lock selected active templates and their active ChecklistItems in deterministic order, snapshot the current template name/scope and active items sorted by sort_order then stable ID, create the parent and child records, compute template_set_hash, and commit.
+- In one transaction, lock selected active templates and their active ChecklistItems in deterministic UUID order; sort selected templates by template UUID and each template's active items by sort_order then item UUID. Snapshot template name/scope and item label/order/required flags. Compute template_set_hash using the canonical SHA-256 rule above, create parent/child records, and commit.
 - Template edits after snapshot affect only future preparations.
 - No free-form template fields or raw HTML are copied into checklist records.
 - ON_TRIP/POST_TRIP templates are never copied into preparation.
@@ -132,7 +134,7 @@ READY does not automatically start TripExecution. TripExecution start is a separ
 | SKIPPED | Reopen item | PENDING | Preparation must be DRAFT; reason/audit |
 | Any | Edit after TripExecution exists | unchanged | Reject |
 
-A READY transition is rejected if any `is_required_snapshot=true` row is not COMPLETED. Optional items may remain PENDING or become SKIPPED with reason. Optional SKIPPED is not interpreted as completion of a required task.
+A READY transition is rejected if any `is_required_snapshot=true` row is not COMPLETED. Optional items may remain PENDING or become SKIPPED with non-empty notes as the skip reason. Optional SKIPPED is not interpreted as completion of a required task.
 
 ## 6. Departure and TripExecution integration
 
@@ -144,7 +146,7 @@ If NUN approves the recommended mandatory-preparation policy, the TripExecution 
 3. Lock DeparturePreparation (if required by the applicable template policy).
 4. When the mandatory-preparation gate is active, validate Preparation READY, expected version, all required rows COMPLETED, no cancelled state, and no-checklist reason when child count is zero. When the gate is not approved, do not block start solely because Preparation is absent or not READY.
 5. Create TripExecution IN_PROGRESS with server timestamp; do not trust client startedAt.
-6. In the same transaction, mark Preparation as locked by execution start (either immutable trigger checks existence of TripExecution or explicit locked_at/execution_started_at snapshot field).
+6. No redundant locked_at field is required. The application and DB trigger/constraint-trigger check whether a TripExecution row exists for the Departure; once it exists, all Preparation parent/child INSERT/UPDATE/DELETE operations are rejected, including after ABORTED.
 7. Continue SG-004 planned crew snapshot handoff in the same transaction once that design is closed.
 8. Write AuditEvent and OutboxMessage; commit.
 
@@ -249,3 +251,5 @@ The core domain model, snapshot semantics, required/optional rules, readiness ga
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
 - [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [SG-003 PRE_TRIP Frontend Integration Specification](./sg-003-frontend-integration-specification.md)
+- [SG-003 Documentation Closure Review](./sg-003-documentation-closure-review.md)
