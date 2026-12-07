@@ -394,17 +394,20 @@ Trigger memvalidasi INSERT dan UPDATE pada media_asset_id/proof_media_asset_id/a
 - Public delivery menolak non-PUBLIC_CONTENT meskipun visibility PUBLIC dan scan_status CLEAN.
 - Cross-domain permission tests membuktikan CMS Editor tidak dapat enumerate atau download bukti Finance/Payment.
 
-## 9. Migration and implementation sequence
+## 9. Design closure gate — no implementation yet
 
-Suggested order:
-1. PR #29 sudah menutup SG-005/SG-006, termasuk TOTP replay CAS, challenge enforcement, Origin, durable rate limit, recovery rotation, dan tests.
-2. Matangkan dan implementasikan SG-001 dalam bounded PR: participant field/constraint audit, checkout context + temporary restricted upload intent, RestrictedEvidence claim transaction, PostgreSQL migration/catalog assertions, storage/scanner failure contract, dan tests. Jangan membuat BookingParticipantIntake/token model.
-3. Implementasikan SG-008 dalam bounded PR terpisah sebelum CMS/Media runtime: purpose backfill, association guards, scoped media queries/delivery, dan tests.
-4. Schema PR for SG-002 DepartureParticipantAttendance.
-5. Schema PR for SG-003/SG-004 DeparturePreparation and DepartureCrewAssignment.
-6. Update Prisma, SQL DDL, logical schema, data dictionary, traceability, API contracts, use-case tests, transaction specs, authorization matrix, and testing spec in the same PR as each schema/runtime change.
+**SG-001, SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations, Prisma changes, runtime endpoints, workers, or storage/scanner adapters until each design is complete and the readiness matrix explicitly releases the hold.**
 
-Do not combine all schema gaps into one large migration unless migration ordering/foreign keys make that safer and the review remains bounded.
+Close design in dependency-aware order:
+1. **SG-001 Booking/checkout:** verify all required participant fields against main; finalize field types/nullability/constraints, per-participant confirmation, anonymous checkout context/slot/upload-intent persistence, upload size/formats/TTL/retry/cleanup, private storage/scanner trust boundary, claim transaction and all failure/abandonment paths.
+2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
+3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
+4. **SG-003 preparation:** finalize PRE_TRIP template/version snapshots, required/optional item semantics, READY/reopen behavior, audit, and TripExecution handoff.
+5. **SG-004 crew:** finalize role cardinality, overlap prevention, assignment confirmation/cancellation, actual execution snapshot, and history.
+6. Reconcile all dependent API, authorization, traceability, integration, transaction, testing, DDL, logical-schema, and data-dictionary documents.
+7. After design review, derive implementation ordering from the dependency graph and readiness matrix. This sequence is a design checklist, not authorization to implement.
+
+SG-005/SG-006 are already resolved on main through PR #29 and remain closed.
 
 ## 10. Cross-cutting invariants
 
@@ -431,4 +434,4 @@ No customer OTP, customer account, participant invitation link, or participant i
 
 ## Sequencing dependency
 
-Urutan penerapan migration SG-001..SG-006 dan ketergantungan setiap module harus mengikuti [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md). Schema gap blueprint tidak memberi izin untuk mengimplementasikan semua proposal sekaligus tanpa bounded PR review.
+Setiap implementasi SG-001/SG-008/SG-002/SG-003/SG-004 tetap ditahan sampai desain dan seluruh kontrak lintas dokumen selesai direkonsiliasi. Setelah itu, urutan implementasi harus diturunkan dari dependency graph dan [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md); blueprint ini bukan izin implementasi.
