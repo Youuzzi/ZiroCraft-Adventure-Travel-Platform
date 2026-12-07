@@ -231,7 +231,7 @@ Partial indexes, functional indexes, and cross-row guards remain SQL migration-o
 | RefundPayout.proof_media_asset_id | REFUND_PROOF |
 | Expense.attachment_media_asset_id | EXPENSE_ATTACHMENT |
 
-Add `media_assets.purpose varchar(32) NOT NULL` after staged classification/backfill. Final CHECK allowlist contains only the five purposes above. CMS_CONTENT and CATALOG_CONTENT are deliberately separate; no cross-purpose sharing. OPERATIONAL_PRIVATE is not included until an actual Operations/Crew MediaAsset association exists. Purpose is server-assigned and immutable. PostgreSQL association-purpose triggers must cover INSERT and UPDATE on all eight FK paths; publish triggers must additionally check owner-specific purpose. Visibility and scan_status remain independent.
+Add `media_assets.purpose varchar(32) NOT NULL` after staged classification/backfill. Final CHECK allowlist contains only the five purposes above. CMS_CONTENT and CATALOG_CONTENT are deliberately separate; no cross-purpose sharing. OPERATIONAL_PRIVATE is not included until an actual Operations/Crew MediaAsset association exists. Purpose is server-assigned and immutable. PostgreSQL association-purpose triggers must cover INSERT and UPDATE on all eight FK paths; publish triggers must additionally check owner-specific purpose. Visibility and scan_status remain independent. Financial evidence references are one-to-one: partial UNIQUE indexes for non-null PaymentSubmission/Expense references and UNIQUE RefundPayout proof reference prevent proof reuse. CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
