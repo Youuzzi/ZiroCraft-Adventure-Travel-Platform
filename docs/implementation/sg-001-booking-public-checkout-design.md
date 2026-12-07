@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **ENGINEERING DESIGN CLOSED — Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910 (commit `b485984`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
+> Status: **ENGINEERING DESIGN CLOSED — schema/API migration merged to main via PR #40; Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816998631 (commit `dc09aca`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -16,14 +16,14 @@ Keputusan CONFIRMED yang menjadi invariant:
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
 - Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran tahap yang dipilih berhasil diverifikasi (DP sesuai nominal DP yang dipilih, minimal 50% dan kurang dari 100%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. Untuk DP, sisa kewajiban tetap harus dilunasi paling lambat H-3. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
 
-## 2.1 Main baseline and SG-001 branch delta
+## 2.1 Main schema after SG-001 and historical baseline
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- Main baseline migration `20261205080000_initial_schema` has nullable Booker/participant contact and identity fields and no SG-001 checkout tables. The SG-001 feature branch adds conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
+- Main baseline migration `20261205080000_initial_schema` has nullable Booker/participant contact and identity fields and no SG-001 checkout tables. PR #40 migration on main adds conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - Migration integrity saat ini hanya mempunyai FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking; belum ada composite FK yang membuktikan participant dan Booking adalah pasangan yang sama.
-- Main baseline integrity migration encoded DP exactly 50%. The SG-001 branch migration replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
+- Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
 Model/kolom checkout baru belum ada pada migration chain tersebut. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
@@ -62,16 +62,16 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `fullName` | `full_name varchar(180)` | Reuse | Wajib; nama sesuai KTP |
 | `nik` | `identity_reference_ciphertext bytea?` | Reuse encrypted field; jangan tambah plaintext NIK | Wajib; validasi tepat 16 digit sebelum enkripsi; encryption service only |
 | `phone` | `phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
-| `checkoutParticipantSlotId` | Added on SG-001 branch | `checkout_participant_slot_id uuid UNIQUE` | Server-issued opaque slot is persisted to bind each permanent participant to its exact KTP upload claim |
-| `dateOfBirth` | Added on SG-001 branch | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
-| `gender` | Added on SG-001 branch | `gender_code varchar(24)` with MALE/FEMALE CHECK | Wajib; allowlist, bukan free-form |
-| `ktpAddress` | Added on SG-001 branch | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
-| `hikingBookingCode` | Added on SG-001 branch | `hiking_booking_code varchar(100)` | Wajib sesuai keputusan; trim; jangan mengasumsikan format vendor/instansi tanpa katalog resmi |
+| `checkoutParticipantSlotId` | Present on main via PR #40 | `checkout_participant_slot_id uuid UNIQUE` | Server-issued opaque slot is persisted to bind each permanent participant to its exact KTP upload claim |
+| `dateOfBirth` | Present on main via PR #40 | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
+| `gender` | Present on main via PR #40 | `gender_code varchar(24)` with MALE/FEMALE CHECK | Wajib; allowlist, bukan free-form |
+| `ktpAddress` | Present on main via PR #40 | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
+| `hikingBookingCode` | Present on main via PR #40 | `hiking_booking_code varchar(100)` | Wajib sesuai keputusan; trim; jangan mengasumsikan format vendor/instansi tanpa katalog resmi |
 | `emergencyContact.name` | `emergency_contact_name varchar(180)?` | Reuse | Wajib |
-| `emergencyContact.relationship` | Added on SG-001 branch | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
+| `emergencyContact.relationship` | Present on main via PR #40 | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | Legacy `special_notes text?` retained | `health_notes_ciphertext bytea?` | Optional; sensitive PII; encrypt at application layer and use purpose-bound permission |
-| `Booker checkout attestation` | `Booking` fields added on SG-001 branch | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
+| `Booker checkout attestation` | `Booking` fields added on main via PR #40 | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
 | Legacy/new completeness discriminator | Belum ada | `Booking.checkout_intake_version smallint` and `BookingParticipant.intake_schema_version smallint` (legacy=0, V1=1) | Version 1 rows are conditionally complete; Booker attestation metadata is Booking-level |
 
 Catatan:
@@ -93,7 +93,7 @@ Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data
 
 ## 4. Data model proposal
 
-Prisma models and SQL tables below are authored in the SG-001 feature branch migration. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
+Prisma models and SQL tables below are merged to main via PR #40. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
 
 ### 4.1 `PublicCheckoutContext`
 
@@ -399,7 +399,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 
 ## 12. Design closure verdict
 
-**SG-001 engineering design is closed.** The feature branch contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions.
+**SG-001 engineering design is closed.** Main now contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions.
 
 Remaining readiness gates are not design blockers: application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. No runtime endpoint or storage/scanner adapter is claimed implemented.
 
