@@ -3,7 +3,7 @@
 > **Current scope:** SG-003/SG-004 documentation closure was merged via PR #60. SG-003 has no PRE_TRIP persistence or readiness gate; the audit branch adds a DB CHECK restricting operational checklist templates to ON_TRIP/POST_TRIP. SG-004 is a simple Admin-maintained Departure roster; confirmation/availability remain offline and automated multi-role, overlap-buffer, and handoff engines are out of V1. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
-> Status: blueprint/readiness assessment against main. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Status diperbarui setiap module PR merged.
+> Status: blueprint/readiness assessment against main plus the current audit branch. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Migration SG-003 scope constraint masih berada di branch audit dan belum di main; status akan diperbarui setelah merge.
 
 ## 1. Baseline repository
 
