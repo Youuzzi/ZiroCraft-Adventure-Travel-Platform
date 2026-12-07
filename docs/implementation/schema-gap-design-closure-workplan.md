@@ -1,6 +1,6 @@
 # Schema Gap Design Closure — Master Workplan V1
 
-> Status: SG-001 schema/API delivery is merged to main via PR #40. SG-008 engineering design is closed/frozen via PR #44 and its schema/migration is merged via PR #46; this document coordinates remaining design closure for SG-002, SG-003, and SG-004 plus SG-008 runtime readiness sequencing. The current `main` branch remains the implementation source of truth.
+> Status: SG-001 and SG-008 documentation packages are COMPLETE on `main` (controlled SG-001 API amendment PR #55; SG-008 design/schema/runtime-documentation closure PRs #44/#46/#50–#54). Neither workstream has runtime implementation or E2E execution. This workplan now tracks the three remaining SG-003 NUN design decisions, remaining design documentation for SG-004 and SG-002, and separate SG-001/SG-008 runtime readiness gates. The current `main` branch remains the implementation source of truth.
 
 ## 1. Tujuan dan batas
 
@@ -25,19 +25,21 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
-| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions passed clean PostgreSQL 18.7 PR CI #47816998631 and main CI #47817463800. Remaining: provider/scanner capability, application encryption/age tests, WNI operational sign-off, paid-checkout go-live dependencies and SG-002 Operations port runtime integration |
-| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | DESIGN CLOSED/frozen via PR #44; Prisma + migration + purpose/claim guards merged via PR #46 (CI #47846784125 passed). Media runtime not started. Remaining gates: read-only preflight on each populated target DB/storage, resolve any manifest blockers, provision/verify provider/scanner/CDN adapters, then implement domain-scoped upload/complete/claim/delivery workers. |
-| SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 9 documented activation gates | Design + documentation complete (PRs #40, #50–#55); controlled 15-minute initial `FULL`/`DEPOSIT` instruction API amendment is merged. Runtime not started. Remaining gates: checkout/security services, provider/scanner capability, application encryption/age tests, WNI operational sign-off, participant refund policy, H-3 reachable-participant consequence, and SG-002 Operations port runtime integration. |
+| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 1 documented activation gate | Design + documentation complete (PRs #44, #46, #50–#54); database enforcement merged. Media runtime not started. Remaining gates: NUN retention/legal-hold policy, read-only preflight on each populated target DB/storage, object inventory, provider/scanner/CDN/KMS selection and staging proof, then domain-scoped upload/complete/claim/delivery workers. |
+| SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Documentation package complete and indexed; design remains HOLD for template applicability, mandatory READY, and per-item evidence. Runtime/schema migration not started; PostgreSQL trigger/concurrency implementation and real-database race tests remain later engineering gates |
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
 | SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Booking confirmation/Operations transaction, API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is legacy history backfill classification and DB state/immutability guards |
 
-SG-001 engineering design and schema/API migration are closed and passed CI; runtime readiness remains separate. SG-008 engineering design is closed/frozen and its schema/database enforcement is merged; media runtime remains unimplemented and subject to the data/provider gates below. SG-002, SG-003, and SG-004 remain design proposals and DESIGN HOLD until their explicit NUN gates in [Client Decision Register](../business/client-decisions-and-open-items.md) and engineering/data reviews are resolved.
+SG-001 and SG-008 documentation packages are complete; runtime readiness remains separate. SG-001 retains nine documented NUN activation gates and SG-008 retains the NUN retention/Legal Hold gate; these do not reopen their documentation packages. SG-003, SG-004, and SG-002 remain design proposals/DESIGN HOLD until their explicit NUN gates in [Client Decision Register](../business/client-decisions-and-open-items.md) and engineering/data reviews are resolved.
 
 ## 2. Verified baseline on main
 
 Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementation/schema-gap-resolution-blueprint.md`, `docs/implementation/implementation-readiness-matrix.md`, `docs/implementation/restricted-evidence-and-checkout-upload-contract.md`, `docs/domain/transaction-specifications.md`, `docs/domain/postgresql-logical-schema.md`, dan `docs/business/client-decisions-and-open-items.md`.
 
 ### SG-001 — Booking dan public checkout
+
+Documentation closure: COMPLETE on main via the SG-001/SG-008 closure review and controlled API amendment PR #55. This does not authorize runtime implementation.
 
 Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is merged to main via PR #40. CI/clean PostgreSQL 18.7 migration and catalog validation passed in PR CI #47816998631 and main push CI #47817463800. Remaining gates are application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port runtime integration.
 
@@ -68,6 +70,8 @@ Design closure focus:
 - Booker response minimization and role-scoped evidence search/read.
 
 ### SG-008 — CMS Media boundary
+
+Documentation closure: COMPLETE on main via the SG-001/SG-008 closure review. Media runtime and populated-target/provider verification remain later gates.
 
 Frozen design baseline: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md), DESIGN CLOSED via PR #44 (CI #47843018589 passed). Five purposes and eight association guards are final for V1; OPERATIONAL_PRIVATE remains excluded until a real Operations/Crew association exists. Prisma model, migration, and database enforcement are merged; upload/storage/scanner runtime has not started.
 

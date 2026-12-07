@@ -1,6 +1,6 @@
 # SG-003 — Departure PRE_TRIP Preparation Design V1
 
-> Status: **ENGINEERING DESIGN — baseline proposed; three operational-policy gates remain for NUN confirmation.** This document does not add Prisma models, SQL migrations, API runtime, or worker code. Current main continues to store ChecklistRecord only under TripExecution.
+> Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR THREE NUN POLICY GATES.** SG-003 design, API, authorization, transaction, schema-dictionary, traceability, testing, integration, and frontend specifications are cross-linked. The three NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migrations, API runtime, worker code, or production activation. Current main continues to store ChecklistRecord only under TripExecution.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -48,7 +48,7 @@ Satu row per Departure:
 - `departure_id uuid UNIQUE NOT NULL`
 - `status varchar(24) NOT NULL`: `DRAFT`, `READY`, `CANCELLED`
 - `version integer NOT NULL` untuk optimistic concurrency
-- `template_set_hash varchar(128)` — digest dari template/item snapshot yang dipilih; bukan pengganti snapshot data
+- `template_set_hash varchar(128) NOT NULL` — lowercase SHA-256 hex digest (64 characters) of the canonical ordered template/item snapshot; not a replacement for snapshot data
 - `snapshot_captured_at timestamptz`, `snapshot_captured_by_user_id uuid`
 - `no_checklist_reason text NULL` — wajib jika tidak ada item snapshot dan preparation tetap ditandai READY.
 - `ready_at timestamptz NULL`, `ready_by_user_id uuid NULL`
@@ -61,7 +61,9 @@ Constraints:
 - `version > 0`.
 - READY iff ready_at/ready_by_user_id terisi; jika tidak ada child item, READY juga memerlukan no_checklist_reason yang eksplisit. DRAFT tidak memiliki current ready marker; CANCELLED iff cancelled_at/cancel_reason terisi.
 - CANCELLED terminal.
-- Parent status/version changes use optimistic expectedVersion; state changes audit.
+- Parent and child mutations use optimistic expectedVersion; every accepted parent/child mutation increments parent version and state changes are audited.
+- `template_set_hash` is computed from canonical UTF-8 JSON with fixed field order (sourceChecklistId, sourceChecklistItemId, checklistNameSnapshot, scopeSnapshot, itemLabelSnapshot, sortOrderSnapshot, isRequiredSnapshot), templates ordered by UUID and items by sort_order then item UUID. Empty applicable set hashes the canonical empty array.
+- Appending a new item recomputes the hash over the complete ordered snapshot set and clears no_checklist_reason; existing child snapshot rows remain unchanged.
 - `reopened_*` menyimpan reopen terakhir; seluruh event reopen/ready tetap berada di AuditEvent (append-only).
 
 ### 3.1.1 ChecklistItem retirement support
@@ -92,14 +94,14 @@ Constraints:
 - Required item cannot be SKIPPED; it must be COMPLETED before READY.
 - Source template/item rows remain RESTRICT-protected; deleting/changing master data cannot erase snapshot fields.
 
-The snapshot stores both source references for traceability and snapshot text/flags for historical truth. Template edits/deactivation do not rewrite existing records. If an additional requirement must be added to an existing preparation, it must be an explicit append operation with reopen reason/audit; existing snapshot rows are never overwritten or deleted.
+The snapshot stores both source references for traceability and snapshot text/flags for historical truth. Template edits/deactivation do not rewrite existing records. If an additional requirement must be added to an existing preparation, it must be an explicit append operation with reopen reason/audit; existing snapshot rows are never overwritten or deleted. Appending recomputes the parent template_set_hash and clears no_checklist_reason.
 
 ## 4. Template selection and snapshot policy
 
 The current template schema has only scope and is_active; it cannot determine product-specific applicability. Therefore the engineering baseline is:
 - Admin explicitly selects one or more active PRE_TRIP templates when creating a DeparturePreparation.
 - Server rejects template IDs that are inactive, wrong-scope, duplicated, or outside the installation; inactive ChecklistItem rows are not copied. A selected template must contain at least one active ChecklistItem; an empty/no-applicable preparation is represented by no selected template and a no_checklist_reason at READY, avoiding loss of selected-template provenance.
-- In one transaction, lock selected active templates and their active ChecklistItems in deterministic order, snapshot the current template name/scope and active items sorted by sort_order then stable ID, create the parent and child records, compute template_set_hash, and commit.
+- In one transaction, lock selected active templates and their active ChecklistItems in deterministic UUID order; sort selected templates by template UUID and each template's active items by sort_order then item UUID. Snapshot template name/scope and item label/order/required flags. Compute template_set_hash using the canonical SHA-256 rule above, create parent/child records, and commit.
 - Template edits after snapshot affect only future preparations.
 - No free-form template fields or raw HTML are copied into checklist records.
 - ON_TRIP/POST_TRIP templates are never copied into preparation.
@@ -127,24 +129,24 @@ READY does not automatically start TripExecution. TripExecution start is a separ
 | Current | Event | Next | Rule |
 |---|---|---|---|
 | PENDING | Complete | COMPLETED | Actor/time captured server-side; notes optional |
-| PENDING | Skip | SKIPPED | Only if optional; reason required |
+| PENDING | Skip | SKIPPED | Only if optional; non-empty notes carry the skip reason |
 | COMPLETED | Correct/reopen item | PENDING | Preparation must be DRAFT; reason/audit; preserve change history in AuditEvent |
 | SKIPPED | Reopen item | PENDING | Preparation must be DRAFT; reason/audit |
 | Any | Edit after TripExecution exists | unchanged | Reject |
 
-A READY transition is rejected if any `is_required_snapshot=true` row is not COMPLETED. Optional items may remain PENDING or become SKIPPED with reason. Optional SKIPPED is not interpreted as completion of a required task.
+A READY transition is rejected if any `is_required_snapshot=true` row is not COMPLETED. Optional items may remain PENDING or become SKIPPED with non-empty notes as the skip reason. Optional SKIPPED is not interpreted as completion of a required task.
 
 ## 6. Departure and TripExecution integration
 
 ### 6.1 Readiness gate on execution start
 
-The TripExecution start use case must require a READY DeparturePreparation for every Departure (recommended V1 invariant), including an explicit no-checklist acknowledgement when no items apply. It must:
+If NUN approves the recommended mandatory-preparation policy, the TripExecution start use case requires a READY DeparturePreparation for every applicable Departure, including an explicit no-checklist acknowledgement when no items apply. Until approval, this remains a design recommendation and must not be enforced as a confirmed business rule. When the gate is active, the use case must:
 1. Lock Departure first, following the existing Scheduling/Operations lock order.
 2. Validate Departure is in a startable status and has no existing TripExecution.
 3. Lock DeparturePreparation (if required by the applicable template policy).
-4. Validate Preparation READY, expected version, all required rows COMPLETED, no cancelled state, and no-checklist reason when child count is zero.
+4. When the mandatory-preparation gate is active, validate Preparation READY, expected version, all required rows COMPLETED, no cancelled state, and no-checklist reason when child count is zero. When the gate is not approved, do not block start solely because Preparation is absent or not READY.
 5. Create TripExecution IN_PROGRESS with server timestamp; do not trust client startedAt.
-6. In the same transaction, mark Preparation as locked by execution start (either immutable trigger checks existence of TripExecution or explicit locked_at/execution_started_at snapshot field).
+6. No redundant locked_at field is required. The application and DB trigger/constraint-trigger check whether a TripExecution row exists for the Departure; once it exists, all Preparation parent/child INSERT/UPDATE/DELETE operations are rejected, including after ABORTED.
 7. Continue SG-004 planned crew snapshot handoff in the same transaction once that design is closed.
 8. Write AuditEvent and OutboxMessage; commit.
 
@@ -222,13 +224,13 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 - Only active PRE_TRIP templates can be snapshotted; ON_TRIP/POST_TRIP rejected.
 - Template edit/deactivation after snapshot does not mutate preparation records.
 - Every item snapshot stores template name/scope, label/order/required and source IDs.
-- Required item cannot be SKIPPED; optional SKIPPED requires non-empty reason.
+- Required item cannot be SKIPPED; optional SKIPPED requires non-empty notes as the skip reason.
 - READY rejected when any required item is not COMPLETED.
 - Optional PENDING/SKIPPED does not block READY.
 - READY requires expectedVersion; stale update returns conflict.
 - Reopen READY requires permission + reason + AuditEvent and only before TripExecution.
 - No preparation/checklist update after TripExecution exists, including ABORTED.
-- TripExecution start is rejected when Preparation is missing or not READY; no fake TripExecution row is created. Empty preparation requires an explicit no-checklist reason.
+- If NUN approves mandatory preparation, TripExecution start is rejected when Preparation is missing or not READY; no fake TripExecution row is created. Empty applicable preparation requires an explicit no-checklist reason.
 - Schedule/route/Meeting Point material change invalidates READY.
 - Departure cancellation makes Preparation terminal CANCELLED.
 - History snapshot records preparation state and item snapshots; old history revisions remain immutable.
@@ -237,7 +239,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 12. Design closure verdict
 
-The core domain model, snapshot semantics, required/optional rules, readiness gate, execution handoff, audit/privacy, concurrency, migration, and acceptance tests are specified. SG-003 remains **DESIGN HOLD** until the three NUN policy gates in §10.1 are answered and the Operations API/authorization/traceability/integration/data dictionary/readiness documents are reconciled. This document does not authorize implementation.
+The core domain model, snapshot semantics, required/optional rules, readiness gate, execution handoff, audit/privacy, concurrency, migration/backfill, API semantics, authorization, transaction lock order, data dictionary/logical schema, test traceability, module integration, frontend behavior, and readiness gates are documented and cross-linked. The documentation package is **COMPLETE**. SG-003 remains **DESIGN HOLD** until the three NUN policy gates in §10.1 are answered; the pending choices are not to be inferred from the engineering recommendations. This document does not authorize implementation.
 
 ## 13. Related documents
 
@@ -249,3 +251,5 @@ The core domain model, snapshot semantics, required/optional rules, readiness ga
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
 - [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [SG-003 PRE_TRIP Frontend Integration Specification](./sg-003-frontend-integration-specification.md)
+- [SG-003 Documentation Closure Review](./sg-003-documentation-closure-review.md)
