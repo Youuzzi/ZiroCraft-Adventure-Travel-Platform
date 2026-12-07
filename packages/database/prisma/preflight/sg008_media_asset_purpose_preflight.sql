@@ -66,7 +66,11 @@ SELECT
   ) AS financial_same_purpose_reuse_assets,
   COUNT(*) FILTER (WHERE storage_key IS NULL OR btrim(storage_key) = '') AS missing_storage_keys,
   COUNT(*) FILTER (WHERE checksum IS NULL OR btrim(checksum) = '') AS missing_checksums,
-  COUNT(*) FILTER (WHERE size_bytes <= 0) AS invalid_size_assets
+  COUNT(*) FILTER (WHERE size_bytes <= 0) AS invalid_size_assets,
+  COUNT(*) FILTER (
+    WHERE (purposes && ARRAY['PAYMENT_PROOF', 'REFUND_PROOF', 'EXPENSE_ATTACHMENT']::text[] AND visibility <> 'RESTRICTED')
+       OR (purposes && ARRAY['CMS_CONTENT', 'CATALOG_CONTENT']::text[] AND visibility = 'RESTRICTED')
+  ) AS purpose_visibility_mismatch_assets
 FROM asset_inventory;
 
 WITH media_refs AS (
@@ -133,9 +137,31 @@ SELECT
       AND financial_source_count > 1 THEN 'BLOCK: FINANCIAL_ASSET_MUST_BE_SPLIT_PER_SOURCE'
     WHEN storage_key IS NULL OR btrim(storage_key) = '' OR checksum IS NULL OR btrim(checksum) = '' OR size_bytes <= 0
       THEN 'BLOCK: INVALID_STORAGE_METADATA'
+    WHEN (purposes && ARRAY['PAYMENT_PROOF', 'REFUND_PROOF', 'EXPENSE_ATTACHMENT']::text[] AND visibility <> 'RESTRICTED')
+      OR (purposes && ARRAY['CMS_CONTENT', 'CATALOG_CONTENT']::text[] AND visibility = 'RESTRICTED')
+      THEN 'BLOCK: PURPOSE_VISIBILITY_MISMATCH'
     ELSE 'REVIEW: VERIFY_STORAGE_OBJECT_AND_CLASSIFICATION'
   END AS preflight_result
 FROM asset_inventory
 ORDER BY purpose_count DESC, reference_count DESC, id;
+
+SELECT
+  rp.id AS refund_payout_id,
+  rp.refund_id,
+  rp.amount AS payout_amount,
+  rp.currency AS payout_currency,
+  rpa.id AS payout_attempt_id,
+  rpa.status AS attempt_status,
+  rpa.intended_amount,
+  rpa.currency AS attempt_currency
+FROM refund_payouts rp
+LEFT JOIN refund_payout_attempts rpa
+  ON rpa.payout_id = rp.id
+ AND rpa.refund_id = rp.refund_id
+ AND rpa.status = 'SUCCEEDED'
+WHERE rpa.id IS NULL
+   OR rpa.intended_amount <> rp.amount
+   OR rpa.currency <> rp.currency
+ORDER BY rp.id;
 
 COMMIT;
