@@ -27,6 +27,8 @@ Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementatio
 
 ### SG-001 — Booking dan public checkout
 
+Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). It is the current engineering proposal and does not change Prisma/SQL/runtime. Two NUN semantic gates remain: the meaning/vocabulary of `region`, and who may attest for a minor or participant not present at checkout. Migration inventory, API/data-dictionary/test reconciliation, HEIC infrastructure capability, and SG-002 participant-registration port are also release dependencies.
+
 Verified existing schema:
 - `Booking` memiliki relasi ke `Booker`, `Departure`, `MeetingPoint`, snapshot harga/refund, add-ons, `PaymentObligation`, dan `BookingParticipant`.
 - `BookingParticipant` sudah memiliki `participant_reference`, `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, dan status.
