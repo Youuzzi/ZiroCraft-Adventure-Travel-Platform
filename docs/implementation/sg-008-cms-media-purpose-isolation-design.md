@@ -110,6 +110,7 @@ Proposed fields:
 - `booking_id uuid NULL`, `refund_payout_attempt_id uuid NULL`, `expense_id uuid NULL`
 - `status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`
 - `expires_at timestamptz NOT NULL` (upload authorization expiry), `uploaded_at timestamptz NULL`, `claimed_at timestamptz NULL`, timestamps, optional creator identity.
+- `expires_at` applies only while status is `AUTHORIZED`. If the object is verified before expiry, the intent becomes `UPLOADED`; expiry does not invalidate an already verified object and is not a claim deadline.
 
 Required invariants:
 - Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; add UNIQUE `(id, purpose)` on MediaAsset.
@@ -382,7 +383,7 @@ MediaAsset:
 - Add @@unique([id, purpose]) to support composite references.
 - Add a CHECK for the five-purpose allowlist and a purpose/visibility CHECK matching §9.1.
 - Keep storage_key unique and immutable. The storage adapter must enforce write-once object semantics; an immutable database key alone does not prevent an object-store overwrite.
-- purpose, storage_key, mime_type, size_bytes, and checksum become immutable after upload verification. scan_status is changed only by the trusted scanner workflow. Visibility changes are owner-authorized and must be rejected while a currently published revision still depends on the asset if the change would make that revision non-public.
+- purpose, storage_key, mime_type, size_bytes, and checksum become immutable after upload verification. scan_status is changed only by the trusted scanner workflow. The runtime application DB role must not have UPDATE privilege for scan_status; a separately provisioned least-privilege scanner DB role/connection may update only that column. Visibility changes are owner-authorized and must be rejected while a currently published revision still depends on the asset if the change would make that revision non-public.
 
 MediaAssetUploadIntent:
 - id UUID PK
@@ -399,7 +400,7 @@ MediaAssetUploadIntent:
 - Composite FK (media_asset_id, purpose) → media_assets(id, purpose).
 - Typed FKs to bookings(id), refund_payout_attempts(id), and expenses(id), all ON DELETE RESTRICT.
 - CHECK target shape: CMS_CONTENT/CATALOG_CONTENT require all three target columns NULL; PAYMENT_PROOF requires only booking_id; REFUND_PROOF requires only refund_payout_attempt_id; EXPENSE_ATTACHMENT requires only expense_id.
-- CHECK status/timestamp shape: AUTHORIZED has no uploaded_at/claimed_at; UPLOADED has uploaded_at and no claimed_at; CLAIMED has both timestamps and is financial-only; EXPIRED/REVOKED cannot be claimed. A DB trigger enforces legal transitions and immutability of asset/purpose/target columns.
+- CHECK status/timestamp shape: AUTHORIZED has no uploaded_at/claimed_at; UPLOADED has uploaded_at and no claimed_at; CLAIMED has both timestamps and is financial-only; EXPIRED has no uploaded_at/claimed_at; REVOKED has no claimed_at and may retain uploaded_at when an uploaded object was revoked. A DB trigger enforces legal transitions and immutability of asset/purpose/target columns.
 - Add indexes for (status, expires_at), (purpose, status, uploaded_at), and each non-null typed target lookup. Do not add a generic resource_type/resource_id.
 
 Financial source uniqueness:
@@ -428,6 +429,7 @@ Eight association guards:
 - Upload capability TTL: 15 minutes. It is single-object, write-only, and cannot list/read/overwrite storage objects.
 - A completed upload is not expired by the 15-minute capability TTL. A financial claim may occur later while the source workflow remains eligible and the intent remains UPLOADED.
 - Upload completion verifies object existence, actual byte count, checksum, MIME sniffing, and object immutability before setting UPLOADED; browser callback values are never trusted as proof.
+- CMS/Catalog use their existing explicit media complete endpoints. Payment/Refund/Finance keep the canonical domain claim/finalization endpoints: those endpoints verify object completion and queue scanning if needed; while scan_status is not CLEAN they return a retryable MEDIA_SCAN_PENDING without creating the source association or claiming the intent. No generic public media-complete endpoint is introduced.
 - MediaAsset.scan_status remains PENDING_SCAN until the authenticated scanner reports CLEAN/REJECTED/QUARANTINED. Upload completion never sets CLEAN.
 - Scanner failure/timeout is fail-closed: keep the object quarantined, record a retryable scan job, and never fall back to public delivery.
 - CMS/Catalog intents stay UPLOADED after attachment; attachment is represented by their association tables and may be reused within the same purpose. Financial intents become CLAIMED exactly once.
