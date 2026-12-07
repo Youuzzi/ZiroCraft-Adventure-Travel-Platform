@@ -369,7 +369,7 @@ No schema change is authorized by this document. Before implementation:
 
 ### Data and contract
 - Booker missing name/email/WhatsApp rejected.
-- Participant outside the approved WNI-only V1 eligibility policy, missing any required field, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP, or missing attestation is rejected before transaction.
+- Checkout must present WNI-only eligibility clearly and capture the applicable participant confirmation; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP, or missing attestation is rejected before transaction.
 - V1 checkout payload/schema has no `region`, nationality selector, passport, or WNA-specific field/flow; future WNA support must be additive and must not reinterpret existing WNI NIK ciphertext as a universal identity-document model.
 - participants[] count mismatch, duplicate/missing slot, wrong context/target, or swapped upload rejected.
 - Legacy incomplete records remain readable and are not falsely backfilled.
