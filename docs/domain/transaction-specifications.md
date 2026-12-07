@@ -441,7 +441,7 @@ Status allowlist Departure dan TripExecution tetap ditutup setelah state machine
 
 **TripExecution start handoff**
 - Claim IdempotencyRecord, lock Departure, and lock DeparturePreparation only if the approved SG-003 mandatory-preparation policy requires it.
-- Insert TripExecution within the uncommitted transaction, then lock active CrewRole rows by code, CrewProfile rows by UUID, and all planned rows in stable ID order.
+- Insert TripExecution within the uncommitted transaction, then lock all referenced CrewRole rows by code, CrewProfile rows by UUID, and all planned rows in stable ID order. A role deactivated after its planned assignment was created does not invalidate that existing plan or block its handoff; it only blocks new assignments.
 - Reject start if any planned assignment remains PLANNED; Admin must confirm it or transition it to WITHDRAWN/CANCELLED/SUPERSEDED with reason. Do not add a NOT_ACTUALIZED status.
 - Copy each CONFIRMED planned row exactly once into an ACTIVE CrewAssignment with source_planned_assignment_id and matching Departure/CrewProfile/role; transition source to ACTUALIZED. Source rows already terminal are not copied.
 - Write AuditEvent/OutboxMessage atomically. Retry with the same key returns the same TripExecution and actual crew; any failure rolls back TripExecution and all handoff changes.
