@@ -128,7 +128,21 @@ Trigger juga harus memvalidasi UPDATE yang mengganti `media_asset_id`, bukan han
 
 Tidak ada generic client-controlled `purpose` parameter. Domain owner memanggil Media application port dengan actor/service context yang terautentikasi; Media service memvalidasi domain caller dan membuat asset dengan purpose yang sesuai.
 
-### 5.2 Read and authorization boundaries
+### 5.2 Domain-scoped upload entry points
+
+Every upload intent is created by a domain-scoped API/use case. There is no generic endpoint where a client selects purpose.
+
+| Domain | Proposed upload intent boundary | Purpose assigned by server |
+|---|---|---|
+| CMS | `POST /admin/cms/media/upload-intents` | CMS_CONTENT |
+| Catalog | `POST /admin/catalog/media/upload-intents` | CATALOG_CONTENT |
+| Payment | Booking-bound payment proof upload intent on the NUN website | PAYMENT_PROOF |
+| Refund | Refund payout-attempt-bound proof upload intent | REFUND_PROOF |
+| Finance | Expense attachment upload intent | EXPENSE_ATTACHMENT |
+
+Each flow creates a quarantined MediaAsset, verifies object/checksum/size/MIME, and waits for authenticated scanner state before the owner domain can attach/use it. Upload intent expiry/orphan cleanup is handled by the media/storage subsystem; attaching an asset to a domain is a separate owner-authorized operation. Public payment proof upload remains inside the existing NUN website Booking/payment journey and is not a payment link or hosted checkout.
+
+### 5.3 Read and authorization boundaries
 
 - CMS Media Library list/read/attach hanya untuk `CMS_CONTENT`; tidak dapat menemukan `CATALOG_CONTENT`, payment/refund/expense assets.
 - Catalog media management hanya untuk `CATALOG_CONTENT`; tidak memakai CMS permission.
