@@ -37,7 +37,7 @@ Nama model/tabel berikut adalah rekomendasi schema yang dipilih untuk rancangan 
 
 1. **PublicCheckoutContext** — satu anonymous checkout context; menyimpan context_token_hash, participant_count, status (ACTIVE/COMPLETED/EXPIRED/REVOKED), expires_at, created_at, updated_at. Cookie credential disimpan dalam bentuk hash saja; context ID bukan credential.
 2. **CheckoutParticipantSlot** — satu row per peserta; menyimpan checkout_context_id, slot_number, created_at. UNIQUE(checkout_context_id, slot_number). Slot ID opaque dan tidak berisi PII.
-3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED), scan_status (PENDING/CLEAN/REJECTED), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent pada satu waktu.
+3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED), scan_status (PENDING/CLEAN/REJECTED), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent per evidence_type pada satu waktu. Allowlist KTP_FRONT; KTP_BACK hanya bila kebijakan intake mengharuskannya.
 
 Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; CheckoutParticipantSlot 1:N TemporaryRestrictedUpload; TemporaryRestrictedUpload 0..1 RestrictedEvidenceRecord setelah claim. Constraint/partial unique index mencegah dua active upload untuk slot yang sama dan satu upload di-claim ke lebih dari satu evidence record. PublicCheckoutContext bukan customer account dan tidak berelasi ke User/Booker identity.
 
@@ -53,7 +53,7 @@ Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; Check
 
 ### Phase B — Upload KTP untuk satu slot peserta
 
-1. Browser meminta upload authorization ke backend dengan context aktif, slot peserta, metadata file, ukuran, MIME yang diharapkan, dan checksum bila tersedia.
+1. Browser meminta upload authorization ke backend dengan context aktif, slot peserta, evidence_type yang diizinkan, metadata file, ukuran, MIME yang diharapkan, dan checksum bila tersedia.
 2. Backend memvalidasi context belum kedaluwarsa, slot memang milik context, jumlah upload sesuai kebijakan, file type/size allowlist, rate limit, dan tidak ada upload aktif yang bertentangan.
 3. Backend membuat upload intent dan object key acak yang hanya berlaku untuk satu objek di private quarantine storage.
 4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission. Storage CORS hanya mengizinkan origin website NUN, method/header yang diperlukan, dan tidak mengirim cookie ke object storage; upload URL tidak boleh masuk Referer, analytics, atau log. Object version/generation atau mekanisme immutable quarantine copy harus dipin saat verifikasi agar signed PUT yang masih hidup tidak dapat mengganti file setelah scanner menyatakan CLEAN.
@@ -187,7 +187,7 @@ Jangan menambahkan model Prisma sebelum audit field/constraint existing, DDL, re
 - Object tidak dapat diakses dari public website/CDN/CMS.
 - Spoofed MIME, extension mismatch, oversized file, malformed image, duplicate object, checksum mismatch, dan scanner rejection ditolak.
 - Scanner timeout/unavailable tidak fail-open.
-- Checkout tiga peserta mengirim checkoutParticipantSlotId + ktpUploadIntentId per participant; backend memastikan kedua ID menunjuk slot yang sama. Reordering form tidak boleh menukar binding; swapping slot/upload ditolak. Perubahan participantCount memerlukan context/slot baru.
+- Checkout tiga peserta mengirim checkoutParticipantSlotId + satu ktpUploadIntent per required evidence_type untuk setiap participant; backend memastikan kedua ID menunjuk slot yang sama. Reordering form tidak boleh menukar binding; swapping slot/upload ditolak. Perubahan participantCount memerlukan context/slot baru.
 - Missing/duplicate upload untuk required KTP menolak checkout sebelum commit.
 - Concurrent finalize dengan idempotency key sama hanya membuat satu Booking dan satu evidence association per participant.
 - SQL rollback tidak meninggalkan Booking/participant/evidence claim parsial; temporary upload tetap retryable.
