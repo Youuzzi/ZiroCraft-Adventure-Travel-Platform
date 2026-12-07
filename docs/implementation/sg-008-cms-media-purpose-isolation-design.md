@@ -127,7 +127,7 @@ Required invariants:
 This model binds Payment proof to Booking before PaymentSubmission exists, Refund proof to a specific RefundPayoutAttempt, and Finance attachment to an Expense. Therefore Finance flow creates Expense first without attachment, then uploads and attaches; failed upload does not corrupt or duplicate the Expense record.
 
 Target-binding guards on financial associations must validate both purpose and source resource:
-- PaymentSubmission: the upload intent must be PAYMENT_PROOF, unexpired, UPLOADED, MediaAsset CLEAN, and `MediaAssetUploadIntent.booking_id` must equal the Booking reached through `PaymentSubmission.payment_obligation_id`. Claim intent and create PaymentSubmission in the same transaction.
+- PaymentSubmission: the upload intent must be PAYMENT_PROOF, UPLOADED, MediaAsset CLEAN + RESTRICTED, and `MediaAssetUploadIntent.booking_id` must equal the Booking reached through `PaymentSubmission.payment_obligation_id`. `expires_at` is not rechecked after status becomes UPLOADED. Claim intent and create PaymentSubmission in the same transaction.
 - RefundPayout: the upload intent must be REFUND_PROOF and target a RefundPayoutAttempt whose `refund_id` equals the payout's `refund_id`; the successful attempt's `payout_id` must point to that RefundPayout. Use a deferred constraint trigger or equivalent transaction-level validation because payout and attempt link are completed in one transaction.
 - Expense: upload intent harus EXPENSE_ATTACHMENT, target Expense.id yang sama, berstatus UPLOADED, dan MediaAsset CLEAN + RESTRICTED. expires_at tidak diperiksa ulang setelah status UPLOADED. Attach dan mark CLAIMED secara atomik.
 - A claimed financial upload intent cannot be re-used or moved to another source record. Association UPDATE that changes the proof/attachment must require a new intent and must preserve the old asset's audit/retention lifecycle.
@@ -538,3 +538,17 @@ Application/security:
 SG-008 is **ENGINEERING DESIGN CLOSED — IMPLEMENTATION NOT YET STARTED**. This document is the frozen technical baseline for the SG-008 implementation. The design does not authorize a production rollout; implementation must pass the gates in §10.
 
 Implementation PRs must follow this document and must not edit it as part of ordinary schema/runtime work. If implementation discovers a genuine contradiction or new requirement, stop the affected change and submit a separate change proposal with evidence, impact analysis, and approval before revising this baseline.
+
+
+## 12. Related canonical documents
+
+- [CMS Publication, Versioning, and Media Audit](../audits/cms-publication-versioning-media-audit.md)
+- [CMS Runtime Implementation Specification](./cms-runtime-implementation-specification.md)
+- [Backend Authorization Matrix](./backend-authorization-matrix.md)
+- [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
+- [PostgreSQL Data Dictionary](../domain/postgresql-data-dictionary.md)
+- [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
+- [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [Booking/Payment API Contracts](../api/api-contracts-booking-payment-v1.md)
+- [Operations/Finance API Contracts](../api/api-contracts-operations-finance-outbox-v1.md)
+- [Backend Transaction Specifications](../domain/transaction-specifications.md)
