@@ -20,7 +20,7 @@
 | Method & path | Permission | Response | Notes |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness | Admin-only; scope Departure |
-| GET `/admin/operations/departures/{departureId}/attendance` | `operations.attendance.read` | Attendance and actually-departed status per participant | No public access |
+| GET `/admin/operations/departures/{departureId}/attendance` | `operations.attendance.read` | registrationStatus, attendanceStatus, departureStatus, version per participant | Active manifest excludes CANCELLED/RESCHEDULED; no public access |
 
 Manifest rules:
 - Satu Departure dapat berisi banyak Booking; manifest mengagregasi seluruh Booking aktif/yang relevan untuk Departure.
@@ -33,16 +33,19 @@ Manifest rules:
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
-| PUT `/admin/operations/departures/{departureId}/participants/{participantId}/attendance` | `operations.attendance.manage` | `attendanceStatus`, `departureStatus`, `expectedVersion`, `reason?` | Updated operational attendance state |
-| POST `/admin/operations/departures/{departureId}/attendance/finalize` | `operations.attendance.manage` + step-up per policy | `expectedDepartureVersion`, reason | Frozen attendance set for Departure History |
+| PUT `/admin/operations/departures/{departureId}/attendance/{attendanceId}` | `operations.attendance.manage` | One state axis (`attendanceStatus` or `departureStatus`), `expectedVersion` | Updated operational state; actor/time server-side |
+| POST `/admin/operations/departures/{departureId}/attendance/{attendanceId}/correct` | `operations.attendance.correct` | corrected axis/value, `expectedVersion`, non-empty `reason` | Corrected operational state + AuditEvent; only before history finalization |
+| POST `/admin/operations/departures/{departureId}/attendance/finalize` | `operations.departure_history.finalize` + step-up per policy | `expectedDepartureVersion`, reason | Immutable DepartureHistoryRecord revision + participant snapshots |
 
-Attendance state uses attendanceStatus = PENDING/PRESENT/ABSENT and departureStatus = PENDING/DEPARTED/NOT_DEPARTED. PENDING is not the same as ABSENT. DEPARTED requires PRESENT; ABSENT cannot be DEPARTED. A correction after an initial decision requires reason, actor, expectedVersion, and AuditEvent.
+Attendance row has separate registrationStatus (ACTIVE/CANCELLED/RESCHEDULED), attendanceStatus (PENDING/PRESENT/ABSENT), and departureStatus (PENDING/DEPARTED/NOT_DEPARTED). Valid combinations: PENDING/PENDING; PRESENT/PENDING; PRESENT/DEPARTED; PRESENT/NOT_DEPARTED; ABSENT/NOT_DEPARTED. ABSENT atomically sets NOT_DEPARTED. DEPARTED requires PRESENT. CANCELLED/RESCHEDULED is terminal and excluded from active manifest. Same-state duplicate is idempotent; conflicting changes require correction permission, reason, expectedVersion, and AuditEvent.
 
-**Blocking schema gap:** DepartureHistoryParticipant only stores nullable was_present/actually_departed/attendance_recorded_at as an immutable history snapshot. Add operational DepartureParticipantAttendance before implementing live manifest. One row per BookingParticipant is created through the Operations application port during Booking finalization in the same transaction; no direct cross-module table writes. A Booking retry must not duplicate attendance rows.
+**Blocking schema gap:** DepartureHistoryParticipant only stores nullable was_present/actually_departed/attendance_recorded_at as an immutable history snapshot. Add operational DepartureParticipantAttendance. Create one row per BookingParticipant only when Booking becomes CONFIRMED (not during PENDING_PAYMENT checkout), through Booking confirmation's Operations application port in the same transaction; the DP-vs-FULL confirmation trigger remains a NUN decision. Booking confirmation retry must not duplicate attendance rows. Booking cancellation/reschedule before check-in updates registrationStatus through the Operations port.
 
-Before history finalization, every participant must have terminal attendance/departure decisions. Snapshot maps PRESENT/ABSENT and DEPARTED/NOT_DEPARTED into historical booleans. Corrections after finalization create a new immutable history revision; never update an old snapshot.
+Before history finalization, every ACTIVE participant must have terminal attendance/departure decisions; CANCELLED/RESCHEDULED registrations are excluded from active completeness but retained in snapshot with registrationStatus. Snapshot maps status axes into was_present/actually_departed and includes registration_status_snapshot/departure_recorded_at. After finalization, attendance rows and old history revisions are immutable; corrections create a new DepartureHistoryRecord revision using `operations.departure_history.revise`.
 
 
+
+| POST `/admin/operations/departure-history/{historyId}/revisions` | `operations.departure_history.revise` + fresh step-up | `reason`, participant correction set, `expectedRevision` | New immutable history revision; old revisions untouched |
 
 ## 3. TripExecution dan DeparturePreparation
 
