@@ -113,7 +113,7 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields | CrewProfile; private phone response separately permissioned |
 | POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | Reason | INACTIVE/ARCHIVED; rejected while active planned or in-progress actual assignments exist |
 | GET `/admin/operations/crew-roles` | `crew.read` | Query isActive | CrewRole code/displayName list |
-| POST `/admin/operations/crew-roles` | `operations.crew.roles.manage` | `code`, `displayName`, `sortOrder` | Active CrewRole |
+| POST `/admin/operations/crew-roles` | `operations.crew.roles.manage` | `Idempotency-Key`, `code`, `displayName`, `sortOrder` | Active CrewRole; code immutable after creation |
 | PUT `/admin/operations/crew-roles/{code}` | `operations.crew.roles.manage` | `displayName?`, `sortOrder?`, `isActive?` | Updated role; deactivation does not rewrite historical assignment |
 
 ### 4.2 Planned crew assignments (before TripExecution)
@@ -122,24 +122,24 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/planned-crew-assignments` | `crew.read` | — | Departure-level plan and assignment history |
 | POST `/admin/operations/departures/{departureId}/planned-crew-assignments` | `operations.crew.assign` | `crewProfileId`, `assignmentRole`, `notes?`, `Idempotency-Key` | PLANNED; CrewProfile and role must be ACTIVE; overlap checked |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/confirm` | `operations.crew.assign` | `expectedVersion` | CONFIRMED + actor/time; semantics of crew self-acceptance remains a NUN gate |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/withdraw` | `operations.crew.assign` | `expectedVersion`, `reason` | WITHDRAWN; reason/audit; releases overlap reservation |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/cancel` | `operations.crew.assign` | `expectedVersion`, `reason` | CANCELLED; reason/audit |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/replace` | `operations.crew.assign` | `newCrewProfileId`, `assignmentRole`, `expectedVersion`, `reason` | Old row SUPERSEDED + new PLANNED row atomically; no hard delete |
+| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/confirm` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion` | CONFIRMED + actor/time; semantics of crew self-acceptance remains a NUN gate |
+| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/withdraw` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion`, `reason` | WITHDRAWN; reason/audit; releases overlap reservation |
+| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/cancel` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion`, `reason` | CANCELLED; reason/audit |
+| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/replace` | `operations.crew.assign` | `Idempotency-Key`, `newCrewProfileId`, `assignmentRole`, `expectedVersion`, `reason` | Old row SUPERSEDED + new PLANNED row atomically; no hard delete |
 
 ### 4.3 Actual crew assignments (after TripExecution start)
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/execution/crew-assignments` | `crew.read` | — | Actual CrewAssignment rows; includes ACTIVE/REMOVED and source planned link |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.actual.manage` | `crewProfileId`, `assignmentRole`, `reason`, `expectedVersion` | Ad-hoc ACTIVE actual assignment; only while TripExecution IN_PROGRESS; overlap checked |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.actual.manage` | `reason`, `expectedVersion` | REMOVED actual assignment + actor/time/reason; soft state only while TripExecution IN_PROGRESS; terminal execution is immutable |
+| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.actual.manage` | `Idempotency-Key`, `crewProfileId`, `assignmentRole`, `reason`, `expectedVersion` | Ad-hoc ACTIVE actual assignment; only while TripExecution IN_PROGRESS; overlap checked |
+| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.actual.manage` | `Idempotency-Key`, `reason`, `expectedVersion` | REMOVED actual assignment + actor/time/reason; soft state only while TripExecution IN_PROGRESS; terminal execution is immutable |
 
-TripExecution start copies all CONFIRMED planned assignments into actual CrewAssignment rows in the same transaction as TripExecution creation. Source rows become ACTUALIZED and are linked through source_planned_assignment_id. PLANNED but unconfirmed assignments are not copied; they must be resolved or explicitly left not actualized with reason. Retry is idempotent.
+TripExecution start copies all CONFIRMED planned assignments into actual CrewAssignment rows in the same transaction as TripExecution creation. Source rows become ACTUALIZED and are linked through source_planned_assignment_id. Start is rejected while any planned row remains PLANNED; Admin must confirm or transition it to WITHDRAWN/CANCELLED/SUPERSEDED with reason. No NOT_ACTUALIZED state is added. Retry with the same Idempotency-Key/payload returns the same TripExecution and actual crew rows.
 
 CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new PLANNED/CONFIRMED or actual assignments. Crew phone is private; crew.read does not expose phonePrivate. Reading it requires crew.pii.read and assignment/Departure scope. CrewProfile does not create User/Admin login or Dashboard access.
 
-**Overlap enforcement:** API pre-check improves error messages, but PostgreSQL trigger + CrewProfile row-lock protocol is authoritative across planned/actual tables and Departure schedule changes. Conflict returns 409 `CREW_SCHEDULE_CONFLICT`. The same crew may have multiple roles on one Departure only if the confirmed NUN policy allows it.
+**Overlap enforcement:** API pre-check improves error messages, but PostgreSQL trigger + CrewProfile row-lock protocol is authoritative across planned/actual tables and Departure schedule changes. Conflict returns 409 `CREW_SCHEDULE_CONFLICT`. The same crew may have multiple roles on one Departure only if the confirmed NUN policy allows it. All POST state-changing crew/role commands require Idempotency-Key; same key/same payload returns original result, same key/different payload returns 409. PUT updates use expectedVersion.
 
 ## 5. Departure History
 
@@ -289,6 +289,15 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 | `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
+| `CREW_ROLE_INACTIVE` | 422 | CrewRole tidak aktif atau tidak valid |
+| `CREW_SCHEDULE_CONFLICT` | 409 | Planned/actual crew interval overlap after lock/revalidation |
+| `CREW_ASSIGNMENT_ALREADY_EXISTS` | 409 | Unique Departure/CrewProfile/role assignment already exists |
+| `CREW_ASSIGNMENT_VERSION_CONFLICT` | 409 | expectedVersion stale |
+| `CREW_ASSIGNMENT_NOT_MUTABLE` | 409 | Planned/actual assignment terminal or TripExecution terminal |
+| `CREW_SOURCE_ASSIGNMENT_MISMATCH` | 422 | Planned source does not match Departure/CrewProfile/role |
+| `UNRESOLVED_PLANNED_CREW` | 409 | PLANNED rows remain when TripExecution start is requested |
+| `CREW_HAS_ACTIVE_ASSIGNMENTS` | 409 | CrewProfile deactivation blocked by active planned/actual assignment |
+| `IDEMPOTENCY_KEY_REUSED` | 409 | Same key used with different request payload |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
