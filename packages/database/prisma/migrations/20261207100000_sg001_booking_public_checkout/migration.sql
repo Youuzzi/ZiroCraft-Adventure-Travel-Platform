@@ -101,6 +101,11 @@ BEGIN
 END;
 $preflight$;
 
+-- Enforce at most one KTP_FRONT archive record per participant; combined with deferred completeness, this guarantees exactly one.
+CREATE UNIQUE INDEX restricted_evidence_records_one_ktp_front_per_participant_uq
+  ON restricted_evidence_records (participant_id)
+  WHERE evidence_type = 'KTP_FRONT';
+
 -- Composite targets prevent cross-booking evidence and cross-context slot binding.
 CREATE UNIQUE INDEX booking_participants_id_booking_id_key
   ON booking_participants (id, booking_id);
@@ -310,7 +315,7 @@ BEGIN
     LEFT JOIN public_checkout_contexts c
       ON c.id = u.checkout_context_id AND c.booking_id = target_booking_id
     WHERE bp.booking_id = target_booking_id
-      AND (u.id IS NULL OR u.participant_slot_id IS DISTINCT FROM bp.checkout_participant_slot_id OR c.id IS NULL)
+      AND (u.id IS NULL OR u.participant_slot_id IS DISTINCT FROM bp.checkout_participant_slot_id OR c.id IS NULL OR c.status <> 'COMPLETED' OR c.completed_at IS NULL)
   ) THEN
     RAISE EXCEPTION 'V1 KTP_FRONT evidence and claimed upload must remain bound to the participant checkout slot';
   END IF;
@@ -320,7 +325,7 @@ BEGIN
     FROM booking_participants bp
     JOIN checkout_participant_slots s ON s.id = bp.checkout_participant_slot_id
     JOIN public_checkout_contexts c ON c.id = s.checkout_context_id
-    WHERE bp.booking_id = target_booking_id AND c.booking_id IS DISTINCT FROM target_booking_id
+    WHERE bp.booking_id = target_booking_id AND (c.booking_id IS DISTINCT FROM target_booking_id OR c.status <> 'COMPLETED' OR c.completed_at IS NULL)
   ) THEN
     RAISE EXCEPTION 'V1 participant checkout slot must belong to the same completed Booking context';
   END IF;
