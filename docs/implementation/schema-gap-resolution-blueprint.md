@@ -341,7 +341,7 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 - Query/list/attach/delivery must enforce the same owner-purpose boundary. CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only.
 - RestrictedEvidenceRecord/KTP is outside this matrix.
 
-See SG-008 Design V1 for detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
+See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
 
 ## 9. Design closure gate — no implementation yet
 
