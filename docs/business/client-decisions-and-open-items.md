@@ -46,6 +46,8 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Semua field peserta yang berstatus wajib dikumpulkan langsung pada checkout sebelum Booking dibuat. Setiap peserta memiliki bagian form dan konfirmasi kebenaran data sendiri.
 - **Kebijakan identitas V1: WNI-only.** Checkout V1 ditujukan hanya bagi peserta WNI, dengan NIK 16 digit dan KTP; tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA. Keputusan ini dibuat product owner pada 7 Desember 2026; konfirmasi operasional NUN tetap dicatat sebagai client sign-off. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional yang diperlukan harus ditetapkan sebelum go-live dan tidak boleh diklaim sudah tersedia.
 - **Extensibility:** batas WNI-only berlaku pada produk/alur V1, bukan constraint permanen bahwa entitas peserta hanya dapat memiliki NIK. Engineering harus menjaga jalur evolusi menuju identity-document abstraction untuk WNA (misalnya paspor + negara penerbit) sebagai perubahan additive terencana; tidak perlu membangun field atau flow WNA sekarang.
+- **Usia peserta V1:** peserta harus sudah berusia minimal 17 tahun pada saat checkout dan memiliki KTP. Usia dihitung server-side dari tanggal lahir dan waktu checkout; peserta di bawah 17 tahun dan parent/guardian attestation tidak didukung pada V1.
+- **Foto KTP:** hanya sisi depan (`KTP_FRONT`) yang diminta pada V1; jangan meminta sisi belakang tanpa kebutuhan resmi baru.
 
 ### 2.5 Pembayaran
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
@@ -54,6 +56,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP dengan nominal **minimal 50%** dari total, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
 - DP boleh lebih dari 50% tetapi harus kurang dari 100%; FULL tetap menjadi pilihan untuk pembayaran 100%. Nominal DP yang dipilih/ditetapkan harus divalidasi backend terhadap batas minimum dan total tagihan, menggunakan pembulatan mata uang yang berlaku.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
+- **Booking confirmation:** pembayaran tahap yang dipilih dan berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`. Untuk DP, pembayaran terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) sudah cukup; untuk FULL, pembayaran 100% terverifikasi. Sistem menjalankan transisi dan registrasi Operations secara atomik; sisa DP tetap jatuh tempo H-3.
 - Metode yang perlu didukung: QRIS, Virtual Account, dan e-Wallet. Integrasi provider/availability aktual adalah keputusan engineering berdasarkan provider yang dipilih dan tidak boleh diklaim otomatis tersedia sebelum integrasi selesai.
 - Verifikasi manual tetap didukung. Admin memeriksa mutasi rekening/dashboard provider; bila dana nyata masuk tetapi belum tercermin di sistem, Admin melakukan rekonsiliasi manual melalui Dashboard dengan actor, waktu, referensi, alasan, dan audit.
 - Bukti yang diunggah bukan transaksi uang yang diakui. Submission menunggu verifikasi; bukti invalid ditolak dan dapat dikirim ulang. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
@@ -70,7 +73,6 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
 
-1. **Booking confirmation setelah DP:** apakah Booking menjadi CONFIRMED setelah DP minimal 50% terverifikasi atau tetap menunggu pelunasan penuh. Ini belum diputuskan.
 2. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
 3. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
 4. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.
@@ -82,9 +84,8 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
 11. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
-12. **Attestation peserta minor/tidak hadir:** apakah orang tua/wali boleh mengonfirmasi data atas nama peserta minor; apakah Booker boleh membantu/menyatakan untuk peserta dewasa yang tidak hadir; serta ambang usia dan tanggal acuan untuk klasifikasi minor. Checkout V1 tidak memakai OTP/akun sehingga checkbox bukan verifikasi identitas.
-13. **Vocabulary gender peserta:** konfirmasi pilihan gender yang harus tersedia dan apakah mengikuti field pada KTP/form resmi perizinan pendakian. Jangan membuat enum produksi berdasarkan asumsi.
-14. **Sisi foto KTP:** apakah checkout meminta foto sisi depan saja atau kedua sisi. Rekomendasi minimisasi data adalah sisi depan saja kecuali ada persyaratan resmi yang membutuhkan sisi belakang.
+12. **Peserta dewasa tidak hadir saat checkout:** apakah Booker boleh menyelesaikan entry dan melanjutkan checkout, atau peserta wajib meninjau serta mengonfirmasi sendiri? Baseline: Booker boleh membantu mengisi tetapi tidak boleh mengonfirmasi atas nama peserta dewasa lain.
+13. **Vocabulary gender peserta:** konfirmasi apakah form resmi SIMAKSI/perizinan menggunakan pilihan `Laki-laki` dan `Perempuan` seperti KTP atau memiliki vocabulary tambahan. Rekomendasi kode internal: `MALE`/`FEMALE`; jangan menerima free-form.
 15. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
 16. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
 17. **Pembatalan setelah check-in dan manifest kosong:** jika peserta membatalkan setelah dicatat PRESENT, apakah masih boleh dibatalkan atau harus diproses sebagai PRESENT/NOT_DEPARTED? Apakah Departure dengan nol peserta aktif boleh difinalisasi tanpa approval tambahan?
