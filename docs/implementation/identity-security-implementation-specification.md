@@ -281,7 +281,7 @@ Historical merge gate for the replacement security PR — **completed and merged
 5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace, single-use concurrency and audit-failure rollback tests; CI #181 passes.
 6. PostgreSQL lifecycle/concurrency/security tests pass.
 7. Encryption key V1/V2 reader/writer and transition unit-tested; deployment must exercise re-encryption/restore before retiring V1.
-8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; catalog assertion for 96 tables/38 operational indexes passes in PR #29 CI #181 and main CI #182.
+8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; historical catalog assertion for the pre-SG-001 baseline (96 tables/38 operational indexes) passed in PR #29 CI #181 and main CI #182; SG-001 feature branch updates catalog assertions for 99 tables/41 operational indexes.
 9. Docs, traceability, API contract and security status are updated in the same PR.
 10. Full CI and main CI green.
 
