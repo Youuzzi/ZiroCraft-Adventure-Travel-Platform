@@ -26,7 +26,7 @@ The documentation package is ready to guide future implementation after the four
 
 ## 3. Cross-document link audit
 
-The closure review checked 16 canonical SG-004 design, API, transaction, schema, lifecycle, authorization, integration, test, frontend, readiness, workplan, and index files against the repository tree at review commit `fec2ac0b90625aec93bd40be24ee77f4c30e7180`. All 16 files were present and **0 broken relative Markdown links** were found. This is a documentation link/consistency audit only; it does not execute PostgreSQL migrations, overlap triggers, concurrency tests, runtime APIs, or browser E2E.
+The closure review checked 16 canonical SG-004 design, API, transaction, schema, lifecycle, authorization, integration, test, frontend, readiness, workplan, and index files against the repository tree at review commit `a3fdc8bce592abe56002956d250cbf7af0f0edee`. All 16 files were present and **0 broken relative Markdown links** were found. This is a documentation link/consistency audit only; it does not execute PostgreSQL migrations, overlap triggers, concurrency tests, runtime APIs, or browser E2E.
 
 ## 4. NUN policy gates — remain unresolved
 
