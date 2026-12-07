@@ -96,7 +96,7 @@ History contains references and operational booleans/timestamps only; never copy
 | ACTIVE | Booking rescheduled before check-in | RESCHEDULED | Old row retained; create new ACTIVE row for target Departure |
 | CANCELLED/RESCHEDULED | Any attendance mutation | unchanged | Terminal for this Departure |
 
-Booking confirmation status policy (DP-verified vs FULL-paid) is still PENDING NUN; SG-002 uses the domain event "Booking status becomes CONFIRMED" and does not decide the payment policy.
+Booking confirmation policy is decided: a successfully verified selected DP stage (minimum 50%, below 100%) or FULL payment (100%) changes Booking to CONFIRMED. SG-002 consumes the CONFIRMED lifecycle event and does not duplicate payment-policy logic.
 
 ### 4.2 Two independent operational axes
 
@@ -131,7 +131,7 @@ All other combinations are invalid:
 ### 5.1 Registration timing
 
 1. Public checkout creates Booking in PENDING_PAYMENT with participants; no attendance rows are created yet.
-2. Payment verification/booking policy determines when Booking status becomes CONFIRMED (DP vs FULL remains a NUN decision).
+2. Payment verification automatically changes Booking to CONFIRMED when the selected payment stage is satisfied: verified DP (minimum 50%, below 100%) or verified FULL (100%).
 3. Booking confirmation use case reads `departure_id` without locking, locks Departure first, then Booking and revalidates that `Booking.departure_id` still matches the locked Departure. If it changed, rollback and retry with the latest Departure. It then locks payment records as applicable, validates participant set, and invokes `Operations.RegisterDepartureParticipants` in the same transaction context.
 4. Operations creates one ACTIVE/PENDING/PENDING row for every BookingParticipant; unique constraint makes retries idempotent.
 5. Booking status CONFIRMED, confirmed_at, status history, AuditEvent/OutboxMessage, and attendance registration commit together.
@@ -196,10 +196,9 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 ## 9. Open gates
 
 ### PENDING NUN — operational policy
-1. **Booking eligibility timing:** DP verification vs FULL payment for Booking CONFIRMED. Attendance registration follows CONFIRMED; this design does not decide payment policy.
-2. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
-3. **Walk-ins:** V1 recommendation is no walk-in without a Booking record; does NUN require on-site walk-in booking flow?
-4. **Cancellation after check-in / empty manifest:** what should happen if a confirmed participant cancels after PRESENT, and is a zero-active-participant Departure history allowed without extra approval?
+1. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
+2. **Walk-ins:** V1 recommendation is no walk-in without a Booking record; does NUN require on-site walk-in booking flow?
+3. **Cancellation after check-in / empty manifest:** what should happen if a confirmed participant cancels after PRESENT, and is a zero-active-participant Departure history allowed without extra approval?
 
 ### ENGINEERING — ZiroCraft
 - Exact lock order across Booking confirmation, Departure, attendance, and history finalization.
@@ -226,7 +225,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 11. Design closure verdict
 
-The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified. SG-002 remains **DESIGN HOLD** until four NUN gates in §9 are resolved and API/authorization/traceability/transaction/data dictionary/DDL/readiness documents are reconciled. SG-002 depends on SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. This document does not authorize implementation.
+The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified. SG-002 remains **DESIGN HOLD** until three NUN gates in §9 are resolved and API/authorization/traceability/transaction/data dictionary/DDL/readiness documents are reconciled. SG-002 depends on SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. This document does not authorize implementation.
 
 ## 12. Related documents
 

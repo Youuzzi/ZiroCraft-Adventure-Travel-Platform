@@ -17,7 +17,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Kebijakan refund peserta dan Booking CONFIRMED setelah DP tetap menunggu NUN.
+10. DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Pembayaran tahap terpilih yang berhasil diverifikasi (DP sesuai nominal DP yang dipilih atau FULL 100%) otomatis mengubah Booking menjadi CONFIRMED. Kebijakan refund peserta tetap menunggu NUN.
 
 ### Identifier dan pencarian lintas transaksi
 
@@ -383,7 +383,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 `trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP disimpan pada DeparturePreparation; planned crew disimpan pada DepartureCrewAssignment.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
-2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED (DP terverifikasi atau FULL) tetap mengikuti keputusan NUN yang masih pending. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
+2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
 4. TripExecution start mensyaratkan DeparturePreparation READY (recommended V1; no-checklist reason wajib jika snapshot kosong), lalu membuat TripExecution dan menyalin seluruh DepartureCrewAssignment CONFIRMED menjadi actual CrewAssignment dalam satu transaksi idempoten. Planned/actual facts tetap terpisah; actual add/remove setelah start memakai reason/audit.
 5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
@@ -462,7 +462,7 @@ Tidak boleh diisi dengan asumsi implementasi:
 1. Penanganan pembayaran terlambat/expiry dan mekanisme operasional penetapan nominal DP di atas batas minimum bila pilihan tersebut dibuka.
 2. Kebijakan refund peserta, termasuk DP, pembatalan oleh peserta, cuaca/keselamatan, dan pengecualian. Operator cancellation 100% refund atau reschedule tanpa biaya sudah disepakati.
 3. Apakah slot Private Trip perlu ditahan sementara sebelum offer diterima.
-4. Status Booking final untuk menunggu pembayaran, konfirmasi DP, pelunasan, dan pembayaran terlambat.
+4. Aturan expiry/pembayaran terlambat dan transisi Booking untuk pembayaran yang tidak memenuhi tahap DP/FULL yang dipilih.
 5. Kebijakan reschedule, biaya/selisih harga, batas waktu, dan batas frekuensi.
 6. Apakah Booking unpaid memiliki hold expiry; durasi dan perilaku setelah deadline.
 7. Apakah kapasitas GROUP selalu satu unit per booking atau perlu unit konfigurasi yang lebih fleksibel.
@@ -491,5 +491,5 @@ Tidak boleh diisi dengan asumsi implementasi:
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
 - Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang, dengan konfirmasi kebenaran data per peserta. Tidak ada customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk mengikat temporary KTP upload ke peserta yang tepat. NIK/KTP tetap memakai restricted encrypted handling.
-- Apakah DP cukup untuk Booking CONFIRMED tetap PENDING NUN.
+- Booking confirmation trigger telah diputuskan product owner: verified selected DP stage (minimum 50%, below 100%) or verified FULL (100%) automatically changes Booking to CONFIRMED.
 

@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **DESIGN HOLD — baseline teknis terdokumentasi; tiga semantic gate bisnis SG-001 masih terbuka dan engineering closure belum selesai.** WNI-only adalah kebijakan cakupan V1 yang telah diputuskan product owner; konfirmasi operasional NUN tetap perlu dicatat. Tidak ada perubahan Prisma, SQL migration, API runtime, storage, scanner, atau frontend pada dokumen ini. Semua model/field baru di bawah adalah desain usulan, bukan klaim implementasi.
+> Status: **DESIGN HOLD — baseline bisnis SG-001 telah ditetapkan; engineering closure dan rekonsiliasi lintas kontrak/schema masih belum selesai.** Kebijakan WNI-only, peserta minimal 17 tahun pada checkout, dan KTP sisi depan saja adalah baseline product owner; konfirmasi operasional NUN tetap perlu dicatat.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -8,13 +8,13 @@ SG-001 menutup kemampuan sistem untuk menerima Booking publik dengan data Booker
 
 Keputusan CONFIRMED yang menjadi invariant:
 - Tidak ada akun pelanggan, login/registrasi pelanggan, OTP pelanggan, participant intake link/token, atau halaman intake peserta terpisah.
-- Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Prefill/copy hanya kemudahan; data setiap peserta tetap ditinjau dan dikonfirmasi.
+- Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Satu Booker boleh mengisi seluruh form peserta berdasarkan data yang dikumpulkan dari rombongan; peserta tidak perlu hadir, membuka website, login, atau mengonfirmasi sendiri. Setiap peserta tetap wajib memiliki record dan seluruh field wajib yang lengkap. Satu persetujuan Booker pada checkout mencakup data seluruh peserta.
 - Booker wajib mengisi nama sesuai KTP, WhatsApp, dan email.
-- Kebijakan identitas V1 adalah **WNI-only**: checkout hanya ditujukan bagi peserta WNI dan mengumpulkan NIK 16 digit serta foto KTP sebagai data identitas yang dibutuhkan. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA pada V1. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
+- Kebijakan identitas V1 adalah **WNI-only** dan peserta wajib sudah berusia minimal **17 tahun pada saat checkout** serta memiliki KTP untuk diunggah. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA/minor pada V1. Usia dihitung server-side dari tanggal lahir dan waktu checkout; jangan menerima boolean usia dari browser. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. KTP yang diminta hanya sisi depan (`KTP_FRONT`). Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
 - Open Trip dan Private Trip sama-sama menggunakan inline participant checkout. Private Trip tetap harus menerima peserta aktual sesuai jumlah Offer yang disetujui.
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
-- Booking awal tetap `PENDING_PAYMENT` pada alur API yang ada. Apakah DP terverifikasi cukup untuk mengubahnya menjadi CONFIRMED tetap **PENDING NUN** dan tidak diputuskan oleh desain checkout.
+- Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran tahap yang dipilih berhasil diverifikasi (DP sesuai nominal DP yang dipilih, minimal 50% dan kurang dari 100%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. Untuk DP, sisa kewajiban tetap harus dilunasi paling lambat H-3. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
 
 ## 2.1 Verified physical baseline on current branch
 
@@ -70,8 +70,8 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
-| `participantConfirmation` | Belum ada | `attestation_mode varchar(32)`, `attestor_full_name varchar(180)?`, `attestor_relationship varchar(80)?`, `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)` |
-| Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp server-side dan versi teks attestation |
+| `Booker checkout attestation` | Belum ada | Booking-level `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` (nama final setelah audit schema) |
+| Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp dan versi teks attestation disimpan pada level Booking/checkout, bukan per peserta |
 
 Catatan:
 - WNI-only adalah kebijakan eligibility produk V1, bukan fakta kewarganegaraan yang dapat dibuktikan hanya dari NIK 16 digit atau foto KTP. Checkout harus menyampaikan batasan WNI-only secara jelas dan tidak boleh menampilkan status `verified WNI` hanya berdasarkan dokumen tersebut. Prosedur verifikasi operasional yang diperlukan (jika ada) harus ditutup sebagai engineering/go-live gate bersama NUN; jangan menambah field kewarganegaraan atau memalsukan hasil verifikasi untuk menutup gap.
@@ -86,13 +86,9 @@ Catatan:
 - `special_notes` tidak boleh diam-diam dipakai untuk data alergi/kesehatan bila field itu juga dipakai untuk catatan operasional non-sensitif.
 - Konfirmasi adalah attestation yang direkam oleh UI, bukan bukti identitas digital, tanda tangan elektronik tersertifikasi, atau verifikasi bahwa orang yang bersangkutan benar-benar menekan tombol.
 
-### 3.3 Attestation per peserta
+### 3.3 Booker checkout attestation
 
-Setiap peserta mempunyai konfirmasi tersendiri pada bagian form peserta. Contract API mengirim mode attestation (`PARTICIPANT_SELF` atau `PARENT_OR_LEGAL_GUARDIAN`) dan, untuk wali, nama serta hubungan yang dinyatakan. Server memvalidasi versi teks yang diterima, lalu menyimpan `attestation_mode`, deklarasi attestor yang relevan, `data_confirmed_at`, dan `confirmation_text_version`. Timestamp tidak diterima dari browser. Field attestor tidak membuktikan identitas atau hubungan hukum; jangan menyebutnya verified guardian.
-
-Tidak ada OTP, akun peserta, atau tanda tangan elektronik pada V1. Sistem tidak boleh menyatakan bahwa identitas peserta telah diverifikasi hanya karena attestation dicentang. Wording harus menyatakan kebenaran data dan tanggung jawab pengisi secara jujur.
-
-**Gap kontrak attestation yang ditemukan saat review:** boolean `participantConfirmation` dan dua field `data_confirmed_at`/`confirmation_text_version` belum cukup untuk merekam skenario wali. Sebelum API/schema dibekukan, desain harus mendukung mode attestation yang eksplisit (peserta sendiri atau orang tua/wali), nama pihak yang menyatakan, hubungan wali bila berlaku, versi teks yang ditampilkan, dan timestamp server. Nilai nama/hubungan dari browser adalah pernyataan yang dideklarasikan, bukan bukti verifikasi identitas. Jangan menyimpulkan Booker boleh menjadi attestor peserta dewasa yang tidak hadir. Rekomendasi baseline tetap: peserta dewasa mengonfirmasi sendiri; orang tua/wali dapat mengonfirmasi peserta minor dengan nama dan hubungan dicatat, tetapi keputusan NUN pada §10.1 tetap harus menutup siapa yang berhak, ambang usia minor, tanggal acuan perhitungan usia, dan kondisi penerapannya. Status minor tidak boleh dikirim sebagai boolean tepercaya dari browser; server menghitungnya dari dateOfBirth dan tanggal acuan sesuai policy yang disetujui. Jika NUN memilih aturan lain, kontrak harus disesuaikan sebelum implementasi.
+Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data seluruh peserta yang dimasukkan benar dan diserahkan untuk keperluan pemesanan serta administrasi/perizinan perjalanan. Booker dapat mengisi seluruh form peserta; tidak ada checkbox, tanda tangan, login, OTP, tautan, atau konfirmasi individual dari peserta pada V1. Server mencatat aktor Booker, timestamp server-side, dan versi teks persetujuan pada Booking/checkout record. Persetujuan Booker tidak boleh ditampilkan atau ditafsirkan sebagai bukti bahwa setiap peserta sendiri meninjau, memasukkan, atau mengonfirmasi datanya. Tidak ada parent/guardian flow; peserta tetap wajib berusia minimal 17 tahun pada saat checkout.
 
 ## 4. Data model proposal
 
@@ -155,7 +151,7 @@ Invariants:
 - A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once.
 - Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
-- KTP evidence type is allowlisted (`KTP_FRONT`, optionally `KTP_BACK`); the backend determines required types from the approved checkout policy and the client cannot choose arbitrary evidence type.
+- KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
 
 ### 4.4 Restricted Evidence association
 
@@ -170,7 +166,7 @@ On claim:
 ### 5.1 Recommended V1 operational limits
 
 The previous documentation correctly identified a 5MB/20MB conflict but did not select one canonical value. Engineering baseline proposed for V1:
-- One image per required KTP evidence type per participant slot; baseline KTP_FRONT only, with KTP_BACK enabled only if confirmed by NUN.
+- Satu gambar `KTP_FRONT` per participant slot; tidak ada upload sisi belakang KTP pada V1.
 - Maximum 10 MiB per image.
 - Allowlist JPEG, PNG, and HEIC; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
 - Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
@@ -223,8 +219,8 @@ Rationale: this resolves the contradictory size statements with one enforceable 
 Validate syntax and non-database inputs before opening transaction:
 - Booker and participant field format/length.
 - `participants.length === participantCount`; exactly one participant per server-issued slot; no duplicate slot IDs.
-- Every required participant field is present and attestation is true.
-- One CLEAN, unexpired, unclaimed KTP upload intent exists for each required evidence type configured for each slot (baseline KTP_FRONT; KTP_BACK only if NUN confirms it is required).
+- Every required participant field is present; one valid Booker-level checkout attestation is recorded.
+- One CLEAN, unexpired, unclaimed KTP upload intent exists for each participant slot, with evidence type `KTP_FRONT` only.
 - No participant PII is accepted from an upload intent or slot record.
 - Payment plan is FULL or DEPOSIT_AND_BALANCE; amount is calculated from trusted package/Offer pricing. DP boundaries remain 50% ≤ DP < 100%.
 - Publicly bookable product/Offer and published snapshots are valid. Refund-policy absence remains a PENDING NUN go-live gate; do not invent policy.
@@ -250,7 +246,7 @@ Private Trip acceptance uses the same participant and evidence contract. The acc
 
 When the authoritative Booking lifecycle transitions a Booking from a non-confirmed state to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as the Booking status/confirmed_at update. It creates exactly one ACTIVE/PENDING/PENDING `DepartureParticipantAttendance` row for every BookingParticipant. The unique Departure + BookingParticipant key makes retry idempotent. If the Operations port fails, the Booking confirmation transaction rolls back; there is no confirmed Booking without the required attendance registration.
 
-The payment verification outcome triggers this use case, but the DP-vs-FULL confirmation policy remains PENDING NUN. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
+The payment verification outcome triggers this use case under the confirmed V1 policy: verified selected DP stage (minimum 50%, below 100%) or verified FULL payment (100%) transitions Booking to CONFIRMED. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
 
 ### 6.3 Idempotency and lost response
 
@@ -339,7 +335,7 @@ No schema change is authorized by this document. Before implementation:
 4. New checkout use case enforces all required fields before insert. For DB enforcement of new-vs-legacy completeness, use `Booking.checkout_intake_version` (legacy=0, V1 checkout=1) plus `BookingParticipant.intake_schema_version` (legacy=0, V1 checkout=1). Keep historical nullable values intact; add conditional participant CHECK for version 1 and a Booking insert/commit guard that requires Booker email/phone for checkout version 1. Do not blanket-apply NOT NULL until legacy remediation is proven safe.
 5. Existing Booker email/phone and participant phone/emergency fields are nullable. Decide safe backfill/remediation before NOT NULL. If impossible, retain nullable physical columns but enforce requiredness for V1-created rows through an explicit booking intake version invariant.
 6. Existing `identity_reference_ciphertext` must remain encrypted; do not rename or replace without a complete data migration and key compatibility plan.
-7. Backfill must be deterministic and measurable. No fabricated participant confirmation or KTP evidence is allowed.
+7. Backfill must be deterministic and measurable. No fabricated Booker checkout attestation or KTP evidence is allowed.
 8. Migration validation: counts of legacy/new rows, missing required fields by intake version, orphan uploads, claimed evidence cardinality, participant/booking composite integrity, duplicate active upload attempts, and capacity/participant count reconciliation.
 9. Rollback plan must preserve existing Booking/evidence records. Once new checkout rows exist, rollback application code only after stopping new writes; do not drop claimed evidence or irreversible PII.
 10. Run migrations and concurrency/security tests against the pinned PostgreSQL version, not SQLite.
@@ -347,9 +343,7 @@ No schema change is authorized by this document. Before implementation:
 ## 10. Open gates and explicit non-decisions
 
 ### 10.1 PENDING NUN — only business semantics
-1. **Attestation untuk peserta di bawah umur/tidak hadir:** apakah orang tua/wali boleh menyatakan kebenaran data atas nama peserta minor, atau setiap peserta wajib melakukan konfirmasi sendiri saat checkout; apakah Booker boleh membantu/menyatakan untuk peserta dewasa yang tidak hadir; dan apa ambang usia serta tanggal acuan untuk klasifikasi minor? Tidak ada OTP/akun, sehingga sistem tidak dapat membuktikan siapa yang menekan checkbox. Rekomendasi engineering: simpan attestation event secara jujur dan jangan mengklaim verifikasi identitas; kebijakan wali/anak perlu keputusan NUN.
-2. **Vocabulary gender:** apakah field harus mengikuti pilihan pada KTP/form resmi yang dipakai untuk izin pendakian (mis. L/P), atau ada pilihan operasional tambahan? Engineering merekomendasikan controlled code mapping, bukan free-form; NUN perlu mengonfirmasi dokumen/form resmi yang menjadi acuan.
-3. **Sisi foto KTP:** apakah NUN membutuhkan foto sisi depan saja atau depan dan belakang? Rekomendasi data-minimization adalah sisi depan saja kecuali instansi/perizinan yang relevan secara resmi mensyaratkan sisi belakang. Keputusan ini mengubah jumlah upload intent/evidence type per peserta.
+Tidak ada lagi semantic gate bisnis SG-001 terkait siapa yang mengisi data peserta atau vocabulary gender. Booker boleh mengisi seluruh data peserta dalam satu checkout; gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi, bukan dengan menahan baseline V1.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
 - Satu file image per peserta; 10 MiB; JPEG/PNG/HEIC; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
@@ -361,15 +355,15 @@ No schema change is authorized by this document. Before implementation:
 - Keep scanner/storage side effects outside SQL transaction; reconcile object state independently.
 - Use explicit legacy/new intake discriminator when old rows cannot be made complete without inventing PII.
 
-### 10.3 PENDING NUN / go-live dependency (not a schema invention)
+### 10.3 GO-LIVE dependency (not a schema invention)
 - Official refund policy publication/acceptance is not finalized. Existing transaction specification recommends blocking paid public checkout in production until a valid published policy is available and snapshotted. Keep this as a go-live gate; do not manufacture refund rules.
-- Booking status after DP verification remains undecided. Checkout creates `PENDING_PAYMENT`; downstream confirmation transition stays policy-gated.
+- Booking confirmation trigger telah diputuskan product owner: pembayaran DP yang terverifikasi sesuai nominal DP (minimal 50%, kurang dari 100%) atau FULL 100% yang terverifikasi mengubah Booking menjadi `CONFIRMED`. Sistem menjalankan transisi otomatis; DP balance tetap jatuh tempo H-3.
 
 ## 11. Acceptance criteria
 
 ### Data and contract
 - Booker missing name/email/WhatsApp rejected.
-- Checkout must present WNI-only eligibility clearly and capture the applicable participant confirmation; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP, or missing attestation is rejected before transaction.
+- Checkout must present WNI-only eligibility clearly and capture one Booker-level attestation covering the submitted participant data; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Participant must be at least 17 years old at checkout; age is calculated server-side from DOB and checkout timestamp. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP_FRONT, or missing Booker checkout attestation is rejected before transaction.
 - V1 checkout payload/schema has no `region`, nationality selector, passport, or WNA-specific field/flow; future WNA support must be additive and must not reinterpret existing WNI NIK ciphertext as a universal identity-document model.
 - participants[] count mismatch, duplicate/missing slot, wrong context/target, or swapped upload rejected.
 - Legacy incomplete records remain readable and are not falsely backfilled.
@@ -400,7 +394,7 @@ No schema change is authorized by this document. Before implementation:
 ## 12. Design closure verdict
 
 **Engineering design is sufficiently specified for implementation planning**, subject to:
-- four business semantic gates in §10.1;
+- two remaining business semantic gates in §10.1;
 - existing transaction/API/authorization/test documents being reconciled to this design;
 - final migration inventory and Prisma/SQL constraint mapping;
 - HEIC capability verification and infrastructure/provider adapter selection;
