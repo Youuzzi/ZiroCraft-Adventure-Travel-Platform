@@ -72,7 +72,7 @@ After TripExecution exists (including ABORTED), Preparation is locked and read-o
 - On `REQUIRED_ITEM_INCOMPLETE` or `NO_CHECKLIST_REASON_REQUIRED`, point to incomplete required items or the missing reason.
 - On `TEMPLATE_NOT_ACTIVE_OR_PRE_TRIP` / `CHECKLIST_ITEM_NOT_ACTIVE`, refresh available templates/items; never silently substitute a different template.
 - On 401/403/404, follow standard session/permission/resource-scope handling without disclosing whether an out-of-scope Departure exists.
-- Retry only idempotent create/start requests with the same idempotency key and payload. Never create a second Preparation to recover from a lost response.
+- Retry only POST commands that define Idempotency-Key (create, append, READY, reopen, and execution start) with the same key and payload. For PUT item updates, read canonical state after a lost response and reconcile expectedVersion; never blindly duplicate an update or create a second Preparation.
 
 ## 9. Accessibility and responsive behavior
 
