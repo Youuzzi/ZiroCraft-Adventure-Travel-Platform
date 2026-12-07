@@ -159,6 +159,7 @@ CREATE TABLE media_asset_upload_intents (
   created_at timestamptz(6) NOT NULL DEFAULT now(),
   updated_at timestamptz(6) NOT NULL DEFAULT now(),
   CONSTRAINT media_asset_upload_intents_pkey PRIMARY KEY (id),
+  CONSTRAINT media_asset_upload_intents_media_asset_id_key UNIQUE (media_asset_id),
   CONSTRAINT media_asset_upload_intents_media_asset_id_purpose_key UNIQUE (media_asset_id, purpose),
   CONSTRAINT media_asset_upload_intents_media_asset_purpose_fkey
     FOREIGN KEY (media_asset_id, purpose)
