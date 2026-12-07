@@ -177,7 +177,7 @@ The following are not implementation defaults and must remain policy/configurati
 - Booking unpaid expiry duration and late-payment handling.
 - Reschedule fees, limits and price-difference rules.
 - Meeting Point adjustment sign/meaning and per-person vs per-booking unit.
-- Direct checkout participant persistence: verify existing BookingParticipant fields, per-person confirmation, and restricted KTP evidence association. No participant link delivery, token expiry/revocation, reissue, or OTP. Additional documents only when a verified mountain/permit requirement exists. Required baseline participant fields are CONFIRMED.
+- Direct checkout participant persistence: one Booker enters all participant records and gives one Booking-level attestation; no participant self-confirmation, customer account, intake link, token delivery/reissue, or OTP. KTP_FRONT is restricted evidence bound through server-issued participant slot and claimed atomically. Required participant fields are CONFIRMED.
 - Retention duration by data category and legal basis.
 - Whether partial refund payout is ever enabled (disabled until NUN approval).
 - Provider/payment gateway and notification provider selection.
