@@ -119,9 +119,9 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 
 | Gap | Target model/decision | Status |
 |---|---|---|
-| SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Participant field migration and ephemeral upload persistence design required; no participant intake token/account |
+| SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Merged to main via PR #40; Prisma/SQL migration and runtime design present. Runtime remains unimplemented; no participant intake token/account |
 | SG-002 | DepartureParticipantAttendance operational table | Proposed; migration required |
-| SG-003 | No PRE_TRIP operational persistence; existing CMS content only | No schema migration required |
+| SG-003 | No PRE_TRIP operational persistence; existing CMS content only; execution checklist templates ON_TRIP/POST_TRIP only | Scope CHECK migration in this audit branch; no preparation/readiness tables |
 | SG-004 | Minimal DepartureCrewRosterEntry | Proposed; migration required after contract review |
 | SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
 | SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
