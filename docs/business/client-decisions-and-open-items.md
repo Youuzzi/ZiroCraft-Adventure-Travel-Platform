@@ -73,29 +73,29 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
 
-2. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
-3. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
-4. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.
-5. **Refund policy pada checkout:** rekomendasi engineering adalah paid public checkout hanya dibuka bila policy resmi yang berlaku sudah dipublikasikan, ditampilkan, dan disetujui customer; simpan immutable policy version/snapshot pada Booking. Jika belum ada policy, block paid checkout production. Ini belum dinyatakan sebagai keputusan final user/NUN.
-6. **SLA refund:** apakah target tujuh hari digunakan, kapan hitungan dimulai (permintaan, persetujuan, atau dokumen lengkap), dan pengecualiannya.
-7. **Kategori alasan cancellation dan aktor operasional:** finalisasi kategori bisnis dan kewenangan pengambil keputusan bila dibutuhkan.
-8. **Penyesuaian harga Meeting Point:** arti nilai positif/nol/negatif dan apakah diterapkan per peserta atau per Booking.
-9. **Booking/payment expiry:** kapan booking unpaid/DP kedaluwarsa, perlakuan pembayaran terlambat, dan apakah kapasitas dilepas.
-10. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
-11. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
+1. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
+2. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
+3. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.
+4. **Refund policy pada checkout:** rekomendasi engineering adalah paid public checkout hanya dibuka bila policy resmi yang berlaku sudah dipublikasikan, ditampilkan, dan disetujui customer; simpan immutable policy version/snapshot pada Booking. Jika belum ada policy, block paid checkout production. Ini belum dinyatakan sebagai keputusan final user/NUN.
+5. **SLA refund:** apakah target tujuh hari digunakan, kapan hitungan dimulai (permintaan, persetujuan, atau dokumen lengkap), dan pengecualiannya.
+6. **Kategori alasan cancellation dan aktor operasional:** finalisasi kategori bisnis dan kewenangan pengambil keputusan bila dibutuhkan.
+7. **Penyesuaian harga Meeting Point:** arti nilai positif/nol/negatif dan apakah diterapkan per peserta atau per Booking.
+8. **Booking/payment expiry:** kapan booking unpaid/DP kedaluwarsa, perlakuan pembayaran terlambat, dan apakah kapasitas dilepas.
+9. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
+10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
-12. **Peserta dewasa tidak hadir saat checkout:** apakah Booker boleh menyelesaikan entry dan melanjutkan checkout, atau peserta wajib meninjau serta mengonfirmasi sendiri? Baseline: Booker boleh membantu mengisi tetapi tidak boleh mengonfirmasi atas nama peserta dewasa lain.
-13. **Vocabulary gender peserta:** konfirmasi apakah form resmi SIMAKSI/perizinan menggunakan pilihan `Laki-laki` dan `Perempuan` seperti KTP atau memiliki vocabulary tambahan. Rekomendasi kode internal: `MALE`/`FEMALE`; jangan menerima free-form.
-15. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
-16. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
-17. **Pembatalan setelah check-in dan manifest kosong:** jika peserta membatalkan setelah dicatat PRESENT, apakah masih boleh dibatalkan atau harus diproses sebagai PRESENT/NOT_DEPARTED? Apakah Departure dengan nol peserta aktif boleh difinalisasi tanpa approval tambahan?
-18. **Template PRE_TRIP applicability:** apakah Admin memilih template PRE_TRIP yang berlaku untuk setiap Departure (rekomendasi engineering karena schema saat ini tidak punya applicability by product), atau seluruh template PRE_TRIP aktif otomatis berlaku ke semua Departure?
-19. **Preparation wajib:** apakah setiap Departure wajib memiliki DeparturePreparation READY sebelum TripExecution dimulai? Rekomendasi engineering: ya; jika tidak ada checklist applicable, Admin harus memberikan no-checklist acknowledgement + reason.
-20. **Evidence checklist:** apakah item PRE_TRIP tertentu wajib disertai foto/dokumen bukti? Rekomendasi V1: status + notes saja; evidence memerlukan aturan akses/retensi terpisah.
-21. **Multi-role kru:** apakah satu CrewProfile boleh memegang lebih dari satu role pada Departure yang sama? Baseline teknis mengizinkan beberapa role berbeda; jika tidak, enforce satu role per kru/Departure.
-22. **Konfirmasi kru:** apakah CONFIRMED berarti Admin telah mengonfirmasi penugasan setelah kontak offline, atau kru wajib menyatakan menerima/available? V1 tidak menyediakan Crew login; self-confirmation memerlukan kanal terpisah.
-23. **Buffer jadwal kru:** berapa jeda sebelum/sesudah Departure untuk mobilisasi, perjalanan, dan istirahat agar dua penugasan tidak dianggap aman hanya karena jamnya tidak overlap? Baseline teknis 0 menit sampai NUN menetapkan kebijakan.
-24. **Vocabulary role kru:** daftar role operasional yang dipakai NUN (misalnya lead guide, assistant guide, logistics, driver, atau role lain). ZiroCraft akan menyimpan kode role terkontrol; NUN menentukan istilah/role bisnisnya.
+11. **Peserta dewasa tidak hadir saat checkout:** apakah Booker boleh menyelesaikan entry dan melanjutkan checkout, atau peserta wajib meninjau serta mengonfirmasi sendiri? Baseline: Booker boleh membantu mengisi tetapi tidak boleh mengonfirmasi atas nama peserta dewasa lain.
+12. **Vocabulary gender peserta:** konfirmasi apakah form resmi SIMAKSI/perizinan menggunakan pilihan `Laki-laki` dan `Perempuan` seperti KTP atau memiliki vocabulary tambahan. Rekomendasi kode internal: `MALE`/`FEMALE`; jangan menerima free-form.
+13. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
+14. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
+15. **Pembatalan setelah check-in dan manifest kosong:** jika peserta membatalkan setelah dicatat PRESENT, apakah masih boleh dibatalkan atau harus diproses sebagai PRESENT/NOT_DEPARTED? Apakah Departure dengan nol peserta aktif boleh difinalisasi tanpa approval tambahan?
+16. **Template PRE_TRIP applicability:** apakah Admin memilih template PRE_TRIP yang berlaku untuk setiap Departure (rekomendasi engineering karena schema saat ini tidak punya applicability by product), atau seluruh template PRE_TRIP aktif otomatis berlaku ke semua Departure?
+17. **Preparation wajib:** apakah setiap Departure wajib memiliki DeparturePreparation READY sebelum TripExecution dimulai? Rekomendasi engineering: ya; jika tidak ada checklist applicable, Admin harus memberikan no-checklist acknowledgement + reason.
+18. **Evidence checklist:** apakah item PRE_TRIP tertentu wajib disertai foto/dokumen bukti? Rekomendasi V1: status + notes saja; evidence memerlukan aturan akses/retensi terpisah.
+19. **Multi-role kru:** apakah satu CrewProfile boleh memegang lebih dari satu role pada Departure yang sama? Baseline teknis mengizinkan beberapa role berbeda; jika tidak, enforce satu role per kru/Departure.
+20. **Konfirmasi kru:** apakah CONFIRMED berarti Admin telah mengonfirmasi penugasan setelah kontak offline, atau kru wajib menyatakan menerima/available? V1 tidak menyediakan Crew login; self-confirmation memerlukan kanal terpisah.
+21. **Buffer jadwal kru:** berapa jeda sebelum/sesudah Departure untuk mobilisasi, perjalanan, dan istirahat agar dua penugasan tidak dianggap aman hanya karena jamnya tidak overlap? Baseline teknis 0 menit sampai NUN menetapkan kebijakan.
+22. **Vocabulary role kru:** daftar role operasional yang dipakai NUN (misalnya lead guide, assistant guide, logistics, driver, atau role lain). ZiroCraft akan menyimpan kode role terkontrol; NUN menentukan istilah/role bisnisnya.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
