@@ -96,7 +96,7 @@ Dua request paralel dengan code/time-step yang sama tidak boleh sama-sama berhas
 - Credential replacement/revocation memicu session revocation sesuai policy.
 - Clock source server harus tersinkronisasi; waktu browser tidak dipercaya.
 
-Implementasi pada branch pengganti mengubah `TotpService` untuk mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL. Counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. Pengujian unit membuktikan matched counter; replay concurrency lintas koneksi masih wajib dibuktikan dengan PostgreSQL integration test.
+Implementasi tersebut telah merged ke `main` melalui PR #29. `TotpService` mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. PostgreSQL integration suite membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen; CI #181/#182 lulus.
 
 ## 5. Recovery code lifecycle
 
@@ -272,7 +272,7 @@ Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revo
 
 ## 13. Security implementation merge gate
 
-Replacement security PR may merge only after all of the following are closed:
+Historical merge gate for the replacement security PR — **completed and merged to main via PR #29**. The following checks were closed before merge:
 
 1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency suite must pass with exactly-one success.
 2. MFA_PENDING challenge expiry and normal-session isolation proven by PostgreSQL service tests; full NestJS/browser E2E remains a production gate.
@@ -295,4 +295,4 @@ Replacement security PR may merge only after all of the following are closed:
 - MFA challenge delivery/notification policy (TOTP remains local authenticator).
 
 
-The proposed PostgreSQL rate-limit bucket and MFA challenge index decision are tracked in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), SG-005 and SG-006.
+SG-005 durable PostgreSQL rate limiting and SG-006 unused MFA challenge-expiry index decision are resolved on main via PR #29. They remain recorded as historical schema-gap decisions in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), not as pending implementation work.
