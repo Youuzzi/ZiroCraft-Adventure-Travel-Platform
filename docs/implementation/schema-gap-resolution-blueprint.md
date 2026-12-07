@@ -55,20 +55,20 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | Emergency contact relationship | Belum ada | Tambahkan field |
 | Health/allergy notes | `special_notes` tersedia tetapi semantiknya terlalu umum | Gunakan field khusus terenkripsi (`health_notes_ciphertext`) atau migrasi semantik secara eksplisit; batasi akses |
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dengan evidence type `KTP_FRONT` saja pada V1; bukan public MediaAsset |
-| Participant data confirmation | Belum ada | Tambahkan timestamp/record konfirmasi per peserta |
+| Booker checkout attestation | Belum ada | Tambahkan satu attestation pada level Booking/checkout; jangan membuat flag/checkbox konfirmasi individual peserta |
 
 WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off tetap dicatat sebagai follow-up. Peserta harus minimal 17 tahun pada saat checkout; tidak ada parent/guardian attestation. KTP evidence hanya sisi depan (`KTP_FRONT`). Keputusan produk: satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada level checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau memakai `Male`/`Female`. Nama field final lainnya, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
 
 ### 2.4 Transaction dan API requirements
 
 - `POST /public/bookings` memerlukan active checkout context cookie yang cocok dengan Departure target; `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
-- Setiap elemen peserta berisi field wajib sesuai register keputusan, konfirmasi per peserta, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
+- Setiap elemen peserta berisi field wajib sesuai register keputusan, attestation Booker pada checkout, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
 - Backend memvalidasi semua peserta dan satu CLEAN upload intent per slot sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib. NIK dikirim sebagai string 16 digit dan dienkripsi server-side.
 - Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, history, audit, outbox, dan idempotency result harus mengikuti transaction boundary Booking.
 - Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
 - Jika kapasitas tidak tersedia atau satu peserta gagal validasi, seluruh transaksi checkout gagal secara atomik; jangan meninggalkan Booking/slot peserta parsial.
 - Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
-- Konfirmasi pada form adalah attestation bahwa data yang dimasukkan benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
+- Satu attestation Booker pada checkout menyatakan data seluruh peserta yang dikirim benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
 
 ### 2.5 Policy boundary
 
