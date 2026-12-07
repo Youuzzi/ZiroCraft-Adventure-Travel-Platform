@@ -100,6 +100,24 @@ Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure
 - Concurrent READY vs execution start and schedule-change vs READY are serialized by the documented lock order.
 - DepartureHistory snapshot captures Preparation status/hash/items; old history revisions remain immutable.
 
+## SG-004 detailed acceptance suite
+
+Canonical model, lock protocol, and expected outcomes: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). Add at least:
+- CrewRole code must be active for new assignments; deactivation preserves historical role labels.
+- Only ACTIVE CrewProfile can receive new planned/actual assignment; profile deactivation is blocked while planned or IN_PROGRESS actual assignments exist.
+- Planned assignment can exist before TripExecution; one planned row per Departure/CrewProfile/role; replacement creates a new row and marks old SUPERSEDED with reason.
+- Confirm/withdraw/cancel transitions require expectedVersion, actor/time, and reason where required; no hard delete.
+- Multiple-role cardinality follows NUN policy; same crew can hold multiple role rows on one Departure only when allowed.
+- Concurrent assignment attempts for same CrewProfile on overlapping Departures: CrewProfile row-lock protocol serializes and exactly one commits.
+- Departure schedule update that creates an overlap is rejected; schedule update after TripExecution start is rejected.
+- Actual assignment overlap checks include only TripExecution IN_PROGRESS; terminal execution rows remain history but do not reserve future time.
+- TripExecution start copies CONFIRMED plan exactly once; source_planned_assignment_id composite link proves same Departure/CrewProfile/role; retry creates no duplicate.
+- Unconfirmed planned assignments are not silently copied; ad-hoc actual crew requires reason and actual.manage permission.
+- Actual removal changes status to REMOVED with actor/time/reason; no hard delete.
+- Trigger/lock behavior passes READ COMMITTED concurrency tests; SERIALIZABLE mode uses bounded retry if selected.
+- DepartureHistory snapshots planned/actual crew separately and excludes phone_private.
+- CrewProfile/ CrewRole never create User, RoleGrant, or Dashboard session.
+
 ## 6. Authentication and authorization suite
 
 Setiap Admin endpoint harus memiliki:
