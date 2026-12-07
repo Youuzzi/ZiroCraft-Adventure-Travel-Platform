@@ -46,10 +46,15 @@ No NUN business-policy decision is currently required for the purpose-isolation 
 - **Recommended approach:** No walk-in without a Booking in the official system. If NUN needs on-site sales, create a Booking through an authorized staff workflow first, then register attendance normally.
 - **Impact:** Whether a separate staff Booking workflow is needed; no bypass of capacity/payment controls.
 
-### 3.4 What if a participant cancels after check-in, or the manifest becomes empty?
-- **Ask:** If already marked PRESENT, should the participant be changed to registration CANCELLED, or remain PRESENT and be recorded NOT_DEPARTED? Can a Departure with zero active participants be finalized, and who approves it?
-- **Recommended approach:** Preserve the facts: do not erase PRESENT; record NOT_DEPARTED if they do not leave. Registration cancellation/reschedule is a separate axis. Require an authorized reason for zero-participant finalization.
-- **Impact:** State transitions, finalization gate, and audit trail.
+### 3.4 What if a participant cancels after check-in?
+- **Ask:** If already marked PRESENT, should registration become CANCELLED, or should the participant remain ACTIVE/PRESENT and be recorded NOT_DEPARTED?
+- **Recommended approach:** Preserve the facts: do not erase PRESENT; record NOT_DEPARTED if they do not leave. Registration cancellation/reschedule remains a separate axis.
+- **Impact:** Attendance/registration state transitions and audit trail.
+
+### 3.5 Can a Departure with zero active participants be finalized?
+- **Ask:** Is finalization allowed when no active participants remain, and who must approve it?
+- **Recommended approach:** Require an authorized reason and explicit approval before zero-participant finalization.
+- **Impact:** Departure finalization gate and approval/audit requirements.
 
 ## 4. SG-003 — PRE_TRIP Preparation
 
