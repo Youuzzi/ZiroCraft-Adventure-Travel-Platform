@@ -3,7 +3,7 @@
 > **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. SG-002 and SG-008 remain in their respective design/implementation states; SG-003/SG-004 are under controlled documentation simplification. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status per 8 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60. SG-002 adalah workstream dokumentasi berikutnya. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -15,7 +15,7 @@
 | SG-004 | Crew | Belum ada pencatatan roster sederhana per Departure | Minimal DepartureCrewRosterEntry | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
-| SG-008 | CMS/Media | MediaAsset belum memiliki purpose/domain classification dan association guards untuk relasi lintas CMS, Catalog, Payment, Refund, dan Finance | Immutable purpose + scoped list/attach/delivery + DB guards; RestrictedEvidence tetap jalur terpisah | Blocking sebelum CMS/Media runtime; migration belum dibuat |
+| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, eight association guards, publication/claim protections; RestrictedEvidence tetap terpisah | Database implemented via PR #46; runtime and target-environment gates remain |
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
 
@@ -184,9 +184,9 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 > Detailed canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). This section is a high-level summary; the linked design owns the full association inventory, purpose map, migration stages, DB trigger strategy, access permissions, failure handling, and tests.
 
-### 8.1 Verified gap
+### 8.1 Implemented schema baseline
 
-Prisma and SQL migrations currently define MediaAsset metadata, visibility, scan state, and eight independent association paths, but no purpose/owner-domain field or association-purpose guard. Existing publication triggers validate CLEAN + PUBLIC but cannot validate domain purpose. RestrictedEvidenceRecord remains a separate encrypted storage subsystem and must never become MediaAsset.
+Prisma and SQL migration 20261207150000_sg008_media_asset_purpose_isolation add MediaAsset.purpose, MediaAssetUploadIntent, the five-purpose allowlist, typed financial targets, immutable identity/purpose enforcement, eight association-purpose guards, financial claim binding, and purpose-aware publication checks. RestrictedEvidenceRecord remains a separate encrypted storage subsystem and must never become MediaAsset.
 
 ### 8.2 Proposed V1 purpose vocabulary
 
@@ -202,32 +202,27 @@ CMS and Catalog are intentionally separate. Same binary needed by both domains m
 
 Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across PaymentSubmission, RefundPayout, or Expense; CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
 
-### 8.3 Enforcement and backfill
+### 8.3 Runtime and environment gates
 
-- Add purpose nullable without default; classify by all eight association columns.
-- CMS associations map to CMS_CONTENT; Catalog associations to CATALOG_CONTENT; Payment, Refund, and Finance map to their respective proof/attachment purpose.
-- Same-purpose multiple associations are allowed. Cross-purpose references require a verified object copy, new MediaAsset row, and reattachment by each owning domain.
-- Unassociated assets require provable upload provenance; otherwise they remain unclassified/blocked. Never default to public or OPERATIONAL_PRIVATE.
-- After preflight and backfill, enforce NOT NULL + allowlist, immutable purpose/storage key, eight association-purpose DB guards, and purpose-aware publication triggers.
-- Query/list/attach/delivery must enforce the same owner-purpose boundary. CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only.
-- RestrictedEvidenceRecord/KTP is outside this matrix.
+- Run read-only preflight against each populated target DB/storage; record zero-row proof or a signed/versioned classification manifest. Stop on ambiguous provenance, missing objects, checksum mismatch, or unresolved cross-purpose reuse.
+- Implement domain-scoped upload/complete/claim/read/delivery flows and cleanup workers using the schema already merged to main; do not recreate the SG-008 migration or purpose fields.
+- Select and verify storage/scanner/CDN/KMS adapters and staging capabilities before activation.
+- CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only. Financial evidence remains RESTRICTED.
+- RestrictedEvidenceRecord/KTP is outside this matrix and never becomes MediaAsset.
 
-See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
+See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
 
 ## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001 engineering design and its Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008 and SG-002 remain design-only. SG-003 has no PRE_TRIP schema gap; SG-004 has a minimal roster proposal only. Do not create migrations or runtime endpoints until cross-document design is complete and the readiness matrix explicitly releases the hold.**
+**SG-001 and SG-008 database/schema baselines are merged to main; SG-003/SG-004 documentation closure was merged via PR #60. SG-003 has no PRE_TRIP persistence; the current audit branch adds only a fail-closed CHECK restricting operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster proposal but no roster migration. SG-002 remains the next design/documentation workstream. Runtime implementation remains on hold until the full-document audit and readiness review are complete.**
 
-Next work remains dependency-aware:
-1. **SG-001 Booking/checkout runtime:** with the schema/API PR merged, implement runtime field validation, application encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency, and failure/recovery tests.
-2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
-3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
-4. **SG-003 simplified PRE_TRIP:** ensure all contracts describe CMS editorial guidance and offline coordination only; no readiness persistence.
-5. **SG-004 minimal crew roster:** finalize the simple Departure roster schema, privacy, audit, and history snapshot; no automated scheduling or handoff.
-6. Reconcile all dependent API, authorization, traceability, integration, transaction, testing, DDL, logical-schema, and data-dictionary documents.
-7. After design review, derive implementation ordering from the dependency graph and readiness matrix. This sequence is a design checklist, not authorization to implement.
+Next sequence:
+1. Finish and merge this repository-wide documentation/schema consistency audit.
+2. Audit and close SG-002 against current Booking confirmation, attendance, history, transaction, authorization, API, and test contracts.
+3. Run a final cross-workstream consistency/readiness review.
+4. Only then derive a separately authorized runtime implementation sequence.
 
-SG-005/SG-006 are already resolved on main through PR #29 and remain closed.
+SG-005/SG-006 remain resolved on main via PR #29.
 
 ## 10. Cross-cutting invariants
 
