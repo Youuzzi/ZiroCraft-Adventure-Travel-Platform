@@ -32,6 +32,21 @@ BEGIN
     v_cms_asset, 'CMS_CONTENT', 'AUTHORIZED', clock_timestamp() + interval '15 minutes'
   ) RETURNING id INTO v_cms_intent;
 
+  v_rejected := false;
+  BEGIN
+    INSERT INTO media_asset_upload_intents (
+      media_asset_id, purpose, status, expires_at, uploaded_at
+    ) VALUES (
+      v_catalog_asset, 'CATALOG_CONTENT', 'UPLOADED',
+      clock_timestamp() + interval '15 minutes', clock_timestamp()
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'New upload intent must start in AUTHORIZED state';
+  END IF;
+
   UPDATE media_asset_upload_intents
   SET status = 'UPLOADED', uploaded_at = clock_timestamp(), updated_at = clock_timestamp()
   WHERE id = v_cms_intent;
