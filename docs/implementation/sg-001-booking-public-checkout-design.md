@@ -8,7 +8,7 @@ SG-001 menutup kemampuan sistem untuk menerima Booking publik dengan data Booker
 
 Keputusan CONFIRMED yang menjadi invariant:
 - Tidak ada akun pelanggan, login/registrasi pelanggan, OTP pelanggan, participant intake link/token, atau halaman intake peserta terpisah.
-- Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Prefill/copy hanya kemudahan; data setiap peserta tetap ditinjau dan dikonfirmasi.
+- Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Satu Booker boleh mengisi seluruh form peserta berdasarkan data yang dikumpulkan dari rombongan; peserta tidak perlu hadir, membuka website, login, atau mengonfirmasi sendiri. Setiap peserta tetap wajib memiliki record dan seluruh field wajib yang lengkap. Satu persetujuan Booker pada checkout mencakup data seluruh peserta.
 - Booker wajib mengisi nama sesuai KTP, WhatsApp, dan email.
 - Kebijakan identitas V1 adalah **WNI-only** dan peserta wajib sudah berusia minimal **17 tahun pada saat checkout** serta memiliki KTP untuk diunggah. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA/minor pada V1. Usia dihitung server-side dari tanggal lahir dan waktu checkout; jangan menerima boolean usia dari browser. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. KTP yang diminta hanya sisi depan (`KTP_FRONT`). Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
@@ -70,7 +70,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
-| `participantConfirmation` | Belum ada | `participant_confirmed boolean`, `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)` |
+| `Booker checkout attestation` | Belum ada | Booking-level `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` (nama final setelah audit schema) |
 | Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp server-side dan versi teks attestation |
 
 Catatan:
@@ -86,13 +86,9 @@ Catatan:
 - `special_notes` tidak boleh diam-diam dipakai untuk data alergi/kesehatan bila field itu juga dipakai untuk catatan operasional non-sensitif.
 - Konfirmasi adalah attestation yang direkam oleh UI, bukan bukti identitas digital, tanda tangan elektronik tersertifikasi, atau verifikasi bahwa orang yang bersangkutan benar-benar menekan tombol.
 
-### 3.3 Attestation per peserta
+### 3.3 Booker checkout attestation
 
-Setiap peserta V1 berusia minimal 17 tahun mengonfirmasi kebenaran datanya sendiri melalui checkbox pada bagian form peserta. Tidak ada parent/guardian attestation pada V1. Server menyimpan `participant_confirmed`, `data_confirmed_at`, dan `confirmation_text_version`; timestamp dan versi teks tidak diterima dari browser. Checkbox adalah deklarasi, bukan bukti identitas digital atau bukti bahwa orang tertentu menekan tombol.
-
-Tidak ada OTP, akun peserta, atau tanda tangan elektronik pada V1. Sistem tidak boleh menyatakan bahwa identitas peserta telah diverifikasi hanya karena attestation dicentang. Wording harus menyatakan kebenaran data dan tanggung jawab pengisi secara jujur.
-
-**Attestation V1 disederhanakan:** tidak ada peserta di bawah 17 tahun dan tidak ada parent/guardian attestation. Setiap peserta yang berusia minimal 17 tahun pada saat checkout wajib mengonfirmasi datanya sendiri. Satu semantic gate yang masih perlu ditutup adalah apakah checkout boleh dilanjutkan ketika peserta dewasa tidak hadir untuk meninjau/mengonfirmasi datanya; baseline aman adalah Booker boleh membantu mengisi, tetapi tidak boleh menyatakan konfirmasi atas nama peserta lain. Usia dihitung server-side dari `dateOfBirth` pada waktu checkout.
+Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data seluruh peserta yang dimasukkan benar dan diserahkan untuk keperluan pemesanan serta administrasi/perizinan perjalanan. Booker dapat mengisi seluruh form peserta; tidak ada checkbox, tanda tangan, login, OTP, tautan, atau konfirmasi individual dari peserta pada V1. Server mencatat aktor Booker, timestamp server-side, dan versi teks persetujuan pada Booking/checkout record. Persetujuan Booker tidak boleh ditampilkan atau ditafsirkan sebagai bukti bahwa setiap peserta sendiri meninjau, memasukkan, atau mengonfirmasi datanya. Tidak ada parent/guardian flow; peserta tetap wajib berusia minimal 17 tahun pada saat checkout.
 
 ## 4. Data model proposal
 
@@ -223,7 +219,7 @@ Rationale: this resolves the contradictory size statements with one enforceable 
 Validate syntax and non-database inputs before opening transaction:
 - Booker and participant field format/length.
 - `participants.length === participantCount`; exactly one participant per server-issued slot; no duplicate slot IDs.
-- Every required participant field is present and attestation is true.
+- Every required participant field is present; one valid Booker-level checkout attestation is recorded.
 - One CLEAN, unexpired, unclaimed KTP upload intent exists for each participant slot, with evidence type `KTP_FRONT` only.
 - No participant PII is accepted from an upload intent or slot record.
 - Payment plan is FULL or DEPOSIT_AND_BALANCE; amount is calculated from trusted package/Offer pricing. DP boundaries remain 50% ≤ DP < 100%.
@@ -347,8 +343,7 @@ No schema change is authorized by this document. Before implementation:
 ## 10. Open gates and explicit non-decisions
 
 ### 10.1 PENDING NUN — only business semantics
-1. **Peserta dewasa yang tidak hadir:** apakah Booker boleh melanjutkan checkout setelah membantu mengisi data, atau peserta harus hadir/meninjau dan mengonfirmasi sendiri? Baseline engineering: Booker boleh membantu entry, tetapi tidak boleh mengklaim konfirmasi peserta lain. Peserta V1 minimal 17 tahun pada saat checkout; tidak ada alur minor/wali.
-2. **Vocabulary gender:** rekomendasi engineering adalah controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`, mengikuti pilihan jenis kelamin pada KTP. NUN perlu memastikan apakah form resmi SIMAKSI/perizinan menggunakan pilihan yang sama atau memiliki vocabulary tambahan. Tidak menerima free-form.
+Tidak ada lagi semantic gate bisnis SG-001 terkait siapa yang mengisi data peserta atau vocabulary gender. Booker boleh mengisi seluruh data peserta dalam satu checkout; gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi, bukan dengan menahan baseline V1.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
 - Satu file image per peserta; 10 MiB; JPEG/PNG/HEIC; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
@@ -368,7 +363,7 @@ No schema change is authorized by this document. Before implementation:
 
 ### Data and contract
 - Booker missing name/email/WhatsApp rejected.
-- Checkout must present WNI-only eligibility clearly and capture the participant's own confirmation; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Participant must be at least 17 years old at checkout; age is calculated server-side from DOB and checkout timestamp. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP_FRONT, or missing participant confirmation is rejected before transaction.
+- Checkout must present WNI-only eligibility clearly and capture one Booker-level attestation covering the submitted participant data; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Participant must be at least 17 years old at checkout; age is calculated server-side from DOB and checkout timestamp. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP_FRONT, or missing Booker checkout attestation is rejected before transaction.
 - V1 checkout payload/schema has no `region`, nationality selector, passport, or WNA-specific field/flow; future WNA support must be additive and must not reinterpret existing WNI NIK ciphertext as a universal identity-document model.
 - participants[] count mismatch, duplicate/missing slot, wrong context/target, or swapped upload rejected.
 - Legacy incomplete records remain readable and are not falsely backfilled.
