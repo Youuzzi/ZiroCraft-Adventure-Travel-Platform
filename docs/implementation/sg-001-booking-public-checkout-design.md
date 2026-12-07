@@ -232,12 +232,18 @@ Use the existing global lock order and avoid introducing reverse dependencies:
 5. Create/resolve Booker under the no-PII-dedup rule; create Booking and all BookingParticipant records.
 6. Create KTP RestrictedEvidenceRecord rows and set each temporary upload CLAIMED with claimed_evidence_record_id; composite participant+booking FK prevents cross-booking association.
 7. Create BookingAddOn, BookingPriceSnapshot/lines, BookingRefundPolicySnapshot, PaymentObligation, CapacityAllocation/counter update, initial BookingStatusHistory, AuditEvent, OutboxMessage, and Idempotency result.
-8. Invoke Operations participant-registration port in the same transaction context once its SG-002 contract is finalized. Booking does not write Operations tables directly.
+8. Do NOT create DepartureParticipantAttendance during initial checkout: Booking remains PENDING_PAYMENT. Attendance rows are registered only when Booking transitions to CONFIRMED, through the separate confirmation transaction defined in SG-002. Booking does not write Operations tables directly.
 9. Mark context COMPLETED and commit.
 
 All DB mutations above are one PostgreSQL transaction. Object storage and scanner are pre-transaction side effects; they are not part of SQL commit. If any DB step fails, Booking, participants, evidence rows, upload claims, allocation/counter, payment obligation, audit/outbox, and idempotency result roll back together. A previously CLEAN temporary object remains unclaimed and retryable while its context remains valid.
 
 Private Trip acceptance uses the same participant and evidence contract. The accepted Offer fixes the agreed participant_count; checkout participants must equal it exactly. The transaction must also atomically accept the Offer once, create/assign Departure as specified by the existing Private Trip transaction contract, allocate one GROUP capacity unit, and create the Booking/PaymentObligation. No second Booking can be created from the same Offer.
+
+### 6.2.1 Booking confirmation and Operations registration (separate transaction)
+
+When the authoritative Booking lifecycle transitions a Booking from a non-confirmed state to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as the Booking status/confirmed_at update. It creates exactly one ACTIVE/PENDING/PENDING `DepartureParticipantAttendance` row for every BookingParticipant. The unique Departure + BookingParticipant key makes retry idempotent. If the Operations port fails, the Booking confirmation transaction rolls back; there is no confirmed Booking without the required attendance registration.
+
+The payment verification outcome triggers this use case, but the DP-vs-FULL confirmation policy remains PENDING NUN. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port.
 
 ### 6.3 Idempotency and lost response
 
