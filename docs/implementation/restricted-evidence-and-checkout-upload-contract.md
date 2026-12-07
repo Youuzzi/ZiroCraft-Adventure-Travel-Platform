@@ -7,7 +7,7 @@
 > Canonical detailed design for checkout fields, session security, target binding, transaction/idempotency, initial upload limits and migration compatibility: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). If this contract and the detailed SG-001 design differ, reconcile them before implementation; neither document represents deployed infrastructure.
 
 - Public checkout V1 tidak memerlukan akun pelanggan, login pelanggan, OTP pelanggan, participant invitation link, atau halaman pengisian peserta terpisah.
-- Booker mengisi data Booker dan seluruh peserta pada satu checkout website. Setiap peserta memiliki satu form dan konfirmasi/attestation sendiri.
+- Booker mengisi data Booker dan seluruh peserta pada satu checkout website. Setiap peserta memiliki satu form dan record tersendiri; satu Booker-level attestation pada checkout mencakup seluruh data peserta.
 - Semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat.
 - Foto KTP adalah Restricted Evidence. Foto KTP tidak pernah menjadi MediaAsset, CMS media, Catalog media, Payment proof, atau public URL.
 - Browser boleh mengunggah langsung ke private object storage menggunakan upload authorization sementara dari backend. URL bertanda tangan hanya transport teknis di dalam sesi website; tidak dikirim melalui WhatsApp/email dan bukan participant intake link atau payment link.
@@ -67,7 +67,7 @@ Upload authorization adalah URL teknis sementara, bukan link untuk mengisi data 
 ### Phase C — Submit Booking
 
 1. Browser mengirim satu request checkout berisi Booker, participants[], pilihan perjalanan, departure, Meeting Point, package/add-ons, dan referensi opaque upload intent untuk slot peserta masing-masing.
-2. Backend memvalidasi jumlah participants[] sama dengan participantCount, seluruh required fields lengkap, setiap participant confirmation ada, dan setiap upload intent milik context+slot yang benar.
+2. Backend memvalidasi jumlah participants[] sama dengan participantCount, seluruh required fields lengkap, satu Booker-level attestation tersedia, dan setiap upload intent milik context+slot yang benar.
 3. Backend memvalidasi ulang status scanner CLEAN, object existence, checksum/size, belum expired, belum claimed, serta satu upload tidak dipakai dua peserta.
 4. Backend menjalankan satu database transaction untuk membuat Booking, seluruh BookingParticipant, snapshot, allocation, payment obligation, history/audit/outbox/idempotency records sesuai Booking transaction contract, RestrictedEvidenceRecord untuk file wajib, dan status temporary upload menjadi CLAIMED.
 5. Permanent RestrictedEvidenceRecord menunjuk object key privat yang sama setelah claim; file tidak dipindahkan ke bucket publik atau MediaAsset. Bila provider memerlukan copy/move, operasi itu harus menjadi staged workflow eksplisit dengan retry/reconciliation; jangan menganggap object storage ikut dalam transaksi SQL.
@@ -176,7 +176,7 @@ Migration SG-008 harus mengaudit semua relasi MediaAsset dan memakai staged back
 9. Object storage reconciliation dan scanner worker failure tidak dapat mengubah status menjadi CLEAN secara tidak sah.
 10. SG-008 purpose association guards mencakup seluruh relasi MediaAsset yang terinventarisasi.
 
-Jangan menambahkan model Prisma sebelum audit field/constraint existing, DDL, relation ownership, dan migration ordering selesai.
+Prisma models and the SG-001 migration now exist on the feature branch. Further schema changes require updating Prisma, SQL, dictionary/DDL, and PostgreSQL catalog/integration assertions together.
 
 ## 8. Acceptance and security test contract
 
