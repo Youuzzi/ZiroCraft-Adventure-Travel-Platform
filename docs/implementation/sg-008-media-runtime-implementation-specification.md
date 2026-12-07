@@ -95,7 +95,7 @@ Before any runtime activation:
 
 Do not infer a provider from an SDK already present in the repository. Vendor selection is a separate infrastructure decision; it does not reopen the frozen purpose/schema/API design.
 
-## 6. File policy and verification
+## 7. File policy and verification
 
 Use one shared server-side policy configuration. UI hints, API validation, storage capability, scanner, and tests must consume the same effective policy.
 
@@ -115,7 +115,7 @@ Upload capability baseline:
 - The capability TTL expiring after a verified UPLOADED state does not invalidate an already verified object.
 - Client never receives storage key, bucket URL, scanner credentials, or a permanent download URL.
 
-## 7. Canonical upload lifecycle
+## 8. Canonical upload lifecycle
 
 ### 7.1 Create intent
 A domain-specific application use case authorizes actor/resource/purpose, validates declared file metadata and policy, then commits one transaction:
@@ -146,7 +146,7 @@ Authenticated scanner worker reads the exact pinned immutable object version. It
 - A purpose cannot be changed to make an asset fit another domain. Upload a new asset under the correct purpose.
 - Association and target integrity is enforced by database constraints/triggers already merged; application services must still validate and return stable domain errors.
 
-## 8. Domain API integration
+## 9. Domain API integration
 
 Keep the exact routes and DTO contracts in [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md) and [Booking/Payment API Contract](../api/api-contracts-booking-payment-v1.md). No generic media endpoint is permitted.
 
@@ -160,7 +160,7 @@ Keep the exact routes and DTO contracts in [CMS/Catalog API Contract](../api/api
 
 The precise request/response/error shapes remain owned by their canonical API documents. Any missing field or semantic conflict must be raised as a contract discrepancy, not invented in frontend or runtime code.
 
-## 9. Public and restricted delivery
+## 10. Public and restricted delivery
 
 ### 9.1 Public CMS/Catalog
 Public delivery requires all of:
@@ -179,7 +179,7 @@ PAYMENT_PROOF, REFUND_PROOF, and EXPENSE_ATTACHMENT are never public. Binary rea
 ### 9.3 Restricted Evidence
 RestrictedEvidenceRecord and temporary KTP uploads are not MediaAsset and cannot be listed, attached, searched, or delivered through this subsystem. No shared generic media query may return them.
 
-## 10. Cleanup, retention, and recovery
+## 11. Cleanup, retention, and recovery
 
 Cleanup is a stateful domain operation, not blind bucket lifecycle deletion:
 1. Select expired/revoked/unclaimed candidates with bounded batches.
@@ -194,7 +194,7 @@ Claim and cleanup races must have a single DB-mediated winner. If claim commits 
 
 Rollback must preserve database consistency and allow safe retries. Do not delete a newer object version or any object already claimed by a financial source/published revision. Orphan cleanup must be report-only until its safety is proven.
 
-## 11. Security and privacy requirements
+## 12. Security and privacy requirements
 
 - Purpose and owner are server-derived; purpose immutable.
 - Least privilege: application role cannot set scan status; scanner role can update only scan outcome fields; storage credentials are scoped by operation/prefix/object and environment.
@@ -208,7 +208,7 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 - Never expose storage keys, bucket names, scanner internals, proof bytes, or sensitive provider response details in public DTOs/errors.
 - Define key/secret rotation, incident response, backup/restore, cache invalidation, and provider outage procedures before go-live.
 
-## 12. Runtime sequence
+## 13. Runtime sequence
 
 1. Complete populated target database and object-storage preflight.
 2. Provision and verify provider-neutral storage/scanner/delivery capabilities.
@@ -222,7 +222,7 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 10. Complete security, concurrency, PostgreSQL, API, frontend, and E2E tests.
 11. Enable runtime gradually only after release gates and operational sign-off.
 
-## 13. Acceptance evidence required before activation
+## 14. Acceptance evidence required before activation
 
 - Read-only preflight on each populated target DB and versioned storage inventory.
 - Storage adapter tests for write-only upload, private access, immutable version, actual byte verification, exact-version read/delete, idempotent deletion, and outage behavior.
@@ -235,7 +235,7 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 - E2E tests across CMS, Catalog, Payment, Refund, and Finance source workflows.
 - Runbooks exercised for storage/scanner outage, stuck scan, failed delete, orphan object, cache leak, credential rotation, and incident containment.
 
-## 14. Unresolved infrastructure/operations decisions
+## 15. Unresolved infrastructure/operations decisions
 
 | Decision | Current status | Closure required |
 |---|---|---|
@@ -252,7 +252,7 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 
 These are implementation/provider gates, not reasons to alter the frozen SG-008 schema or API contract.
 
-## 15. Related documents
+## 16. Related documents
 
 - [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md)
 - [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md)
