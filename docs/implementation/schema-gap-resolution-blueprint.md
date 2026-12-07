@@ -164,55 +164,46 @@ V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasion
 
 ## 4. SG-003 — DeparturePreparation dan PRE_TRIP checklist
 
-> Detailed lifecycle, snapshot model, template selection, no-checklist handling, execution lock, migration and acceptance criteria: [SG-003 Design V1](./sg-003-departure-preparation-design.md). The detailed design supersedes older shorthand in this section where they differ; SG-003 remains DESIGN HOLD.
+> Detailed lifecycle, snapshot model, template selection, no-checklist handling, execution lock, migration and acceptance criteria: [SG-003 Design V1](./sg-003-departure-preparation-design.md). This section is the concise baseline; the linked design owns exact field/transition/test contracts.
 
 ### 4.1 Masalah yang diverifikasi pada schema main
 
-OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required. Namun ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
+OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required tetapi belum memiliki is_active. ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
 
 ### 4.2 Model proposal
 
-Parent: DeparturePreparation (departure_id UNIQUE)
+Parent `DeparturePreparation`:
+- One per Departure (UNIQUE departure_id).
+- status DRAFT/READY/CANCELLED, optimistic version, template_set_hash, snapshot actor/time, ready actor/time, reopen reason/actor/time, cancellation reason/actor/time, and optional no_checklist_reason.
+- READY requires all required snapshot items COMPLETED. If no snapshot item applies, a non-empty no_checklist_reason is required.
+- No TripExecution FK is needed on the preparation parent; execution is discovered through the Departure relation and locks the preparation after start.
 
-- id UUID PK; departure_id UUID FK UNIQUE.
-- status: DRAFT, READY, STARTED, CLOSED.
-- trip_execution_id nullable UNIQUE FK, prepared_at, prepared_by_user_id, ready_at, ready_by_user_id, started_at, closed_at, closed_by_user_id.
-- version, created_at, updated_at.
+Child `DeparturePreparationChecklistRecord`:
+- Parent FK, source Checklist + ChecklistItem IDs, template name/scope and item label/order/required snapshots, status PENDING/COMPLETED/SKIPPED, notes, completion actor/time.
+- UNIQUE (preparation_id, source_checklist_item_id); composite FK proves source item belongs to source checklist.
+- Required item cannot SKIP; optional SKIPPED requires reason.
 
-Child: DeparturePreparationChecklistRecord
-
-- id UUID PK; departure_preparation_id FK.
-- checklist_item_id FK ke template item sumber.
-- checklist_name_snapshot, scope_snapshot, item_label_snapshot, sort_order_snapshot, is_required_snapshot.
-- status: PENDING, COMPLETED, SKIPPED.
-- notes; skipped_reason nullable; completed_by_user_id/completed_at; status_recorded_by_user_id/status_recorded_at; updated_by_user_id/updated_at; version.
-- UNIQUE(departure_preparation_id, checklist_item_id).
-
-Only active OperationalChecklist.scope = PRE_TRIP templates and active ChecklistItem rows are instantiated. Add ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true so individual items can be retired without deletion; OperationalChecklist.is_active controls the whole template. Snapshot fields preserve checklist name, label/order/required state at creation. Source rows are deactivated rather than destructively deleted while referenced.
+Add `ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true` so an item can be retired without destructive deletion. OperationalChecklist.is_active controls whole template. New preparation copies only selected active PRE_TRIP templates and their active items. Admin selection is the recommended baseline because current schema has no product/Departure applicability mapping; NUN must confirm whether all active PRE_TRIP templates instead apply globally.
 
 ### 4.3 Lifecycle
 
-1. Departure preparation is created when the Departure is scheduled/activated, not when TripExecution starts.
-2. System instantiates active PRE_TRIP templates into immutable checklist-item snapshots. Changes to source templates do not rewrite existing DeparturePreparationChecklistRecord rows.
-3. Required items must become COMPLETED before parent status READY. Optional items may remain PENDING or be SKIPPED with reason. Required items cannot be skipped in V1; an incomplete required item blocks READY.
-4. READY transition records actor/time and validates all required snapshots in one transaction. Reopen from READY to DRAFT requires explicit permission, reason, and audit; it clears readiness timestamp but does not delete item history.
-5. TripExecution start requires READY when active required PRE_TRIP items exist. If no required PRE_TRIP templates are configured, the system may mark an empty preparation READY through the same validated transition. No fake TripExecution is created.
-6. At actual TripExecution start, preparation state is snapshotted/linked to execution. Once TripExecution has started, preparation checklist rows are read-only; operational changes are recorded in execution notes/events, not by rewriting pre-trip facts.
-7. DepartureHistory captures preparation status and required-item outcomes.
-
-V1 does not require dual approval to skip optional checklist items. Required checklist items cannot be skipped. A future exception process would need a separate explicit policy and audit.
+1. Create one Preparation for a Departure before execution; selected active PRE_TRIP templates/items are snapshotted under deterministic row locks.
+2. Template edits/deactivation never rewrite existing snapshots. New requirements are added only through explicit append/reopen with reason/audit; old snapshot rows are not overwritten/deleted.
+3. Required items must be COMPLETED before READY. Optional items may remain PENDING or be SKIPPED with non-empty reason.
+4. READY records actor/time and validates required rows transactionally. Reopen READY to DRAFT requires permission, reason, and audit; only before TripExecution exists.
+5. Recommended V1 gate: every Departure requires Preparation READY before TripExecution starts. If no checklist items apply, READY requires explicit no-checklist acknowledgement. No fake TripExecution is created.
+6. Once TripExecution exists (including ABORTED), preparation is read-only. Material schedule/route/Meeting Point changes before start invalidate READY and return Preparation to DRAFT.
+7. DepartureHistory captures Preparation status/version/template hash and per-item snapshot outcomes. History revisions remain immutable.
 
 ### 4.4 Tests
 
-- PRE_TRIP records exist before TripExecution; ON_TRIP/POST_TRIP remain under TripExecution ChecklistRecord.
-- DeparturePreparation is unique per Departure.
+- PRE_TRIP snapshots exist before TripExecution; ON_TRIP/POST_TRIP remain under TripExecution ChecklistRecord.
+- One Preparation per Departure; selected template/item source pairs valid; inactive items and wrong-scope templates rejected.
 - Template edit/deactivation does not rewrite existing snapshot.
-- Required incomplete item blocks READY and TripExecution start.
-- Optional SKIPPED requires reason.
-- Reopen READY requires permission/reason/audit and cannot erase previous change history.
-- TripExecution start is idempotent and captures the correct preparation snapshot.
-- Started/closed preparation cannot be silently edited.
-- No code path creates TripExecution merely to host pre-trip records.
+- Required incomplete item blocks READY; optional SKIPPED requires reason; empty snapshot requires no-checklist reason.
+- Reopen READY requires permission/reason/audit; material Departure changes invalidate READY.
+- TripExecution start requires READY Preparation and locks parent/children; start race is serialized.
+- Departure cancellation makes Preparation CANCELLED; history captures preparation state; no fake TripExecution is created.
 
 ## 5. SG-004 — DepartureCrewAssignment
 
