@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **DESIGN HOLD — baseline bisnis SG-001 telah ditetapkan; engineering closure dan rekonsiliasi lintas kontrak/schema masih belum selesai.** Kebijakan WNI-only, peserta minimal 17 tahun pada checkout, dan KTP sisi depan saja adalah baseline product owner; konfirmasi operasional NUN tetap perlu dicatat.
+> Status: **ENGINEERING DESIGN CLOSED — Prisma model, PostgreSQL migration, API contract, and catalog assertions are authored together on `feat/sg-001-engineering-design-schema-api`; CI and PostgreSQL integration validation are pending.** Public runtime, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -16,14 +16,14 @@ Keputusan CONFIRMED yang menjadi invariant:
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
 - Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran tahap yang dipilih berhasil diverifikasi (DP sesuai nominal DP yang dipilih, minimal 50% dan kurang dari 100%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. Untuk DP, sisa kewajiban tetap harus dilunasi paling lambat H-3. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
 
-## 2.1 Verified physical baseline on current branch
+## 2.1 Main baseline and SG-001 branch delta
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- `20261205080000_initial_schema/migration.sql`: `bookers.email/phone` nullable; `booking_participants.identity_reference_ciphertext`, `phone`, `emergency_contact_name/phone`, dan `special_notes` nullable; tidak ada kolom peserta untuk region, date of birth, gender, KTP address, hiking/SIMAKSI code, emergency relationship, atau attestation. `restricted_evidence_records` sudah ada dengan `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, dan retention reference.
+- Main baseline migration `20261205080000_initial_schema` has nullable Booker/participant contact and identity fields and no SG-001 checkout tables. The SG-001 feature branch adds conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - Migration integrity saat ini hanya mempunyai FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking; belum ada composite FK yang membuktikan participant dan Booking adalah pasangan yang sama.
-- Migration integrity juga memiliki `payment_obligations_deposit_amount_ck` yang saat ini mensyaratkan DP **tepat** 50% (equality), bukan minimum 50% dan kurang dari 100%. Ini konflik fisik yang sudah diketahui dan belum diubah. SG-001 yang membuat PaymentObligation tidak boleh dirilis untuk implementasi sampai payment schema/migration dan tests direkonsiliasi dengan kebijakan DP yang telah dikonfirmasi. Tidak ada perubahan payment SQL pada pekerjaan desain ini.
+- Main baseline integrity migration encoded DP exactly 50%. The SG-001 branch migration replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
 Model/kolom checkout baru belum ada pada migration chain tersebut. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
@@ -70,8 +70,8 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
-| `Booker checkout attestation` | Belum ada | Booking-level `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` (nama final setelah audit schema) |
-| Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp dan versi teks attestation disimpan pada level Booking/checkout, bukan per peserta |
+| `Booker checkout attestation` | `Booking` belum memiliki attestation | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
+| Legacy/new completeness discriminator | Belum ada | `Booking.checkout_intake_version smallint` and `BookingParticipant.intake_schema_version smallint` (legacy=0, V1=1) | Version 1 rows are conditionally complete; Booker attestation metadata is Booking-level |
 
 Catatan:
 - WNI-only adalah kebijakan eligibility produk V1, bukan fakta kewarganegaraan yang dapat dibuktikan hanya dari NIK 16 digit atau foto KTP. Checkout harus menyampaikan batasan WNI-only secara jelas dan tidak boleh menampilkan status `verified WNI` hanya berdasarkan dokumen tersebut. Prosedur verifikasi operasional yang diperlukan (jika ada) harus ditutup sebagai engineering/go-live gate bersama NUN; jangan menambah field kewarganegaraan atau memalsukan hasil verifikasi untuk menutup gap.
@@ -84,7 +84,7 @@ Catatan:
 - WNI-only adalah aturan eligibility V1, bukan alasan untuk mendefinisikan `BookingParticipant` sebagai entitas yang selamanya hanya dapat memiliki NIK/KTP. NIK tetap dienkripsi pada field ciphertext yang ada untuk peserta WNI V1; jangan membuat plaintext NIK atau unique constraint NIK.
 - Jangan menambahkan `region`, `nationality`, `country`, paspor, atau atribut kewarganegaraan ke payload/schema V1 hanya untuk mengantisipasi WNA. Untuk ekspansi WNA kelak, desain identity-document sebagai konsep terpisah dari identitas inti peserta: jenis dokumen, negara penerbit, referensi terenkripsi, metadata/berkas bukti, dan aturan validasi per tipe. Perubahan itu memerlukan keputusan produk, API/schema/migration dan migrasi data tersendiri; tidak termasuk implementasi V1.
 - `special_notes` tidak boleh diam-diam dipakai untuk data alergi/kesehatan bila field itu juga dipakai untuk catatan operasional non-sensitif.
-- Konfirmasi adalah attestation yang direkam oleh UI, bukan bukti identitas digital, tanda tangan elektronik tersertifikasi, atau verifikasi bahwa orang yang bersangkutan benar-benar menekan tombol.
+- Booker-level attestation is recorded by the server with actor derived from `Booking.booker_id`, server timestamp, and fixed text version. It is not a digital identity proof, certified electronic signature, or evidence that each participant personally entered/reviewed the data.
 
 ### 3.3 Booker checkout attestation
 
@@ -92,7 +92,7 @@ Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data
 
 ## 4. Data model proposal
 
-Nama model di bawah mengikuti pola dokumen upload contract yang ada. Final field list wajib direkonsiliasi dengan seluruh SQL migrations sebelum Prisma dibuat.
+Prisma models and SQL tables below are authored in the SG-001 feature branch migration. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
 
 ### 4.1 `PublicCheckoutContext`
 
@@ -393,14 +393,9 @@ Tidak ada lagi semantic gate bisnis SG-001 terkait siapa yang mengisi data peser
 
 ## 12. Design closure verdict
 
-**Engineering design is sufficiently specified for implementation planning**, subject to:
-- two remaining business semantic gates in §10.1;
-- existing transaction/API/authorization/test documents being reconciled to this design;
-- final migration inventory and Prisma/SQL constraint mapping;
-- HEIC capability verification and infrastructure/provider adapter selection;
-- SG-002 Operations registration contract being finalized before wiring the cross-module port.
+**SG-001 engineering design is closed.** The feature branch contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions.
 
-SG-001 must remain **DESIGN HOLD** until those reconciliation tasks and business semantic gates are resolved. This document does not authorize schema/runtime implementation.
+Remaining readiness gates are not design blockers: CI and real PostgreSQL migration/integration validation; application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. No runtime endpoint or storage/scanner adapter is claimed implemented.
 
 ## 13. Related source documents
 
