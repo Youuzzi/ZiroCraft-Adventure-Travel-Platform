@@ -26,7 +26,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 
 ### SG-001
 - Engineering design closed and frozen.
-- Prisma/SQL/API migration merged to \`main\` through PR #40.
+- Prisma/SQL/API migration merged to `main` through PR #40.
 - Current schema includes Booker-level attestation, participant intake fields/version, PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload.
 - DP database rule permits one DP amount >=50% and <100%; FULL remains 100%.
 - CI evidence previously recorded in the design and readiness documents validates Prisma, clean PostgreSQL migration/catalog assertions, lint, typecheck, tests, and build.
