@@ -4,8 +4,8 @@
 
 ## 1. Kondisi desain saat ini
 
-- Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **96 tabel dan 808 kolom eksplisit**.
-- DDL Design memetakan seluruh 96 tabel; Prisma baseline migration 0001 membuat 95 tabel; security migration 0004 menambah tabel `rate_limit_buckets`, sedangkan migration 0003/0005 menambah kolom lifecycle MFA/recovery. SQL integrity migration 0002 tetap memiliki constraint/index/trigger domain awal.
+- Main baseline had 96 tables/808 columns; SG-001 feature branch aligns Logical Schema, Data Dictionary, and Prisma at **99 tables and 857 scalar columns**.
+- DDL Design maps 99 tables on the SG-001 feature branch; baseline migration 0001 created 95 tables, security migration 0004 added `rate_limit_buckets`, and SG-001 migration adds three checkout/upload tables. Security migrations 0003/0005 add MFA/recovery lifecycle columns.
 - Kelima migration telah diterapkan pada baseline PostgreSQL 18.7 CI. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
@@ -76,7 +76,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP minimal 50% (minimum dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [ ] Reconcile physical Prisma/SQL CHECK currently enforcing exact 50% with the newly confirmed minimum-50% policy; no migration/runtime change has been applied yet.
+- [x] SG-001 feature-branch migration replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and boundary integration tests remain to be implemented.
 - [x] Nominal tahap divalidasi server-side; DP minimal 50% dan kurang dari 100%, balance adalah seluruh sisa kewajiban.
 - [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
@@ -95,7 +95,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 |---|---|---|
 | PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
 | Migration | Kelima migration 0001–0005 (Prisma baseline, SQL integrity, dan tiga security migrations) berhasil diterapkan pada database kosong di CI | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
-| Schema catalog | CI memeriksa 96 tabel, PK/FK, composite FK, unique/partial indexes, 38 operational indexes, 169 CHECK, trigger, serta security indexes/columns | Selaraskan assertion dengan setiap migration baru |
+| Schema catalog | CI catalog assertions target 99 tables, PK/FK, composite FK, unique/partial indexes, 41 operational indexes, 191 CHECK constraints, 35 triggers, and security/SG-001 indexes and columns | Selaraskan assertion dengan setiap migration baru |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
 | Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, dan payout tests |
@@ -120,8 +120,8 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema dan Data Dictionary konsisten: 96 tabel / 808 kolom.
-- [x] Seluruh 96 tabel Data Dictionary tercakup pada DDL Design dan Prisma Schema.
+- [x] Logical Schema and Data Dictionary are aligned with Prisma: 99 tables / 857 columns on SG-001 feature branch.
+- [x] All 99 Data Dictionary tables are covered by DDL Design and Prisma Schema on the SG-001 feature branch.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
