@@ -10,7 +10,7 @@ Keputusan CONFIRMED yang menjadi invariant:
 - Tidak ada akun pelanggan, login/registrasi pelanggan, OTP pelanggan, participant intake link/token, atau halaman intake peserta terpisah.
 - Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Prefill/copy hanya kemudahan; data setiap peserta tetap ditinjau dan dikonfirmasi.
 - Booker wajib mengisi nama sesuai KTP, WhatsApp, dan email.
-- Kebijakan identitas V1 adalah **WNI-only**: setiap peserta V1 wajib memenuhi kebijakan WNI dan mengisi NIK 16 digit serta foto KTP. Tidak ada field `region`, nationality selector, paspor, atau alur verifikasi WNA pada V1. Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
+- Kebijakan identitas V1 adalah **WNI-only**: checkout hanya ditujukan bagi peserta WNI dan mengumpulkan NIK 16 digit serta foto KTP sebagai data identitas yang dibutuhkan. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA pada V1. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
 - Open Trip dan Private Trip sama-sama menggunakan inline participant checkout. Private Trip tetap harus menerima peserta aktual sesuai jumlah Offer yang disetujui.
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
@@ -62,7 +62,6 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `fullName` | `full_name varchar(180)` | Reuse | Wajib; nama sesuai KTP |
 | `nik` | `identity_reference_ciphertext bytea?` | Reuse encrypted field; jangan tambah plaintext NIK | Wajib; validasi tepat 16 digit sebelum enkripsi; encryption service only |
 | `phone` | `phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
-| `identityPolicy` | Tidak dipersist sebagai atribut kewarganegaraan permanen | WNI-only eligibility policy untuk checkout V1; tidak ada request field `region`/nationality | Enforce eligibility pada public checkout; jangan mengubah kebijakan V1 menjadi batas identitas permanen di model peserta |
 | `dateOfBirth` | Belum ada | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
 | `gender` | Belum ada | `gender_code varchar(24)` atau enum terkontrol | Wajib; allowlist, bukan free-form |
 | `ktpAddress` | Belum ada | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
@@ -75,6 +74,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp server-side dan versi teks attestation |
 
 Catatan:
+- WNI-only adalah kebijakan eligibility produk V1, bukan fakta kewarganegaraan yang dapat dibuktikan hanya dari NIK 16 digit atau foto KTP. Checkout harus menyampaikan batasan WNI-only secara jelas dan tidak boleh menampilkan status `verified WNI` hanya berdasarkan dokumen tersebut. Prosedur verifikasi operasional yang diperlukan (jika ada) harus ditutup sebagai engineering/go-live gate bersama NUN; jangan menambah field kewarganegaraan atau memalsukan hasil verifikasi untuk menutup gap.
 - Existing `identity_reference_ciphertext` adalah field nullable. Checkout baru wajib memiliki NIK; legacy rows tidak boleh diisi data palsu.
 - Existing phone dan emergency-contact fields nullable. Checkout baru wajib mengisinya; migrasi harus mempertahankan pembacaan legacy record dan menegakkan kelengkapan pada jalur/versi intake baru.
 - Jangan menambah unique constraint atas NIK, nama, atau nomor telepon. Orang yang sama dapat muncul di lebih dari satu Booking; stable identity adalah UUID + participant_reference.
