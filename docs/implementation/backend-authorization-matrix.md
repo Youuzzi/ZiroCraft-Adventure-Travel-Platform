@@ -41,8 +41,8 @@
 | `cms.page.update` | Mengubah draft | Expected revision dan owner/resource check |
 | `cms.page.preview` | Preview draft | Authenticated; no public cache/share by default |
 | `cms.page.publish` | Publish/unpublish revision | Step-up sesuai policy; optimistic concurrency; audit/outbox; media must be CLEAN/PUBLIC and revision-owned |
-| `cms.media.read` | Membaca media metadata | Hanya purpose PUBLIC_CONTENT; tidak dapat enumerate payment/refund/expense/operational private assets |
-| `cms.media.upload` | Upload media ke private quarantine | Server menetapkan purpose PUBLIC_CONTENT; size/type/checksum/object verification; scanner worker only may set CLEAN |
+| `cms.media.read` | Membaca media metadata | Hanya purpose CMS_CONTENT; tidak dapat enumerate CATALOG_CONTENT atau payment/refund/expense assets |
+| `cms.media.upload` | Upload media ke private quarantine | Server menetapkan purpose CMS_CONTENT; size/type/checksum/object verification; scanner worker only may set CLEAN |
 | `cms.site_configuration.read` | Membaca revision/pointer konfigurasi situs | Admin-only; draft/preview tidak public |
 | `cms.site_configuration.manage` | Mengubah/menerbitkan konfigurasi situs | Expected revision, step-up sesuai policy, audit |
 | `cms.navigation.read` | Membaca navigation source records | Tidak membaca draft/published snapshot lintas scope |
@@ -56,6 +56,9 @@
 | `catalog.product.create` | Membuat product draft | Field/category allowlist |
 | `catalog.product.update` | Mengubah product draft | Expected revision; snapshot transaksi tidak berubah |
 | `catalog.product.publish` | Publish catalog revision | Step-up sesuai policy; audit |
+| `catalog.product.media.read` | Membaca metadata media Catalog | Hanya purpose CATALOG_CONTENT; tidak membaca CMS/payment/refund/finance assets |
+| `catalog.product.media.upload` | Upload media Catalog ke quarantine | Server menetapkan CATALOG_CONTENT; scanner worker only may set CLEAN |
+| `catalog.product.media.manage` | Attach/detach media ke ProductMedia/TravelProductRevisionMedia | Product scope; DB purpose guard; historical revision association tetap immutable |
 | `catalog.destination.read` | Membaca destination | Draft/public distinction |
 | `catalog.destination.manage` | Create/update destination | Tidak mengubah Booking snapshot |
 | `catalog.experience_category.read` | Membaca kategori pengalaman | Participation type tetap terpisah |
@@ -80,11 +83,13 @@
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
 | `payment.obligation.read` | Membaca payment obligation | Read-only; tidak mengubah Booking |
 | `payment.submission.read` | Membaca submission metadata/evidence | Evidence download memerlukan scope/permission khusus jika diperlukan |
+| `payment.submission.proof.read` | Membaca binary bukti pembayaran | Booking/obligation scope, audit; tidak otomatis diberikan oleh metadata read atau verify |
 | `payment.submission.verify` | Verify/reject payment claim | Step-up; tidak otomatis memberikan refund/payout permission |
 | `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
 | `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
+| `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, fresh step-up, reason, audit |
 | `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
 | `operations.attendance.read` | Membaca attendance per Departure | Scope Departure; PII terpisah/masked |
 | `operations.attendance.manage` | Record attendance/actual departure | Scope Departure; correction auditable |
@@ -102,6 +107,8 @@
 | `operations.crew.assign` | Assign crew to Departure | Assignment validation; audit |
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
 | `finance.expense.read` | Read expense | Evidence access separately restricted |
+| `finance.expense.attachment.read` | Membaca binary lampiran expense | Expense scope, reason/audit; metadata read tidak otomatis memberi binary access |
+| `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari client |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
 | `finance.expense.void` | Void expense | Reason required; append-only history |
 | `finance.expense_category.read` | Membaca ExpenseCategory | Kategori aktif untuk input baru |
@@ -225,8 +232,8 @@ Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai
 - cms.page.* permissions apply only to static Page/PageRevision resources; Product detail is Catalog-owned and requires catalog.product.*.
 - cms.gallery.manage edits source records only; it does not publish a standalone gallery endpoint.
 - cms.media.upload grants quarantine upload only, not arbitrary download or access to private payment/refund/expense evidence.
-- Public media delivery is policy-gated (purpose PUBLIC_CONTENT + CLEAN + PUBLIC + current published revision association), not granted by cms.media.read.
+- Public media delivery is policy-gated (CMS_CONTENT for CMS revisions or CATALOG_CONTENT for Catalog revisions + CLEAN + PUBLIC + current published revision association), not granted by cms.media.read.
 
 ### Media purpose isolation
 
-CMS media list/read/attach hanya boleh mengakses MediaAsset dengan purpose PUBLIC_CONTENT. Domain Payment, Refund, dan Finance menetapkan purpose masing-masing di server-side upload workflow. RestrictedEvidenceRecord tetap memakai encrypted evidence storage terpisah dan permission evidence.*; tidak termasuk MediaAsset purpose. Purpose tidak dapat dipilih client, diubah setelah create, atau dibagikan lintas purpose. SG-008 migration, safe backfill, and purpose-mismatch guards are blockers before CMS media runtime.
+CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. Payment, Refund, dan Finance masing-masing menetapkan PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT pada server-side workflow. Satu asset tidak boleh dipakai lintas purpose; jika binary dibutuhkan dua domain, buat asset/object copy terpisah. RestrictedEvidenceRecord tetap memakai encrypted evidence storage terpisah dan permission evidence.*; tidak termasuk MediaAsset purpose. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. SG-008 migration, safe backfill, and all eight purpose guards are blockers before CMS/Catalog media runtime.
