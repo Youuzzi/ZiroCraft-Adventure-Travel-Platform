@@ -50,7 +50,6 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - **Foto KTP:** hanya sisi depan (`KTP_FRONT`) yang diminta pada V1; jangan meminta sisi belakang tanpa kebutuhan resmi baru.
 - **Gender:** controlled code `MALE`/`FEMALE`, label UI `Laki-laki`/`Perempuan`; referensi eRinjani TNGR yang ditinjau menggunakan `Male`/`Female`.
 - **Persetujuan checkout:** satu pernyataan Booker untuk seluruh data peserta yang diserahkan; server mencatat waktu dan versi teks. Tidak ada klaim bahwa peserta mengonfirmasi sendiri.
-- **Vocabulary gender:** database/API menggunakan kode `MALE` dan `FEMALE`; website menampilkan label `Laki-laki` dan `Perempuan`. Referensi eRinjani TNGR yang ditinjau menggunakan `Male`/`Female`; kebutuhan destinasi lain dipetakan saat onboarding, bukan menjadi semantic gate SG-001.
 
 ### 2.5 Pembayaran
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
