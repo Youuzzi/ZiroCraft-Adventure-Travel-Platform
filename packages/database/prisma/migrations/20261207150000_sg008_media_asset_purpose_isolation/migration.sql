@@ -324,7 +324,7 @@ BEGIN
      OR NEW.refund_payout_attempt_id IS DISTINCT FROM OLD.refund_payout_attempt_id
      OR NEW.expense_id IS DISTINCT FROM OLD.expense_id
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
-     OR NEW.created_by_user_id IS DISTINCT FROM OLD.created_by_user_id
+     OR (NEW.created_by_user_id IS DISTINCT FROM OLD.created_by_user_id AND NEW.created_by_user_id IS NOT NULL)
      OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'MediaAssetUploadIntent identity and target binding are immutable';
   END IF;
@@ -458,7 +458,7 @@ BEGIN
     INTO v_asset_purpose, v_visibility, v_scan_status
   FROM media_assets
   WHERE id = NEW.proof_media_asset_id
-  FOR KEY SHARE;
+  FOR SHARE;
 
   IF NOT FOUND OR v_asset_purpose <> 'PAYMENT_PROOF'
      OR v_visibility <> 'RESTRICTED' OR v_scan_status <> 'CLEAN' THEN
@@ -536,7 +536,7 @@ BEGIN
     INTO v_asset_purpose, v_visibility, v_scan_status
   FROM media_assets
   WHERE id = NEW.proof_media_asset_id
-  FOR KEY SHARE;
+  FOR SHARE;
 
   IF NOT FOUND OR v_asset_purpose <> 'REFUND_PROOF'
      OR v_visibility <> 'RESTRICTED' OR v_scan_status <> 'CLEAN' THEN
@@ -631,7 +631,7 @@ BEGIN
     INTO v_asset_purpose, v_visibility, v_scan_status
   FROM media_assets
   WHERE id = NEW.attachment_media_asset_id
-  FOR KEY SHARE;
+  FOR SHARE;
 
   IF NOT FOUND OR v_asset_purpose <> 'EXPENSE_ATTACHMENT'
      OR v_visibility <> 'RESTRICTED' OR v_scan_status <> 'CLEAN' THEN
@@ -715,7 +715,7 @@ BEGIN
     JOIN page_revision_media prm ON prm.media_asset_id = ma.id
     WHERE prm.page_revision_id = NEW.id
     ORDER BY ma.id
-    FOR KEY SHARE OF ma;
+    FOR SHARE OF ma;
 
     IF EXISTS (
       SELECT 1
@@ -742,7 +742,7 @@ BEGIN
     JOIN travel_product_revision_media tprm ON tprm.media_asset_id = ma.id
     WHERE tprm.travel_product_revision_id = NEW.id
     ORDER BY ma.id
-    FOR KEY SHARE OF ma;
+    FOR SHARE OF ma;
 
     IF EXISTS (
       SELECT 1
@@ -769,7 +769,7 @@ BEGIN
     JOIN site_configuration_revision_media scrm ON scrm.media_asset_id = ma.id
     WHERE scrm.site_configuration_revision_id = NEW.id
     ORDER BY ma.id
-    FOR KEY SHARE OF ma;
+    FOR SHARE OF ma;
 
     IF EXISTS (
       SELECT 1
