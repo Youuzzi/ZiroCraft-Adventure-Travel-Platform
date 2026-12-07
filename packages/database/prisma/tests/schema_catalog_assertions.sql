@@ -228,20 +228,32 @@ BEGIN
 END;
 $assert$;
 
--- Exercise the confirmed DP boundary: minimum 50%, strictly below 100%, FULL is separate.
-CREATE TEMP TABLE sg001_deposit_constraint_probe (
-  payment_plan VARCHAR(24) NOT NULL,
-  amount_due NUMERIC(14,2) NOT NULL,
-  deposit_amount NUMERIC(14,2),
-  CONSTRAINT sg001_deposit_constraint_probe_ck CHECK (
-    (payment_plan = 'FULL' AND deposit_amount IS NULL)
-    OR
-    (payment_plan = 'DEPOSIT_AND_BALANCE'
-      AND deposit_amount IS NOT NULL
-      AND deposit_amount >= ROUND(amount_due * 0.50, 2)
-      AND deposit_amount < amount_due)
-  )
-);
+-- Reuse the actual production CHECK expression from pg_constraint for boundary probes.
+DO $dp_probe_setup$
+DECLARE
+  v_check_definition TEXT;
+BEGIN
+  SELECT pg_get_constraintdef(oid)
+    INTO v_check_definition
+  FROM pg_constraint
+  WHERE conname = 'payment_obligations_deposit_amount_ck'
+    AND contype = 'c';
+
+  IF v_check_definition IS NULL THEN
+    RAISE EXCEPTION 'Production DP CHECK constraint is missing';
+  END IF;
+
+  EXECUTE format(
+    'CREATE TEMP TABLE sg001_deposit_constraint_probe (
+      payment_plan VARCHAR(24) NOT NULL,
+      amount_due NUMERIC(14,2) NOT NULL,
+      deposit_amount NUMERIC(14,2),
+      CONSTRAINT sg001_deposit_constraint_probe_ck %s
+    )',
+    v_check_definition
+  );
+END;
+$dp_probe_setup$;
 
 INSERT INTO sg001_deposit_constraint_probe VALUES
   ('DEPOSIT_AND_BALANCE', 100.00, 50.00),
@@ -253,14 +265,14 @@ DO $dp_boundary$
 BEGIN
   BEGIN
     INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 49.99);
-    RAISE EXCEPTION 'DP below 50%% was incorrectly accepted';
+    RAISE EXCEPTION 'DP below minimum was incorrectly accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
   END;
 
   BEGIN
     INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 100.00);
-    RAISE EXCEPTION 'DP equal to 100%% was incorrectly accepted';
+    RAISE EXCEPTION 'DP equal to full amount was incorrectly accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
   END;
