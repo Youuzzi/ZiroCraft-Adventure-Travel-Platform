@@ -12,7 +12,7 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Audit Meeting Point dan variasi paket](./meeting-point-and-package-variation-schema-review.md) — review historis; kontrak aktif berada pada logical schema, data dictionary, dan DDL design.
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
-- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 99 tabel/862 kolom pada SG-001 feature branch (main baseline 96/808), migration chain, dan PostgreSQL catalog assertions.
+- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 99 tabel/862 kolom pada main setelah PR #40, migration chain, dan PostgreSQL catalog assertions.
 - [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
 - [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
 - [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
