@@ -68,6 +68,21 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
+## SG-001 detailed acceptance suite
+
+The canonical scenario list and expected outcomes are maintained in [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Add at least these PostgreSQL/API/security tests before SG-001 implementation is released:
+
+- Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
+- Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
+- NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
+- One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
+- Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
+- Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
+- Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
+- SQL rollback after evidence row, allocation, payment obligation, attendance registration, audit/outbox, or idempotency write leaves no partial DB state; uploaded CLEAN object remains retryable if context valid.
+- Cleanup worker races claim and never deletes CLAIMED/legal-held evidence; orphan/missing-object reconciliation is idempotent.
+- Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
+
 ## 6. Authentication and authorization suite
 
 Setiap Admin endpoint harus memiliki:
