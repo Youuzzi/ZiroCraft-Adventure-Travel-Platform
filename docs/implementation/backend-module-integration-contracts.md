@@ -147,7 +147,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
 5. Jika transisi membuat Booking `CONFIRMED`, Booking confirmation orchestrator memanggil `Operations.RegisterDepartureParticipants` setelah payment records dikunci, dalam transaction context PostgreSQL yang sama. Kegagalan Operations membatalkan transisi CONFIRMED dan seluruh perubahan payment terkait.
 6. Payment, Booking history, Operations attendance (hanya jika CONFIRMED), AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
-6. Finance hanya membaca PaymentTransaction dan Booking facts; tidak ikut memutuskan atau mengubah status.
+7. Finance hanya membaca PaymentTransaction dan Booking facts; tidak ikut memutuskan atau mengubah status.
 
 Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, jangan mengubahnya diam-diam menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
 
