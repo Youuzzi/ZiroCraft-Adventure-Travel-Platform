@@ -77,11 +77,13 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
 - One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
 - Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
+- Claim-vs-cleanup race is exercised with both lock acquisition orders; DELETING/DELETED rows cannot be claimed, and CLAIMED/legal-held objects cannot be deleted by cleanup.
 - Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
 - Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
 - Private Trip Offer acceptance uses a context bound to that exact Offer, requires the matching context cookie, and requires one CLEAN slot-bound upload per participant; two concurrent accepts create one Booking and one GROUP allocation.
-- SQL rollback after evidence row, allocation, payment obligation, attendance registration, audit/outbox, or idempotency write leaves no partial DB state; uploaded CLEAN object remains retryable if context valid.
-- Cleanup worker races claim and never deletes CLAIMED/legal-held evidence; orphan/missing-object reconciliation is idempotent.
+- Initial checkout SQL rollback after evidence row, allocation, payment obligation, BookingStatusHistory, audit/outbox, or idempotency write leaves no partial checkout DB state and creates no attendance row; uploaded CLEAN object remains retryable if context valid.
+- Separate Booking-confirmation transaction rollback leaves neither Booking CONFIRMED nor partial attendance registration when Operations port fails.
+- Cleanup worker races claim through the DB-mediated DELETING reservation: if claim wins, no object deletion; if reservation wins, claim is rejected. Exact-version delete retries, already-missing-object reconciliation, and Legal Hold checks are idempotent.
 - Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
 
 ## SG-002 detailed acceptance suite
