@@ -225,7 +225,7 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 - This 15-minute rule is for the initial checkout payment only. It does **not** define the later `BALANCE` instruction validity; the balance amount remains due H-3 under the separate DP schedule. Do not apply the initial 15-minute window to the H-3 balance without a separate approved rule.
 - The browser countdown is display-only. The backend clock and persisted `valid_until` are authoritative; client timestamps or countdown state are never accepted as proof of timely payment.
 - At the deadline, if no timely recognized payment exists, the Booking transitions `PENDING_PAYMENT` → `EXPIRED`, its active `CapacityAllocation` transitions `ACTIVE` → `RELEASED` exactly once, and active initial payment instructions transition `ACTIVE` → `REVOKED`. The `PaymentObligation` remains derived from recognized transactions (normally `UNPAID`); do not invent an `EXPIRED` PaymentInstruction/PaymentObligation status. These transitions use existing schema values and do not require a new status or column.
-- A provider callback delivered after the deadline is evaluated using an authenticated provider transaction timestamp, not callback-delivery time. A proven provider payment completed before the deadline may be reconciled as timely. A genuinely late or ambiguous payment never auto-reactivates the Booking or reacquires capacity; it enters audited Admin reconciliation against verified amount/currency, provider evidence, Booking state, and remaining capacity. Customer-submitted `transferredAt` or browser timestamps are not trusted provider evidence. If capacity is unavailable, follow the applicable approved refund procedure; never oversell.
+- A provider callback delivered after the deadline is evaluated using an authenticated provider transaction timestamp, not callback-delivery time. A proven provider payment completed before the deadline is not misclassified as late solely because webhook delivery was delayed; it enters reconciliation against Booking state and remaining capacity. If the Booking has already expired and capacity has been released, any recovery remains an audited Admin decision and never automatically reacquires capacity. A genuinely late or ambiguous payment also enters audited Admin reconciliation against verified amount/currency, provider evidence, Booking state, and remaining capacity. Customer-submitted `transferredAt` or browser timestamps are not trusted provider evidence. If capacity is unavailable, follow the applicable approved refund procedure; never oversell.
 - Expiry and payment callback/verification races must be serialized under the canonical transaction lock order and be idempotent. Duplicate expiry jobs/callbacks cannot release capacity twice or confirm an expired Booking.
 - Due timestamps and the final consequence for an H-3 overdue participant who remains reachable are separate NUN policy matters; nullable dates are not invented by the API.
 - PaymentObligation status is derived from recognized PaymentTransactions and obligation amount; client cannot set it.
@@ -241,7 +241,24 @@ Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang te
 
 Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
 
-For the initial `FULL`/`DEPOSIT` instruction, the response includes `bookingStatus` and `activeInstructions[]`; each instruction includes `validUntil`. On expiry the response reports `bookingStatus=EXPIRED` with no active instructions. The API does not introduce a new `EXPIRED` PaymentInstruction status: persisted instruction status is `REVOKED`, Booking status is `EXPIRED`, and the capacity allocation is `RELEASED`. The initial 15-minute rule does not determine validity for a later `BALANCE` instruction.
+For the initial `FULL`/`DEPOSIT` instruction, the response includes `bookingStatus` and `activeInstructions[]`; each instruction includes a non-null `validUntil`. A later `BALANCE` instruction may return `validUntil: null` until its separate validity policy is defined. Example while awaiting initial payment:
+
+```json
+{
+  "bookingStatus": "PENDING_PAYMENT",
+  "activeInstructions": [
+    {
+      "paymentStage": "FULL",
+      "amountExpected": "1500000.00",
+      "destinationName": "NUN ADVENTURE",
+      "destinationAccount": "configured-account-reference",
+      "validUntil": "2026-12-07T18:30:00Z"
+    }
+  ]
+}
+```
+
+After expiry the response is `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. The API does not introduce a new `EXPIRED` PaymentInstruction status: persisted instruction status is `REVOKED`, Booking status is `EXPIRED`, and the capacity allocation is `RELEASED`. The initial 15-minute rule does not determine validity for a later `BALANCE` instruction.
 
 ### 4.3.1 Payment proof upload intent
 
