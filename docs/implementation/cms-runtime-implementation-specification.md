@@ -39,7 +39,7 @@ CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion
 | FaqItem | Mutable source/editing record; bukan public source langsung |
 | NavigationMenu, NavigationItem | Mutable source/editing records; bukan public source langsung |
 | GalleryAlbum, GalleryItem | Source/editing records; tidak punya standalone immutable publication owner |
-| MediaAsset | File metadata, opaque storage key, visibility, scan state; purpose classification is missing and tracked as SG-008 |
+| MediaAsset | File metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state; SG-008 purpose schema is merged via PR #46 |
 | TravelProduct, TravelProductRevision | Catalog-owned product identity dan content snapshot |
 | TravelProductRevisionMedia | Media associations milik satu product revision |
 | ProductMedia | Mutable Catalog editing relation; bukan public source langsung |
@@ -179,7 +179,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 > SG-008 detailed purpose map, eight association guards, migration/backfill, and permission boundaries: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS upload sets CMS_CONTENT only; Catalog assets use CATALOG_CONTENT and must not appear in CMS Media Library.
 
-MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Schema saat ini belum memiliki purpose/domain classification; SG-008 wajib menambahkan purpose immutable sebelum CMS media listing/upload runtime dibuat.
+MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46; media listing/upload runtime tetap menunggu target preflight serta adapter storage/scanner yang terverifikasi.
 
 CMS Media application service memiliki metadata, upload intent, attachment validation, scan state, dan delivery policy. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
@@ -415,7 +415,7 @@ CMS runtime coding may start only when:
 1. This specification and aligned API contracts are merged to main (this document must be merged to main before CMS runtime implementation begins).
 2. CMS template registry keys and versioning envelope are agreed with the frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
-4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are merged before CMS media list/read/attach runtime is implemented. **SG-008 remains a blocking prerequisite until its migration, safe backfill, immutable purpose guard, and all association-purpose database guards are merged and verified.**
+4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are already merged via PR #46. Before CMS media list/read/attach runtime, run populated-target DB/storage preflight and verify provider/scanner adapters. **Do not recreate the migration; runtime remains blocked until environment gates pass.**
 5. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
 6. Permission matrix and data traceability map every CMS use case to owner model, service, endpoint/worker, permission, and test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
