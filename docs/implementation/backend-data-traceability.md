@@ -21,6 +21,13 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 
 ## 3. Traceability per domain
 
+Design package references:
+- [SG-001 — Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
+- [SG-008 — CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
+- [SG-003 — PRE_TRIP Preparation](./sg-003-departure-preparation-design.md)
+- [SG-004 — Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md)
+- [SG-002 — Participant Attendance](./sg-002-departure-participant-attendance-design.md)
+
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
 |---|---|---|---|---|---|---|
 | IAM-001 | User, Session, AuditEvent | Identity.Login | POST /auth/login | Public login; account state | IAM-LOGIN-001..006 | Endpoint awal ada; full security tests pending |
@@ -41,7 +48,6 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | SCH-003 | Departure, CapacityAllocation | Scheduling.AvailabilityQuery | GET /public/departures | Public catalog scope | SCH-AVAILABILITY-001..005 | Rancangan |
 | SCH-004..007 | Departure, CapacityAllocation | Scheduling.CapacityAllocation | Internal application interface / worker | Booking orchestration; system reconciliation | SCH-CAPACITY-001..014 | Internal contract TBD |
 | SCH-008 | Departure, DepartureCancellationEvent, DepartureCancellationResolution | Scheduling.OperatorCancellation | Admin Departure cancellation endpoint TBD | scheduling cancellation permission TBD; scope Departure | SCH-CANCEL-001..006 | Endpoint/permission code TBD |
-> SG-001 field-level design, session/slot binding, storage/scanner contract, transaction, migration and test details: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The traceability row below remains a proposed mapping; runtime and schema are not implemented.
 
 | BKG-001..003 | Booker, Booking, BookingParticipant, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, RestrictedEvidenceRecord, BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantCheckout + Evidence.Intake | POST /public/checkout/contexts; participant-slot KTP upload-intent/complete/status endpoints; POST /public/bookings (`participants[]` + `ktpUploadIntents[]`); Private Trip acceptance uses context bound to exact Offer; website-bound booking/payment page | Anonymous checkout context bound to participant slots; evidence.intake service permission; no customer account/OTP/intake link | BKG-OPEN-001..014, BKG-PAX-CHECKOUT-001..010, EVD-CHECKOUT-001..020 | Rancangan; SG-001 schema/storage/scanner contract required before Booking runtime
 | BKG-004 | PrivateTripRequest | Booking.CreatePrivateTripRequest | POST /public/private-trip-requests | Public; abuse/rate limit | BKG-PRIVATE-REQUEST-001..006 | Rancangan |
@@ -54,11 +60,8 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 | PAY-006..008 | Refund, RefundPayout, RefundPayoutAttempt, PaymentTransaction, PaymentObligation, MediaAsset (REFUND_PROOF), MediaAssetUploadIntent | Payment.Refund | /admin/refunds/* | payment.refund.*; source-payment scope; payout proof separately permissioned | PAY-REFUND-001..016 | Rancangan |
 | PAY-009 | PaymentTransaction, RefundPayout, ReconciliationRecord | Payment.ReconciliationRead | Admin query contract TBD | payment/refund read permission | PAY-RECON-001..008 | TBD |
 | OPS-001..003 | Departure, Booking, BookingParticipant, DepartureParticipantAttendance, DepartureHistoryParticipant, AuditEvent | Operations.ManifestAndAttendance | /admin/operations/departures/{id}/manifest; scoped attendance update/finalize | operations.manifest.read, operations.attendance.read/manage/correct, operations.departure_history.finalize/revise, participant PII scopes | OPS-MANIFEST-001..014 | Rancangan; SG-002 migration requires status model, composite integrity, and Operations registration port |
-> SG-002 live attendance/two-axis/history revision contract: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md). Attendance registration occurs on Booking CONFIRMED, not initial checkout.
-> SG-003 detailed snapshot/readiness/lock contract: [SG-003 Design V1](./sg-003-departure-preparation-design.md). `ChecklistItem.is_active` is a proposed template-retirement field, not current schema.
 
 | OPS-004..006 | DeparturePreparation, DeparturePreparationChecklistRecord, TripExecution, OperationalChecklist, ChecklistItem, ChecklistRecord, OperationalNote | Operations.DeparturePreparation + Operations.TripExecution | /admin/operations/departures/{id}/preparation; /execution/* | operations.preparation.read/manage, operations.execution.manage, operations.checklist.*; ChecklistItem.is_active retirement | OPS-EXECUTION-001..012 | Rancangan; SG-003 migration required; PRE_TRIP snapshots separate from execution checklists |
-> SG-004 planned/actual source-link and overlap contract: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). CrewRole is a controlled operational role catalogue, not a platform User role.
 
 | OPS-007 | CrewProfile, CrewRole, DepartureCrewAssignment, TripExecution, CrewAssignment | Crew.Assignment | /admin/crew; /admin/operations/departures/{id}/planned-crew-assignments; /execution/crew-assignments | crew.read/manage/pii.read, operations.crew.assign, operations.crew.actual.manage, operations.crew.roles.manage | CREW-ASSIGN-001..008 | Rancangan; SG-004 planned/actual separation, overlap validation, and idempotent execution snapshot required |
 | OPS-008 | DepartureHistoryRecord, DepartureHistoryParticipant | Operations.DepartureHistory | GET /admin/operations/departures/{id}/history; POST /admin/operations/departures/{id}/history/finalize | operations.departure_history.read/finalize | OPS-HISTORY-001..010 | Rancangan |
