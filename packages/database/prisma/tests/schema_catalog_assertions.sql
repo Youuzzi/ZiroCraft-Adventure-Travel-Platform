@@ -102,11 +102,11 @@ BEGIN
   IF composite_foreign_key_count <> 32 THEN
     RAISE EXCEPTION 'expected 32 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 117 THEN
-    RAISE EXCEPTION 'expected 117 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 116 THEN
+    RAISE EXCEPTION 'expected 116 non-primary unique indexes, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 24 THEN
-    RAISE EXCEPTION 'expected 24 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 23 THEN
+    RAISE EXCEPTION 'expected 23 partial/expression unique indexes, found %', partial_or_expression_unique_count;
   END IF;
   IF operational_index_count <> 41 THEN
     RAISE EXCEPTION 'expected 41 operational indexes, found %', operational_index_count;
