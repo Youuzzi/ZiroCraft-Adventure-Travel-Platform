@@ -166,10 +166,10 @@ If later the product requires long travel/rest buffers, cross-day multi-shift ca
 Start use case order:
 1. Lock Departure.
 2. Validate Departure startable and no existing TripExecution.
-3. Validate SG-003 DeparturePreparation READY; preparation lock occurs before crew row locks.
-4. Lock confirmed CrewProfile IDs sorted.
-5. Revalidate planned assignment statuses and no overlap; reject inactive crew.
-6. Create TripExecution IN_PROGRESS.
+3. Lock and validate SG-003 DeparturePreparation READY.
+4. Insert TripExecution IN_PROGRESS inside the same uncommitted transaction (unique Departure guard prevents a competing start).
+5. Lock confirmed CrewProfile IDs sorted.
+6. Revalidate planned assignment statuses and no overlap; reject inactive crew.
 7. Create one CrewAssignment per CONFIRMED planned assignment, with source_planned_assignment_id; mark source rows ACTUALIZED.
 8. Create/retain actual schedule reservation semantics through the trigger-protected active assignment rows.
 9. Write AuditEvent/OutboxMessage and commit.
