@@ -4,7 +4,7 @@
 
 ## 1. Kondisi desain saat ini
 
-- Main baseline had 96 tables/808 columns; SG-001 feature branch aligns Logical Schema, Data Dictionary, and Prisma at **99 tables and 857 scalar columns**.
+- Main baseline had 96 tables/808 columns; SG-001 feature branch aligns Logical Schema, Data Dictionary, and Prisma at **99 tables and 858 scalar columns**.
 - DDL Design maps 99 tables on the SG-001 feature branch; baseline migration 0001 created 95 tables, security migration 0004 added `rate_limit_buckets`, and SG-001 migration adds three checkout/upload tables. Security migrations 0003/0005 add MFA/recovery lifecycle columns.
 - Kelima migration telah diterapkan pada baseline PostgreSQL 18.7 CI. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
@@ -120,7 +120,7 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema and Data Dictionary are aligned with Prisma: 99 tables / 857 columns on SG-001 feature branch.
+- [x] Logical Schema and Data Dictionary are aligned with Prisma: 99 tables / 858 columns on SG-001 feature branch.
 - [x] All 99 Data Dictionary tables are covered by DDL Design and Prisma Schema on the SG-001 feature branch.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
