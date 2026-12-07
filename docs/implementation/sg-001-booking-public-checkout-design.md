@@ -20,12 +20,12 @@ Keputusan CONFIRMED yang menjadi invariant:
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- Main baseline migration `20261205080000_initial_schema` has nullable Booker/participant contact and identity fields and no SG-001 checkout tables. PR #40 migration on main adds conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
+- The original `20261205080000_initial_schema` migration created nullable Booker/participant contact and identity fields and no SG-001 checkout tables. PR #40 adds the SG-001 tables/fields and conditional V1 completeness constraints to the current main migration chain while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
-- Migration integrity saat ini hanya mempunyai FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking; belum ada composite FK yang membuktikan participant dan Booking adalah pasangan yang sama.
+- The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
-Model/kolom checkout baru belum ada pada migration chain tersebut. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
+Those two baseline migrations predate SG-001; the current main migration chain now also includes `20261207100000_sg001_booking_public_checkout`. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
 ## 2. Batas domain dan ownership
 
