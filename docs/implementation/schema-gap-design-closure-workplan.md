@@ -26,10 +26,10 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
 | SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 4 | Final cross-doc/API/schema reconciliation; verify target storage/scanner configuration; preflight migration/data compatibility; DP SQL constraint coordinated later |
-| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Preflight inventory query/runbook; verify target data/object provenance; finalize provider/scanner/CDN adapter and trigger migration review |
-| SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Final API/authorization/traceability/data dictionary reconciliation; PostgreSQL trigger and concurrency implementation plan |
-| SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | Final API/authorization/traceability reconciliation; verify trigger lock protocol, isolation behavior, and historical backfill |
-| SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Final Booking confirmation/Operations transaction reconciliation; legacy history backfill classification and DB state/immutability guards |
+| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Read-only eight-association SQL preflight is now included; still verify target data/object provenance, finalize provider/scanner/CDN adapter, and review trigger migration/rollback against the real target database |
+| SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
+| SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
+| SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Booking confirmation/Operations transaction, API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is legacy history backfill classification and DB state/immutability guards |
 
 These are comprehensive design proposals, not closed implementation approvals. The explicit NUN gates are listed in [Client Decision Register](../business/client-decisions-and-open-items.md). A gap remains DESIGN HOLD until its business gates are resolved and engineering/data gates pass review.
 
