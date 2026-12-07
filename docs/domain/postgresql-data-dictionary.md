@@ -195,6 +195,29 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 3. Detail nominal/aturan pembayaran terlambat, DP, dan pelunasan yang bergantung pada keputusan NUN ADVENTURE.
 4. Versi PostgreSQL yang dipatok dan strategi locking final setelah pengujian integrasi.
 
+## SG-001 proposed schema delta — not yet migrated
+
+> This section is a design proposal only. The current Prisma/SQL schema remains unchanged until a separately approved implementation migration. Canonical detail: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md).
+
+### Existing table extensions proposed
+
+| Table | Proposed fields/delta | Notes |
+|---|---|---|
+| `bookers` | Existing `email` and `phone` remain physically nullable until legacy remediation is designed; V1 checkout requires both for newly created bookings | Do not fabricate legacy contact data |
+| `booking_participants` | `date_of_birth date`, `gender_code varchar(24)`, `ktp_address text`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)`; region/nationality field remains semantic-gated | Existing name, encrypted identity reference, phone, emergency name/phone are reused; no plaintext NIK |
+| `booking_participants` | Add explicit intake version/completion discriminator if legacy rows cannot be backfilled to all new required fields | Conditional completeness CHECK for new intake only; do not invent values for historical rows |
+| `restricted_evidence_records` | Add unique composite target on `booking_participants(id, booking_id)` and composite FK from evidence `(participant_id, booking_id)` | KTP evidence must belong to the same Booking as its participant |
+
+### Proposed temporary checkout tables
+
+| Table | Purpose and key fields | Required constraints |
+|---|---|---|
+| `public_checkout_contexts` | `id uuid`, `context_token_hash bytea`, `checkout_kind`, typed target `departure_id` or `private_trip_offer_id`, `participant_count`, `status`, `created_at`, `last_activity_at`, `expires_at` | Unique token hash; target-kind XOR; count > 0; terminal states cannot mutate |
+| `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at` | UNIQUE(context, slot_number); UNIQUE(id, context) for composite child FK |
+| `temporary_restricted_uploads` | `id uuid`, `checkout_context_id`, `participant_slot_id`, `evidence_type`, unique opaque `storage_key`, expected/verified MIME, size, checksum, upload status, scan status, expiry, claim timestamp, unique claimed evidence reference | Composite FK slot+context; partial unique active attempt per slot; unique/FK claim; state changes restricted to trusted backend/scanner |
+
+Partial indexes, functional indexes, and cross-row guards remain SQL migration-owned where Prisma cannot express them. CHECK constraints are row-local; use composite FK/unique/trigger as appropriate for cross-row invariants. No polymorphic target FK is proposed.
+
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
 | Invariant | PostgreSQL | Aplikasi/transaksi |
