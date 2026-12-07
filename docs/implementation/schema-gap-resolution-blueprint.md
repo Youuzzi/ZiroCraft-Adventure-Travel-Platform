@@ -1,5 +1,8 @@
 # Blueprint Resolusi Schema Gaps V1
 
+> **SG-003/SG-004 amendment notice:** SG-003 PRE_TRIP preparation schema and SG-004 planned-crew lifecycle/overlap schema proposals below are superseded and must not be treated as V1 migration blockers. SG-004 still needs a minimal Departure crew roster persistence design. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. SG-002 through SG-004 and SG-008 remain in their respective design/implementation states. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
