@@ -276,6 +276,7 @@ Asset deletion is not a CMS endpoint. Orphan cleanup checks all eight associatio
 
 ### Database / migration
 - A PAYMENT_PROOF asset cannot be attached to more than one PaymentSubmission; REFUND_PROOF cannot be reused across RefundPayout rows; EXPENSE_ATTACHMENT cannot be reused across Expense rows.
+- Migration creates one CLAIMED MediaAssetUploadIntent bound to each legacy financial source record; same-purpose financial reuse is split per source; legacy CMS/Catalog assets may have no upload intent.
 - MediaAssetUploadIntent target columns and purpose are immutable; invalid status transitions are rejected; target mismatch across Booking/RefundPayoutAttempt/Expense is rejected; a claimed intent cannot be claimed again.
 - Each of eight associations accepts only its expected purpose.
 - All eight association INSERT paths reject wrong-purpose asset.
