@@ -116,6 +116,8 @@ No production database migration, provider provisioning, populated target prefli
 
 ## 7. Documentation completion checklist
 
+The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation Closure Plan](./sg-001-sg-008-documentation-closure-plan.md). The checklist below separates documentation completeness from later provider and environment execution; do not mark an environment gate complete based on documentation or clean-database CI.
+
 ### SG-001
 - [x] Frozen business/engineering design exists.
 - [x] Schema and migration baseline merged.
@@ -127,7 +129,8 @@ No production database migration, provider provisioning, populated target prefli
 - [ ] NUN operational WNI verification sign-off.
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [ ] NUN expiry/late-payment and destination permit mapping decisions closed where required for launch.
-- [ ] Infrastructure provider and encryption/storage/scanner capability manifest approved.
+- [ ] NUN operational decisions and policy gates are approved or explicitly isolated behind documented hard gates (see closure plan).
+- [ ] ZiroCraft encryption/storage/scanner/provider capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
 
 ### SG-008
@@ -137,11 +140,14 @@ No production database migration, provider provisioning, populated target prefli
 - [x] Media runtime implementation specification added.
 - [x] Frontend integration contract added.
 - [x] SG-specific test traceability added.
+- [ ] Retention/legal-hold owner and required policy by purpose are approved or explicitly isolated behind a documented hard gate.
+- [ ] ZiroCraft storage/scanner/delivery capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
+- [ ] Documentation consistency review and final documentation-complete sign-off.
+
+### SG-008 later environment / activation gates — not Documentation Complete checkboxes
 - [ ] Read-only preflight against each populated target database.
 - [ ] Existing object-storage inventory and versioned manifest.
-- [ ] Storage/scanner/delivery provider capabilities selected and verified.
-- [ ] Retention/legal-hold ownership and policy closed.
-- [ ] Documentation consistency review and final documentation-complete sign-off.
+- [ ] Selected storage/scanner/delivery providers verified in a representative environment.
 
 ## 8. Documentation-complete vs implementation-complete
 
