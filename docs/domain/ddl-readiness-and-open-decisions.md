@@ -76,6 +76,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP minimal 50% (minimum dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
+- [ ] Reconcile physical Prisma/SQL CHECK currently enforcing exact 50% with the newly confirmed minimum-50% policy; no migration/runtime change has been applied yet.
 - [x] Nominal tahap dihitung backend; pelanggan tidak dapat mengirim nominal DP arbitrer.
 - [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
@@ -93,7 +94,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Area | Kondisi aktual | Pekerjaan tersisa |
 |---|---|---|
 | PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
-| Migration | 0001 Prisma baseline + 0002 SQL integrity berhasil pada database kosong | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
+| Migration | Kelima migration 0001–0005 (Prisma baseline, SQL integrity, dan tiga security migrations) berhasil diterapkan pada database kosong di CI | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
 | Schema catalog | CI memeriksa 96 tabel, PK/FK, composite FK, unique/partial indexes, 38 operational indexes, 169 CHECK, trigger, serta security indexes/columns | Selaraskan assertion dengan setiap migration baru |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
