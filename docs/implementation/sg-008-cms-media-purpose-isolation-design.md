@@ -122,6 +122,12 @@ Required invariants:
 
 This model binds Payment proof to Booking before PaymentSubmission exists, Refund proof to a specific RefundPayoutAttempt, and Finance attachment to an Expense. Therefore Finance flow creates Expense first without attachment, then uploads and attaches; failed upload does not corrupt or duplicate the Expense record.
 
+Target-binding guards on financial associations must validate both purpose and source resource:
+- PaymentSubmission: the upload intent must be PAYMENT_PROOF, unexpired, UPLOADED, MediaAsset CLEAN, and `MediaAssetUploadIntent.booking_id` must equal the Booking reached through `PaymentSubmission.payment_obligation_id`. Claim intent and create PaymentSubmission in the same transaction.
+- RefundPayout: the upload intent must be REFUND_PROOF and target a RefundPayoutAttempt whose `refund_id` equals the payout's `refund_id`; the successful attempt's `payout_id` must point to that RefundPayout. Use a deferred constraint trigger or equivalent transaction-level validation because payout and attempt link are completed in one transaction.
+- Expense: the upload intent must be EXPENSE_ATTACHMENT, target the same Expense.id, be unexpired/UPLOADED, and MediaAsset must be CLEAN. Attach and mark CLAIMED atomically.
+- A claimed financial upload intent cannot be re-used or moved to another source record. Association UPDATE that changes the proof/attachment must require a new intent and must preserve the old asset's audit/retention lifecycle.
+
 ### 4.4 Purpose guard matrix
 
 | Association | Expected purpose | Null allowed |
