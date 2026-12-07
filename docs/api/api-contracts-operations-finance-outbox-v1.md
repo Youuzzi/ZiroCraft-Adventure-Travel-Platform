@@ -129,6 +129,12 @@ Finance is operational finance-lite, not full General Ledger/ERP. It does not de
 
 ### 6.1 Overview and expenses
 
+| Method & path | Permission | Request | Response | Rule |
+|---|---|---|---|---|
+| POST `/admin/finance/expenses/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, short-lived upload target, expiry | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
+
+
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Booking value, recognized cash, outstanding, successful refund payout, expense totals as separate measures |
