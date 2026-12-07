@@ -77,7 +77,7 @@ Keep existing `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`
 Constraints:
 - UNIQUE `(trip_execution_id, crew_profile_id, assignment_role)` to prevent duplicate actual role assignment.
 - Add composite unique target `TripExecution(id, departure_id)`; FK `CrewAssignment(trip_execution_id, departure_id)` → `TripExecution(id, departure_id)`.
-- Composite FK `(source_planned_assignment_id, departure_id, crew_profile_id, assignment_role)` → `DepartureCrewAssignment(id, departure_id, crew_profile_id, assignment_role)`; this proves the planned source is the same Departure/CrewProfile/role. NULL source is allowed only for audited ad-hoc actual assignment, where `notes` is non-empty and serves as the reason.
+- Composite FK `(source_planned_assignment_id, departure_id, crew_profile_id, assignment_role)` → `DepartureCrewAssignment(id, departure_id, crew_profile_id, assignment_role)`; this proves the planned source is the same Departure/CrewProfile/role. NULL source is allowed only for audited ad-hoc actual assignment, where the API `reason` is persisted as non-empty `notes`.
 - REMOVED requires removed actor/time/reason; ACTIVE has no removal metadata.
 - No hard delete. Actual add/remove is a separate auditable fact. Add/remove is allowed only while TripExecution is IN_PROGRESS; COMPLETED/ABORTED freezes actual assignment rows.
 - A planned assignment can produce at most one actual assignment (UNIQUE source link). Ad-hoc actual assignment has source_planned_assignment_id NULL and requires reason.
