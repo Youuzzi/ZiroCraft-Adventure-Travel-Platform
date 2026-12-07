@@ -128,77 +128,13 @@ DepartureHistoryParticipant stores only immutable finalized booleans/timestamps.
 
 Booking confirmation timing is decided: verified selected DP stage (minimum 50%, below 100%) or verified FULL (100%) changes Booking to CONFIRMED. Remaining NUN decisions are late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
 
-## 4. SG-003 — DeparturePreparation dan PRE_TRIP checklist
+## 4. SG-003 — simplified PRE_TRIP operating model
 
-> Detailed lifecycle, snapshot model, template selection, no-checklist handling, execution lock, migration and acceptance criteria: [SG-003 Design V1](./sg-003-departure-preparation-design.md). This section is the concise baseline; the linked design owns exact field/transition/test contracts.
+SG-003 no longer creates an internal PRE_TRIP checklist/readiness subsystem. NUN publishes participant packing/equipment guidance through the existing CMS package-content capability and coordinates participants/crew offline. No DeparturePreparation tables, checklist snapshots, readiness state, evidence workflow, or TripExecution READY gate are required. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
-### 4.1 Masalah yang diverifikasi pada schema main
+## 5. SG-004 — minimal Departure crew roster
 
-OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required tetapi belum memiliki is_active. ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
-
-### 4.2 Model proposal
-
-Parent `DeparturePreparation`:
-- One per Departure (UNIQUE departure_id).
-- status DRAFT/READY/CANCELLED, optimistic version, template_set_hash, snapshot actor/time, ready actor/time, reopen reason/actor/time, cancellation reason/actor/time, and optional no_checklist_reason.
-- READY requires all required snapshot items COMPLETED. If no snapshot item applies, a non-empty no_checklist_reason is required.
-- No TripExecution FK is needed on the preparation parent; execution is discovered through the Departure relation and locks the preparation after start.
-
-Child `DeparturePreparationChecklistRecord`:
-- Parent FK, source Checklist + ChecklistItem IDs, template name/scope and item label/order/required snapshots, status PENDING/COMPLETED/SKIPPED, notes, completion actor/time.
-- UNIQUE (preparation_id, source_checklist_item_id); composite FK proves source item belongs to source checklist.
-- Required item cannot SKIP; optional SKIPPED requires reason.
-
-Add `ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true` so an item can be retired without destructive deletion. OperationalChecklist.is_active controls whole template. New preparation copies only selected active PRE_TRIP templates and their active items. Admin selection is the recommended baseline because current schema has no product/Departure applicability mapping; NUN must confirm whether all active PRE_TRIP templates instead apply globally.
-
-### 4.3 Lifecycle
-
-1. Create one Preparation for a Departure before execution; selected active PRE_TRIP templates/items are snapshotted under deterministic row locks.
-2. Template edits/deactivation never rewrite existing snapshots. New requirements are added only through explicit append/reopen with reason/audit; old snapshot rows are not overwritten/deleted.
-3. Required items must be COMPLETED before READY. Optional items may remain PENDING or be SKIPPED with non-empty reason.
-4. READY records actor/time and validates required rows transactionally. Reopen READY to DRAFT requires permission, reason, and audit; only before TripExecution exists.
-5. Recommended V1 gate: every Departure requires Preparation READY before TripExecution starts. If no checklist items apply, READY requires explicit no-checklist acknowledgement. No fake TripExecution is created.
-6. Once TripExecution exists (including ABORTED), preparation is read-only. Material schedule/route/Meeting Point changes before start invalidate READY and return Preparation to DRAFT.
-7. DepartureHistory captures Preparation status/version/template hash and per-item snapshot outcomes. History revisions remain immutable.
-
-### 4.4 Tests
-
-- PRE_TRIP snapshots exist before TripExecution; ON_TRIP/POST_TRIP remain under TripExecution ChecklistRecord.
-- One Preparation per Departure; selected template/item source pairs valid; inactive items and wrong-scope templates rejected.
-- Template edit/deactivation does not rewrite existing snapshot.
-- Required incomplete item blocks READY; optional SKIPPED requires reason; empty snapshot requires no-checklist reason.
-- Reopen READY requires permission/reason/audit; material Departure changes invalidate READY.
-- TripExecution start requires READY Preparation and locks parent/children; start race is serialized.
-- Departure cancellation makes Preparation CANCELLED; history captures preparation state; no fake TripExecution is created.
-
-## 5. SG-004 — DepartureCrewAssignment
-
-> Detailed model, role catalogue, planned/actual lifecycle, composite source links, overlap trigger/lock protocol, migration, and acceptance tests: [SG-004 — Planned Crew Assignment Design V1](./sg-004-planned-crew-assignment-design.md). This concise section follows that design; older shorthand is superseded where it differs. SG-004 remains DESIGN HOLD.
-
-### 5.1 Masalah yang diverifikasi pada schema main
-
-CrewProfile adalah identitas operasional kru, bukan User/staff account. CrewAssignment saat ini wajib trip_execution_id sehingga hanya merepresentasikan assignment saat eksekusi sudah dimulai. Planned crew untuk Departure sebelum start tidak dapat disimpan tanpa membuat TripExecution palsu. CrewAssignment juga belum memiliki status/removal/source linkage dan belum ada overlap enforcement.
-
-### 5.2 Model proposal
-
-- `CrewRole`: controlled role catalogue; NUN defines role codes, inactive roles cannot be assigned.
-- `DepartureCrewAssignment`: planned assignment with status PLANNED/CONFIRMED/WITHDRAWN/CANCELLED/SUPERSEDED/ACTUALIZED, actor/time/reason, version, and no hard delete.
-- `CrewAssignment`: actual execution assignment with Departure composite link, source planned assignment link, ACTIVE/REMOVED state, and removal actor/time/reason.
-- A confirmed planned row is copied once to actual CrewAssignment at TripExecution start. Source plan becomes ACTUALIZED; ad-hoc actual crew requires reason and does not rewrite the plan.
-- A replacement marks the old plan SUPERSEDED and creates a new planned row.
-
-### 5.3 Overlap and execution handoff
-
-- Use Departure.starts_at/ends_at as the single schedule source.
-- PostgreSQL triggers serialize assignment changes by locking Departure first and CrewProfile rows in sorted order, then checking planned assignments across Departures and actual assignments whose TripExecution is IN_PROGRESS.
-- Half-open intervals `[start-buffer_before, end+buffer_after)`; initial buffer is zero until NUN confirms a policy. Actual assignments on an IN_PROGRESS TripExecution reserve the crew until execution completes/aborts.
-- Departure schedule changes revalidate all active planned assignments; schedule updates after TripExecution start are rejected.
-- TripExecution start follows SG-003 preparation gate, then copies CONFIRMED crew rows atomically. Actual add/remove after start uses ACTIVE/REMOVED soft state and reason/audit.
-- CrewProfile deactivation is rejected while active planned or in-progress actual assignments exist. CrewProfile never creates a User or Dashboard permission.
-
-### 5.4 Open gates and tests
-
-NUN must confirm: multiple roles per crew/Departure, whether CONFIRMED requires crew self-acceptance, overlap buffer, and role vocabulary. Tests cover concurrent cross-Departure overlap, schedule-change conflicts, source-link integrity, idempotent handoff, ad-hoc actual crew reason, soft removal, and history snapshots.
+SG-004 retains a simple Admin-maintained crew roster per Departure. The proposed persistence record and CRUD contract are defined in [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). No CrewRole catalogue, planned-assignment lifecycle, overlap/buffer triggers, or automatic TripExecution handoff is required. Crew confirmation and availability remain offline. This minimal roster model is the only remaining SG-004 schema gap; no migration/runtime implementation is authorized yet.
 
 ## 6. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
