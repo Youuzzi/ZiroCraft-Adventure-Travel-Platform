@@ -108,7 +108,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99 tabel, 858 kolom setelah SG-001 checkout persistence). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99 tabel, 862 kolom setelah SG-001 checkout persistence). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -399,7 +399,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 ## 10. Kriteria implementasi dan verifikasi
 
-- [x] Semua 99 tabel dan 858 kolom cocok dengan Data Dictionary/Prisma pada SG-001 feature branch.
+- [x] Semua 99 tabel dan 862 kolom cocok dengan Data Dictionary/Prisma pada SG-001 feature branch.
 - [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
