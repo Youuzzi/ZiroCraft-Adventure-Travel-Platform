@@ -312,10 +312,10 @@ Rules:
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
 - Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
-- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`.
-- Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
+- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`.
+- Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Payment verifier does not automatically gain refund approval/payout permission.
-- Evidence proof media is PRIVATE; restricted identity documents use separate Restricted Evidence contract.
+- Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
 - All payment verification, refund decisions, payout attempts/results and sensitive evidence reads are audited. No full NIK, token, proof binary or bank credentials in AuditEvent metadata.
 
 ## 9. Domain errors
