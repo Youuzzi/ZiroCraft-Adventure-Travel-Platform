@@ -434,6 +434,11 @@ DECLARE
   v_visibility text;
   v_scan_status text;
 BEGIN
+  IF TG_OP = 'UPDATE'
+     AND NEW.payment_obligation_id IS DISTINCT FROM OLD.payment_obligation_id
+     AND (OLD.proof_media_asset_id IS NOT NULL OR NEW.proof_media_asset_id IS NOT NULL) THEN
+    RAISE EXCEPTION 'Payment obligation cannot be reassigned after proof association';
+  END IF;
   IF TG_OP = 'UPDATE' AND NEW.proof_media_asset_id IS NOT DISTINCT FROM OLD.proof_media_asset_id THEN
     RETURN NEW;
   END IF;
