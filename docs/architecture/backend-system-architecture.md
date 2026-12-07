@@ -50,7 +50,7 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - PaymentSubmission (bukti/klaim) berbeda dari PaymentTransaction (pembayaran yang diakui).
 - Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
-- Satu Booking memiliki satu kewajiban pembayaran dengan skema FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung.
+- Satu Booking memiliki satu kewajiban pembayaran dengan skema FULL atau DEPOSIT_AND_BALANCE; DP minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa; cicilan bertahap tidak didukung.
 - Refund diproses terpisah dari keputusan pembatalan. Pembatalan oleh NUN memberi pilihan refund 100% dana diterima atau reschedule tanpa biaya; kebijakan pembatalan/refund peserta tetap menunggu NUN.
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Finance adalah modul domain tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1; permission Finance tidak otomatis diberikan oleh akses CMS.
@@ -133,7 +133,7 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 
 ## Keputusan bisnis yang masih terbuka
 
-- Tenggat pembayaran, penanganan pembayaran kurang/lebih, dan produk yang mengizinkan FULL/DP.
+- Penanganan pembayaran terlambat/expiry dan penanganan pembayaran kurang/lebih.
 - Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Strategi locking final setelah implementasi dan pengujian kapasitas.
