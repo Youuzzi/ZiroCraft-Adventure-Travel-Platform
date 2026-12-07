@@ -243,7 +243,6 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 ## 4. Policy NUN yang tetap terpisah
 
 Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis yang belum dibuat. Yang masih memerlukan NUN:
-- Apakah Booking CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
 - Eligibility, nominal, dan timeline refund untuk pembatalan oleh peserta.
 - Apakah kapasitas dilepas segera atau ditahan setelah participant-side cancellation.
 - Durasi retensi per kategori dan dasar hukum/operasionalnya.
