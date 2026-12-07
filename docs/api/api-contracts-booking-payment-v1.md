@@ -241,6 +241,10 @@ Rules:
 - Same idempotency key/payload does not create duplicate submission.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
 
+### 4.4 Read payment proof
+
+| Method & path | Permission | Request | Response | Rule |
+|---|---|---|---|---|
 | GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Short-lived read-only access to PAYMENT_PROOF | Binary read is separate from submission metadata and verification |
 
 ## 5. Payment verification and recognized transaction
