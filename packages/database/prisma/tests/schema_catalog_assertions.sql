@@ -111,8 +111,8 @@ BEGIN
   IF operational_index_count <> 41 THEN
     RAISE EXCEPTION 'expected 41 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 191 THEN
-    RAISE EXCEPTION 'expected 191 CHECK constraints, found %', check_count;
+  IF check_count <> 192 THEN
+    RAISE EXCEPTION 'expected 192 CHECK constraints, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
@@ -142,6 +142,11 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'booking_participants' AND column_name = 'checkout_participant_slot_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads' AND column_name = 'scanner_engine'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'temporary_restricted_uploads_scan_provenance_ck' AND contype = 'c'
   ) THEN
     RAISE EXCEPTION 'SG-001 checkout schema objects are missing';
   END IF;
