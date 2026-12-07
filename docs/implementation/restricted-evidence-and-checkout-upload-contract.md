@@ -150,8 +150,8 @@ Jangan catat binary file, NIK plaintext, full KTP address, signed URL, storage c
 
 SG-008 menangani MediaAsset purpose/domain classification untuk aset media lintas CMS, Catalog, Payment, Refund, dan Finance. RestrictedEvidenceRecord tetap jalur terpisah.
 
-- purpose adalah domain/purpose owner dan immutable setelah create; allowed values yang direkomendasikan: PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE.
-- PUBLIC_CONTENT mencakup Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations; purpose finansial ditetapkan oleh Payment/Refund/Finance service.
+- MediaAsset.purpose adalah domain/purpose owner, server-assigned, NOT NULL, dan immutable. Lima nilai yang sudah diterapkan pada main via SG-008 PR #46: CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT.
+- CMS_CONTENT mencakup GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia; CATALOG_CONTENT mencakup ProductMedia dan TravelProductRevisionMedia. Payment, Refund, dan Finance memakai purpose bukti masing-masing.
 - visibility tetap menjelaskan PUBLIC/PRIVATE/RESTRICTED delivery visibility.
 - scan_status tetap menjelaskan hasil quarantine/scanning.
 - Ketiganya adalah kontrol terpisah dan tidak saling menggantikan.
@@ -159,9 +159,9 @@ SG-008 menangani MediaAsset purpose/domain classification untuk aset media linta
 - Payment proof, Refund payout proof, dan Expense attachment harus memiliki purpose masing-masing dan tidak bisa dipasang sebagai CMS content.
 - KTP tidak boleh memiliki MediaAsset row atau menggunakan cms.media.* permission.
 - DB constraints/association guards harus mencegah cross-purpose association, bukan hanya filter frontend/API.
-- Public delivery hanya untuk asset dengan purpose public-content, visibility PUBLIC, scan CLEAN, dan terikat ke published revision valid.
-
-Migration SG-008 harus mengaudit semua relasi MediaAsset dan memakai staged backfill. Jangan memberi default PUBLIC_CONTENT atau OPERATIONAL_PRIVATE secara massal. Asset tanpa relation/provenance yang dapat dibuktikan tetap unclassified/blocked; lakukan manual classification, quarantine/retire, atau hentikan migration dengan daftar unresolved IDs. Asset yang direferensikan lintas purpose group harus di-split dan di-attach ulang oleh domain owner. Setelah semua asset terklasifikasi, enforce NOT NULL, immutable-purpose trigger, dan DB association-purpose guards. Menambah kolom purpose saja tidak cukup.
+- Public delivery hanya untuk asset dengan purpose CMS_CONTENT atau CATALOG_CONTENT, visibility PUBLIC, scan CLEAN, dan terikat ke published revision valid milik domain yang sesuai.
+- SG-008 migration dan purpose/association guards sudah diterapkan pada main. Jangan membuat ulang purpose column, MediaAssetUploadIntent, atau trigger yang sudah ada.
+- Sebelum runtime media diaktifkan, lakukan read-only preflight pada target DB/storage yang terisi dan verifikasi object-store/scanner/CDN/KMS adapter. Ambiguous provenance, missing objects, checksum mismatch, atau cross-purpose reuse yang belum diselesaikan harus menghentikan aktivasi. OPERATIONAL_PRIVATE tetap tidak diizinkan sampai ada asosiasi Operations/Crew nyata.
 
 ## 7. Schema design checklist before migration
 
