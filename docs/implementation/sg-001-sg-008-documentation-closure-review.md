@@ -28,7 +28,7 @@ All 19 original review files were present in the main repository tree and their 
 
 PR #53 CI run #547 passed the repository workflow, including Prisma validation/client generation, PostgreSQL 18.7 migration/catalog assertions, SG-008 read-only preflight and purpose-behavior checks, lint, typecheck, tests, and build. These checks validate the repository code and clean CI database only; they do not establish populated customer database or object-storage readiness.
 
-## 3. SG-001 — controlled API change hold
+## 3. SG-001 — controlled API amendment complete
 
 ### Completed documentation
 - Frozen SG-001 design and specialized Restricted Evidence contract are indexed.
@@ -38,12 +38,10 @@ PR #53 CI run #547 passed the repository workflow, including Prisma validation/c
 - Initial payment-instruction expiry is recorded as 15 minutes, with capacity release, authoritative server deadline, display-only browser countdown, and late-payment reconciliation.
 - Unresolved NUN decisions have named owners, downstream impact, and explicit safe interim behavior/activation gates.
 
-### Blocking discrepancy
+### Controlled amendment result
 The controlled [Booking/Payment API Contract §4.1–4.2](../api/api-contracts-booking-payment-v1.md) amendment now records the 15-minute initial `FULL`/`DEPOSIT` instruction deadline, server-generated `validUntil`, the existing schema state transitions (`Booking.EXPIRED`, `CapacityAllocation.RELEASED`, `PaymentInstruction.REVOKED`), and late-payment reconciliation. The [amendment record](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) documents the rationale and impact. Runtime/frontend/traceability specifications are reconciled to the canonical contract.
 
-The amendment does not alter the H-3 `BALANCE` due schedule, define the later balance-instruction validity, or settle remaining NUN-owned cancellation/refund, reachable-participant H-3, destination mapping, launch provider operations, retention/legal-hold, or Restricted Evidence role-assignment decisions. Those remain explicit implementation/production gates.
-
-Other NUN-owned items remain explicitly gated, including participant cancellation/refund policy, final H-3 consequence for reachable participants, destination-specific SIMAKSI mapping, launch payment-method operations, checkout recovery procedure, retention schedule/Legal Hold authority, and Restricted Evidence staff role assignment. ZiroCraft must not invent these policies.
+The amendment does not alter the H-3 `BALANCE` due schedule, define the later balance-instruction validity, or settle remaining NUN-owned cancellation/refund, reachable-participant H-3, destination mapping, launch provider operations, retention/legal-hold, or Restricted Evidence role-assignment decisions. Those remain explicit implementation/production gates. ZiroCraft must not invent these policies.
 
 ## 4. SG-008 — Documentation Complete
 
