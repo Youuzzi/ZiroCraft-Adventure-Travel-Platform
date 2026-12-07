@@ -152,7 +152,7 @@ Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
 - `PublicCheckoutContext.booking_id` is unique and references one Booking; checkout context is completed once.
 - A partial unique index permits at most one unexpired, nonterminal upload attempt per `(participant_slot_id, evidence_type)`; rejected/expired attempts remain as bounded operational history.
-- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once; one claimed upload is allowed per participant slot/evidence type.
+- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once; one claimed upload is allowed per participant slot/evidence type. Claimed uploads are immutable; intake versions cannot be downgraded.
 - Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
 - KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
