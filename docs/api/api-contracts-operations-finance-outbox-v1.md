@@ -132,7 +132,7 @@ Finance is operational finance-lite, not full General Ledger/ERP. It does not de
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, expiry | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
-| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.create` + `finance.expense.attachment.upload` | `uploadIntentId` | Expense with attachment | Intent must be CLEAN, EXPENSE_ATTACHMENT, bound to this Expense, and unclaimed |
+| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense with attachment | Intent must be CLEAN, EXPENSE_ATTACHMENT, bound to this Expense, and unclaimed |
 | GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
 
 
