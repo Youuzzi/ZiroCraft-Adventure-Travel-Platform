@@ -15,7 +15,7 @@
 - Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
 - Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
 - Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
-- DP V1 tepat 50% dan FULL 100%; tidak ada DP configurable. Deadline, refund peserta, biaya pembatalan peserta, dan expiry yang belum disetujui NUN tidak diberi default.
+- DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Balance adalah seluruh sisa kewajiban. Deadline, refund peserta, biaya pembatalan peserta, dan expiry yang belum disetujui NUN tidak diberi default.
 
 ## 2. Keputusan tipe, default, dan representasi
 
@@ -40,7 +40,7 @@
 
 - Semua nominal: `numeric(14,2) NOT NULL` kecuali data dictionary secara eksplisit mengizinkan NULL.
 - Semua nilai uang mempunyai currency `char(3)`; gunakan kode ISO 4217 huruf kapital yang divalidasi aplikasi. Jangan mengasumsikan satu mata uang permanen di skema.
-- Persentase: `numeric(7,4)`; refund_percentage dibatasi 0–100. DP V1 tepat 50% dari grand_total; FULL 100%. Refund peserta tetap kebijakan NUN.
+- Persentase: `numeric(7,4)`; refund_percentage dibatasi 0–100. DP V1 minimal 50% dan kurang dari 100% dari grand_total; FULL 100%. Refund peserta tetap kebijakan NUN.
 - Jumlah orang/unit: `integer`; nilai positif/nonnegatif memakai CHECK.
 - Kuantitas item quotation/snapshot: `numeric(12,3)`; kuantitas add-on yang hanya bisa berupa unit utuh tetap `integer`.
 - Perhitungan total lintas baris tidak dapat dijamin CHECK biasa; validasi dalam transaksi dan reconciliation.
@@ -202,7 +202,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (96
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `payment_obligations` | `booking_id → bookings` | UNIQUE booking_id, UNIQUE obligation_code, UNIQUE (id, booking_id, currency); amount_due > 0; FULL = 100%; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2), balance is remainder; CHECK status IN ('UNPAID','PARTIALLY_PAID','PAID'); OVERDUE derived, not stored |
+| `payment_obligations` | `booking_id → bookings` | UNIQUE booking_id, UNIQUE obligation_code, UNIQUE (id, booking_id, currency); amount_due > 0; FULL = 100%; DEPOSIT_AND_BALANCE deposit_amount >= ROUND(amount_due * 0.50, 2) AND deposit_amount < amount_due, balance is remainder; CHECK status IN ('UNPAID','PARTIALLY_PAID','PAID'); OVERDUE derived, not stored |
 | `payment_instructions` | `payment_obligation_id → payment_obligations` | CHECK status IN ('ACTIVE','SUPERSEDED','REVOKED'); amount_expected > 0; payment_stage IN ('FULL','DEPOSIT','BALANCE'); active instruction uniqueness per obligation/stage |
 | `payment_submissions` | `payment_obligation_id → payment_obligations`, `proof_media_asset_id → media_assets` nullable | CHECK status IN ('PENDING_VERIFICATION','ACCEPTED','REJECTED','WITHDRAWN'); submitted_amount > 0; payment_stage IN ('FULL','DEPOSIT','BALANCE'); ACCEPTED atomic with ACCEPTED verification and PaymentTransaction |
 | `payment_verifications` | `payment_submission_id → payment_submissions`, `verified_by_user_id → users` | UNIQUE payment_submission_id; decision IN ('ACCEPTED','REJECTED'); verified_amount nullable only for REJECTED; actor/time/reason required |
@@ -314,7 +314,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Kapasitas: total/allocated >= 0 dan allocated <= total.
 - Offer/snapshot total aritmetis valid sesuai model; gunakan CHECK untuk rumus dalam satu row saja.
 - Booking: tepat satu sumber harga, participant_count > 0, grand_total >= 0.
-- Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount = ROUND(amount_due * 0.50, 2) dan balance = 50% sisanya.
+- Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount minimal ROUND(amount_due * 0.50, 2) dan kurang dari amount_due; balance adalah seluruh sisanya.
 - Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
 - Outbox: event_version > 0; attempt_count >= 0; deduplication_key UNIQUE; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL; event payload immutable.
 - Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.
@@ -401,7 +401,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
 - [x] Snapshot/published content, audit, payment facts, payout/notification attempts, dan Outbox memiliki proteksi immutability sesuai lifecycle.
-- [x] FULL 100% dan DP 50% + balance 50% dimodelkan tanpa cicilan tahap ketiga.
+- [x] FULL 100% dan DP minimal 50% + satu kali pelunasan seluruh sisa dimodelkan tanpa cicilan tahap ketiga.
 - [x] Operator cancellation: refund 100% atau reschedule tanpa biaya tambahan.
 - [x] PostgreSQL 18.7 clean migration deploy dan schema catalog assertions lulus di CI.
 - [ ] Integration/concurrency tests lintas domain dan worker.
