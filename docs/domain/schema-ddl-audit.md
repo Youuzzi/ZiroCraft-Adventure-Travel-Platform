@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap baseline audit branch per 8 Desember 2026. Main baseline sebelum migration SG-003 scope closure memiliki 100 Prisma models/tables dan 876 scalar columns. Audit branch menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
+> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 8 Desember 2026. Main memiliki 100 Prisma models/tables, 876 scalar columns, delapan migrations, dan SG-003 scope CHECK. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
 
 ## 1. Hasil cakupan
 
@@ -23,7 +23,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 
 - SG-001 checkout persistence is merged via PR #40: participant field extensions, Booker attestation, checkout contexts, participant slots, and temporary Restricted Evidence uploads.
 - SG-008 media purpose isolation is merged via PR #46: MediaAsset purpose, MediaAssetUploadIntent, five-purpose allowlist, typed financial targets, association-purpose guards, publication guards, and one-time financial claims.
-- SG-003 scope closure migration in this audit branch adds operational_checklists_scope_v1_ck. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
+- SG-003 scope closure migration `20261208100000_sg003_execution_checklist_scopes` adds `operational_checklists_scope_v1_ck`. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
 - SG-004 DepartureCrewRosterEntry and SG-002 DepartureParticipantAttendance remain proposed schema gaps; neither is represented as a Prisma model/table on the current branch.
 
 ## 3. Key schema boundaries
@@ -46,7 +46,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 
 ## 4. CI verification boundary
 
-The current CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, lint, typecheck, tests, and build. This audit branch adds a catalog assertion and behavior probe for the SG-003 checklist scope constraint.
+The current main CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, SG-003 checklist-scope assertion/probe, lint, typecheck, tests, and build. Main push CI #47930574976 passed.
 
 Not yet verified:
 - populated target DB/storage preflight and object inventory;
