@@ -2,14 +2,14 @@
 
 > Purpose: a concise meeting aid for decisions that belong to NUN. Technical architecture, database design, API contracts, security controls, transaction boundaries, and implementation choices remain ZiroCraft's responsibility.
 >
-> Status: proposed V1 defaults are recommendations, not confirmed NUN policy. Record each answer in the [Client Decision Register](./client-decisions-and-open-items.md). Do not start schema/runtime implementation for a gap until its required business gates are closed and engineering review passes.
+> Status: recommendations remain proposals unless marked otherwise. WNI-only V1 is a product-owner decision awaiting NUN operational sign-off; the other listed items remain business questions. Record answers in the [Client Decision Register](./client-decisions-and-open-items.md). Do not start schema/runtime implementation for a gap until its required business gates are closed and engineering review passes.
 
 ## 1. SG-001 — Booking and Public Checkout
 
-### 1.1 What does participant `region` mean?
-- **Ask:** Is this nationality, province/city of origin, current domicile, or a specific field required by the official permit process?
-- **Recommended approach:** Do not keep a vague `region` field. Collect only the exact business/official field NUN needs; if the permit requires nationality, use a controlled country code. KTP address remains a separate field.
-- **Impact:** Participant form, API field name, database type, validation, and privacy notice.
+### 1.1 V1 nationality eligibility and future WNA support
+- **Baseline decided by product owner:** V1 checkout is WNI-only. Do not add a `region` field, nationality selector, passport upload, or WNA validation flow to V1.
+- **Engineering direction:** This is a V1 eligibility policy, not a permanent database restriction. Keep participant identity separate from identity-document representation so WNA can be added later through a deliberate additive design (for example passport/document type and issuing country), without treating NIK as the universal identity key.
+- **Client confirmation:** Confirm NUN's operational launch policy is WNI-only. Record the client sign-off in the Client Decision Register; do not ask NUN to choose database structure.
 
 ### 1.2 Who may attest for a minor or an adult who is not present?
 - **Ask:** May a parent/legal guardian attest for a minor? Can an adult participant who is absent be represented by the Booker, or must that participant review and attest personally? Confirm the age threshold and reference date used to classify a participant as a minor.

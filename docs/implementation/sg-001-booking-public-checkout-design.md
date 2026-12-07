@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **ENGINEERING DESIGN — baseline ditetapkan; empat semantic gate bisnis masih perlu dikonfirmasi sebelum kontrak field dibekukan.** Tidak ada perubahan Prisma, SQL migration, API runtime, storage, scanner, atau frontend pada dokumen ini. Semua model/field baru di bawah adalah desain usulan, bukan klaim implementasi.
+> Status: **DESIGN HOLD — baseline teknis terdokumentasi; tiga semantic gate bisnis SG-001 masih terbuka dan engineering closure belum selesai.** WNI-only adalah kebijakan cakupan V1 yang telah diputuskan product owner; konfirmasi operasional NUN tetap perlu dicatat. Tidak ada perubahan Prisma, SQL migration, API runtime, storage, scanner, atau frontend pada dokumen ini. Semua model/field baru di bawah adalah desain usulan, bukan klaim implementasi.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -10,7 +10,7 @@ Keputusan CONFIRMED yang menjadi invariant:
 - Tidak ada akun pelanggan, login/registrasi pelanggan, OTP pelanggan, participant intake link/token, atau halaman intake peserta terpisah.
 - Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Prefill/copy hanya kemudahan; data setiap peserta tetap ditinjau dan dikonfirmasi.
 - Booker wajib mengisi nama sesuai KTP, WhatsApp, dan email.
-- Setiap peserta wajib mengisi nama sesuai KTP, region, tanggal lahir, NIK 16 digit, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
+- Kebijakan identitas V1 adalah **WNI-only**: checkout hanya ditujukan bagi peserta WNI dan mengumpulkan NIK 16 digit serta foto KTP sebagai data identitas yang dibutuhkan. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA pada V1. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
 - Open Trip dan Private Trip sama-sama menggunakan inline participant checkout. Private Trip tetap harus menerima peserta aktual sesuai jumlah Offer yang disetujui.
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
@@ -62,7 +62,6 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `fullName` | `full_name varchar(180)` | Reuse | Wajib; nama sesuai KTP |
 | `nik` | `identity_reference_ciphertext bytea?` | Reuse encrypted field; jangan tambah plaintext NIK | Wajib; validasi tepat 16 digit sebelum enkripsi; encryption service only |
 | `phone` | `phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
-| `region` | Belum ada | **Semantic gate:** lihat §10.1 | Jangan simpan free-form sebelum maknanya disepakati |
 | `dateOfBirth` | Belum ada | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
 | `gender` | Belum ada | `gender_code varchar(24)` atau enum terkontrol | Wajib; allowlist, bukan free-form |
 | `ktpAddress` | Belum ada | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
@@ -75,12 +74,15 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp server-side dan versi teks attestation |
 
 Catatan:
+- WNI-only adalah kebijakan eligibility produk V1, bukan fakta kewarganegaraan yang dapat dibuktikan hanya dari NIK 16 digit atau foto KTP. Checkout harus menyampaikan batasan WNI-only secara jelas dan tidak boleh menampilkan status `verified WNI` hanya berdasarkan dokumen tersebut. Prosedur verifikasi operasional yang diperlukan (jika ada) harus ditutup sebagai engineering/go-live gate bersama NUN; jangan menambah field kewarganegaraan atau memalsukan hasil verifikasi untuk menutup gap.
 - Existing `identity_reference_ciphertext` adalah field nullable. Checkout baru wajib memiliki NIK; legacy rows tidak boleh diisi data palsu.
 - Existing phone dan emergency-contact fields nullable. Checkout baru wajib mengisinya; migrasi harus mempertahankan pembacaan legacy record dan menegakkan kelengkapan pada jalur/versi intake baru.
 - Jangan menambah unique constraint atas NIK, nama, atau nomor telepon. Orang yang sama dapat muncul di lebih dari satu Booking; stable identity adalah UUID + participant_reference.
 - Phone disimpan dalam bentuk canonical E.164. Input asli tidak perlu dipertahankan kecuali ada kebutuhan audit yang sah.
 - Tanggal lahir disimpan sebagai SQL DATE; UI menampilkan DD/MM/YYYY sesuai keputusan klien.
-- Gender dan region harus mempunyai vocabulary/version yang eksplisit. Jangan menerima string bebas yang kemudian menjadi enum tak terkendali.
+- Gender harus mempunyai vocabulary/version yang eksplisit. Jangan menerima string bebas yang kemudian menjadi enum tak terkendali.
+- WNI-only adalah aturan eligibility V1, bukan alasan untuk mendefinisikan `BookingParticipant` sebagai entitas yang selamanya hanya dapat memiliki NIK/KTP. NIK tetap dienkripsi pada field ciphertext yang ada untuk peserta WNI V1; jangan membuat plaintext NIK atau unique constraint NIK.
+- Jangan menambahkan `region`, `nationality`, `country`, paspor, atau atribut kewarganegaraan ke payload/schema V1 hanya untuk mengantisipasi WNA. Untuk ekspansi WNA kelak, desain identity-document sebagai konsep terpisah dari identitas inti peserta: jenis dokumen, negara penerbit, referensi terenkripsi, metadata/berkas bukti, dan aturan validasi per tipe. Perubahan itu memerlukan keputusan produk, API/schema/migration dan migrasi data tersendiri; tidak termasuk implementasi V1.
 - `special_notes` tidak boleh diam-diam dipakai untuk data alergi/kesehatan bila field itu juga dipakai untuk catatan operasional non-sensitif.
 - Konfirmasi adalah attestation yang direkam oleh UI, bukan bukti identitas digital, tanda tangan elektronik tersertifikasi, atau verifikasi bahwa orang yang bersangkutan benar-benar menekan tombol.
 
@@ -345,10 +347,9 @@ No schema change is authorized by this document. Before implementation:
 ## 10. Open gates and explicit non-decisions
 
 ### 10.1 PENDING NUN — only business semantics
-1. **Makna `region`:** apakah yang dimaksud kewarganegaraan (WNI/WNA), domisili/asal daerah, atau kategori lain? Rekomendasi engineering bila yang dimaksud kewarganegaraan: simpan ISO 3166-1 alpha-2 `nationality_code`, bukan free-form `region`. Jangan mengubah nama API/schema sebelum makna ini dikonfirmasi.
-2. **Attestation untuk peserta di bawah umur/tidak hadir:** apakah orang tua/wali boleh menyatakan kebenaran data atas nama peserta minor, atau setiap peserta wajib melakukan konfirmasi sendiri saat checkout; apakah Booker boleh membantu/menyatakan untuk peserta dewasa yang tidak hadir; dan apa ambang usia serta tanggal acuan untuk klasifikasi minor? Tidak ada OTP/akun, sehingga sistem tidak dapat membuktikan siapa yang menekan checkbox. Rekomendasi engineering: simpan attestation event secara jujur dan jangan mengklaim verifikasi identitas; kebijakan wali/anak perlu keputusan NUN.
-3. **Vocabulary gender:** apakah field harus mengikuti pilihan pada KTP/form resmi yang dipakai untuk izin pendakian (mis. L/P), atau ada pilihan operasional tambahan? Engineering merekomendasikan controlled code mapping, bukan free-form; NUN perlu mengonfirmasi dokumen/form resmi yang menjadi acuan.
-4. **Sisi foto KTP:** apakah NUN membutuhkan foto sisi depan saja atau depan dan belakang? Rekomendasi data-minimization adalah sisi depan saja kecuali instansi/perizinan yang relevan secara resmi mensyaratkan sisi belakang. Keputusan ini mengubah jumlah upload intent/evidence type per peserta.
+1. **Attestation untuk peserta di bawah umur/tidak hadir:** apakah orang tua/wali boleh menyatakan kebenaran data atas nama peserta minor, atau setiap peserta wajib melakukan konfirmasi sendiri saat checkout; apakah Booker boleh membantu/menyatakan untuk peserta dewasa yang tidak hadir; dan apa ambang usia serta tanggal acuan untuk klasifikasi minor? Tidak ada OTP/akun, sehingga sistem tidak dapat membuktikan siapa yang menekan checkbox. Rekomendasi engineering: simpan attestation event secara jujur dan jangan mengklaim verifikasi identitas; kebijakan wali/anak perlu keputusan NUN.
+2. **Vocabulary gender:** apakah field harus mengikuti pilihan pada KTP/form resmi yang dipakai untuk izin pendakian (mis. L/P), atau ada pilihan operasional tambahan? Engineering merekomendasikan controlled code mapping, bukan free-form; NUN perlu mengonfirmasi dokumen/form resmi yang menjadi acuan.
+3. **Sisi foto KTP:** apakah NUN membutuhkan foto sisi depan saja atau depan dan belakang? Rekomendasi data-minimization adalah sisi depan saja kecuali instansi/perizinan yang relevan secara resmi mensyaratkan sisi belakang. Keputusan ini mengubah jumlah upload intent/evidence type per peserta.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
 - Satu file image per peserta; 10 MiB; JPEG/PNG/HEIC; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
@@ -368,7 +369,8 @@ No schema change is authorized by this document. Before implementation:
 
 ### Data and contract
 - Booker missing name/email/WhatsApp rejected.
-- Participant missing any required field, invalid NIK length, malformed phone/date, invalid gender/region vocabulary, missing emergency relationship, missing KTP, or missing attestation rejected before transaction.
+- Checkout must present WNI-only eligibility clearly and capture the applicable participant confirmation; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP, or missing attestation is rejected before transaction.
+- V1 checkout payload/schema has no `region`, nationality selector, passport, or WNA-specific field/flow; future WNA support must be additive and must not reinterpret existing WNI NIK ciphertext as a universal identity-document model.
 - participants[] count mismatch, duplicate/missing slot, wrong context/target, or swapped upload rejected.
 - Legacy incomplete records remain readable and are not falsely backfilled.
 - No duplicate constraint on NIK/name/phone; participant references remain stable and opaque.

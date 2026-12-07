@@ -1,12 +1,12 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih proposal dan belum diterapkan pada Prisma/migration. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih DESIGN HOLD dan belum diterapkan pada Prisma/migration. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | BookingParticipant saat ini belum menyimpan region, tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan metadata attestation per peserta; identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + validasi checkout; tanpa token-intake model | Ya, migration field/constraint diperlukan sebelum Booking runtime menerima seluruh data peserta |
+| SG-001 | Booking | BookingParticipant saat ini belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan metadata attestation per peserta; identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + validasi checkout; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Ya, migration field/constraint diperlukan sebelum Booking runtime menerima seluruh data peserta |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
@@ -35,7 +35,7 @@ Alur yang menjadi baseline:
 
 **SG-001 token-intake model dibatalkan.** Jangan membuat tabel `BookingParticipantIntake` untuk menyimpan token atau workflow undangan. Lakukan audit terhadap model `BookingParticipant` yang sudah ada dan cocokkan seluruh field dengan confirmed participant requirements pada [Client Decision Register](../business/client-decisions-and-open-items.md).
 
-Audit langsung terhadap `packages/database/prisma/schema.prisma` pada main menunjukkan field yang tersedia saat ini: `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, serta relasi ke `RestrictedEvidenceRecord`. Field wajib yang belum tersedia: region/kewarganegaraan, date of birth, gender, KTP address, official hiking/SIMAKSI booking code, emergency contact relationship, dan per-participant confirmation timestamp/flag. Karena itu SG-001 tetap memerlukan migration, tetapi bentuknya adalah perluasan `BookingParticipant` dan constraint/validasi yang diperlukan — bukan `BookingParticipantIntake` token table. KTP image dapat direlasikan melalui `RestrictedEvidenceRecord` dengan evidence type yang sesuai; jangan menaruh storage key atau file publik pada BookingParticipant.
+Audit langsung terhadap `packages/database/prisma/schema.prisma` pada main menunjukkan field yang tersedia saat ini: `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, serta relasi ke `RestrictedEvidenceRecord`. Field wajib yang belum tersedia: date of birth, gender, KTP address, official hiking/SIMAKSI booking code, emergency contact relationship, dan per-participant confirmation timestamp/flag. WNI-only adalah checkout eligibility policy V1, bukan field peserta yang dipersist. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional yang diperlukan harus ditutup sebelum go-live. Karena itu SG-001 tetap memerlukan migration, tetapi bentuknya adalah perluasan `BookingParticipant` dan constraint/validasi yang diperlukan — bukan `BookingParticipantIntake` token table. KTP image dapat direlasikan melalui `RestrictedEvidenceRecord` dengan evidence type yang sesuai; jangan menaruh storage key atau file publik pada BookingParticipant.
 
 Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidence contract; perubahan UX ini tidak mengurangi kewajiban perlindungan data.
 
@@ -47,7 +47,7 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | NIK | `identity_reference_ciphertext` tersedia nullable | Pastikan kontrak field ini memang NIK; wajibkan pada validasi Booking baru dan jangan menyimpan plaintext |
 | Phone peserta | `phone` tersedia nullable | Wajibkan pada validasi Booking baru |
 | Emergency contact name/phone | Keduanya tersedia nullable | Wajibkan pada validasi Booking baru |
-| Region/kewarganegaraan | Belum ada | Tambahkan field terstruktur |
+| Kebijakan identitas V1 | WNI-only diputuskan; tidak ada field region/nationality di payload V1 | Komunikasikan eligibility WNI-only; jangan klaim NIK/KTP membuktikan kewarganegaraan; tutup prosedur verifikasi operasional sebelum go-live; desain identity-document abstraction untuk ekspansi WNA sebagai perubahan additive |
 | Date of birth | Belum ada | Tambahkan field tipe DATE |
 | Gender | Belum ada | Tambahkan field dengan allowlist yang ditentukan kontrak |
 | KTP address | Belum ada | Tambahkan penyimpanan terlindungi/encrypted sesuai klasifikasi PII |
@@ -57,7 +57,7 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dan evidence type khusus; bukan public MediaAsset |
 | Participant data confirmation | Belum ada | Tambahkan timestamp/record konfirmasi per peserta |
 
-Makna `region` (kewarganegaraan atau asal wilayah) dan aturan attestation peserta minor/tidak hadir masih PENDING NUN. Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
+WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off masih dicatat sebagai follow-up. Tidak ada field region/nationality pada checkout V1. Aturan attestation peserta minor/tidak hadir masih PENDING NUN. Nama field final lainnya, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
 
 ### 2.4 Transaction dan API requirements
 
