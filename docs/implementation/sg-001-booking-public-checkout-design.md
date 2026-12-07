@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **ENGINEERING DESIGN — baseline ditetapkan; dua semantic gate bisnis masih perlu dikonfirmasi sebelum kontrak field dibekukan.** Tidak ada perubahan Prisma, SQL migration, API runtime, storage, scanner, atau frontend pada dokumen ini. Semua model/field baru di bawah adalah desain usulan, bukan klaim implementasi.
+> Status: **ENGINEERING DESIGN — baseline ditetapkan; empat semantic gate bisnis masih perlu dikonfirmasi sebelum kontrak field dibekukan.** Tidak ada perubahan Prisma, SQL migration, API runtime, storage, scanner, atau frontend pada dokumen ini. Semua model/field baru di bawah adalah desain usulan, bukan klaim implementasi.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -90,6 +90,8 @@ Setiap peserta mempunyai checkbox/confirmation tersendiri pada bagian form peser
 
 Tidak ada OTP, akun peserta, atau tanda tangan elektronik pada V1. Sistem tidak boleh menyatakan bahwa identitas peserta telah diverifikasi hanya karena attestation dicentang. Wording harus menyatakan kebenaran data dan tanggung jawab pengisi secara jujur.
 
+**Gap kontrak attestation yang ditemukan saat review:** boolean `participantConfirmation` dan dua field `data_confirmed_at`/`confirmation_text_version` belum cukup untuk merekam skenario wali. Sebelum API/schema dibekukan, desain harus mendukung mode attestation yang eksplisit (peserta sendiri atau orang tua/wali), nama pihak yang menyatakan, hubungan wali bila berlaku, versi teks yang ditampilkan, dan timestamp server. Nilai nama/hubungan dari browser adalah pernyataan yang dideklarasikan, bukan bukti verifikasi identitas. Jangan menyimpulkan Booker boleh menjadi attestor peserta dewasa yang tidak hadir. Rekomendasi baseline tetap: peserta dewasa mengonfirmasi sendiri; orang tua/wali dapat mengonfirmasi peserta minor dengan nama dan hubungan dicatat, tetapi keputusan NUN pada §10.1 tetap harus menutup siapa yang berhak dan kondisi penerapannya. Jika NUN memilih aturan lain, kontrak harus disesuaikan sebelum implementasi.
+
 ## 4. Data model proposal
 
 Nama model di bawah mengikuti pola dokumen upload contract yang ada. Final field list wajib direkonsiliasi dengan seluruh SQL migrations sebelum Prisma dibuat.
@@ -137,9 +139,11 @@ One row per upload attempt:
 - `storage_key varchar(500) UNIQUE NOT NULL`
 - `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`
 - `size_bytes bigint`, `checksum varchar(128)`
-- `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`.
+- `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
 - `expires_at timestamptz NOT NULL`, `claimed_at timestamptz NULL`
+- `storage_object_version varchar(240) NULL` — wajib setelah object diverifikasi; pin exact version/generation atau immutable quarantine copy.
+- `delete_reserved_at timestamptz NULL`, `deleted_at timestamptz NULL`
 - `claimed_evidence_record_id uuid UNIQUE NULL`
 - timestamps.
 
@@ -207,6 +211,7 @@ Rationale: this resolves the contradictory size statements with one enforceable 
 - Validate extension, declared MIME, actual file signature, successful image decode, size, dimensions, and checksum. Reject malformed/polyglot content.
 - Scanner runs under workload identity with read access to quarantine objects and no public delivery permission. Scanner output is authenticated and bound to upload ID + object version/checksum.
 - Object version/generation must be pinned at verification and claim; prevent overwrite after scan. Signed upload must be single-use or storage version/checksum verified so an attacker cannot replace a CLEAN object before claim.
+- Only the dedicated cleanup workload may delete quarantine objects. Disable automatic bucket lifecycle deletion for objects in this shared quarantine namespace; deletion must be DB-mediated so it cannot race with a Booking claim.
 - No public GET, CDN, CMS, Catalog, MediaAsset, or anonymous file route. Admin file access follows existing evidence permissions, subject scope, fresh step-up, reason, short-lived read, and audit.
 
 ## 6. Booking finalization — transaction contract
@@ -277,9 +282,11 @@ The payment verification outcome triggers this use case, but the DP-vs-FULL conf
 | UPLOADED | REJECTED | Not claimable; replacement intent allowed |
 | UPLOADED | ERROR | Blocked; retry scan or replacement according to bounded retry policy |
 | CLAIMED | CLEAN | Terminal; linked to one RestrictedEvidenceRecord |
-| EXPIRED/REVOKED | any non-claimed | Not claimable; cleanup eligible after grace period |
+| EXPIRED/REVOKED | any non-claimed | Not claimable; eligible for cleanup reservation after grace period |
+| DELETING | any non-claimed | Deletion reservation committed; claim forbidden; retry exact-version deletion |
+| DELETED | any non-claimed | Terminal; object version confirmed absent |
 
-Scanner state is not a client-controlled state. CLEAN is immutable for the exact object version/checksum; any replacement creates a new upload attempt and requires a new scan.
+Scanner state is not a client-controlled state. CLEAN is immutable for the exact object version/checksum; any replacement creates a new upload attempt and requires a new scan. Cleanup may transition only an expired/revoked, unclaimed row to `DELETING` under a row lock/conditional update, then delete the exact pinned object version outside the SQL transaction and mark `DELETED`. A Booking claim and cleanup reservation therefore race on the same row: whichever transition commits first wins. `DELETING`/`DELETED` is never claimable; a cleanup failure remains `DELETING` for bounded retry, and an already-missing object may be marked `DELETED` only after verifying the exact version is absent.
 
 ### 7.3 Failure outcomes
 
@@ -299,7 +306,9 @@ Scanner state is not a client-controlled state. CLEAN is immutable for the exact
 | Commit succeeded but response lost | Same idempotency key returns same Booking |
 | Object missing after CLEAN before claim | Fail finalization; quarantine/re-scan or require re-upload |
 | Object replaced after scan | Object-version/checksum mismatch; reject |
-| Cleanup races with claim | Lock/conditional state transition; only unclaimed expired objects can be deleted |
+| Cleanup races with claim | Claim and cleanup reservation contend on the same upload row; claim wins → CLAIMED and cleanup skips; cleanup wins → DELETING and Booking finalization rejects |
+| Object deletion fails after reservation | Keep DELETING and retry exact-version deletion; never reopen claim |
+| Object disappears outside cleanup | Fail finalization/reconciliation; require a new upload or recover from a verified immutable copy |
 | Retention policy unavailable/inactive | Do not claim KTP; block finalization and alert operationally |
 | Audit/outbox persistence failure | Rollback transaction if required by existing critical-write policy |
 
@@ -346,7 +355,8 @@ No schema change is authorized by this document. Before implementation:
 - Use opaque high-entropy context token in HttpOnly cookie; store keyed digest only.
 - Bind context to checkout kind + typed Departure or PrivateTripOffer target; no polymorphic FK.
 - Lock context and upload rows only after canonical Departure/Offer locks; cleanup workers never acquire those parent locks in reverse order.
-- Use one transaction for Booking, participant, evidence metadata/claim, allocation, payment obligation, history, audit/outbox, idempotency, and Operations registration port when SG-002 contract is available.
+- Initial checkout transaction: Booking, BookingParticipant, RestrictedEvidenceRecord metadata/claim, add-ons and snapshots, CapacityAllocation/counter, PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and context completion. `history` here means BookingStatusHistory only — never DepartureHistory. Do not create `DepartureParticipantAttendance` in this transaction because Booking remains `PENDING_PAYMENT`.
+- Separate Booking-confirmation transaction: when Booking actually transitions to `CONFIRMED`, invoke the SG-002 Operations registration port in the same PostgreSQL transaction as Booking status/history/audit/outbox changes. This transaction creates attendance rows exactly once; it is not part of public checkout.
 - Keep scanner/storage side effects outside SQL transaction; reconcile object state independently.
 - Use explicit legacy/new intake discriminator when old rows cannot be made complete without inventing PII.
 
@@ -378,7 +388,8 @@ No schema change is authorized by this document. Before implementation:
 - Same key/different request: conflict; no second Booking.
 - One upload cannot be claimed by two participants or two Bookings.
 - Two different idempotency keys cannot finalize one context twice.
-- SQL rollback leaves no partial Booking/participant/evidence/claim/allocation/payment obligation/attendance/audit/outbox rows.
+- SQL rollback during initial checkout leaves no partial Booking/participant/evidence claim/allocation/payment obligation/BookingStatusHistory/audit/outbox/idempotency rows; no attendance row is created by checkout.
+- Failure of the separate Booking-confirmation/Operations registration transaction rolls back both the CONFIRMED transition and attendance registration.
 - Lost response returns the same Booking on retry.
 - Private Trip Offer accepted once; participants equal Offer participant_count; one GROUP allocation and one Booking.
 - Cleanup/claim race never deletes claimed or legal-held object.
@@ -387,7 +398,7 @@ No schema change is authorized by this document. Before implementation:
 ## 12. Design closure verdict
 
 **Engineering design is sufficiently specified for implementation planning**, subject to:
-- two business semantic gates in §10.1;
+- four business semantic gates in §10.1;
 - existing transaction/API/authorization/test documents being reconciled to this design;
 - final migration inventory and Prisma/SQL constraint mapping;
 - HEIC capability verification and infrastructure/provider adapter selection;
