@@ -131,7 +131,7 @@ For two different Departures A and B assigned to the same CrewProfile, reject wh
 ### 4.4 Trigger coverage
 
 - Before INSERT/UPDATE of DepartureCrewAssignment: lock Departure then CrewProfile; validate CrewProfile ACTIVE, assignment uniqueness, and overlap with other Departures' planned + actual active assignments.
-- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution, lock Departure then CrewProfile; validate overlap with other planned + IN_PROGRESS actual assignments.
+- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution and require TripExecution IN_PROGRESS, lock Departure then CrewProfile; validate overlap with other planned + IN_PROGRESS actual assignments. Reject mutation after COMPLETED/ABORTED.
 - Before UPDATE of Departure.starts_at/ends_at: reject if TripExecution already exists; otherwise lock active assigned CrewProfile rows in sorted order, validate the new interval against other Departures, and reject schedule update if any active planned assignment conflict results.
 - Before UPDATE CrewProfile.status to INACTIVE/ARCHIVED: lock CrewProfile; reject if active planned/actual assignments exist.
 - Direct SQL writes from application DB role are covered by triggers. Trigger bypass requires elevated owner/superuser and is outside application-role threat model.
@@ -158,7 +158,7 @@ If later the product requires long travel/rest buffers, cross-day multi-shift ca
 - Created only after TripExecution starts.
 - Confirmed planned assignment copy occurs in the TripExecution start transaction; idempotent through unique source link.
 - Ad-hoc actual add requires actor permission and reason.
-- Removal sets status REMOVED + actor/time/reason; never hard delete.
+- Removal sets status REMOVED + actor/time/reason; never hard delete. Actual add/remove is rejected once TripExecution is COMPLETED or ABORTED.
 - Actual crew changes after start do not mutate the original plan; DepartureHistory records both planned and actual facts.
 
 ## 6. TripExecution start transaction and dependencies
