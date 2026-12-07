@@ -156,11 +156,12 @@ Canonical model, lock protocol, and expected outcomes: [SG-004 Design V1](./sg-0
 | SG004-CREW-015 — actual removal | API + PostgreSQL | REMOVED soft state with actor/time/reason; only while IN_PROGRESS |
 | SG004-CREW-016 — terminal execution freeze | PostgreSQL | COMPLETED/ABORTED blocks actual assignment add/remove |
 | SG004-CREW-017 — CrewProfile deactivation | PostgreSQL trigger | INACTIVE/ARCHIVED rejected while PLANNED/CONFIRMED or IN_PROGRESS ACTIVE assignments exist |
-| SG004-CREW-018 — CrewRole deactivation | API + PostgreSQL | Inactive role cannot be assigned anew; historical assignments remain readable |
+| SG004-CREW-018 — CrewRole deactivation | API + PostgreSQL | Inactive role blocks new assignments; existing planned assignments remain valid/actualizable and historical assignments remain readable |
 | SG004-CREW-019 — history/privacy | API + PostgreSQL | Planned/actual/replacement/removal facts snapshot separately; no private phone |
 | SG004-CREW-020 — identity isolation | Security | CrewProfile/CrewRole never create User, RoleGrant, credential, or Dashboard session |
 | SG004-CREW-021 — role/buffer policy boundaries | API + PostgreSQL | Multi-role and overlap buffer behavior follows only approved NUN policy; baseline 0 until decision |
 | SG004-CREW-022 — isolation/trigger consistency | PostgreSQL concurrency | Trigger and application use same lock order/isolation; READ COMMITTED re-query after row lock or bounded SERIALIZABLE retry |
+| SG004-CREW-023 — Crew PII authorization | API/security | crew.read never exposes phone_private; crew.pii.read plus resource scope is required and every private-phone read is audited |
 
 These IDs replace the earlier unnumbered acceptance bullets as traceable evidence targets.
 
