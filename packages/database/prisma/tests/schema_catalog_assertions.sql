@@ -85,8 +85,8 @@ BEGIN
   IF primary_key_count <> 99 THEN
     RAISE EXCEPTION 'expected 99 primary keys, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 181 THEN
-    RAISE EXCEPTION 'expected 181 foreign keys, found %', foreign_key_count;
+  IF foreign_key_count <> 182 THEN
+    RAISE EXCEPTION 'expected 182 foreign keys, found %', foreign_key_count;
   END IF;
   IF composite_foreign_key_count <> 32 THEN
     RAISE EXCEPTION 'expected 32 composite foreign keys, found %', composite_foreign_key_count;
@@ -165,6 +165,18 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'public_checkout_contexts_completion_guard' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'bookings_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'booking_participants_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'restricted_evidence_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'audit_events_append_only' AND NOT tgisinternal
   ) OR NOT EXISTS (
