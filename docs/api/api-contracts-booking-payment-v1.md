@@ -223,7 +223,7 @@ Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtu
 
 | Method & path | Actor | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Verified Booking access; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, expiry | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
+| POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Verified Booking access; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
 
 The upload intent is part of the existing NUN website payment journey, not a hosted checkout or separate payment link. Expired/unattached proof assets are reconciled by media cleanup; a proof asset cannot be attached to a different Booking or another purpose.
 
@@ -294,7 +294,7 @@ Refund is managed by Admin; no public refund form. Refund is linked to a specifi
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
-| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target | Server assigns REFUND_PROOF + RESTRICTED and binds upload intent to the specific payout attempt |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns REFUND_PROOF + RESTRICTED and binds upload intent to the specific payout attempt |
 | POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofUploadIntentId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success; proof must be REFUND_PROOF + RESTRICTED |
 | GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Short-lived read-only REFUND_PROOF access | Subject scope and AuditEvent required |
 
