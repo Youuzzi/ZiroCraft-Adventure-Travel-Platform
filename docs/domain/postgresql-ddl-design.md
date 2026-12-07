@@ -15,7 +15,7 @@
 - Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
 - Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
 - Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
-- DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Balance adalah seluruh sisa kewajiban. Deadline, refund peserta, biaya pembatalan peserta, dan expiry yang belum disetujui NUN tidak diberi default.
+- DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Balance adalah seluruh sisa kewajiban. **Design target only:** current main migration still has an exact-50% CHECK and must not be described as implementing this revised policy until a reviewed migration replaces it. Deadline, refund peserta, biaya pembatalan peserta, dan expiry yang belum disetujui NUN tidak diberi default.
 
 ## 2. Keputusan tipe, default, dan representasi
 
