@@ -35,7 +35,7 @@ Current main catalog baseline after seven migrations:
 - 100 tables/models and 876 scalar columns.
 - 187 foreign keys (33 composite).
 - 122 non-primary unique indexes (25 partial/expression).
-- 48 operational indexes, 197 CHECK constraints, and 53 triggers.
+- 48 operational indexes, 198 CHECK constraints, and 53 triggers after the SG-003 execution-checklist scope constraint.
 
 No production database was migrated. The migration aborts on ambiguous/orphan/cross-purpose/reused financial assets, invalid purpose/visibility, or invalid storage metadata. It does not guess provenance or copy objects automatically.
 
