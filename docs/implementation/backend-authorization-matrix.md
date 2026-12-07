@@ -108,7 +108,7 @@
 | `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/deactivate POST requires Idempotency-Key; PUT requires expectedVersion; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
 | `operations.crew.roster.read` | Read current crew roster for a Departure | Departure scope; display/public CrewProfile fields only; never exposes private phone |
 | `operations.crew.roster.manage` | Add, edit, and remove current Departure crew roster entries | Departure scope; ACTIVE CrewProfile for new/changed assignments; non-empty role label; administrative AuditEvent |
-| `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start | Execution scope; reason for ad-hoc add/remove; soft removal + audit; overlap trigger |
+| `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start (if this separate execution-only workflow is retained) | Execution scope; reason for ad-hoc add/remove; soft removal + audit; no overlap/buffer automation |
 | `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
 
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
