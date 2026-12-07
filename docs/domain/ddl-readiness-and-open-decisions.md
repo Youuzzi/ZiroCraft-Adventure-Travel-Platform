@@ -95,7 +95,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 |---|---|---|
 | PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
 | Migration | Kelima migration 0001–0005 (Prisma baseline, SQL integrity, dan tiga security migrations) berhasil diterapkan pada database kosong di CI | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
-| Schema catalog | CI catalog assertions target 99 tables, PK/FK, composite FK, unique/partial indexes, 41 operational indexes, 191 CHECK constraints, 40 triggers, and security/SG-001 indexes and columns | Selaraskan assertion dengan setiap migration baru |
+| Schema catalog | CI catalog assertions target 99 tables, PK/FK, composite FK, unique/partial indexes, 41 operational indexes, 192 CHECK constraints, 40 triggers, and security/SG-001 indexes and columns | Selaraskan assertion dengan setiap migration baru |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
 | Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, dan payout tests |
