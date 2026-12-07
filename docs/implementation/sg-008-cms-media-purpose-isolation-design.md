@@ -212,6 +212,66 @@ Sebelum migration enforcement:
 5. Simpan manifest source asset, reference counts, checksum, storage object version, dan proposed classification.
 6. Migration berhenti bila ada missing object, checksum mismatch, ambiguous provenance, or unresolved cross-purpose asset.
 
+Read-only SQL preflight (run against the exact target database before writing a migration manifest):
+
+```sql
+WITH media_refs AS (
+  SELECT media_asset_id, 'CMS_CONTENT'::text AS purpose, 'gallery_items'::text AS source_table, id::text AS source_id
+  FROM gallery_items
+  UNION ALL
+  SELECT media_asset_id, 'CMS_CONTENT', 'page_revision_media', id::text
+  FROM page_revision_media
+  UNION ALL
+  SELECT media_asset_id, 'CMS_CONTENT', 'site_configuration_revision_media', id::text
+  FROM site_configuration_revision_media
+  UNION ALL
+  SELECT media_asset_id, 'CATALOG_CONTENT', 'product_media', id::text
+  FROM product_media
+  UNION ALL
+  SELECT media_asset_id, 'CATALOG_CONTENT', 'travel_product_revision_media', id::text
+  FROM travel_product_revision_media
+  UNION ALL
+  SELECT proof_media_asset_id, 'PAYMENT_PROOF', 'payment_submissions', id::text
+  FROM payment_submissions
+  WHERE proof_media_asset_id IS NOT NULL
+  UNION ALL
+  SELECT proof_media_asset_id, 'REFUND_PROOF', 'refund_payouts', id::text
+  FROM refund_payouts
+  UNION ALL
+  SELECT attachment_media_asset_id, 'EXPENSE_ATTACHMENT', 'expenses', id::text
+  FROM expenses
+  WHERE attachment_media_asset_id IS NOT NULL
+),
+asset_inventory AS (
+  SELECT
+    ma.id,
+    ma.storage_key,
+    ma.mime_type,
+    ma.size_bytes,
+    ma.checksum,
+    ma.visibility,
+    ma.scan_status,
+    COUNT(mr.media_asset_id) AS reference_count,
+    COUNT(DISTINCT mr.purpose) AS purpose_count,
+    COUNT(DISTINCT mr.source_table || ':' || mr.source_id) AS distinct_source_count,
+    ARRAY_AGG(DISTINCT mr.purpose) FILTER (WHERE mr.purpose IS NOT NULL) AS purposes
+  FROM media_assets ma
+  LEFT JOIN media_refs mr ON mr.media_asset_id = ma.id
+  GROUP BY ma.id
+)
+SELECT *
+FROM asset_inventory
+ORDER BY purpose_count DESC, reference_count DESC, id;
+```
+
+Interpretation:
+- `purpose_count > 1`: cross-purpose asset; split and remap before enforcement.
+- `purpose_count = 1` and purpose is financial with `distinct_source_count > 1`: same-purpose financial reuse; split per source record.
+- `reference_count = 0`: orphan candidate; prove upload provenance/legal hold or quarantine/retire. Do not default to CMS_CONTENT.
+- Empty/null storage key, checksum, invalid size, or non-CLEAN scan state: quarantine/reconcile; do not publish or attach as trusted proof.
+- The query inventories database associations only. A separate storage-adapter verification must confirm object existence, immutable object version, byte size, and checksum; do not infer object existence from a non-null storage_key.
+- Persist the result, source rows, object verification, proposed split/remap, reviewer, and decision in a signed/versioned migration manifest. Re-run immediately before migration and abort if the manifest no longer matches the live inventory.
+
 ### 6.2 Classification rules
 
 | Existing references | Classification |
