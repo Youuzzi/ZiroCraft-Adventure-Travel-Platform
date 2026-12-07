@@ -63,12 +63,7 @@ Request contract:
       ],
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
-      "participantConfirmation": {
-        "attestationMode": "PARTICIPANT_SELF",
-        "attestorFullName": null,
-        "attestorRelationship": null,
-        "confirmationTextVersion": "participant-data-v1"
-      }
+      // no participant-level attestation; Booker confirms the complete submission once at checkout
     }
   ],
   "addOns": [
@@ -79,10 +74,10 @@ Request contract:
 ```
 
 Rules:
-- `participantConfirmation` adalah checkbox deklarasi per peserta. V1 hanya menerima peserta minimal 17 tahun pada saat checkout; tidak ada `attestationMode` atau parent/guardian flow. Server membuat `dataConfirmedAt` dan memvalidasi `confirmationTextVersion`; browser tidak boleh mengirim timestamp. Deklarasi ini bukan verifikasi identitas. Booker boleh membantu mengisi data, tetapi tidak otomatis menjadi pihak yang mengonfirmasi data peserta dewasa lain.
+- Tidak ada `participantConfirmation` pada setiap peserta. Satu `bookerAttestation` pada level checkout/Booking menyatakan bahwa Booker telah mengumpulkan dan memasukkan data rombongan dengan benar untuk keperluan pemesanan/perizinan. Server membuat timestamp dan menyimpan versi teks; browser hanya mengirim deklarasi boolean, bukan timestamp. Ini bukan bukti bahwa peserta sendiri mengisi/meninjau data atau verifikasi identitas.
 - Checkout V1 menerapkan eligibility WNI-only. Tidak ada `region`/nationality field, nationality selector, passport field, atau WNA flow pada payload V1. Kebijakan ini tidak boleh dijadikan constraint permanen pada identity model; dukungan WNA kelak memerlukan identity-document abstraction dan perubahan API/schema yang additive.
-- Gender direkomendasikan memakai controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`; finalisasi allowlist menunggu konfirmasi bahwa vocabulary ini cocok dengan form SIMAKSI/perizinan NUN.
-- `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §9.1 harus disediakan. Setiap peserta mengonfirmasi data pada bagian form masing-masing.
+- Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
+- `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §9.1 harus disediakan. Booker boleh mengisi seluruh object peserta dalam satu sesi checkout; tidak ada pengisian atau konfirmasi individual oleh peserta.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
 - Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
@@ -90,7 +85,7 @@ Rules:
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = satu pembayaran DP minimal 50% dan kurang dari 100% grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Backend memvalidasi batas minimum, nilai DP aktual, dan sisa tagihan; tidak ada cicilan tahap ketiga.
 - Initial checkout transaction mencakup Booking, BookingParticipant rows, RestrictedEvidenceRecord + temporary-upload claim, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, BookingStatusHistory, audit, outbox, idempotency result, dan completion checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`; tidak ada attendance registration pada checkout. DepartureParticipantAttendance baru dibuat pada transaksi konfirmasi Booking terpisah ketika Booking berubah menjadi `CONFIRMED`, sesuai Operations port SG-002. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
-- Form peserta ditampilkan per orang dalam satu sesi checkout website. Setiap bagian peserta memiliki konfirmasi kebenaran data. Tidak ada akun pelanggan, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
+- Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
 
 Response example:
 
@@ -131,7 +126,7 @@ Public summary tidak boleh mengembalikan data semua participant. Booker hanya me
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server, `ktpUploadIntents[]` opaque yang masing-masing terikat pada slot yang sama dan evidence type yang diizinkan, dan konfirmasi bahwa data pada bagian tersebut benar. Upload harus berstatus CLEAN sebelum checkout dapat difinalisasi. Pada transaksi Booking, server membuat satu BookingParticipant dan RestrictedEvidenceRecord permanen untuk peserta tersebut, lalu meng-claim upload intent secara atomik. File KTP tidak diunggah sebagai public MediaAsset.
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server, `ktpUploadIntents[]` opaque yang masing-masing terikat pada slot yang sama dan evidence type yang diizinkan, . Booker mengirim satu deklarasi `bookerAttestation` pada level request/checkout. Upload harus berstatus CLEAN sebelum checkout dapat difinalisasi. Pada transaksi Booking, server membuat satu BookingParticipant dan RestrictedEvidenceRecord permanen untuk peserta tersebut, lalu meng-claim upload intent secara atomik. File KTP tidak diunggah sebagai public MediaAsset.
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Konfirmasi pada form checkout adalah pernyataan kebenaran data.
 
