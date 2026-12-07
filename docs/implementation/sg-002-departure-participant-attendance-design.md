@@ -187,10 +187,11 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 4. Extend `departure_history_participants` with registration_status_snapshot and departure_recorded_at; existing history rows need safe deterministic backfill.
 5. Legacy history backfill: if only booleans/time are known, map true/false to the closest status only when unambiguous; if nullable/unknown, keep unknown as legacy snapshot version rather than fabricate PRESENT/ABSENT/DEPARTED. Add history_schema_version if needed.
 6. Add unique/indexes and state guard triggers; append-only triggers remain on history tables.
-7. New Booking confirmation writes attendance rows through Operations port. Existing CONFIRMED Bookings at deployment need a backfill from current BookingParticipant/Departure relationships; use idempotent upsert and record backfill actor/source.
-8. Backfill must not create rows for PENDING_PAYMENT, CANCELLED, or RESCHEDULED Bookings unless policy explicitly requires a non-active historical registration.
-9. Migration validation: every confirmed eligible participant has exactly one ACTIVE attendance row; no participant/booking/departure FK mismatch; all state combinations legal; history revisions immutable; no duplicate registration.
-10. Rollback preserves all DepartureHistoryRecord/Participant rows and does not delete BookingParticipant or evidence.
+7. Add a DB trigger that rejects INSERT/UPDATE/DELETE on live attendance once any DepartureHistoryRecord exists for that Departure; post-finalization correction only creates a new history revision.
+8. New Booking confirmation writes attendance rows through Operations port. Existing CONFIRMED Bookings at deployment need a backfill from current BookingParticipant/Departure relationships; use idempotent upsert and record backfill actor/source.
+9. Backfill must not create rows for PENDING_PAYMENT, CANCELLED, or RESCHEDULED Bookings unless policy explicitly requires a non-active historical registration.
+10. Migration validation: every confirmed eligible participant has exactly one ACTIVE attendance row; no participant/booking/departure FK mismatch; all state combinations legal; history revisions immutable; no duplicate registration.
+11. Rollback preserves all DepartureHistoryRecord/Participant rows and does not delete BookingParticipant or evidence.
 
 ## 9. Open gates
 
@@ -217,7 +218,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 - Duplicate same-state check-in is idempotent; conflicting state requires correction permission/reason.
 - Corrections before finalization write AuditEvent with old/new states, actor, reason, timestamp.
 - Finalization rejects ACTIVE/PENDING attendance or PRESENT/PENDING departure state.
-- Finalized history and live attendance are immutable; post-finalization correction creates a new revision without modifying old rows.
+- Finalized history and live attendance are immutable; post-finalization correction creates a new revision without modifying old rows. DB trigger must reject direct attendance mutation after finalization.
 - History snapshot maps booleans and registration status correctly and contains no participant PII/evidence.
 - Cancellation/reschedule registration lifecycle is preserved.
 - Concurrent attendance updates use expectedVersion and cannot overwrite each other silently.
