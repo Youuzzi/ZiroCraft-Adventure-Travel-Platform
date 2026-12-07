@@ -139,7 +139,7 @@ Finance is operational finance-lite, not full General Ledger/ERP. It does not de
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `attachmentMediaAssetId?` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up per policy | `reason` | VOIDED expense + AuditEvent |
 
-Expense attachment is PRIVATE media. Amount must be positive, currency explicit, category active. VOIDED requires reason and audit; no hard delete.
+Expense attachment must be MediaAsset purpose EXPENSE_ATTACHMENT with visibility RESTRICTED, assigned by the Finance upload workflow; it cannot reuse CMS/Catalog/payment/refund assets. Metadata read does not imply binary access: use `finance.expense.attachment.read` with Expense scope and audit. Amount must be positive, currency explicit, category active. VOIDED requires reason and audit; no hard delete.
 
 ### 6.2 Adjustments and reconciliation
 
