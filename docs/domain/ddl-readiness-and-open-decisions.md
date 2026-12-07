@@ -1,12 +1,12 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: baseline DDL V1 telah direkonsiliasi dan migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, 5 Desember 2026. PR #29 menghapus index MFA expiry yang tidak digunakan dan menambahkan rate-limit expiry index untuk cleanup job. Perubahan sudah merged ke main; CI #181/#182 lulus. SG-001 migration `20261207100000_sg001_booking_public_checkout` telah merged ke main melalui PR #40 dan lulus Prisma validation, clean PostgreSQL 18.7 migration, serta catalog assertions pada PR CI #47816998631 and main push CI #47817463800; belum ada production deployment. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
+> Status: main baseline per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan tujuh migrations, termasuk SG-001 checkout persistence (PR #40) dan SG-008 media-purpose isolation (PR #46). Audit branch ini menambahkan migration kedelapan untuk membatasi operational checklist templates ke ON_TRIP/POST_TRIP. PostgreSQL 18.7 clean migration/catalog CI berjalan untuk baseline main; audit branch harus melewati CI tersendiri sebelum merge. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
-- Main now aligns Logical Schema, Data Dictionary, and Prisma at **99 tables and 862 scalar columns** after PR #40; the pre-SG-001 historical baseline was 96 tables/808 columns.
-- DDL Design maps all 99 tables on main; baseline migration 0001 created 95 tables, security migration 0004 added `rate_limit_buckets`, and PR #40 migration adds three checkout/upload tables. Security migrations 0003/0005 add MFA/recovery lifecycle columns.
-- Enam migration telah diterapkan pada baseline PostgreSQL 18.7 CI, termasuk SG-001 checkout/upload migration merged melalui PR #40. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
+- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent). The pre-SG-001 historical baseline was 96 tables/808 columns.
+- DDL Design maps all 100 implemented tables on main. Main has seven migrations; the audit branch adds the eighth migration, which adds no table/column and only a fail-closed ON_TRIP/POST_TRIP scope CHECK.
+- Main catalog baseline has 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 197 CHECK constraints, and 53 triggers. The audit branch expects 198 CHECK constraints after SG-003 scope closure. Each branch must pass its own clean migration deploy and catalog assertions.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
@@ -94,8 +94,8 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Area | Kondisi aktual | Pekerjaan tersisa |
 |---|---|---|
 | PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
-| Migration | Kelima migration 0001–0005 (Prisma baseline, SQL integrity, dan tiga security migrations) berhasil diterapkan pada database kosong di CI | Uji upgrade path dari versi schema sebelumnya sebelum deployment klien |
-| Schema catalog | CI catalog assertions target 99 tables, PK/FK, composite FK, unique/partial indexes, 41 operational indexes, 192 CHECK constraints, 40 triggers, and security/SG-001 indexes and columns | Selaraskan assertion dengan setiap migration baru |
+| Migration | Tujuh migration main (Prisma baseline, SQL integrity, security, SG-001, SG-008) berhasil diterapkan pada database kosong di CI; audit branch menambah migration kedelapan SG-003 scope CHECK | Uji upgrade path dari versi schema sebelumnya dan populated-target preflight sebelum deployment klien |
+| Schema catalog | Main CI catalog assertions target 100 tables, PK/FK, 187 FK (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 197 CHECK constraints, 53 triggers; audit branch expects 198 CHECK after SG-003 | Selaraskan assertion dengan setiap migration baru |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
 | Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, dan payout tests |
@@ -120,8 +120,8 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema and Data Dictionary are aligned with Prisma: 99 tables / 862 columns on main.
-- [x] All 99 Data Dictionary tables are covered by DDL Design and Prisma Schema on main.
+- [x] Logical Schema, Data Dictionary, DDL, and Prisma are aligned: 100 tables / 876 columns on main after SG-008; audit branch adds one scope CHECK only.
+- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-002 attendance and SG-004 roster remain explicitly proposed, not migrated.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.

@@ -87,11 +87,11 @@ Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan 
 
 ## 7. Operasional perjalanan
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
-2. Operations meninjau peserta dan status pembayaran sesuai kebijakan.
-3. Operations menyiapkan manifest dan checklist.
-4. Petugas menugaskan kru, misalnya Guide, Assistant, Porter, atau dokumentasi.
-5. Kru menerima informasi yang relevan dengan tugasnya.
-6. Perubahan jadwal, peserta, dan penugasan dicatat.
+2. Admin meninjau manifest peserta dan status pembayaran sesuai kebijakan.
+3. Panduan packing/perlengkapan peserta ditulis sebagai konten editorial pada paket di CMS yang sudah ada; tidak ada checklist kesiapan internal atau evidence center.
+4. Admin mengoordinasikan peserta dan kru internal melalui WhatsApp/telepon sesuai SOP NUN. KTP, data kesehatan, dan identitas sensitif tidak dikirim ke grup; KTP tetap melalui Restricted Evidence pada checkout.
+5. Admin dapat mencatat CrewProfile yang ditugaskan pada roster Departure dengan role label bebas dan catatan opsional. Konfirmasi, availability, dan penggantian kru tetap offline.
+6. TripExecution mencatat pelaksanaan aktual. Checklist yang tersedia hanya ON_TRIP/POST_TRIP dan terikat pada TripExecution.
 7. Setelah perjalanan, petugas mencatat penyelesaian dan catatan operasional relevan.
 8. Penyelesaian perjalanan tidak mengubah fakta pembayaran secara implisit.
 

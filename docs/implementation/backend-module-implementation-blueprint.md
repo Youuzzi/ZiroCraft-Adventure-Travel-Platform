@@ -104,8 +104,8 @@ Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-imp
 - TravelProduct public presentation is owned by Catalog and frozen in TravelProductRevision.
 - Draft edits do not change public response until publish. Published/SUPERSEDED revisions remain immutable.
 - Publish is atomic with owner pointer update, AuditEvent and OutboxMessage.
-- MediaAsset storage_key is opaque; public delivery requires purpose PUBLIC_CONTENT + CLEAN + PUBLIC + association to the currently published revision. PRIVATE/RESTRICTED/evidence media never receive public delivery.
-- MediaAsset schema currently lacks purpose classification (SG-008); CMS media listing/upload/attach is blocked until purpose isolation is migrated and tested.
+- MediaAsset storage_key is opaque; public delivery requires purpose CMS_CONTENT or CATALOG_CONTENT + CLEAN + PUBLIC + association to the currently published revision owned by the matching domain. PRIVATE/RESTRICTED/evidence media never receive public delivery.
+- MediaAsset purpose and MediaAssetUploadIntent schema plus association/publication guards are merged via SG-008 PR #46; runtime remains gated by target preflight and provider/scanner adapters.
 - GalleryAlbum/GalleryItem are source records, not standalone public publication owners.
 - Media storage uses a provider-neutral port; direct object storage SDK calls stay outside CMS application/domain services.
 
@@ -214,9 +214,9 @@ Payment stage amount, duplicate submission, concurrent verification, transaction
 
 ### Ownership dan use case
 
-Operations memiliki manifest, attendance/final roster, TripExecution, checklist, operational events, dan Departure Historical Records. Crew memiliki crew profiles dan assignment. Crew profile bukan otomatis akun staf.
+Operations memiliki manifest, attendance, TripExecution, checklist ON_TRIP/POST_TRIP, operational events, dan Departure Historical Records. Crew memiliki CrewProfile, simple Departure crew roster, dan optional execution-bound actual CrewAssignment. Crew profile bukan otomatis akun staf.
 
-Use case: aggregate manifest dari semua Booking pada Departure, record check-in/attendance/actually-departed, assign crew, start/update/complete TripExecution, checklist, incident record, dan finalize immutable Departure History.
+Use case: aggregate manifest dari semua Booking pada Departure, record check-in/attendance/actually-departed, maintain Departure roster, start/update/complete TripExecution, manage execution checklist/incident notes, dan finalize immutable Departure History.
 
 ### Invariants
 
@@ -302,8 +302,8 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 |---|---|---|
 | SG-001 | BookingParticipant direct-checkout persistence audit | Booking / public checkout participant forms |
 | SG-002 | DepartureParticipantAttendance | Operations / manifest |
-| SG-003 | DeparturePreparation + preparation checklist records | Operations / PRE_TRIP checklist |
-| SG-004 | DepartureCrewAssignment | Crew / pre-start planning |
+| SG-003 | No PRE_TRIP persistence; execution checklist scope limited to ON_TRIP/POST_TRIP | Operations / execution checklist templates |
+| SG-004 | Minimal DepartureCrewRosterEntry | Crew / Departure roster |
 | SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |
 | SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
 

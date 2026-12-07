@@ -1602,6 +1602,7 @@ model TripExecution {
 model OperationalChecklist {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name String @db.VarChar(160)
+  /// PostgreSQL CHECK operational_checklists_scope_v1_ck permits ON_TRIP and POST_TRIP only.
   scope String @db.VarChar(32)
   is_active Boolean @default(true)
   created_at DateTime @default(now()) @db.Timestamptz(6)

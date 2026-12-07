@@ -30,12 +30,12 @@ Merged to main:
 - PR #46 — Prisma purpose field, MediaAssetUploadIntent, purpose/visibility checks, typed target FKs, source-bound financial claims, eight association guards, publication checks, fail-closed backfill, read-only preflight SQL, and behavior probes.
 - PR CI #47846784125 passed; main push CI #47847232577 passed.
 
-Current main catalog baseline after seven migrations:
+Main baseline before this documentation/schema audit: seven migrations, 100 tables/models, 876 scalar columns, and 197 CHECK constraints. Audit branch baseline after the eighth SG-003 scope migration:
 
 - 100 tables/models and 876 scalar columns.
 - 187 foreign keys (33 composite).
 - 122 non-primary unique indexes (25 partial/expression).
-- 48 operational indexes, 197 CHECK constraints, and 53 triggers.
+- 48 operational indexes, 198 CHECK constraints, and 53 triggers after the SG-003 execution-checklist scope constraint.
 
 No production database was migrated. The migration aborts on ambiguous/orphan/cross-purpose/reused financial assets, invalid purpose/visibility, or invalid storage metadata. It does not guess provenance or copy objects automatically.
 

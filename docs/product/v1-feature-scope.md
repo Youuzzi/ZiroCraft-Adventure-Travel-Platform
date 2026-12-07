@@ -24,8 +24,8 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Notifikasi | Portal dan email | V1 terbatas | WhatsApp ditunda |
 | Portal admin | Login, dashboard, menu berbasis izin | V1 | Otorisasi backend |
 | Finance | Pemasukan, biaya dasar, rekap | V1 terbatas | Bukan akuntansi penuh |
-| Operasional | Manifest, checklist, penyelesaian | V1 | Berdasarkan data pemesanan |
-| Kru | Profil dan penugasan | V1 terbatas | Jabatan kru bukan peran aplikasi |
+| Operasional | Manifest, TripExecution, checklist ON_TRIP/POST_TRIP, catatan pelaksanaan | V1 | Tidak ada PRE_TRIP readiness/checklist/evidence workflow; panduan peserta ada di konten paket CMS |
+| Kru | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
 | Audit | Jejak tindakan sensitif | V1 | Aktor, waktu, tindakan, objek |
 | Keamanan | Owner bootstrap, RBAC, sesi, MFA sensitif | V1 | Kebijakan rinci di perancangan keamanan |
 | Gateway pembayaran | Pembayaran otomatis | Ditunda/opsional | Setelah penyedia dan biaya disepakati |
@@ -73,7 +73,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Admin Dashboard adalah satu aplikasi internal dengan modul peer: CMS, Booking, Payments, Operations, Crew, dan Finance.
 - Finance berada di dalam Admin Dashboard, bukan di dalam CMS dan bukan subdomain/aplikasi tersendiri pada V1. Hak akses Finance ditetapkan melalui permission khusus dan ditegakkan backend; CMS Editor tidak otomatis dapat membaca laporan keuangan.
 - Struktur rute Finance dapat mencakup dashboard, transaksi, pemasukan, biaya, refund, laporan, dan rekonsiliasi. Rute UI bukan pengganti otorisasi API.
-- Daftar keberangkatan, manifest peserta, checklist persiapan, penugasan kru, dan catatan penyelesaian.
+- Daftar keberangkatan, manifest peserta, checklist pelaksanaan ON_TRIP/POST_TRIP, roster kru sederhana per Departure, dan catatan penyelesaian. Panduan perlengkapan peserta tetap menjadi konten editorial pada paket CMS; koordinasi operasional PRE_TRIP dilakukan offline.
 - Finance membaca fakta transaksi/pembayaran, mencatat biaya, dan menyajikan rekap periode.
 - Koreksi keuangan dilakukan melalui penyesuaian yang memiliki alasan dan audit, bukan mengubah diam-diam transaksi sumber.
 

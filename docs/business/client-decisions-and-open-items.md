@@ -80,6 +80,11 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - **H-3 belum lunas — asumsi sementara:** peserta yang belum melunasi dan tidak memberi kabar untuk sementara diperlakukan sebagai tidak hadir/no-show dan tidak memperoleh refund. Jika peserta masih dapat dihubungi atau memberi kabar, konsekuensinya belum diputuskan dan harus menunggu keputusan NUN. Jangan hard-code konsekuensi final untuk kasus peserta yang masih berkomunikasi.
 - Keputusan sementara H-3 wajib dikonfirmasi ulang kepada NUN sebelum dijadikan policy final/go-live.
 
+### 2.9 Operasional PRE_TRIP dan roster kru — keputusan scope terkonfirmasi
+- SG-003 V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
+- SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
+- Kedua arah ini sudah direkonsiliasi melalui controlled amendment PR #60. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
+
 ## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
 
 1. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
@@ -98,13 +103,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 12. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
 13. **Pembatalan setelah check-in:** jika peserta membatalkan setelah dicatat PRESENT, apakah registration menjadi CANCELLED, atau tetap ACTIVE/PRESENT dan dicatat NOT_DEPARTED?
 14. **Finalisasi Departure tanpa peserta aktif:** apakah Departure dengan nol peserta aktif boleh difinalisasi, dan siapa yang wajib menyetujui?
-15. **Template PRE_TRIP applicability:** apakah Admin memilih template PRE_TRIP yang berlaku untuk setiap Departure (rekomendasi engineering karena schema saat ini tidak punya applicability by product), atau seluruh template PRE_TRIP aktif otomatis berlaku ke semua Departure?
-16. **Preparation wajib:** apakah setiap Departure wajib memiliki DeparturePreparation READY sebelum TripExecution dimulai? Rekomendasi engineering: ya; jika tidak ada checklist applicable, Admin harus memberikan no-checklist acknowledgement + reason.
-17. **Evidence checklist:** apakah item PRE_TRIP tertentu wajib disertai foto/dokumen bukti? Rekomendasi V1: status + notes saja; evidence memerlukan aturan akses/retensi terpisah.
-18. **Multi-role kru:** apakah satu CrewProfile boleh memegang lebih dari satu role pada Departure yang sama? Baseline teknis mengizinkan beberapa role berbeda; jika tidak, enforce satu role per kru/Departure.
-19. **Konfirmasi kru:** apakah CONFIRMED berarti Admin telah mengonfirmasi penugasan setelah kontak offline, atau kru wajib menyatakan menerima/available? V1 tidak menyediakan Crew login; self-confirmation memerlukan kanal terpisah.
-20. **Buffer jadwal kru:** berapa jeda sebelum/sesudah Departure untuk mobilisasi, perjalanan, dan istirahat agar dua penugasan tidak dianggap aman hanya karena jamnya tidak overlap? Baseline teknis 0 menit sampai NUN menetapkan kebijakan.
-21. **Vocabulary role kru:** daftar role operasional yang dipakai NUN (misalnya lead guide, assistant guide, logistics, driver, atau role lain). ZiroCraft akan menyimpan kode role terkontrol; NUN menentukan istilah/role bisnisnya.
+15–21. Pertanyaan PRE_TRIP dan automation crew sebelumnya telah ditutup/dikeluarkan dari V1 melalui controlled amendment PR #60; jangan ajukan kembali sebagai pending NUN decisions. Role vocabulary kru tetap editable text dan bukan blocker.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
@@ -131,7 +130,9 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - [Implementation readiness](../implementation/implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/sg-001-booking-public-checkout-design.md)
 - [SG-002 Departure Participant Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md)
-- [SG-003 Departure PRE_TRIP Preparation Design](../implementation/sg-003-departure-preparation-design.md)
-- [SG-004 Planned Crew Assignment Design](../implementation/sg-004-planned-crew-assignment-design.md)
+- [SG-003 Departure PRE_TRIP Preparation Design](../implementation/sg-003-departure-preparation-design.md) — HISTORICAL/SUPERSEDED; do not implement.
+- [SG-004 Planned Crew Assignment Design](../implementation/sg-004-planned-crew-assignment-design.md) — HISTORICAL/SUPERSEDED; do not implement.
+- [SG-003/SG-004 Controlled Operational Simplification](../implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority.
+- [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) — current roster proposal.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/sg-008-cms-media-purpose-isolation-design.md)
 

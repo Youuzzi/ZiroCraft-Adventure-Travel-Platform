@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
 
-> **SG-003/SG-004 amendment notice (current authority):** For SG-003, PRE_TRIP DeparturePreparation endpoints, permissions, schema, readiness gate, and PRE_TRIP checklist workflow below are superseded and out of V1 scope. TripExecution start has no PRE_TRIP readiness dependency. For SG-004, planned crew lifecycle/role-catalogue/overlap/handoff routes below are superseded; V1 uses the minimal Departure-scoped crew roster described in [the controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Existing CrewProfile privacy and execution-bound actual CrewAssignment boundaries remain. The replacement roster CRUD is specified in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md); do not implement the superseded routes.
+> **Current SG-003/SG-004 authority:** The superseded PRE_TRIP preparation and planned-crew routes are not part of this API contract. Current V1 Operations API includes only ON_TRIP/POST_TRIP execution checklists and the minimal Departure-scoped crew roster. TripExecution start has no PRE_TRIP readiness or crew-roster confirmation dependency and performs no roster handoff. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
 
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
@@ -247,7 +247,7 @@ Retention worker harus:
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
-- Existing `operations.manifest.read`, `operations.execution.manage`, `operations.checklist.read/manage`, `operations.crew.assign`, `finance.*`, `audit.read`, `evidence.restricted.search`, `evidence.restricted.metadata.read`, `evidence.restricted.file.read`, and `evidence.disclose` remain as defined in Authorization Matrix.
+- Existing `operations.manifest.read`, `operations.execution.manage`, `operations.checklist.read/manage`, `operations.crew.roster.read/manage`, `finance.*`, `audit.read`, `evidence.restricted.search`, `evidence.restricted.metadata.read`, `evidence.restricted.file.read`, and `evidence.disclose` remain as defined in Authorization Matrix.
 
 Permission codes are capabilities; NUN role mapping remains installation configuration.
 
@@ -273,13 +273,12 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 ## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
 
 1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot.
-2. Rancang pre-trip checklist parent/records sebelum TripExecution IN_PROGRESS.
-3. Rancang planned Departure-level CrewAssignment sebelum TripExecution dimulai.
-4. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
+2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
+3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
 5. Implementasikan retention/Legal Hold worker dan deletion propagation.
 6. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
 7. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
 8. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-Schema proposals and blockers for live attendance, PRE_TRIP checklist, and planned crew assignment are consolidated in [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), SG-002 through SG-004.
+SG-002 live attendance remains a schema/runtime gap. SG-003 has no PRE_TRIP persistence; checklist templates are ON_TRIP/POST_TRIP only. SG-004's simple Departure roster contract is documented, but its roster persistence migration remains pending. See [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).

@@ -130,7 +130,7 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - Public publication/delivery requires CMS_CONTENT for Page/SiteConfiguration revisions or CATALOG_CONTENT for TravelProduct revisions, plus CLEAN + PUBLIC + association to the currently published revision.
-- SG-008 schema migration is required before CMS media listing/upload runtime; MediaAsset currently lacks purpose/domain classification.
+- SG-008 purpose schema and database guards are already merged via PR #46. CMS media listing/upload runtime remains blocked on populated-target preflight and verified storage/scanner adapters.
 - `storage_key` is opaque and never exposed as a public URL.
 - CLEAN + PUBLIC alone is insufficient: media must also be associated with the currently published Page/SiteConfiguration/TravelProduct revision and an allowed usage role.
 - DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
@@ -315,7 +315,7 @@ Before CMS/Catalog/Scheduling implementation is marked Ready:
 - [ ] TravelProduct content snapshot field registry is versioned and mapped to public renderer.
 - [ ] SiteConfiguration snapshot covers header/footer, navigation, FAQ and global SEO.
 - [ ] Article remains excluded from V1; no public Article endpoint.
-- [ ] MediaAsset.purpose schema migration SG-008 and purpose mismatch guards are merged before CMS media runtime.
+- [x] MediaAsset.purpose schema migration SG-008 and purpose mismatch guards are merged (PR #46); runtime remains gated by target preflight and provider/scanner verification.
 - [ ] Media upload provider contract, MIME allowlist, size limits and scan integration are selected.
 - [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
 - [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.

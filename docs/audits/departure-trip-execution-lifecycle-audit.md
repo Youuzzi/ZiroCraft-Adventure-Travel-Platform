@@ -1,6 +1,6 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
-> Current schema gap design packages: [SG-002 Attendance](../implementation/sg-002-departure-participant-attendance-design.md), [SG-003 PRE_TRIP Preparation](../implementation/sg-003-departure-preparation-design.md), and [SG-004 Planned Crew](../implementation/sg-004-planned-crew-assignment-design.md). These are proposed designs; current main schema remains unchanged.
+> Current authority: SG-001 and SG-008 schema migrations are merged. SG-003/SG-004 operational scope was simplified and cross-document closure merged via PR #60. SG-003 has no PRE_TRIP readiness subsystem; SG-004 uses a minimal Departure roster while execution-bound CrewAssignment remains separate. This audit retains historical lifecycle findings below where still applicable; current SG-003/SG-004 scope is governed by the [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
 
 ## Cakupan
 
@@ -45,9 +45,10 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 ### 5. Checklist dan histori kru
 
-- Sebelumnya record checklist hanya merujuk checklist item yang mutable. Perubahan template dapat mengubah makna historis pelaksanaan lama.
-- Setiap checklist record kini menyimpan snapshot nama checklist, scope, label item, sort order, dan required flag saat dibuat untuk TripExecution. FK template tetap dipertahankan untuk traceability; snapshot menjaga teks dan kewajiban historis.
-- Crew profile bukan akun login. Keunikan role penugasan kru tidak dipaksakan sebelum kebijakan role operasional dikonfirmasi; Departure History menyimpan snapshot kru yang ditugaskan.
+- Checklist template V1 hanya memiliki scope ON_TRIP/POST_TRIP; PRE_TRIP tidak menjadi checklist operasional. Database scope CHECK menolak PRE_TRIP template.
+- ChecklistRecord tetap terikat pada TripExecution dan menyimpan snapshot nama checklist, scope, label item, sort order, dan required flag agar perubahan template tidak mengubah makna historis.
+- CrewProfile bukan akun login. SG-004 roster adalah record administratif Departure dengan role label bebas; konfirmasi/availability offline. Departure History menyimpan snapshot display name dan role label, tanpa private phone.
+- CrewAssignment yang sudah ada tetap menjadi fakta aktual yang terikat TripExecution, terpisah dari Departure roster dan tanpa planned-to-actual source link.
 
 ## Invariant lifecycle yang harus diimplementasikan
 

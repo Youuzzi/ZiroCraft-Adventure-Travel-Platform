@@ -234,17 +234,20 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | GET `/admin/operations/departures/{id}/execution` | `operations.execution.read` | TripExecution state | — |
 | POST `/admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
 | POST `/admin/operations/departures/{id}/execution/abort` | `operations.execution.manage` + step-up | Reason and abort time | Wajib |
-| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | PRE_TRIP/ON_TRIP/POST_TRIP templates | — |
-| GET `/admin/operations/departures/{id}/checklists` | `operations.checklist.read` | Checklist records | — |
-| PUT `/admin/operations/departures/{id}/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and reason | Wajib |
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | ON_TRIP/POST_TRIP execution templates only | — |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Wajib |
+| GET `/admin/operations/departures/{id}/execution/checklists` | `operations.checklist.read` | Execution-bound ChecklistRecord snapshots | — |
+| PUT `/admin/operations/departures/{id}/execution/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and optional notes | Wajib |
 | GET `/admin/crew` | `crew.read` | CrewProfile metadata | — |
 | POST `/admin/crew` | `crew.manage` | CrewProfile metadata | Wajib |
-| GET `/admin/operations/departures/{id}/crew-assignments` | `crew.read` | Crew assignments | — |
-| PUT `/admin/operations/departures/{id}/crew-assignments` | `operations.crew.assign` | Ordered assignment list | Wajib |
+| GET `/admin/operations/departures/{id}/crew-roster` | `operations.crew.roster.read` | Current Departure crew roster; phone_private excluded | — |
+| POST `/admin/operations/departures/{id}/crew-roster` | `operations.crew.roster.manage` | crewProfileId, roleLabel, notes? | Wajib |
+| PUT `/admin/operations/departures/{id}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Optional crewProfileId, roleLabel, notes, expectedVersion | Wajib |
+| DELETE `/admin/operations/departures/{id}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Remove current roster entry; AuditEvent | Wajib |
 | GET `/admin/operations/departures/{id}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
 | POST `/admin/operations/departures/{id}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
 
-Manifest membedakan registered participants, attendance, dan actually departed. Live attendance, PRE_TRIP checklist persistence, dan planned crew assignment memiliki schema/sequence gaps yang dijelaskan pada [Kontrak API Detail Operations V1](./api-contracts-operations-finance-outbox-v1.md); endpoint terkait belum boleh diimplementasikan sebelum gap ditutup.
+Manifest membedakan registered participants, attendance, dan actually departed. SG-002 live attendance dan SG-004 simple Departure crew roster masih memerlukan schema/runtime implementation. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
 
 ## 8. Finance
 
@@ -313,7 +316,7 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
-- Operations/Crew: `operations.manifest.read`, `operations.attendance.read`, `operations.attendance.manage`, `operations.preparation.read`, `operations.preparation.manage`, `operations.execution.read`, `operations.execution.manage`, `operations.checklist.read`, `operations.checklist.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.crew.assign`, `crew.read`, `crew.manage`, `crew.pii.read`.
+- Operations/Crew: `operations.manifest.read`, `operations.attendance.read`, `operations.attendance.manage`, `operations.execution.read`, `operations.execution.manage`, `operations.checklist.read`, `operations.checklist.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.crew.roster.read`, `operations.crew.roster.manage`, `crew.read`, `crew.manage`, `crew.pii.read`.
 - Finance: `finance.read`, `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/Evidence/Retention: `audit.read`, `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.

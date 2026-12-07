@@ -1,6 +1,6 @@
 # SG-003 Documentation Closure Review
 
-> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT.** The earlier checklist/readiness package is retained as audit history, not the current V1 scope. SG-003 is now simplified as described in [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md); cross-document reconciliation is required before closure.
+> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT PR #60.** The earlier checklist/readiness package is retained as audit history, not the current V1 scope. SG-003 cross-document reconciliation is complete: no PRE_TRIP persistence/readiness exists; execution checklist templates are ON_TRIP/POST_TRIP only. Current authority is the [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
 > Review scope: documentation consistency only. No schema migration, runtime implementation, PostgreSQL migration test, Admin browser E2E, or production behavior is claimed.

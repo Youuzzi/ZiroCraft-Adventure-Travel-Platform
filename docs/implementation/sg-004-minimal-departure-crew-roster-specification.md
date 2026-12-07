@@ -1,6 +1,6 @@
 # SG-004 — Minimal Departure Crew Roster Specification V1
 
-> Status: Documentation proposal under the SG-003/SG-004 controlled amendment. No runtime/schema migration is authorized yet.
+> Status: SG-004 documentation contract completed and merged via PR #60. This is a proposed logical/API specification only; no Prisma migration, runtime API, or Admin UI is implemented.
 
 ## 1. Goal
 

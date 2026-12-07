@@ -108,7 +108,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99 tabel, 862 kolom setelah SG-001 checkout persistence). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (100 tabel, 876 kolom setelah SG-001 checkout persistence dan SG-008 media-purpose schema). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -141,7 +141,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99
 | `faq_items` | — | CHECK sort_order >= 0; draft source only; public FAQ is in SiteConfigurationRevision snapshot |
 | `navigation_menus` | — | UNIQUE `code`; draft source only; public navigation is in SiteConfigurationRevision snapshot |
 | `navigation_items` | `menu_id → navigation_menus`, `parent_id → navigation_items` nullable | CHECK sort_order >= 0; self-parent dilarang; siklus tree dicegah di service; draft source only |
-| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE storage_key; CHECK size_bytes >= 0; visibility IN ('PUBLIC','PRIVATE','RESTRICTED'); scan_status IN ('PENDING_SCAN','CLEAN','REJECTED','QUARANTINED'); public delivery requires CLEAN + PUBLIC |
+| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE storage_key; CHECK purpose allowlist (CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT) and purpose/visibility matrix; immutable purpose/storage identity; public delivery requires CMS_CONTENT/CATALOG_CONTENT + CLEAN + PUBLIC + published revision |
+| `media_asset_upload_intents` | `media_asset_id,purpose → media_assets(id,purpose)`, optional typed `booking_id`, `refund_payout_attempt_id`, `expense_id`, `created_by_user_id → users` | UNIQUE media_asset_id and (media_asset_id,purpose); target-shape/status CHECKs; indexes status/expiry and purpose/status/uploaded; one-time financial claim; no CMS/Catalog financial target mixing |
 | `gallery_albums` | — | UNIQUE lower(slug); CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); draft/source only until gallery publication snapshot is attached to a revision |
 | `gallery_items` | `album_id → gallery_albums`, `media_asset_id → media_assets` | CHECK sort_order >= 0; index album/order; draft source only |
 | `slug_redirects` | — | UNIQUE (`entity_type`, lower(`old_slug`)); target_path adalah nilai navigasi, bukan FK |
@@ -231,12 +232,14 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (99
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
+| `departure_participant_attendances` | SG-002 proposed: `departure_id → departures`, `booking_id → bookings`, `booking_participant_id → booking_participants`, actor refs → users | Proposed composite ownership FKs, one active participant/Departure, separate registration/attendance/departure axes, correction/version/audit invariants; not migrated and detailed constraints remain under SG-002 review |
 | `trip_executions` | `departure_id → departures` | UNIQUE departure_id; CHECK status IN ('IN_PROGRESS','COMPLETED','ABORTED'); started_at NOT NULL; completed_at >= started_at; created only when Departure actually starts |
-| `operational_checklists` | — | CHECK scope IN ('PRE_TRIP','ON_TRIP','POST_TRIP') |
+| `operational_checklists` | — | CHECK scope IN ('ON_TRIP','POST_TRIP'); enforced by `operational_checklists_scope_v1_ck`; legacy/unknown scope causes migration preflight failure |
 | `checklist_items` | `operational_checklist_id → operational_checklists` | sort_order >= 0; index (checklist_id, sort_order) |
 | `checklist_records` | `trip_execution_id → trip_executions`, `checklist_item_id → checklist_items`, `completed_by_user_id → users` nullable | UNIQUE (trip_execution_id, checklist_item_id); CHECK status IN ('PENDING','COMPLETED','SKIPPED'); SKIPPED requires notes; template/item snapshots preserve history |
 | `crew_profiles` | — | CHECK status IN ('ACTIVE','INACTIVE','ARCHIVED'); not a login account; private contact access restricted |
-| `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | index execution; UNIQUE assignment sesuai aturan role final, jangan dipaksakan sebelum diputuskan |
+| `departure_crew_roster_entries` | `departure_id → departures`, `crew_profile_id → crew_profiles`, `created_by_user_id/updated_by_user_id → users` | Proposed SG-004 current roster: non-empty `role_label varchar(80)`, optional notes, optional version > 0 if optimistic concurrency convention requires it; duplicate normalized role per crew/Departure may be rejected; no role catalogue, confirmation state, overlap/buffer trigger, or TripExecution handoff |
+| `crew_assignments` | `trip_execution_id → trip_executions`, `crew_profile_id → crew_profiles` | Execution-bound actual fact only; no planned source link; existing assignment_role/notes retained |
 | `operational_notes` | `trip_execution_id → trip_executions`, `created_by_user_id → users` nullable | index (execution_id, created_at); akses terbatas |
 | `outbox_messages` | — | UNIQUE deduplication_key; event_version > 0; attempt_count >= 0; CHECK status IN ('PENDING','PROCESSING','RETRY_WAIT','PROCESSED','DEAD_LETTER'); worker partial index on ready state + available_at; PROCESSING requires lease; lease_owner/lease_until present together; PROCESSED requires processed_at; DEAD_LETTER requires dead_lettered_at; immutable payload; audited DEAD_LETTER→RETRY_WAIT replay; inserted in same transaction as source mutation |
 | `notification_templates` | — | UNIQUE (code, channel); channel IN ('EMAIL','WHATSAPP','SMS','IN_APP') |
@@ -359,7 +362,7 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK komposit/siklik ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama.
 
 1. **Identity:** users, roles, permissions.
-2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, gallery_albums, slug_redirects.
+2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, media_asset_upload_intents, gallery_albums, slug_redirects.
 3. **Catalog root:** destinations, experience_categories, travel_products, meeting_points, add_ons, operational_checklists, crew_profiles, expense_categories, refund_policies.
 4. **Identity children:** user_roles, role_permissions, sessions, mfa_credentials, recovery_codes, rate_limit_buckets.
 5. **CMS children:** page_revisions, site_configuration_revisions, page_revision_media, site_configuration_revision_media, article_category_assignments, navigation_items, gallery_items.
@@ -399,7 +402,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 ## 10. Kriteria implementasi dan verifikasi
 
-- [x] Semua 99 tabel dan 862 kolom cocok dengan Data Dictionary/Prisma pada main setelah PR #40.
+- [x] Baseline main berisi 100 tabel dan 876 scalar columns; Data Dictionary/Logical Schema/Prisma/migrations direkonsiliasi untuk SG-001 dan SG-008.
 - [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
