@@ -260,6 +260,19 @@ Add `media_assets.purpose varchar(32) NOT NULL` after staged classification/back
 
 Overlap is enforced by DB triggers using Departure→CrewProfile row locks and rechecking both planned and IN_PROGRESS actual assignments. Departure interval remains the single schedule source; no denormalized timestamp or GiST reservation table is proposed for V1.
 
+## SG-002 proposed Departure attendance delta — not yet migrated
+
+> Current main has no operational attendance table. The proposal is detailed in [SG-002 Design V1](../implementation/sg-002-departure-participant-attendance-design.md).
+
+| Table / delta | Proposed fields | Key constraints |
+|---|---|---|
+| `departure_participant_attendances` | `id uuid`, `departure_id uuid`, `booking_id uuid`, `booking_participant_id uuid`, registration_status, attendance_status, departure_status, attendance/departure actor/time, version, timestamps | UNIQUE(departure_id, booking_participant_id); composite FKs prove participant→Booking and Booking→Departure; valid two-axis state CHECK; cancelled/rescheduled terminal |
+| `booking_participants` | Add UNIQUE `(id, booking_id)` target | Composite FK target for attendance registration |
+| `departure_history_participants` | Add `registration_status_snapshot varchar(24)`, `departure_recorded_at timestamptz` | Immutable snapshot distinguishes cancelled/rescheduled from absent; preserve existing booleans/reference snapshots |
+| `departure_history_records` | Add `revision_reason text NULL` | Revision 1 may omit; revision_number > 1 requires non-empty reason |
+
+Booking CONFIRMED transition creates attendance rows through Operations port in the same transaction; initial PENDING_PAYMENT checkout does not. Finalized history is immutable; post-finalization correction creates a new revision.
+
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
 | Invariant | PostgreSQL | Aplikasi/transaksi |
