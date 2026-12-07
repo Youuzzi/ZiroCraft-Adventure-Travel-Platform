@@ -164,6 +164,8 @@ V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasion
 
 ## 4. SG-003 — DeparturePreparation dan PRE_TRIP checklist
 
+> Detailed lifecycle, snapshot model, template selection, no-checklist handling, execution lock, migration and acceptance criteria: [SG-003 Design V1](./sg-003-departure-preparation-design.md). The detailed design supersedes older shorthand in this section where they differ; SG-003 remains DESIGN HOLD.
+
 ### 4.1 Masalah yang diverifikasi pada schema main
 
 OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required. Namun ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
