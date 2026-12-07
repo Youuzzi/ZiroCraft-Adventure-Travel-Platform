@@ -1,0 +1,144 @@
+# SG-001 / SG-008 Documentation Closure Plan V1
+
+> Status: **AUDIT IN PROGRESS — DOCUMENTATION ONLY.** This living plan consolidates remaining documentation and decision gates for SG-001 Booking/Public Checkout and SG-008 CMS Media. It does not authorize runtime implementation, provider provisioning, database migration, or production activation.
+
+## 1. Purpose and authority
+
+This plan is the closure checklist for the documentation phase. It must be read together with:
+
+- [Client Decision Register](../business/client-decisions-and-open-items.md) — business decisions and decision ownership.
+- [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md) — canonical documents, scenario IDs, and test layers.
+- [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md).
+- [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md).
+- [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md).
+- [Implementation Readiness Matrix](./implementation-readiness-matrix.md).
+
+Frozen design, API, authorization, module integration, transaction, and testing contracts remain authoritative. This plan must not silently amend them. A real conflict requires a separate evidence-backed change proposal and approval.
+
+## 2. Closure vocabulary
+
+| Status | Meaning |
+|---|---|
+| DOCUMENTED | Requirement, owner, source, downstream impact, and closure evidence are explicit. |
+| PENDING NUN | Requires NUN business/operational decision or sign-off. ZiroCraft must not invent the policy. |
+| ENGINEERING | ZiroCraft owns the technical choice or capability verification. It is not a client questionnaire item. |
+| ENVIRONMENT GATE | Requires access to an actual populated database, object store, staging environment, or production-like provider. It cannot be truthfully completed by editing documentation alone. |
+| CLOSED | Evidence has been recorded in the living decision register and relevant documents are consistent. |
+
+A gate may be fully documented while its business approval, engineering selection, or environment execution remains pending. Never describe a documented gate as operationally completed.
+
+## 3. SG-001 — Booking and Public Checkout
+
+### 3.1 Confirmed decisions — do not reopen
+
+- Anonymous customer checkout; no customer account, login, OTP, participant intake link, or individual participant confirmation.
+- Booker enters every participant's required data in one checkout and gives one versioned Booker-level attestation.
+- WNI-only V1, minimum age 17 at checkout, KTP front only; NIK/KTP alone is not proof of nationality.
+- Open Trip and Private Trip both support FULL (100%) or one DP payment (at least 50% and below 100%) followed by one final balance payment.
+- Balance due H-3; verified selected DP/FULL stage confirms Booking and atomically registers SG-002 attendance.
+- QRIS, Virtual Account, and e-Wallet are required method categories in the product baseline; manual proof submission/reconciliation remains supported.
+- Operator cancellation outcome already defined in the client register. Do not confuse it with participant-requested cancellation.
+
+### 3.2 Remaining NUN decisions and sign-offs
+
+| ID | Decision / evidence required | Owner | Downstream documents / behavior | Closure evidence |
+|---|---|---|---|---|
+| SG001-NUN-01 | Approve the real WNI eligibility/verification procedure, including what staff checks, when, and accountable role. Do not treat NIK/KTP as automatic nationality proof. | NUN | Checkout disclosure, Admin SOP, eligibility exception handling, audit | Approved written procedure and responsible role recorded in decision register |
+| SG001-NUN-02 | Approve participant-requested cancellation policy: eligibility windows, DP treatment, refund amount/percentage, admin deductions, accepted reasons, illness/accident, replacement participant, and reschedule. | NUN | Cancellation/refund use cases, policy snapshot, customer disclosure, Admin workflow | Versioned customer-facing policy approved |
+| SG001-NUN-03 | Approve the policy publication/version rule before paid production checkout. The current engineering recommendation is to block paid production checkout if no applicable approved policy snapshot exists. | NUN (policy); ZiroCraft (enforcement) | Checkout terms, Booking snapshot, release gate | Published policy version and explicit applicability/effective date |
+| SG001-NUN-04 | Define unpaid Booking and DP expiry, late payment treatment, capacity release, and reconciliation of funds received after expiry. | NUN | Booking/payment state transitions, capacity, exception handling, notifications | Decision register records each outcome and timing rule |
+| SG001-NUN-05 | Confirm operational reminder/escalation and consequences when the H-3 balance deadline is missed. H-3 itself is confirmed and must not be renegotiated here. | NUN | Payment reminders, overdue workflow, cancellation/exception operations | Approved reminder/escalation SOP |
+| SG001-NUN-06 | Confirm destination-specific SIMAKSI/permit field mapping, accepted official booking-code format, and any additional destination-required evidence. | NUN | Destination configuration, participant intake validation, Admin checklist | Per-destination mapping/requirements matrix |
+| SG001-NUN-07 | Confirm launch priority/availability for QRIS, Virtual Account, and e-Wallet, plus the staff responsibility for manual reconciliation. The required product method categories remain the confirmed baseline; provider choice and integration are ZiroCraft engineering work. | NUN (launch operations); ZiroCraft (provider/integration) | Payment UI, reconciliation SOP, provider rollout | Launch-method matrix and named reconciliation responsibility |
+| SG001-NUN-08 | Approve the customer support/recovery procedure for lost checkout access, interrupted submission, and payment-status questions without introducing customer accounts, OTP, or participant intake links. | NUN (operational channel); ZiroCraft (safe mechanism) | Checkout recovery, support SOP, API access context | Approved support procedure and tested recovery contract |
+| SG001-NUN-09 | Approve retention durations, deletion triggers, disclosure requirements, and legal-hold ownership for participant PII, KTP Restricted Evidence, payment proof, Booking, and audit records. | NUN (business/legal requirements); ZiroCraft (execution) | SG-001 privacy, Restricted Evidence, retention worker, backup deletion | Approved category-by-category retention schedule and legal-hold owner |
+| SG001-NUN-10 | Assign real staff roles/personnel for Restricted Evidence metadata search and file-read permissions; access remains least-privilege and requires the technical controls already specified. | NUN | Authorization assignment, Admin SOP, onboarding | Named role-to-duty assignment approved; no broad default access |
+
+### 3.3 ZiroCraft engineering closure
+
+| ID | Engineering work to document/verify | Status / closure evidence |
+|---|---|---|
+| SG001-ENG-01 | Application-layer encryption for NIK, KTP address, and health/allergy notes; managed key/envelope design, key versioning, rotation, recovery, and restore. | Architecture and adapter contract documented; concrete KMS/HSM selection and key-custody proof are engineering/provider gates. |
+| SG001-ENG-02 | Server-side age calculation, input normalization, NIK string handling, and fail-closed validation. | Runtime and test specifications exist; implementation tests are deferred until coding. |
+| SG001-ENG-03 | Restricted Evidence storage, exact-object verification, malware scanning, claim/cleanup race, Legal Hold, and audited read authorization. | Contract exists; provider/scanner capability manifest and runtime adapters remain pending. |
+| SG001-ENG-04 | Booking confirmation invokes SG-002 Operations registration in the same PostgreSQL transaction. | Port/transaction contract is documented; SG-002 design/API/DDL readiness must be reconciled before implementation. |
+| SG001-ENG-05 | Payment-provider integration must preserve first-party NUN website journey and must not assume hosted checkout or external redirect. | Provider-neutral boundary documented; provider selection and actual method availability require evidence. |
+
+## 4. SG-008 — CMS Media Purpose Isolation
+
+### 4.1 Confirmed technical baseline — do not reopen
+
+- Canonical purposes: `CMS_CONTENT`, `CATALOG_CONTENT`, `PAYMENT_PROOF`, `REFUND_PROOF`, and `EXPENSE_ATTACHMENT`.
+- `OPERATIONAL_PRIVATE` remains excluded until a real Operations/Crew association exists; `PUBLIC_CONTENT` is superseded.
+- KTP/Restricted Evidence is a separate encrypted subsystem and must never be represented as MediaAsset.
+- Purpose is assigned by the server and immutable; visibility is purpose-scoped.
+- Storage/scanner calls happen outside PostgreSQL transactions, with outbox/retry boundaries.
+- Public delivery is limited to eligible CLEAN, PUBLIC, currently published/revision-bound CMS/Catalog assets. Financial proof/attachments remain private.
+- File limits, verification, immutable object version, scanner provenance, claim guards, cleanup, and fail-closed behavior are specified in the frozen design/runtime specification.
+
+### 4.2 ZiroCraft engineering decisions and capability proof
+
+| ID | Decision / evidence required | Owner | Closure evidence |
+|---|---|---|---|
+| SG008-ENG-01 | Select object storage supporting private quarantine, exact immutable version/generation reads/deletes, scoped one-object write-only upload, private-by-default policy, and lifecycle controls. | ZiroCraft | Provider comparison/decision record and tested capability manifest |
+| SG008-ENG-02 | Select malware scanner supporting authenticated submission/result provenance, exact immutable object version scanning, fail-closed timeout, bounded retry, and auditable engine/version. | ZiroCraft | Scanner decision record and adapter contract/behavior evidence |
+| SG008-ENG-03 | Select public delivery/CDN strategy with private origin access, approved public variants, cache invalidation/purge, and no direct access to private financial assets. | ZiroCraft | Delivery architecture and tested cache/security behavior |
+| SG008-ENG-04 | Select encryption/key-management service and define credential/secret custody, rotation, backup/restore, and incident procedures for Restricted Evidence and private media. | ZiroCraft | Key-management decision and operational runbook |
+| SG008-ENG-05 | Define monitoring ownership, SLO/alert thresholds, worker retry/dead-letter handling, incident escalation, and provider outage runbooks. | ZiroCraft | Operational ownership matrix and runbooks |
+
+Provider names are intentionally not preselected by this document. A provider must not be inferred merely because an SDK exists in the repository. Provider choice does not reopen frozen purpose/schema/API contracts.
+
+### 4.3 NUN policy/operations decision
+
+| ID | Decision / evidence required | Owner | Downstream behavior | Closure evidence |
+|---|---|---|---|---|
+| SG008-NUN-01 | Approve retention duration, deletion triggers, legal-hold authority, and exceptions by purpose: CMS, Catalog, payment proof, refund proof, and expense attachment. Coordinate with SG001-NUN-09 so one consistent retention schedule covers shared evidence and audit obligations. | NUN (business/legal requirements); ZiroCraft (enforcement) | Retention worker, Legal Hold, cleanup, backup expiry, Admin policy | Approved category-by-category schedule and named legal-hold authority |
+
+### 4.4 Environment gates — execute later against real environments
+
+| ID | Required operation | Owner | Evidence required |
+|---|---|---|---|
+| SG008-ENV-01 | Run read-only SG-008 preflight SQL against every populated target database, not merely an empty CI database. | ZiroCraft / environment owner | Target inventory, read-only run output, blockers and disposition |
+| SG008-ENV-02 | Inventory existing object storage and reconcile each object to rows/associations, versions, checksums, size, MIME, purpose, and legal hold. | ZiroCraft / environment owner | Versioned object-to-database manifest; unresolved objects quarantined |
+| SG008-ENV-03 | Verify selected storage/scanner/CDN in a representative staging environment, including outage, retry, cache purge, exact-version delete, and restore. | ZiroCraft | Signed provider capability manifest and test report |
+| SG008-ENV-04 | Verify credentials, private bucket/origin policy, backup/restore, monitoring, deletion retry, and rollback before production activation. | ZiroCraft / operations owner | Release evidence bundle and operational sign-off |
+
+These environment checks are not satisfied by documentation or clean-database CI. They are release/activation gates and must be executed against the actual target environment.
+
+## 5. Documentation consistency audit findings
+
+The following distinctions must remain explicit across all documents:
+
+1. **Business method requirement vs provider implementation:** QRIS, Virtual Account, and e-Wallet are product method categories in the client baseline. NUN confirms launch operations and reconciliation responsibility; ZiroCraft selects and integrates providers. Do not describe the required methods as optional future product scope.
+2. **Policy vs mechanism:** NUN owns cancellation/refund, expiry consequences, eligibility procedure, retention durations, and operational role assignment. ZiroCraft owns validation, state enforcement, encryption, authorization mechanisms, storage, scanning, and audit.
+3. **Documentation vs environment evidence:** clean PostgreSQL CI proves migration/preflight behavior only against that CI database. It does not prove populated target DB or object-store integrity.
+4. **Documentation vs runtime:** scenario IDs and acceptance criteria are test plans, not executed test results. E2E execution remains deferred until the real runtime/frontend/integrations exist.
+5. **Frozen sources:** this plan is living. Do not edit frozen SG designs, API contracts, authorization matrix, module integration contracts, transaction specs, or backend testing specification to make them appear aligned. Raise a change proposal if a true conflict is discovered.
+
+## 6. Documentation-complete exit criteria
+
+SG-001 or SG-008 may be marked **Documentation Complete** only when:
+
+- Every implementation-relevant behavior has one authoritative source and is cross-linked.
+- Frozen design, schema, API, authorization, module integration, transaction, runtime, frontend, operations, security, and test specifications agree.
+- All business decisions needed to define the V1 behavior are either approved and recorded, or explicitly isolated behind a documented hard gate that prevents the affected workflow from being implemented/activated incorrectly.
+- Every remaining engineering choice has a named ZiroCraft owner, required capability, and selection/verification point; no vendor is silently assumed.
+- Every environment-dependent operation is classified as a later environment/release gate, not falsely reported as completed.
+- Test scenarios have IDs, layers, expected outcomes, and evidence requirements; no test is marked passed without an actual run.
+- All relative document links resolve, and the readiness/traceability matrices accurately distinguish documentation, schema, runtime, test execution, and production readiness.
+- A final review records the exact main commit and explicit SG-specific closure verdict.
+
+**Important:** Documentation Complete does not mean provider provisioned, target database preflight executed, E2E passed, runtime implemented, or production-ready. Those are separate milestones.
+
+## 7. Recommended closure order
+
+1. Reconcile wording and cross-links among the living SG-001/SG-008 documents without changing frozen sources.
+2. Close NUN decisions SG001-NUN-01 through SG001-NUN-10 and SG008-NUN-01, one decision at a time where client input is required.
+3. Complete ZiroCraft engineering capability requirements and decision records; select vendors when implementation/provider procurement begins.
+4. Keep SG008 environment preflight/inventory as explicit later environment gates.
+5. Run a final documentation consistency/link audit and update the traceability checklist.
+6. Declare each SG Documentation Complete only after its own exit criteria are met. Runtime implementation and E2E remain separate future stages.
+
+## 8. Change log
+
+- V1 — Initial consolidated closure plan based on the verified `main` documentation baseline after PR #50. No frozen design or runtime code changed.

@@ -53,6 +53,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-008 — Runtime Implementation Plan](implementation/sg-008-runtime-implementation-plan.md)
 - [SG-001 / SG-008 — Frontend Integration Specification](implementation/sg-001-sg-008-frontend-integration-specification.md)
 - [SG-001 / SG-008 — Documentation and Test Traceability](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
+- [SG-001 / SG-008 — Documentation Closure Plan](implementation/sg-001-sg-008-documentation-closure-plan.md)
 - [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md)
 - [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md)
 - [SG-002 — Departure Participant Attendance Design V1](implementation/sg-002-departure-participant-attendance-design.md)
