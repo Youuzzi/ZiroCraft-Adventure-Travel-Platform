@@ -12,7 +12,7 @@
 - **Impact:** Participant form, API field name, database type, validation, and privacy notice.
 
 ### 1.2 Who may attest for a minor or an adult who is not present?
-- **Ask:** May a parent/legal guardian attest for a minor? Can an adult participant who is absent be represented by the Booker, or must that participant review and attest personally?
+- **Ask:** May a parent/legal guardian attest for a minor? Can an adult participant who is absent be represented by the Booker, or must that participant review and attest personally? Confirm the age threshold and reference date used to classify a participant as a minor.
 - **Recommended approach:** A parent/legal guardian may attest for a minor with the relationship recorded. For an adult, preserve the rule that the participant reviews/confirms their own data; the Booker may assist with entry but must not be represented as the participant's attestor. No OTP, customer account, or separate participant link is introduced in V1.
 - **Impact:** Required checkout fields, attestor identity/relationship, and whether checkout can proceed when a participant is absent.
 
