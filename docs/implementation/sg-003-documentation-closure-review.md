@@ -1,5 +1,8 @@
 # SG-003 Documentation Closure Review
 
+> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT.** The earlier checklist/readiness package is retained as audit history, not the current V1 scope. SG-003 is now simplified as described in [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md); cross-document reconciliation is required before closure.
+
+
 > Review scope: documentation consistency only. No schema migration, runtime implementation, PostgreSQL migration test, Admin browser E2E, or production behavior is claimed.
 
 ## 1. Verdict
