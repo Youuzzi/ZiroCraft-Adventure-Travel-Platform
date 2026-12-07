@@ -232,6 +232,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (10
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
+| `departure_participant_attendances` | SG-002 proposed: `departure_id → departures`, `booking_id → bookings`, `booking_participant_id → booking_participants`, actor refs → users | Proposed composite ownership FKs, one active participant/Departure, separate registration/attendance/departure axes, correction/version/audit invariants; not migrated and detailed constraints remain under SG-002 review |
 | `trip_executions` | `departure_id → departures` | UNIQUE departure_id; CHECK status IN ('IN_PROGRESS','COMPLETED','ABORTED'); started_at NOT NULL; completed_at >= started_at; created only when Departure actually starts |
 | `operational_checklists` | — | CHECK scope IN ('ON_TRIP','POST_TRIP'); enforced by `operational_checklists_scope_v1_ck`; legacy/unknown scope causes migration preflight failure |
 | `checklist_items` | `operational_checklist_id → operational_checklists` | sort_order >= 0; index (checklist_id, sort_order) |
