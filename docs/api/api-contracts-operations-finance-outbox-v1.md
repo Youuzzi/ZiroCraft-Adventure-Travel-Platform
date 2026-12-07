@@ -1,5 +1,8 @@
 # Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
 
+> **SG-003/SG-004 amendment notice (current authority):** For SG-003, PRE_TRIP DeparturePreparation endpoints, permissions, schema, readiness gate, and PRE_TRIP checklist workflow below are superseded and out of V1 scope. TripExecution start has no PRE_TRIP readiness dependency. For SG-004, planned crew lifecycle/role-catalogue/overlap/handoff routes below are superseded; V1 uses the minimal Departure-scoped crew roster described in [the controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Existing CrewProfile privacy and execution-bound actual CrewAssignment boundaries remain. The detailed replacement API/schema shape is pending contract reconciliation; do not implement the superseded routes.
+
+
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
 
 ## 1. Prinsip
