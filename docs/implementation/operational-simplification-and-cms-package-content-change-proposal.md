@@ -1,6 +1,6 @@
 # Operational Simplification and CMS Package Content — Controlled Change Proposal
 
-> Status: **PROPOSAL RECORDED FROM PRODUCT-DESIGN DISCUSSION — NOT YET INCORPORATED INTO FROZEN CANONICAL CONTRACTS.** This document records the agreed direction for a controlled cross-document review. It does not authorize runtime implementation, schema migration, or production activation. NUN client sign-off remains distinct from the ZiroCraft product-design direction recorded here.
+> Status: **APPROVED DIRECTION INCORPORATED VIA CONTROLLED AMENDMENT PR #60.** This file is retained as the original proposal/history; the canonical V1 contracts and cross-document reconciliation are in [SG-003/SG-004 Controlled Operational Simplification](./sg-003-sg-004-operational-simplification-amendment.md). It does not authorize runtime implementation or production activation.
 
 ## 1. Purpose
 
