@@ -92,7 +92,9 @@
 | `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, fresh step-up, reason, audit |
 | `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
 | `operations.attendance.read` | Membaca attendance per Departure | Scope Departure; PII terpisah/masked |
-| `operations.attendance.manage` | Record attendance/actual departure | Scope Departure; correction auditable |
+| `operations.attendance.manage` | Mark initial PRESENT/ABSENT/DEPARTED/NOT_DEPARTED state | Scope Departure; expectedVersion; actor/time audit |
+| `operations.attendance.correct` | Correct live attendance before history finalization | Scope Departure; non-empty reason, expectedVersion, before/after AuditEvent |
+| `operations.departure_history.revise` | Correct finalized Departure History | Fresh step-up, reason, expectedRevision; creates new immutable revision only |
 | `operations.execution.read` | Membaca TripExecution dan operational notes | Scope Departure; notes redacted sesuai klasifikasi |
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
 | `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |
@@ -107,7 +109,7 @@
 | `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start | Execution scope; reason for ad-hoc add/remove; soft removal + audit; overlap trigger |
 | `operations.crew.roles.manage` | Manage CrewRole catalogue | Controlled role codes; inactive roles cannot be assigned; historical rows remain readable |
 | `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
-| `operations.crew.assign` | Assign crew to Departure | Assignment validation; audit |
+
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
 | `finance.expense.read` | Read expense | Evidence access separately restricted |
 | `finance.expense.attachment.read` | Membaca binary lampiran expense | Expense scope, reason/audit; metadata read tidak otomatis memberi binary access |
