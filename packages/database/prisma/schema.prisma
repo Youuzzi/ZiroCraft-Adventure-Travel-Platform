@@ -1437,7 +1437,7 @@ model Expense {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_expense_category_id ExpenseCategory @relation("R_expenses_expense_category_id", fields: [expense_category_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_attachment_media_asset_id MediaAsset? @relation("R_expenses_attachment_media_asset_id", fields: [attachment_media_asset_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_attachment_media_asset_id MediaAsset? @relation("R_expenses_attachment_media_asset_id", fields: [attachment_media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_media_asset_upload_intents_expense_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_expense_id")
   rel_created_by_user_id User? @relation("R_expenses_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   @@map("expenses")
