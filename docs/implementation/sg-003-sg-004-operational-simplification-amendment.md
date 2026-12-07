@@ -117,7 +117,7 @@ The earlier SG-004 lifecycle and automation contracts are retired for V1:
 - no automatic planned-to-actual handoff or ACTUALIZED source link;
 - no 23-scenario acceptance suite as currently written.
 
-The minimal roster API should be conventional Departure-scoped CRUD with server-side authorization, tenant isolation, validation, audit of administrative changes, and idempotency/concurrency controls only where required by the common API standards. Exact endpoint and schema shapes are engineering work for the next detailed contract pass, not invented by this amendment.
+The minimal roster API, proposed logical record, privacy, history snapshot, and acceptance criteria are specified in [SG-004 Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). Physical schema details remain subject to the normal PostgreSQL design review; do not reintroduce the retired lifecycle/overlap/handoff machinery.
 
 ## 4. Cross-workstream impact map
 
@@ -153,6 +153,7 @@ The following files contain earlier SG-003/SG-004 contracts and must be reconcil
 - `docs/implementation/sg-003-frontend-integration-specification.md`
 - `docs/implementation/sg-003-documentation-closure-review.md`
 - `docs/implementation/sg-004-planned-crew-assignment-design.md`
+- `docs/implementation/sg-004-minimal-departure-crew-roster-specification.md`
 - `docs/implementation/sg-004-frontend-integration-specification.md`
 - `docs/implementation/sg-004-documentation-closure-review.md`
 - `docs/implementation/sg-001-sg-008-documentation-and-test-traceability.md`
