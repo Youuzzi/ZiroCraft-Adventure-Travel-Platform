@@ -1,6 +1,6 @@
 # SG-004 — Planned Crew Assignment and Actual Crew Handoff Design V1
 
-> Status: **ENGINEERING DESIGN — baseline proposed; four operational-policy gates remain for NUN confirmation.** No Prisma, SQL migration, API runtime, trigger, or worker has been changed. Current main still stores CrewAssignment only under TripExecution.
+> Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR FOUR NUN POLICY GATES.** SG-004 domain, API, authorization, transaction, overlap, schema-dictionary, lifecycle, test traceability, integration, frontend, and readiness specifications are cross-linked. The four NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migration, runtime API, trigger, worker, or production activation. Current main still stores CrewAssignment only under TripExecution.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -43,7 +43,7 @@ Migration integrity memiliki CHECK CrewProfile status ACTIVE/INACTIVE/ARCHIVED d
 
 Add `CrewRole` with `code varchar(64) PK`, `display_name varchar(120)`, `is_active boolean NOT NULL DEFAULT true`, `sort_order integer`, and timestamps. NUN defines the role vocabulary; new planned/actual assignments may use only active role codes. Inactive role codes remain readable in historical assignments but cannot be assigned anew. This avoids arbitrary free-form role strings while allowing the client-specific role catalogue to evolve without changing application enums.
 
-### 3.1 `DepartureCrewAssignment` — planned fact
+### 3.2 `DepartureCrewAssignment` — planned fact
 
 Proposed fields:
 - `id uuid PK`
@@ -54,7 +54,7 @@ Proposed fields:
 - `created_by_user_id uuid NOT NULL`
 - `status_changed_by_user_id uuid NULL`, `status_changed_at timestamptz NULL`, `status_reason text NULL`
 - `confirmed_by_user_id uuid NULL`, `confirmed_at timestamptz NULL`
-- `version integer NOT NULL`, timestamps.
+- `version integer NOT NULL DEFAULT 1`, timestamps.
 
 Constraints:
 - FK Departure and CrewProfile; actor FKs to User.
@@ -66,13 +66,13 @@ Constraints:
 
 A replacement creates a new assignment row. The old row becomes SUPERSEDED with reason; do not update its crew_profile_id to the replacement person.
 
-### 3.2 `CrewAssignment` — actual fact
+### 3.3 `CrewAssignment` — actual fact
 
 Keep existing `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`; add `departure_id uuid NOT NULL` (validated against TripExecution) and:
 - `source_planned_assignment_id uuid NULL UNIQUE` FK to DepartureCrewAssignment.
 - `status varchar(24) NOT NULL DEFAULT 'ACTIVE'`: `ACTIVE`, `REMOVED`.
 - `removed_by_user_id uuid NULL`, `removed_at timestamptz NULL`, `removal_reason text NULL`.
-- `version integer NOT NULL`.
+- `version integer NOT NULL DEFAULT 1`.
 
 Constraints:
 - UNIQUE `(trip_execution_id, crew_profile_id, assignment_role)` to prevent duplicate actual role assignment.
@@ -82,12 +82,12 @@ Constraints:
 - No hard delete. Actual add/remove is a separate auditable fact. Add/remove is allowed only while TripExecution is IN_PROGRESS; COMPLETED/ABORTED freezes actual assignment rows.
 - A planned assignment can produce at most one actual assignment (UNIQUE source link). Ad-hoc actual assignment has source_planned_assignment_id NULL and requires reason.
 
-### 3.3 Planned-to-actual mapping
+### 3.4 Planned-to-actual mapping
 
 | Planned status at execution start | Actual result |
 |---|---|
 | CONFIRMED | Create one ACTIVE CrewAssignment linked to source planned row; planned becomes ACTUALIZED |
-| PLANNED (not confirmed) | Not copied; requires explicit Admin decision before start or is recorded as not actualized with reason |
+| PLANNED (not confirmed) | Not copied; TripExecution start is rejected until Admin confirms it or transitions it to WITHDRAWN/CANCELLED/SUPERSEDED with reason. No extra NOT_ACTUALIZED state is introduced. |
 | WITHDRAWN/CANCELLED/SUPERSEDED | Not copied |
 | Crew absent from plan but added after start | Create ad-hoc ACTIVE CrewAssignment with reason; no source link |
 | Planned crew replaced by different actual crew | Old planned row becomes SUPERSEDED; create actual assignment for replacement with reason and no source link (unless replacement has its own confirmed planned row) |
@@ -104,12 +104,7 @@ Departure time interval lives in `departures.starts_at/ends_at`, while planned a
 
 ### 4.2 Required lock protocol
 
-All assignment and schedule-change transactions follow this order:
-1. Lock Departure row first.
-2. Lock affected CrewProfile rows in ascending UUID order using `SELECT ... FOR UPDATE`.
-3. Read/lock relevant planned and actual assignment rows.
-4. Validate status and overlap against all other Departures.
-5. Write assignment/schedule change and AuditEvent in the same transaction.
+Planned assignment and Departure schedule-change transactions follow this order: Departure → affected CrewProfile rows in ascending UUID order → planned/actual assignment rows. Actual assignment add/remove additionally locks TripExecution after Departure and before CrewProfile. TripExecution start locks Departure → DeparturePreparation only when the approved SG-003 mandatory-preparation policy applies → TripExecution insert → CrewProfile rows sorted → planned/actual assignment rows. Validate status and overlap after acquiring locks; write state, AuditEvent, and OutboxMessage in the same transaction.
 
 The DB trigger must use the same protocol, not rely only on application pre-checks. All writes for the same CrewProfile serialize on the CrewProfile row; after a waiting transaction obtains the lock under READ COMMITTED, it re-queries active assignments and sees the committed reservation.
 
@@ -131,7 +126,7 @@ For two different Departures A and B assigned to the same CrewProfile, reject wh
 ### 4.4 Trigger coverage
 
 - Before INSERT/UPDATE of DepartureCrewAssignment: lock Departure then CrewProfile; validate CrewProfile ACTIVE, assignment uniqueness, and overlap with other Departures' planned + actual active assignments.
-- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution and require TripExecution IN_PROGRESS, lock Departure then CrewProfile; validate overlap with other planned + IN_PROGRESS actual assignments. Reject mutation after COMPLETED/ABORTED.
+- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution and require TripExecution IN_PROGRESS; lock Departure → TripExecution → CrewProfile, then validate overlap with other planned + IN_PROGRESS actual assignments. Reject mutation after COMPLETED/ABORTED.
 - Before UPDATE of Departure.starts_at/ends_at: reject if TripExecution already exists; otherwise lock active assigned CrewProfile rows in sorted order, validate the new interval against other Departures, and reject schedule update if any active planned assignment conflict results.
 - Before UPDATE CrewProfile.status to INACTIVE/ARCHIVED: lock CrewProfile; reject if active planned/actual assignments exist.
 - Direct SQL writes from application DB role are covered by triggers. Trigger bypass requires elevated owner/superuser and is outside application-role threat model.
@@ -166,10 +161,10 @@ If later the product requires long travel/rest buffers, cross-day multi-shift ca
 Start use case order:
 1. Lock Departure.
 2. Validate Departure startable and no existing TripExecution.
-3. Lock and validate SG-003 DeparturePreparation READY.
+3. If NUN approves the SG-003 mandatory-preparation policy, lock and validate DeparturePreparation READY and expected version. Until approval, do not block start solely because Preparation is absent/not READY.
 4. Insert TripExecution IN_PROGRESS inside the same uncommitted transaction (unique Departure guard prevents a competing start).
 5. Lock confirmed CrewProfile IDs sorted.
-6. Revalidate planned assignment statuses and no overlap; reject inactive crew.
+6. Revalidate planned assignment statuses and no overlap; reject inactive crew and reject start if any planned assignment remains PLANNED (Admin must explicitly confirm or withdraw/cancel/supersede it with reason).
 7. Create one CrewAssignment per CONFIRMED planned assignment, with source_planned_assignment_id; mark source rows ACTUALIZED.
 8. Create/retain actual schedule reservation semantics through the trigger-protected active assignment rows.
 9. Write AuditEvent/OutboxMessage and commit.
@@ -223,8 +218,8 @@ No schema change is authorized by this design. Before implementation:
 ### ENGINEERING — ZiroCraft
 - Lock protocol, trigger query, isolation/retry behavior, and schedule-change revalidation.
 - Exact planned/actual status transition authorization and audit event names.
-- Idempotency keys for planned assignment create/confirm and TripExecution handoff.
-- Whether ad-hoc actual crew additions require step-up based on permission sensitivity.
+- Accepted ZiroCraft baseline: every POST state-changing crew command uses Idempotency-Key; same key/same payload returns the original result, same key/different payload conflicts. PUT updates use expectedVersion.
+- Exact step-up policy for ad-hoc actual crew additions follows the global sensitive-action matrix; do not invent a separate Crew login or self-service channel.
 
 ## 11. Acceptance criteria
 
@@ -246,7 +241,7 @@ No schema change is authorized by this design. Before implementation:
 
 ## 12. Design closure verdict
 
-The separation of planned/actual facts, source linkage, overlap guard strategy, lifecycle, handoff transaction, audit/privacy, migration, and acceptance tests are specified. SG-004 remains **DESIGN HOLD** until four NUN gates in §10 are resolved and API/authorization/traceability/data dictionary/DDL/readiness contracts are reconciled. It depends on SG-003's TripExecution start transaction contract. This document does not authorize implementation.
+The separation of planned/actual facts, source linkage, overlap guard strategy, lifecycle, handoff transaction, audit/privacy, migration/backfill, API/idempotency, authorization, transaction lock ordering, schema/data dictionary, test traceability, and frontend behavior are documented and cross-linked. The documentation package is **COMPLETE**. SG-004 remains **DESIGN HOLD** until the four NUN gates in §10 are answered; it depends on SG-003's TripExecution start contract. This document does not authorize implementation.
 
 ## 13. Related documents
 
@@ -258,3 +253,5 @@ The separation of planned/actual facts, source linkage, overlap guard strategy, 
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
 - [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [SG-004 Planned Crew Frontend Integration Specification](./sg-004-frontend-integration-specification.md)
+- [SG-004 Documentation Closure Review](./sg-004-documentation-closure-review.md)
