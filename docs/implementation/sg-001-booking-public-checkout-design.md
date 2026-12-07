@@ -62,6 +62,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `fullName` | `full_name varchar(180)` | Reuse | Wajib; nama sesuai KTP |
 | `nik` | `identity_reference_ciphertext bytea?` | Reuse encrypted field; jangan tambah plaintext NIK | Wajib; validasi tepat 16 digit sebelum enkripsi; encryption service only |
 | `phone` | `phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
+| `checkoutParticipantSlotId` | Added on SG-001 branch | `checkout_participant_slot_id uuid UNIQUE` | Server-issued opaque slot is persisted to bind each permanent participant to its exact KTP upload claim |
 | `dateOfBirth` | Added on SG-001 branch | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
 | `gender` | Added on SG-001 branch | `gender_code varchar(24)` with MALE/FEMALE CHECK | Wajib; allowlist, bukan free-form |
 | `ktpAddress` | Added on SG-001 branch | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
@@ -70,7 +71,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Added on SG-001 branch | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | Legacy `special_notes text?` retained | `health_notes_ciphertext bytea?` | Optional; sensitive PII; encrypt at application layer and use purpose-bound permission |
-| `Booker checkout attestation` | `Booking` belum memiliki attestation | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
+| `Booker checkout attestation` | `Booking` fields added on SG-001 branch | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
 | Legacy/new completeness discriminator | Belum ada | `Booking.checkout_intake_version smallint` and `BookingParticipant.intake_schema_version smallint` (legacy=0, V1=1) | Version 1 rows are conditionally complete; Booker attestation metadata is Booking-level |
 
 Catatan:
@@ -138,7 +139,7 @@ One row per upload attempt:
 - `evidence_type varchar(40) NOT NULL`
 - `storage_key varchar(500) UNIQUE NOT NULL`
 - `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`
-- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(160)`
+- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(160)`, `encryption_key_reference varchar(160)`
 - `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
 - `expires_at timestamptz NOT NULL`, `claimed_at timestamptz NULL`
