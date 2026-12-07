@@ -4,7 +4,7 @@
 
 ## 1. Baseline schema
 
-- Main now has 100 models/tables and 876 scalar columns after PR #46 merged SG-008 on top of SG-001. The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation, clean PostgreSQL 18.7 migration/catalog assertions, and SG-008 behavior probes passed in PR CI #47846784125; no production deployment has occurred.
+- Main now has 100 models/tables and 876 scalar columns after PR #46 merged SG-008 on top of SG-001. The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation, clean PostgreSQL 18.7 migration/catalog assertions, and SG-008 behavior probes passed in PR CI #47846784125 and main push CI #47847232577; no production deployment has occurred.
 - Frozen Logical Schema dan Data Dictionary remain historical design baselines; current main Prisma schema contains 100 tables / 876 scalar columns. SG-008's frozen design package is the additive contract for the new media purpose boundary.
 - Enam migration berada pada main:
   1. `20261205080000_initial_schema`
