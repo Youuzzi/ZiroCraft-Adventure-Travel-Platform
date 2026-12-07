@@ -57,6 +57,8 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-001 / SG-008 — Documentation Closure Review](implementation/sg-001-sg-008-documentation-closure-review.md)
 - [SG-003 — PRE_TRIP Frontend Integration Specification](implementation/sg-003-frontend-integration-specification.md)
 - [SG-003 — Documentation Closure Review](implementation/sg-003-documentation-closure-review.md)
+- [SG-004 — Planned Crew Frontend Integration Specification](implementation/sg-004-frontend-integration-specification.md)
+- [SG-004 — Documentation Closure Review](implementation/sg-004-documentation-closure-review.md)
 - [SG-001 — 15-Minute Payment Expiry API Amendment Record](implementation/sg-001-15-minute-payment-expiry-contract-change-proposal.md) — controlled amendment record; canonical semantics are in the Booking/Payment API contract.
 - [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md)
 - [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md)
