@@ -66,7 +66,7 @@ Rules:
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
-- DEPOSIT_AND_BALANCE = DP tepat 50% dari grand total dan satu kali pelunasan akhir sebesar 50%. Backend menghitung nominal; customer tidak memilih persentase/nominal DP.
+- DEPOSIT_AND_BALANCE = satu pembayaran DP minimal 50% dan kurang dari 100% grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Backend memvalidasi batas minimum, nilai DP aktual, dan sisa tagihan; tidak ada cicilan tahap ketiga.
 - Booking, BookingParticipant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result berada dalam transaction boundary yang ditetapkan. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website. Setiap bagian peserta memiliki konfirmasi kebenaran data. Tidak ada akun pelanggan, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
 
@@ -193,7 +193,7 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | DEPOSIT exactly 50%; BALANCE exactly remaining 50% |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | DEPOSIT at least 50% and less than 100%; BALANCE is the entire remainder |
 
 - One PaymentObligation per Booking.
 - PaymentTransaction unique by (payment_obligation_id, payment_stage).
@@ -355,7 +355,7 @@ NIK/KTP are sensitive identity data: encrypt at rest, store documents in restric
 
 ### 9.2 Payment rules and manual reconciliation
 
-- FULL = 100% once; DEPOSIT_AND_BALANCE = exactly 50% DP then one final 50% balance. DP is not a minimum or customer-selected percentage. No third installment.
+- FULL = 100% once; DEPOSIT_AND_BALANCE = one DP payment of at least 50% and less than 100%, then one final payment of the entire remainder. No third installment.
 - All Open Trip and Private Trip products support DP; FULL remains available.
 - Balance deadline is no later than H-3 before Departure.
 - Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
