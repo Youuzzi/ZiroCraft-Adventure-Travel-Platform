@@ -1,9 +1,9 @@
 # Implementation Readiness Matrix V1
 
-> **Current scope:** SG-003/SG-004 documentation closure was merged via PR #60. SG-003 has no PRE_TRIP persistence or readiness gate; the audit branch adds a DB CHECK restricting operational checklist templates to ON_TRIP/POST_TRIP. SG-004 is a simple Admin-maintained Departure roster; confirmation/availability remain offline and automated multi-role, overlap-buffer, and handoff engines are out of V1. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+> **Current scope:** SG-003/SG-004 documentation closure was merged via PR #60 and schema scope closure via PR #61. SG-003 has no PRE_TRIP persistence or readiness gate; main DB CHECK restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 is a simple Admin-maintained Departure roster; confirmation/availability remain offline and automated multi-role, overlap-buffer, and handoff engines are out of V1. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
-> Status: blueprint/readiness assessment against main plus the current audit branch. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Migration SG-003 scope constraint masih berada di branch audit dan belum di main; status akan diperbarui setelah merge.
+> Status: blueprint/readiness assessment against main per 8 Desember 2026. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Migration SG-003 scope constraint sudah merged melalui PR #61.
 
 ## 1. Baseline repository
 
@@ -12,7 +12,7 @@
 | NestJS API foundation | Ada |
 | Health module | Runtime tersedia |
 | Identity & Access | Identity runtime foundation and MFA security hardening are on main (PR #29; CI #181/#182 passed) |
-| Prisma/PostgreSQL | 100 tables/models, 8 migrations (7 on main + SG-003 scope migration in this audit branch), 876 scalar columns, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, 53 triggers, dan catalog assertions tersedia |
+| Prisma/PostgreSQL | 100 tables/models, 8 migrations, 876 scalar columns, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, 53 triggers, dan catalog assertions tersedia |
 | CMS runtime | Belum ada |
 | Catalog/Product/Pricing runtime | Belum ada |
 | Departure/Scheduling/Capacity runtime | Belum ada |
