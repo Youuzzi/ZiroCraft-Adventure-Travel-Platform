@@ -32,7 +32,7 @@ The API contract is authoritative for routes, DTOs, permissions, and error codes
 ### 3.1 Entry and checkout context
 1. Customer selects an eligible Open Trip Departure or enters a valid Private Trip Offer acceptance journey.
 2. Website displays authoritative participant count and required checkout details.
-3. Frontend calls \`POST /public/checkout/contexts\` with exactly one typed target and participant count.
+3. Frontend calls `POST /public/checkout/contexts` with exactly one typed target and participant count.
 4. Server sets the protected checkout context cookie and returns opaque context/slot identifiers.
 5. Frontend keeps slot IDs in in-memory checkout state and associates each form card with its slot. Reordering cards must not change the binding.
 6. If target or participant count changes, discard the old context through the documented lifecycle and create a new one. Do not mutate the existing context's target/count locally.
@@ -45,7 +45,7 @@ Render one distinct form section per participant slot. Collect all required part
 - Legal name as KTP.
 - Date of birth (Indonesian display format DD/MM/YYYY; API date format per contract).
 - NIK as text input, not numeric input; preserve leading zeroes and prevent scientific notation.
-- Gender choices displayed as \`Laki-laki\` and \`Perempuan\`, submitted as \`MALE\` and \`FEMALE\`.
+- Gender choices displayed as `Laki-laki` and `Perempuan`, submitted as `MALE` and `FEMALE`.
 - WhatsApp, KTP address, official hiking/SIMAKSI booking code.
 - Emergency contact name, relationship, and phone.
 - Optional health/allergy notes according to the canonical contract.
@@ -71,7 +71,7 @@ Display WNI-only and minimum-age-17 eligibility before final submission. Do not 
 - Frontend does not create timestamps or attestation version values.
 
 ### 3.6 Open Trip submit
-- Submit one \`POST /public/bookings\` with the required Idempotency-Key and exact participant count, participant slot IDs, CLEAN upload intent IDs, Booker data, participant data, attestation boolean, and selected payment plan according to API contract.
+- Submit one `POST /public/bookings` with the required Idempotency-Key and exact participant count, participant slot IDs, CLEAN upload intent IDs, Booker data, participant data, attestation boolean, and selected payment plan according to API contract.
 - Prevent accidental double-submit while request is in flight, but rely on server idempotency for retries/reloads.
 - If response is lost, retry with the same idempotency key and same logical payload; do not generate a new key for an uncertain submission.
 - On success, navigate to the first-party Booking/payment page using the safe response route/reference and verified access context established by the backend.
@@ -118,7 +118,7 @@ Do not persist sensitive form values across browser restart. If a refresh loses 
 
 ### 6.1 CMS media library
 - CMS media UI calls only CMS-specific list/read/upload/complete/attach routes.
-- The server assigns \`CMS_CONTENT\`; UI does not send purpose or visibility as a trusted field.
+- The server assigns `CMS_CONTENT`; UI does not send purpose or visibility as a trusted field.
 - Show only assets returned to the CMS actor under CMS permission and resource scope.
 - Upload JPEG/PNG within the server-provided policy. Show progress, verification, scan status, and actionable errors.
 - A CLEAN asset may still be PRIVATE or unattached; do not equate CLEAN with publishable/public.
@@ -126,7 +126,7 @@ Do not persist sensitive form values across browser restart. If a refresh loses 
 - Attach media only through the CMS resource/revision workflow. Display usage role and publication status returned by server.
 
 ### 6.2 Catalog media library
-- Catalog uses Catalog-specific routes and receives only \`CATALOG_CONTENT\`.
+- Catalog uses Catalog-specific routes and receives only `CATALOG_CONTENT`.
 - Never reuse CMS list endpoints or allow cross-domain selection.
 - Attach to the correct Catalog entity/revision and usage role.
 - Public availability depends on CLEAN + PUBLIC + current published revision and allowed usage role.
