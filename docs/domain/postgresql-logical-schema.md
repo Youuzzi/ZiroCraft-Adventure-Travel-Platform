@@ -216,7 +216,7 @@ Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, 
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
-| `trip_executions` | `id`, `departure_id`, `status`, `started_at` (required), `completed_at`, `summary` | UNIQUE (`departure_id`); dibuat saat Departure benar-benar dimulai; Departure yang dibatalkan sebelum mulai tidak memiliki TripExecution; completed_at nullable sampai eksekusi berakhir |
+| `trip_executions` | `id`, `departure_id`, `status`, `started_at` (required), `completed_at`, `summary` | UNIQUE (`departure_id`) and composite UNIQUE (`id`, `departure_id`) for CrewAssignment FK; dibuat saat Departure benar-benar dimulai; Departure yang dibatalkan sebelum mulai tidak memiliki TripExecution; completed_at nullable sampai eksekusi berakhir |
 | `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist |
 | `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required`, proposed `is_active boolean NOT NULL DEFAULT true` | Item template; deactivation excludes item from future snapshots but never changes existing PRE_TRIP snapshots |
 | `checklist_records` | `id`, `trip_execution_id`, `checklist_item_id`, `checklist_name_snapshot`, `scope_snapshot`, `item_label_snapshot`, `sort_order_snapshot`, `is_required_snapshot`, `status`, `notes`, `completed_by_user_id`, `completed_at`, `created_at` | UNIQUE (`trip_execution_id`, `checklist_item_id`); snapshot template/item mencegah perubahan template mengubah makna checklist historis |
