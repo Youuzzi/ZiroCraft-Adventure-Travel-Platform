@@ -106,11 +106,22 @@ Article is not part of CMS V1 public/admin contract. Prisma `Article`/category t
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
-| GET `/admin/cms/media` | `cms.media.read` | Query: `scanStatus`, `visibility`, `page`, `pageSize` | Metadata list with server-assigned purpose | Always scoped to purpose PUBLIC_CONTENT; no storage credentials or private evidence metadata |
-| POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum`, `visibility` | `mediaAssetId`, upload target from storage adapter, expiry | Server assigns purpose PUBLIC_CONTENT; purpose is not client input; validate allowlisted MIME/size |
+| GET `/admin/cms/media` | `cms.media.read` | Query: `scanStatus`, `visibility`, `page`, `pageSize` | Metadata list with server-assigned purpose | Always scoped to purpose CMS_CONTENT; no Catalog or private evidence metadata |
+| POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum`, `visibility` | `mediaAssetId`, upload target from storage adapter, expiry | Server assigns purpose CMS_CONTENT; purpose is not client input; validate allowlisted MIME/size |
 | POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload completion reference/checksum | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason` | Scan job reference | Privileged operation |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
+
+### 3.1.1 Catalog media endpoints
+
+| Method & path | Permission | Request | Response | Notes |
+|---|---|---|---|---|
+| GET `/admin/catalog/media` | `catalog.product.media.read` | Query: `scanStatus`, `visibility`, pagination | Metadata list | Always scoped to CATALOG_CONTENT; no CMS/payment/refund/finance metadata |
+| POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum`, `visibility` | `mediaAssetId`, upload target, expiry | Server assigns CATALOG_CONTENT; purpose is not client input |
+| POST `/admin/catalog/media/{mediaAssetId}/complete` | `catalog.product.media.upload` | Completion reference/checksum | Safe metadata + scan state | Server verifies object; scanner alone sets CLEAN |
+| GET `/admin/catalog/media/{mediaAssetId}` | `catalog.product.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
+
+Catalog product media associations use `catalog.product.media.manage` (or the existing product-update use case with the same resource check) and only accept CATALOG_CONTENT. They never use CMS media permissions.
 
 The concrete upload target shape (presigned URL, multipart or proxy upload) is supplied by the selected storage adapter. Storage provider is not yet selected; API contract must not hardcode provider-specific headers or bucket names.
 
@@ -118,13 +129,13 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
-- Public publication/delivery requires purpose PUBLIC_CONTENT + CLEAN + PUBLIC + association to the currently published revision.
+- Public publication/delivery requires CMS_CONTENT for Page/SiteConfiguration revisions or CATALOG_CONTENT for TravelProduct revisions, plus CLEAN + PUBLIC + association to the currently published revision.
 - SG-008 schema migration is required before CMS media listing/upload runtime; MediaAsset currently lacks purpose/domain classification.
 - `storage_key` is opaque and never exposed as a public URL.
 - CLEAN + PUBLIC alone is insufficient: media must also be associated with the currently published Page/SiteConfiguration/TravelProduct revision and an allowed usage role.
 - DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
 - Revision media associations retain `usageRole`, `sortOrder`, `altText`, and `caption`.
-- Payment proof, refund payout proof, expense evidence and Restricted Evidence never enter public CMS media list, attach, or public delivery. CMS media queries are always purpose PUBLIC_CONTENT.
+- Payment proof, refund payout proof, expense evidence and Restricted Evidence never enter CMS/Catalog public media list, attach, or public delivery. CMS media queries are always CMS_CONTENT; Catalog media queries are always CATALOG_CONTENT.
 - Detaching media does not delete a media object still referenced by a historical revision or transaction.
 
 ### 3.3 Gallery endpoints
@@ -181,7 +192,7 @@ The following source records are managed through product-scoped Admin endpoints 
 | Safety notices | PUT `/admin/catalog/travel-products/{id}/safety-notices` | `catalog.product.update` | `title`, `content`, `severity`, `sortOrder` |
 | Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.update` | `mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption` |
 
-Every referenced media asset must belong to the installation and be CLEAN/PUBLIC for public use. Relations are validated against product owner and cannot be attached across products without explicit permission.
+Every referenced media asset must belong to the installation and have purpose CATALOG_CONTENT. Public use additionally requires CLEAN/PUBLIC and a published TravelProductRevision association. Relations are validated against product owner and cannot be attached across products without explicit permission.
 
 ### 4.4 Public Catalog endpoints
 
