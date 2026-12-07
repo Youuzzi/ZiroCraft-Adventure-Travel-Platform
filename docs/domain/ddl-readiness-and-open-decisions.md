@@ -77,7 +77,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP minimal 50% (minimum dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
 - [ ] Reconcile physical Prisma/SQL CHECK currently enforcing exact 50% with the newly confirmed minimum-50% policy; no migration/runtime change has been applied yet.
-- [x] Nominal tahap dihitung backend; pelanggan tidak dapat mengirim nominal DP arbitrer.
+- [x] Nominal tahap divalidasi server-side; DP minimal 50% dan kurang dari 100%, balance adalah seluruh sisa kewajiban.
 - [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
 - [ ] Payout sebagian/beberapa transfer tetap disabled sampai NUN menyetujuinya. Rekomendasi V1: satu payout sukses per Refund yang disetujui; model tetap mencatat failed attempts.
