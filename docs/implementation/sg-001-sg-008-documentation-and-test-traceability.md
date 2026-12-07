@@ -139,6 +139,8 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] NUN V1 WNI-only policy recorded as tenant-level business policy; shared Core schema neutrality remains an engineering requirement.
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
+- [x] Controlled API contract change proposal for the §4.1 expiry discrepancy is documented and indexed.
+- [ ] Formal approval and merge of the frozen API contract amendment before the affected payment-expiry runtime implementation.
 - [ ] NUN operational decisions and policy gates are approved or explicitly isolated behind documented hard gates (see closure plan).
 - [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
