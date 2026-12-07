@@ -105,44 +105,31 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 
 ## 4. Crew
 
-> Planned/actual separation, overlap lock protocol, source linkage, role catalogue, and history contract: [SG-004 Design V1](../implementation/sg-004-planned-crew-assignment-design.md).
-
-### 4.1 CrewProfile and role catalogue
+### 4.1 CrewProfile
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
-| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED; rejected while active planned or in-progress actual assignments exist |
-| GET `/admin/operations/crew-roles` | `crew.read` | Query isActive | CrewRole code/displayName list |
-| POST `/admin/operations/crew-roles` | `operations.crew.roles.manage` | `Idempotency-Key`, `code`, `displayName`, `sortOrder` | Active CrewRole; code immutable after creation |
-| PUT `/admin/operations/crew-roles/{code}` | `operations.crew.roles.manage` | `displayName?`, `sortOrder?`, `isActive?`, `expectedVersion` | Updated role; code remains immutable; deactivation does not rewrite historical assignment |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED, subject to existing execution-assignment integrity |
 
-### 4.2 Planned crew assignments (before TripExecution)
+### 4.2 Departure crew roster — SG-004
 
-| Method & path | Permission | Request | Response / invariant |
-|---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/planned-crew-assignments` | `crew.read` | — | Departure-level plan and assignment history |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments` | `operations.crew.assign` | `crewProfileId`, `assignmentRole`, `notes?`, `Idempotency-Key` | PLANNED; CrewProfile and role must be ACTIVE; overlap checked |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/confirm` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion` | CONFIRMED + actor/time; semantics of crew self-acceptance remains a NUN gate |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/withdraw` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion`, `reason` | WITHDRAWN; reason/audit; releases overlap reservation |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/cancel` | `operations.crew.assign` | `Idempotency-Key`, `expectedVersion`, `reason` | CANCELLED; reason/audit |
-| POST `/admin/operations/departures/{departureId}/planned-crew-assignments/{assignmentId}/replace` | `operations.crew.assign` | `Idempotency-Key`, `newCrewProfileId`, `assignmentRole`, `expectedVersion`, `reason` | Old row SUPERSEDED + new PLANNED row atomically; no hard delete |
-
-### 4.3 Actual crew assignments (after TripExecution start)
+The Admin Dashboard records the current roster for each Departure. Crew confirmation, availability, replacement coordination, and communication remain offline through WhatsApp/phone. This roster is not a crew acceptance or planned-to-actual workflow.
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/execution/crew-assignments` | `crew.read` | — | Actual CrewAssignment rows; includes ACTIVE/REMOVED and source planned link |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments` | `operations.crew.actual.manage` | `Idempotency-Key`, `crewProfileId`, `assignmentRole`, `reason`, `expectedVersion` | Ad-hoc ACTIVE actual assignment; only while TripExecution IN_PROGRESS; overlap checked |
-| POST `/admin/operations/departures/{departureId}/execution/crew-assignments/{assignmentId}/remove` | `operations.crew.actual.manage` | `Idempotency-Key`, `reason`, `expectedVersion` | REMOVED actual assignment + actor/time/reason; soft state only while TripExecution IN_PROGRESS; terminal execution is immutable |
+| GET `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster read | — | Current Departure roster; public CrewProfile fields only |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster manage | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Roster entry; CrewProfile must be ACTIVE |
+| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Updated current roster entry |
+| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Removes current roster entry; AuditEvent required |
 
-TripExecution start copies all CONFIRMED planned assignments into actual CrewAssignment rows in the same transaction as TripExecution creation. Source rows become ACTUALIZED and are linked through source_planned_assignment_id. Start is rejected while any planned row remains PLANNED; Admin must confirm or transition it to WITHDRAWN/CANCELLED/SUPERSEDED with reason. No NOT_ACTUALIZED state is added. For ad-hoc actual crew add, request `reason` is persisted to the existing `CrewAssignment.notes` field and is mandatory when source_planned_assignment_id is NULL. Retry with the same Idempotency-Key/payload returns the same TripExecution and actual crew rows.
+Role labels are editable text pending confirmation of NUN's actual vocabulary. No fixed CrewRole catalogue, crew confirmation status, multi-role validation, cross-Departure overlap/buffer engine, or TripExecution handoff is required. See [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
-CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new PLANNED/CONFIRMED or actual assignments. Crew phone is private; crew.read does not expose phonePrivate. Reading it requires crew.pii.read and assignment/Departure scope. CrewProfile does not create User/Admin login or Dashboard access.
+### 4.3 Actual crew during execution
 
-**Overlap enforcement:** API pre-check improves error messages, but PostgreSQL trigger + CrewProfile row-lock protocol is authoritative across planned/actual tables and Departure schedule changes. Conflict returns 409 `CREW_SCHEDULE_CONFLICT`. The same crew may have multiple roles on one Departure only if the confirmed NUN policy allows it. All POST state-changing crew/role commands require Idempotency-Key; same key/same payload returns original result, same key/different payload returns 409. PUT updates to CrewProfile/CrewRole require the resource's expectedVersion; stale versions return 409 and clients refresh canonical state before explicit resubmission.
+If actual crew participation is recorded during an IN_PROGRESS TripExecution, it remains a separate execution fact and is not copied automatically from the Departure roster. Existing actual-crew permissions and lifecycle apply only where separately retained and implemented. No planned source link or ACTUALIZED transition is introduced by SG-004 V1.
 
 ## 5. Departure History
 
