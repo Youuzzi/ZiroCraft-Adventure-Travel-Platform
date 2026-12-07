@@ -25,7 +25,7 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
-| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 4 | Final cross-doc/API/schema reconciliation; close attestation mode and minor age threshold/reference date; verify target storage/scanner configuration; prove DB-mediated cleanup reservation and exact-version delete race; preflight migration/data compatibility; DP SQL constraint coordinated later |
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions authored on feature branch. Remaining: CI + real PostgreSQL validation, provider/scanner capability, application encryption/age tests, WNI operational sign-off and paid-checkout go-live dependencies |
 | SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Read-only eight-association SQL preflight is now included; still verify target data/object provenance, finalize provider/scanner/CDN adapter, and review trigger migration/rollback against the real target database |
 | SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
@@ -46,19 +46,19 @@ Verified existing schema:
 - `BookingParticipant` sudah memiliki `participant_reference`, `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, dan status.
 - `BookingParticipant` sudah memiliki relasi ke `RestrictedEvidenceRecord`.
 - `RestrictedEvidenceRecord` sudah menyimpan metadata evidence privat, participant/booking association, storage key, encryption key reference, checksum, retention policy, dan creator.
-- Schema belum memiliki persistence yang teridentifikasi untuk region/kewarganegaraan, date of birth, gender, alamat KTP, kode booking pendakian/SIMAKSI, hubungan kontak darurat, dan attestation/confirmation per peserta.
+- Main baseline did not have DOB, gender, encrypted KTP address, hiking/SIMAKSI code, emergency relationship, Booking-level attestation, or checkout/upload persistence. The SG-001 feature branch adds these fields/models; there is deliberately no nationality/region field.
 - Dokumen upload contract mengusulkan `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload`; ketiganya belum ada sebagai model Prisma.
 
 Design constraints:
 - Public checkout langsung; tidak ada customer account, OTP, participant intake link/token, atau separate intake endpoint.
-- Booker mengisi seluruh peserta pada satu checkout; setiap peserta mengonfirmasi datanya sendiri.
+- Booker mengisi seluruh peserta pada satu checkout dan memberikan satu attestation untuk seluruh pengajuan; tidak ada konfirmasi individual peserta.
 - KTP adalah Restricted Evidence, bukan `MediaAsset`; object privat dan scanner fail-closed.
 - SQL transaction tidak dapat mencakup object storage. Claim metadata/evidence harus atomik di DB, sementara object lifecycle ditangani melalui staged workflow, idempotent reconciliation, dan cleanup aman.
 - Booking, seluruh participant rows, required snapshots/allocations/payment obligation/audit/outbox/idempotency records harus mengikuti satu transaction contract yang direkonsiliasi dengan existing transaction specification.
 
 Design closure focus:
-- Reconcile confirmed DP policy with current SQL: migration integrity currently enforces exactly 50%; Booking/Payment implementation is blocked until Prisma, SQL, API, transaction, and tests all support minimum 50% and strictly less than 100%.
-- Deep review identified an attestation payload gap: the current boolean cannot distinguish participant self-attestation from parent/legal-guardian attestation. The API/schema must capture declared attestor mode/name/relationship and server timestamp, without claiming identity verification, subject to NUN policy closure.
+- SG-001 branch migration changes the SQL DP CHECK to minimum 50% and below 100%; payment calculation/service validation and PostgreSQL boundary tests must use the same rule.
+- Booker attestation is Booking-level; do not introduce participant attestor mode/name/relationship or parent/guardian flow in V1. Server records the Booker actor through Booking.booker_id, timestamp, and attestation text version.
 - Align the initial PENDING_PAYMENT checkout transaction with the separate CONFIRMED transition transaction; attendance must never be created during checkout.
 - Close the KTP cleanup race with a DB-mediated DELETING reservation, exact object-version deletion, and claim-vs-cleanup concurrency tests; no automatic lifecycle deletion may bypass the DB state.
 - Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, confirmation semantics.
