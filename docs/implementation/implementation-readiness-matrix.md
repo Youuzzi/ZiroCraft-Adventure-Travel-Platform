@@ -47,7 +47,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 
 Design work must close in dependency-aware order. The approved discussion sequence and detailed per-gap workplan are maintained in [Schema Gap Design Closure — Master Workplan V1](./schema-gap-design-closure-workplan.md):
 
-1. **SG-001 — Booking/checkout:** engineering design and Prisma/SQL/API migration are authored on `feat/sg-001-engineering-design-schema-api`; wait for CI and PostgreSQL validation before merge/deploy. Runtime checkout, encryption/age services, storage/scanner adapters, HEIC capability, WNI operational sign-off, refund policy, and SG-002 port integration remain release gates.
+1. **SG-001 — Booking/checkout:** engineering design and Prisma/SQL/API migration are authored on `feat/sg-001-engineering-design-schema-api`; CI run #47815062540 passed clean PostgreSQL migration/catalog validation; merge is still pending final documentation reconciliation and the latest PR check. Runtime checkout, encryption/age services, storage/scanner adapters, HEIC capability, WNI operational sign-off, refund policy, and SG-002 port integration remain release gates.
 2. **SG-008 — CMS/Media boundary:** inventory every MediaAsset association; finalize purpose ownership, safe backfill/provenance/conflict handling, immutability, DB association guards, scoped query/delivery and migration rollback strategy. RestrictedEvidence remains separate.
 3. **SG-003 — PRE_TRIP preparation:** finalize template/version snapshots, required/optional item behavior, readiness/reopen rules, audit and TripExecution handoff.
 4. **SG-004 — planned crew:** finalize role cardinality, overlap prevention, confirmation/cancellation lifecycle, actual execution assignment snapshot and history.
