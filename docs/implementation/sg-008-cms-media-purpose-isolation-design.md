@@ -1,6 +1,6 @@
 # SG-008 — CMS Media Purpose and Domain Isolation Design V1
 
-> Status: **ENGINEERING DESIGN CLOSED — V1 technical baseline.** This document is the frozen SG-008 design contract for implementation. No Prisma field, SQL migration, trigger, API/runtime, object-storage configuration, or backfill job has been changed; current main still has no MediaAsset.purpose field.
+> Status: **ENGINEERING DESIGN CLOSED — V1 technical baseline.** This is the frozen SG-008 design contract. Its schema and SQL sections were authored before implementation and preserve the original design rationale; the database portions are now implemented on `main` through PR #46 (MediaAsset.purpose, MediaAssetUploadIntent, migration/backfill, immutability and association guards). Do not read pre-PR #46 statements below as current schema status; use the current Prisma schema, PostgreSQL Data Dictionary, and [SG-008 runtime specification](./sg-008-media-runtime-implementation-specification.md) for implementation state. Object-storage/scanner/CDN runtime and production activation remain unimplemented.
 
 ## 1. Tujuan dan keputusan desain
 
