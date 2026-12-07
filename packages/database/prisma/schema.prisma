@@ -1812,7 +1812,7 @@ model RateLimitBucket {
 
 model MediaAssetUploadIntent {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  media_asset_id String @db.Uuid
+  media_asset_id String @unique @db.Uuid
   purpose String @db.VarChar(32)
   booking_id String? @db.Uuid
   refund_payout_attempt_id String? @db.Uuid
