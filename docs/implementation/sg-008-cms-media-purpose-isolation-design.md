@@ -118,6 +118,7 @@ Required invariants:
 - Financial upload intent is one-time claim. Claim status and source association are changed in the same DB transaction; source association also has unique proof/attachment index.
 - `MediaAsset.scan_status = CLEAN` is required before claim; upload-intent status alone never implies scanner approval.
 - MediaAssetUploadIntent is a durable upload-workflow record, not a mandatory row for every MediaAsset; legacy/imported CMS/Catalog MediaAsset may exist without an intent. New upload workflows create one intent for each new asset.
+- CHECK `(status = 'CLAIMED') = (claimed_at IS NOT NULL)`; CLAIMED is valid only for PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT. CMS_CONTENT/CATALOG_CONTENT upload intents remain UPLOADED and are never one-time claimed.
 - `media_asset_id`, `purpose`, and typed target references are immutable after intent creation. Only status/claimed_at lifecycle fields may transition under the owning workflow. Allowed status transitions: AUTHORIZED → UPLOADED → CLAIMED (financial only), or AUTHORIZED/UPLOADED → EXPIRED/REVOKED; invalid/reverse transitions are rejected.
 - CMS/Catalog assets may remain unclaimed and be attached to multiple same-purpose revision/source records. Financial evidence is one-to-one with its source record.
 - Expired/revoked/unclaimed assets are cleanup candidates only after object/reference/legal-hold reconciliation.
