@@ -1,6 +1,6 @@
 # Rancangan Skema Logis PostgreSQL
 
- > Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 99 tabel dan 857 kolom (SG-001 feature branch; main baseline 96 tabel/808 kolom) dan telah diwujudkan pada Prisma Schema serta migration 0001–0005 (termasuk tiga security migrations). Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
+ > Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 99 tabel dan 857 kolom (SG-001 feature branch; main baseline 96 tabel/808 kolom) dan telah diwujudkan pada Prisma Schema dan migration 0001–0005 pada main; SG-001 feature branch menambah migration `20261207100000_sg001_booking_public_checkout`. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 **Policy/schema delta 7 Desember 2026:** DP minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa. SG-001 feature-branch migration mengganti SQL CHECK tepat 50% dengan batas minimum 50% dan kurang dari 100%; service calculation/tests tetap perlu implementasi.
 
