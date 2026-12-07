@@ -131,7 +131,8 @@ Finance is operational finance-lite, not full General Ledger/ERP. It does not de
 
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/admin/finance/expenses/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, short-lived upload target, expiry | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
+| POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, expiry | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
+| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.create` + `finance.expense.attachment.upload` | `uploadIntentId` | Expense with attachment | Intent must be CLEAN, EXPENSE_ATTACHMENT, bound to this Expense, and unclaimed |
 | GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
 
 
@@ -142,10 +143,10 @@ Finance is operational finance-lite, not full General Ledger/ERP. It does not de
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `code`, `name` | Category |
 | PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Updated category |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Date/category/status filters | Expense list |
-| POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `attachmentMediaAssetId?` | RECORDED expense |
+| POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up per policy | `reason` | VOIDED expense + AuditEvent |
 
-Expense attachment must be MediaAsset purpose EXPENSE_ATTACHMENT with visibility RESTRICTED, assigned by the Finance upload workflow; it cannot reuse CMS/Catalog/payment/refund assets. Metadata read does not imply binary access: use `finance.expense.attachment.read` with Expense scope and audit. Amount must be positive, currency explicit, category active. VOIDED requires reason and audit; no hard delete.
+Expense attachment must be MediaAsset purpose EXPENSE_ATTACHMENT with visibility RESTRICTED, assigned by the Finance upload workflow and bound to the Expense through MediaAssetUploadIntent; create the Expense first, then upload/attach. It cannot reuse CMS/Catalog/payment/refund assets. Metadata read does not imply binary access: use `finance.expense.attachment.read` with Expense scope and audit. Amount must be positive, currency explicit, category active. VOIDED requires reason and audit; no hard delete.
 
 ### 6.2 Adjustments and reconciliation
 
