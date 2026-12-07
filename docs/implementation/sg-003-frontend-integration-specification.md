@@ -72,7 +72,7 @@ After TripExecution exists (including ABORTED), Preparation is locked and read-o
 - On `REQUIRED_ITEM_INCOMPLETE` or `NO_CHECKLIST_REASON_REQUIRED`, point to incomplete required items or the missing reason.
 - On `TEMPLATE_NOT_ACTIVE_OR_PRE_TRIP` / `CHECKLIST_ITEM_NOT_ACTIVE`, refresh available templates/items; never silently substitute a different template.
 - On 401/403/404, follow standard session/permission/resource-scope handling without disclosing whether an out-of-scope Departure exists.
-- Retry only POST commands that define Idempotency-Key (create, append, READY, reopen, and execution start) with the same key and payload. For PUT item updates, read canonical state after a lost response and reconcile expectedVersion; never blindly duplicate an update or create a second Preparation.
+- Generate one stable Idempotency-Key per user-intended POST command and retain it across network retries. Retry only POST commands that define Idempotency-Key (create, append, READY, reopen, and execution start) with the same key and payload. For PUT item updates, read canonical state after a lost response and reconcile expectedVersion; never blindly duplicate an update or create a second Preparation.
 
 ## 9. Accessibility and responsive behavior
 
@@ -88,9 +88,9 @@ After TripExecution exists (including ABORTED), Preparation is locked and read-o
 - Read: `GET /admin/operations/departures/{departureId}/preparation`.
 - Create: `POST /admin/operations/departures/{departureId}/preparation` with `Idempotency-Key`.
 - Update/reopen item: `PUT /admin/operations/departures/{departureId}/preparation/checklist/{recordId}`.
-- Append item: `POST /admin/operations/departures/{departureId}/preparation/checklist`.
-- Mark READY: `POST /admin/operations/departures/{departureId}/preparation/ready`.
-- Reopen: `POST /admin/operations/departures/{departureId}/preparation/reopen`.
+- Append item: `POST /admin/operations/departures/{departureId}/preparation/checklist` with `Idempotency-Key`, expectedVersion, and reason.
+- Mark READY: `POST /admin/operations/departures/{departureId}/preparation/ready` with `Idempotency-Key` and expectedVersion.
+- Reopen: `POST /admin/operations/departures/{departureId}/preparation/reopen` with `Idempotency-Key`, expectedVersion, and reason.
 - Execution start remains a separate endpoint and use case.
 
 ## 11. NUN decisions and implementation gates
@@ -104,4 +104,4 @@ Until each decision is approved, the affected feature must remain gated. This sp
 
 ## 12. Acceptance references
 
-See [SG-003 Design V1](./sg-003-departure-preparation-design.md), [Operations API Contract](../api/api-contracts-operations-finance-outbox-v1.md), [backend testing specification](./backend-testing-specification.md) scenarios `SG003-PREP-001..018`, [transaction specifications](../domain/transaction-specifications.md), and [authorization matrix](./backend-authorization-matrix.md).
+See [SG-003 Design V1](./sg-003-departure-preparation-design.md), [Operations API Contract](../api/api-contracts-operations-finance-outbox-v1.md), [backend testing specification](./backend-testing-specification.md) scenarios `SG003-PREP-001..019`, [transaction specifications](../domain/transaction-specifications.md), and [authorization matrix](./backend-authorization-matrix.md).
