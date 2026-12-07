@@ -219,7 +219,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 | price_packages.code | A, B, C |
 | capacity_allocations.status | ACTIVE, RELEASED |
 | departures.capacity_unit | PARTICIPANT, GROUP |
-| operational_checklists.scope | PRE_TRIP, ON_TRIP, POST_TRIP |
+| operational_checklists.scope | ON_TRIP, POST_TRIP |
 | product_safety_notices.severity | INFO, CAUTION, WARNING, CRITICAL |
 | notification_templates.channel / delivery channel | EMAIL, WHATSAPP, SMS, IN_APP |
 | audit_events.outcome | SUCCESS, DENIED, FAILED |
