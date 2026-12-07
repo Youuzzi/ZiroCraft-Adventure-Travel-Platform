@@ -98,15 +98,16 @@ Prisma models and SQL tables below are authored in the SG-001 feature branch mig
 
 Satu konteks anonim untuk satu proses checkout. Tidak menyimpan PII Booker/peserta.
 
-Proposed fields:
+Fields (Prisma model + SQL table on this branch):
 - `id uuid PK`
 - `context_token_hash bytea UNIQUE NOT NULL` — HMAC/hash dari token random high-entropy; token mentah hanya di cookie browser.
-- `checkout_kind varchar(32) NOT NULL` — `OPEN_TRIP_BOOKING` atau `PRIVATE_TRIP_OFFER_ACCEPTANCE`.
+- `checkout_kind varchar(32) NOT NULL` — `OPEN_TRIP_BOOKING` or `PRIVATE_TRIP_OFFER_ACCEPTANCE`.
+- `booking_id uuid UNIQUE NULL` — set only when checkout finalization succeeds.
 - `departure_id uuid NULL` — target Open Trip; FK typed.
 - `private_trip_offer_id uuid NULL` — target Offer; FK typed.
 - `participant_count integer NOT NULL`
 - `status varchar(24) NOT NULL` — `ACTIVE`, `COMPLETED`, `EXPIRED`, `REVOKED`.
-- `created_at`, `updated_at`, `expires_at`, `last_activity_at`.
+- `created_at`, `updated_at`, `expires_at` (idle deadline), `absolute_expires_at` (fixed hard deadline), `last_activity_at`, and `completed_at`.
 
 Invariants:
 - Exactly one target is set according to checkout_kind; typed FK, not polymorphic entity_type/entity_id.
@@ -147,6 +148,7 @@ One row per upload attempt:
 
 Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
+- `PublicCheckoutContext.booking_id` is unique and references one Booking; checkout context is completed once.
 - A partial unique index permits at most one unexpired, nonterminal upload attempt per `(participant_slot_id, evidence_type)`; rejected/expired attempts remain as bounded operational history.
 - A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once.
 - Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
