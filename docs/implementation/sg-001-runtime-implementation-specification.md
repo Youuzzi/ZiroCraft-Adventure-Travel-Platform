@@ -168,7 +168,16 @@ Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Both Open Trip and Private Trip support both options.
 - No third installment.
 - Backend recalculates and validates all amounts; never trust client totals.
-- DP remainder due H-3 as the current business baseline; expiry/late-payment mechanics remain explicit policy gates where not yet decided.
+- DP remainder due H-3 as the current business baseline. Initial Booking/payment-instruction deadline is 15 minutes from successful Booking creation and issuance of payment instructions for both Open Trip and public Private Trip checkout; expired unpaid Booking releases held capacity. Late funds never auto-reactivate the Booking; they enter reconciliation.
+
+### 7.4 Payment instruction expiry and late-payment reconciliation
+- Start the 15-minute deadline only after the Booking transaction commits and the system successfully issues the payment instruction/reference. The server is authoritative; the browser countdown is display-only.
+- Apply the same behavior to public Open Trip and public Private Trip Offer acceptance, regardless of trip format.
+- Persist the deadline server-side (for example `paymentDeadlineAt` or an equivalent snapshot). If the frozen schema has no compatible persisted field, raise a schema discrepancy proposal; do not silently alter frozen schema or rely only on browser state.
+- At expiry, atomically transition the unpaid Booking/payment obligation to the documented expired state, release held capacity exactly once, revoke/expire outstanding payment instructions where supported, and enqueue notification/reconciliation events. Retries and concurrent callbacks must be idempotent.
+- A callback received after the deadline is not automatically a late payment: compare the provider-authenticated paid timestamp with the persisted deadline. A payment proven successful before deadline may be accepted despite delayed webhook delivery. A genuinely late or ambiguous payment enters manual reconciliation; never silently resurrect the Booking.
+- Admin checks transaction reference, verified amount/currency, provider timestamp, Booking expiry, and current capacity. Any manual acceptance requires an explicit audited recovery operation; otherwise follow the approved refund procedure. Never oversell or automatically reacquire capacity.
+- Align provider instruction expiry to 15 minutes where supported. If provider cannot honor it, backend expiry remains authoritative and post-deadline funds follow reconciliation.
 
 ## 8. Payment and Booking confirmation boundary
 
@@ -197,6 +206,8 @@ Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 | Invalid participant or age | Reject before Booking transaction; no partial records |
 | Wrong context/slot/upload binding | Reject; no evidence claim |
 | Upload pending/rejected/error/expired | Block checkout; allow documented retry/new intent |
+| Booking payment deadline reached without verified payment | Expire attempt, release held capacity once, and reject stale checkout retries |
+| Provider callback arrives after Booking deadline | Verify authenticated provider timestamp; timely payment may be accepted idempotently, genuinely late/ambiguous payment goes to reconciliation and never auto-reactivates Booking |
 | Duplicate idempotency key, same payload | Return the original logical result |
 | Same key, different payload | Deterministic conflict |
 | Capacity lost before commit | Roll back; no partial Booking/evidence claim |
@@ -233,10 +244,10 @@ A runtime PR is Ready only when it references the exact API routes/DTOs, transac
 
 | Gate | Current documentation status | Required closure |
 |---|---|---|
-| WNI-only operational verification | Product policy is WNI-only; NIK/KTP does not itself prove nationality | NUN approves the actual operational verification process and accountable role |
+| WNI-only tenant policy | NUN V1 is WNI-only; shared Core schema remains nationality-neutral and must not infer nationality from NIK/KTP | Enforce tenant policy; any additional manual check is an operational go-live item |
 | Refund policy publication | Participant cancellation/refund policy remains open; operator cancellation outcome is defined | NUN supplies approved customer-facing policy/version before paid production checkout |
-| Booking/payment expiry and late payment | Not fully decided | NUN defines unpaid/DP expiry, late-payment treatment, and capacity release |
-| DP balance due H-3 | Baseline recorded | Confirm operational reminder/escalation and consequence of missed H-3 balance |
+| Booking/payment expiry and late payment | 15-minute payment-instruction expiry and no-auto-reactivation reconciliation are confirmed; H-3 no-response treatment remains temporary | Implement server deadline, capacity release, provider timestamp reconciliation; final H-3 policy remains NUN-owned |
+| DP balance due H-3 | H-3 confirmed. Temporary assumption: unpaid + no response = no-show/no refund; reachable participant outcome is pending NUN | Keep policy configurable; do not hard-code reachable-participant consequence before NUN approval |
 | Destination SIMAKSI mapping | Gender code vocabulary is fixed | NUN confirms destination-specific permit form mapping and accepted booking-code format |
 | Payment methods | Manual transfer/evidence verification baseline; provider methods are future integrations | NUN confirms launch methods and reconciliation responsibility |
 | Sensitive-data retention | Technical controls specified; business/legal retention schedule not finalized | NUN approves retention duration, deletion triggers, and legal-hold owner |
