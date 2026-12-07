@@ -80,6 +80,9 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
 11. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
+12. **Makna field region pada data peserta:** apakah yang dimaksud kewarganegaraan (WNI/WNA/nationality), domisili/asal wilayah, atau kategori lain. Jangan memilih enum/schema final sebelum makna bisnis ini dikonfirmasi.
+13. **Attestation peserta minor/tidak hadir:** apakah Booker/wali boleh mengonfirmasi data atas nama peserta yang belum dewasa atau tidak hadir saat checkout, atau konfirmasi harus dilakukan oleh peserta itu sendiri. Checkout V1 tidak memakai OTP/akun sehingga checkbox bukan verifikasi identitas.
+
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
 - Membangun satu alur website publik dari detail trip → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat alur payment link atau participant intake link terpisah.
