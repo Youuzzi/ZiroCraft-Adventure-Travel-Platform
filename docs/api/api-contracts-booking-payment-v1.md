@@ -26,7 +26,7 @@
 
 The checkout context is temporary anonymous session state, not a customer account, login, participant invitation, or proof of identity. A context is bound to one checkout target and immutable participant count; changing either requires revocation and a new context. The cookie credential is never returned in JSON or placed in a URL. All state-changing API requests validate exact Origin and CSRF protection. Private Trip acceptance additionally requires the existing verified Offer-recipient access; the context cookie alone does not authorize Offer acceptance.
 
-The route names above are the canonical proposed API surface for the checkout-context lifecycle. Upload completion only asks the server to verify the object; scanner status remains server-controlled. KTP remains Restricted Evidence and never uses MediaAsset.
+The route names above are the canonical API contract for the checkout-context lifecycle; runtime controllers/services are not yet implemented. Upload completion only asks the server to verify the object; scanner status remains server-controlled. KTP remains Restricted Evidence and never uses MediaAsset.
 
 ### 2.1 Create Booking
 
@@ -157,7 +157,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Schema main belum memiliki beberapa field wajib peserta serta konfirmasi per peserta. Migration SG-001 perlu memperluas BookingParticipant dan menambah persistence temporary checkout/upload intent yang diperlukan; tidak membuat participant-intake token table.
+- Main baseline lacked several required participant fields and checkout persistence. The SG-001 feature-branch Prisma/SQL migration now adds the participant fields, Booking-level Booker attestation, persistent checkout slot binding and temporary context/upload tables; runtime controllers/services remain unimplemented. No participant-intake token table is created.
 - Temporary upload harus di-claim menjadi RestrictedEvidenceRecord setelah checkout berhasil. Detail schema/lifecycle/RBAC ada pada [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md) dan [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md).
 
 ## 3. Private Trip Request dan Offer
