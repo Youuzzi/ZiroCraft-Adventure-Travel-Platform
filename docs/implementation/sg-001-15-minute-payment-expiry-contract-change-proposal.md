@@ -34,7 +34,7 @@ The controlled amendment now records:
 6. Existing schema states are reused: Booking `EXPIRED`, CapacityAllocation `RELEASED`, PaymentInstruction `REVOKED`; PaymentObligation remains derived from recognized transactions. No new status or column is introduced by this amendment.
 7. A delayed provider callback is reconciled against an authenticated provider transaction timestamp. Customer-supplied `transferredAt` and browser timestamps are not authoritative. A provider payment proven successful before the deadline is not classified as late solely because webhook delivery was delayed; if Booking has already expired and capacity was released, recovery remains an audited Admin decision after checking remaining capacity. Late/ambiguous funds never automatically reactivate Booking or reacquire capacity.
 
-## 4. Proposed state and capacity behavior
+## 4. Applied state and capacity behavior
 
 - Payment instruction receives a server-side `valid_until = issued_at + 15 minutes`.
 - If no timely payment is recognized by the deadline, the Booking transitions to `EXPIRED`, active initial PaymentInstruction rows transition to `REVOKED`, and held CapacityAllocation transitions to `RELEASED` atomically/idempotently exactly once.
@@ -52,7 +52,7 @@ The controlled amendment now records:
 | Booking/capacity transaction | Expiry worker/callback race, one-time release, idempotency, lock ordering, and delayed authenticated provider-event reconciliation without automatic capacity reacquisition |
 | Frontend | Countdown from server deadline; handle expired state and refresh/reconciliation without client-side extension |
 | Notifications | Payment deadline notice and expiry notice without exposing sensitive payment data |
-| Tests | SG001-EXP-001 through SG001-EXP-004 in the traceability matrix |
+| Tests | SG001-EXP-001 through SG001-EXP-005 in the traceability matrix, including delayed callback and frontend expiry state |
 | Operations | Late-payment reconciliation, capacity check, manual recovery authority, and refund route |
 
 ## 6. Approval boundary
