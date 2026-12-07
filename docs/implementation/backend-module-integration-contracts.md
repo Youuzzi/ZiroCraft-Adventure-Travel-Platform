@@ -127,13 +127,13 @@ KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Boo
 
 Pada submit Booking, orchestrator memvalidasi bahwa setiap upload intent milik checkout context dan slot peserta yang benar, object ada, checksum/size sesuai, scan state CLEAN, belum expired, dan belum claimed. Satu SQL transaction membuat Booking/BookingParticipant, RestrictedEvidenceRecord untuk peserta terkait, dan menandai temporary upload CLAIMED. Idempotency memastikan retry tidak membuat Booking/evidence ganda. SQL rollback harus meninggalkan temporary upload yang masih retryable; object storage tidak dianggap ikut transaksi SQL.
 
-Temporary cleanup hanya menghapus upload expired yang belum claimed setelah reconciliation/grace period. CLAIMED object tidak boleh dihapus. KTP tidak menggunakan MediaAsset/CMS. Rincian lifecycle, scanner failure, RBAC, audit, dan test contract ada di [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
+Temporary cleanup memakai reservation DB yang eksplisit: setelah grace period dan pemeriksaan Legal Hold, worker mengunci row TemporaryRestrictedUpload dan mengubah EXPIRED/REVOKED menjadi DELETING secara conditional. Hanya setelah commit reservation worker menghapus exact object version di storage lalu menandai DELETED. Claim hanya menerima UPLOADED+CLEAN+belum expired+belum claimed; DELETING/DELETED tidak dapat di-claim. Claim dan cleanup bersaing pada row yang sama sehingga hanya satu yang menang. Kegagalan delete tetap DELETING untuk retry. Cleanup tidak boleh memakai automatic bucket lifecycle deletion pada quarantine namespace bersama, dan tidak mengunci Departure/Booking. CLAIMED object tidak boleh dihapus. KTP tidak menggunakan MediaAsset/CMS. Rincian lifecycle, scanner failure, RBAC, audit, dan test contract ada di [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
 
 ### 4.3 Private Trip Offer acceptance
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
 
-**PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation.**
+**PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation.**
 
 Orchestrator memvalidasi recipient access, offer status/expiry, request relation, product/currency/participant count, accepted price, Meeting Point dan itinerary snapshot; lalu membuat/menetapkan Departure, Booking, GROUP allocation, PaymentObligation, audit, outbox dan idempotency result. Hanya satu Offer per Request dapat diterima dan satu Offer menghasilkan paling banyak satu Booking.
 
@@ -141,11 +141,12 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 
 ### 4.4 Payment verification dan Booking transition
 
-1. Payment mengunci Booking → PaymentObligation → PaymentSubmission sesuai transaction specification.
+1. Payment membaca `departure_id` tanpa lock, lalu mengunci Departure terlebih dahulu; setelah itu Booking → PaymentObligation → PaymentSubmission sesuai transaction specification.
 2. Payment memverifikasi claim dan membuat PaymentVerification.
 3. Jika accepted, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
 4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
-5. Payment, Booking history, AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
+5. Jika transisi membuat Booking `CONFIRMED`, Booking confirmation orchestrator memanggil `Operations.RegisterDepartureParticipants` setelah payment records dikunci, dalam transaction context PostgreSQL yang sama. Kegagalan Operations membatalkan transisi CONFIRMED dan seluruh perubahan payment terkait.
+6. Payment, Booking history, Operations attendance (hanya jika CONFIRMED), AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
 6. Finance hanya membaca PaymentTransaction dan Booking facts; tidak ikut memutuskan atau mengubah status.
 
 Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, jangan mengubahnya diam-diam menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
