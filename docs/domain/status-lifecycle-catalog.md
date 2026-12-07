@@ -164,16 +164,20 @@ Allowlist: PENDING, COMPLETED, SKIPPED.
 Allowlist: PLANNED, CONFIRMED, WITHDRAWN, CANCELLED, SUPERSEDED, ACTUALIZED.
 - PLANNED → CONFIRMED, WITHDRAWN, CANCELLED, SUPERSEDED.
 - CONFIRMED → WITHDRAWN, CANCELLED, SUPERSEDED, ACTUALIZED.
+- TripExecution start rejects while any PLANNED row remains; Admin must confirm or transition each unresolved row to a reasoned terminal state before start.
 - ACTUALIZED records the immutable handoff to an actual CrewAssignment; do not reuse or re-actualize it.
 - Only PLANNED/CONFIRMED reserve crew availability; terminal/superseded rows remain for audit. No hard delete.
 
 ### 2.23 CrewAssignment — SG-004 proposed actual assignment state
 Allowlist: ACTIVE, REMOVED.
-- Created only as an atomic TripExecution-start snapshot of CONFIRMED planned assignment or as an explicitly audited ad-hoc addition while execution is IN_PROGRESS.
+- Created only as an atomic TripExecution-start snapshot of CONFIRMED planned assignment or as an explicitly audited ad-hoc addition while execution is IN_PROGRESS; ad-hoc source-null rows require non-empty notes as reason.
 - ACTIVE → REMOVED only while TripExecution is IN_PROGRESS, with actor/time/reason and audit. COMPLETED/ABORTED execution freezes actual assignment rows.
 - Actualized source planned assignment, Departure, CrewProfile, and role must match. Removal is soft state; no hard delete.
 
-### 2.24 CMS owners and revisions
+### 2.24 CrewRole — SG-004 proposed
+`is_active=true/false`; only active role codes may be used for new planned/actual assignments. Role code is immutable; deactivate old code and create a new code for a renamed business role. Historical assignments keep the original code/display-name snapshot.
+
+### 2.25 CMS owners and revisions
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
