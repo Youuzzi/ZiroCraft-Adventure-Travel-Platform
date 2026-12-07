@@ -68,6 +68,35 @@ CREATE TABLE temporary_restricted_uploads (
   CONSTRAINT temporary_restricted_uploads_pkey PRIMARY KEY (id)
 );
 
+-- Fail safely if existing KTP_FRONT evidence cannot be attached to one exact participant/Booking.
+DO $preflight$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM restricted_evidence_records
+    WHERE evidence_type = 'KTP_FRONT' AND (participant_id IS NULL OR booking_id IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'SG-001 preflight: existing KTP_FRONT evidence has no complete participant/Booking pair';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM restricted_evidence_records e
+    JOIN booking_participants p ON p.id = e.participant_id
+    WHERE e.evidence_type = 'KTP_FRONT' AND e.booking_id IS DISTINCT FROM p.booking_id
+  ) THEN
+    RAISE EXCEPTION 'SG-001 preflight: existing KTP_FRONT evidence participant and Booking do not match';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM restricted_evidence_records
+    WHERE evidence_type = 'KTP_FRONT' AND participant_id IS NOT NULL AND booking_id IS NOT NULL
+    GROUP BY participant_id, booking_id
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'SG-001 preflight: duplicate KTP_FRONT evidence exists for a participant/Booking';
+  END IF;
+END;
+$preflight$;
+
 -- Composite targets prevent cross-booking evidence and cross-context slot binding.
 CREATE UNIQUE INDEX booking_participants_id_booking_id_key
   ON booking_participants (id, booking_id);
@@ -265,6 +294,21 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM booking_participants bp
+    JOIN restricted_evidence_records e
+      ON e.participant_id = bp.id AND e.booking_id = bp.booking_id AND e.evidence_type = 'KTP_FRONT'
+    LEFT JOIN temporary_restricted_uploads u
+      ON u.claimed_evidence_record_id = e.id AND u.upload_status = 'CLAIMED'
+    LEFT JOIN public_checkout_contexts c
+      ON c.id = u.checkout_context_id AND c.booking_id = target_booking_id
+    WHERE bp.booking_id = target_booking_id
+      AND (u.id IS NULL OR u.participant_slot_id IS DISTINCT FROM bp.checkout_participant_slot_id OR c.id IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'V1 KTP_FRONT evidence and claimed upload must remain bound to the participant checkout slot';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM booking_participants bp
     JOIN checkout_participant_slots s ON s.id = bp.checkout_participant_slot_id
     JOIN public_checkout_contexts c ON c.id = s.checkout_context_id
     WHERE bp.booking_id = target_booking_id AND c.booking_id IS DISTINCT FROM target_booking_id
@@ -391,6 +435,50 @@ $function$;
 CREATE TRIGGER checkout_participant_slots_immutable
   BEFORE UPDATE OR DELETE ON checkout_participant_slots
   FOR EACH ROW EXECUTE FUNCTION reject_checkout_participant_slot_mutation();
+
+
+-- Intake version is monotonic: historical/legacy rows cannot be downgraded to bypass V1 guards.
+CREATE OR REPLACE FUNCTION prevent_intake_version_downgrade()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF TG_TABLE_NAME = 'bookings' AND OLD.checkout_intake_version = 1 AND NEW.checkout_intake_version <> 1 THEN
+    RAISE EXCEPTION 'Booking checkout intake version cannot be downgraded';
+  END IF;
+  IF TG_TABLE_NAME = 'booking_participants' AND OLD.intake_schema_version = 1 AND NEW.intake_schema_version <> 1 THEN
+    RAISE EXCEPTION 'BookingParticipant intake schema version cannot be downgraded';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER bookings_checkout_intake_version_monotonic
+  BEFORE UPDATE OF checkout_intake_version ON bookings
+  FOR EACH ROW EXECUTE FUNCTION prevent_intake_version_downgrade();
+CREATE TRIGGER booking_participants_intake_schema_version_monotonic
+  BEFORE UPDATE OF intake_schema_version ON booking_participants
+  FOR EACH ROW EXECUTE FUNCTION prevent_intake_version_downgrade();
+
+-- A claimed temporary upload is immutable; evidence corrections use an audited domain workflow.
+CREATE OR REPLACE FUNCTION prevent_claimed_temporary_upload_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF OLD.upload_status = 'CLAIMED' THEN
+    RAISE EXCEPTION 'Claimed temporary evidence upload is immutable';
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER temporary_restricted_uploads_claimed_immutable
+  BEFORE UPDATE OR DELETE ON temporary_restricted_uploads
+  FOR EACH ROW EXECUTE FUNCTION prevent_claimed_temporary_upload_mutation();
 
 -- DP must be at least 50% and strictly less than 100%; FULL remains exactly 100%.
 ALTER TABLE payment_obligations
