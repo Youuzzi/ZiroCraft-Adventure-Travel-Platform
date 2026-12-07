@@ -116,6 +116,8 @@ Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi sa
 
 Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, attendance registration, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
+> Detailed contract and current design gates: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The context is bound to one typed Departure or PrivateTripOffer target, not merely participant_count.
+
 #### 4.2.1 Checkout-bound Restricted Evidence upload
 
 KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Booking tidak boleh dibuat lebih awal hanya untuk memperoleh ID peserta. Gunakan anonymous checkout context, server-issued participant slots, temporary upload intents, private quarantine storage, dan scanner. Browser menerima short-lived write-only upload authorization; ini transport internal website, bukan link intake/payment dan tidak dikirim keluar.
