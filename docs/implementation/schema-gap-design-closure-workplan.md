@@ -61,7 +61,7 @@ Design closure focus:
 - Booker attestation is Booking-level; do not introduce participant attestor mode/name/relationship or parent/guardian flow in V1. Server records the Booker actor through Booking.booker_id, timestamp, and attestation text version.
 - Align the initial PENDING_PAYMENT checkout transaction with the separate CONFIRMED transition transaction; attendance must never be created during checkout.
 - Close the KTP cleanup race with a DB-mediated DELETING reservation, exact object-version deletion, and claim-vs-cleanup concurrency tests; no automatic lifecycle deletion may bypass the DB state.
-- Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, confirmation semantics.
+- Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, and Booker-level attestation semantics.
 - Anonymous checkout credential lifecycle, cookie/CSRF/Origin/rate-limit, context expiry/revocation, participant slot binding, participant-count changes.
 - Upload intent, file verification, scanner trust boundary, quarantine, CLEAN gate, retry, idempotency, TTL/size/formats, storage-provider-neutral adapter.
 - Evidence claim and Booking transaction, duplicate submission, capacity race, SQL rollback, lost response, object orphan/missing object, cleanup/legal hold.
