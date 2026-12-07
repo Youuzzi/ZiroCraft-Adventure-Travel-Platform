@@ -33,7 +33,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
 | Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; SG-002 attendance and SG-003/004 preparation/crew are separate schema blockers |
 | Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Booking/participant/offer/snapshot/capacity models exist | None | BLOCKED: SG-001 requires confirmed missing participant fields/confirmation persistence plus anonymous checkout context, participant-slot-bound temporary private KTP uploads, scanner CLEAN gate, and atomic claim into RestrictedEvidenceRecord. No customer account, participant intake table/token, invitation link, OTP, or separate intake endpoint. Follow the Restricted Evidence and Checkout Upload Contract. |
-| Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models exist | None | PARTIAL: FULL and 50/50 DP fixed; manual reconciliation after bank/provider verification is supported; participant-side cancellation/refund policy remains open; do not automate them |
+| Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models exist | None | DESIGN HOLD: FULL 100% or one DP payment of at least 50% and less than 100%, followed by one final payment of the remainder; all Open Trip/Private Trip support DP. Manual reconciliation is designed; do not implement payment runtime until design closure and readiness approval |
 | Operations | Manifest, TripExecution, checklist, attendance/history API and tests documented | TripExecution/checklist/history models exist | None | BLOCKED for full V1 by SG-002 live attendance and SG-003 pre-trip checklist persistence |
 | Crew | CrewProfile and assignment contracts documented | CrewProfile/CrewAssignment exist | None | BLOCKED for planned pre-start assignment by SG-004 DepartureCrewAssignment |
 | Finance | Finance-lite API, ownership and traceability documented | Expense/category/adjustment/reconciliation models exist | None | PARTIAL: implement operational records only; report metric definitions and formal accounting policy must remain explicit |
@@ -41,22 +41,21 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Audit / Evidence / Retention | Audit/security API and retention contract documented | AuditEvent/LegalHold/RestrictedEvidence/DataRetention models exist | Audit writer foundation only | PARTIAL: Restricted Evidence storage, Legal Hold workflow, retention worker and deletion propagation required |
 | Production operations | Deployment, secrets, backup, observability, runbooks documented | N/A | Not deployed | BLOCKED: provider choices, RPO/RTO/SLO, backups/restore drill, secrets, monitoring, incident ownership |
 
-## 3. Implementation order
+## 3. Design closure gate — implementation is on hold
 
-The following order is mandatory unless a dependency review proves otherwise:
+**No implementation is authorized yet for SG-001, SG-008, SG-002, SG-003, or SG-004.** Do not create Prisma models/fields, SQL migrations, controllers, DTOs, workers, storage/scanner adapters, or production configuration for these gaps until their designs are complete, cross-document contracts agree, and the readiness review explicitly releases the hold.
 
-1. Identity/Security foundation is merged via PR #29; keep browser E2E, session lifecycle and key restore/rotation as production hardening. SG-008 must be completed before CMS/Media runtime; CMS content-only design may proceed behind that boundary.
-2. Apply SG-008 purpose classification/backfill/association guards before enabling CMS/Media upload, list, attach, or public delivery runtime. CMS content services may be developed behind this boundary.
-3. Implement CMS and media adapter boundary. Establish template registry, draft/preview/publish and public snapshot reads.
-4. Implement Catalog/Product and Pricing. Freeze TravelProduct contentSnapshot schema version and package/Meeting Point/add-on validation.
-5. Implement Scheduling/Departure/Capacity. Atomic capacity allocation and itinerary/Meeting Point compatibility must be tested.
-6. Apply SG-001 participant-field and checkout-bound temporary Restricted Evidence schema changes in a bounded migration/PR. Implement participant forms in the same public website checkout and atomically claim clean uploads into RestrictedEvidenceRecord. No customer account, participant intake token/link, or OTP.
-7. Implement Payment obligations, submission evidence, verification and recognized transactions. Refund automation remains policy-gated.
-8. Apply SG-002/SG-003/SG-004 migrations and implement Operations/Crew: live attendance, preparation/checklist, planned crew, TripExecution, history.
-9. Implement Finance-lite read/write workflows with source-of-truth boundaries.
-10. Implement Outbox/Notification workers and provider adapters.
-11. Integration/E2E/concurrency/security tests across the full booking/payment/operations journey.
-12. Production readiness, deployment, backup/restore, observability and incident runbooks.
+Design work must close in dependency-aware order:
+
+1. **SG-001 — Booking/checkout:** reconcile every confirmed participant field against current Prisma/DDL; finalize participant confirmation persistence, anonymous checkout context and slot/upload-intent persistence, private storage/scanner contract, upload size/formats/TTL/retry/cleanup, evidence claim transaction, and all failure/abandonment paths.
+2. **SG-008 — CMS/Media boundary:** inventory every MediaAsset association; finalize purpose ownership, safe backfill/provenance/conflict handling, immutability, DB association guards, scoped query/delivery and migration rollback strategy. RestrictedEvidence remains separate.
+3. **SG-002 — Operations attendance:** finalize live attendance state transitions, correction authority, audit, eligibility and immutable departure-history snapshot mapping.
+4. **SG-003 — PRE_TRIP preparation:** finalize template/version snapshots, required/optional item behavior, readiness/reopen rules, audit and TripExecution handoff.
+5. **SG-004 — planned crew:** finalize role cardinality, overlap prevention, confirmation/cancellation lifecycle, actual execution assignment snapshot and history.
+6. Reconcile API contracts, authorization matrix, data traceability, integration contracts, transaction specifications, test cases, DDL/logical schema, data dictionary, and readiness matrix against the approved designs.
+7. Only after the design review is complete, derive the implementation sequence from the dependency graph and module readiness matrix. Do not treat folder order or this design checklist as permission to implement.
+
+SG-005 durable rate limiting and SG-006 MFA challenge expiry-index decision are already resolved on main through PR #29; they are not part of this hold.
 
 SG-005 durable rate limiting is implemented on main via PR #29 with PostgreSQL-backed buckets and a passing multi-client integration test. SG-006 is resolved by removing the unused challenge expiry index; CI #181/#182 catalog assertions pass.
 
@@ -98,7 +97,7 @@ Technical services must expose flexible, validated structures and keep unresolve
 - Page builder/arbitrary page layout.
 - CMS Article runtime/public API.
 - Full General Ledger/ERP, formal revenue recognition, tax filing and accounting close.
-- Multi-trip cart and multi-installment payment beyond FULL or 50% DP + one final 50% balance.
+- Multi-trip cart and multi-installment payment beyond FULL or one DP payment of at least 50% followed by one final payment of the remaining balance.
 - Public refund request form.
 - Automatic refund/cancellation policy not approved by NUN.
 
@@ -115,4 +114,4 @@ A module is Ready only when:
 This matrix is the implementation source of truth for sequencing. Update it after every implementation PR merge.
 
 
-Client decisions that must not be reopened: exact 50% DP (not minimum), FULL 100% remains available, all Open Trip/Private Trip support DP, H-3 balance deadline, required participant data, one real bootstrap Owner/no dummy accounts, and NUN-operator cancellation choice. See [Client Decision Register](../business/client-decisions-and-open-items.md).
+Client decisions that must not be reopened: minimum 50% DP (not fixed at exactly 50%), FULL 100% remains available, all Open Trip/Private Trip support DP, H-3 balance deadline, required participant data, one real bootstrap Owner/no dummy accounts, and NUN-operator cancellation choice. See [Client Decision Register](../business/client-decisions-and-open-items.md).
