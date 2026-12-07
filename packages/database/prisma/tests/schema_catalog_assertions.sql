@@ -280,6 +280,13 @@ BEGIN
     RAISE EXCEPTION 'SG-008 purpose/claim enforcement triggers are missing';
   END IF;
 
+  RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
+    table_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
+    unique_index_count, partial_or_expression_unique_count, operational_index_count,
+    check_count, trigger_count;
+END;
+$assert$;
+
 -- SG-003: only execution checklist templates are valid in V1.
 DO $sg003_scope_behavior$
 DECLARE
@@ -304,13 +311,6 @@ BEGIN
   WHERE name IN ('__ci_sg003_on_trip_probe__', '__ci_sg003_post_trip_probe__');
 END;
 $sg003_scope_behavior$;
-
-  RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
-    table_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
-    unique_index_count, partial_or_expression_unique_count, operational_index_count,
-    check_count, trigger_count;
-END;
-$assert$;
 
 -- Reuse the actual production CHECK expression from pg_constraint for boundary probes.
 DO $dp_probe_setup$
