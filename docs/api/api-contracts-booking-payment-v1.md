@@ -276,11 +276,11 @@ Rules:
 | POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
-1. Lock Booking → PaymentObligation → PaymentSubmission according to transaction contract.
+1. Read Booking `departure_id` without lock, lock Departure first, then Booking → PaymentObligation → PaymentSubmission according to transaction contract.
 2. Validate stage is allowed and not already recognized.
 3. Verify actual received funds and expected stage amount.
 4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
-5. Recalculate obligation and apply only allowed Booking transition.
+5. Recalculate obligation and apply only allowed Booking transition. If this transition makes Booking `CONFIRMED`, register all eligible participant attendance rows through the Operations port in the same transaction, locking attendance rows after payment records. Do not create attendance during initial checkout.
 6. Write AuditEvent and OutboxMessage.
 
 On REJECTED:
