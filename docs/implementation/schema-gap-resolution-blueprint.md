@@ -1,12 +1,12 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih DESIGN HOLD dan belum diterapkan pada Prisma/migration. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are authored on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. SG-002 through SG-004 and SG-008 remain in their respective design/implementation states. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | BookingParticipant saat ini belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan metadata attestation per peserta; identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + validasi checkout; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Ya, migration field/constraint diperlukan sebelum Booking runtime menerima seluruh data peserta |
+| SG-001 | Booking | Main baseline BookingParticipant belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan checkout slot; Booking belum memiliki Booker-level attestation. Identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + Booker-level attestation + checkout context/slot/upload models; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Migration Prisma/SQL authored on SG-001 feature branch; runtime still requires implementation |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
@@ -18,7 +18,7 @@ Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounde
 
 ## 2. SG-001 — Participant data on public checkout (re-scope)
 
-> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 remains DESIGN HOLD until its explicit gates close.
+> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 design is closed and CI/clean PostgreSQL validation passed in run #47816452910; runtime remains blocked until storage/scanner adapters, application security tests, and operational go-live gates pass.
 
 ### 2.1 Temuan dan keputusan alur
 
@@ -35,29 +35,29 @@ Alur yang menjadi baseline:
 
 **SG-001 token-intake model dibatalkan.** Jangan membuat tabel `BookingParticipantIntake` untuk menyimpan token atau workflow undangan. Lakukan audit terhadap model `BookingParticipant` yang sudah ada dan cocokkan seluruh field dengan confirmed participant requirements pada [Client Decision Register](../business/client-decisions-and-open-items.md).
 
-Audit langsung terhadap `packages/database/prisma/schema.prisma` pada main menunjukkan field yang tersedia saat ini: `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, serta relasi ke `RestrictedEvidenceRecord`. Field wajib yang belum tersedia: date of birth, gender, KTP address, official hiking/SIMAKSI booking code, emergency contact relationship, dan Booker-level checkout attestation. V1 hanya menerima peserta minimal 17 tahun saat checkout; tidak ada guardian attestation. KTP evidence hanya sisi depan. WNI-only adalah checkout eligibility policy V1, bukan field peserta yang dipersist. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional yang diperlukan harus ditutup sebelum go-live. Karena itu SG-001 tetap memerlukan migration, tetapi bentuknya adalah perluasan `BookingParticipant` dan constraint/validasi yang diperlukan — bukan `BookingParticipantIntake` token table. KTP image dapat direlasikan melalui `RestrictedEvidenceRecord` dengan evidence type yang sesuai; jangan menaruh storage key atau file publik pada BookingParticipant.
+Main baseline before the SG-001 feature branch contained these existing fields: `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, serta relasi ke `RestrictedEvidenceRecord`. Field wajib yang belum tersedia: date of birth, gender, KTP address, official hiking/SIMAKSI booking code, emergency contact relationship, dan Booker-level checkout attestation. V1 hanya menerima peserta minimal 17 tahun saat checkout; tidak ada guardian attestation. KTP evidence hanya sisi depan. WNI-only adalah checkout eligibility policy V1, bukan field peserta yang dipersist. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional yang diperlukan harus ditutup sebelum go-live. Karena itu SG-001 menggunakan migration perluasan `BookingParticipant` dan tiga model checkout/upload sementara — bukan `BookingParticipantIntake` token table. Migration tersebut sudah authored pada feature branch. KTP image dapat direlasikan melalui `RestrictedEvidenceRecord` dengan evidence type yang sesuai; jangan menaruh storage key atau file publik pada BookingParticipant.
 
 Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidence contract; perubahan UX ini tidak mengurangi kewajiban perlindungan data.
 
-### 2.3 Proposed persistence mapping (belum diterapkan)
+### 2.3 SG-001 feature-branch persistence mapping
 
-| Kebutuhan checkout | Kondisi schema main | Arah perubahan |
+| Kebutuhan checkout | Prisma/SQL feature-branch representation | Status |
 |---|---|---|
 | Full name | `full_name` tersedia | Gunakan field existing |
 | NIK | `identity_reference_ciphertext` tersedia nullable | Pastikan kontrak field ini memang NIK; wajibkan pada validasi Booking baru dan jangan menyimpan plaintext |
 | Phone peserta | `phone` tersedia nullable | Wajibkan pada validasi Booking baru |
 | Emergency contact name/phone | Keduanya tersedia nullable | Wajibkan pada validasi Booking baru |
 | Kebijakan identitas V1 | WNI-only diputuskan; tidak ada field region/nationality di payload V1 | Komunikasikan eligibility WNI-only; jangan klaim NIK/KTP membuktikan kewarganegaraan; tutup prosedur verifikasi operasional sebelum go-live; desain identity-document abstraction untuk ekspansi WNA sebagai perubahan additive |
-| Date of birth | Belum ada | Tambahkan field tipe DATE |
-| Gender | Belum ada | Tambahkan field dengan allowlist yang ditentukan kontrak |
-| KTP address | Belum ada | Tambahkan penyimpanan terlindungi/encrypted sesuai klasifikasi PII |
-| Official hiking/SIMAKSI booking code | Belum ada | Tambahkan field dengan batas panjang/format yang ditentukan API |
-| Emergency contact relationship | Belum ada | Tambahkan field |
-| Health/allergy notes | `special_notes` tersedia tetapi semantiknya terlalu umum | Gunakan field khusus terenkripsi (`health_notes_ciphertext`) atau migrasi semantik secara eksplisit; batasi akses |
+| Date of birth | `BookingParticipant.date_of_birth DATE` | Added on feature branch; server enforces age >=17 at checkout |
+| Gender | `gender_code varchar(24)` | Added; CHECK `MALE`/`FEMALE` |
+| KTP address | `ktp_address_ciphertext bytea` | Added; encryption occurs in application layer |
+| Official hiking/SIMAKSI booking code | `hiking_booking_code varchar(100)` | Added; required for V1 checkout |
+| Emergency contact relationship | `emergency_contact_relationship varchar(80)` | Added; required for V1 checkout |
+| Health/allergy notes | Legacy `special_notes` retained | New optional `health_notes_ciphertext bytea` |
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dengan evidence type `KTP_FRONT` saja pada V1; bukan public MediaAsset |
-| Booker checkout attestation | Belum ada | Tambahkan satu attestation pada level Booking/checkout; jangan membuat flag/checkbox konfirmasi individual peserta |
+| Booker checkout attestation | `Booking` fields `data_attested_by_booker`, `data_attested_at`, `attestation_text_version`, `checkout_intake_version` | Added; no participant-level attestation field |
 
-WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off tetap dicatat sebagai follow-up. Peserta harus minimal 17 tahun pada saat checkout; tidak ada parent/guardian attestation. KTP evidence hanya sisi depan (`KTP_FRONT`). Keputusan produk: satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada level checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau memakai `Male`/`Female`. Nama field final lainnya, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
+WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off tetap dicatat sebagai follow-up. Peserta harus minimal 17 tahun pada saat checkout; tidak ada parent/guardian attestation. KTP evidence hanya sisi depan (`KTP_FRONT`). Keputusan produk: satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada level checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau memakai `Male`/`Female`. Migration is authored on the feature branch. Legacy rows remain version 0 and nullable; V1 rows are version 1 and guarded by conditional CHECK constraints plus deferred Booking/participant/KTP completeness triggers. These fields and tables are present in the feature-branch Prisma schema/migration; they are not yet deployed to production. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
 
 ### 2.4 Transaction dan API requirements
 
@@ -87,15 +87,15 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 - Scanner error/unavailable tidak fail-open; checkout tidak dapat claim evidence selain CLEAN.
 - Retry/rollback/idempotency dan expiry cleanup mengikuti Restricted Evidence contract.
 
-### 2.7 Temporary upload persistence proposal
+### 2.7 Temporary upload persistence — SG-001 feature branch
 
-SG-001 includes three ephemeral models in addition to the confirmed BookingParticipant field extension. These are proposed schema names, not implemented models:
+SG-001 includes three ephemeral models in addition to the BookingParticipant field extension. These Prisma models and SQL tables are authored on the feature branch; runtime storage/scanner integration is not yet implemented:
 
 - **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, checkout_kind, typed Departure/PrivateTripOffer target, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, idle/absolute expiry and timestamps. No User/Booker account relation.
-- **CheckoutParticipantSlot**: checkout_context_id, slot_number, opaque ID, created_at; UNIQUE(checkout_context_id, slot_number). One slot per participant.
-- **TemporaryRestrictedUpload**: context + participant_slot binding, evidence_type, opaque storage_key, expected/verified MIME/size/checksum/pinned object version, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED/DELETING/DELETED, scan_status PENDING/CLEAN/REJECTED/ERROR, expires_at, claimed_at, delete_reserved_at, deleted_at, claimed_evidence_record_id UNIQUE, timestamps.
+- **CheckoutParticipantSlot**: checkout_context_id, slot_number, opaque ID, created_at; UNIQUE(checkout_context_id, slot_number). One slot per participant. `BookingParticipant.checkout_participant_slot_id` persists the exact slot binding.
+- **TemporaryRestrictedUpload**: context + participant_slot binding, evidence_type, opaque storage_key, expected/verified MIME/size/checksum, encryption key reference, scanner completion/engine/version/result code, and pinned object version, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED/DELETING/DELETED, scan_status PENDING/CLEAN/REJECTED/ERROR, expires_at, claimed_at, delete_reserved_at, deleted_at, claimed_evidence_record_id UNIQUE, timestamps.
 
-A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per `(slot, evidence_type)`; V1 evidence type is `KTP_FRONT` only. Partial unique index and unique claimed_evidence_record_id enforce this. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup first reserves an expired/revoked, unclaimed row as DELETING under a DB row lock, deletes the pinned object version outside the SQL transaction, then marks DELETED. Claim and cleanup contend on the same row; no automatic bucket lifecycle deletion may bypass DB state. The checkout attestation records the Booker's declaration, server timestamp, and confirmation-text version at Booking/checkout level; it does not claim participant self-confirmation. There is no guardian attestation in V1. Engineering baseline proposal: 10 MiB per image (JPEG/PNG/HEIC subject to decoder support), 5-minute write authorization, context 30-minute idle/2-hour absolute, upload intent max 30 minutes, 24-hour cleanup grace. These values must be verified against infrastructure and deployed from one configuration source; they are not current runtime behavior.
+A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per `(slot, evidence_type)`; V1 evidence type is `KTP_FRONT` only. Partial unique indexes enforce one active and one claimed upload per slot/evidence type; unique claimed_evidence_record_id prevents reusing a claimed object. Claimed upload rows are immutable and intake schema versions are monotonic. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The permanent BookingParticipant stores its unique checkout_participant_slot_id; a deferred DB guard checks the KTP evidence and claimed upload point to the same participant slot. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup first reserves an expired/revoked, unclaimed row as DELETING under a DB row lock, deletes the pinned object version outside the SQL transaction, then marks DELETED. Claim and cleanup contend on the same row; no automatic bucket lifecycle deletion may bypass DB state. The checkout attestation records the Booker's declaration, server timestamp, and confirmation-text version at Booking/checkout level; it does not claim participant self-confirmation. There is no guardian attestation in V1. Engineering baseline proposal: 10 MiB per image (JPEG/PNG/HEIC subject to decoder support), 5-minute write authorization, context 30-minute idle/2-hour absolute, upload intent max 30 minutes, 24-hour cleanup grace. These values must be verified against infrastructure and deployed from one configuration source; they are not current runtime behavior.
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
@@ -275,12 +275,12 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 
 See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
 
-## 9. Design closure gate — no implementation yet
+## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001, SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations, Prisma changes, runtime endpoints, workers, or storage/scanner adapters until each design is complete and the readiness matrix explicitly releases the hold.**
+**SG-001 engineering design and its Prisma/SQL/API migration are closed on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
 
-Close design in dependency-aware order:
-1. **SG-001 Booking/checkout:** verify all required participant fields against main; finalize field types/nullability/constraints, Booker-level checkout attestation, anonymous checkout context/slot/upload-intent persistence, upload size/formats/TTL/retry/cleanup, private storage/scanner trust boundary, claim transaction and all failure/abandonment paths.
+Next work remains dependency-aware:
+1. **SG-001 Booking/checkout runtime:** after the schema/API PR is merged, implement runtime field validation, application encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency, and failure/recovery tests.
 2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
 3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
 4. **SG-003 preparation:** finalize PRE_TRIP template/version snapshots, required/optional item semantics, READY/reopen behavior, audit, and TripExecution handoff.

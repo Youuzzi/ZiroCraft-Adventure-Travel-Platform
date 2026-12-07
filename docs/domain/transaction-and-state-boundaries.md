@@ -142,7 +142,7 @@ Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tun
 - EXPIRED
 - COMPLETED
 
-Allowlist teknis dan baseline state machine ditetapkan pada [Status Lifecycle Catalog](./status-lifecycle-catalog.md). Transisi PENDING_PAYMENT ke CONFIRMED tetap mengikuti policy NUN: apakah DP minimal 50% cukup atau harus lunas belum diputuskan. Kebijakan pembatalan peserta, refund, expiry, dan pelepasan kapasitas tetap menunggu NUN.
+Allowlist teknis dan baseline state machine ditetapkan pada [Status Lifecycle Catalog](./status-lifecycle-catalog.md). Transisi PENDING_PAYMENT ke CONFIRMED telah diputuskan: verified selected DP payment (minimum 50%, below 100%) or verified FULL payment (100%). Kebijakan pembatalan peserta, refund, expiry, dan pelepasan kapasitas tetap menunggu NUN.
 
 V1 memiliki satu PaymentObligation per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. DP minimal 50% dari kewajiban (batas minimum dibulatkan ke dua desimal) dan kurang dari 100%; balance adalah seluruh sisa kewajiban. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Pelunasan paling lambat H-3 sebelum keberangkatan. Penanganan expiry/late payment masih PENDING NUN.
 
@@ -217,4 +217,4 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 
 ## Client decision alignment
 
-DP minimal 50%, FULL 100%, semua Open Trip/Private Trip mendukung DP, dan pelunasan H-3 adalah keputusan CONFIRMED. Under/overpayment tidak otomatis diakui; Admin dapat manual reconcile dana yang benar-benar diterima setelah memeriksa sumber eksternal. Pembatalan oleh NUN memberikan pilihan refund 100% dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Participant-side cancellation/refund, Booking confirmation after DP, expiry, checkout refund-policy gate, dan partial/multiple payout tetap pending. See [Client Decision Register](../business/client-decisions-and-open-items.md).
+DP minimal 50%, FULL 100%, semua Open Trip/Private Trip mendukung DP, dan pelunasan H-3 adalah keputusan CONFIRMED. Under/overpayment tidak otomatis diakui; Admin dapat manual reconcile dana yang benar-benar diterima setelah memeriksa sumber eksternal. Pembatalan oleh NUN memberikan pilihan refund 100% dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Participant-side cancellation/refund, expiry, checkout refund-policy gate, dan partial/multiple payout tetap pending. Booking confirmation after verified selected DP or FULL payment is CONFIRMED and no longer an open decision. See [Client Decision Register](../business/client-decisions-and-open-items.md).

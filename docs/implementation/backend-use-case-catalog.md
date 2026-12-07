@@ -94,7 +94,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
 | BKG-001 | Create Open Trip Booking | Public; product/departure/package valid | Buat Booking, BookingParticipant records dari checkout `participants[]`, snapshots, capacity allocation, payment obligation | Satu product + satu Departure + participantCount + trip add-ons; atomic/idempotent | Last-seat race, duplicate request, rollback |
-| BKG-002 | Validate and persist participant checkout forms | Public checkout; Booking creation | Validasi `participants[]` dan buat satu BookingParticipant per orang dalam transaksi Booking | Satu form per peserta; seluruh field wajib lengkap; konfirmasi data; tidak ada token/link/OTP | Count mismatch, missing required fields, duplicate submission/idempotency, PII redaction, restricted KTP evidence |
+| BKG-002 | Validate and persist participant checkout forms | Public checkout; Booking creation | Validasi `participants[]` dan buat satu BookingParticipant per orang dalam transaksi Booking | Satu form per peserta; seluruh field wajib lengkap; satu Booker-level attestation untuk seluruh submission; tidak ada konfirmasi individual/token/link/OTP | Count mismatch, missing required fields, duplicate submission/idempotency, PII redaction, restricted KTP evidence |
 | BKG-003 | Read Booking summary | Public; secure verification/access token | Return minimal booking summary | Reference alone bukan authorization; no unrelated participant PII | Invalid/expired token, enumeration, scope |
 | BKG-004 | Create Private Trip Request | Public | Simpan request awal terpisah dari Booking | Request bukan Booking dan belum mengalokasikan final capacity/payment | Duplicate idempotency, no premature booking |
 | BKG-005 | Create/revise/send Private Trip Offer | Admin; private trip offer permission | Buat offer snapshot dan revision | SENT immutable; material change creates revision; schedule/meeting point/itinerary/lines frozen | Revision, stale send, audit |
@@ -177,7 +177,7 @@ The following are not implementation defaults and must remain policy/configurati
 - Booking unpaid expiry duration and late-payment handling.
 - Reschedule fees, limits and price-difference rules.
 - Meeting Point adjustment sign/meaning and per-person vs per-booking unit.
-- Direct checkout participant persistence: verify existing BookingParticipant fields, per-person confirmation, and restricted KTP evidence association. No participant link delivery, token expiry/revocation, reissue, or OTP. Additional documents only when a verified mountain/permit requirement exists. Required baseline participant fields are CONFIRMED.
+- Direct checkout participant persistence: one Booker enters all participant records and gives one Booking-level attestation; no participant self-confirmation, customer account, intake link, token delivery/reissue, or OTP. KTP_FRONT is restricted evidence bound through server-issued participant slot and claimed atomically. Required participant fields are CONFIRMED.
 - Retention duration by data category and legal basis.
 - Whether partial refund payout is ever enabled (disabled until NUN approval).
 - Provider/payment gateway and notification provider selection.

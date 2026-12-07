@@ -137,9 +137,10 @@ Request:
     "phone": "+62..."
   },
   "participantCount": 2,
+  "bookerAttestation": true,
   "participants": [
-    { "fullName": "Nama peserta 1", "checkoutParticipantSlotId": "slot-uuid-1", "ktpUploadIntentId": "upload-intent-uuid-1", "participantConfirmation": true },
-    { "fullName": "Nama peserta 2", "checkoutParticipantSlotId": "slot-uuid-2", "ktpUploadIntentId": "upload-intent-uuid-2", "participantConfirmation": true }
+    { "fullName": "Nama peserta 1", "checkoutParticipantSlotId": "slot-uuid-1", "ktpUploadIntents": [{ "evidenceType": "KTP_FRONT", "uploadIntentId": "upload-intent-uuid-1" }] },
+    { "fullName": "Nama peserta 2", "checkoutParticipantSlotId": "slot-uuid-2", "ktpUploadIntents": [{ "evidenceType": "KTP_FRONT", "uploadIntentId": "upload-intent-uuid-2" }] }
   ],
   "paymentPlan": "DEPOSIT_AND_BALANCE"
 }
@@ -147,7 +148,7 @@ Request:
 
 Header wajib: `Idempotency-Key: <random-unique-value>`.
 
-Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta dan ktpUploadIntentId yang terikat pada participant slot yang benar. Backend memvalidasi upload CLEAN dan meng-claim-nya menjadi RestrictedEvidenceRecord saat membuat BookingParticipant dalam transaksi yang sama. Seluruh form peserta dan konfirmasi data berada di website checkout; tidak ada akun pelanggan, token/link intake terpisah, atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta, `checkoutParticipantSlotId`, dan `ktpUploadIntents[]` yang terikat pada slot yang benar; satu `bookerAttestation: true` mencakup seluruh pengajuan. Backend memvalidasi upload CLEAN dan meng-claim-nya menjadi RestrictedEvidenceRecord saat membuat BookingParticipant dalam transaksi yang sama. Booker dapat mengisi seluruh form peserta dalam satu sesi; tidak ada konfirmasi individual, akun pelanggan, token/link intake terpisah, atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
 
 Response sukses memuat:
 
@@ -335,7 +336,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Balance deadline: no later than H-3 before Departure.
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
-- Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; setiap bagian peserta memiliki konfirmasi kebenaran data. Jangan membuat alur token/link intake terpisah atau OTP.
-- Booking CONFIRMED after DP vs full payment remains a NUN decision.
+- Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
+- Booking becomes CONFIRMED after the selected payment stage is verified: the chosen DP amount (minimum 50%, below 100%) or FULL 100%. The transition is system-owned and invokes Operations attendance registration atomically.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).

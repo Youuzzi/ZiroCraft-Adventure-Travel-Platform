@@ -198,7 +198,8 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 ### PENDING NUN — operational policy
 1. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
 2. **Walk-ins:** V1 recommendation is no walk-in without a Booking record; does NUN require on-site walk-in booking flow?
-3. **Cancellation after check-in / empty manifest:** what should happen if a confirmed participant cancels after PRESENT, and is a zero-active-participant Departure history allowed without extra approval?
+3. **Cancellation after check-in:** if a confirmed participant cancels after PRESENT, should registration become CANCELLED, or remain ACTIVE/PRESENT and be recorded NOT_DEPARTED?
+4. **Zero-active-participant finalization:** may a Departure with no active participants be finalized, and who must approve it?
 
 ### ENGINEERING — ZiroCraft
 - Exact lock order across Booking confirmation, Departure, attendance, and history finalization.
@@ -225,7 +226,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 11. Design closure verdict
 
-The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified. SG-002 remains **DESIGN HOLD** until three NUN gates in §9 are resolved and API/authorization/traceability/transaction/data dictionary/DDL/readiness documents are reconciled. SG-002 depends on SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. This document does not authorize implementation.
+The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified. SG-002 remains **DESIGN HOLD** until four NUN decisions in §9 are resolved and API/authorization/traceability/transaction/data dictionary/DDL/readiness documents are reconciled. SG-002 consumes the settled SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. This document does not authorize implementation.
 
 ## 12. Related documents
 

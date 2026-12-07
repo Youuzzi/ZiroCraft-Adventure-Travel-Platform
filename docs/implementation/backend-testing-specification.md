@@ -53,7 +53,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 |---|---|---|
 | SCH-CAPACITY | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
 | BKG-OFFER | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
-| BKG-PAX-CHECKOUT | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau konfirmasi peserta tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
+| BKG-PAX-CHECKOUT | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau `bookerAttestation` tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
 | EVD-CHECKOUT | Upload intent salah context/slot, scanner belum CLEAN, expired/claimed, atau evidence ditukar antar peserta | Checkout ditolak; tidak ada evidence association lintas peserta |
 | EVD-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu participant per slot, satu evidence claim per participant |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
@@ -74,7 +74,8 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 
 - Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
 - Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
-- Attestation mode is allowlisted; self mode rejects guardian metadata, guardian mode requires declared attestor name/relationship and remains blocked until the NUN policy gate is closed; no browser-supplied timestamp is trusted.
+- One Booker-level attestation is required for the complete participant array; participant-level attestation, guardian metadata, OTP, and self-confirmation flows are absent. The server generates the attestation timestamp and fixed text version; browser-supplied timestamps are rejected/ignored.
+- Scanner terminal outcomes require server-generated `scan_completed_at`, `scanner_engine`, `scanner_version`, and `scan_result_code`; browser callbacks cannot populate or override them.
 - NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
 - One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
 - Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
@@ -85,7 +86,7 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Initial checkout SQL rollback after evidence row, allocation, payment obligation, BookingStatusHistory, audit/outbox, or idempotency write leaves no partial checkout DB state and creates no attendance row; uploaded CLEAN object remains retryable if context valid.
 - Separate Booking-confirmation transaction rollback leaves neither Booking CONFIRMED nor partial attendance registration when Operations port fails.
 - Cleanup worker races claim through the DB-mediated DELETING reservation: if claim wins, no object deletion; if reservation wins, claim is rejected. Exact-version delete retries, already-missing-object reconciliation, and Legal Hold checks are idempotent.
-- Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
+- Legacy Booking/BookingParticipant rows remain intake version 0, readable, and are not fabricated/backfilled with invented PII. V1 Booking commit requires one Booker attestation, exact participant_count complete records, and one KTP_FRONT evidence record per participant.
 
 ## SG-002 detailed acceptance suite
 
@@ -204,7 +205,10 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 ## 9. Booking, Payment, Scheduling suite
 
-- Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik.
+- Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
+- Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
+- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; KTP_FRONT CLEAN upload, participant, Booking dan slot harus tetap cocok pada commit.
+- PostgreSQL DP CHECK boundary test membaca definisi production `payment_obligations_deposit_amount_ck` dari `pg_constraint` dan menerapkan ekspresi yang sama pada temporary probe: untuk amount_due 100.00, 49.99 ditolak, 50.00 dan 99.99 diterima, 100.00 dan NULL ditolak; FULL memakai 100% tanpa deposit amount.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
 - FULL 100% atau satu DP minimal 50% dan kurang dari 100% + satu pelunasan seluruh sisa; nominal divalidasi server-side.

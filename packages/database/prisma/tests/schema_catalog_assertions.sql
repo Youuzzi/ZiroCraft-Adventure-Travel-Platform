@@ -1,4 +1,4 @@
--- Catalog assertions for the canonical 95-table PostgreSQL schema.
+-- Catalog assertions for the canonical 99-table PostgreSQL schema on the SG-001 feature branch.
 -- Run only after prisma migrate deploy against a clean test database.
 
 DO $assert$
@@ -79,30 +79,78 @@ BEGIN
     unique_index_count, partial_or_expression_unique_count, operational_index_count,
     check_count, trigger_count;
 
-  IF table_count <> 96 THEN
-    RAISE EXCEPTION 'expected 96 application tables, found %', table_count;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'payment_obligations_deposit_amount_ck'
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount IS NOT NULL%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount >=%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount < amount_due%'
+  ) THEN
+    RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
   END IF;
-  IF primary_key_count <> 96 THEN
-    RAISE EXCEPTION 'expected 96 primary keys, found %', primary_key_count;
+
+  IF table_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 application tables, found %', table_count;
   END IF;
-  IF foreign_key_count <> 173 THEN
-    RAISE EXCEPTION 'expected 173 foreign keys, found %', foreign_key_count;
+  IF primary_key_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 primary keys, found %', primary_key_count;
   END IF;
-  IF composite_foreign_key_count <> 30 THEN
-    RAISE EXCEPTION 'expected 30 composite foreign keys, found %', composite_foreign_key_count;
+  IF foreign_key_count <> 182 THEN
+    RAISE EXCEPTION 'expected 182 foreign keys, found %', foreign_key_count;
   END IF;
-  IF unique_index_count <> 105 THEN
-    RAISE EXCEPTION 'expected 105 non-primary unique indexes, found %', unique_index_count;
+  IF composite_foreign_key_count <> 32 THEN
+    RAISE EXCEPTION 'expected 32 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF partial_or_expression_unique_count <> 20 THEN
-    RAISE EXCEPTION 'expected 20 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF unique_index_count <> 116 THEN
+    RAISE EXCEPTION 'expected 116 non-primary unique indexes, found %', unique_index_count;
   END IF;
-  IF operational_index_count <> 38 THEN
-    RAISE EXCEPTION 'expected 38 operational indexes, found %', operational_index_count;
+  IF partial_or_expression_unique_count <> 23 THEN
+    RAISE EXCEPTION 'expected 23 partial/expression unique indexes, found %', partial_or_expression_unique_count;
   END IF;
-  IF check_count <> 169 THEN
-    RAISE EXCEPTION 'expected 169 CHECK constraints, found %', check_count;
+  IF operational_index_count <> 41 THEN
+    RAISE EXCEPTION 'expected 41 operational indexes, found %', operational_index_count;
   END IF;
+  IF check_count <> 192 THEN
+    RAISE EXCEPTION 'expected 192 CHECK constraints, found %', check_count;
+  END IF;
+  IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_participant_slot_id_evidence_type_upload_status_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_one_active_slot_evidence_uq') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_one_claimed_slot_evidence_uq') IS NULL
+     OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
+     OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NULL THEN
+    RAISE EXCEPTION 'SG-001 checkout indexes are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'data_attested_at'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants' AND column_name = 'date_of_birth'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'public_checkout_contexts'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'checkout_participant_slots'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants' AND column_name = 'checkout_participant_slot_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads' AND column_name = 'scanner_engine'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'temporary_restricted_uploads_scan_provenance_ck' AND contype = 'c'
+  ) THEN
+    RAISE EXCEPTION 'SG-001 checkout schema objects are missing';
+  END IF;
+
   IF to_regclass('public.rate_limit_buckets_expires_at_idx') IS NULL THEN
     RAISE EXCEPTION 'durable rate-limit expiry index is missing';
   END IF;
@@ -122,8 +170,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 31 THEN
-    RAISE EXCEPTION 'expected 31 user triggers, found %', trigger_count;
+  IF trigger_count <> 40 THEN
+    RAISE EXCEPTION 'expected 40 user triggers, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
@@ -134,6 +182,33 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'public_checkout_contexts_completion_guard' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'bookings_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'booking_participants_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'restricted_evidence_v1_checkout_complete_at_commit' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'public_checkout_contexts_identity_immutable' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'checkout_participant_slots_immutable' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'bookings_checkout_intake_version_monotonic' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'booking_participants_intake_schema_version_monotonic' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'temporary_restricted_uploads_claimed_immutable' AND NOT tgisinternal
+  ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'audit_events_append_only' AND NOT tgisinternal
   ) OR NOT EXISTS (
@@ -152,3 +227,64 @@ BEGIN
     check_count, trigger_count;
 END;
 $assert$;
+
+-- Reuse the actual production CHECK expression from pg_constraint for boundary probes.
+DO $dp_probe_setup$
+DECLARE
+  v_check_definition TEXT;
+BEGIN
+  SELECT pg_get_constraintdef(oid)
+    INTO v_check_definition
+  FROM pg_constraint
+  WHERE conname = 'payment_obligations_deposit_amount_ck'
+    AND contype = 'c';
+
+  IF v_check_definition IS NULL THEN
+    RAISE EXCEPTION 'Production DP CHECK constraint is missing';
+  END IF;
+
+  EXECUTE format(
+    'CREATE TEMP TABLE sg001_deposit_constraint_probe (
+      payment_plan VARCHAR(24) NOT NULL,
+      amount_due NUMERIC(14,2) NOT NULL,
+      deposit_amount NUMERIC(14,2),
+      CONSTRAINT sg001_deposit_constraint_probe_ck %s
+    )',
+    v_check_definition
+  );
+END;
+$dp_probe_setup$;
+
+INSERT INTO sg001_deposit_constraint_probe VALUES
+  ('DEPOSIT_AND_BALANCE', 100.00, 50.00),
+  ('DEPOSIT_AND_BALANCE', 100.00, 50.01),
+  ('DEPOSIT_AND_BALANCE', 100.00, 99.99),
+  ('FULL', 100.00, NULL);
+
+DO $dp_boundary$
+BEGIN
+  BEGIN
+    INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 49.99);
+    RAISE EXCEPTION 'DP below minimum was incorrectly accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 100.00);
+    RAISE EXCEPTION 'DP equal to full amount was incorrectly accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, NULL);
+    RAISE EXCEPTION 'NULL DP was incorrectly accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END;
+$dp_boundary$;
+
+DROP TABLE sg001_deposit_constraint_probe;
+

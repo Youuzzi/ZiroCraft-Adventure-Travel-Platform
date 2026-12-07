@@ -29,7 +29,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- DP minimal 50% telah ditetapkan sebagai payment plan, tetapi apakah Booking menjadi CONFIRMED setelah DP terverifikasi atau hanya setelah lunas tetap menunggu keputusan NUN. Allowlist teknis final; trigger CONFIRMED harus mengikuti policy eksplisit, bukan asumsi kode.
+- Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi: DP sesuai nominal yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
@@ -243,7 +243,6 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 ## 4. Policy NUN yang tetap terpisah
 
 Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis yang belum dibuat. Yang masih memerlukan NUN:
-- Apakah Booking CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
 - Eligibility, nominal, dan timeline refund untuk pembatalan oleh peserta.
 - Apakah kapasitas dilepas segera atau ditahan setelah participant-side cancellation.
 - Durasi retensi per kategori dan dasar hukum/operasionalnya.
@@ -266,7 +265,7 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - DP minimal 50%, bukan harus tepat 50%. FULL 100% tetap tersedia.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Payment plan dan deadline tersebut tidak menentukan Booking CONFIRMED policy; keputusan apakah DP cukup atau harus lunas tetap PENDING NUN.
+- Booking confirmation policy telah diputuskan: verified selected DP stage (minimum 50%, below 100%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; Operations attendance registration commits in the same transaction.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).

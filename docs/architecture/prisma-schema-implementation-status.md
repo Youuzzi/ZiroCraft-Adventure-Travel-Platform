@@ -4,8 +4,8 @@
 
 ## 1. Baseline schema
 
-- Prisma Schema memiliki **96 model/tabel dan 808 scalar columns**.
-- Logical Schema dan Data Dictionary juga mencatat 96 tabel / 808 kolom.
+- Main baseline has 96 models/tables and 808 scalar columns. The SG-001 feature branch adds 3 models and 54 scalar columns (99 models/tables; 862 scalar columns); Prisma validation and clean PostgreSQL 18.7 migration/catalog CI passed in run #47816452910. Merge remains pending final PR checks.
+- Logical Schema dan Data Dictionary juga mencatat 99 tabel / 862 kolom (SG-001 feature branch).
 - Lima migration berada pada main:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
@@ -34,7 +34,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 direct checkout participant persistence | Migration belum diterapkan | BookingParticipant belum memiliki seluruh field peserta; Booker-level checkout attestation juga belum dipersist. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
+| SG-001 direct checkout participant persistence | Not yet merged to main; feature-branch migration and Prisma schema passed CI #47816452910 | Main still lacks the new participant fields and Booker-level attestation; feature branch adds them with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
@@ -56,7 +56,7 @@ Keputusan berikut tidak boleh disimpulkan dari schema:
 
 Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, KTP sisi depan saja, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
 
-**Policy/schema delta 7 Desember 2026:** DP berubah dari tepat 50% menjadi minimal 50%. Prisma dan SQL migration pada main masih memiliki CHECK tepat 50%; keputusan baru belum diimplementasikan. Penyesuaian schema/payment runtime memerlukan design review dan migration terpisah. Dokumentasi target tidak boleh dibaca sebagai bukti bahwa physical schema sudah berubah.
+**SG-001 branch schema delta 7 Desember 2026:** migration `20261207100000_sg001_booking_public_checkout` replaces exact-50% DP with minimum 50% and strictly below 100%; adds versioned participant fields, Booking-level Booker attestation, three checkout/upload tables, typed/composite FKs, indexes, conditional checks and deferred completeness triggers. This is authored on the feature branch and is not yet deployed to production. Payment service calculation and runtime checkout remain separate implementation work.
 
 ## 6. Production readiness gates
 

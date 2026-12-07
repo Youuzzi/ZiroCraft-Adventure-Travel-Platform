@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **DESIGN HOLD — baseline bisnis SG-001 telah ditetapkan; engineering closure dan rekonsiliasi lintas kontrak/schema masih belum selesai.** Kebijakan WNI-only, peserta minimal 17 tahun pada checkout, dan KTP sisi depan saja adalah baseline product owner; konfirmasi operasional NUN tetap perlu dicatat.
+> Status: **ENGINEERING DESIGN CLOSED — Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910 (commit `b485984`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -16,14 +16,14 @@ Keputusan CONFIRMED yang menjadi invariant:
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
 - Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran tahap yang dipilih berhasil diverifikasi (DP sesuai nominal DP yang dipilih, minimal 50% dan kurang dari 100%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. Untuk DP, sisa kewajiban tetap harus dilunasi paling lambat H-3. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
 
-## 2.1 Verified physical baseline on current branch
+## 2.1 Main baseline and SG-001 branch delta
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- `20261205080000_initial_schema/migration.sql`: `bookers.email/phone` nullable; `booking_participants.identity_reference_ciphertext`, `phone`, `emergency_contact_name/phone`, dan `special_notes` nullable; tidak ada kolom peserta untuk region, date of birth, gender, KTP address, hiking/SIMAKSI code, emergency relationship, atau attestation. `restricted_evidence_records` sudah ada dengan `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, dan retention reference.
+- Main baseline migration `20261205080000_initial_schema` has nullable Booker/participant contact and identity fields and no SG-001 checkout tables. The SG-001 feature branch adds conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - Migration integrity saat ini hanya mempunyai FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking; belum ada composite FK yang membuktikan participant dan Booking adalah pasangan yang sama.
-- Migration integrity juga memiliki `payment_obligations_deposit_amount_ck` yang saat ini mensyaratkan DP **tepat** 50% (equality), bukan minimum 50% dan kurang dari 100%. Ini konflik fisik yang sudah diketahui dan belum diubah. SG-001 yang membuat PaymentObligation tidak boleh dirilis untuk implementasi sampai payment schema/migration dan tests direkonsiliasi dengan kebijakan DP yang telah dikonfirmasi. Tidak ada perubahan payment SQL pada pekerjaan desain ini.
+- Main baseline integrity migration encoded DP exactly 50%. The SG-001 branch migration replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
 Model/kolom checkout baru belum ada pada migration chain tersebut. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
@@ -62,16 +62,17 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `fullName` | `full_name varchar(180)` | Reuse | Wajib; nama sesuai KTP |
 | `nik` | `identity_reference_ciphertext bytea?` | Reuse encrypted field; jangan tambah plaintext NIK | Wajib; validasi tepat 16 digit sebelum enkripsi; encryption service only |
 | `phone` | `phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
-| `dateOfBirth` | Belum ada | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
-| `gender` | Belum ada | `gender_code varchar(24)` atau enum terkontrol | Wajib; allowlist, bukan free-form |
-| `ktpAddress` | Belum ada | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
-| `hikingBookingCode` | Belum ada | `hiking_booking_code varchar(100)` | Wajib sesuai keputusan; trim; jangan mengasumsikan format vendor/instansi tanpa katalog resmi |
+| `checkoutParticipantSlotId` | Added on SG-001 branch | `checkout_participant_slot_id uuid UNIQUE` | Server-issued opaque slot is persisted to bind each permanent participant to its exact KTP upload claim |
+| `dateOfBirth` | Added on SG-001 branch | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
+| `gender` | Added on SG-001 branch | `gender_code varchar(24)` with MALE/FEMALE CHECK | Wajib; allowlist, bukan free-form |
+| `ktpAddress` | Added on SG-001 branch | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
+| `hikingBookingCode` | Added on SG-001 branch | `hiking_booking_code varchar(100)` | Wajib sesuai keputusan; trim; jangan mengasumsikan format vendor/instansi tanpa katalog resmi |
 | `emergencyContact.name` | `emergency_contact_name varchar(180)?` | Reuse | Wajib |
-| `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
+| `emergencyContact.relationship` | Added on SG-001 branch | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
-| `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
-| `Booker checkout attestation` | Belum ada | Booking-level `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` (nama final setelah audit schema) |
-| Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp dan versi teks attestation disimpan pada level Booking/checkout, bukan per peserta |
+| `healthNotes` | Legacy `special_notes text?` retained | `health_notes_ciphertext bytea?` | Optional; sensitive PII; encrypt at application layer and use purpose-bound permission |
+| `Booker checkout attestation` | `Booking` fields added on SG-001 branch | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
+| Legacy/new completeness discriminator | Belum ada | `Booking.checkout_intake_version smallint` and `BookingParticipant.intake_schema_version smallint` (legacy=0, V1=1) | Version 1 rows are conditionally complete; Booker attestation metadata is Booking-level |
 
 Catatan:
 - WNI-only adalah kebijakan eligibility produk V1, bukan fakta kewarganegaraan yang dapat dibuktikan hanya dari NIK 16 digit atau foto KTP. Checkout harus menyampaikan batasan WNI-only secara jelas dan tidak boleh menampilkan status `verified WNI` hanya berdasarkan dokumen tersebut. Prosedur verifikasi operasional yang diperlukan (jika ada) harus ditutup sebagai engineering/go-live gate bersama NUN; jangan menambah field kewarganegaraan atau memalsukan hasil verifikasi untuk menutup gap.
@@ -84,7 +85,7 @@ Catatan:
 - WNI-only adalah aturan eligibility V1, bukan alasan untuk mendefinisikan `BookingParticipant` sebagai entitas yang selamanya hanya dapat memiliki NIK/KTP. NIK tetap dienkripsi pada field ciphertext yang ada untuk peserta WNI V1; jangan membuat plaintext NIK atau unique constraint NIK.
 - Jangan menambahkan `region`, `nationality`, `country`, paspor, atau atribut kewarganegaraan ke payload/schema V1 hanya untuk mengantisipasi WNA. Untuk ekspansi WNA kelak, desain identity-document sebagai konsep terpisah dari identitas inti peserta: jenis dokumen, negara penerbit, referensi terenkripsi, metadata/berkas bukti, dan aturan validasi per tipe. Perubahan itu memerlukan keputusan produk, API/schema/migration dan migrasi data tersendiri; tidak termasuk implementasi V1.
 - `special_notes` tidak boleh diam-diam dipakai untuk data alergi/kesehatan bila field itu juga dipakai untuk catatan operasional non-sensitif.
-- Konfirmasi adalah attestation yang direkam oleh UI, bukan bukti identitas digital, tanda tangan elektronik tersertifikasi, atau verifikasi bahwa orang yang bersangkutan benar-benar menekan tombol.
+- Booker-level attestation is recorded by the server with actor derived from `Booking.booker_id`, server timestamp, and fixed text version. It is not a digital identity proof, certified electronic signature, or evidence that each participant personally entered/reviewed the data.
 
 ### 3.3 Booker checkout attestation
 
@@ -92,21 +93,22 @@ Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data
 
 ## 4. Data model proposal
 
-Nama model di bawah mengikuti pola dokumen upload contract yang ada. Final field list wajib direkonsiliasi dengan seluruh SQL migrations sebelum Prisma dibuat.
+Prisma models and SQL tables below are authored in the SG-001 feature branch migration. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
 
 ### 4.1 `PublicCheckoutContext`
 
 Satu konteks anonim untuk satu proses checkout. Tidak menyimpan PII Booker/peserta.
 
-Proposed fields:
+Fields (Prisma model + SQL table on this branch):
 - `id uuid PK`
 - `context_token_hash bytea UNIQUE NOT NULL` — HMAC/hash dari token random high-entropy; token mentah hanya di cookie browser.
-- `checkout_kind varchar(32) NOT NULL` — `OPEN_TRIP_BOOKING` atau `PRIVATE_TRIP_OFFER_ACCEPTANCE`.
+- `checkout_kind varchar(32) NOT NULL` — `OPEN_TRIP_BOOKING` or `PRIVATE_TRIP_OFFER_ACCEPTANCE`.
+- `booking_id uuid UNIQUE NULL` — set only when checkout finalization succeeds.
 - `departure_id uuid NULL` — target Open Trip; FK typed.
 - `private_trip_offer_id uuid NULL` — target Offer; FK typed.
 - `participant_count integer NOT NULL`
 - `status varchar(24) NOT NULL` — `ACTIVE`, `COMPLETED`, `EXPIRED`, `REVOKED`.
-- `created_at`, `updated_at`, `expires_at`, `last_activity_at`.
+- `created_at`, `updated_at`, `expires_at` (idle deadline), `absolute_expires_at` (fixed hard deadline), `last_activity_at`, and `completed_at`.
 
 Invariants:
 - Exactly one target is set according to checkout_kind; typed FK, not polymorphic entity_type/entity_id.
@@ -118,10 +120,11 @@ Invariants:
 
 ### 4.2 `CheckoutParticipantSlot`
 
-One server-created slot per participant:
+One server-created slot per participant, persisted back to the matching BookingParticipant after checkout:
 - `id uuid PK`
 - `checkout_context_id uuid NOT NULL`
 - `slot_number integer NOT NULL`
+- `BookingParticipant.checkout_participant_slot_id uuid UNIQUE` — binds the permanent participant and its KTP evidence claim to the exact server-issued slot.
 - `created_at timestamptz NOT NULL`
 - UNIQUE `(checkout_context_id, slot_number)`; UNIQUE target `(id, checkout_context_id)` for composite FK enforcement.
 
@@ -136,19 +139,22 @@ One row per upload attempt:
 - `evidence_type varchar(40) NOT NULL`
 - `storage_key varchar(500) UNIQUE NOT NULL`
 - `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`
-- `size_bytes bigint`, `checksum varchar(128)`
+- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(240)`, `encryption_key_reference varchar(240)`
 - `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
+- `scan_completed_at timestamptz`, `scanner_engine varchar(80)`, `scanner_version varchar(80)`, `scan_result_code varchar(80)` — terminal scan outcomes require server-generated provenance; PENDING requires all four null.
 - `expires_at timestamptz NOT NULL`, `claimed_at timestamptz NULL`
 - `storage_object_version varchar(240) NULL` — wajib setelah object diverifikasi; pin exact version/generation atau immutable quarantine copy.
+- `encryption_key_reference varchar(240) NULL` — server-side storage encryption key identifier; required once object is uploaded and copied into permanent RestrictedEvidenceRecord metadata.
 - `delete_reserved_at timestamptz NULL`, `deleted_at timestamptz NULL`
 - `claimed_evidence_record_id uuid UNIQUE NULL`
 - timestamps.
 
 Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
+- `PublicCheckoutContext.booking_id` is unique and references one Booking; checkout context is completed once. Deferred Booking completeness guards require the linked context to be `COMPLETED` with a server-generated `completed_at`, not merely associated by ID. After completion, status, Booking binding and completion timestamp are immutable.
 - A partial unique index permits at most one unexpired, nonterminal upload attempt per `(participant_slot_id, evidence_type)`; rejected/expired attempts remain as bounded operational history.
-- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once.
+- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once; one claimed upload is allowed per participant slot/evidence type. Claimed uploads are immutable; intake versions cannot be downgraded.
 - Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
 - KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
@@ -165,10 +171,10 @@ On claim:
 
 ### 5.1 Recommended V1 operational limits
 
-The previous documentation correctly identified a 5MB/20MB conflict but did not select one canonical value. Engineering baseline proposed for V1:
+Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict:
 - Satu gambar `KTP_FRONT` per participant slot; tidak ada upload sisi belakang KTP pada V1.
 - Maximum 10 MiB per image.
-- Allowlist JPEG, PNG, and HEIC; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
+- Allowlist JPEG and PNG. HEIC may be enabled only after the selected decoder/scanner is verified; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
 - Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
 - Signed upload authorization TTL: 5 minutes, write-only for one object.
 - Checkout context: 30 minutes idle timeout, 2 hours absolute lifetime; activity extends idle expiry but never absolute expiry.
@@ -176,7 +182,7 @@ The previous documentation correctly identified a 5MB/20MB conflict but did not 
 - Expired unclaimed objects enter cleanup after a 24-hour grace period; cleanup first rechecks claim state and legal hold.
 - All limits are server configuration with documented lower/upper bounds; UI, API, object storage policy, scanner, and tests consume the same configuration source.
 
-Rationale: this resolves the contradictory size statements with one enforceable baseline while accommodating modern phone photos. These are engineering defaults, not NUN business policy. Validate the chosen HEIC decoder/scanner support in the selected infrastructure before implementation; if unavailable, do not silently accept HEIC.
+Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled unless decoder/scanner support is proven and configured; runtime must use one shared limit source.
 
 ### 5.2 Upload sequence
 
@@ -342,8 +348,8 @@ No schema change is authorized by this document. Before implementation:
 
 ## 10. Open gates and explicit non-decisions
 
-### 10.1 PENDING NUN — only business semantics
-Tidak ada lagi semantic gate bisnis SG-001 terkait siapa yang mengisi data peserta atau vocabulary gender. Booker boleh mengisi seluruh data peserta dalam satu checkout; gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi, bukan dengan menahan baseline V1.
+### 10.1 Business semantics closed; operational gates remain
+Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout dan memberikan satu attestation; tidak ada konfirmasi individual. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi. Yang tetap terbuka bukan semantic gate checkout, melainkan NUN operational sign-off untuk prosedur verifikasi eligibility WNI-only serta kebijakan refund sebelum paid checkout production.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
 - Satu file image per peserta; 10 MiB; JPEG/PNG/HEIC; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
@@ -393,14 +399,9 @@ Tidak ada lagi semantic gate bisnis SG-001 terkait siapa yang mengisi data peser
 
 ## 12. Design closure verdict
 
-**Engineering design is sufficiently specified for implementation planning**, subject to:
-- two remaining business semantic gates in §10.1;
-- existing transaction/API/authorization/test documents being reconciled to this design;
-- final migration inventory and Prisma/SQL constraint mapping;
-- HEIC capability verification and infrastructure/provider adapter selection;
-- SG-002 Operations registration contract being finalized before wiring the cross-module port.
+**SG-001 engineering design is closed.** The feature branch contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions.
 
-SG-001 must remain **DESIGN HOLD** until those reconciliation tasks and business semantic gates are resolved. This document does not authorize schema/runtime implementation.
+Remaining readiness gates are not design blockers: application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. No runtime endpoint or storage/scanner adapter is claimed implemented.
 
 ## 13. Related source documents
 
