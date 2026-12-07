@@ -53,6 +53,8 @@ Design closure focus:
 
 ### SG-008 — CMS Media boundary
 
+Detailed design package: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). Recommended V1 purposes separate CMS_CONTENT from CATALOG_CONTENT, then isolate PAYMENT_PROOF, REFUND_PROOF, and EXPENSE_ATTACHMENT. OPERATIONAL_PRIVATE is not included until a real Operations/Crew association exists. SG-008 remains design hold pending migration preflight/backfill manifest, permission/API reconciliation, and executable rollback review.
+
 Verified existing schema:
 - `MediaAsset` memiliki storage metadata, visibility, scan status, uploader, dan storage key.
 - Satu `MediaAsset` dapat direlasikan ke `GalleryItem`, `ProductMedia`, `PageRevisionMedia`, `TravelProductRevisionMedia`, `SiteConfigurationRevisionMedia`, `PaymentSubmission`, `RefundPayout`, dan `Expense`.
