@@ -69,7 +69,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.name` | `emergency_contact_name varchar(180)?` | Reuse | Wajib |
 | `emergencyContact.relationship` | Added on SG-001 branch | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
-| `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
+| `healthNotes` | Legacy `special_notes text?` retained | `health_notes_ciphertext bytea?` | Optional; sensitive PII; encrypt at application layer and use purpose-bound permission |
 | `Booker checkout attestation` | `Booking` belum memiliki attestation | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
 | Legacy/new completeness discriminator | Belum ada | `Booking.checkout_intake_version smallint` and `BookingParticipant.intake_schema_version smallint` (legacy=0, V1=1) | Version 1 rows are conditionally complete; Booker attestation metadata is Booking-level |
 
@@ -138,11 +138,12 @@ One row per upload attempt:
 - `evidence_type varchar(40) NOT NULL`
 - `storage_key varchar(500) UNIQUE NOT NULL`
 - `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`
-- `size_bytes bigint`, `checksum varchar(128)`
+- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(160)`
 - `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
 - `expires_at timestamptz NOT NULL`, `claimed_at timestamptz NULL`
 - `storage_object_version varchar(240) NULL` — wajib setelah object diverifikasi; pin exact version/generation atau immutable quarantine copy.
+- `encryption_key_reference varchar(160) NULL` — server-side storage encryption key identifier; required once object is uploaded and copied into permanent RestrictedEvidenceRecord metadata.
 - `delete_reserved_at timestamptz NULL`, `deleted_at timestamptz NULL`
 - `claimed_evidence_record_id uuid UNIQUE NULL`
 - timestamps.
@@ -151,7 +152,7 @@ Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
 - `PublicCheckoutContext.booking_id` is unique and references one Booking; checkout context is completed once.
 - A partial unique index permits at most one unexpired, nonterminal upload attempt per `(participant_slot_id, evidence_type)`; rejected/expired attempts remain as bounded operational history.
-- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once.
+- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once; one claimed upload is allowed per participant slot/evidence type.
 - Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
 - KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
