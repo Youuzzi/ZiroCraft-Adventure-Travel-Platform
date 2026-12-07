@@ -47,14 +47,14 @@ RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri deng
 ## 5. Business decisions are not schema defaults
 
 Keputusan berikut tidak boleh disimpulkan dari schema:
-- Booking menjadi CONFIRMED setelah DP minimal 50% yang diverifikasi atau hanya setelah lunas;
+- Booking menjadi CONFIRMED otomatis setelah tahap pembayaran terpilih diverifikasi: DP sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%;
 - refund/cancellation policy oleh peserta, perlakuan DP, dan capacity release;
 - paid checkout production sebelum refund policy resmi tersedia;
 - aktivasi partial/multiple payout;
 - booking expiry dan pembayaran terlambat;
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
-Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
+Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, KTP sisi depan saja, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
 
 **Policy/schema delta 7 Desember 2026:** DP berubah dari tepat 50% menjadi minimal 50%. Prisma dan SQL migration pada main masih memiliki CHECK tepat 50%; keputusan baru belum diimplementasikan. Penyesuaian schema/payment runtime memerlukan design review dan migration terpisah. Dokumentasi target tidak boleh dibaca sebagai bukti bahwa physical schema sudah berubah.
 
