@@ -7,8 +7,8 @@
 | Pemeriksaan | Hasil |
 |---|---:|
 | Tabel pada Logical Schema | 99 (SG-001 feature branch; main baseline 96) |
-| Tabel pada Data Dictionary | 96 |
-| Definisi kolom eksplisit pada Data Dictionary | 808 |
+| Tabel pada Data Dictionary | 99 |
+| Definisi kolom eksplisit pada Data Dictionary | 862 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
 | Tabel Data Dictionary yang tidak tercakup pada DDL Design | 0 |
 | Tabel tanpa definisi kolom yang dapat dipetakan | 0 |
