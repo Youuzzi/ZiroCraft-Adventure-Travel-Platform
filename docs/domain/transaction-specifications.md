@@ -119,6 +119,8 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 5. Upload authorization bukan akun pelanggan, login, OTP, invitation link, atau payment link. Tidak dikirim keluar dari sesi website.
 6. File tetap private dan tidak menjadi MediaAsset. Detail lifecycle, retry, cleanup, RBAC, dan audit ada di [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
+> Detailed checkout session, upload security, data field, migration, and acceptance contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Context and upload rows are temporary intake state; they do not replace Booking or RestrictedEvidenceRecord.
+
 ### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim idempotency key.
