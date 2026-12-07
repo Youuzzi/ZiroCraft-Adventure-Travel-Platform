@@ -1,6 +1,6 @@
 # SG-001 / SG-008 Documentation Closure Plan V1
 
-> Status: **SG-008 DOCUMENTATION COMPLETE; SG-001 DOCUMENTATION CHANGE-CONTROL HOLD — DOCUMENTATION ONLY.** SG-008's design, schema enforcement, runtime/frontend/testing specifications, engineering baseline, and cross-document consistency review are closed. SG-001's documentation pack is assembled, but its confirmed 15-minute payment-instruction expiry still conflicts with frozen Booking/Payment API Contract §4.1; the controlled amendment must be approved and merged before SG-001 can receive Documentation Complete status. Neither status authorizes runtime implementation, provider provisioning, database migration, or production activation.
+> Status: **SG-001 AND SG-008 DOCUMENTATION COMPLETE — DOCUMENTATION ONLY.** SG-001's controlled 15-minute initial payment-instruction expiry amendment is applied to Booking/Payment API Contract §4.1–4.2 and reconciled with runtime/frontend/traceability specifications. SG-008's design, schema enforcement, runtime/frontend/testing specifications, engineering baseline, and cross-document review are closed. Neither status authorizes runtime implementation, provider provisioning, database migration, E2E execution, or production activation.
 
 ## 1. Purpose and authority
 
@@ -9,7 +9,7 @@ This plan is the closure checklist for the documentation phase. It must be read 
 - [Client Decision Register](../business/client-decisions-and-open-items.md) — business decisions and decision ownership.
 - [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md) — canonical documents, scenario IDs, and test layers.
 - [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md).
-- [SG-001 15-Minute Payment Expiry Contract Change Proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) — required change-control item; frozen API contract remains unchanged until approved.
+- [SG-001 15-Minute Payment Expiry API Amendment Record](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) — controlled amendment record; exact API semantics are now in the canonical Booking/Payment API contract.
 - [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md).
 - [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md).
 - [Implementation Readiness Matrix](./implementation-readiness-matrix.md).
@@ -64,7 +64,7 @@ A gate may be fully documented while its business approval, engineering selectio
 | SG001-ENG-03 | Restricted Evidence storage, exact-object verification, malware scanning, claim/cleanup race, Legal Hold, and audited read authorization. | Contract exists; provider/scanner capability manifest and runtime adapters remain pending. |
 | SG001-ENG-04 | Booking confirmation invokes SG-002 Operations registration in the same PostgreSQL transaction. | Port/transaction contract is documented; SG-002 design/API/DDL readiness must be reconciled before implementation. |
 | SG001-ENG-05 | Payment-provider integration must preserve first-party NUN website journey and must not assume hosted checkout or external redirect. | Provider-neutral boundary documented; provider selection and actual method availability require evidence. |
-| SG001-ENG-06 | Reconcile the confirmed 15-minute initial payment-instruction deadline with frozen Booking/Payment API Contract §4.1 and explicitly expose server-generated instruction validity to checkout clients. | The business rule is confirmed; separate [contract change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) is documented. Frozen API remains unchanged until controlled approval. The affected expiry runtime path is blocked until the API/state semantics amendment is approved and merged. |
+| SG001-ENG-06 | Reconcile the confirmed 15-minute initial payment-instruction deadline with Booking/Payment API Contract §4.1–4.2 and expose server-generated instruction validity to checkout clients. | CLOSED by the controlled amendment in this change: canonical `validUntil`, existing persisted deadline/status semantics, browser display-only behavior, H-3 BALANCE exclusion, and late-payment reconciliation are documented. Affected runtime work remains gated by the normal implementation/provider/security readiness criteria, not by an unresolved documentation conflict. |
 
 ### 3.4 Runtime and production gates for unresolved NUN decisions
 
@@ -81,7 +81,7 @@ The following decisions are intentionally still owned by NUN. Their unresolved s
 | SG001-NUN-09 / SG008-NUN-01 — retention and Legal Hold | Keep category/purpose-based retention configurable; do not invent durations or execute destructive retention schedules without approved policy. | Production retention activation requires the approved schedule, legal basis, exceptions, and named Legal Hold authority. |
 | SG001-NUN-10 — Restricted Evidence staff access | Keep metadata/file permissions least-privilege; do not grant broad/default staff file access. | Staff role-to-duty assignment must be approved before corresponding search/read grants are activated. |
 
-These are explicit policy/activation gates, not implied approvals. The 15-minute initial expiry business decision itself is confirmed; its separate API contract discrepancy remains the SG001-ENG-06 documentation change-control blocker.
+These are explicit policy/activation gates, not implied approvals. The 15-minute initial expiry business decision and its API semantics are documented in the amended canonical contract; remaining NUN decisions do not block documentation closure because safe interim behavior and affected activation gates are explicit.
 
 ## 4. SG-008 — CMS Media Purpose Isolation
 
@@ -132,14 +132,14 @@ The following distinctions must remain explicit across all documents:
 2. **Policy vs mechanism:** NUN owns cancellation/refund, expiry consequences, eligibility procedure, retention durations, and operational role assignment. ZiroCraft owns validation, state enforcement, encryption, authorization mechanisms, storage, scanning, and audit.
 3. **Documentation vs environment evidence:** clean PostgreSQL CI proves migration/preflight behavior only against that CI database. It does not prove populated target DB or object-store integrity.
 4. **Documentation vs runtime:** scenario IDs and acceptance criteria are test plans, not executed test results. E2E execution remains deferred until the real runtime/frontend/integrations exist.
-5. **Frozen sources:** this plan is living. Do not edit frozen SG designs, API contracts, authorization matrix, module integration contracts, transaction specs, or backend testing specification to make them appear aligned. The new 15-minute initial payment deadline conflicts with the current wording in the frozen Booking/Payment API Contract §4.1; the separate [change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) must be reviewed and approved before the affected runtime work. The frozen API file remains untouched.
+5. **Frozen sources:** this plan is living. Do not edit frozen SG designs, API contracts, authorization matrix, module integration contracts, transaction specs, or backend testing specification during ordinary implementation. A real conflict requires a separate evidence-backed controlled change proposal, owner approval, and an isolated PR. The SG-001 15-minute expiry amendment is the approved example of that process and is now applied to the canonical API contract.
 
 ## 6. Documentation-complete exit criteria
 
 ### Review verdict against the current main baseline
 
 - **SG-008 — DOCUMENTATION COMPLETE:** frozen purpose-isolation design, merged database enforcement, provider-neutral runtime requirements, frontend integration, test traceability, accepted engineering direction, retention mechanism, explicit NUN retention gate, and later environment gates are documented and cross-linked. This verdict covers documentation only; populated-target preflight, object inventory, vendor selection, staging proof, runtime, and E2E remain pending.
-- **SG-001 — DOCUMENTATION CHANGE-CONTROL HOLD:** the implementation documentation and test scenarios exist, and unresolved NUN decisions are explicitly assigned/gated. However, frozen Booking/Payment API Contract §4.1 still says initial expiry timing is undecided, conflicting with the confirmed 15-minute rule. The proposal is documented but not an approved API amendment. Do not mark SG-001 Documentation Complete or implement the affected expiry path until the amendment is approved and merged.
+- **SG-001 — DOCUMENTATION COMPLETE:** the controlled API amendment now aligns Booking/Payment API Contract §4.1–4.2 with the confirmed 15-minute initial `FULL`/`DEPOSIT` instruction deadline, server-generated `validUntil`, existing Booking/CapacityAllocation/PaymentInstruction state transitions, and late-payment reconciliation. Runtime, frontend, and traceability documents are reconciled. Remaining NUN decisions have explicit safe interim behavior and implementation/production activation gates; they are not silently assumed.
 
 SG-001 or SG-008 may be marked **Documentation Complete** only when:
 
@@ -165,6 +165,7 @@ SG-001 or SG-008 may be marked **Documentation Complete** only when:
 
 ## 8. Change log
 
-- V1.2 — Recorded SG-008 Documentation Complete and SG-001 controlled API change hold after cross-document review; mapped unresolved SG-001 NUN decisions to explicit safe interim behavior and activation gates. Living documentation only; no frozen source or runtime code changed.
+- V1.3 — Applied the controlled SG-001 15-minute initial payment-instruction expiry API amendment, reconciled dependent runtime/frontend/traceability docs, and recorded SG-001 + SG-008 Documentation Complete. No runtime code, schema, or migration changed.
+- V1.2 — Recorded SG-008 Documentation Complete and SG-001 controlled API change hold after cross-document review; mapped unresolved SG-001 NUN decisions to explicit safe interim behavior and activation gates.
 - V1.1 — Recorded 15-minute payment-instruction expiry, late-payment reconciliation, temporary H-3 no-response assumption, WNI tenant-policy clarification, and accepted SG-008 engineering direction. Living documentation only; no frozen source or runtime code changed.
 - V1 — Initial consolidated closure plan based on the verified `main` documentation baseline after PR #50. No frozen design or runtime code changed.
