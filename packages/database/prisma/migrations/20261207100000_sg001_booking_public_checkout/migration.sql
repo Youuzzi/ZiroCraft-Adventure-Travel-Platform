@@ -424,6 +424,10 @@ BEGIN
      ROW(NEW.context_token_hash, NEW.checkout_kind, NEW.departure_id, NEW.private_trip_offer_id, NEW.participant_count, NEW.absolute_expires_at) THEN
     RAISE EXCEPTION 'Public checkout context identity, target, participant count and absolute expiry are immutable';
   END IF;
+  IF OLD.status = 'COMPLETED'
+     AND ROW(OLD.status, OLD.booking_id, OLD.completed_at) IS DISTINCT FROM ROW(NEW.status, NEW.booking_id, NEW.completed_at) THEN
+    RAISE EXCEPTION 'Completed checkout context, Booking binding and completion timestamp are immutable';
+  END IF;
   RETURN NEW;
 END;
 $function$;
