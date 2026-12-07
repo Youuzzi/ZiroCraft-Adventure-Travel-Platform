@@ -72,7 +72,7 @@
 3. Upload selalu ke private quarantine, server memverifikasi object, scanner menentukan CLEAN/REJECTED/QUARANTINED.
 4. Rich text menggunakan restricted representation + sanitizer; raw HTML/CSS/JS tidak diizinkan.
 5. MIME/size/dimension allowlist, image variants, CDN cache, signed/public delivery, orphan cleanup, dan retention window harus ditetapkan.
-7. SG-008 purpose backfill, immutability trigger, and DB association-purpose guards must be merged and tested before CMS media runtime.
 6. Public product page tetap Catalog-owned; CMS hanya memakai CatalogPublishedReadPort untuk product cards/selection.
+7. SG-008 purpose backfill, immutability trigger, and DB association-purpose guards must be merged and tested before CMS media runtime.
 
 Tidak ada kebijakan NUN yang belum diputuskan untuk menetapkan batas ownership dan publication model ini. NUN mengelola nilai konten dan pilihan publikasi; ZiroCraft memiliki template, validation, revision engine, storage abstraction, media security, dan transaction contract.

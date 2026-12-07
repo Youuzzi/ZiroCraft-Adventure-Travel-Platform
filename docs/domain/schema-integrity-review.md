@@ -56,7 +56,7 @@ Penguatan:
 - Validasi `payment_stage` terhadap `payment_plan`.
 - FULL hanya untuk `FULL`; DEPOSIT dan BALANCE hanya untuk `DEPOSIT_AND_BALANCE`.
 - Nilai yang diterima harus sesuai nominal tahap. Kekurangan/kelebihan masuk proses pengecualian, bukan dianggap lunas otomatis.
-- Satu kewajiban tetap memiliki paling banyak dua transaksi yang diakui untuk skema DP, tanpa cicilan tambahan. DP V1 tepat 50% dan FULL 100%; backend menghitung nominal, bukan menerima nominal arbitrer dari pelanggan.
+- Satu kewajiban tetap memiliki paling banyak dua transaksi yang diakui untuk skema DP, tanpa cicilan tambahan. DP V1 minimal 50% dan kurang dari 100%, FULL 100%; server memvalidasi nominal DP terhadap batas minimum dan total tagihan.
 
 ### 5. Refund dan batas pengembalian
 

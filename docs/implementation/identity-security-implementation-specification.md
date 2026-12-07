@@ -96,7 +96,7 @@ Dua request paralel dengan code/time-step yang sama tidak boleh sama-sama berhas
 - Credential replacement/revocation memicu session revocation sesuai policy.
 - Clock source server harus tersinkronisasi; waktu browser tidak dipercaya.
 
-Implementasi pada branch pengganti mengubah `TotpService` untuk mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL. Counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. Pengujian unit membuktikan matched counter; replay concurrency lintas koneksi masih wajib dibuktikan dengan PostgreSQL integration test.
+Implementasi tersebut telah merged ke `main` melalui PR #29. `TotpService` mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. PostgreSQL integration suite membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen; CI #181/#182 lulus.
 
 ## 5. Recovery code lifecycle
 
@@ -159,7 +159,7 @@ Rules:
 9. Server-to-server worker/provider callback menggunakan workload/provider authentication, bukan pengecualian Origin untuk cookie session.
 10. CORS dan Origin validation adalah kontrol berbeda; mengaktifkan CORS tidak otomatis mengamankan CSRF.
 
-Branch pengganti menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
+Implementasi Origin policy yang telah merged ke main menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
 
 ## 8. Durable rate limiting
 
@@ -187,11 +187,11 @@ Required actions:
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (default 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (default 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
-Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
+PR #29 telah menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job; implementasi tersebut sudah berada di main. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
 
 ## 9. MFA secret encryption dan key management
 
-Branch pengganti menggunakan AES-256-GCM:
+Implementasi encryption envelope yang merged ke main menggunakan AES-256-GCM:
 - 32-byte key.
 - Random 12-byte IV.
 - 16-byte authentication tag.
@@ -272,7 +272,7 @@ Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revo
 
 ## 13. Security implementation merge gate
 
-Replacement security PR may merge only after all of the following are closed:
+Historical merge gate for the replacement security PR — **completed and merged to main via PR #29**. The following checks were closed before merge:
 
 1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency suite must pass with exactly-one success.
 2. MFA_PENDING challenge expiry and normal-session isolation proven by PostgreSQL service tests; full NestJS/browser E2E remains a production gate.
@@ -295,4 +295,4 @@ Replacement security PR may merge only after all of the following are closed:
 - MFA challenge delivery/notification policy (TOTP remains local authenticator).
 
 
-The proposed PostgreSQL rate-limit bucket and MFA challenge index decision are tracked in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), SG-005 and SG-006.
+SG-005 durable PostgreSQL rate limiting and SG-006 unused MFA challenge-expiry index decision are resolved on main via PR #29. They remain recorded as historical schema-gap decisions in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), not as pending implementation work.

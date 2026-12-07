@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
-> Status diperbarui 6 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `8464474f3f2bbedc01d8f2dbe2ea73f436a77346`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 7 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `e77f8d6bb2af4dd826c2c1d3206605124ec960f1`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -47,14 +47,16 @@ RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri deng
 ## 5. Business decisions are not schema defaults
 
 Keputusan berikut tidak boleh disimpulkan dari schema:
-- Booking menjadi CONFIRMED setelah DP 50% atau hanya setelah lunas;
+- Booking menjadi CONFIRMED setelah DP minimal 50% yang diverifikasi atau hanya setelah lunas;
 - refund/cancellation policy oleh peserta, perlakuan DP, dan capacity release;
 - paid checkout production sebelum refund policy resmi tersedia;
 - aktivasi partial/multiple payout;
 - booking expiry dan pembayaran terlambat;
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
-Keputusan yang sudah dikonfirmasi — DP tepat 50%, FULL 100%, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
+Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
+
+**Policy/schema delta 7 Desember 2026:** DP berubah dari tepat 50% menjadi minimal 50%. Prisma dan SQL migration pada main masih memiliki CHECK tepat 50%; keputusan baru belum diimplementasikan. Penyesuaian schema/payment runtime memerlukan design review dan migration terpisah. Dokumentasi target tidak boleh dibaca sebagai bukti bahwa physical schema sudah berubah.
 
 ## 6. Production readiness gates
 

@@ -49,8 +49,8 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
-- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = DP tepat 50% dari total, lalu satu kali pelunasan sisa 50%. Tidak ada cicilan tahap ketiga dan pelanggan tidak mengirim persentase/nominal DP arbitrer.
-- DP 50% adalah angka tetap (bukan “minimal 50%”). Backend menghitung nominal dan pembulatan sesuai kontrak uang.
+- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP dengan nominal **minimal 50%** dari total, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
+- DP boleh lebih dari 50% tetapi harus kurang dari 100%; FULL tetap menjadi pilihan untuk pembayaran 100%. Nominal DP yang dipilih/ditetapkan harus divalidasi backend terhadap batas minimum dan total tagihan, menggunakan pembulatan mata uang yang berlaku.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
 - Metode yang perlu didukung: QRIS, Virtual Account, dan e-Wallet. Integrasi provider/availability aktual adalah keputusan engineering berdasarkan provider yang dipilih dan tidak boleh diklaim otomatis tersedia sebelum integrasi selesai.
 - Verifikasi manual tetap didukung. Admin memeriksa mutasi rekening/dashboard provider; bila dana nyata masuk tetapi belum tercermin di sistem, Admin melakukan rekonsiliasi manual melalui Dashboard dengan actor, waktu, referensi, alasan, dan audit.
@@ -68,7 +68,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
 
-1. **Booking confirmation setelah DP:** apakah Booking menjadi CONFIRMED setelah DP 50% terverifikasi atau tetap menunggu pelunasan penuh. Ini belum diputuskan.
+1. **Booking confirmation setelah DP:** apakah Booking menjadi CONFIRMED setelah DP minimal 50% terverifikasi atau tetap menunggu pelunasan penuh. Ini belum diputuskan.
 2. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
 3. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
 4. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.

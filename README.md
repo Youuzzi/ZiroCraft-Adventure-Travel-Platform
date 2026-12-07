@@ -40,7 +40,7 @@ Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema telah direkonsili
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema saat ini memuat 96 model dan 808 kolom, 84 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. SQL integrity migration menambahkan 24 composite FKs lintas domain, 20 partial/functional unique indexes, 37 operational indexes, 168 CHECK constraints, dan 31 triggers. Seluruh chain lulus `prisma migrate deploy` pada PostgreSQL 18.7 CI; jangan deploy ke production sebelum seed, backup, dan release plan disetujui.
+Prisma Schema saat ini memuat 96 model dan 808 kolom, 85 unique constraints yang dapat direpresentasikan, 143 relasi FK satu kolom, serta 6 relasi FK komposit untuk kepemilikan revisi CMS. SQL integrity migration menambahkan 24 composite FKs lintas domain, 20 partial/functional unique indexes, 38 operational indexes, 169 CHECK constraints, dan 31 triggers. Seluruh chain lulus `prisma migrate deploy` pada PostgreSQL 18.7 CI; jangan deploy ke production sebelum seed, backup, dan release plan disetujui.
 
 
 
