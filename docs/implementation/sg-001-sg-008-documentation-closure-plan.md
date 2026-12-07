@@ -64,6 +64,7 @@ A gate may be fully documented while its business approval, engineering selectio
 | SG001-ENG-03 | Restricted Evidence storage, exact-object verification, malware scanning, claim/cleanup race, Legal Hold, and audited read authorization. | Contract exists; provider/scanner capability manifest and runtime adapters remain pending. |
 | SG001-ENG-04 | Booking confirmation invokes SG-002 Operations registration in the same PostgreSQL transaction. | Port/transaction contract is documented; SG-002 design/API/DDL readiness must be reconciled before implementation. |
 | SG001-ENG-05 | Payment-provider integration must preserve first-party NUN website journey and must not assume hosted checkout or external redirect. | Provider-neutral boundary documented; provider selection and actual method availability require evidence. |
+| SG001-ENG-06 | Reconcile the confirmed 15-minute initial payment-instruction deadline with frozen Booking/Payment API Contract §4.1 and explicitly expose server-generated instruction validity to checkout clients. | The business rule is confirmed; separate [contract change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) is documented. Frozen API remains unchanged until controlled approval. The affected expiry runtime path is blocked until the API/state semantics amendment is approved and merged. |
 
 ## 4. SG-008 — CMS Media Purpose Isolation
 
