@@ -1,1 +1,1 @@
-- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution and require TripExecution IN_PROGRESS; lock Departure → TripExecution → CrewProfile, then validate overlap with other planned + IN_PROGRESS actual assignments. Reject mutation after COMPLETED/ABORTED.
+- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution and require TripExecution IN_PROGRESS, lock Departure then CrewProfile; validate overlap with other planned + IN_PROGRESS actual assignments. Reject mutation after COMPLETED/ABORTED.
