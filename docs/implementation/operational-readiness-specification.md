@@ -1,5 +1,8 @@
 # Spesifikasi Operational Readiness dan Deployment V1
 
+> **SG-003/SG-004 amendment notice:** Apply the [controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md). PRE_TRIP readiness/checklist workflow and automated crew assignment/overlap/handoff are out of V1. Crew assignment is a simple Admin-maintained Departure roster; coordination remains offline. Reconcile any older readiness gates below accordingly.
+
+
 > Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
 
 ## 1. Topologi deployment
