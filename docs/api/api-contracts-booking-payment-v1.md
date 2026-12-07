@@ -120,10 +120,10 @@ Tidak ada alur participant intake terpisah: jangan membuat token undangan pesert
 | Method & path | Access context | Request | Response / invariant |
 |---|---|---|---|
 | POST `/public/checkout/contexts` | Anonymous public checkout; abuse/rate limit | `checkoutKind`, `participantCount`, and exactly one typed target: `departureId` for OPEN_TRIP_BOOKING or `privateTripOfferId` for PRIVATE_TRIP_OFFER_ACCEPTANCE | Opaque context + participant slot references; Secure/HttpOnly context cookie set by server; target/count become immutable |
-| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | File metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot |
+| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | `evidenceType` + file metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot/evidence type |
 | POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING_SCAN |
 | GET `/public/checkout/contexts/{contextId}/uploads/{uploadId}` | Same checkout context | — | PENDING/CLEAN/REJECTED/ERROR; no storage key or download URL |
-| POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntentId` per participant | Booking created only when every required upload is CLEAN and bound to the matching participant slot |
+| POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntents[]` per participant | Booking created only when every required evidence-type upload is CLEAN and bound to the matching participant slot |
 
 These are proposed route contracts to be finalized in the API implementation contract. The upload authorization is an internal browser-to-private-storage transport, not a customer-facing link. It is write-only, one object, short-lived, and never sent by email/WhatsApp. The backend verifies object existence and scanner result; browser completion callback is not trusted.
 
