@@ -59,7 +59,7 @@ Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; Check
 4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission. Storage CORS hanya mengizinkan origin website NUN, method/header yang diperlukan, dan tidak mengirim cookie ke object storage; upload URL tidak boleh masuk Referer, analytics, atau log. Object version/generation atau mekanisme immutable quarantine copy harus dipin saat verifikasi agar signed PUT yang masih hidup tidak dapat mengganti file setelah scanner menyatakan CLEAN.
 5. Browser mengunggah file langsung ke storage. Object tidak mempunyai public ACL dan tidak dapat dibaca dari CMS/public website.
 6. Backend memverifikasi object benar-benar ada dan metadata/checksum/size sesuai intent; jangan mempercayai callback browser sebagai bukti upload berhasil.
-7. Scanner tepercaya memindai object di quarantine. Status sekurangnya PENDING_SCAN, CLEAN, REJECTED. Kegagalan scanner tetap pending/blocked, bukan dianggap clean.
+7. Scanner tepercaya memindai object di quarantine. Status scan untuk TemporaryRestrictedUpload: PENDING, CLEAN, REJECTED, ERROR. Scanner timeout/error tetap blocked dan tidak dianggap CLEAN. Kegagalan scanner tetap pending/blocked, bukan dianggap clean.
 8. Upload baru dapat dipakai checkout bila status CLEAN. File invalid/rejected tidak dapat di-claim; customer dapat mengunggah ulang sesuai retry policy.
 
 Upload authorization adalah URL teknis sementara, bukan link untuk mengisi data peserta. Jangan menyimpan URL bertanda tangan di database, audit log, analytics, atau application log.
