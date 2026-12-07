@@ -17,7 +17,7 @@
 
 - Audit branch menambahkan migration kedelapan `20261208100000_sg003_execution_checklist_scopes`, yang fail-closed bila menemukan scope selain ON_TRIP/POST_TRIP.
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
-- Enam migration telah menjadi baseline CI pada main. Status CI harus tetap diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
+- Tujuh migration menjadi baseline CI pada main; audit branch menambahkan migration kedelapan untuk SG-003 checklist scope. Status CI harus diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
 ## 2. Migration and CI scope
 
@@ -66,4 +66,4 @@ Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikas
 
 Masih diperlukan Owner provisioning/invitation/password reset, DB runtime grants, full PII/restricted evidence encryption and authorization review, audit redaction/sensitive-read review, integration/concurrency/security tests, object storage and scanning, backup/restore, deployment/monitoring, and rollback drills.
 
-**Kesimpulan:** Prisma schema dan enam migration merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
+**Kesimpulan:** Prisma schema dan tujuh migration pada main (delapan pada audit branch setelah SG-003 scope closure) merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
