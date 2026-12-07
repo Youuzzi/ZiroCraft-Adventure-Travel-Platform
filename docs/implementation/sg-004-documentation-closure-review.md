@@ -24,7 +24,11 @@ The documentation package is ready to guide future implementation after the four
 | Admin UI behavior | [SG-004 Frontend Integration Specification](./sg-004-frontend-integration-specification.md) | Planned/actual workflows, role catalogue, overlap, handoff, privacy, conflict, and accessibility documented |
 | Workplan/readiness/indexes | Master workplan, readiness matrix, docs indexes | Updated to reflect documentation complete but design held |
 
-## 3. NUN policy gates — remain unresolved
+## 3. Cross-document link audit
+
+The closure review checked 16 canonical SG-004 design, API, transaction, schema, lifecycle, authorization, integration, test, frontend, readiness, workplan, and index files against the repository tree at review commit `fec2ac0b90625aec93bd40be24ee77f4c30e7180`. All 16 files were present and **0 broken relative Markdown links** were found. This is a documentation link/consistency audit only; it does not execute PostgreSQL migrations, overlap triggers, concurrency tests, runtime APIs, or browser E2E.
+
+## 4. NUN policy gates — remain unresolved
 
 1. Multiple roles for one CrewProfile on one Departure or one role only.
 2. Crew confirmation: Admin confirmation after offline contact or a defined crew self-acceptance process.
@@ -33,7 +37,7 @@ The documentation package is ready to guide future implementation after the four
 
 No decision is inferred. Engineering recommendations are documented as proposals, not confirmed NUN rules.
 
-## 4. Current-main and implementation boundary
+## 5. Current-main and implementation boundary
 
 - Current main has CrewProfile and actual CrewAssignment, but no CrewRole catalogue or DepartureCrewAssignment planned model.
 - No Prisma schema, SQL migration, PostgreSQL overlap trigger, runtime API, Admin frontend, or E2E test is added/executed by this documentation package.
@@ -41,7 +45,7 @@ No decision is inferred. Engineering recommendations are documented as proposals
 - TripExecution start rejects unresolved PLANNED rows and atomically copies CONFIRMED rows; this contract is documented but not implemented.
 - SG-003 mandatory READY is a conditional dependency only if NUN approves that policy. SG-003 documentation closure does not imply mandatory readiness approval.
 
-## 5. Next actions
+## 6. Next actions
 
 1. Obtain NUN decisions #18–#21 in the client decision register, one at a time.
 2. Update SG-004 design/API/frontend/test specifications through controlled documentation change after each decision.
