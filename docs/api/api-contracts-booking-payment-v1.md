@@ -276,7 +276,7 @@ Rules:
 | POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
-1. Read Booking `departure_id` without lock, lock Departure first, then Booking → PaymentObligation → PaymentSubmission according to transaction contract.
+1. Read Booking `departure_id` without lock, lock Departure first, then Booking and revalidate that `Booking.departure_id` still matches the locked Departure; if not, rollback/retry with the latest Departure. Then lock PaymentObligation → PaymentSubmission according to transaction contract.
 2. Validate stage is allowed and not already recognized.
 3. Verify actual received funds and expected stage amount.
 4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
