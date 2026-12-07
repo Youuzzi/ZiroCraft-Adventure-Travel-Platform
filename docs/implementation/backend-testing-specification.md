@@ -84,6 +84,23 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Cleanup worker races claim and never deletes CLAIMED/legal-held evidence; orphan/missing-object reconciliation is idempotent.
 - Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
 
+## SG-002 detailed acceptance suite
+
+Canonical model, registration timing, and state transitions: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md). Add at least:
+- Booking PENDING_PAYMENT creates no attendance; Booking CONFIRMED creates exactly one ACTIVE/PENDING/PENDING row per participant in the same transaction.
+- Operations registration failure rolls back Booking confirmation; duplicate confirmation is idempotent.
+- Composite FKs reject participant/Booking/Departure mismatches.
+- CANCELLED/RESCHEDULED registration is terminal and excluded from active manifest; it remains available in history/audit.
+- All five allowed attendance/departure combinations pass; every other combination fails at DB level.
+- ABSENT automatically sets NOT_DEPARTED; DEPARTED requires PRESENT.
+- Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
+- Stale expectedVersion returns conflict; concurrent check-in/outcome updates cannot lost-update.
+- Finalization blocks ACTIVE/PENDING attendance and PRESENT/PENDING departure; cancelled/rescheduled rows do not block.
+- Finalization snapshots registration status, attendance/departure booleans/timestamps without PII.
+- Live attendance and history rows are immutable after finalization; correction creates a new revision with revision_reason and preserves old revision bytes/rows.
+- Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
+- No walk-in attendee appears without Booking registration.
+
 ## SG-003 detailed acceptance suite
 
 Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Add at least:
