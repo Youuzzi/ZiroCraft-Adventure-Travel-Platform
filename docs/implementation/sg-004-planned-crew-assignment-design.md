@@ -39,12 +39,16 @@ Migration integrity memiliki CHECK CrewProfile status ACTIVE/INACTIVE/ARCHIVED d
 
 ## 3. Domain model proposal
 
+### 3.1 `CrewRole` — controlled operational role catalogue
+
+Add `CrewRole` with `code varchar(64) PK`, `display_name varchar(120)`, `is_active boolean NOT NULL DEFAULT true`, `sort_order integer`, and timestamps. NUN defines the role vocabulary; new planned/actual assignments may use only active role codes. Inactive role codes remain readable in historical assignments but cannot be assigned anew. This avoids arbitrary free-form role strings while allowing the client-specific role catalogue to evolve without changing application enums.
+
 ### 3.1 `DepartureCrewAssignment` — planned fact
 
 Proposed fields:
 - `id uuid PK`
 - `departure_id uuid NOT NULL`, `crew_profile_id uuid NOT NULL`
-- `assignment_role varchar(64) NOT NULL`
+- `assignment_role varchar(64) NOT NULL` FK to CrewRole.code
 - `status varchar(24) NOT NULL`: `PLANNED`, `CONFIRMED`, `WITHDRAWN`, `CANCELLED`, `SUPERSEDED`, `ACTUALIZED`
 - `notes text NULL`
 - `created_by_user_id uuid NOT NULL`
@@ -54,7 +58,7 @@ Proposed fields:
 
 Constraints:
 - FK Departure and CrewProfile; actor FKs to User.
-- UNIQUE `(departure_id, crew_profile_id, assignment_role)` as baseline. If NUN decides one crew may hold only one role per Departure, tighten to UNIQUE `(departure_id, crew_profile_id)`.
+- UNIQUE `(departure_id, crew_profile_id, assignment_role)` as baseline; add composite unique target `(id, departure_id, crew_profile_id, assignment_role)` for actual-source validation. If NUN decides one crew may hold only one role per Departure, tighten to UNIQUE `(departure_id, crew_profile_id)`.
 - CHECK status allowlist; CONFIRMED requires confirmation actor/time; WITHDRAWN/CANCELLED/SUPERSEDED require reason + status actor/time; ACTUALIZED is terminal.
 - Only ACTIVE CrewProfile may receive new PLANNED/CONFIRMED assignments.
 - Planned assignment changes are versioned and audited; no hard delete.
@@ -64,7 +68,7 @@ A replacement creates a new assignment row. The old row becomes SUPERSEDED with 
 
 ### 3.2 `CrewAssignment` — actual fact
 
-Keep existing `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`; add:
+Keep existing `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`; add `departure_id uuid NOT NULL` (validated against TripExecution) and:
 - `source_planned_assignment_id uuid NULL UNIQUE` FK to DepartureCrewAssignment.
 - `status varchar(24) NOT NULL DEFAULT 'ACTIVE'`: `ACTIVE`, `REMOVED`.
 - `removed_by_user_id uuid NULL`, `removed_at timestamptz NULL`, `removal_reason text NULL`.
@@ -72,7 +76,8 @@ Keep existing `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`
 
 Constraints:
 - UNIQUE `(trip_execution_id, crew_profile_id, assignment_role)` to prevent duplicate actual role assignment.
-- If source_planned_assignment_id is set, it must belong to the same Departure as the TripExecution and same CrewProfile/assignment_role; enforce through composite unique targets/FKs or a DB trigger.
+- Add composite unique target `TripExecution(id, departure_id)`; FK `CrewAssignment(trip_execution_id, departure_id)` → `TripExecution(id, departure_id)`.
+- Composite FK `(source_planned_assignment_id, departure_id, crew_profile_id, assignment_role)` → `DepartureCrewAssignment(id, departure_id, crew_profile_id, assignment_role)`; this proves the planned source is the same Departure/CrewProfile/role. NULL source is allowed only for audited ad-hoc actual assignment.
 - REMOVED requires removed actor/time/reason; ACTIVE has no removal metadata.
 - No hard delete. Actual add/remove is a separate auditable fact.
 - A planned assignment can produce at most one actual assignment (UNIQUE source link). Ad-hoc actual assignment has source_planned_assignment_id NULL and requires reason.
@@ -119,15 +124,15 @@ For two different Departures A and B assigned to the same CrewProfile, reject wh
 - Half-open intervals allow exact back-to-back boundaries when no buffer is configured.
 - The same crew may have multiple role rows on the same Departure without creating a cross-Departure conflict; whether multiple roles are allowed is a NUN gate.
 - All comparisons use TIMESTAMPTZ absolute instants; browser-local timezone never participates in overlap calculation.
-- Active planned statuses PLANNED/CONFIRMED and actual status ACTIVE count as reservations.
+- Active planned statuses PLANNED/CONFIRMED count as reservations for Departure.starts_at/ends_at. Actual assignments count only while their TripExecution is IN_PROGRESS; their effective end is unbounded until COMPLETED/ABORTED so an overrun cannot permit a conflicting future assignment. Terminal execution assignments remain historical but no longer reserve future schedule.
 - WITHDRAWN/CANCELLED/SUPERSEDED/ACTUALIZED planned rows and REMOVED actual rows do not count.
 - CrewProfile status change to INACTIVE/ARCHIVED is rejected while PLANNED/CONFIRMED or ACTIVE assignments remain; remove/withdraw assignments first.
 
 ### 4.4 Trigger coverage
 
 - Before INSERT/UPDATE of DepartureCrewAssignment: lock Departure then CrewProfile; validate CrewProfile ACTIVE, assignment uniqueness, and overlap with other Departures' planned + actual active assignments.
-- Before INSERT/UPDATE of CrewAssignment: resolve Departure through TripExecution, lock Departure then CrewProfile; validate overlap with other planned + actual active assignments.
-- Before UPDATE of Departure.starts_at/ends_at: lock active assigned CrewProfile rows in sorted order; validate the new interval against other Departures; reject schedule update if any active planned/actual crew conflict results.
+- Before INSERT/UPDATE of CrewAssignment: validate departure_id against TripExecution, lock Departure then CrewProfile; validate overlap with other planned + IN_PROGRESS actual assignments.
+- Before UPDATE of Departure.starts_at/ends_at: reject if TripExecution already exists; otherwise lock active assigned CrewProfile rows in sorted order, validate the new interval against other Departures, and reject schedule update if any active planned assignment conflict results.
 - Before UPDATE CrewProfile.status to INACTIVE/ARCHIVED: lock CrewProfile; reject if active planned/actual assignments exist.
 - Direct SQL writes from application DB role are covered by triggers. Trigger bypass requires elevated owner/superuser and is outside application-role threat model.
 
@@ -198,13 +203,14 @@ Role assignment permissions are not equivalent to crew identity verification. A 
 No schema change is authorized by this design. Before implementation:
 1. Re-read latest Prisma and all migrations; confirm no parallel crew changes.
 2. Add DepartureCrewAssignment and its indexes/FKs/checks.
-3. Add CrewAssignment source link, ACTIVE/REMOVED state, removal metadata, version, and unique constraints.
-4. Add composite target on TripExecution/Departure and CrewProfile/role as needed to prove source planned row belongs to the same Departure/CrewProfile/role.
-5. Add DB trigger functions for overlap validation and CrewProfile status changes; deploy trigger and application lock protocol together.
-6. Add required extensions only if a later approved design uses GiST exclusion; V1 trigger strategy does not require btree_gist.
-7. Backfill: no planned assignments can be reconstructed for historic Departures from actual CrewAssignment; do not invent planned rows. Existing CrewAssignment rows are legacy actual facts; preserve them as ACTIVE unless existing audit proves removal.
-8. Migration validation: no duplicate actual assignment triples, no invalid CrewProfile status, source link same Departure/crew/role, no overlapping active planned/actual assignment pairs, and all time ranges valid.
-9. Rollback preserves all actual CrewAssignment rows. Planned rows can be archived/disabled only before TripExecution references them; never drop actual history.
+3. Add CrewAssignment departure_id, composite FK to TripExecution, source planned link/composite FK, ACTIVE/REMOVED state, removal metadata, version, and unique constraints.
+4. Add CrewRole lookup table and FK from planned/actual assignment role codes.
+5. Add composite unique targets/FKs to prove source planned row belongs to the same Departure/CrewProfile/role.
+6. Add DB trigger functions for overlap validation and CrewProfile status changes; deploy trigger and application lock protocol together.
+7. Add required extensions only if a later approved design uses GiST exclusion; V1 trigger strategy does not require btree_gist.
+8. Backfill: no planned assignments can be reconstructed for historic Departures from actual CrewAssignment; do not invent planned rows. Existing CrewAssignment rows are legacy actual facts; preserve them as ACTIVE unless existing audit proves removal.
+9. Migration validation: no duplicate actual assignment triples, no invalid CrewProfile status, source link same Departure/crew/role, no overlapping active planned/actual assignment pairs, and all time ranges valid.
+10. Rollback preserves all actual CrewAssignment rows. Planned rows can be archived/disabled only before TripExecution references them; never drop actual history.
 
 ## 10. Open gates
 
