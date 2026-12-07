@@ -88,7 +88,7 @@ Design closure focus:
 
 ### SG-002 — Departure participant attendance
 
-Detailed design package: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). Attendance registration occurs only when Booking becomes CONFIRMED; two status axes separate presence from actual departure; post-finalization corrections create a new immutable history revision. Three NUN gates remain: late arrival, walk-ins, and cancellation after check-in/empty-manifest finalization.
+Detailed design package: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). Attendance registration occurs only when Booking becomes CONFIRMED; two status axes separate presence from actual departure; post-finalization corrections create a new immutable history revision. Four NUN decisions remain: late arrival, walk-ins, cancellation after check-in, and zero-active-participant Departure finalization/approval.
 
 Verified existing schema:
 - `DepartureHistoryParticipant` adalah snapshot milik `DepartureHistoryRecord`, dengan `was_present`, `actually_departed`, dan `attendance_recorded_at`.
