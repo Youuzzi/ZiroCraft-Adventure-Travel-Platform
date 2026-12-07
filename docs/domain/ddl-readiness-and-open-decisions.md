@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: baseline DDL V1 telah direkonsiliasi dan migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, 5 Desember 2026. PR #29 menghapus index MFA expiry yang tidak digunakan dan menambahkan rate-limit expiry index untuk cleanup job. Perubahan sudah merged ke main; CI #181/#182 lulus. SG-001 migration `20261207100000_sg001_booking_public_checkout` telah merged ke main melalui PR #40 dan lulus Prisma validation, clean PostgreSQL 18.7 migration, serta catalog assertions pada CI run #47816998631; belum ada production deployment. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
+> Status: baseline DDL V1 telah direkonsiliasi dan migration chain berhasil diterapkan pada PostgreSQL 18.7 CI, 5 Desember 2026. PR #29 menghapus index MFA expiry yang tidak digunakan dan menambahkan rate-limit expiry index untuk cleanup job. Perubahan sudah merged ke main; CI #181/#182 lulus. SG-001 migration `20261207100000_sg001_booking_public_checkout` telah merged ke main melalui PR #40 dan lulus Prisma validation, clean PostgreSQL 18.7 migration, serta catalog assertions pada PR CI #47816998631 and main push CI #47817463800; belum ada production deployment. Dokumen ini memisahkan fondasi teknis yang sudah diterapkan dari keputusan bisnis NUN yang tetap menunggu persetujuan sebelum fitur/policy terkait diaktifkan.
 
 ## 1. Kondisi desain saat ini
 
