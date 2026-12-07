@@ -267,7 +267,7 @@ Retention worker harus:
 
 ## 9. Permission catalog additions
 
-- Operations: `operations.attendance.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.crew.assign`, `operations.crew.actual.manage`, `operations.crew.roles.manage`, `crew.manage`, `crew.read`, `crew.pii.read`.
+- Operations: `operations.attendance.manage`, `operations.attendance.correct`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.departure_history.revise`, `operations.crew.assign`, `operations.crew.actual.manage`, `operations.crew.roles.manage`, `crew.manage`, `crew.read`, `crew.pii.read`.
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
