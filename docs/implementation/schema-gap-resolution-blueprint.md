@@ -6,7 +6,7 @@
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | BookingParticipant saat ini belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan metadata attestation per peserta; identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + validasi checkout; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Ya, migration field/constraint diperlukan sebelum Booking runtime menerima seluruh data peserta |
+| SG-001 | Booking | Main baseline BookingParticipant belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan checkout slot; Booking belum memiliki Booker-level attestation. Identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + Booker-level attestation + checkout context/slot/upload models; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Migration Prisma/SQL authored on SG-001 feature branch; runtime still requires implementation |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
 | SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
@@ -280,7 +280,7 @@ See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL tri
 **SG-001, SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations, Prisma changes, runtime endpoints, workers, or storage/scanner adapters until each design is complete and the readiness matrix explicitly releases the hold.**
 
 Close design in dependency-aware order:
-1. **SG-001 Booking/checkout:** verify all required participant fields against main; finalize field types/nullability/constraints, Booker-level checkout attestation, anonymous checkout context/slot/upload-intent persistence, upload size/formats/TTL/retry/cleanup, private storage/scanner trust boundary, claim transaction and all failure/abandonment paths.
+1. **SG-001 Booking/checkout:** Prisma/SQL/API design and migration are authored on the feature branch. Validate clean migration/Prisma/catalog CI; then implement runtime field validation, encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency and failure/recovery tests.
 2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
 3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
 4. **SG-003 preparation:** finalize PRE_TRIP template/version snapshots, required/optional item semantics, READY/reopen behavior, audit, and TripExecution handoff.
