@@ -70,7 +70,18 @@ Use the existing NestJS modular monolith and Prisma/PostgreSQL. These are logica
 
 External storage and scanner calls must occur outside PostgreSQL transactions. Use an outbox to bridge committed database state and asynchronous provider work. Never hold row locks while making network calls.
 
-## 5. Provider and target preflight gates
+## 5. Accepted provider-neutral engineering direction
+
+The following is the accepted ZiroCraft engineering baseline; actual vendors remain open until capability comparison and staging proof:
+
+1. **Object storage:** private-by-default, versioned object storage (S3-compatible API preferred for portability), exact immutable version/generation read/scan/delete, short-lived single-object write-only upload capability, quarantine separate from public delivery, encryption at rest. Lifecycle rules are safety nets, never the authority for domain deletion.
+2. **Malware scanning:** asynchronous authenticated worker scans the exact pinned object version after server-side byte/MIME/checksum verification. Only trusted scanner identity can produce CLEAN/REJECTED. Timeout, outage, malformed response, or uncertain result remains blocked/retryable (fail closed); preserve engine/version/result provenance.
+3. **CDN/delivery:** CDN serves only approved CLEAN public CMS/Catalog safe variants. Keep origin private and restrict access to delivery layer. Financial proof/attachments and Restricted Evidence never use public CDN. Support purge/invalidation on unpublish, replacement, revocation, and deletion.
+4. **Encryption/KMS:** managed KMS with envelope encryption for Restricted Evidence and sensitive private data where required. Keys are wrapped, versioned, scoped, and rotatable; master keys never enter source, DB, logs, or browser. Define recovery/restore and key-loss procedures.
+5. **Monitoring:** structured metrics/logs/traces and alerts for API/DB errors, storage latency/availability, upload failures, scanner queue age/failures, worker retries/dead letters, CDN origin/cache anomalies, retention/deletion backlog, reconciliation drift, KMS errors, and backup/restore. Redact PII, evidence bytes, secrets, signed URLs, and raw storage keys.
+6. **Retention:** category/purpose-based configurable policies, not one global TTL. Each policy records category/purpose, trigger, duration, legal basis/owner, deletion action, backup-expiry behavior, and exceptions. Legal Hold blocks deletion across primary storage and downstream cleanup; release is authorized/audited. Propagate deletion through DB metadata, exact object versions, derived variants, caches, and backup lifecycle. Durations remain NUN/legal-owner decisions.
+
+## 6. Provider and target preflight gates
 
 Before any runtime activation:
 
@@ -228,13 +239,16 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 
 | Decision | Current status | Closure required |
 |---|---|---|
-| Object storage provider | Not selected | Verify immutable version/generation, private quarantine, scoped signed upload, exact-version delete |
-| Malware scanner/provider | Not selected | Verify authenticated scan, provenance, fail-closed timeout/retry |
-| Public delivery/CDN | Not selected | Define origin access, short-lived reference, cache invalidation and purge |
+| Decision | Current status | Closure required |
+|---|---|---|
+| Object storage provider | Vendor not selected; engineering direction accepted | Compare private/versioned storage and prove exact-version operations, scoped upload, restore, deletion |
+| Malware scanner/provider | Vendor not selected; engineering direction accepted | Prove authenticated exact-version scan, provenance, fail-closed timeout/retry |
+| Public delivery/CDN | Vendor not selected; engineering direction accepted | Prove private origin, approved public variants, purge/invalidation, no private-file exposure |
+| Encryption/KMS | Vendor not selected; managed KMS/envelope direction accepted | Prove key isolation, versioning, rotation, recovery, restore |
 | Populated target DB preflight | Not executed | Read-only credential and target inventory |
 | Existing object inventory | Not executed | Versioned manifest with object-to-row/association reconciliation |
-| Retention/legal hold | Domain policy incomplete | Owner-approved retention and deletion rules per purpose |
-| Operational monitoring | Not provisioned | SLOs, alerts, worker ownership, incident/runbook coverage |
+| Retention/legal hold | Mechanism accepted; durations/legal authority pending | Configurable category policy, Legal Hold, audited deletion, backup expiry propagation; approved schedule before activation |
+| Operational monitoring | Engineering direction accepted; environment not provisioned | Define SLOs, alerts, worker ownership, dashboards, incident/runbook coverage and verify in staging |
 
 These are implementation/provider gates, not reasons to alter the frozen SG-008 schema or API contract.
 
