@@ -103,11 +103,12 @@ BEGIN
   IF check_count <> 191 THEN
     RAISE EXCEPTION 'expected 191 CHECK constraints, found %', check_count;
   END IF;
-  IF to_regclass('public.public_checkout_contexts_status_expiry_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_context_status_expiry_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_slot_evidence_status_idx') IS NULL
+  IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_participant_slot_id_evidence_type_upload_status_idx') IS NULL
      OR to_regclass('public.temporary_restricted_uploads_one_active_slot_evidence_uq') IS NULL
      OR to_regclass('public.temporary_restricted_uploads_one_claimed_slot_evidence_uq') IS NULL
+     OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
      OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NULL THEN
     RAISE EXCEPTION 'SG-001 checkout indexes are missing';
   END IF;
