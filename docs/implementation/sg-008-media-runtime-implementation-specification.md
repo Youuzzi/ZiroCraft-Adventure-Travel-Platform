@@ -70,7 +70,18 @@ Use the existing NestJS modular monolith and Prisma/PostgreSQL. These are logica
 
 External storage and scanner calls must occur outside PostgreSQL transactions. Use an outbox to bridge committed database state and asynchronous provider work. Never hold row locks while making network calls.
 
-## 5. Provider and target preflight gates
+## 5. Accepted provider-neutral engineering direction
+
+The following is the accepted ZiroCraft engineering baseline; actual vendors remain open until capability comparison and staging proof:
+
+1. **Object storage:** private-by-default, versioned object storage (S3-compatible API preferred for portability), exact immutable version/generation read/scan/delete, short-lived single-object write-only upload capability, quarantine separate from public delivery, encryption at rest. Lifecycle rules are safety nets, never the authority for domain deletion.
+2. **Malware scanning:** asynchronous authenticated worker scans the exact pinned object version after server-side byte/MIME/checksum verification. Only trusted scanner identity can produce CLEAN/REJECTED. Timeout, outage, malformed response, or uncertain result remains blocked/retryable (fail closed); preserve engine/version/result provenance.
+3. **CDN/delivery:** CDN serves only approved CLEAN public CMS/Catalog safe variants. Keep origin private and restrict access to delivery layer. Financial proof/attachments and Restricted Evidence never use public CDN. Support purge/invalidation on unpublish, replacement, revocation, and deletion.
+4. **Encryption/KMS:** managed KMS with envelope encryption for Restricted Evidence and sensitive private data where required. Keys are wrapped, versioned, scoped, and rotatable; master keys never enter source, DB, logs, or browser. Define recovery/restore and key-loss procedures.
+5. **Monitoring:** structured metrics/logs/traces and alerts for API/DB errors, storage latency/availability, upload failures, scanner queue age/failures, worker retries/dead letters, CDN origin/cache anomalies, retention/deletion backlog, reconciliation drift, KMS errors, and backup/restore. Redact PII, evidence bytes, secrets, signed URLs, and raw storage keys.
+6. **Retention:** category/purpose-based configurable policies, not one global TTL. Each policy records category/purpose, trigger, duration, legal basis/owner, deletion action, backup-expiry behavior, and exceptions. Legal Hold blocks deletion across primary storage and downstream cleanup; release is authorized/audited. Propagate deletion through DB metadata, exact object versions, derived variants, caches, and backup lifecycle. Durations remain NUN/legal-owner decisions.
+
+## 6. Provider and target preflight gates
 
 Before any runtime activation:
 
@@ -84,7 +95,7 @@ Before any runtime activation:
 
 Do not infer a provider from an SDK already present in the repository. Vendor selection is a separate infrastructure decision; it does not reopen the frozen purpose/schema/API design.
 
-## 6. File policy and verification
+## 7. File policy and verification
 
 Use one shared server-side policy configuration. UI hints, API validation, storage capability, scanner, and tests must consume the same effective policy.
 
@@ -104,7 +115,7 @@ Upload capability baseline:
 - The capability TTL expiring after a verified UPLOADED state does not invalidate an already verified object.
 - Client never receives storage key, bucket URL, scanner credentials, or a permanent download URL.
 
-## 7. Canonical upload lifecycle
+## 8. Canonical upload lifecycle
 
 ### 7.1 Create intent
 A domain-specific application use case authorizes actor/resource/purpose, validates declared file metadata and policy, then commits one transaction:
@@ -135,7 +146,7 @@ Authenticated scanner worker reads the exact pinned immutable object version. It
 - A purpose cannot be changed to make an asset fit another domain. Upload a new asset under the correct purpose.
 - Association and target integrity is enforced by database constraints/triggers already merged; application services must still validate and return stable domain errors.
 
-## 8. Domain API integration
+## 9. Domain API integration
 
 Keep the exact routes and DTO contracts in [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md) and [Booking/Payment API Contract](../api/api-contracts-booking-payment-v1.md). No generic media endpoint is permitted.
 
@@ -149,7 +160,7 @@ Keep the exact routes and DTO contracts in [CMS/Catalog API Contract](../api/api
 
 The precise request/response/error shapes remain owned by their canonical API documents. Any missing field or semantic conflict must be raised as a contract discrepancy, not invented in frontend or runtime code.
 
-## 9. Public and restricted delivery
+## 10. Public and restricted delivery
 
 ### 9.1 Public CMS/Catalog
 Public delivery requires all of:
@@ -168,7 +179,7 @@ PAYMENT_PROOF, REFUND_PROOF, and EXPENSE_ATTACHMENT are never public. Binary rea
 ### 9.3 Restricted Evidence
 RestrictedEvidenceRecord and temporary KTP uploads are not MediaAsset and cannot be listed, attached, searched, or delivered through this subsystem. No shared generic media query may return them.
 
-## 10. Cleanup, retention, and recovery
+## 11. Cleanup, retention, and recovery
 
 Cleanup is a stateful domain operation, not blind bucket lifecycle deletion:
 1. Select expired/revoked/unclaimed candidates with bounded batches.
@@ -183,7 +194,7 @@ Claim and cleanup races must have a single DB-mediated winner. If claim commits 
 
 Rollback must preserve database consistency and allow safe retries. Do not delete a newer object version or any object already claimed by a financial source/published revision. Orphan cleanup must be report-only until its safety is proven.
 
-## 11. Security and privacy requirements
+## 12. Security and privacy requirements
 
 - Purpose and owner are server-derived; purpose immutable.
 - Least privilege: application role cannot set scan status; scanner role can update only scan outcome fields; storage credentials are scoped by operation/prefix/object and environment.
@@ -197,7 +208,7 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 - Never expose storage keys, bucket names, scanner internals, proof bytes, or sensitive provider response details in public DTOs/errors.
 - Define key/secret rotation, incident response, backup/restore, cache invalidation, and provider outage procedures before go-live.
 
-## 12. Runtime sequence
+## 13. Runtime sequence
 
 1. Complete populated target database and object-storage preflight.
 2. Provision and verify provider-neutral storage/scanner/delivery capabilities.
@@ -211,7 +222,7 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 10. Complete security, concurrency, PostgreSQL, API, frontend, and E2E tests.
 11. Enable runtime gradually only after release gates and operational sign-off.
 
-## 13. Acceptance evidence required before activation
+## 14. Acceptance evidence required before activation
 
 - Read-only preflight on each populated target DB and versioned storage inventory.
 - Storage adapter tests for write-only upload, private access, immutable version, actual byte verification, exact-version read/delete, idempotent deletion, and outage behavior.
@@ -224,21 +235,24 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 - E2E tests across CMS, Catalog, Payment, Refund, and Finance source workflows.
 - Runbooks exercised for storage/scanner outage, stuck scan, failed delete, orphan object, cache leak, credential rotation, and incident containment.
 
-## 14. Unresolved infrastructure/operations decisions
+## 15. Unresolved infrastructure/operations decisions
 
 | Decision | Current status | Closure required |
 |---|---|---|
-| Object storage provider | Not selected | Verify immutable version/generation, private quarantine, scoped signed upload, exact-version delete |
-| Malware scanner/provider | Not selected | Verify authenticated scan, provenance, fail-closed timeout/retry |
-| Public delivery/CDN | Not selected | Define origin access, short-lived reference, cache invalidation and purge |
+| Decision | Current status | Closure required |
+|---|---|---|
+| Object storage provider | Vendor not selected; engineering direction accepted | Compare private/versioned storage and prove exact-version operations, scoped upload, restore, deletion |
+| Malware scanner/provider | Vendor not selected; engineering direction accepted | Prove authenticated exact-version scan, provenance, fail-closed timeout/retry |
+| Public delivery/CDN | Vendor not selected; engineering direction accepted | Prove private origin, approved public variants, purge/invalidation, no private-file exposure |
+| Encryption/KMS | Vendor not selected; managed KMS/envelope direction accepted | Prove key isolation, versioning, rotation, recovery, restore |
 | Populated target DB preflight | Not executed | Read-only credential and target inventory |
 | Existing object inventory | Not executed | Versioned manifest with object-to-row/association reconciliation |
-| Retention/legal hold | Domain policy incomplete | Owner-approved retention and deletion rules per purpose |
-| Operational monitoring | Not provisioned | SLOs, alerts, worker ownership, incident/runbook coverage |
+| Retention/legal hold | Mechanism accepted; durations/legal authority pending | Configurable category policy, Legal Hold, audited deletion, backup expiry propagation; approved schedule before activation |
+| Operational monitoring | Engineering direction accepted; environment not provisioned | Define SLOs, alerts, worker ownership, dashboards, incident/runbook coverage and verify in staging |
 
 These are implementation/provider gates, not reasons to alter the frozen SG-008 schema or API contract.
 
-## 15. Related documents
+## 16. Related documents
 
 - [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md)
 - [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md)
