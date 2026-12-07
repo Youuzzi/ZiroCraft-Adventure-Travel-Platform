@@ -2,6 +2,8 @@
 
  > Status: Model logis V1 direkonsiliasi pada 5 Desember 2026 menjadi 96 tabel dan telah diwujudkan pada Prisma Schema serta migration 0001–0005 (termasuk tiga security migrations). Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
+**Policy delta 7 Desember 2026:** DP sekarang minimal 50% (dan kurang dari 100%), diikuti satu kali pelunasan seluruh sisa. Prisma/SQL migration yang saat ini ada di main masih memiliki check DP tepat 50%; belum diubah dalam PR dokumentasi ini. Perbedaan ini adalah design/migration item terbuka, bukan implementasi yang sudah selesai.
+
 ## 1. Tujuan dan batas
 
 Dokumen ini menerjemahkan model domain menjadi rancangan tabel, kolom penting, relasi, constraint, dan indeks PostgreSQL untuk satu instalasi klien.
