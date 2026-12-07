@@ -243,7 +243,7 @@ Retention worker harus:
 
 ## 9. Permission catalog additions
 
-- Operations: `operations.attendance.manage`, `operations.attendance.correct`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.departure_history.revise`, `operations.crew.assign`, `operations.crew.actual.manage`, `operations.crew.roles.manage`, `crew.manage`, `crew.read`, `crew.pii.read`.
+- Operations: `operations.attendance.manage`, `operations.attendance.correct`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.departure_history.revise`, `operations.crew.roster.read`, `operations.crew.roster.manage`, `operations.crew.actual.manage` (only if the separate execution-only workflow is retained), `crew.manage`, `crew.read`, `crew.pii.read`.
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
@@ -260,14 +260,9 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 | `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
-| `CREW_ROLE_INACTIVE` | 422 | CrewRole tidak aktif atau tidak valid |
-| `CREW_SCHEDULE_CONFLICT` | 409 | Planned/actual crew interval overlap after lock/revalidation |
-| `CREW_ASSIGNMENT_ALREADY_EXISTS` | 409 | Unique Departure/CrewProfile/role assignment already exists |
-| `CREW_ASSIGNMENT_VERSION_CONFLICT` | 409 | expectedVersion stale |
-| `CREW_ASSIGNMENT_NOT_MUTABLE` | 409 | Planned/actual assignment terminal or TripExecution terminal |
-| `CREW_SOURCE_ASSIGNMENT_MISMATCH` | 422 | Planned source does not match Departure/CrewProfile/role |
-| `UNRESOLVED_PLANNED_CREW` | 409 | PLANNED rows remain when TripExecution start is requested |
-| `CREW_HAS_ACTIVE_ASSIGNMENTS` | 409 | CrewProfile deactivation blocked by active planned/actual assignment |
+| `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Duplicate current Departure/CrewProfile/role-label roster entry |
+| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry is not within the authorized Departure scope |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile is not ACTIVE for a new/changed roster assignment |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Same key used with different request payload |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
