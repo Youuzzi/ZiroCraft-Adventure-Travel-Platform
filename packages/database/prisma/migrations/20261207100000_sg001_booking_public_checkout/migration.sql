@@ -374,7 +374,7 @@ BEGIN
   END IF;
 
   IF (NEW.checkout_kind = 'OPEN_TRIP_BOOKING' AND (booking_departure_id IS DISTINCT FROM NEW.departure_id OR booking_offer_id IS NOT NULL))
-     OR (NEW.checkout_kind = 'PRIVATE_TRIP_OFFER_ACCEPTANCE' AND booking_offer_id IS DISTINCT FROM NEW.private_trip_offer_id) THEN
+     OR (NEW.checkout_kind = 'PRIVATE_TRIP_OFFER_ACCEPTANCE' AND (booking_offer_id IS DISTINCT FROM NEW.private_trip_offer_id OR booking_departure_id IS NOT NULL)) THEN
     RAISE EXCEPTION 'Completed checkout context target does not match Booking target';
   END IF;
 
