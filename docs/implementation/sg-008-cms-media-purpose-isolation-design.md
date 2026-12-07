@@ -103,7 +103,7 @@ Financial proof/attachment assets must not be reused across source records. Add 
 
 ### 4.3 Domain-bound upload intent persistence
 
-The current Prisma schema has no durable MediaAsset upload-intent model. For financial evidence, purpose alone is not enough: a PAYMENT_PROOF asset uploaded while viewing Booking A must not be attachable to Booking B. Add a typed `MediaAssetUploadIntent` model as the durable binding between the created MediaAsset, domain purpose, source resource, expiry, and one-time claim.
+At the time this design was authored, Prisma had no durable MediaAsset upload-intent model. For financial evidence, purpose alone is not enough: a PAYMENT_PROOF asset uploaded while viewing Booking A must not be attachable to Booking B. This design therefore proposed a typed `MediaAssetUploadIntent` model as the durable binding between the created MediaAsset, domain purpose, source resource, expiry, and one-time claim. That model and its target-binding enforcement were implemented on `main` through PR #46; see the current Data Dictionary and Prisma schema for the implemented fields.
 
 Proposed fields:
 - `id uuid PK`, `media_asset_id uuid UNIQUE NOT NULL`, `purpose varchar(32) NOT NULL`
