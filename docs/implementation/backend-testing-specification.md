@@ -1,6 +1,6 @@
 # Spesifikasi Pengujian Backend V1
 
-> **SG-003/SG-004 amendment notice:** Scenarios `SG003-PREP-001..019` and `SG004-CREW-001..023` below describe superseded workflows and are not V1 acceptance requirements. Replace them with: (a) no PRE_TRIP readiness dependency on TripExecution start; (b) minimal Departure crew roster CRUD, tenant/Departure scope, crew PII privacy, administrative audit, and Departure History roster snapshot. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md). Exact stable replacement scenario IDs will be assigned during traceability reconciliation.
+> **Current scope:** SG-003/SG-004 replacement scenarios SG003-OPS-001..004 and SG004-ROSTER-001..006 are the active V1 acceptance baseline. Earlier SG003-PREP and SG004-CREW scenarios are historical/superseded. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
 > Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
@@ -220,7 +220,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Registered, attendance, dan actually departed berbeda dan dapat direkonsiliasi.
 - Operational attendance row dibuat idempotently saat Booking participant didaftarkan; PENDING tidak disamakan dengan ABSENT; DEPARTED mensyaratkan PRESENT; composite Booking/Departure/participant integrity dan correction reason diuji pada PostgreSQL.
-- DeparturePreparation snapshot PRE_TRIP dibuat sebelum TripExecution; required item incomplete memblokir READY/start; template/item deactivation tidak mengubah snapshot lama dan inactive item tidak masuk preparation baru. Planned crew assignment dibuat pada Departure dan konflik jadwal kru diuji tanpa TripExecution palsu. Actual CrewAssignment copy idempotent; removal menjadi REMOVED dengan reason/audit, bukan hard delete.
+- TripExecution start has no PRE_TRIP readiness dependency. Checklist template scope is ON_TRIP/POST_TRIP only; the database rejects PRE_TRIP templates. Departure crew roster CRUD is scoped, audited, and independent from execution-bound CrewAssignment; no automatic handoff, multi-role, overlap, or buffer engine is required.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
