@@ -18,6 +18,8 @@ Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounde
 
 ## 2. SG-001 — Participant data on public checkout (re-scope)
 
+> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 remains DESIGN HOLD until its explicit gates close.
+
 ### 2.1 Temuan dan keputusan alur
 
 Desain SG-001 sebelumnya mengusulkan `BookingParticipantIntake` dengan token, delivery channel, expiry, revocation, dan reissue. Proposal tersebut tidak sesuai dengan alur pelanggan yang ditetapkan: seluruh data peserta diisi langsung pada halaman checkout website publik, bukan melalui tautan intake terpisah.
