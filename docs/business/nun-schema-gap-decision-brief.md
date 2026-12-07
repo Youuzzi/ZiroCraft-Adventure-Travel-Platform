@@ -11,20 +11,22 @@
 - **Engineering direction:** This is a V1 eligibility policy, not a permanent database restriction. Keep participant identity separate from identity-document representation so WNA can be added later through a deliberate additive design (for example passport/document type and issuing country), without treating NIK as the universal identity key.
 - **Client confirmation:** Confirm NUN's operational launch policy is WNI-only. Record the client sign-off in the Client Decision Register; do not ask NUN to choose database structure.
 
-### 1.2 Who may attest for a minor or an adult who is not present?
-- **Ask:** May a parent/legal guardian attest for a minor? Can an adult participant who is absent be represented by the Booker, or must that participant review and attest personally? Confirm the age threshold and reference date used to classify a participant as a minor.
-- **Recommended approach:** A parent/legal guardian may attest for a minor with the relationship recorded. For an adult, preserve the rule that the participant reviews/confirms their own data; the Booker may assist with entry but must not be represented as the participant's attestor. No OTP, customer account, or separate participant link is introduced in V1.
-- **Impact:** Required checkout fields, attestor identity/relationship, and whether checkout can proceed when a participant is absent.
+### 1.2 Participant age and self-attestation
+- **Product-owner V1 baseline:** Participants must already be at least 17 years old at checkout and have a KTP. Participants under 17 and parent/guardian attestation are out of V1 scope. Age is calculated server-side from date of birth at checkout time.
+- **Remaining question:** If an adult participant is not present during checkout, may the Booker complete the data entry and continue, or must the participant review and attest personally?
+- **Recommended approach:** Booker may assist with data entry but must not attest on another adult participant's behalf. No OTP, customer account, or separate participant link is introduced.
+- **Impact:** Whether checkout may proceed when a participant is absent.
+
 
 ### 1.3 Which gender values must the form accept?
-- **Ask:** Must the field follow the KTP or official hiking/permit form vocabulary? Which exact values are accepted?
-- **Recommended approach:** Use a controlled code list that matches the official form NUN actually submits; do not invent free-form values or assume a standard without checking the form.
+- **Recommendation:** Use controlled codes `MALE` and `FEMALE`, displayed in Indonesian UI as **Laki-laki** and **Perempuan**, matching the sex field on KTP.
+- **Confirm:** Does the official SIMAKSI/hiking permit form use the same two choices, or does it require another vocabulary?
 - **Impact:** API/schema allowlist and validation.
 
-### 1.4 Which KTP sides are required?
-- **Ask:** Front only, or front and back?
-- **Recommended approach:** Front only unless the relevant official permit process demonstrably requires the back. Apply data minimization.
-- **Impact:** Evidence types, upload count/limits, retention, and operational checklist.
+
+### 1.4 KTP image side — decided
+- **Product-owner decision:** V1 requires the front side only (`KTP_FRONT`). Do not request or store a back-side image unless a future official requirement is separately confirmed.
+
 
 ## 2. SG-008 — CMS Media
 
@@ -32,10 +34,12 @@ No NUN business-policy decision is currently required for the purpose-isolation 
 
 ## 3. SG-002 — Departure Participant Attendance
 
-### 3.1 When is a Booking considered confirmed?
-- **Ask:** Does a verified DP payment (minimum 50%, below 100%) confirm the Booking, or must the customer pay 100% first?
-- **Recommended approach:** Keep the policy explicitly undecided until NUN confirms it. The system can record payment verification independently; Operations attendance registration follows the Booking's CONFIRMED transition and must not infer the trigger.
-- **Impact:** Capacity/roster eligibility, attendance creation, customer status, and cancellation timing.
+### 3.1 Booking confirmation after payment — decided by product owner
+- **V1 rule:** Once the selected payment stage is successfully verified, Booking automatically becomes `CONFIRMED`: a verified DP meeting the selected DP amount (minimum 50%, below 100%) is sufficient, and a verified FULL payment (100%) is sufficient.
+- **System responsibility:** Payment verification invokes the Booking confirmation use case. Booking status/history/audit/outbox and Operations attendance registration commit atomically. Payment module does not write Operations tables directly.
+- **After DP:** Remaining balance is due no later than H-3 before Departure.
+- **Impact:** This rule governs Booking eligibility and attendance registration; it is no longer a pending NUN business question.
+
 
 ### 3.2 How should late arrivals be handled?
 - **Ask:** Can a participant arriving after the scheduled departure still be marked PRESENT? Can they join after the group/transport has left?
