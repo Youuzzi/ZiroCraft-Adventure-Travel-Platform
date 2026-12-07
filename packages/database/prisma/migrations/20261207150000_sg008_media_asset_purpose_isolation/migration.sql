@@ -83,6 +83,18 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'SG-008 preflight blocked: a RefundPayout has no matching SUCCEEDED RefundPayoutAttempt';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM refund_payouts rp
+    JOIN refund_payout_attempts rpa
+      ON rpa.payout_id = rp.id
+     AND rpa.refund_id = rp.refund_id
+    WHERE rpa.status = 'SUCCEEDED'
+      AND (rpa.intended_amount <> rp.amount OR rpa.currency <> rp.currency)
+  ) THEN
+    RAISE EXCEPTION 'SG-008 preflight blocked: RefundPayout amount/currency differs from its successful attempt';
+  END IF;
 END;
 $preflight$;
 
@@ -477,6 +489,8 @@ DECLARE
   v_attempt_refund_id uuid;
   v_attempt_status text;
   v_attempt_payout_id uuid;
+  v_attempt_amount numeric(14,2);
+  v_attempt_currency char(3);
   v_intent_id uuid;
   v_intent_purpose text;
   v_intent_status text;
@@ -494,14 +508,15 @@ BEGIN
     RAISE EXCEPTION 'Refund payout proof requires an intent bound to a RefundPayoutAttempt';
   END IF;
 
-  SELECT refund_id, status, payout_id
-    INTO v_attempt_refund_id, v_attempt_status, v_attempt_payout_id
+  SELECT refund_id, status, payout_id, intended_amount, currency
+    INTO v_attempt_refund_id, v_attempt_status, v_attempt_payout_id, v_attempt_amount, v_attempt_currency
   FROM refund_payout_attempts
   WHERE id = v_attempt_id
   FOR UPDATE;
 
   IF NOT FOUND OR v_attempt_refund_id IS DISTINCT FROM NEW.refund_id
-     OR v_attempt_status <> 'PENDING' OR v_attempt_payout_id IS NOT NULL THEN
+     OR v_attempt_status <> 'PENDING' OR v_attempt_payout_id IS NOT NULL
+     OR v_attempt_amount <> NEW.amount OR v_attempt_currency <> NEW.currency THEN
     RAISE EXCEPTION 'Refund proof target must be the pending payout attempt for the same Refund';
   END IF;
 
@@ -556,6 +571,8 @@ BEGIN
     WHERE rpa.refund_id = NEW.refund_id
       AND rpa.payout_id = NEW.id
       AND rpa.status = 'SUCCEEDED'
+      AND rpa.intended_amount = NEW.amount
+      AND rpa.currency = NEW.currency
       AND mai.media_asset_id = NEW.proof_media_asset_id
       AND mai.purpose = 'REFUND_PROOF'
       AND mai.status = 'CLAIMED'
