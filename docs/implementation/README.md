@@ -20,6 +20,8 @@
 - [SG-001 / SG-008 Documentation Closure Review](./sg-001-sg-008-documentation-closure-review.md) — final cross-document link audit and SG-001/SG-008 documentation sign-off.
 - [SG-003 PRE_TRIP Frontend Integration Specification](./sg-003-frontend-integration-specification.md) — Admin Dashboard preparation states, checklist editing, READY/reopen, concurrency, and execution handoff.
 - [SG-003 Documentation Closure Review](./sg-003-documentation-closure-review.md) — cross-document consistency, explicit NUN policy gates, and design-hold verdict.
+- [SG-004 Planned Crew Frontend Integration Specification](./sg-004-frontend-integration-specification.md) — Admin planned/actual crew workflows, handoff, overlap conflicts, and role catalogue.
+- [SG-004 Documentation Closure Review](./sg-004-documentation-closure-review.md) — cross-document coverage, 22 traceable scenarios, and four unresolved NUN gates.
 - [SG-001 15-Minute Payment Expiry API Amendment Record](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) — controlled amendment record; canonical API semantics are in Booking/Payment API §4.1–4.2.
 - [Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) — request/response, permission, error dan aturan publication/pricing untuk domain awal.
 - [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, direct participant checkout, temporary KTP upload, payment stage, verification, cancellation, dan refund.
