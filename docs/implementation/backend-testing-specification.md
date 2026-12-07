@@ -183,6 +183,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - All eight association INSERT/UPDATE guards reject the wrong purpose; payment/refund/expense proof binary reads require their own explicit permission and resource scope.
 - MediaAssetUploadIntent target must match Booking/RefundPayoutAttempt/Expense; financial intent cannot be claimed twice or attached to another resource; CMS/Catalog intents remain confined to their own purpose.
 - Migration backfills one CLAIMED intent per legacy financial source; legacy CMS/Catalog assets may remain without intent; same-purpose financial reuse is split per source record.
+- Upload authorization expiry blocks late upload; once object is verified UPLOADED, authorization expiry alone does not block claim; cleanup waits for uploaded_at + grace and confirms no association/legal hold.
 - Cross-purpose asset reuse is rejected; migration preflight flags ambiguous/unassociated assets and split-copy is checksum-preserving/idempotent.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
