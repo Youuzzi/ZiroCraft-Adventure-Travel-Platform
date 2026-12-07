@@ -79,13 +79,13 @@ ALTER TABLE restricted_evidence_records
   CHECK (evidence_type <> 'KTP_FRONT' OR (participant_id IS NOT NULL AND booking_id IS NOT NULL));
 
 ALTER TABLE public_checkout_contexts
-  ADD CONSTRAINT public_checkout_contexts_token_hash_key UNIQUE (context_token_hash),
+  ADD CONSTRAINT public_checkout_contexts_context_token_hash_key UNIQUE (context_token_hash),
   ADD CONSTRAINT public_checkout_contexts_booking_id_key UNIQUE (booking_id),
-  ADD CONSTRAINT public_checkout_contexts_departure_fkey
+  ADD CONSTRAINT public_checkout_contexts_departure_id_fkey
     FOREIGN KEY (departure_id) REFERENCES departures(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT public_checkout_contexts_private_trip_offer_fkey
+  ADD CONSTRAINT public_checkout_contexts_private_trip_offer_id_fkey
     FOREIGN KEY (private_trip_offer_id) REFERENCES private_trip_offers(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT public_checkout_contexts_booking_fkey
+  ADD CONSTRAINT public_checkout_contexts_booking_id_fkey
     FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT public_checkout_contexts_kind_target_ck CHECK (
     (checkout_kind = 'OPEN_TRIP_BOOKING' AND departure_id IS NOT NULL AND private_trip_offer_id IS NULL)
@@ -103,25 +103,25 @@ ALTER TABLE public_checkout_contexts
   );
 
 ALTER TABLE checkout_participant_slots
-  ADD CONSTRAINT checkout_participant_slots_context_fkey
+  ADD CONSTRAINT checkout_participant_slots_checkout_context_id_fkey
     FOREIGN KEY (checkout_context_id) REFERENCES public_checkout_contexts(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT checkout_participant_slots_number_ck CHECK (slot_number > 0);
 
-CREATE UNIQUE INDEX checkout_participant_slots_context_slot_key
+CREATE UNIQUE INDEX checkout_participant_slots_checkout_context_id_slot_number_key
   ON checkout_participant_slots (checkout_context_id, slot_number);
-CREATE UNIQUE INDEX checkout_participant_slots_id_context_key
+CREATE UNIQUE INDEX checkout_participant_slots_id_checkout_context_id_key
   ON checkout_participant_slots (id, checkout_context_id);
 
 ALTER TABLE temporary_restricted_uploads
-  ADD CONSTRAINT temporary_restricted_uploads_context_fkey
+  ADD CONSTRAINT temporary_restricted_uploads_checkout_context_id_fkey
     FOREIGN KEY (checkout_context_id) REFERENCES public_checkout_contexts(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT temporary_restricted_uploads_slot_context_fkey
+  ADD CONSTRAINT temporary_restricted_uploads_participant_slot_id_checkout_context_id_fkey
     FOREIGN KEY (participant_slot_id, checkout_context_id)
     REFERENCES checkout_participant_slots(id, checkout_context_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT temporary_restricted_uploads_claimed_evidence_fkey
+  ADD CONSTRAINT temporary_restricted_uploads_claimed_evidence_record_id_fkey
     FOREIGN KEY (claimed_evidence_record_id) REFERENCES restricted_evidence_records(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT temporary_restricted_uploads_storage_key_key UNIQUE (storage_key),
-  ADD CONSTRAINT temporary_restricted_uploads_claimed_evidence_key UNIQUE (claimed_evidence_record_id),
+  ADD CONSTRAINT temporary_restricted_uploads_claimed_evidence_record_id_key UNIQUE (claimed_evidence_record_id),
   ADD CONSTRAINT temporary_restricted_uploads_evidence_type_ck CHECK (evidence_type = 'KTP_FRONT'),
   ADD CONSTRAINT temporary_restricted_uploads_upload_status_ck CHECK (upload_status IN ('AUTHORIZED', 'UPLOADED', 'CLAIMED', 'EXPIRED', 'REVOKED', 'DELETING', 'DELETED')),
   ADD CONSTRAINT temporary_restricted_uploads_scan_status_ck CHECK (scan_status IN ('PENDING', 'CLEAN', 'REJECTED', 'ERROR')),
@@ -146,11 +146,11 @@ ALTER TABLE temporary_restricted_uploads
 CREATE UNIQUE INDEX temporary_restricted_uploads_one_active_slot_evidence_uq
   ON temporary_restricted_uploads (participant_slot_id, evidence_type)
   WHERE upload_status IN ('AUTHORIZED', 'UPLOADED') AND scan_status <> 'REJECTED';
-CREATE INDEX public_checkout_contexts_status_expiry_idx
+CREATE INDEX public_checkout_contexts_status_expires_at_absolute_expires_at_idx
   ON public_checkout_contexts (status, expires_at, absolute_expires_at);
-CREATE INDEX temporary_restricted_uploads_context_status_expiry_idx
+CREATE INDEX temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx
   ON temporary_restricted_uploads (checkout_context_id, upload_status, expires_at);
-CREATE INDEX temporary_restricted_uploads_slot_evidence_status_idx
+CREATE INDEX temporary_restricted_uploads_participant_slot_id_evidence_type_upload_status_idx
   ON temporary_restricted_uploads (participant_slot_id, evidence_type, upload_status);
 
 CREATE UNIQUE INDEX restricted_evidence_records_one_ktp_front_per_participant_uq
