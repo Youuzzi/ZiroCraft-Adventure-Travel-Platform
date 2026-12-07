@@ -42,18 +42,31 @@ Jangan menggunakan SELECT biasa untuk membaca kapasitas lalu melakukan INSERT al
 
 Urutan lock normal untuk resource yang saling terkait adalah:
 
-1. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
-2. Booking.
-3. BookingCancellationRequest bila use case memutuskan cancellation.
-4. PaymentObligation.
-5. PaymentSubmission.
-6. PaymentTransaction.
-7. Refund.
+1. IdempotencyRecord (unique claim) untuk operasi idempoten.
+2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
+3. Booking rows, urut berdasarkan UUID menaik.
+4. BookingCancellationRequest bila use case memutuskan cancellation.
+5. PaymentObligation.
+6. PaymentSubmission.
+7. PaymentTransaction.
+8. Refund.
+9. DeparturePreparation (untuk readiness/reopen/TripExecution start).
+10. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewProfile lock).
+11. CrewProfile rows, urut UUID menaik.
+12. DepartureParticipantAttendance rows, urut participant_reference/id.
+13. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
+14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
+
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Keputusan cancellation mengunci Departure, Booking, BookingCancellationRequest, lalu PaymentObligation bila ada. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
+- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → DepartureParticipantAttendance. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
+- Booking confirmation, attendance marking, preparation, planned/actual crew, Departure schedule update, dan history finalization selalu mengunci Departure lebih dahulu. Booking confirmation tidak boleh mengunci Booking sebelum Departure.
+- TripExecution start mengunci Departure → DeparturePreparation, membuat TripExecution dalam transaksi (belum commit), lalu mengunci CrewProfile rows sorted dan assignment rows. Jika crew validation/handoff gagal, TripExecution insert ikut rollback.
+- Planned/actual crew writes mengunci Departure → TripExecution (untuk actual) → CrewProfile sorted → assignment rows. Departure schedule update mengunci Departure → CrewProfile sorted → assignment rows dan revalidasi overlap.
+- Attendance marking/finalization mengunci Departure → attendance rows sorted → history rows. Booking confirmation menambahkan Booking/Payment locks sebelum attendance sesuai urutan di atas.
+- History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
 
