@@ -101,6 +101,13 @@ $preflight$;
 ALTER TABLE media_assets
   ADD COLUMN purpose varchar(32);
 
+-- Financial evidence must not be detached by ON DELETE SET NULL.
+ALTER TABLE expenses
+  DROP CONSTRAINT expenses_attachment_media_asset_id_fkey,
+  ADD CONSTRAINT expenses_attachment_media_asset_id_fkey
+    FOREIGN KEY (attachment_media_asset_id)
+    REFERENCES media_assets (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+
 WITH media_refs AS (
   SELECT media_asset_id, 'CMS_CONTENT'::text AS purpose FROM gallery_items
   UNION ALL SELECT media_asset_id, 'CMS_CONTENT' FROM page_revision_media
