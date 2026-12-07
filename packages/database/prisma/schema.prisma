@@ -982,6 +982,7 @@ model BookingParticipant {
   emergency_contact_name String? @db.VarChar(180)
   emergency_contact_phone String? @db.VarChar(40)
   special_notes String? @db.Text
+  checkout_participant_slot_id String? @unique @db.Uuid
   date_of_birth DateTime? @db.Date
   gender_code String? @db.VarChar(24)
   ktp_address_ciphertext Bytes?
@@ -994,6 +995,7 @@ model BookingParticipant {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_booking_id Booking @relation("R_booking_participants_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_checkout_participant_slot_id CheckoutParticipantSlot? @relation("R_booking_participants_checkout_participant_slot_id", fields: [checkout_participant_slot_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   rel_departure_history_participants_participant_id DepartureHistoryParticipant[] @relation("R_departure_history_participants_participant_id")
   rel_restricted_evidence_records_participant_id RestrictedEvidenceRecord[] @relation("R_restricted_evidence_records_participant_id")
@@ -1035,6 +1037,7 @@ model CheckoutParticipantSlot {
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_checkout_context_id PublicCheckoutContext @relation("R_checkout_participant_slots_checkout_context_id", fields: [checkout_context_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant BookingParticipant? @relation("R_booking_participants_checkout_participant_slot_id")
   rel_temporary_restricted_uploads_participant_slot_id TemporaryRestrictedUpload[] @relation("R_temporary_restricted_uploads_participant_slot_id")
   @@unique([checkout_context_id, slot_number])
   @@unique([id, checkout_context_id])
