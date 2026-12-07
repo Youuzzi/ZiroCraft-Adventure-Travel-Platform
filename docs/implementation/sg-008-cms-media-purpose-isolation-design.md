@@ -154,7 +154,7 @@ Each flow creates a quarantined MediaAsset, verifies object/checksum/size/MIME, 
 
 Permission names di atas adalah rekomendasi engineering. Role-to-permission assignment tetap ditentukan NUN berdasarkan job responsibility; tidak ada role Admin yang otomatis mendapat semua permission.
 
-### 5.3 Public delivery gate
+### 5.4 Public delivery gate
 
 Public delivery hanya untuk:
 - `purpose = CMS_CONTENT` atau `CATALOG_CONTENT`;
