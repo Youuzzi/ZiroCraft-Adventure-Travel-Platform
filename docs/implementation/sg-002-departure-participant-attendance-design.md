@@ -198,7 +198,8 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 ### PENDING NUN — operational policy
 1. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
 2. **Walk-ins:** V1 recommendation is no walk-in without a Booking record; does NUN require on-site walk-in booking flow?
-3. **Cancellation after check-in / empty manifest:** what should happen if a confirmed participant cancels after PRESENT, and is a zero-active-participant Departure history allowed without extra approval?
+3. **Cancellation after check-in:** if a confirmed participant cancels after PRESENT, should registration become CANCELLED, or remain ACTIVE/PRESENT and be recorded NOT_DEPARTED?
+4. **Zero-active-participant finalization:** may a Departure with no active participants be finalized, and who must approve it?
 
 ### ENGINEERING — ZiroCraft
 - Exact lock order across Booking confirmation, Departure, attendance, and history finalization.
