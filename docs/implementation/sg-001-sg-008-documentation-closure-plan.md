@@ -135,7 +135,7 @@ SG-001 or SG-008 may be marked **Documentation Complete** only when:
 
 1. Reconcile wording and cross-links among the living SG-001/SG-008 documents without changing frozen sources.
 2. Close NUN decisions SG001-NUN-01 through SG001-NUN-10 and SG008-NUN-01, one decision at a time where client input is required.
-3. Complete ZiroCraft engineering capability requirements and decision records; select vendors when implementation/provider procurement begins.
+3. Complete ZiroCraft engineering capability requirements and decision records (accepted in SG-008 runtime spec); select vendors and perform staging capability proof when implementation/provider procurement begins.
 4. Keep SG008 environment preflight/inventory as explicit later environment gates.
 5. Run a final documentation consistency/link audit and update the traceability checklist.
 6. Declare each SG Documentation Complete only after its own exit criteria are met. Runtime implementation and E2E remain separate future stages.
