@@ -396,7 +396,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 ## 10. Kriteria implementasi dan verifikasi
 
-- [x] Semua 99 tabel dan 857 kolom cocok dengan Data Dictionary/Prisma pada SG-001 feature branch.
+- [x] Semua 99 tabel dan 858 kolom cocok dengan Data Dictionary/Prisma pada SG-001 feature branch.
 - [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
