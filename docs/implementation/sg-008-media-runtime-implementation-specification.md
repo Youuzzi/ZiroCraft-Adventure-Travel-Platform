@@ -9,7 +9,7 @@ Authority order:
 2. Frozen [CMS Runtime Implementation Specification](./cms-runtime-implementation-specification.md).
 3. Frozen [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md).
 4. Frozen [Backend Authorization Matrix](./backend-authorization-matrix.md), [Backend Module Integration Contracts](./backend-module-integration-contracts.md), and [Backend Testing Specification](./backend-testing-specification.md).
-5. Current Prisma schema and migrations on \`main\`, including SG-008 migration.
+5. Current Prisma schema and migrations on `main`, including SG-008 migration.
 6. This document for provider-neutral runtime sequencing and operational details.
 
 A discrepancy against a higher-authority source is a stop-and-propose event. Do not silently alter purpose taxonomy, visibility, ownership, API boundaries, schema constraints, or permission contracts.
@@ -26,7 +26,7 @@ A discrepancy against a higher-authority source is a stop-and-propose event. Do 
 - Frontend integration behavior through the existing domain-specific API contracts.
 
 ### Explicit non-goals
-- Generic public \`/media\` upload/list/attach endpoint.
+- Generic public `/media` upload/list/attach endpoint.
 - Client-selected purpose, visibility, ownership, storage key, scan status, or public URL.
 - KTP/RestrictedEvidence storage or delivery through MediaAsset.
 - Public delivery of financial proof or expense attachments.
@@ -36,13 +36,13 @@ A discrepancy against a higher-authority source is a stop-and-propose event. Do 
 ## 3. Canonical purpose and visibility policy
 
 The only V1 purposes are:
-- \`CMS_CONTENT\`
-- \`CATALOG_CONTENT\`
-- \`PAYMENT_PROOF\`
-- \`REFUND_PROOF\`
-- \`EXPENSE_ATTACHMENT\`
+- `CMS_CONTENT`
+- `CATALOG_CONTENT`
+- `PAYMENT_PROOF`
+- `REFUND_PROOF`
+- `EXPENSE_ATTACHMENT`
 
-\`OPERATIONAL_PRIVATE\` is excluded until a real Operations/Crew association exists. \`PUBLIC_CONTENT\` is a superseded proposal and must not be reintroduced. KTP/RestrictedEvidence remains a separate encrypted subsystem.
+`OPERATIONAL_PRIVATE` is excluded until a real Operations/Crew association exists. `PUBLIC_CONTENT` is a superseded proposal and must not be reintroduced. KTP/RestrictedEvidence remains a separate encrypted subsystem.
 
 | Purpose | Owner domain | Default visibility | Public delivery |
 |---|---|---|---|
@@ -74,7 +74,7 @@ External storage and scanner calls must occur outside PostgreSQL transactions. U
 
 Before any runtime activation:
 
-1. Execute \`packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql\` with a read-only credential against every populated target database. CI execution against an empty database validates SQL syntax/behavior only; it is not a target-data preflight.
+1. Execute `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` with a read-only credential against every populated target database. CI execution against an empty database validates SQL syntax/behavior only; it is not a target-data preflight.
 2. Inventory actual object storage: objects, keys, versions/generations, metadata, MIME, sizes, checksums, references, duplicate/cross-purpose usage, and orphan objects.
 3. Select/provision a private quarantine storage provider supporting exact immutable version/generation reads and deletes, one-object write-only upload capabilities, private-by-default access, and lifecycle controls.
 4. Select/provision a malware scanner supporting exact object-version scanning, authenticated results, engine/version/result provenance, timeout handling, and fail-closed semantics.
@@ -108,8 +108,8 @@ Upload capability baseline:
 
 ### 7.1 Create intent
 A domain-specific application use case authorizes actor/resource/purpose, validates declared file metadata and policy, then commits one transaction:
-- Create MediaAsset in \`PENDING_SCAN\` with server-generated opaque storage key, purpose, visibility, owner/target binding and immutable metadata envelope.
-- Create MediaAssetUploadIntent in \`AUTHORIZED\`.
+- Create MediaAsset in `PENDING_SCAN` with server-generated opaque storage key, purpose, visibility, owner/target binding and immutable metadata envelope.
+- Create MediaAssetUploadIntent in `AUTHORIZED`.
 - Append AuditEvent and OutboxMessage.
 - Commit before requesting upload target from storage provider.
 
@@ -123,15 +123,15 @@ The domain-specific complete endpoint asks the server to verify upload; it does 
 - Reject overwrite/version ambiguity or mismatch.
 - Ensure the same object version will be scanned.
 
-Then in one transaction lock intent then asset, transition \`AUTHORIZED -> UPLOADED\`, retain \`PENDING_SCAN\`, and enqueue scanner job plus audit. Repeated completion with identical verified object is idempotent; different bytes/version/checksum is rejected.
+Then in one transaction lock intent then asset, transition `AUTHORIZED -> UPLOADED`, retain `PENDING_SCAN`, and enqueue scanner job plus audit. Repeated completion with identical verified object is idempotent; different bytes/version/checksum is rejected.
 
 ### 7.3 Scan
-Authenticated scanner worker reads the exact pinned immutable object version. It may transition scan state to \`CLEAN\`, \`REJECTED\`, or \`QUARANTINED\`, with server-generated scan timestamp, engine, version, and result code. Scanner errors/timeouts remain blocked and retryable; they never become CLEAN. Only the dedicated scanner identity may update scan status; normal application DB role cannot.
+Authenticated scanner worker reads the exact pinned immutable object version. It may transition scan state to `CLEAN`, `REJECTED`, or `QUARANTINED`, with server-generated scan timestamp, engine, version, and result code. Scanner errors/timeouts remain blocked and retryable; they never become CLEAN. Only the dedicated scanner identity may update scan status; normal application DB role cannot.
 
 ### 7.4 Attach/claim
 - CMS/Catalog may attach only CLEAN assets whose purpose and owner/target are correct for that domain and allowed usage role.
 - Payment/Refund/Finance claim only their exact domain purpose and target; one-time claims are atomic with the source association.
-- Financial proof/attachment claim remains blocked with retryable \`MEDIA_SCAN_PENDING\` until CLEAN; do not create the source association or mark intent CLAIMED before the scan is trusted.
+- Financial proof/attachment claim remains blocked with retryable `MEDIA_SCAN_PENDING` until CLEAN; do not create the source association or mark intent CLAIMED before the scan is trusted.
 - A purpose cannot be changed to make an asset fit another domain. Upload a new asset under the correct purpose.
 - Association and target integrity is enforced by database constraints/triggers already merged; application services must still validate and return stable domain errors.
 
@@ -141,11 +141,11 @@ Keep the exact routes and DTO contracts in [CMS/Catalog API Contract](../api/api
 
 | Domain | Intent / completion / claim path | Purpose | Visibility |
 |---|---|---|---|
-| CMS | Existing \`POST /admin/cms/media/upload-intents\`, \`POST /admin/cms/media/{mediaAssetId}/complete\`, list/read/attach routes | CMS_CONTENT | Server-derived |
-| Catalog | Existing \`POST /admin/catalog/media/upload-intents\`, \`POST /admin/catalog/media/{mediaAssetId}/complete\`, list/read/attach routes | CATALOG_CONTENT | Server-derived |
-| Payment | \`POST /public/bookings/{bookingReference}/payment-proof-upload-intents\`, then payment-submission flow | PAYMENT_PROOF | RESTRICTED |
+| CMS | Existing `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, list/read/attach routes | CMS_CONTENT | Server-derived |
+| Catalog | Existing `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, list/read/attach routes | CATALOG_CONTENT | Server-derived |
+| Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, then payment-submission flow | PAYMENT_PROOF | RESTRICTED |
 | Refund | Refund payout-attempt proof upload intent and payout-attempt completion flow | REFUND_PROOF | RESTRICTED |
-| Finance | \`POST /admin/finance/expenses/{expenseId}/attachment-upload-intents\`, then attachment association route | EXPENSE_ATTACHMENT | RESTRICTED |
+| Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, then attachment association route | EXPENSE_ATTACHMENT | RESTRICTED |
 
 The precise request/response/error shapes remain owned by their canonical API documents. Any missing field or semantic conflict must be raised as a contract discrepancy, not invented in frontend or runtime code.
 
@@ -172,11 +172,11 @@ RestrictedEvidenceRecord and temporary KTP uploads are not MediaAsset and cannot
 
 Cleanup is a stateful domain operation, not blind bucket lifecycle deletion:
 1. Select expired/revoked/unclaimed candidates with bounded batches.
-2. Lock and conditionally reserve the intent row as \`DELETING\` only if not claimed and not under Legal Hold.
+2. Lock and conditionally reserve the intent row as `DELETING` only if not claimed and not under Legal Hold.
 3. Commit reservation before external delete.
 4. Delete the exact pinned object version idempotently.
-5. Mark \`DELETED\` after confirmed deletion/reconciliation.
-6. On failure, retain \`DELETING\` and retry; never make it claimable again.
+5. Mark `DELETED` after confirmed deletion/reconciliation.
+6. On failure, retain `DELETING` and retry; never make it claimable again.
 7. Reconcile object-store inventory against DB metadata and associations.
 
 Claim and cleanup races must have a single DB-mediated winner. If claim commits first, deletion reservation fails. If deletion reservation commits first, claim fails. Legal Hold always blocks deletion. Retention duration and deletion authorization are domain/legal policy gates, not invented by storage lifecycle rules.
