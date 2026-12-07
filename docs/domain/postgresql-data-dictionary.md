@@ -204,7 +204,8 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | Table | Proposed fields/delta | Notes |
 |---|---|---|
 | `bookers` | Existing `email` and `phone` remain physically nullable until legacy remediation is designed; V1 checkout requires both for newly created bookings | Do not fabricate legacy contact data |
-| `booking_participants` | `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)`; region/nationality field remains semantic-gated | Existing name, encrypted identity reference, phone, emergency name/phone are reused; no plaintext NIK |
+| `bookings` | Proposed `checkout_intake_version smallint` (legacy=0, V1 checkout=1) | New public Booking requires Booker email/phone; conditional guard preserves legacy rows |
+| `booking_participants` | `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)`, `intake_schema_version smallint`; region/nationality field remains semantic-gated | Existing name, encrypted identity reference, phone, emergency name/phone are reused; no plaintext NIK |
 | `booking_participants` | Add explicit intake version/completion discriminator if legacy rows cannot be backfilled to all new required fields | Conditional completeness CHECK for new intake only; do not invent values for historical rows |
 | `restricted_evidence_records` | Add unique composite target on `booking_participants(id, booking_id)` and composite FK from evidence `(participant_id, booking_id)` | KTP evidence must belong to the same Booking as its participant |
 
