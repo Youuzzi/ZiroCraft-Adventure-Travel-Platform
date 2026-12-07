@@ -110,11 +110,11 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
-| PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields | CrewProfile; private phone response separately permissioned |
+| PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
 | POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED; rejected while active planned or in-progress actual assignments exist |
 | GET `/admin/operations/crew-roles` | `crew.read` | Query isActive | CrewRole code/displayName list |
 | POST `/admin/operations/crew-roles` | `operations.crew.roles.manage` | `Idempotency-Key`, `code`, `displayName`, `sortOrder` | Active CrewRole; code immutable after creation |
-| PUT `/admin/operations/crew-roles/{code}` | `operations.crew.roles.manage` | `displayName?`, `sortOrder?`, `isActive?` | Updated role; deactivation does not rewrite historical assignment |
+| PUT `/admin/operations/crew-roles/{code}` | `operations.crew.roles.manage` | `displayName?`, `sortOrder?`, `isActive?`, `expectedVersion` | Updated role; code remains immutable; deactivation does not rewrite historical assignment |
 
 ### 4.2 Planned crew assignments (before TripExecution)
 
@@ -139,7 +139,7 @@ TripExecution start copies all CONFIRMED planned assignments into actual CrewAss
 
 CrewProfile lifecycle: ACTIVE, INACTIVE, ARCHIVED. Only ACTIVE can receive new PLANNED/CONFIRMED or actual assignments. Crew phone is private; crew.read does not expose phonePrivate. Reading it requires crew.pii.read and assignment/Departure scope. CrewProfile does not create User/Admin login or Dashboard access.
 
-**Overlap enforcement:** API pre-check improves error messages, but PostgreSQL trigger + CrewProfile row-lock protocol is authoritative across planned/actual tables and Departure schedule changes. Conflict returns 409 `CREW_SCHEDULE_CONFLICT`. The same crew may have multiple roles on one Departure only if the confirmed NUN policy allows it. All POST state-changing crew/role commands require Idempotency-Key; same key/same payload returns original result, same key/different payload returns 409. PUT updates use expectedVersion.
+**Overlap enforcement:** API pre-check improves error messages, but PostgreSQL trigger + CrewProfile row-lock protocol is authoritative across planned/actual tables and Departure schedule changes. Conflict returns 409 `CREW_SCHEDULE_CONFLICT`. The same crew may have multiple roles on one Departure only if the confirmed NUN policy allows it. All POST state-changing crew/role commands require Idempotency-Key; same key/same payload returns original result, same key/different payload returns 409. PUT updates to CrewProfile/CrewRole require the resource's expectedVersion; stale versions return 409 and clients refresh canonical state before explicit resubmission.
 
 ## 5. Departure History
 
