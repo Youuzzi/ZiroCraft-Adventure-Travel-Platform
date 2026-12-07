@@ -162,7 +162,7 @@ ALTER TABLE bookings
   ADD CONSTRAINT bookings_booker_attestation_ck CHECK (
     (checkout_intake_version = 0 AND data_attested_by_booker = FALSE AND data_attested_at IS NULL AND attestation_text_version IS NULL)
     OR
-    (checkout_intake_version = 1 AND data_attested_by_booker = TRUE AND data_attested_at IS NOT NULL AND length(trim(attestation_text_version)) > 0)
+    (checkout_intake_version = 1 AND data_attested_by_booker = TRUE AND data_attested_at IS NOT NULL AND attestation_text_version IS NOT NULL AND length(trim(attestation_text_version)) > 0)
   );
 
 ALTER TABLE booking_participants
@@ -175,7 +175,7 @@ ALTER TABLE booking_participants
       identity_reference_ciphertext IS NOT NULL AND octet_length(identity_reference_ciphertext) > 0
       AND phone IS NOT NULL AND length(trim(phone)) > 0
       AND date_of_birth IS NOT NULL
-      AND gender_code IN ('MALE', 'FEMALE')
+      AND gender_code IS NOT NULL AND gender_code IN ('MALE', 'FEMALE')
       AND ktp_address_ciphertext IS NOT NULL AND octet_length(ktp_address_ciphertext) > 0
       AND hiking_booking_code IS NOT NULL AND length(trim(hiking_booking_code)) > 0
       AND emergency_contact_name IS NOT NULL AND length(trim(emergency_contact_name)) > 0
