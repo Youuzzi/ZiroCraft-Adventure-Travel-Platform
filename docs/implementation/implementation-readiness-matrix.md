@@ -85,7 +85,7 @@ These are not reasons to block unrelated technical foundations, but no implement
 - Exact cancellation reason categories and force majeure details.
 - Final data retention durations by category/legal basis and disclosure process; category-based configurable retention mechanism is accepted as engineering baseline.
 - Payment provider integration details for QRIS, Virtual Account, and e-Wallet; the customer journey must remain on the NUN website and must not depend on a separate payment link or external hosted-checkout redirect. Manual proof submission/reconciliation remains supported.
-- Formal approval of [SG-001 15-minute payment expiry contract change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md), since frozen Booking/Payment API Contract §4.1 has not yet been amended.
+- Formal approval and merge of [SG-001 15-minute payment expiry contract change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) before implementing the affected payment-expiry runtime path.
 
 Technical services must expose flexible, validated structures and keep unresolved decisions behind explicit configuration/policy gates.
 
