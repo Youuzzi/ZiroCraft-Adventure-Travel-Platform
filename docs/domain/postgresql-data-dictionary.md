@@ -197,30 +197,26 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 ## SG-001 feature-branch schema delta
 
-> This section describes the SG-001 feature-branch Prisma/SQL migration; it is not a claim that the migration is already deployed to production. Canonical detail: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md).
+> This section describes the SG-001 feature-branch Prisma/SQL migration; it is not a claim that the migration is deployed to production. Canonical detail: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md).
 
-### Existing table extensions (SG-001 feature branch)
+### Existing table extensions
 
 | Table | Feature-branch fields/delta | Notes |
 |---|---|---|
-| `bookers` | Existing `email` and `phone` remain physically nullable until legacy remediation is designed; V1 checkout requires both for newly created bookings | Do not fabricate legacy contact data |
-| `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Legacy version 0; V1 version 1 requires one Booker-level attestation; deferred trigger checks Booker email/phone |
-| `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Existing name, encrypted NIK reference, phone, emergency name/phone reused; slot persists the exact form/upload binding; no plaintext NIK, participant confirmation or nationality field |
-| `public_checkout_contexts` | `id`, `context_token_hash bytea`, `checkout_kind`, typed `departure_id`/`private_trip_offer_id`, `booking_id`, `participant_count`, status, idle/absolute expiry and completion timestamps | Token hash only; exactly one typed target; one context can complete once against one matching V1 Booking |
-| `checkout_participant_slots` | `id`, `checkout_context_id`, `slot_number`, `created_at` | UNIQUE(context,slot), UNIQUE(id,context); no PII; one persistent BookingParticipant may reference each slot |
-| `temporary_restricted_uploads` | `id`, context/slot IDs, `KTP_FRONT`, private storage key/version, expected/verified MIME, size/checksum, upload/scan states, expiry/claim/cleanup metadata, claimed evidence ID | Composite slot/context FK; one active and one claimed upload per slot; exact KTP evidence binding; SQL-mediated claim-vs-cleanup lifecycle |
-| `public_checkout_contexts` | Context token hash, checkout kind, typed Departure/Offer target, optional completed Booking, participant count, status, idle/absolute expiry | Opaque cookie token digest only; target/count immutable; no PII |
-| `checkout_participant_slots` | One opaque slot per participant; UNIQUE(context_id, slot_number) and UNIQUE(id, context_id) | No PII; stable through frontend reordering |\n| `temporary_restricted_uploads` | Slot/context-bound KTP_FRONT upload attempt, private storage key/version, verified MIME/size/checksum, upload/scan lifecycle, one-time claim reference | Partial unique active upload per slot; CLEAN required; claim and cleanup are mutually exclusive |\n| `restricted_evidence_records` | UNIQUE target on `booking_participants(id, booking_id)` and composite FK from evidence `(participant_id, booking_id)` | KTP evidence must belong to the same Booking as its participant; one KTP_FRONT per participant/Booking |
+| `bookers` | Existing `email` and `phone` remain physically nullable for legacy compatibility | V1 checkout deferred guard requires both values to be non-empty; do not fabricate legacy contact data |
+| `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Legacy version 0; V1 version 1 requires one Booker-level attestation. Actor is `booker_id`; timestamp and text version are server-generated |
+| `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Legacy version 0 remains nullable; V1 version 1 requires the slot, encrypted NIK/address, DOB, MALE/FEMALE gender, hiking code and emergency contact. No participant attestation or nationality field |
+| `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; KTP_FRONT pair check and partial unique per participant/Booking | Prevents cross-Booking evidence association; one KTP_FRONT evidence per participant |
 
-### Proposed temporary checkout tables
+### New checkout/upload tables
 
 | Table | Purpose and key fields | Required constraints |
 |---|---|---|
-| `public_checkout_contexts` | `id uuid`, `context_token_hash bytea`, `checkout_kind`, typed target `departure_id` or `private_trip_offer_id`, `participant_count`, `status`, `created_at`, `last_activity_at`, `expires_at` | Unique token hash; target-kind XOR; count > 0; terminal states cannot mutate |
-| `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at` | UNIQUE(context, slot_number); UNIQUE(id, context) for composite child FK |
-| `temporary_restricted_uploads` | `id uuid`, `checkout_context_id`, `participant_slot_id`, `evidence_type`, unique opaque `storage_key`, expected/verified MIME, size, checksum, upload status, scan status, expiry, claim timestamp, unique claimed evidence reference | Composite FK slot+context; partial unique active attempt per slot+evidence_type; unique/FK claim; state changes restricted to trusted backend/scanner |
+| `public_checkout_contexts` | `id uuid`, 32-byte `context_token_hash`, checkout kind, typed Departure/PrivateTripOffer target, optional completed Booking, participant count, status, idle/absolute expiry, activity/completion timestamps | Unique token hash and Booking; exactly one typed target; target/count/token/absolute expiry immutable; completion guard validates matching V1 Booking, slot count and claimed uploads |
+| `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at` | UNIQUE(context,slot), UNIQUE(id,context); no PII; immutable after issuance; one BookingParticipant may reference each slot |
+| `temporary_restricted_uploads` | Context/slot IDs, KTP_FRONT, private storage key/version, expected/verified MIME, size/checksum, upload/scan states, expiry/claim/cleanup metadata and claimed evidence ID | Composite slot/context FK; one active and one claimed upload per slot; CLEAN required for claim; one-time evidence FK; SQL-mediated claim-vs-cleanup lifecycle |
 
-Partial indexes, functional indexes, and cross-row guards remain SQL migration-owned where Prisma cannot express them. CHECK constraints are row-local; use composite FK/unique/trigger as appropriate for cross-row invariants. No polymorphic target FK is proposed.
+The SG-001 migration also adds conditional V1 completeness CHECKs, deferred Booking/participant/evidence/context guards, typed FKs, partial unique indexes, and the DP range CHECK. Prisma models represent ordinary fields/relations; SQL migration owns partial indexes and cross-row/immutability triggers.
 
 ## SG-008 proposed MediaAsset purpose delta — not yet migrated
 
