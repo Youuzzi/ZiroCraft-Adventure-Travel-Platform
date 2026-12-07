@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Main baseline catalog assertions counted 96 tables/808 columns; SG-001 feature-branch assertions validated 99 tables/862 columns in CI run #47815062540 (clean PostgreSQL 18.7 migration and catalog checks). The feature branch is not yet merged and there is no production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Main baseline catalog assertions counted 96 tables/808 columns; SG-001 feature-branch assertions validated 99 tables/862 columns in CI run #47816452910 (clean PostgreSQL 18.7 migration and catalog checks). The feature branch is not yet merged and there is no production deployment.
 
 ## 1. Hasil cakupan
 
