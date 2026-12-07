@@ -123,7 +123,7 @@ Tidak ada alur participant intake terpisah: jangan membuat token undangan pesert
 |---|---|---|---|
 | POST `/public/checkout/contexts` | Anonymous public checkout; abuse/rate limit | `checkoutKind`, `participantCount`, and exactly one typed target: `departureId` for OPEN_TRIP_BOOKING or `privateTripOfferId` for PRIVATE_TRIP_OFFER_ACCEPTANCE | Opaque context + participant slot references; Secure/HttpOnly context cookie set by server; target/count become immutable |
 | POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | `evidenceType` + file metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot/evidence type |
-| POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING_SCAN |
+| POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING |
 | GET `/public/checkout/contexts/{contextId}/uploads/{uploadId}` | Same checkout context | — | PENDING/CLEAN/REJECTED/ERROR; no storage key or download URL |
 | POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntents[]` per participant | Booking created only when every required evidence-type upload is CLEAN and bound to the matching participant slot |
 
