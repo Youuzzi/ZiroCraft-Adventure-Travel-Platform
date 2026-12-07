@@ -7,7 +7,7 @@
 - Logical Schema, Data Dictionary, dan Prisma Schema konsisten pada **96 tabel dan 808 kolom eksplisit**.
 - DDL Design memetakan seluruh 96 tabel; Prisma baseline migration 0001 membuat 95 tabel; security migration 0004 menambah tabel `rate_limit_buckets`, sedangkan migration 0003/0005 menambah kolom lifecycle MFA/recovery. SQL integrity migration 0002 tetap memiliki constraint/index/trigger domain awal.
 - Kelima migration telah diterapkan pada baseline PostgreSQL 18.7 CI. Setiap perubahan harus tetap diverifikasi melalui clean migration deploy dan catalog assertions pada run CI yang relevan.
-- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; branch security replacement masih menunggu validasi penuh.
+- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
 - Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -75,7 +75,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
-- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (ROUND ke dua desimal) dan balance adalah sisa kewajiban.
+- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP minimal 50% (minimum dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
 - [x] Nominal tahap dihitung backend; pelanggan tidak dapat mengirim nominal DP arbitrer.
 - [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
@@ -113,7 +113,7 @@ Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan pol
 5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
 6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
 
-Keputusan DP 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, confirmation after DP, dan expiry tetap PENDING NUN. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, confirmation after DP, dan expiry tetap PENDING NUN. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
@@ -151,7 +151,7 @@ Schema baseline belum mencakup semua kebutuhan operasional yang dibuktikan oleh 
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
-- DP ditetapkan tepat 50%, bukan minimum 50%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
+- DP ditetapkan minimal 50%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan paling lambat H-3 sebelum Departure.
 - Data Pemesan dan data peserta dipisahkan; setiap peserta mengisi data miliknya sendiri. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
 - Satu bootstrap Owner nyata per instalasi; tidak ada dummy accounts.
