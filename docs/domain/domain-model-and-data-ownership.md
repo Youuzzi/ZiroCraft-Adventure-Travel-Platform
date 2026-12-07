@@ -160,10 +160,15 @@ Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | TripExecution | Catatan pelaksanaan untuk Departure yang dijalankan |
-| OperationalChecklist | Template checklist persiapan/pelaksanaan |
-| ChecklistRecord | Hasil checklist pada TripExecution |
-| CrewProfile | Profil Guide, Assistant, Porter, dokumenter, atau peran lapangan lain |
-| CrewAssignment | Penugasan CrewProfile ke TripExecution/Departure beserta fungsi dan rentang tugas |
+| DeparturePreparation | Parent persiapan PRE_TRIP per Departure, terpisah dari TripExecution |
+| DeparturePreparationChecklistRecord | Snapshot item PRE_TRIP dan status/notes/actor sebelum TripExecution |
+| OperationalChecklist | Template checklist PRE_TRIP, ON_TRIP, atau POST_TRIP |
+| ChecklistRecord | Hasil checklist ON_TRIP/POST_TRIP pada TripExecution; bukan penyimpanan PRE_TRIP |
+| DepartureParticipantAttendance | Fakta operasional registration, presence, dan actual departure per BookingParticipant/Departure |
+| CrewProfile | Profil Guide, Assistant, Porter, dokumenter, atau peran lapangan lain; bukan User/Admin account |
+| CrewRole | Katalog kode role operasional yang dikendalikan dan dikelola terpisah dari permission Dashboard |
+| DepartureCrewAssignment | Rencana penugasan CrewProfile ke Departure sebelum TripExecution |
+| CrewAssignment | Penugasan aktual CrewProfile ke TripExecution; dapat ditautkan ke planned assignment atau ad-hoc dengan audit |
 | OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
 
 Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant immutable yang membedakan peserta terdaftar, hadir, dan benar-benar berangkat. Snapshot tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
