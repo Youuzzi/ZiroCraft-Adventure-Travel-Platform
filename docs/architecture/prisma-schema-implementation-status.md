@@ -4,7 +4,7 @@
 
 ## 1. Baseline schema
 
-- Main now has 99 models/tables and 862 scalar columns after PR #40 merged SG-001 (three tables and 54 scalar columns). The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation and clean PostgreSQL 18.7 migration/catalog CI passed in run #47816998631; no production deployment has occurred.
+- Main now has 99 models/tables and 862 scalar columns after PR #40 merged SG-001 (three tables and 54 scalar columns). The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation and clean PostgreSQL 18.7 migration/catalog PR CI #47816998631 and main push CI #47817463800 both passed; no production deployment has occurred.
 - Logical Schema dan Data Dictionary juga mencatat 99 tabel / 862 kolom pada main.
 - Enam migration berada pada main:
   1. `20261205080000_initial_schema`
@@ -35,7 +35,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed CI #47816998631 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
+| SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
