@@ -127,7 +127,7 @@ READY does not automatically start TripExecution. TripExecution start is a separ
 | Current | Event | Next | Rule |
 |---|---|---|---|
 | PENDING | Complete | COMPLETED | Actor/time captured server-side; notes optional |
-| PENDING | Skip | SKIPPED | Only if optional; reason required |
+| PENDING | Skip | SKIPPED | Only if optional; non-empty notes carry the skip reason |
 | COMPLETED | Correct/reopen item | PENDING | Preparation must be DRAFT; reason/audit; preserve change history in AuditEvent |
 | SKIPPED | Reopen item | PENDING | Preparation must be DRAFT; reason/audit |
 | Any | Edit after TripExecution exists | unchanged | Reject |
@@ -138,11 +138,11 @@ A READY transition is rejected if any `is_required_snapshot=true` row is not COM
 
 ### 6.1 Readiness gate on execution start
 
-The TripExecution start use case must require a READY DeparturePreparation for every Departure (recommended V1 invariant), including an explicit no-checklist acknowledgement when no items apply. It must:
+If NUN approves the recommended mandatory-preparation policy, the TripExecution start use case requires a READY DeparturePreparation for every applicable Departure, including an explicit no-checklist acknowledgement when no items apply. Until approval, this remains a design recommendation and must not be enforced as a confirmed business rule. When the gate is active, the use case must:
 1. Lock Departure first, following the existing Scheduling/Operations lock order.
 2. Validate Departure is in a startable status and has no existing TripExecution.
 3. Lock DeparturePreparation (if required by the applicable template policy).
-4. Validate Preparation READY, expected version, all required rows COMPLETED, no cancelled state, and no-checklist reason when child count is zero.
+4. When the mandatory-preparation gate is active, validate Preparation READY, expected version, all required rows COMPLETED, no cancelled state, and no-checklist reason when child count is zero. When the gate is not approved, do not block start solely because Preparation is absent or not READY.
 5. Create TripExecution IN_PROGRESS with server timestamp; do not trust client startedAt.
 6. In the same transaction, mark Preparation as locked by execution start (either immutable trigger checks existence of TripExecution or explicit locked_at/execution_started_at snapshot field).
 7. Continue SG-004 planned crew snapshot handoff in the same transaction once that design is closed.
@@ -222,13 +222,13 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 - Only active PRE_TRIP templates can be snapshotted; ON_TRIP/POST_TRIP rejected.
 - Template edit/deactivation after snapshot does not mutate preparation records.
 - Every item snapshot stores template name/scope, label/order/required and source IDs.
-- Required item cannot be SKIPPED; optional SKIPPED requires non-empty reason.
+- Required item cannot be SKIPPED; optional SKIPPED requires non-empty notes as the skip reason.
 - READY rejected when any required item is not COMPLETED.
 - Optional PENDING/SKIPPED does not block READY.
 - READY requires expectedVersion; stale update returns conflict.
 - Reopen READY requires permission + reason + AuditEvent and only before TripExecution.
 - No preparation/checklist update after TripExecution exists, including ABORTED.
-- TripExecution start is rejected when Preparation is missing or not READY; no fake TripExecution row is created. Empty preparation requires an explicit no-checklist reason.
+- If NUN approves mandatory preparation, TripExecution start is rejected when Preparation is missing or not READY; no fake TripExecution row is created. Empty applicable preparation requires an explicit no-checklist reason.
 - Schedule/route/Meeting Point material change invalidates READY.
 - Departure cancellation makes Preparation terminal CANCELLED.
 - History snapshot records preparation state and item snapshots; old history revisions remain immutable.
