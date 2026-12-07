@@ -47,36 +47,28 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 
 1. IdempotencyRecord (unique claim) untuk operasi idempoten.
 2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
-3. OperationalChecklist rows (khusus PRE_TRIP snapshot), urut berdasarkan UUID menaik.
-4. ChecklistItem rows (khusus PRE_TRIP snapshot), urut berdasarkan UUID menaik.
-5. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-6. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-7. Booking rows, urut berdasarkan UUID menaik.
-8. BookingCancellationRequest bila use case memutuskan cancellation.
-9. PaymentObligation.
-10. PaymentSubmission.
-11. PaymentTransaction.
-12. Refund.
-13. DeparturePreparation (untuk readiness/reopen/TripExecution start).
-14. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewRole/CrewProfile lock).
-15. CrewRole rows, urut code menaik.
-16. CrewProfile rows, urut UUID menaik.
-17. DepartureParticipantAttendance rows, urut participant_reference/id.
-18. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
-19. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+3. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+4. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+5. Booking rows, urut berdasarkan UUID menaik.
+6. BookingCancellationRequest bila use case memutuskan cancellation.
+7. PaymentObligation.
+8. PaymentSubmission.
+9. PaymentTransaction.
+10. Refund.
+11. TripExecution (existing row, atau insert di dalam transaksi start).
+12. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+13. DepartureParticipantAttendance rows, urut participant_reference/id.
+14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. Checkout context/upload locks hanya digunakan pada finalization; upload-intent creation mengunci context → upload tanpa mengunci Departure/Booking, sedangkan cleanup hanya mengunci upload row dan tidak pernah mengambil lock parent.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
 - Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → DepartureParticipantAttendance. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
-- Booking confirmation, attendance marking, preparation, planned/actual crew, Departure schedule update, dan history finalization selalu mengunci Departure lebih dahulu. Booking confirmation tidak boleh mengunci Booking sebelum Departure.
-- PRE_TRIP preparation create mengunci IdempotencyRecord → Departure → selected OperationalChecklist rows sorted → active ChecklistItem rows sorted; snapshot parent/children, hash, actor/time, AuditEvent, and OutboxMessage are committed atomically. Template-management writes lock template → item and never acquire Departure, preventing a reverse lock cycle.
-- Preparation item update/READY/reopen mengunci Departure → DeparturePreparation → child records in stable ID order; every successful mutation increments parent version. Append locks Departure → source template/item → DeparturePreparation → child rows to preserve the canonical lock order, requires parent DRAFT, recomputes the hash over the full ordered snapshot set, and preserves all prior snapshot rows.
-- TripExecution start mengunci Departure → DeparturePreparation only when the approved mandatory-preparation policy applies → TripExecution insert → CrewRole rows sorted → CrewProfile rows sorted → planned assignment rows. It rejects any unresolved PLANNED assignment, copies CONFIRMED rows only, marks them ACTUALIZED, and creates actual rows in the same transaction. If crew validation/handoff fails, TripExecution insert and all crew changes roll back.
-- Material Departure schedule/route/Meeting Point changes mengunci Departure → DeparturePreparation → CrewProfile sorted → assignment rows; if Preparation is READY, the same transaction returns it to DRAFT, clears the current ready marker, increments version, and records system actor/reason/audit. Departure cancellation before execution locks Departure → Preparation and makes it CANCELLED. History finalization locks Departure → Preparation → history rows and snapshots the preparation state.
-- Planned assignment create/replacement locks Departure → CrewRole rows sorted → CrewProfile rows sorted → planned assignment rows. Confirm/withdraw/cancel locks Departure → CrewProfile → planned row and validates expectedVersion. Actual add/remove locks Departure → TripExecution → CrewRole → CrewProfile → actual row. Departure schedule update locks Departure → DeparturePreparation → CrewProfile sorted → planned/actual assignment rows and revalidates overlap. CrewProfile deactivation locks CrewProfile and rejects while active PLANNED/CONFIRMED or IN_PROGRESS ACTIVE assignments exist; CrewRole deactivation locks the role row and prevents new assignment but does not rewrite existing/history rows.
-- Attendance marking locks Departure → attendance rows sorted. History finalization locks Departure → DeparturePreparation → attendance rows sorted → history rows, so the archived preparation and participant facts share one consistent snapshot. Booking confirmation adds Booking/Payment locks before attendance according to the canonical order.
+- Booking confirmation, attendance marking, Departure crew roster writes, Departure schedule update, and history finalization lock Departure before their scoped child rows. Booking confirmation does not lock Booking before Departure.
+- Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for SG-004 V1.
+- TripExecution start locks Departure and inserts TripExecution; it does not lock or validate a PRE_TRIP Preparation and does not copy crew roster rows.
+- Attendance marking locks Departure → attendance rows sorted. History finalization locks Departure → attendance rows sorted → roster rows sorted → history rows, so participant and crew snapshots share one consistent view. Booking confirmation adds Booking/Payment locks before attendance according to the canonical order.
 - History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
