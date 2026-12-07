@@ -79,6 +79,17 @@ BEGIN
     unique_index_count, partial_or_expression_unique_count, operational_index_count,
     check_count, trigger_count;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'payment_obligations_deposit_amount_ck'
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount IS NOT NULL%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount >=%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount < amount_due%'
+  ) THEN
+    RAISE EXCEPTION 'DP CHECK must require non-null deposit >=50% and <100%';
+  END IF;
+
   IF table_count <> 99 THEN
     RAISE EXCEPTION 'expected 99 application tables, found %', table_count;
   END IF;
