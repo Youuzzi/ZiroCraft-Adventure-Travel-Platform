@@ -219,6 +219,14 @@ Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang te
 
 Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
 
+### 4.3.1 Payment proof upload intent
+
+| Method & path | Actor | Request | Response | Rule |
+|---|---|---|---|---|
+| POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Verified Booking access; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, short-lived upload target, expiry | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
+
+The upload intent is part of the existing NUN website payment journey, not a hosted checkout or separate payment link. Expired/unattached proof assets are reconciled by media cleanup; a proof asset cannot be attached to a different Booking or another purpose.
+
 ### 4.3 Submit payment evidence
 
 | Method & path | Actor | Request | Response |
@@ -232,6 +240,8 @@ Rules:
 - Rejected submission may be resubmitted as a new claim for that stage. Accepted stage cannot be resubmitted as another recognized transaction.
 - Same idempotency key/payload does not create duplicate submission.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
+
+| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Short-lived read-only access to PAYMENT_PROOF | Binary read is separate from submission metadata and verification |
 
 ## 5. Payment verification and recognized transaction
 
@@ -270,6 +280,8 @@ Cancellation request and cancellation decision are distinct. Capacity release, B
 
 ## 7. Refund and payout
 
+Refund payout proof upload intent is scoped to a specific payout attempt and creates purpose REFUND_PROOF + visibility RESTRICTED. The asset cannot be reused for Payment or Finance. Binary read uses `payment.refund.payout.proof.read` with fresh step-up, reason, and audit.
+
 Refund is managed by Admin; no public refund form. Refund is linked to a specific source PaymentTransaction. A Booking with DP and balance may therefore have separate Refund records per source transaction.
 
 | Method & path | Permission | Request | Response |
@@ -278,7 +290,9 @@ Refund is managed by Admin; no public refund form. Refund is linked to a specifi
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | File metadata | `mediaAssetId`, short-lived upload target | Server assigns REFUND_PROOF + RESTRICTED |
 | POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofMediaAssetId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success; proof must be REFUND_PROOF + RESTRICTED |
+| GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Short-lived read-only REFUND_PROOF access | Subject scope and AuditEvent required |
 
 Rules:
 - Refund approval is not proof that money was sent.
