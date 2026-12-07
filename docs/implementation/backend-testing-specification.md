@@ -108,65 +108,29 @@ Canonical model, registration timing, and state transitions: [SG-002 Design V1](
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
 - No walk-in attendee appears without Booking registration.
 
-## SG-003 detailed acceptance suite
+## SG-003 — simplified PRE_TRIP scope
 
-Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure-preparation-design.md). The stable scenario IDs below are also referenced by backend data traceability and the SG-003 frontend specification.
+The former scenarios SG003-PREP-001..019 are retired. V1 has no DeparturePreparation, PRE_TRIP checklist CRUD, readiness state, evidence center, or mandatory readiness gate.
 
-| Scenario | Layer | Expected outcome |
+| Scenario | Layer | Expected result |
 |---|---|---|
-| SG003-PREP-001 — create one Preparation | API + PostgreSQL integration | One DRAFT parent per Departure; active PRE_TRIP snapshots only; deterministic hash and server actor/time |
-| SG003-PREP-002 — duplicate create | API/idempotency | Same key/payload returns original result; same key/different payload conflicts; no duplicate parent |
-| SG003-PREP-003 — template/item selection | PostgreSQL + API | Inactive/wrong-scope/duplicate/foreign template or inactive item rejected; empty selected template rejected |
-| SG003-PREP-004 — source ownership | PostgreSQL constraints | ChecklistItem/template pair mismatch rejected by composite FK |
-| SG003-PREP-005 — immutable snapshot | PostgreSQL integration | Template/item edits or deactivation do not rewrite existing snapshot values/hash |
-| SG003-PREP-006 — required/optional item rules | API + PostgreSQL | Required SKIPPED rejected; optional SKIPPED requires non-empty notes as skip reason; COMPLETED captures actor/time |
-| SG003-PREP-007 — READY gate | API + PostgreSQL | Required incomplete blocks READY; zero-item READY requires noChecklistReason |
-| SG003-PREP-008 — optimistic version | API + concurrency | Stale expectedVersion returns 409; every accepted child/parent mutation increments parent version |
-| SG003-PREP-009 — reopen/correct item | Authorization + API | Reopen requires permission/reason/audit and only before execution; item PENDING correction requires DRAFT + reason |
-| SG003-PREP-010 — append new requirement | API + PostgreSQL | Active PRE_TRIP item appended only to DRAFT after explicit reason; old snapshot rows remain unchanged |
-| SG003-PREP-011 — material Departure change | PostgreSQL + integration | Schedule/route/Meeting Point change invalidates READY atomically; non-material display edit does not |
-| SG003-PREP-012 — execution start gate | API + PostgreSQL | When mandatory policy is approved, absent/not-READY/stale Preparation blocks start; no partial TripExecution |
-| SG003-PREP-013 — post-start immutability | PostgreSQL constraints | Parent/child INSERT/UPDATE/DELETE rejected after TripExecution exists, including ABORTED |
-| SG003-PREP-014 — cancellation | API + transaction | Departure cancellation before start sets Preparation CANCELLED; terminal state cannot reopen |
-| SG003-PREP-015 — concurrency | PostgreSQL concurrency | READY vs start, schedule change vs READY, and duplicate create serialize with deterministic outcomes |
-| SG003-PREP-016 — history snapshot | API + PostgreSQL | History captures Preparation status/version/hash/item states; old history revisions immutable |
-| SG003-PREP-017 — privacy | Security/API | Notes/history contain no participant PII, KTP, health details, or evidence bytes |
-| SG003-PREP-018 — no evidence attachment | API/security | No generic MediaAsset or file upload route exists for PRE_TRIP until separate evidence policy/contract is approved |
-| SG003-PREP-019 — idempotent append and transitions | API/idempotency | Duplicate same-key/same-payload append/READY/reopen returns original result without duplicate child rows or duplicate audit events; same key/different payload conflicts |
+| SG003-OPS-001 — no PRE_TRIP readiness dependency | API + integration | TripExecution start is not rejected because a PRE_TRIP Preparation/READY record is absent |
+| SG003-OPS-002 — no PRE_TRIP preparation routes | API/security | No Preparation create/read/update/ready/reopen route is exposed |
+| SG003-OPS-003 — checklist scope | API + PostgreSQL | Execution ChecklistRecord use is limited to ON_TRIP/POST_TRIP; PRE_TRIP packing guidance remains CMS editorial content |
+| SG003-OPS-004 — Restricted Evidence boundary | Security/API | KTP/health evidence remains in Restricted Evidence and cannot be attached through CMS Media or WhatsApp workflows |
 
-The earlier acceptance bullets are retained as implementation-level assertions; these IDs provide traceable evidence targets.
+## SG-004 — minimal Departure crew roster
 
-## SG-004 detailed acceptance suite
+The former scenarios SG004-CREW-001..023 for planned/actual lifecycle, overlap/buffer enforcement, role catalogue, and atomic handoff are retired.
 
-Canonical model, lock protocol, and expected outcomes: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). Stable scenario IDs are referenced by data traceability and the SG-004 frontend specification.
-
-| Scenario | Layer | Expected outcome |
+| Scenario | Layer | Expected result |
 |---|---|---|
-| SG004-CREW-001 — create planned assignment | API + PostgreSQL | Planned row exists before TripExecution; CrewProfile and CrewRole must be ACTIVE |
-| SG004-CREW-002 — idempotent create/commands | API/idempotency | Same key/payload returns original result; different payload conflicts; no duplicate assignment/audit |
-| SG004-CREW-003 — role/profile validation | API + PostgreSQL | Inactive profile/role cannot receive a new assignment |
-| SG004-CREW-004 — uniqueness and role cardinality | PostgreSQL | Duplicate Departure/CrewProfile/role rejected; multi-role rule follows NUN decision |
-| SG004-CREW-005 — confirm/withdraw/cancel | Authorization + API | expectedVersion, actor/time and reason enforced; terminal rows cannot mutate |
-| SG004-CREW-006 — replace assignment | API + PostgreSQL | Old row SUPERSEDED with reason and new PLANNED row created atomically |
-| SG004-CREW-007 — planned overlap | PostgreSQL trigger | Overlap across different Departures rejected using Departure absolute interval and approved buffer |
-| SG004-CREW-008 — concurrent planned overlap | PostgreSQL concurrency | Same CrewProfile row lock serializes conflicting concurrent assignments; exactly one commits |
-| SG004-CREW-009 — schedule update overlap | PostgreSQL trigger | Material Departure schedule update rejected if it creates a crew overlap; no update after TripExecution exists |
-| SG004-CREW-010 — actual overlap and overrun | PostgreSQL trigger | IN_PROGRESS actual assignment reserves until execution terminal; COMPLETED/ABORTED releases future reservation |
-| SG004-CREW-011 — execution start handoff | API + transaction | All PLANNED rows resolved; CONFIRMED rows copied once and marked ACTUALIZED in same transaction |
-| SG004-CREW-012 — idempotent start | API/idempotency | Retry returns same TripExecution and actual crew; no duplicate actual rows |
-| SG004-CREW-013 — source composite FK | PostgreSQL constraints | Actual source must match same Departure/CrewProfile/role; wrong link rejected |
-| SG004-CREW-014 — ad-hoc actual crew | API + authorization | Only IN_PROGRESS; requires actual.manage, reason/notes and overlap validation |
-| SG004-CREW-015 — actual removal | API + PostgreSQL | REMOVED soft state with actor/time/reason; only while IN_PROGRESS |
-| SG004-CREW-016 — terminal execution freeze | PostgreSQL | COMPLETED/ABORTED blocks actual assignment add/remove |
-| SG004-CREW-017 — CrewProfile deactivation | PostgreSQL trigger | INACTIVE/ARCHIVED rejected while PLANNED/CONFIRMED or IN_PROGRESS ACTIVE assignments exist |
-| SG004-CREW-018 — CrewRole deactivation | API + PostgreSQL | Inactive role blocks new assignments; existing planned assignments remain valid/actualizable and historical assignments remain readable |
-| SG004-CREW-019 — history/privacy | API + PostgreSQL | Planned/actual/replacement/removal facts snapshot separately; no private phone |
-| SG004-CREW-020 — identity isolation | Security | CrewProfile/CrewRole never create User, RoleGrant, credential, or Dashboard session |
-| SG004-CREW-021 — role/buffer policy boundaries | API + PostgreSQL | Multi-role and overlap buffer behavior follows only approved NUN policy; baseline 0 until decision |
-| SG004-CREW-022 — isolation/trigger consistency | PostgreSQL concurrency | Trigger and application use same lock order/isolation; READ COMMITTED re-query after row lock or bounded SERIALIZABLE retry |
-| SG004-CREW-023 — Crew PII authorization | API/security | crew.read never exposes phone_private; crew.pii.read plus resource scope is required and every private-phone read is audited |
-
-These IDs replace the earlier unnumbered acceptance bullets as traceable evidence targets.
+| SG004-ROSTER-001 — roster read scope | API + authorization | Admin reads only the roster for an authorized tenant/Departure |
+| SG004-ROSTER-002 — add roster entry | API + PostgreSQL | Active CrewProfile and non-empty role label create one Departure roster entry |
+| SG004-ROSTER-003 — edit/remove roster entry | API + audit | Authorized edit/remove persists and records administrative audit; no assignment lifecycle state machine |
+| SG004-ROSTER-004 — inactive crew | API + PostgreSQL | Inactive CrewProfile cannot be newly assigned |
+| SG004-ROSTER-005 — privacy | API/security | Roster responses never expose phone_private; private contact access remains separately authorized/audited |
+| SG004-ROSTER-006 — history snapshot and execution independence | API + PostgreSQL | Departure History snapshots display name/role label; empty/unconfirmed roster does not block TripExecution and no automatic handoff occurs |
 
 ## 6. Authentication and authorization suite
 
