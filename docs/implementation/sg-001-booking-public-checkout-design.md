@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **DESIGN HOLD — baseline teknis terdokumentasi; dua semantic gate bisnis SG-001 masih terbuka dan engineering closure belum selesai.** Kebijakan WNI-only, peserta minimal 17 tahun pada checkout, dan KTP sisi depan saja adalah baseline product owner; konfirmasi operasional NUN tetap perlu dicatat.
+> Status: **DESIGN HOLD — baseline bisnis SG-001 telah ditetapkan; engineering closure dan rekonsiliasi lintas kontrak/schema masih belum selesai.** Kebijakan WNI-only, peserta minimal 17 tahun pada checkout, dan KTP sisi depan saja adalah baseline product owner; konfirmasi operasional NUN tetap perlu dicatat.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
