@@ -159,7 +159,7 @@ Rules:
 9. Server-to-server worker/provider callback menggunakan workload/provider authentication, bukan pengecualian Origin untuk cookie session.
 10. CORS dan Origin validation adalah kontrol berbeda; mengaktifkan CORS tidak otomatis mengamankan CSRF.
 
-Branch pengganti menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
+Implementasi Origin policy yang telah merged ke main menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
 
 ## 8. Durable rate limiting
 
@@ -187,11 +187,11 @@ Required actions:
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (default 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (default 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
-Branch pengganti menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
+PR #29 telah menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job; implementasi tersebut sudah berada di main. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
 
 ## 9. MFA secret encryption dan key management
 
-Branch pengganti menggunakan AES-256-GCM:
+Implementasi encryption envelope yang merged ke main menggunakan AES-256-GCM:
 - 32-byte key.
 - Random 12-byte IV.
 - 16-byte authentication tag.
