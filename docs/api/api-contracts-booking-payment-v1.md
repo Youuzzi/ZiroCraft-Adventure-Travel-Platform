@@ -81,7 +81,7 @@ Request contract:
 Rules:
 - `participantConfirmation` adalah checkbox deklarasi per peserta. V1 hanya menerima peserta minimal 17 tahun pada saat checkout; tidak ada `attestationMode` atau parent/guardian flow. Server membuat `dataConfirmedAt` dan memvalidasi `confirmationTextVersion`; browser tidak boleh mengirim timestamp. Deklarasi ini bukan verifikasi identitas. Booker boleh membantu mengisi data, tetapi tidak otomatis menjadi pihak yang mengonfirmasi data peserta dewasa lain.
 - Checkout V1 menerapkan eligibility WNI-only. Tidak ada `region`/nationality field, nationality selector, passport field, atau WNA flow pada payload V1. Kebijakan ini tidak boleh dijadikan constraint permanen pada identity model; dukungan WNA kelak memerlukan identity-document abstraction dan perubahan API/schema yang additive.
-- Contoh `gender` pada payload bersifat ilustratif, bukan vocabulary final; jangan mengunci enum sebelum keputusan NUN dicatat.
+- Gender direkomendasikan memakai controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`; finalisasi allowlist menunggu konfirmasi bahwa vocabulary ini cocok dengan form SIMAKSI/perizinan NUN.
 - `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §9.1 harus disediakan. Setiap peserta mengonfirmasi data pada bagian form masing-masing.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
 - Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
