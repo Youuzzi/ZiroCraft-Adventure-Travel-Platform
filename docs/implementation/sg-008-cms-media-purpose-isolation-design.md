@@ -99,6 +99,8 @@ Tambahkan trigger terpisah yang menolak UPDATE `media_assets.purpose` dan `stora
 
 Alternatif composite FK dengan discriminator purpose pada setiap association row dapat digunakan bila hasil prototype menunjukkan lebih sederhana, tetapi menambah kolom discriminator berulang dan sinkronisasi Prisma/SQL. Baseline rekomendasi adalah trigger karena tiap association table mempunyai satu expected constant dan FK existing tetap utuh. CHECK biasa tidak dapat membaca row MediaAsset lain, sehingga tidak cukup untuk cross-table purpose enforcement.
 
+Financial proof/attachment assets must not be reused across source records. Add partial UNIQUE indexes for non-null `payment_submissions.proof_media_asset_id` and `expenses.attachment_media_asset_id`, and a UNIQUE constraint/index for required `refund_payouts.proof_media_asset_id`. CMS_CONTENT and CATALOG_CONTENT may be reused by multiple associations within their own purpose because revision snapshots legitimately reuse a common visual asset.
+
 ### 4.3 Purpose guard matrix
 
 | Association | Expected purpose | Null allowed |
@@ -241,6 +243,7 @@ Asset deletion is not a CMS endpoint. Orphan cleanup checks all eight associatio
 ## 8. Acceptance and database tests
 
 ### Database / migration
+- A PAYMENT_PROOF asset cannot be attached to more than one PaymentSubmission; REFUND_PROOF cannot be reused across RefundPayout rows; EXPENSE_ATTACHMENT cannot be reused across Expense rows.
 - Each of eight associations accepts only its expected purpose.
 - All eight association INSERT paths reject wrong-purpose asset.
 - All eight UPDATE paths reject reassignment to wrong-purpose asset.
