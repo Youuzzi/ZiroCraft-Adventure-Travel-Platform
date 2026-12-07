@@ -136,7 +136,7 @@ BEGIN
     INSERT INTO media_asset_upload_intents (
       media_asset_id, purpose, status, expires_at, booking_id
     ) VALUES (
-      v_cms_asset, 'CMS_CONTENT', 'AUTHORIZED', clock_timestamp() + interval '15 minutes', gen_random_uuid()
+      v_catalog_asset, 'CATALOG_CONTENT', 'AUTHORIZED', clock_timestamp() + interval '15 minutes', gen_random_uuid()
     );
   EXCEPTION WHEN OTHERS THEN
     v_rejected := true;
