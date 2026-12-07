@@ -15,6 +15,19 @@
 
 ## 2. Open Trip Booking
 
+### 2.0 Anonymous checkout context and KTP upload
+
+| Method & path | Actor | Request | Response | Rule |
+|---|---|---|---|---|
+| POST `/public/checkout-contexts` | Public; rate-limited | `checkoutKind`, typed target (`departureId` or `privateTripOfferId`), `participantCount` | Opaque context ID, server-created participant slot IDs, expiry; response sets host-only Secure/HttpOnly context cookie | Exactly one typed target; participant count/slots immutable; context ID is not a credential |
+| POST `/public/checkout-contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Matching context cookie; rate-limited | `evidenceType`, `mimeType`, `sizeBytes`, optional checksum | Upload intent ID, short-lived write-only upload target, expiry and required headers | Slot must belong to context; server chooses object key and allowed evidence type |
+| POST `/public/checkout-contexts/{contextId}/uploads/{uploadIntentId}/complete` | Matching context cookie | No trusted scan result supplied by client | Current verification/scan state | Backend independently verifies object/version/checksum and queues trusted scanning; browser cannot set UPLOADED/CLEAN |
+| GET `/public/checkout-contexts/{contextId}/uploads/{uploadIntentId}` | Matching context cookie | — | Safe upload/scan state and expiry | No object key, signed URL, or evidence metadata disclosure |
+
+The checkout context is temporary anonymous session state, not a customer account, login, participant invitation, or proof of identity. A context is bound to one checkout target and immutable participant count; changing either requires revocation and a new context. The cookie credential is never returned in JSON or placed in a URL. All state-changing API requests validate exact Origin and CSRF protection. Private Trip acceptance additionally requires the existing verified Offer-recipient access; the context cookie alone does not authorize Offer acceptance.
+
+The route names above are the canonical proposed API surface for the checkout-context lifecycle. Upload completion only asks the server to verify the object; scanner status remains server-controlled. KTP remains Restricted Evidence and never uses MediaAsset.
+
 ### 2.1 Create Booking
 
 | Method & path | Actor / permission | Request | Response |
@@ -51,7 +64,12 @@ Request contract:
       ],
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
-      "participantConfirmation": true
+      "participantConfirmation": {
+        "attestationMode": "PARTICIPANT_SELF",
+        "attestorFullName": null,
+        "attestorRelationship": null,
+        "confirmationTextVersion": "participant-data-v1"
+      }
     }
   ],
   "addOns": [
@@ -62,6 +80,8 @@ Request contract:
 ```
 
 Rules:
+- `participantConfirmation` adalah proposal contract, belum final sampai NUN menutup kebijakan attestation minor/dewasa yang tidak hadir. `attestationMode` membedakan peserta sendiri dari orang tua/wali; mode wali harus menyertakan nama dan hubungan yang dinyatakan. Server membuat timestamp attestation dan memvalidasi `confirmationTextVersion` terhadap versi teks aktif; browser tidak boleh mengirim timestamp. Deklarasi ini bukan verifikasi identitas. Booker tidak otomatis menjadi attestor peserta lain.
+- `region` dan contoh `gender` pada payload bersifat ilustratif, bukan vocabulary final; jangan mengunci enum/field semantic sebelum keputusan NUN dicatat.
 - `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §9.1 harus disediakan. Setiap peserta mengonfirmasi data pada bagian form masing-masing.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
 - Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
@@ -69,7 +89,7 @@ Rules:
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = satu pembayaran DP minimal 50% dan kurang dari 100% grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Backend memvalidasi batas minimum, nilai DP aktual, dan sisa tagihan; tidak ada cicilan tahap ketiga.
-- Booking, BookingParticipant rows, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, history, audit, outbox, dan idempotency result berada dalam transaction boundary yang ditetapkan. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
+- Initial checkout transaction mencakup Booking, BookingParticipant rows, RestrictedEvidenceRecord + temporary-upload claim, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, BookingStatusHistory, audit, outbox, idempotency result, dan completion checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`; tidak ada attendance registration pada checkout. DepartureParticipantAttendance baru dibuat pada transaksi konfirmasi Booking terpisah ketika Booking berubah menjadi `CONFIRMED`, sesuai Operations port SG-002. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website. Setiap bagian peserta memiliki konfirmasi kebenaran data. Tidak ada akun pelanggan, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
 
 Response example:
