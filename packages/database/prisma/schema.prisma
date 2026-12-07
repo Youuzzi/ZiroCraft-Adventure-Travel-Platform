@@ -380,7 +380,7 @@ model MediaAsset {
   rel_upload_intent MediaAssetUploadIntent? @relation("R_media_asset_upload_intents_media_asset_id")
   @@unique([id, purpose])
   @@unique([storage_key])
-  @@index([purpose, scan_status, visibility])
+  @@index([purpose, scan_status, visibility], map: "media_assets_purpose_scan_visibility_idx")
   @@map("media_assets")
 }
 
@@ -1825,14 +1825,14 @@ model MediaAssetUploadIntent {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_media_asset_id MediaAsset @relation("R_media_asset_upload_intents_media_asset_id", fields: [media_asset_id, purpose], references: [id, purpose], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_id MediaAsset @relation("R_media_asset_upload_intents_media_asset_id", fields: [media_asset_id, purpose], references: [id, purpose], onDelete: Restrict, onUpdate: Restrict, map: "media_asset_upload_intents_media_asset_purpose_fkey")
   rel_booking_id Booking? @relation("R_media_asset_upload_intents_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_refund_payout_attempt_id RefundPayoutAttempt? @relation("R_media_asset_upload_intents_refund_payout_attempt_id", fields: [refund_payout_attempt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_expense_id Expense? @relation("R_media_asset_upload_intents_expense_id", fields: [expense_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_created_by_user_id User? @relation("R_media_asset_upload_intents_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
-  @@index([status, expires_at])
-  @@index([purpose, status, uploaded_at])
+  @@index([status, expires_at], map: "media_asset_upload_intents_status_expires_idx")
+  @@index([purpose, status, uploaded_at], map: "media_asset_upload_intents_purpose_status_uploaded_idx")
   @@index([booking_id])
   @@index([refund_payout_attempt_id])
   @@index([expense_id])
