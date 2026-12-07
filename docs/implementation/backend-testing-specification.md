@@ -68,6 +68,73 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
+## SG-001 detailed acceptance suite
+
+The canonical scenario list and expected outcomes are maintained in [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Add at least these PostgreSQL/API/security tests before SG-001 implementation is released:
+
+- Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
+- Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
+- NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
+- One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
+- Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
+- Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
+- Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
+- Private Trip Offer acceptance uses a context bound to that exact Offer, requires the matching context cookie, and requires one CLEAN slot-bound upload per participant; two concurrent accepts create one Booking and one GROUP allocation.
+- SQL rollback after evidence row, allocation, payment obligation, attendance registration, audit/outbox, or idempotency write leaves no partial DB state; uploaded CLEAN object remains retryable if context valid.
+- Cleanup worker races claim and never deletes CLAIMED/legal-held evidence; orphan/missing-object reconciliation is idempotent.
+- Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
+
+## SG-002 detailed acceptance suite
+
+Canonical model, registration timing, and state transitions: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md). Add at least:
+- Booking PENDING_PAYMENT creates no attendance; Booking CONFIRMED creates exactly one ACTIVE/PENDING/PENDING row per participant in the same transaction.
+- Operations registration failure rolls back Booking confirmation; duplicate confirmation is idempotent.
+- Composite FKs reject participant/Booking/Departure mismatches.
+- CANCELLED/RESCHEDULED registration is terminal and excluded from active manifest; it remains available in history/audit.
+- All five allowed attendance/departure combinations pass; every other combination fails at DB level.
+- ABSENT automatically sets NOT_DEPARTED; DEPARTED requires PRESENT.
+- Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
+- Stale expectedVersion returns conflict; concurrent check-in/outcome updates cannot lost-update.
+- Finalization blocks ACTIVE/PENDING attendance and PRESENT/PENDING departure; cancelled/rescheduled rows do not block.
+- Finalization snapshots registration status, attendance/departure booleans/timestamps without PII.
+- Live attendance and history rows are immutable after finalization; correction creates a new revision with revision_reason and preserves old revision bytes/rows.
+- Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
+- No walk-in attendee appears without Booking registration.
+
+## SG-003 detailed acceptance suite
+
+Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Add at least:
+- One Preparation per Departure; duplicate create is idempotent; concurrent create with different template set conflicts.
+- Only active PRE_TRIP templates and active ChecklistItems can be snapshotted; ON_TRIP/POST_TRIP, inactive templates/items, wrong installation, and empty selected template are rejected.
+- Source ChecklistItem must belong to source OperationalChecklist (composite FK); snapshots preserve name/scope/label/order/required and template_set_hash.
+- Template edit/deactivation after snapshot does not mutate existing Preparation; explicit append/reopen is audited and never overwrites old snapshot.
+- Required item cannot be SKIPPED; optional SKIPPED requires non-empty reason; COMPLETED requires actor/time.
+- READY rejects incomplete required items; empty snapshot requires noChecklistReason; stale expectedVersion returns 409.
+- READY reopen requires operations.preparation.manage + reason + AuditEvent and is rejected after TripExecution exists.
+- TripExecution start is rejected if Preparation is absent/not READY; no TripExecution is created on failed readiness.
+- Preparation/item INSERT/UPDATE/DELETE after TripExecution start (including ABORTED) is rejected by DB guard.
+- Material Departure schedule/route/Meeting Point update invalidates READY; cancellation sets Preparation CANCELLED.
+- Concurrent READY vs execution start and schedule-change vs READY are serialized by the documented lock order.
+- DepartureHistory snapshot captures Preparation status/hash/items; old history revisions remain immutable.
+
+## SG-004 detailed acceptance suite
+
+Canonical model, lock protocol, and expected outcomes: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). Add at least:
+- CrewRole code must be active for new assignments; deactivation preserves historical role labels.
+- Only ACTIVE CrewProfile can receive new planned/actual assignment; profile deactivation is blocked while planned or IN_PROGRESS actual assignments exist.
+- Planned assignment can exist before TripExecution; one planned row per Departure/CrewProfile/role; replacement creates a new row and marks old SUPERSEDED with reason.
+- Confirm/withdraw/cancel transitions require expectedVersion, actor/time, and reason where required; no hard delete.
+- Multiple-role cardinality follows NUN policy; same crew can hold multiple role rows on one Departure only when allowed.
+- Concurrent assignment attempts for same CrewProfile on overlapping Departures: CrewProfile row-lock protocol serializes and exactly one commits.
+- Departure schedule update that creates an overlap is rejected; schedule update after TripExecution start is rejected.
+- Actual assignment overlap checks include only TripExecution IN_PROGRESS; terminal execution rows remain history but do not reserve future time.
+- TripExecution start copies CONFIRMED plan exactly once; source_planned_assignment_id composite link proves same Departure/CrewProfile/role; retry creates no duplicate.
+- Unconfirmed planned assignments are not silently copied; ad-hoc actual crew requires reason and actual.manage permission.
+- Actual removal changes status to REMOVED with actor/time/reason; no hard delete.
+- Trigger/lock behavior passes READ COMMITTED concurrency tests; SERIALIZABLE mode uses bounded retry if selected.
+- DepartureHistory snapshots planned/actual crew separately and excludes phone_private.
+- CrewProfile/ CrewRole never create User, RoleGrant, or Dashboard session.
+
 ## 6. Authentication and authorization suite
 
 Setiap Admin endpoint harus memiliki:
@@ -110,9 +177,14 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Publish menggunakan expected revision; concurrent publish menghasilkan satu pemenang.
 - Unpublish menghentikan public visibility tetapi menyimpan history.
 - Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
-- MediaAsset purpose immutable dan scoped; CMS/Catalog tidak dapat list/attach Payment, Refund, atau Expense assets.
-- Public delivery mensyaratkan purpose public-content, visibility PUBLIC, scan CLEAN, dan published relation valid.
+- MediaAsset purpose immutable dan scoped; CMS_CONTENT hanya dapat diakses CMS, CATALOG_CONTENT hanya oleh Catalog, dan tidak satu pun dapat list/attach Payment, Refund, atau Expense assets.
+- Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
 - RestrictedEvidenceRecord tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search.
+- All eight association INSERT/UPDATE guards reject the wrong purpose; payment/refund/expense proof binary reads require their own explicit permission and resource scope.
+- MediaAssetUploadIntent target must match Booking/RefundPayoutAttempt/Expense; financial intent cannot be claimed twice or attached to another resource; CMS/Catalog intents remain confined to their own purpose.
+- Migration backfills one CLAIMED intent per legacy financial source; legacy CMS/Catalog assets may remain without intent; same-purpose financial reuse is split per source record.
+- Upload authorization expiry blocks late upload; once object is verified UPLOADED, authorization expiry alone does not block claim; cleanup waits for uploaded_at + grace and confirms no association/legal hold.
+- Cross-purpose asset reuse is rejected; migration preflight flags ambiguous/unassociated assets and split-copy is checksum-preserving/idempotent.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.

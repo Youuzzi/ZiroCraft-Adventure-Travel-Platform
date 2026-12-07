@@ -139,7 +139,41 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE → INACTIVE/ARCHIVED; INACTIVE → ACTIVE/ARCHIVED.
 - ARCHIVED terminal untuk penugasan baru; assignment/history lama tetap tersimpan.
 
-### 2.19 CMS owners and revisions
+### 2.19 DepartureParticipantAttendance — SG-002 proposed
+Operational row is created only when Booking becomes CONFIRMED; checkout PENDING_PAYMENT creates no attendance row. Registration, presence, and actual departure are separate axes:
+- registrationStatus: ACTIVE, CANCELLED, RESCHEDULED. ACTIVE may transition to CANCELLED or RESCHEDULED; terminal registration states remain in history but leave active manifest.
+- attendanceStatus: PENDING, PRESENT, ABSENT. PENDING → PRESENT/ABSENT; corrections require separate permission, reason, expectedVersion, and audit.
+- departureStatus: PENDING, DEPARTED, NOT_DEPARTED. PENDING → DEPARTED/NOT_DEPARTED; ABSENT atomically sets NOT_DEPARTED; DEPARTED requires PRESENT.
+- Valid combinations: PENDING/PENDING; PRESENT/PENDING; PRESENT/DEPARTED; PRESENT/NOT_DEPARTED; ABSENT/NOT_DEPARTED. CANCELLED/RESCHEDULED registration is excluded from active manifest.
+- Before history finalization, every ACTIVE row must have terminal attendance/departure decisions. Finalized rows are immutable; post-finalization correction creates a new history revision.
+
+### 2.20 DeparturePreparation — SG-003 proposed
+Allowlist: DRAFT, READY, CANCELLED.
+- Created once per Departure; captures immutable snapshots of selected active PRE_TRIP template/items. Template edits/deactivation never mutate existing snapshots.
+- DRAFT → READY only when all required items are COMPLETED; optional items may remain PENDING or be SKIPPED with a reason. Required items cannot be SKIPPED.
+- READY may reopen to DRAFT only with permission, non-empty reason, expectedVersion, and audit, and only before TripExecution exists.
+- Departure cancellation makes preparation CANCELLED. TripExecution start requires READY; an empty applicable checklist still requires an explicit no-checklist acknowledgement/reason.
+- Once TripExecution exists (including ABORTED), preparation/checklist snapshots are read-only.
+
+### 2.21 DeparturePreparationChecklistRecord — SG-003 proposed
+Allowlist: PENDING, COMPLETED, SKIPPED.
+- PENDING → COMPLETED or SKIPPED; SKIPPED is allowed only for optional items and requires a non-empty reason.
+- Required item must be COMPLETED before preparation READY. Existing snapshots are not rewritten by template changes.
+
+### 2.22 DepartureCrewAssignment — SG-004 proposed
+Allowlist: PLANNED, CONFIRMED, WITHDRAWN, CANCELLED, SUPERSEDED, ACTUALIZED.
+- PLANNED → CONFIRMED, WITHDRAWN, CANCELLED, SUPERSEDED.
+- CONFIRMED → WITHDRAWN, CANCELLED, SUPERSEDED, ACTUALIZED.
+- ACTUALIZED records the immutable handoff to an actual CrewAssignment; do not reuse or re-actualize it.
+- Only PLANNED/CONFIRMED reserve crew availability; terminal/superseded rows remain for audit. No hard delete.
+
+### 2.23 CrewAssignment — SG-004 proposed actual assignment state
+Allowlist: ACTIVE, REMOVED.
+- Created only as an atomic TripExecution-start snapshot of CONFIRMED planned assignment or as an explicitly audited ad-hoc addition while execution is IN_PROGRESS.
+- ACTIVE → REMOVED only while TripExecution is IN_PROGRESS, with actor/time/reason and audit. COMPLETED/ABORTED execution freezes actual assignment rows.
+- Actualized source planned assignment, Departure, CrewProfile, and role must match. Removal is soft state; no hard delete.
+
+### 2.24 CMS owners and revisions
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
@@ -149,13 +183,13 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Articles (non-public V1) dan GalleryAlbum: DRAFT, PUBLISHED, UNPUBLISHED. Articles tidak boleh di-route publik sampai revision lifecycle disetujui.
 
-### 2.20 Destination and ExperienceCategory
+### 2.25 Destination and ExperienceCategory
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
 - INACTIVE tidak tersedia untuk relasi baru tetapi referensi historis dipertahankan.
 - ARCHIVED terminal untuk pemakaian baru; tidak menghapus snapshot lama.
 
-### 2.21 MediaAsset
+### 2.26 MediaAsset
 - visibility: PUBLIC, PRIVATE, RESTRICTED.
 - scan_status: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - PENDING_SCAN → CLEAN atau REJECTED.
@@ -164,16 +198,16 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - REJECTED terminal.
 - Public delivery mensyaratkan CLEAN + PUBLIC; perubahan visibility tidak melewati scan.
 
-### 2.22 User MFA
+### 2.27 User MFA
 mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at terisi dan revoked_at NULL. Recovery code hashed, single-use. MFA step-up policy ditegakkan oleh authorization service; credential state bukan user status.
 
-### 2.23 Finance
+### 2.28 Finance
 - Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
 - RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
 - FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
 - ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
 
-### 2.24 Outbox and notifications
+### 2.29 Outbox and notifications
 - OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
   - PENDING/RETRY_WAIT → PROCESSING saat worker memperoleh lease.
   - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
@@ -185,7 +219,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
-### 2.25 Legal Hold and retention
+### 2.30 Legal Hold and retention
 - LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya subject yang tertaut; CLOSED melepas hold setelah proses penutupan tercatat.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan retention_days. Durasi tiap kategori tetap menunggu validasi dasar hukum/operasional; tidak ada default universal.
 - AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.

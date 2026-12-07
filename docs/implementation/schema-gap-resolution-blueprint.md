@@ -18,6 +18,8 @@ Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounde
 
 ## 2. SG-001 — Participant data on public checkout (re-scope)
 
+> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 remains DESIGN HOLD until its explicit gates close.
+
 ### 2.1 Temuan dan keputusan alur
 
 Desain SG-001 sebelumnya mengusulkan `BookingParticipantIntake` dengan token, delivery channel, expiry, revocation, dan reissue. Proposal tersebut tidak sesuai dengan alur pelanggan yang ditetapkan: seluruh data peserta diisi langsung pada halaman checkout website publik, bukan melalui tautan intake terpisah.
@@ -51,17 +53,17 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | KTP address | Belum ada | Tambahkan penyimpanan terlindungi/encrypted sesuai klasifikasi PII |
 | Official hiking/SIMAKSI booking code | Belum ada | Tambahkan field dengan batas panjang/format yang ditentukan API |
 | Emergency contact relationship | Belum ada | Tambahkan field |
-| Health/allergy notes | `special_notes` tersedia | Gunakan hanya untuk catatan opsional yang memang diperlukan; batasi akses |
+| Health/allergy notes | `special_notes` tersedia tetapi semantiknya terlalu umum | Gunakan field khusus terenkripsi (`health_notes_ciphertext`) atau migrasi semantik secara eksplisit; batasi akses |
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dan evidence type khusus; bukan public MediaAsset |
 | Participant data confirmation | Belum ada | Tambahkan timestamp/record konfirmasi per peserta |
 
-Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada.
+Makna `region` (kewarganegaraan atau asal wilayah) dan aturan attestation peserta minor/tidak hadir masih PENDING NUN. Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
 
 ### 2.4 Transaction dan API requirements
 
-- `POST /public/bookings` menerima `participantCount` dan `participants[]`; jumlah elemen harus sama dengan participantCount.
+- `POST /public/bookings` memerlukan active checkout context cookie yang cocok dengan Departure target; `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
 - Setiap elemen peserta berisi field wajib sesuai register keputusan, konfirmasi per peserta, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
-- Backend memvalidasi semua peserta sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib.
+- Backend memvalidasi semua peserta dan satu CLEAN upload intent per slot sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib. NIK dikirim sebagai string 16 digit dan dienkripsi server-side.
 - Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, history, audit, outbox, dan idempotency result harus mengikuti transaction boundary Booking.
 - Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
 - Jika kapasitas tidak tersedia atau satu peserta gagal validasi, seluruh transaksi checkout gagal secara atomik; jangan meninggalkan Booking/slot peserta parsial.
@@ -89,179 +91,111 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 
 SG-001 includes three ephemeral models in addition to the confirmed BookingParticipant field extension. These are proposed schema names, not implemented models:
 
-- **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, expires_at, timestamps. No User/Booker account relation.
+- **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, checkout_kind, typed Departure/PrivateTripOffer target, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, idle/absolute expiry and timestamps. No User/Booker account relation.
 - **CheckoutParticipantSlot**: checkout_context_id, slot_number, opaque ID, created_at; UNIQUE(checkout_context_id, slot_number). One slot per participant.
-- **TemporaryRestrictedUpload**: participant_slot_id, evidence_type, opaque storage_key, expected/actual MIME/size/checksum, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED, scan_status PENDING/CLEAN/REJECTED, expires_at, claimed_at, claimed_evidence_record_id UNIQUE, timestamps.
+- **TemporaryRestrictedUpload**: context + participant_slot binding, evidence_type, opaque storage_key, expected/verified MIME/size/checksum/object version, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED, scan_status PENDING/CLEAN/REJECTED/ERROR, expires_at, claimed_at, claimed_evidence_record_id UNIQUE, timestamps.
 
-A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per slot. Partial unique index and unique claimed_evidence_record_id enforce this. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup deletes only expired unclaimed uploads after reconciliation/grace period. Exact TTL and upload size are engineering configuration, not NUN business decisions.
+A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per `(slot, evidence_type)`; KTP_FRONT is baseline and KTP_BACK is conditional on confirmed requirement. Partial unique index and unique claimed_evidence_record_id enforce this. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup deletes only expired unclaimed uploads after reconciliation/grace period. Engineering baseline proposal: 10 MiB per image (JPEG/PNG/HEIC subject to decoder support), 5-minute write authorization, context 30-minute idle/2-hour absolute, upload intent max 30 minutes, 24-hour cleanup grace. These values must be verified against infrastructure and deployed from one configuration source; they are not current runtime behavior.
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
-### 3.1 Masalah yang diverifikasi pada schema main
+> Detailed model, registration timing, two-axis state machine, history revision behavior, composite FK, correction permissions, migration, and tests: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). The detailed design supersedes older shorthand in this section; SG-002 remains DESIGN HOLD.
 
-DepartureHistoryParticipant sudah menyimpan snapshot nullable untuk was_present, actually_departed, dan attendance_recorded_at, tetapi row tersebut dimiliki oleh DepartureHistoryRecord yang merupakan snapshot historis. Tidak ada row operasional untuk check-in/correction ketika Departure masih berjalan. Mengubah DepartureHistoryParticipant secara langsung akan merusak prinsip history immutable.
+### 3.1 Verified gap
 
-Departure dan Booking sudah terhubung: Booking memiliki departure_id; BookingParticipant memiliki booking_id. TripExecution unik per Departure dan dibuat saat eksekusi dimulai. Attendance tidak boleh dipaksakan masuk ke TripExecution atau history snapshot.
+DepartureHistoryParticipant stores only immutable finalized booleans/timestamps. No live attendance record exists for check-in/correction. Booking starts PENDING_PAYMENT; attendance must not be created during checkout. It is registered only when Booking becomes CONFIRMED through Booking confirmation's Operations application port in the same transaction.
 
-### 3.2 Model proposal
+### 3.2 Proposed model
 
-Model: DepartureParticipantAttendance  
-Table: departure_participant_attendances
+- `DepartureParticipantAttendance`: one row per BookingParticipant + Departure, with composite FKs proving participant→Booking and Booking→Departure.
+- Separate registrationStatus (ACTIVE/CANCELLED/RESCHEDULED), attendanceStatus (PENDING/PRESENT/ABSENT), and departureStatus (PENDING/DEPARTED/NOT_DEPARTED).
+- Valid combinations: PENDING/PENDING, PRESENT/PENDING, PRESENT/DEPARTED, PRESENT/NOT_DEPARTED, ABSENT/NOT_DEPARTED. ABSENT atomically implies NOT_DEPARTED.
+- Add `registration_status_snapshot` and `departure_recorded_at` to DepartureHistoryParticipant; add `revision_reason` to DepartureHistoryRecord for revisions >1.
 
-| Field | Type proposal | Rule |
-|---|---|---|
-| id | UUID PK | Opaque identifier |
-| departure_id | UUID FK | Departure scope |
-| booking_id | UUID FK | Booking parent untuk composite integrity |
-| booking_participant_id | UUID FK | Peserta terdaftar |
-| attendance_status | VARCHAR(24) | PENDING, PRESENT, ABSENT |
-| departure_status | VARCHAR(24) | PENDING, DEPARTED, NOT_DEPARTED |
-| attendance_recorded_at / attendance_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan PRESENT/ABSENT |
-| departure_recorded_at / departure_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan aktual berangkat |
-| correction_reason | TEXT nullable | Wajib untuk perubahan setelah status awal dicatat |
-| version | INT | Optimistic concurrency |
-| created_at / updated_at | TIMESTAMPTZ | Audit timestamps |
+### 3.3 Lifecycle and finalization
 
-Rows dibuat untuk setiap BookingParticipant saat Booking finalization melalui Operations application port dalam transaction context yang sama; tidak ada cross-module direct table write. Default attendance_status/departure_status adalah PENDING. Dengan demikian manifest dapat membedakan belum diperiksa dari ABSENT. Booking rollback juga rollback attendance rows.
+1. Booking CONFIRMED creates ACTIVE/PENDING/PENDING attendance rows atomically; PENDING_PAYMENT checkout creates none.
+2. Booking cancellation/reschedule before check-in marks registration CANCELLED/RESCHEDULED; rows are retained and excluded from active manifest.
+3. Check-in and actual departure are separate decisions. Corrections before finalization require reason, expectedVersion, actor/time, AuditEvent.
+4. Finalization blocks while any ACTIVE participant remains PENDING; history maps two axes to booleans and stores registration status.
+5. After finalization, live attendance and old history revisions are immutable; corrections create a new DepartureHistoryRecord revision with reason/actor/time.
+6. Walk-in without Booking is out of V1; use Booking flow.
 
-### 3.3 Constraints dan integrity
+### 3.4 Open gates
 
-- UNIQUE(departure_id, booking_participant_id).
-- Composite FK memastikan booking_id memang milik departure_id dan booking_participant_id memang milik booking_id. Rekomendasi: unique pair pada Booking(id, departure_id) dan BookingParticipant(id, booking_id), lalu FK composite dari attendance; bila Prisma relation mapping tidak memadai, enforce melalui SQL constraint/trigger yang diuji catalog.
-- CHECK allowlist untuk kedua status.
-- departure_status = DEPARTED mensyaratkan attendance_status = PRESENT.
-- attendance_status = ABSENT tidak boleh berpasangan dengan departure_status = DEPARTED.
-- Setiap perubahan status memerlukan actor. Transisi dari PENDING tidak memerlukan correction_reason; perubahan atas keputusan yang sudah tercatat wajib reason.
-- UPDATE memakai expected version/optimistic concurrency; perubahan menghasilkan AuditEvent. Tidak ada hard delete selama Booking/Departure/history masih direferensikan.
-- Index manifest pada departure_id + attendance_status + departure_status; index subject pada booking_participant_id untuk query scoped.
-
-### 3.4 Lifecycle dan history snapshot
-
-1. Booking berhasil; Operations membuat satu row PENDING per participant melalui application port dalam transaction yang sama.
-2. Petugas membuka manifest berdasarkan Departure; default PENDING ditampilkan sebagai belum diperiksa, bukan absent.
-3. Check-in mengubah attendance_status menjadi PRESENT dan mencatat actor/time. No-show yang telah dipastikan diubah menjadi ABSENT.
-4. Setelah proses boarding, petugas mencatat DEPARTED atau NOT_DEPARTED. DEPARTED hanya valid bila PRESENT.
-5. Sebelum finalisasi manifest/history, semua peserta dalam active/eligible Departure roster harus memiliki keputusan terminal: PRESENT/ABSENT dan DEPARTED/NOT_DEPARTED. Booking yang dibatalkan/expired/released dikecualikan dari active roster berdasarkan Booking/CapacityAllocation source of truth; attendance rows historis tetap dipertahankan dan tidak dihapus. PENDING pada active roster memblokir finalization.
-6. DepartureHistory finalization membaca active roster dan attendance dalam snapshot transaction. Mapping dilakukan independen: attendance_status PRESENT → was_present=true; ABSENT → was_present=false; departure_status DEPARTED → actually_departed=true; NOT_DEPARTED → actually_departed=false. Dengan demikian peserta yang hadir tetapi tidak ikut berangkat tetap was_present=true dan actually_departed=false. History revision lama immutable; koreksi historis menghasilkan revision baru dengan reason/actor, bukan update snapshot lama.
-
-V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasional yang memiliki permission correction dapat mengubah dengan reason wajib dan audit. Dual control dapat ditambahkan jika kebijakan NUN kelak memerlukannya.
-
-### 3.5 Tests
-
-- Participant dari Booking/Departure lain ditolak oleh composite integrity.
-- Participant dari Booking cancelled/expired/released tidak muncul pada active manifest/finalization; attendance history tidak dihapus.
-- Row attendance otomatis dibuat satu kali untuk setiap BookingParticipant pada Booking finalization; retry/idempotency tidak menggandakan row.
-- Duplicate row untuk participant/Departure ditolak.
-- PENDING dibedakan dari ABSENT; manifest tidak menganggap peserta belum dicek sebagai no-show.
-- DEPARTED tanpa PRESENT ditolak.
-- ABSENT + DEPARTED ditolak.
-- Concurrent attendance updates tidak lost update; stale version ditolak.
-- Koreksi status setelah initial decision wajib reason, actor, dan AuditEvent.
-- History finalization memblokir PENDING dan membuat snapshot konsisten.
-- History revision lama tidak dapat diubah setelah correction revision dibuat.
+NUN confirms Booking confirmation timing (DP vs FULL), late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
 
 ## 4. SG-003 — DeparturePreparation dan PRE_TRIP checklist
 
+> Detailed lifecycle, snapshot model, template selection, no-checklist handling, execution lock, migration and acceptance criteria: [SG-003 Design V1](./sg-003-departure-preparation-design.md). This section is the concise baseline; the linked design owns exact field/transition/test contracts.
+
 ### 4.1 Masalah yang diverifikasi pada schema main
 
-OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required. Namun ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
+OperationalChecklist memiliki scope dan active flag; ChecklistItem memiliki label, sort_order, is_required tetapi belum memiliki is_active. ChecklistRecord wajib memiliki trip_execution_id. TripExecution unik per Departure dan hanya dibuat ketika perjalanan benar-benar dimulai. Karena itu PRE_TRIP checklist tidak memiliki parent persistence yang tepat sebelum keberangkatan. Membuat TripExecution IN_PROGRESS palsu hanya untuk menyimpan checklist melanggar lifecycle.
 
 ### 4.2 Model proposal
 
-Parent: DeparturePreparation (departure_id UNIQUE)
+Parent `DeparturePreparation`:
+- One per Departure (UNIQUE departure_id).
+- status DRAFT/READY/CANCELLED, optimistic version, template_set_hash, snapshot actor/time, ready actor/time, reopen reason/actor/time, cancellation reason/actor/time, and optional no_checklist_reason.
+- READY requires all required snapshot items COMPLETED. If no snapshot item applies, a non-empty no_checklist_reason is required.
+- No TripExecution FK is needed on the preparation parent; execution is discovered through the Departure relation and locks the preparation after start.
 
-- id UUID PK; departure_id UUID FK UNIQUE.
-- status: DRAFT, READY, STARTED, CLOSED.
-- trip_execution_id nullable UNIQUE FK, prepared_at, prepared_by_user_id, ready_at, ready_by_user_id, started_at, closed_at, closed_by_user_id.
-- version, created_at, updated_at.
+Child `DeparturePreparationChecklistRecord`:
+- Parent FK, source Checklist + ChecklistItem IDs, template name/scope and item label/order/required snapshots, status PENDING/COMPLETED/SKIPPED, notes, completion actor/time.
+- UNIQUE (preparation_id, source_checklist_item_id); composite FK proves source item belongs to source checklist.
+- Required item cannot SKIP; optional SKIPPED requires reason.
 
-Child: DeparturePreparationChecklistRecord
-
-- id UUID PK; departure_preparation_id FK.
-- checklist_item_id FK ke template item sumber.
-- checklist_name_snapshot, scope_snapshot, item_label_snapshot, sort_order_snapshot, is_required_snapshot.
-- status: PENDING, COMPLETED, SKIPPED.
-- notes; skipped_reason nullable; completed_by_user_id/completed_at; status_recorded_by_user_id/status_recorded_at; updated_by_user_id/updated_at; version.
-- UNIQUE(departure_preparation_id, checklist_item_id).
-
-Only active OperationalChecklist.scope = PRE_TRIP templates and active ChecklistItem rows are instantiated. Add ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true so individual items can be retired without deletion; OperationalChecklist.is_active controls the whole template. Snapshot fields preserve checklist name, label/order/required state at creation. Source rows are deactivated rather than destructively deleted while referenced.
+Add `ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true` so an item can be retired without destructive deletion. OperationalChecklist.is_active controls whole template. New preparation copies only selected active PRE_TRIP templates and their active items. Admin selection is the recommended baseline because current schema has no product/Departure applicability mapping; NUN must confirm whether all active PRE_TRIP templates instead apply globally.
 
 ### 4.3 Lifecycle
 
-1. Departure preparation is created when the Departure is scheduled/activated, not when TripExecution starts.
-2. System instantiates active PRE_TRIP templates into immutable checklist-item snapshots. Changes to source templates do not rewrite existing DeparturePreparationChecklistRecord rows.
-3. Required items must become COMPLETED before parent status READY. Optional items may remain PENDING or be SKIPPED with reason. Required items cannot be skipped in V1; an incomplete required item blocks READY.
-4. READY transition records actor/time and validates all required snapshots in one transaction. Reopen from READY to DRAFT requires explicit permission, reason, and audit; it clears readiness timestamp but does not delete item history.
-5. TripExecution start requires READY when active required PRE_TRIP items exist. If no required PRE_TRIP templates are configured, the system may mark an empty preparation READY through the same validated transition. No fake TripExecution is created.
-6. At actual TripExecution start, preparation state is snapshotted/linked to execution. Once TripExecution has started, preparation checklist rows are read-only; operational changes are recorded in execution notes/events, not by rewriting pre-trip facts.
-7. DepartureHistory captures preparation status and required-item outcomes.
-
-V1 does not require dual approval to skip optional checklist items. Required checklist items cannot be skipped. A future exception process would need a separate explicit policy and audit.
+1. Create one Preparation for a Departure before execution; selected active PRE_TRIP templates/items are snapshotted under deterministic row locks.
+2. Template edits/deactivation never rewrite existing snapshots. New requirements are added only through explicit append/reopen with reason/audit; old snapshot rows are not overwritten/deleted.
+3. Required items must be COMPLETED before READY. Optional items may remain PENDING or be SKIPPED with non-empty reason.
+4. READY records actor/time and validates required rows transactionally. Reopen READY to DRAFT requires permission, reason, and audit; only before TripExecution exists.
+5. Recommended V1 gate: every Departure requires Preparation READY before TripExecution starts. If no checklist items apply, READY requires explicit no-checklist acknowledgement. No fake TripExecution is created.
+6. Once TripExecution exists (including ABORTED), preparation is read-only. Material schedule/route/Meeting Point changes before start invalidate READY and return Preparation to DRAFT.
+7. DepartureHistory captures Preparation status/version/template hash and per-item snapshot outcomes. History revisions remain immutable.
 
 ### 4.4 Tests
 
-- PRE_TRIP records exist before TripExecution; ON_TRIP/POST_TRIP remain under TripExecution ChecklistRecord.
-- DeparturePreparation is unique per Departure.
+- PRE_TRIP snapshots exist before TripExecution; ON_TRIP/POST_TRIP remain under TripExecution ChecklistRecord.
+- One Preparation per Departure; selected template/item source pairs valid; inactive items and wrong-scope templates rejected.
 - Template edit/deactivation does not rewrite existing snapshot.
-- Required incomplete item blocks READY and TripExecution start.
-- Optional SKIPPED requires reason.
-- Reopen READY requires permission/reason/audit and cannot erase previous change history.
-- TripExecution start is idempotent and captures the correct preparation snapshot.
-- Started/closed preparation cannot be silently edited.
-- No code path creates TripExecution merely to host pre-trip records.
+- Required incomplete item blocks READY; optional SKIPPED requires reason; empty snapshot requires no-checklist reason.
+- Reopen READY requires permission/reason/audit; material Departure changes invalidate READY.
+- TripExecution start requires READY Preparation and locks parent/children; start race is serialized.
+- Departure cancellation makes Preparation CANCELLED; history captures preparation state; no fake TripExecution is created.
 
 ## 5. SG-004 — DepartureCrewAssignment
 
+> Detailed model, role catalogue, planned/actual lifecycle, composite source links, overlap trigger/lock protocol, migration, and acceptance tests: [SG-004 — Planned Crew Assignment Design V1](./sg-004-planned-crew-assignment-design.md). This concise section follows that design; older shorthand is superseded where it differs. SG-004 remains DESIGN HOLD.
+
 ### 5.1 Masalah yang diverifikasi pada schema main
 
-CrewProfile adalah identitas operasional kru (full_name, public_bio, phone_private, status), bukan User/staff account. CrewAssignment saat ini wajib trip_execution_id sehingga hanya merepresentasikan assignment saat eksekusi sudah dimulai. Planned crew untuk Departure sebelum start tidak dapat disimpan tanpa membuat TripExecution palsu.
+CrewProfile adalah identitas operasional kru, bukan User/staff account. CrewAssignment saat ini wajib trip_execution_id sehingga hanya merepresentasikan assignment saat eksekusi sudah dimulai. Planned crew untuk Departure sebelum start tidak dapat disimpan tanpa membuat TripExecution palsu. CrewAssignment juga belum memiliki status/removal/source linkage dan belum ada overlap enforcement.
 
 ### 5.2 Model proposal
 
-Model: DepartureCrewAssignment  
-Table: departure_crew_assignments
+- `CrewRole`: controlled role catalogue; NUN defines role codes, inactive roles cannot be assigned.
+- `DepartureCrewAssignment`: planned assignment with status PLANNED/CONFIRMED/WITHDRAWN/CANCELLED/SUPERSEDED/ACTUALIZED, actor/time/reason, version, and no hard delete.
+- `CrewAssignment`: actual execution assignment with Departure composite link, source planned assignment link, ACTIVE/REMOVED state, and removal actor/time/reason.
+- A confirmed planned row is copied once to actual CrewAssignment at TripExecution start. Source plan becomes ACTUALIZED; ad-hoc actual crew requires reason and does not rewrite the plan.
+- A replacement marks the old plan SUPERSEDED and creates a new planned row.
 
-| Field | Type proposal | Rule |
-|---|---|---|
-| id | UUID PK | Opaque identifier |
-| departure_id | UUID FK | Departure yang direncanakan |
-| crew_profile_id | UUID FK | Kru yang ditugaskan |
-| assignment_role | VARCHAR(64) | Role code yang tervalidasi |
-| status | VARCHAR(24) | PLANNED, CONFIRMED, CANCELLED |
-| notes | TEXT nullable | Catatan operasional |
-| assigned_by_user_id | UUID FK User | Actor yang membuat assignment |
-| confirmed_by_user_id / confirmed_at | UUID / TIMESTAMPTZ nullable | Confirmation actor/time |
-| cancelled_by_user_id / cancelled_at | UUID / TIMESTAMPTZ nullable | Cancellation actor/time |
-| cancellation_reason | TEXT nullable | Wajib saat CANCELLED |
-| created_at / updated_at | TIMESTAMPTZ | Timestamps |
+### 5.3 Overlap and execution handoff
 
-Constraints and rules:
+- Use Departure.starts_at/ends_at as the single schedule source.
+- PostgreSQL triggers serialize assignment changes by locking Departure first and CrewProfile rows in sorted order, then checking planned assignments across Departures and actual assignments whose TripExecution is IN_PROGRESS.
+- Half-open intervals `[start-buffer_before, end+buffer_after)`; initial buffer is zero until NUN confirms a policy. Actual assignments on an IN_PROGRESS TripExecution reserve the crew until execution completes/aborts.
+- Departure schedule changes revalidate all active planned assignments; schedule updates after TripExecution start are rejected.
+- TripExecution start follows SG-003 preparation gate, then copies CONFIRMED crew rows atomically. Actual add/remove after start uses ACTIVE/REMOVED soft state and reason/audit.
+- CrewProfile deactivation is rejected while active planned or in-progress actual assignments exist. CrewProfile never creates a User or Dashboard permission.
 
-- UNIQUE(departure_id, crew_profile_id, assignment_role). Satu kru boleh memegang lebih dari satu role pada Departure bila ditugaskan eksplisit; role yang sama tidak boleh diduplikasi untuk kru yang sama.
-- Only ACTIVE CrewProfile may receive new PLANNED/CONFIRMED assignments. Deactivation does not delete past assignment facts.
-- Departure/crew relation must belong to the same installation/database.
-- Assignment time window comes from Departure.starts_at/ends_at. Active PLANNED/CONFIRMED assignments for the same CrewProfile must not overlap another Departure. Enforce with PostgreSQL exclusion constraint on a tstzrange where practical; otherwise serialize assignment changes by CrewProfile and check overlap inside transaction.
-- CANCELLED requires actor, timestamp, and reason. Cancellation is a state transition, not physical deletion.
-- Changes require AuditEvent and expected version/optimistic concurrency.
+### 5.4 Open gates and tests
 
-### 5.3 Execution transition
-
-1. Admin plans crew on Departure before TripExecution exists.
-2. Planned assignments are confirmed by an authorized actor. Planning does not imply that the crew member has started actual work.
-3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Extend CrewAssignment with unique nullable departure_crew_assignment_id source FK, assigned_by_user_id, status ACTIVE/REMOVED, removed_at, removed_by_user_id, removal_reason, plus unique execution/crew/role key so retries cannot duplicate actual assignments.
-4. Existing CrewAssignment remains the actual execution fact; it may also gain assigned_by_user_id/source link for traceability. Ad-hoc additions after start create actual rows; removals are state transitions with actor/reason/AuditEvent, never physical deletes. Planned assignments are immutable after TripExecution starts.
-5. DepartureHistory snapshots planned and actual crew separately. CrewProfile remains distinct from User/staff identity; crew does not gain Admin access by being assigned.
-
-### 5.4 Tests
-
-- Planned assignment can be created before TripExecution exists.
-- Inactive CrewProfile cannot receive new assignment; existing history remains readable.
-- Duplicate departure/crew/role is rejected; one crew may have multiple distinct roles on the same Departure.
-- Overlapping confirmed/planned assignments for one CrewProfile are rejected under concurrent requests.
-- Cancelled assignment requires actor/time/reason and is retained.
-- TripExecution start copies confirmed plan exactly once; retries do not duplicate CrewAssignment.
-- Actual execution assignment changes are auditable and do not rewrite the planned snapshot.
-- CrewProfile is not automatically mapped to User or staff permissions.
+NUN must confirm: multiple roles per crew/Departure, whether CONFIRMED requires crew self-acceptance, overlap buffer, and role vocabulary. Tests cover concurrent cross-Departure overlap, schedule-change conflicts, source-link integrity, idempotent handoff, ad-hoc actual crew reason, soft removal, and history snapshots.
 
 ## 6. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
@@ -309,90 +243,37 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ## 8. SG-008 — MediaAsset purpose/domain classification
 
-### 8.1 Masalah yang diverifikasi pada schema main
+> Detailed canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). This section is a high-level summary; the linked design owns the full association inventory, purpose map, migration stages, DB trigger strategy, access permissions, failure handling, and tests.
 
-MediaAsset dipakai lintas domain melalui GalleryItem, ProductMedia, PageRevisionMedia, TravelProductRevisionMedia, SiteConfigurationRevisionMedia, PaymentSubmission.proof_media_asset_id, RefundPayout.proof_media_asset_id, dan Expense.attachment_media_asset_id. MediaAsset memiliki storage_key, original_filename, mime_type, size_bytes, checksum, visibility, scan_status, dan uploaded_by_user_id, tetapi belum memiliki purpose/domain ownership.
+### 8.1 Verified gap
 
-RestrictedEvidenceRecord menyimpan storage_key dan encryption_key_reference sendiri pada encrypted evidence archive dan tidak menggunakan relasi MediaAsset. Pemisahan ini wajib dipertahankan. Visibility PRIVATE saja tidak menjelaskan domain pemilik atau siapa yang boleh mengelola metadata; CMS media list/read/attach berisiko mengembalikan metadata asset Payment/Refund/Finance kepada actor yang hanya memiliki cms.media.read.
+Prisma and SQL migrations currently define MediaAsset metadata, visibility, scan state, and eight independent association paths, but no purpose/owner-domain field or association-purpose guard. Existing publication triggers validate CLEAN + PUBLIC but cannot validate domain purpose. RestrictedEvidenceRecord remains a separate encrypted storage subsystem and must never become MediaAsset.
 
-### 8.2 Model proposal
+### 8.2 Proposed V1 purpose vocabulary
 
-Tambahkan field purpose immutable pada MediaAsset:
-
-| Field | Type proposal | Rule |
-|---|---|---|
-| purpose | VARCHAR(32) NOT NULL | Server-assigned; client tidak boleh memilih atau mengubah |
-| Allowed values | CHECK allowlist | PUBLIC_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, OPERATIONAL_PRIVATE |
-
-Purpose mapping:
-
-- PUBLIC_CONTENT: Page, SiteConfiguration, TravelProduct, ProductMedia, GalleryItem, dan revision-media associations. Asset dapat PRIVATE selama draft; public delivery hanya jika CLEAN + PUBLIC + attached ke revision published yang valid.
-- PAYMENT_PROOF: PaymentSubmission proof; private dan hanya Payment scope.
-- REFUND_PROOF: RefundPayout proof; private dan hanya Refund/Payment scope.
-- EXPENSE_ATTACHMENT: Expense attachment; private dan hanya Finance scope.
-- OPERATIONAL_PRIVATE: MediaAsset private operasional lain yang tidak memiliki public purpose; default deny dan tidak dapat diakses CMS/public API.
-- KTP/Restricted Evidence tidak memiliki MediaAsset row dan tidak masuk purpose enum ini.
-
-Purpose tidak menggantikan visibility atau scan_status:
-- purpose = domain/purpose owner;
-- visibility = PUBLIC/PRIVATE/RESTRICTED;
-- scan_status = PENDING_SCAN/CLEAN/REJECTED/QUARANTINED.
-
-### 8.3 API/service rules
-
-- CMS upload-intent menetapkan purpose PUBLIC_CONTENT di server; request client tidak menerima field purpose.
-- Catalog product media upload menetapkan PUBLIC_CONTENT.
-- Payment/Refund/Finance upload routes menetapkan purpose sesuai domain.
-- GET /admin/cms/media hanya mengembalikan PUBLIC_CONTENT dan metadata aman; tidak boleh query seluruh MediaAsset.
-- CMS attachment service hanya menerima PUBLIC_CONTENT. Payment/Refund/Expense services hanya menerima purpose miliknya.
-- Purpose immutable setelah create. Cross-purpose association ditolak; satu MediaAsset tidak boleh dipakai sekaligus sebagai public content dan financial evidence.
-- Public delivery mensyaratkan PUBLIC_CONTENT + visibility PUBLIC + scan_status CLEAN + association ke revision yang sedang published.
-- Media delivery service tidak menerima arbitrary asset ID tanpa memeriksa purpose, owner/revision association, dan published pointer.
-
-### 8.4 Database association-purpose guards
-
-CHECK pada MediaAsset.purpose tidak dapat memvalidasi row di tabel relasi lain. Enforce kompatibilitas melalui PostgreSQL constraint triggers atau equivalent DB-enforced guard functions, bukan application-only checks:
-
-| Association table / FK owner | Required MediaAsset purpose |
+| Purpose | Owner and association paths |
 |---|---|
-| PageRevisionMedia | PUBLIC_CONTENT |
-| SiteConfigurationRevisionMedia | PUBLIC_CONTENT |
-| TravelProductRevisionMedia | PUBLIC_CONTENT |
-| ProductMedia | PUBLIC_CONTENT |
-| GalleryItem | PUBLIC_CONTENT |
-| PaymentSubmission.proof_media_asset_id | PAYMENT_PROOF |
-| RefundPayout.proof_media_asset_id | REFUND_PROOF |
-| Expense.attachment_media_asset_id | EXPENSE_ATTACHMENT |
+| `CMS_CONTENT` | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
+| `CATALOG_CONTENT` | ProductMedia, TravelProductRevisionMedia |
+| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id |
+| `REFUND_PROOF` | RefundPayout.proof_media_asset_id |
+| `EXPENSE_ATTACHMENT` | Expense.attachment_media_asset_id |
 
-Trigger memvalidasi INSERT dan UPDATE pada media_asset_id/proof_media_asset_id/attachment_media_asset_id. Purpose update ditolak setelah asset dibuat; perubahan purpose harus membuat MediaAsset baru dan reattach melalui owning domain workflow. MediaAsset delete tetap RESTRICT ketika direferensikan. RestrictedEvidenceRecord tidak termasuk matrix ini karena memakai storage_key + encryption_key_reference sendiri.
+CMS and Catalog are intentionally separate. Same binary needed by both domains must be copied to a distinct MediaAsset/storage key; one asset cannot be shared cross-purpose. `OPERATIONAL_PRIVATE` is not included in V1 because no Operations/Crew MediaAsset association exists in the audited schema. Add it only with a concrete future association.
 
-### 8.5 Migration/backfill
+Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across PaymentSubmission, RefundPayout, or Expense; CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
 
-1. Tambahkan purpose nullable sementara.
-2. Backfill berdasarkan relation tables:
-   - PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, ProductMedia, GalleryItem → PUBLIC_CONTENT.
-   - PaymentSubmission → PAYMENT_PROOF.
-   - RefundPayout → REFUND_PROOF.
-   - Expense → EXPENSE_ATTACHMENT.
-   - Tidak memiliki relation → OPERATIONAL_PRIVATE.
-   - RestrictedEvidenceRecord tidak di-backfill ke MediaAsset karena merupakan encrypted storage subsystem terpisah.
-3. Jika satu asset direferensikan lebih dari satu purpose group, migration harus gagal dengan daftar conflicting asset IDs. Jangan memilih purpose otomatis; asset harus di-split dan tiap domain diarahkan ke asset yang benar.
-4. Asset tanpa relation tidak otomatis diberi OPERATIONAL_PRIVATE. Purpose hanya ditetapkan dari relation yang terverifikasi atau provenance/upload workflow yang dapat dibuktikan. Asset tanpa klasifikasi tetap NULL/unclassified selama tahap review dan tidak boleh di-list/deliver; lakukan manual classification, quarantine/retire, atau migration harus gagal dengan daftar unresolved asset IDs.
-5. Asset yang terhubung lintas purpose group membuat migration gagal; split asset dan reattach melalui workflow pemilik domain sebelum lanjut.
-6. Set NOT NULL + CHECK allowlist hanya setelah tidak ada conflicting/unclassified asset.
-7. Tambahkan immutable-purpose trigger dan DB association-purpose triggers untuk seluruh relasi di §8.4; application services juga memvalidasi agar error dapat dipetakan ke domain response.
-8. Catalog assertion memeriksa kolom, CHECK, immutability, dan purpose mismatch guards.
+### 8.3 Enforcement and backfill
 
-### 8.6 Acceptance tests
+- Add purpose nullable without default; classify by all eight association columns.
+- CMS associations map to CMS_CONTENT; Catalog associations to CATALOG_CONTENT; Payment, Refund, and Finance map to their respective proof/attachment purpose.
+- Same-purpose multiple associations are allowed. Cross-purpose references require a verified object copy, new MediaAsset row, and reattachment by each owning domain.
+- Unassociated assets require provable upload provenance; otherwise they remain unclassified/blocked. Never default to public or OPERATIONAL_PRIVATE.
+- After preflight and backfill, enforce NOT NULL + allowlist, immutable purpose/storage key, eight association-purpose DB guards, and purpose-aware publication triggers.
+- Query/list/attach/delivery must enforce the same owner-purpose boundary. CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only.
+- RestrictedEvidenceRecord/KTP is outside this matrix.
 
-- CMS list/read tidak mengembalikan PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, atau OPERATIONAL_PRIVATE; RestrictedEvidenceRecord tetap terpisah.
-- CMS attach menolak asset non-PUBLIC_CONTENT.
-- Payment/Refund/Expense attach menolak PUBLIC_CONTENT dan purpose domain lain.
-- Purpose tidak dapat diubah setelah asset dibuat.
-- Asset yang dirujuk dua domain purpose berbeda membuat migration/backfill gagal dan memerlukan split.
-- Asset tanpa relation/provenance tidak otomatis menjadi OPERATIONAL_PRIVATE; tetap unclassified/blocked sampai ditinjau atau migration gagal.
-- Public delivery menolak non-PUBLIC_CONTENT meskipun visibility PUBLIC dan scan_status CLEAN.
-- Cross-domain permission tests membuktikan CMS Editor tidak dapat enumerate atau download bukti Finance/Payment.
+See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
 
 ## 9. Design closure gate — no implementation yet
 

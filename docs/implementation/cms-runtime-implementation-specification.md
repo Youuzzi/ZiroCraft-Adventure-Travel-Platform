@@ -145,7 +145,7 @@ PublishPageRevision transaction:
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
 3. Lock draft revision dan validasi owner ID, state DRAFT, schema version, template version, required fields, slug, SEO, dan media associations.
-4. Validasi setiap referenced MediaAsset: purpose PUBLIC_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
+4. Validasi setiap referenced MediaAsset: purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
 7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, set owner status PUBLISHED.
@@ -177,6 +177,8 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 ### 4.1 Ownership
 
+> SG-008 detailed purpose map, eight association guards, migration/backfill, and permission boundaries: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS upload sets CMS_CONTENT only; Catalog assets use CATALOG_CONTENT and must not appear in CMS Media Library.
+
 MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Schema saat ini belum memiliki purpose/domain classification; SG-008 wajib menambahkan purpose immutable sebelum CMS media listing/upload runtime dibuat.
 
 CMS Media application service memiliki metadata, upload intent, attachment validation, scan state, dan delivery policy. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
@@ -187,10 +189,10 @@ Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
 
 | Operation | Input | Output | Rule |
 |---|---|---|---|
-| createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry | Upload ke private quarantine; short-lived |
+| createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry + uploadIntentId | Upload ke private quarantine; short-lived |
 | verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
 | readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
-| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | Hanya purpose PUBLIC_CONTENT + CLEAN + PUBLIC + attached published revision + allowed usage role |
+| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + attached published revision + allowed usage role |
 | deleteObject | storage key | result | Hanya setelah reference/retention check; outbox/retry |
 
 Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih. API contract tidak boleh mengunci provider-specific headers, bucket name, CDN hostname, atau presigned URL format.
@@ -198,25 +200,25 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 ### 4.3 Upload and scan state machine
 
 1. Admin meminta upload intent dengan filename, declared MIME, size, checksum, desired visibility.
-2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=PUBLIC_CONTENT (server-side; bukan input client), dan membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine.
+2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
 3. Storage adapter membuat short-lived upload target ke private quarantine.
 4. Client upload langsung atau melalui proxy sesuai adapter.
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
 6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
-8. Asset hanya boleh dilampirkan ke CMS/Catalog content jika purpose PUBLIC_CONTENT; untuk publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TravelProduct revision.
+8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS dan CATALOG_CONTENT untuk Catalog; untuk publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TravelProduct revision.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
 
 ### 4.4 Public/private media policy
 
-- Public delivery memerlukan seluruh kondisi: purpose PUBLIC_CONTENT, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
+- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
 - CLEAN + PUBLIC tanpa published association tidak boleh menghasilkan public URL.
 - Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
 - PRIVATE dan RESTRICTED tidak memiliki public delivery route.
 - Payment proof, refund payout proof, expense attachment, restricted evidence, dan crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list. RestrictedEvidenceRecord memakai encrypted evidence storage terpisah, bukan MediaAsset. Admin/staff mencari metadata atau membuka KTP hanya melalui Restricted Evidence search/detail/access API dengan permission evidence.restricted.search, evidence.restricted.metadata.read, dan evidence.restricted.file.read yang terpisah; CMS Media Library tidak pernah menjadi alat pencarian KTP.
-- CMS media list/read/attach hanya boleh mengakses purpose PUBLIC_CONTENT. Purpose PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, dan OPERATIONAL_PRIVATE harus terisolasi dari CMS permissions. Asset tanpa provenance/relation yang dapat dibuktikan tetap unclassified/blocked; jangan backfill otomatis menjadi PUBLIC_CONTENT atau OPERATIONAL_PRIVATE.
+- CMS media list/read/attach hanya boleh mengakses purpose CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog tersendiri. PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT harus terisolasi dari CMS/Catalog permissions. OPERATIONAL_PRIVATE tidak menjadi purpose V1 karena belum ada association Operations/Crew di schema. Asset tanpa provenance/relation yang dapat dibuktikan tetap unclassified/blocked; jangan backfill otomatis menjadi CMS_CONTENT, CATALOG_CONTENT, atau purpose lain.
 - API tidak pernah mengembalikan storage_key, storage credentials, quarantine URL, scanner internals, atau raw object metadata yang sensitif.
 - Public delivery URL dibuat oleh MediaDeliveryService/adapter, bukan disimpan pada content_snapshot.
 - Detach media tidak menghapus asset yang direferensikan revision historis/transaction.
@@ -358,7 +360,7 @@ Audit metadata must not contain file bytes, signed URLs, storage credentials, pr
 | CMS-REV-002 | Two concurrent draft saves | Exactly one expected revision wins |
 | CMS-REV-003 | Edit after publish | New DRAFT; published snapshot remains unchanged |
 | CMS-PUB-001 | Publish wrong revision ID | Reject |
-| CMS-PUB-002 | Publish with non-PUBLIC_CONTENT, PENDING_SCAN, or non-PUBLIC media | Reject; transaction rolls back |
+| CMS-PUB-002 | Publish Page/SiteConfiguration with non-CMS_CONTENT, or TravelProduct with non-CATALOG_CONTENT, PENDING_SCAN, or non-PUBLIC media | Reject; transaction rolls back |
 | CMS-PUB-003 | Concurrent publish | Exactly one revision becomes PUBLISHED |
 | CMS-PUB-004 | Audit/outbox insert failure | Owner/revision pointer update rolls back |
 | CMS-PUB-005 | Unpublish | Public 404 after cache invalidation; history retained |
@@ -371,7 +373,7 @@ Audit metadata must not contain file bytes, signed URLs, storage credentials, pr
 | CMS-MEDIA-005 | CLEAN + PUBLIC but not attached to published revision | No public delivery |
 | CMS-MEDIA-006 | Payment/refund/expense/restricted MediaAsset requested through CMS list/read/public API | Denied/not found; no metadata leakage |
 | CMS-MEDIA-007 | Detach media referenced by historical revision | Historical reference remains valid |
-| CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-PUBLIC_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
+| CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-CMS_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |

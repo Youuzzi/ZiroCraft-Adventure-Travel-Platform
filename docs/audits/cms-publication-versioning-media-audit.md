@@ -55,12 +55,14 @@
 
 ## 5. Media lifecycle dan public exposure
 
+> Canonical SG-008 classification and migration design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](../implementation/sg-008-cms-media-purpose-isolation-design.md). CMS and Catalog use separate purposes; public delivery rules are owner-specific.
+
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
 - scan_status dan visibility independen. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
-- Public delivery mensyaratkan purpose PUBLIC_CONTENT, scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role yang diizinkan template, dan owner status PUBLISHED.
+- Public delivery mensyaratkan purpose CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role yang diizinkan template, dan owner status PUBLISHED.
 - Payment proof, refund payout proof, expense attachments, Restricted Evidence, dan private crew docs tidak boleh keluar melalui CMS public response atau CMS Media Library. KTP dicari/dibuka hanya melalui Restricted Evidence API dengan granular RBAC; tidak pernah melalui CMS.
-- Asset tanpa relation/provenance yang dapat dibuktikan tidak boleh otomatis diklasifikasikan PUBLIC_CONTENT atau OPERATIONAL_PRIVATE. Unclassified assets tetap blocked sampai ditinjau; cross-purpose references harus di-split.
+- Asset tanpa relation/provenance yang dapat dibuktikan tidak boleh otomatis diklasifikasikan CMS_CONTENT, CATALOG_CONTENT, atau purpose lain. Unclassified assets tetap blocked sampai ditinjau; cross-purpose references harus di-split.
 - Client tidak dapat mengubah scan status. Hanya authenticated scanner worker/callback yang boleh memindahkan state.
 - Revision-media FK menggunakan RESTRICT. Historical references tidak boleh rusak akibat detach/delete.
 - Orphan cleanup/physical object deletion harus memeriksa seluruh domain references dan retention/legal hold melalui worker/outbox.

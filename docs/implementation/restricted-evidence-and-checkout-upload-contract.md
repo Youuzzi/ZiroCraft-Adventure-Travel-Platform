@@ -4,6 +4,8 @@
 
 ## 1. Keputusan produk dan batasan
 
+> Canonical detailed design for checkout fields, session security, target binding, transaction/idempotency, initial upload limits and migration compatibility: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). If this contract and the detailed SG-001 design differ, reconcile them before implementation; neither document represents deployed infrastructure.
+
 - Public checkout V1 tidak memerlukan akun pelanggan, login pelanggan, OTP pelanggan, participant invitation link, atau halaman pengisian peserta terpisah.
 - Booker mengisi data Booker dan seluruh peserta pada satu checkout website. Setiap peserta memiliki satu form dan konfirmasi/attestation sendiri.
 - Semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat.
@@ -35,29 +37,29 @@ Nama model/tabel berikut adalah rekomendasi schema yang dipilih untuk rancangan 
 
 1. **PublicCheckoutContext** — satu anonymous checkout context; menyimpan context_token_hash, participant_count, status (ACTIVE/COMPLETED/EXPIRED/REVOKED), expires_at, created_at, updated_at. Cookie credential disimpan dalam bentuk hash saja; context ID bukan credential.
 2. **CheckoutParticipantSlot** — satu row per peserta; menyimpan checkout_context_id, slot_number, created_at. UNIQUE(checkout_context_id, slot_number). Slot ID opaque dan tidak berisi PII.
-3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED), scan_status (PENDING/CLEAN/REJECTED), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent pada satu waktu.
+3. **TemporaryRestrictedUpload** — satu upload attempt; menyimpan participant_slot_id, evidence_type, storage_key opaque, expected/actual MIME, size/checksum, upload_status (AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED), scan_status (PENDING/CLEAN/REJECTED/ERROR), expires_at, claimed_at, claimed_evidence_record_id UNIQUE, created_at/updated_at. Satu slot boleh memiliki riwayat attempt REJECTED/EXPIRED, tetapi hanya satu active/CLEAN unclaimed intent per evidence_type pada satu waktu. Allowlist KTP_FRONT; KTP_BACK hanya bila kebijakan intake mengharuskannya.
 
-Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; CheckoutParticipantSlot 1:N TemporaryRestrictedUpload; TemporaryRestrictedUpload 0..1 RestrictedEvidenceRecord setelah claim. Constraint/partial unique index mencegah dua active upload untuk slot yang sama dan satu upload di-claim ke lebih dari satu evidence record. PublicCheckoutContext bukan customer account dan tidak berelasi ke User/Booker identity.
+Relasi yang diwajibkan: PublicCheckoutContext 1:N CheckoutParticipantSlot; CheckoutParticipantSlot 1:N TemporaryRestrictedUpload; TemporaryRestrictedUpload 0..1 RestrictedEvidenceRecord setelah claim. Constraint/partial unique index mencegah dua active upload untuk kombinasi slot+evidence_type yang sama dan satu upload di-claim ke lebih dari satu evidence record. PublicCheckoutContext bukan customer account dan tidak berelasi ke User/Booker identity.
 
 ## 3. End-to-end upload dan checkout lifecycle
 
 ### Phase A — Create checkout context
 
 1. Browser meminta checkout context ketika customer memulai checkout.
-2. Backend membuat context acak berentropi tinggi, expiry terbatas, dan participant slot opaque sesuai jumlah peserta.
+2. Backend membuat context acak berentropi tinggi, expiry terbatas, dan participant slot opaque sesuai jumlah peserta. Context diikat ke checkout kind dan typed target (Departure untuk Open Trip atau PrivateTripOffer untuk Private Trip); target/count tidak dapat diubah setelah context dibuat.
 3. Context credential disimpan pada browser dengan cookie aman (Secure, HttpOnly, SameSite sesuai deployment) atau mekanisme setara yang tidak mengekspos token pada URL. Cookie hanya dikirim ke API checkout; semua state-changing checkout requests memvalidasi Origin allowlist dan CSRF protection sesuai security contract. Context ID di path adalah locator, bukan credential. Public endpoints tetap rate-limited.
 4. Server mengikat semua slot dan upload intents pada context tersebut. Client tidak boleh memilih/menebak object key atau mengubah slot milik context lain. participant_count dan slot membership immutable selama context aktif. Jika jumlah peserta berubah, revoke context lama dan buat context/slot baru; frontend mempertahankan slot ID pada form peserta saat urutan UI berubah.
 5. Context bukan login, tidak membuat customer account, dan tidak membuktikan identitas hukum Booker/peserta.
 
 ### Phase B — Upload KTP untuk satu slot peserta
 
-1. Browser meminta upload authorization ke backend dengan context aktif, slot peserta, metadata file, ukuran, MIME yang diharapkan, dan checksum bila tersedia.
+1. Browser meminta upload authorization ke backend dengan context aktif, slot peserta, evidence_type yang diizinkan, metadata file, ukuran, MIME yang diharapkan, dan checksum bila tersedia.
 2. Backend memvalidasi context belum kedaluwarsa, slot memang milik context, jumlah upload sesuai kebijakan, file type/size allowlist, rate limit, dan tidak ada upload aktif yang bertentangan.
 3. Backend membuat upload intent dan object key acak yang hanya berlaku untuk satu objek di private quarantine storage.
-4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission. Storage CORS hanya mengizinkan origin website NUN, method/header yang diperlukan, dan tidak mengirim cookie ke object storage; upload URL tidak boleh masuk Referer, analytics, atau log.
+4. Backend memberikan short-lived, write-only upload authorization (misalnya presigned PUT). Authorization dibatasi pada object key, method, content length/type/checksum yang didukung storage provider, dan expiry. Tidak ada read/list permission. Storage CORS hanya mengizinkan origin website NUN, method/header yang diperlukan, dan tidak mengirim cookie ke object storage; upload URL tidak boleh masuk Referer, analytics, atau log. Object version/generation atau mekanisme immutable quarantine copy harus dipin saat verifikasi agar signed PUT yang masih hidup tidak dapat mengganti file setelah scanner menyatakan CLEAN.
 5. Browser mengunggah file langsung ke storage. Object tidak mempunyai public ACL dan tidak dapat dibaca dari CMS/public website.
 6. Backend memverifikasi object benar-benar ada dan metadata/checksum/size sesuai intent; jangan mempercayai callback browser sebagai bukti upload berhasil.
-7. Scanner tepercaya memindai object di quarantine. Status sekurangnya PENDING_SCAN, CLEAN, REJECTED. Kegagalan scanner tetap pending/blocked, bukan dianggap clean.
+7. Scanner tepercaya memindai object di quarantine. Status scan untuk TemporaryRestrictedUpload: PENDING, CLEAN, REJECTED, ERROR. Scanner timeout/error tetap blocked dan tidak dianggap CLEAN. Kegagalan scanner tetap pending/blocked, bukan dianggap clean.
 8. Upload baru dapat dipakai checkout bila status CLEAN. File invalid/rejected tidak dapat di-claim; customer dapat mengunggah ulang sesuai retry policy.
 
 Upload authorization adalah URL teknis sementara, bukan link untuk mengisi data peserta. Jangan menyimpan URL bertanda tangan di database, audit log, analytics, atau application log.
@@ -86,7 +88,7 @@ Upload authorization adalah URL teknis sementara, bukan link untuk mengisi data 
 | Context/upload kedaluwarsa | Tidak dapat digunakan lagi; cleanup worker menghapus temporary object dan metadata sesuai retention/hold rules |
 | Booking berhasil, cleanup berjalan | CLAIMED object tidak boleh dihapus temporary cleanup worker |
 
-Object cleanup harus idempotent, retryable, dan tidak menghapus file yang sudah di-claim atau berada dalam legal hold. Gunakan grace period dan reconciliation sebelum penghapusan permanen. TTL dan file-size limit final harus konsisten di API, storage policy, scanner, docs, dan frontend; jangan mengarang angka sebelum mismatch batas upload lama direkonsiliasi.
+Object cleanup harus idempotent, retryable, dan tidak menghapus file yang sudah di-claim atau berada dalam legal hold. Gunakan grace period dan reconciliation sebelum penghapusan permanen. Baseline engineering yang diusulkan pada SG-001 Design V1 adalah 10 MiB per image, JPEG/PNG/HEIC (HEIC hanya jika decoder/scanner terpilih mendukung), 5 menit upload authorization, context 30 menit idle/2 jam absolute, upload intent maksimal 30 menit, dan cleanup grace 24 jam. Seluruh batas harus berasal dari satu konfigurasi dan diverifikasi pada backend, storage, scanner, UI, serta test sebelum implementasi; nilai ini masih usulan engineering, bukan fakta runtime.
 
 ## 4. Data protection dan storage controls
 
@@ -167,7 +169,7 @@ Migration SG-008 harus mengaudit semua relasi MediaAsset dan memakai staged back
 2. Context token disimpan sebagai hash; tidak ada token plaintext pada DB/log. Context ID bukan authentication credential.
 3. Slot identifier opaque dan unique dalam context; server memvalidasi slot ownership.
 4. Upload intent memiliki object key unique, expiry, upload/scan state, checksum/size, claim state, dan claimed evidence reference.
-5. Partial unique constraint mencegah lebih dari satu active upload per slot; unique claim mencegah satu upload di-claim ke dua participant.
+5. Partial unique constraint mencegah lebih dari satu active upload per slot+evidence_type; unique claim mencegah satu upload di-claim ke dua participant.
 6. Booking transaction membuat RestrictedEvidenceRecord dan mengubah temporary upload menjadi CLAIMED atomically pada database.
 7. Cleanup hanya memilih unclaimed expired records; CLAIMED/Legal Hold tidak boleh dihapus.
 8. FK/unique/index/check constraints dan partial indexes diuji pada PostgreSQL.
@@ -185,7 +187,7 @@ Jangan menambahkan model Prisma sebelum audit field/constraint existing, DDL, re
 - Object tidak dapat diakses dari public website/CDN/CMS.
 - Spoofed MIME, extension mismatch, oversized file, malformed image, duplicate object, checksum mismatch, dan scanner rejection ditolak.
 - Scanner timeout/unavailable tidak fail-open.
-- Checkout tiga peserta mengirim checkoutParticipantSlotId + ktpUploadIntentId per participant; backend memastikan kedua ID menunjuk slot yang sama. Reordering form tidak boleh menukar binding; swapping slot/upload ditolak. Perubahan participantCount memerlukan context/slot baru.
+- Checkout tiga peserta mengirim checkoutParticipantSlotId + satu ktpUploadIntent per required evidence_type untuk setiap participant; backend memastikan kedua ID menunjuk slot yang sama. Reordering form tidak boleh menukar binding; swapping slot/upload ditolak. Perubahan participantCount memerlukan context/slot baru.
 - Missing/duplicate upload untuk required KTP menolak checkout sebelum commit.
 - Concurrent finalize dengan idempotency key sama hanya membuat satu Booking dan satu evidence association per participant.
 - SQL rollback tidak meninggalkan Booking/participant/evidence claim parsial; temporary upload tetap retryable.

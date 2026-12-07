@@ -19,7 +19,7 @@
 
 | Method & path | Actor / permission | Request | Response |
 |---|---|---|---|
-| POST `/public/bookings` | Public; rate-limited | Header `Idempotency-Key`; body di bawah | Booking reference, initial status, price snapshot summary, payment obligation summary, and internal NUN website payment route |
+| POST `/public/bookings` | Public; rate-limited; matching active checkout context cookie | Header `Idempotency-Key`; body di bawah | Booking reference, initial status, price snapshot summary, payment obligation summary, and internal NUN website payment route |
 
 Request contract:
 
@@ -46,7 +46,9 @@ Request contract:
       "ktpAddress": "Alamat sesuai KTP",
       "hikingBookingCode": "MRB-2026-001234",
       "checkoutParticipantSlotId": "uuid",
-      "ktpUploadIntentId": "uuid",
+      "ktpUploadIntents": [
+        { "evidenceType": "KTP_FRONT", "uploadIntentId": "uuid" }
+      ],
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
       "participantConfirmation": true
@@ -109,19 +111,21 @@ Public summary tidak boleh mengembalikan data semua participant. Booker hanya me
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server, `ktpUploadIntentId` opaque yang terikat pada slot yang sama, dan konfirmasi bahwa data pada bagian tersebut benar. Upload harus berstatus CLEAN sebelum checkout dapat difinalisasi. Pada transaksi Booking, server membuat satu BookingParticipant dan RestrictedEvidenceRecord permanen untuk peserta tersebut, lalu meng-claim upload intent secara atomik. File KTP tidak diunggah sebagai public MediaAsset.
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server, `ktpUploadIntents[]` opaque yang masing-masing terikat pada slot yang sama dan evidence type yang diizinkan, dan konfirmasi bahwa data pada bagian tersebut benar. Upload harus berstatus CLEAN sebelum checkout dapat difinalisasi. Pada transaksi Booking, server membuat satu BookingParticipant dan RestrictedEvidenceRecord permanen untuk peserta tersebut, lalu meng-claim upload intent secara atomik. File KTP tidak diunggah sebagai public MediaAsset.
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Konfirmasi pada form checkout adalah pernyataan kebenaran data.
+
+> Detailed field/security/transaction contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). This section is a proposed API contract, not implemented runtime.
 
 #### Checkout context dan KTP upload endpoints (proposed contract)
 
 | Method & path | Access context | Request | Response / invariant |
 |---|---|---|---|
-| POST `/public/checkout/contexts` | Anonymous public checkout; abuse/rate limit | `participantCount` | Opaque context + participant slot references; secure same-site context cookie set by server |
-| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | File metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot |
-| POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING_SCAN |
-| GET `/public/checkout/contexts/{contextId}/uploads/{uploadId}` | Same checkout context | — | PENDING_SCAN/CLEAN/REJECTED; no storage key or download URL |
-| POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntentId` per participant | Booking created only when every required upload is CLEAN and bound to the matching participant slot |
+| POST `/public/checkout/contexts` | Anonymous public checkout; abuse/rate limit | `checkoutKind`, `participantCount`, and exactly one typed target: `departureId` for OPEN_TRIP_BOOKING or `privateTripOfferId` for PRIVATE_TRIP_OFFER_ACCEPTANCE | Opaque context + participant slot references; Secure/HttpOnly context cookie set by server; target/count become immutable |
+| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | `evidenceType` + file metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot/evidence type |
+| POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING |
+| GET `/public/checkout/contexts/{contextId}/uploads/{uploadId}` | Same checkout context | — | PENDING/CLEAN/REJECTED/ERROR; no storage key or download URL |
+| POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntents[]` per participant | Booking created only when every required evidence-type upload is CLEAN and bound to the matching participant slot |
 
 These are proposed route contracts to be finalized in the API implementation contract. The upload authorization is an internal browser-to-private-storage transport, not a customer-facing link. It is write-only, one object, short-lived, and never sent by email/WhatsApp. The backend verifies object existence and scanner result; browser completion callback is not trusted.
 
@@ -133,6 +137,8 @@ Aturan implementasi:
 - KTP/NIK ditangani sebagai data identitas sensitif: encryption at rest, restricted evidence storage, masking, permission scope sempit, access logging, dan redaksi audit/log.
 - Upload KTP memakai satu batas ukuran konsisten yang ditetapkan implementasi; hapus kontradiksi batas 5MB/20MB dari UI/spec.
 - Additional mountain/permit-specific documents hanya ditambahkan bila ada persyaratan resmi yang terverifikasi.
+
+**Semantic gate:** `region` is recorded in the client decision register as region/kewarganegaraan but its exact meaning is not sufficiently precise. Do not freeze a DB/API enum until NUN confirms whether it means nationality or geographic origin. The SG-001 design recommends ISO 3166-1 alpha-2 `nationalityCode` if nationality is intended. Per-participant confirmation timestamp/version is generated by server; the client sends only the attestation boolean and does not supply a timestamp. NIK is a string (never JSON number) so leading zeroes are preserved; the server validates exactly 16 decimal digits before encryption. The allowed `gender` vocabulary must be controlled and aligned with the official participant/permit form before it is frozen.
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
@@ -179,10 +185,10 @@ Offer payload:
 
 | Method & path | Actor | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient; Idempotency-Key | Acceptance, `participants[]`, payment plan, required checkout confirmations | Booking reference, Departure reference, payment obligation summary, internal website payment route | Atomic conversion |
+| POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient + matching active checkout context cookie; Idempotency-Key | Acceptance, `participants[]` with slot/upload refs, payment plan, required checkout confirmations | Booking reference, Departure reference, payment obligation summary, internal website payment route | Atomic conversion |
 | POST `/public/private-trip-offers/{offerCode}/decline` | Verified Offer recipient; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
 
-Acceptance is completed through the NUN website checkout/offer-acceptance page. The customer reviews the agreed Offer, completes Data Pemesan and one inline form per participant, selects FULL or DP, and confirms the booking. Acceptance atomically validates Request/Offer/recipient/expiry, creates or assigns Departure, creates Booking and one BookingParticipant per submitted participant, snapshots, GROUP capacity allocation and PaymentObligation, then sets Offer ACCEPTED and Request CONVERTED. The customer remains on the NUN website for payment instructions and evidence submission; no separate payment link or participant intake link is issued. One accepted Offer per Request and one Booking per Offer. Capacity unit GROUP is one unit per private group; participant_count remains separate for manifest.
+Acceptance is completed through the NUN website checkout/offer-acceptance page. The customer reviews the agreed Offer, completes Data Pemesan and one inline form per participant, selects FULL or DP, and confirms the booking. Acceptance atomically validates Request/Offer/recipient/expiry, creates or assigns Departure, creates Booking and one BookingParticipant per submitted participant, snapshots, GROUP capacity allocation and PaymentObligation, then sets Offer ACCEPTED and Request CONVERTED. The acceptance page first creates a checkout context bound to this exact `privateTripOfferId`; each participant slot and KTP upload intent is bound to that context. The accept request requires the matching HttpOnly context cookie and includes each participant's slot/upload references. The submitted participant count must equal the immutable Offer participant_count; the same Restricted Evidence claim, scan CLEAN, and idempotency rules as Open Trip apply. The customer remains on the NUN website for payment instructions and evidence submission; no separate payment link or participant intake link is issued. One accepted Offer per Request and one Booking per Offer. Capacity unit GROUP is one unit per private group; participant_count remains separate for manifest.
 
 ## 4. Payment obligation, instructions, and submission
 
@@ -213,26 +219,40 @@ Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang te
 
 Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
 
+### 4.3.1 Payment proof upload intent
+
+| Method & path | Actor | Request | Response | Rule |
+|---|---|---|---|---|
+| POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Verified Booking access; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
+
+The upload intent is part of the existing NUN website payment journey, not a hosted checkout or separate payment link. Expired/unattached proof assets are reconciled by media cleanup; a proof asset cannot be attached to a different Booking or another purpose.
+
 ### 4.3 Submit payment evidence
 
 | Method & path | Actor | Request | Response |
 |---|---|---|---|
-| POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission ID/status, submitted amount, stage |
+| POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission ID/status, submitted amount, stage |
 
 Rules:
 - Submission is a claim, not recognized money.
-- Proof media must be private, uploaded through authorized flow, malware-scanned, and never publicly addressable.
+- Proof media must be created by the Payment upload workflow with server-assigned purpose PAYMENT_PROOF and visibility RESTRICTED, malware-scanned, and never publicly addressable. A CMS_CONTENT/CATALOG_CONTENT asset cannot be attached.
 - `submittedAmount` records what customer claims to have transferred; it does not override server-calculated expected stage amount.
 - Rejected submission may be resubmitted as a new claim for that stage. Accepted stage cannot be resubmitted as another recognized transaction.
 - Same idempotency key/payload does not create duplicate submission.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
+
+### 4.4 Read payment proof
+
+| Method & path | Permission | Request | Response | Rule |
+|---|---|---|---|---|
+| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Short-lived read-only access to PAYMENT_PROOF | Binary read is separate from submission metadata and verification |
 
 ## 5. Payment verification and recognized transaction
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/payments/submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
-| GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission + authorized evidence access |
+| GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission metadata; binary proof requires separate `payment.submission.proof.read` with Booking scope and audit |
 | POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
@@ -264,6 +284,8 @@ Cancellation request and cancellation decision are distinct. Capacity release, B
 
 ## 7. Refund and payout
 
+Refund payout proof upload intent is scoped to a specific payout attempt and creates purpose REFUND_PROOF + visibility RESTRICTED. The upload intent is bound to that RefundPayoutAttempt and can be claimed once; the asset cannot be reused for another RefundPayout or other purpose. Binary read uses `payment.refund.payout.proof.read` with fresh step-up, reason, and audit.
+
 Refund is managed by Admin; no public refund form. Refund is linked to a specific source PaymentTransaction. A Booking with DP and balance may therefore have separate Refund records per source transaction.
 
 | Method & path | Permission | Request | Response |
@@ -272,12 +294,14 @@ Refund is managed by Admin; no public refund form. Refund is linked to a specifi
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
-| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofMediaAssetId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns REFUND_PROOF + RESTRICTED and binds upload intent to the specific payout attempt |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofUploadIntentId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success; proof must be REFUND_PROOF + RESTRICTED |
+| GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Short-lived read-only REFUND_PROOF access | Subject scope and AuditEvent required |
 
 Rules:
 - Refund approval is not proof that money was sent.
 - Only successful RefundPayout counts as money out; failed RefundPayoutAttempt does not count.
-- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference.
+- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference. Payout proof is server-assigned REFUND_PROOF, not CMS media; binary read requires `payment.refund.payout.proof.read`, fresh step-up, reason, and audit.
 - Partial payout/multiple successful transfers are disabled until NUN approves. Under current V1 policy, one successful payout must fulfill approved amount.
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Operator cancellation resolution `FULL_REFUND` means 100% of received funds; backend calculates source-linked refunds. It must not accept arbitrary client-supplied amount.
@@ -288,10 +312,10 @@ Rules:
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
 - Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
-- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`.
-- Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
+- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`.
+- Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Payment verifier does not automatically gain refund approval/payout permission.
-- Evidence proof media is PRIVATE; restricted identity documents use separate Restricted Evidence contract.
+- Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
 - All payment verification, refund decisions, payout attempts/results and sensitive evidence reads are audited. No full NIK, token, proof binary or bank credentials in AuditEvent metadata.
 
 ## 9. Domain errors

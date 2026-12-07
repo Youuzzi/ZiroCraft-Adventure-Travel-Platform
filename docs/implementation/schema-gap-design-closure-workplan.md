@@ -1,0 +1,184 @@
+# Schema Gap Design Closure — Master Workplan V1
+
+> Status: design work in progress. This document coordinates design closure for SG-001, SG-008, SG-002, SG-003, and SG-004. It does not authorize Prisma, SQL migration, API/runtime, worker, or production configuration changes. The current `main` branch remains the implementation source of truth.
+
+## 1. Tujuan dan batas
+
+Lima schema gap harus ditutup melalui desain yang dapat ditelusuri dari keputusan bisnis sampai invariant database dan acceptance tests. Persetujuan untuk memulai pekerjaan desain bukan persetujuan untuk langsung mengubah schema atau runtime.
+
+Setiap gap akan memiliki Design Closure Package yang mencakup:
+
+1. Business/domain rules dan ownership.
+2. Actors, authorization, dan permission boundaries.
+3. Workflow, lifecycle, state machine, dan transition table.
+4. Data model, cardinality, ERD, field semantics, constraints, indexes, dan invariants.
+5. API/use-case contract, idempotency, concurrency, transaction boundary, dan post-commit effects.
+6. Security/threat model, privacy classification, audit, retention, dan evidence access.
+7. Failure matrix, retry, reconciliation, recovery, dan cleanup.
+8. Migration/backfill/compatibility/rollback plan.
+9. Positive, negative, integration, concurrency, migration, dan end-to-end acceptance tests.
+10. Dependency map, unresolved decisions, risks, and Definition of Ready.
+
+Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah sesuatu sudah ada di `main`, baru berupa proposal, atau belum diputuskan.
+
+## 1.1 Current design package status
+
+| Gap | Design package | NUN business gates | Remaining engineering/data gates |
+|---|---|---:|---|
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 4 | Final cross-doc/API/schema reconciliation; verify target storage/scanner configuration; preflight migration/data compatibility; DP SQL constraint coordinated later |
+| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Read-only eight-association SQL preflight is now included; still verify target data/object provenance, finalize provider/scanner/CDN adapter, and review trigger migration/rollback against the real target database |
+| SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
+| SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
+| SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Booking confirmation/Operations transaction, API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is legacy history backfill classification and DB state/immutability guards |
+
+These are comprehensive design proposals, not closed implementation approvals. The explicit NUN gates are listed in [Client Decision Register](../business/client-decisions-and-open-items.md). A gap remains DESIGN HOLD until its business gates are resolved and engineering/data gates pass review.
+
+## 2. Verified baseline on main
+
+Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementation/schema-gap-resolution-blueprint.md`, `docs/implementation/implementation-readiness-matrix.md`, `docs/implementation/restricted-evidence-and-checkout-upload-contract.md`, `docs/domain/transaction-specifications.md`, `docs/domain/postgresql-logical-schema.md`, dan `docs/business/client-decisions-and-open-items.md`.
+
+### SG-001 — Booking dan public checkout
+
+Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). It is the current engineering proposal and does not change Prisma/SQL/runtime. Four NUN semantic gates remain: the meaning of `region`, the allowed gender vocabulary/source form, who may attest for a minor or participant not present at checkout, and whether KTP front only or front+back is required. Migration inventory, API/data-dictionary/test reconciliation, HEIC infrastructure capability, and reconciliation with the SG-002 Booking-CONFIRMED attendance-registration transaction are also release dependencies.
+
+Verified existing schema:
+- `Booking` memiliki relasi ke `Booker`, `Departure`, `MeetingPoint`, snapshot harga/refund, add-ons, `PaymentObligation`, dan `BookingParticipant`.
+- `BookingParticipant` sudah memiliki `participant_reference`, `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, dan status.
+- `BookingParticipant` sudah memiliki relasi ke `RestrictedEvidenceRecord`.
+- `RestrictedEvidenceRecord` sudah menyimpan metadata evidence privat, participant/booking association, storage key, encryption key reference, checksum, retention policy, dan creator.
+- Schema belum memiliki persistence yang teridentifikasi untuk region/kewarganegaraan, date of birth, gender, alamat KTP, kode booking pendakian/SIMAKSI, hubungan kontak darurat, dan attestation/confirmation per peserta.
+- Dokumen upload contract mengusulkan `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload`; ketiganya belum ada sebagai model Prisma.
+
+Design constraints:
+- Public checkout langsung; tidak ada customer account, OTP, participant intake link/token, atau separate intake endpoint.
+- Booker mengisi seluruh peserta pada satu checkout; setiap peserta mengonfirmasi datanya sendiri.
+- KTP adalah Restricted Evidence, bukan `MediaAsset`; object privat dan scanner fail-closed.
+- SQL transaction tidak dapat mencakup object storage. Claim metadata/evidence harus atomik di DB, sementara object lifecycle ditangani melalui staged workflow, idempotent reconciliation, dan cleanup aman.
+- Booking, seluruh participant rows, required snapshots/allocations/payment obligation/audit/outbox/idempotency records harus mengikuti satu transaction contract yang direkonsiliasi dengan existing transaction specification.
+
+Design closure focus:
+- Reconcile confirmed DP policy with current SQL: migration integrity currently enforces exactly 50%; Booking/Payment implementation is blocked until Prisma, SQL, API, transaction, and tests all support minimum 50% and strictly less than 100%.
+- Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, confirmation semantics.
+- Anonymous checkout credential lifecycle, cookie/CSRF/Origin/rate-limit, context expiry/revocation, participant slot binding, participant-count changes.
+- Upload intent, file verification, scanner trust boundary, quarantine, CLEAN gate, retry, idempotency, TTL/size/formats, storage-provider-neutral adapter.
+- Evidence claim and Booking transaction, duplicate submission, capacity race, SQL rollback, lost response, object orphan/missing object, cleanup/legal hold.
+- Booker response minimization and role-scoped evidence search/read.
+
+### SG-008 — CMS Media boundary
+
+Detailed design package: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). Recommended V1 purposes separate CMS_CONTENT from CATALOG_CONTENT, then isolate PAYMENT_PROOF, REFUND_PROOF, and EXPENSE_ATTACHMENT. OPERATIONAL_PRIVATE is not included until a real Operations/Crew association exists. SG-008 remains design hold pending migration preflight/backfill manifest, permission/API reconciliation, and executable rollback review.
+
+Verified existing schema:
+- `MediaAsset` memiliki storage metadata, visibility, scan status, uploader, dan storage key.
+- Satu `MediaAsset` dapat direlasikan ke `GalleryItem`, `ProductMedia`, `PageRevisionMedia`, `TravelProductRevisionMedia`, `SiteConfigurationRevisionMedia`, `PaymentSubmission`, `RefundPayout`, dan `Expense`.
+- `MediaAsset` belum memiliki purpose classification pada Prisma model.
+- `RestrictedEvidenceRecord` adalah model terpisah dan tidak boleh disatukan ke CMS Media.
+
+Design closure focus:
+- Inventory seluruh tabel asosiasi, query/list/detail/delivery path, upload path, dan existing SQL guards.
+- Desain durable `MediaAssetUploadIntent` untuk mengikat PAYMENT_PROOF ke Booking, REFUND_PROOF ke RefundPayoutAttempt, dan EXPENSE_ATTACHMENT ke Expense; klaim financial evidence harus one-time.
+- Tentukan apakah satu asset boleh memiliki lebih dari satu domain association. Jika tidak, tetapkan aturan duplicate/copy dan migration strategy.
+- Definisikan purpose vocabulary berdasarkan penggunaan nyata; contoh enum tidak boleh dikunci sebelum inventory dan ownership selesai.
+- Backfill harus mengklasifikasikan referenced, multiply referenced, orphaned, dan provenance-unknown assets secara eksplisit; unknown/conflicting asset tidak boleh otomatis menjadi public.
+- Rancang immutability, association enforcement, scoped query/delivery, publication/visibility checks, authorization, audit, rollback, and verification.
+- Pilih mekanisme DB enforcement yang sesuai. PostgreSQL CHECK constraints tidak dapat menjamin invariant yang membutuhkan pembacaan row lain/tabel lain; pertimbangkan composite foreign keys, unique/exclusion constraints, atau trigger sesuai invariant dan migration behavior.
+
+### SG-002 — Departure participant attendance
+
+Detailed design package: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). Attendance registration occurs only when Booking becomes CONFIRMED; two status axes separate presence from actual departure; post-finalization corrections create a new immutable history revision. Four NUN gates remain: Booking confirmation timing, late arrival, walk-ins, and cancellation after check-in/empty manifest.
+
+Verified existing schema:
+- `DepartureHistoryParticipant` adalah snapshot milik `DepartureHistoryRecord`, dengan `was_present`, `actually_departed`, dan `attendance_recorded_at`.
+- `BookingParticipant` menjadi sumber participant identity dan Booking mengacu ke Departure.
+- Tidak ada operational attendance record terpisah pada Prisma model.
+- `DepartureHistoryRecord` mendukung revision number per Departure.
+
+Design closure focus:
+- Definisikan record identity dan uniqueness: satu participant per Departure, termasuk perlakuan Booking/participant cancellation, reschedule, duplicate booking, dan perubahan roster.
+- Definisikan dua fakta terpisah (presence dan departure outcome) atau alternatif yang setara secara domain; validasi semua kombinasi/transisi legal dan ilegal.
+- Tentukan preparation/manifest creation timing, late arrival, walk-in (jika V1 mendukung), absent, present-not-departed, departed, correction, duplicate scans, and finalization eligibility.
+- Tentukan correction authority, reason, actor/time, append-only audit, dan snapshot mapping ke immutable `DepartureHistoryParticipant`.
+- Pastikan koreksi setelah history finalized menghasilkan revision baru, bukan overwrite.
+
+### SG-003 — Departure PRE_TRIP preparation
+
+Detailed design package: [SG-003 — Departure PRE_TRIP Preparation Design V1](./sg-003-departure-preparation-design.md). It proposes a separate DeparturePreparation aggregate and immutable per-item snapshots, adds ChecklistItem.is_active retirement support, requires a reason when an empty checklist is marked READY, and locks preparation after TripExecution starts. Three NUN gates remain: template applicability, whether every Departure requires READY/no-checklist acknowledgement, and whether checklist items need file evidence.
+
+Verified existing schema:
+- `OperationalChecklist` dan `ChecklistItem` menyimpan template/checklist master; item memiliki `is_required`.
+- `ChecklistRecord` saat ini wajib memiliki `trip_execution_id` dan snapshot label/scope/order/required.
+- `TripExecution` unik per Departure dan memiliki `started_at`; ini adalah fakta execution, bukan persiapan sebelum execution.
+- Belum ada `DeparturePreparation` atau pre-trip checklist record model.
+
+Design closure focus:
+- Definisikan template scope/selection/versioning, immutable per-Departure snapshot, and behavior when template changes or is deactivated.
+- Definisikan required/optional, completion/skipped/not-applicable semantics, notes/evidence, actor/time, bulk updates, and validation.
+- Definisikan preparation lifecycle and READY gate; jangan mengasumsikan READY otomatis memulai TripExecution.
+- Tentukan kapan preparation dibuat, kapan dapat diedit, reopen authority/reason/audit, cancellation/reschedule behavior, and atomic handoff/consistency when TripExecution starts.
+- Tentukan relasi dengan `ChecklistRecord` existing tanpa memaksa PRE_TRIP ke TripExecution.
+
+### SG-004 — Planned crew assignment
+
+Detailed design package: [SG-004 — Planned Crew Assignment Design V1](./sg-004-planned-crew-assignment-design.md). It proposes DepartureCrewAssignment, CrewRole, actual CrewAssignment source linkage/soft removal, and a concurrency-safe PostgreSQL overlap trigger using Departure then CrewProfile locks. Four NUN gates remain: multiple roles, availability confirmation, overlap buffer, and role vocabulary.
+
+Verified existing schema:
+- `CrewAssignment` wajib terkait `TripExecution` dan `CrewProfile`, dengan `assignment_role` dan notes.
+- `TripExecution` unik per Departure.
+- Tidak ada planned pre-start crew assignment model pada Prisma schema.
+- Crew profile is distinct from staff User identity; assignment must not implicitly grant Dashboard access.
+
+Design closure focus:
+- Definisikan planned assignment lifecycle, role catalog/validation, confirmation/availability, replacement/withdrawal/cancellation history.
+- Tentukan role cardinality (multiple roles per crew per Departure or one role), duplicate prevention, and cross-Departure overlap policy using actual departure time intervals and time-zone semantics.
+- Tentukan whether overlap means any interval intersection, travel/rest buffer, and how cancelled/on-hold departures affect conflict checks.
+- Define start-of-execution snapshot/transfer into `CrewAssignment`, idempotency, differences between planned and actual crew, and post-start additions/removals.
+- Preserve planned and actual facts separately; do not overwrite plan with actual or silently grant User access.
+
+## 3. Dependency-aware design order
+
+This is the approved order for design discussion and cross-contract closure, not a forced implementation sequence:
+
+1. **SG-001 — Booking/checkout.** Establish participant identity and booking/checkout contract.
+2. **SG-008 — CMS/Media boundary.** Establish safe reusable media ownership and access boundary; Restricted Evidence remains separate.
+3. **SG-003 — PRE_TRIP preparation.** Define Departure readiness and the pre-execution checklist lifecycle.
+4. **SG-004 — Planned crew assignment.** Define planned staffing and handoff to actual execution.
+5. **SG-002 — Attendance.** Finalize operational attendance and history snapshot after roster and execution lifecycle contracts are understood.
+
+SG-003 and SG-004 may be designed in parallel after shared Departure/TripExecution lifecycle contracts are reconciled. SG-002 must be reconciled with roster eligibility, booking/participant lifecycle, and history finalization. The implementation order may differ after dependency and migration review.
+
+## 4. Cross-gap invariants
+
+- `Departure` is the planning aggregate. `TripExecution` represents actual execution and must not be created merely to host pre-trip or planned data.
+- Booking participant identity and booking snapshots are not interchangeable with operational attendance or historical snapshot records.
+- Planned crew, actual crew, attendance, preparation, execution, and final history represent distinct facts and must not overwrite each other.
+- `MediaAsset` and `RestrictedEvidenceRecord` have separate security and lifecycle contracts.
+- No cross-module direct table writes. Domain ownership, use-case contracts, and outbox/post-commit effects must be explicit.
+- Business policies marked CONFIRMED in the Client Decision Register are not reopened. PENDING NUN decisions remain explicit and must not be encoded as invented defaults. Engineering decisions remain ZiroCraft responsibility.
+- DP policy remains FULL 100% or one DP payment of at least 50% and strictly below 100%, followed by one final payment for the remaining balance. Payment implementation and Prisma/SQL constraints must be reconciled together later; this design work does not alter them.
+
+## 5. Design review and release gates
+
+A gap remains DESIGN HOLD until all of the following are true:
+
+- Current main Prisma, migrations, SQL constraints/triggers, data dictionary, DDL, API/use-case, domain, security, and testing docs have been reconciled.
+- All business rules are classified CONFIRMED / PENDING NUN / ENGINEERING.
+- All lifecycle transitions, invariants, authorization, audit, failure and recovery paths are explicit.
+- Migration/backfill is safe, reversible where possible, and has measurable pre/post validation.
+- Positive, negative, concurrency, migration, and integration acceptance criteria are written.
+- Cross-gap contracts and ownership have no unresolved contradiction.
+- Readiness Matrix explicitly records design closure and authorizes a separate implementation PR.
+
+Approval to work on design does not release implementation hold. No Prisma model/field, SQL migration, controller, DTO, worker, storage/scanner adapter, or production configuration is introduced by this workplan.
+
+## 6. Primary source documents
+
+- [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
+- [Implementation Readiness Matrix](./implementation-readiness-matrix.md)
+- [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md)
+- [Client Decision Register](../business/client-decisions-and-open-items.md)
+- [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
+- [Transaction Specifications](../domain/transaction-specifications.md)
+- [Departure and Trip Execution Lifecycle Audit](../audits/departure-trip-execution-lifecycle-audit.md)
+- [CMS Publication, Versioning, and Media Audit](../audits/cms-publication-versioning-media-audit.md)
+- [PostgreSQL Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+- [PostgreSQL Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html)

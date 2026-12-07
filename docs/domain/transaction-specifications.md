@@ -42,18 +42,31 @@ Jangan menggunakan SELECT biasa untuk membaca kapasitas lalu melakukan INSERT al
 
 Urutan lock normal untuk resource yang saling terkait adalah:
 
-1. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
-2. Booking.
-3. BookingCancellationRequest bila use case memutuskan cancellation.
-4. PaymentObligation.
-5. PaymentSubmission.
-6. PaymentTransaction.
-7. Refund.
+1. IdempotencyRecord (unique claim) untuk operasi idempoten.
+2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
+3. Booking rows, urut berdasarkan UUID menaik.
+4. BookingCancellationRequest bila use case memutuskan cancellation.
+5. PaymentObligation.
+6. PaymentSubmission.
+7. PaymentTransaction.
+8. Refund.
+9. DeparturePreparation (untuk readiness/reopen/TripExecution start).
+10. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewProfile lock).
+11. CrewProfile rows, urut UUID menaik.
+12. DepartureParticipantAttendance rows, urut participant_reference/id.
+13. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
+14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
+
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran mengunci Booking, PaymentObligation, lalu PaymentSubmission. Keputusan cancellation mengunci Departure, Booking, BookingCancellationRequest, lalu PaymentObligation bila ada. Persetujuan refund mengunci Booking, PaymentObligation, PaymentTransaction sumber, lalu Refund. Jika suatu jalur tidak perlu mengubah parent, lock parent tetap dapat diambil untuk mempertahankan urutan kanonis.
+- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → DepartureParticipantAttendance. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
+- Booking confirmation, attendance marking, preparation, planned/actual crew, Departure schedule update, dan history finalization selalu mengunci Departure lebih dahulu. Booking confirmation tidak boleh mengunci Booking sebelum Departure.
+- TripExecution start mengunci Departure → DeparturePreparation, membuat TripExecution dalam transaksi (belum commit), lalu mengunci CrewProfile rows sorted dan assignment rows. Jika crew validation/handoff gagal, TripExecution insert ikut rollback.
+- Planned/actual crew writes mengunci Departure → TripExecution (untuk actual) → CrewProfile sorted → assignment rows. Departure schedule update mengunci Departure → CrewProfile sorted → assignment rows dan revalidasi overlap.
+- Attendance marking/finalization mengunci Departure → attendance rows sorted → history rows. Booking confirmation menambahkan Booking/Payment locks sebelum attendance sesuai urutan di atas.
+- History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
 
@@ -68,7 +81,7 @@ Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengirima
 Operasi mutatif dari klien publik atau provider wajib menerima/membentuk idempotency key dengan scope yang jelas. Record mengikat:
 - scope operasi dan identitas pemanggil;
 - idempotency key;
-- hash payload kanonis;
+- hash payload kanonis (untuk payload publik yang memuat PII gunakan keyed HMAC, bukan hash tanpa kunci yang memungkinkan tebakan offline);
 - status/hasil operasi;
 - referensi hasil yang dapat dibaca ulang;
 - waktu pembuatan dan kebijakan retensi.
@@ -119,6 +132,8 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 5. Upload authorization bukan akun pelanggan, login, OTP, invitation link, atau payment link. Tidak dikirim keluar dari sesi website.
 6. File tetap private dan tidak menjadi MediaAsset. Detail lifecycle, retry, cleanup, RBAC, dan audit ada di [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
+> Detailed checkout session, upload security, data field, migration, and acceptance contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Context and upload rows are temporary intake state; they do not replace Booking or RestrictedEvidenceRecord.
+
 ### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim idempotency key.
@@ -132,6 +147,8 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
 10. Buat BookingStatusHistory, AuditEvent, dan OutboxMessage.
 11. Simpan hasil idempotensi dan commit.
+
+Private Trip Offer acceptance uses the same inline participant/evidence contract: the checkout context is bound to the exact Offer, the submitted participant count equals the immutable Offer participant_count, each participant slot has one CLEAN KTP upload intent, and the Offer can be accepted/converted only once. The upload context does not replace Offer-recipient verification; the existing verified recipient access contract remains required.
 
 **Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]` dan backend membuat satu BookingParticipant per orang dalam transaksi Booking. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend tetap menggunakan anonymous checkout context + participant slots hanya untuk mengikat temporary KTP upload ke orang yang benar; mekanisme ini bukan alur login atau intake terpisah. `BookingParticipant.full_name` yang NOT NULL sesuai prinsip bahwa Booking tidak dibuat dengan placeholder kosong. Migration SG-001 memperluas BookingParticipant untuk field yang belum ada dan menambahkan persistence temporary upload intent yang dibutuhkan; RestrictedEvidenceRecord permanen dibuat dan dihubungkan ke participant saat Booking berhasil. Kontrak payload dan alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
@@ -358,16 +375,17 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 
 ## 10. Departure execution dan historical roster
 
-`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. Checklist, crew assignment, dan operational notes menaut ke TripExecution.
+`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP disimpan pada DeparturePreparation; planned crew disimpan pada DepartureCrewAssignment.
 
-1. Sebelum perjalanan, manifest operasional dibentuk dari Booking/BookingParticipant yang memiliki allocation aktif pada Departure tersebut.
-2. Admin/Operations mencatat attendance tiap peserta secara individual. Sistem membedakan peserta terdaftar, hadir, dan benar-benar ikut berangkat; `was_present` dan `actually_departed` adalah fakta terpisah.
+1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
+2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED (DP terverifikasi atau FULL) tetap mengikuti keputusan NUN yang masih pending. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
-4. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
-5. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
-6. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
-7. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
-8. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
+4. TripExecution start mensyaratkan DeparturePreparation READY (recommended V1; no-checklist reason wajib jika snapshot kosong), lalu membuat TripExecution dan menyalin seluruh DepartureCrewAssignment CONFIRMED menjadi actual CrewAssignment dalam satu transaksi idempoten. Planned/actual facts tetap terpisah; actual add/remove setelah start memakai reason/audit.
+5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
+6. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
+7. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
+8. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
+9. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
 
 Status allowlist Departure dan TripExecution tetap ditutup setelah state machine lintas domain diaudit; aturan snapshot/attendance di atas tidak bergantung pada tebakan status.
 
