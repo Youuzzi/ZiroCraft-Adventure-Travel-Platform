@@ -1,5 +1,8 @@
 # Rancangan Skema Logis PostgreSQL
 
+> **SG-003/SG-004 amendment notice:** The proposed PRE_TRIP Preparation entities and SG-004 planned assignment lifecycle/CrewRole/overlap extensions below are superseded for V1. Do not implement them. A minimal Departure-scoped crew roster model will be specified separately; existing execution-bound CrewAssignment remains separate. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+
+
  > Status: Model logis kanonis pada main setelah PR #40 memiliki 99 tabel/862 kolom. Baseline historis sebelum SG-001 pada 5 Desember 2026 adalah 96 tabel/808 kolom; migration `20261207100000_sg001_booking_public_checkout` kini menjadi bagian dari main. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 **Policy/schema delta 7 Desember 2026:** DP minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa. SG-001 migration pada main mengganti SQL CHECK tepat 50% dengan batas minimum 50% dan kurang dari 100%; service calculation/tests tetap perlu implementasi.
