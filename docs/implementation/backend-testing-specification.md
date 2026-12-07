@@ -1,5 +1,8 @@
 # Spesifikasi Pengujian Backend V1
 
+> **SG-003/SG-004 amendment notice:** Scenarios `SG003-PREP-001..019` and `SG004-CREW-001..023` below describe superseded workflows and are not V1 acceptance requirements. Replace them with: (a) no PRE_TRIP readiness dependency on TripExecution start; (b) minimal Departure crew roster CRUD, tenant/Departure scope, crew PII privacy, administrative audit, and Departure History roster snapshot. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md). Exact stable replacement scenario IDs will be assigned during traceability reconciliation.
+
+
 > Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
 
 ## 1. Tujuan dan release gate
