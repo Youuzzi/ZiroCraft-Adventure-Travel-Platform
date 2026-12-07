@@ -126,9 +126,11 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Publish menggunakan expected revision; concurrent publish menghasilkan satu pemenang.
 - Unpublish menghentikan public visibility tetapi menyimpan history.
 - Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
-- MediaAsset purpose immutable dan scoped; CMS/Catalog tidak dapat list/attach Payment, Refund, atau Expense assets.
-- Public delivery mensyaratkan purpose public-content, visibility PUBLIC, scan CLEAN, dan published relation valid.
+- MediaAsset purpose immutable dan scoped; CMS_CONTENT hanya dapat diakses CMS, CATALOG_CONTENT hanya oleh Catalog, dan tidak satu pun dapat list/attach Payment, Refund, atau Expense assets.
+- Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
 - RestrictedEvidenceRecord tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search.
+- All eight association INSERT/UPDATE guards reject the wrong purpose; payment/refund/expense proof binary reads require their own explicit permission and resource scope.
+- Cross-purpose asset reuse is rejected; migration preflight flags ambiguous/unassociated assets and split-copy is checksum-preserving/idempotent.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
