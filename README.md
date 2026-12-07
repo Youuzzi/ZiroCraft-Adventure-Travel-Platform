@@ -27,7 +27,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema telah direkonsiliasi pada 99 tabel/model dan 862 kolom skalar eksplisit di `main` setelah SG-001 (PR #40). Enam migration telah berhasil dijalankan pada database PostgreSQL 18.7 yang bersih di CI. SG-001 persistence/API schema sudah merged, tetapi runtime domain, workflow integration/concurrency tests, seed strategy, dan production rollout plan tetap merupakan pekerjaan terpisah. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+Prisma Schema dan migration `main` sekarang memuat 100 model/tabel dan 876 kolom skalar setelah SG-008 (PR #46), dengan tujuh migration yang berhasil dijalankan pada PostgreSQL 18.7 bersih di CI #529. SG-001 dan SG-008 persistence/schema sudah merged; runtime checkout, media upload/storage/scanner, workflow integration/concurrency, seed strategy, dan production rollout tetap pekerjaan terpisah. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
 
 ## Local development
 
@@ -40,7 +40,7 @@ Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema telah direkonsili
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema saat ini memuat 99 model dan 862 kolom skalar. PostgreSQL catalog setelah seluruh enam migration memuat 182 foreign keys (32 composite FKs), 116 non-primary unique indexes, 23 partial/expression unique indexes, 41 operational indexes, 192 CHECK constraints, dan 40 triggers. Clean migration/catalog validation SG-001 lulus pada PR CI #47816998631 dan main push CI #47817463800; main CI setelah rekonsiliasi dokumentasi PR #41 juga lulus pada run #47820820579. Jangan deploy ke production sebelum seed, backup, dan release plan disetujui.
+Prisma Schema saat ini memuat 100 model dan 876 kolom skalar. PostgreSQL catalog setelah tujuh migration memuat 187 foreign keys (33 composite FKs), 122 non-primary unique indexes (25 partial/expression unique indexes), 48 operational indexes, 197 CHECK constraints, dan 53 triggers. Clean migration/catalog validation SG-008 lulus pada PR CI #47846784125; main push CI setelah merge PR #46 sedang diverifikasi. Tidak ada production deployment. Jangan deploy ke production sebelum target DB/storage preflight, seed, backup, dan release plan disetujui.
 
 
 
