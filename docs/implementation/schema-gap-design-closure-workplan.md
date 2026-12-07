@@ -31,7 +31,7 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
 | SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Booking confirmation/Operations transaction, API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is legacy history backfill classification and DB state/immutability guards |
 
-These are comprehensive design proposals, not closed implementation approvals. The explicit NUN gates are listed in [Client Decision Register](../business/client-decisions-and-open-items.md). A gap remains DESIGN HOLD until its business gates are resolved and engineering/data gates pass review.
+SG-001 engineering design and schema/API migration are closed and passed CI; runtime readiness remains separate. SG-008, SG-002, SG-003, and SG-004 remain design proposals, not implementation approvals. Their explicit NUN gates are listed in [Client Decision Register](../business/client-decisions-and-open-items.md); each remains DESIGN HOLD until its business gates are resolved and engineering/data gates pass review.
 
 ## 2. Verified baseline on main
 
