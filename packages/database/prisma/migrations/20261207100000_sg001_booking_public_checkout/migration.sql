@@ -101,11 +101,6 @@ BEGIN
 END;
 $preflight$;
 
--- Enforce at most one KTP_FRONT archive record per participant; combined with deferred completeness, this guarantees exactly one.
-CREATE UNIQUE INDEX restricted_evidence_records_one_ktp_front_per_participant_uq
-  ON restricted_evidence_records (participant_id)
-  WHERE evidence_type = 'KTP_FRONT';
-
 -- Composite targets prevent cross-booking evidence and cross-context slot binding.
 CREATE UNIQUE INDEX booking_participants_id_booking_id_key
   ON booking_participants (id, booking_id);
