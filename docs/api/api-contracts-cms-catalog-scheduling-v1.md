@@ -144,7 +144,7 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 |---|---|---|---|---|
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
-| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Gallery items are source records only; selected media must be CLEAN/PUBLIC and copied into a published Page/TravelProduct revision association |
+| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Gallery items are CMS source records only; CMS_CONTENT media can be copied into Page/SiteConfiguration revisions. If the same binary is needed by a TravelProduct, Catalog must create a separate CATALOG_CONTENT asset copy before attaching it to a product revision. |
 
 Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint. Public Gallery is embedded in a published Page, SiteConfiguration or TravelProduct snapshot; no public /gallery source-table endpoint exists.
 
