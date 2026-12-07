@@ -16,6 +16,17 @@ Keputusan CONFIRMED yang menjadi invariant:
 - FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
 - Booking awal tetap `PENDING_PAYMENT` pada alur API yang ada. Apakah DP terverifikasi cukup untuk mengubahnya menjadi CONFIRMED tetap **PENDING NUN** dan tidak diputuskan oleh desain checkout.
 
+## 2.1 Verified physical baseline on current branch
+
+Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
+
+- `20261205080000_initial_schema/migration.sql`: `bookers.email/phone` nullable; `booking_participants.identity_reference_ciphertext`, `phone`, `emergency_contact_name/phone`, dan `special_notes` nullable; tidak ada kolom peserta untuk region, date of birth, gender, KTP address, hiking/SIMAKSI code, emergency relationship, atau attestation. `restricted_evidence_records` sudah ada dengan `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, dan retention reference.
+- `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
+- Migration integrity saat ini hanya mempunyai FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking; belum ada composite FK yang membuktikan participant dan Booking adalah pasangan yang sama.
+- Migration integrity juga memiliki `payment_obligations_deposit_amount_ck` yang saat ini mensyaratkan DP **tepat** 50% (equality), bukan minimum 50% dan kurang dari 100%. Ini konflik fisik yang sudah diketahui dan belum diubah. SG-001 yang membuat PaymentObligation tidak boleh dirilis untuk implementasi sampai payment schema/migration dan tests direkonsiliasi dengan kebijakan DP yang telah dikonfirmasi. Tidak ada perubahan payment SQL pada pekerjaan desain ini.
+
+Model/kolom checkout baru belum ada pada migration chain tersebut. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
+
 ## 2. Batas domain dan ownership
 
 | Fakta | Owner | Lifecycle |
