@@ -1,5 +1,8 @@
 # Data Traceability Backend V1
 
+> **SG-003/SG-004 amendment notice:** The SG-003 and SG-004 rows below reflect the superseded design packages. Current scope is defined by [the controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md): no PRE_TRIP readiness persistence; simple Departure crew roster only, with no lifecycle automation or handoff. Update the traceability rows before documentation closure.
+
+
 > Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
 
 ## 1. Tujuan
