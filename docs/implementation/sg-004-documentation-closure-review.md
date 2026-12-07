@@ -19,7 +19,7 @@ The documentation package is ready to guide future implementation after the four
 | Overlap and transaction lock order | [Transaction Specifications](../domain/transaction-specifications.md) | CrewRole/CrewProfile row locks, Departure/TripExecution ordering, atomic handoff, schedule revalidation, and history finalization documented |
 | Proposed schema/types/constraints | [PostgreSQL Data Dictionary](../domain/postgresql-data-dictionary.md) and [Logical Schema](../domain/postgresql-logical-schema.md) | CrewRole, DepartureCrewAssignment, actual source composite link, soft removal, versioning, and TripExecution composite FK documented; not migrated |
 | Cross-module ownership | [Backend Module Integration Contracts](./backend-module-integration-contracts.md) | Operations owns crew assignment; Scheduling uses Operations port; no direct cross-module writes |
-| Test evidence targets | [Backend Testing Specification](./backend-testing-specification.md) | Stable `SG004-CREW-001..022` scenario IDs added |
+| Test evidence targets | [Backend Testing Specification](./backend-testing-specification.md) | Stable `SG004-CREW-001..023` scenario IDs added |
 | Data ownership and test mapping | [Backend Data Traceability](./backend-data-traceability.md) | OPS-007 maps to SG004-CREW scenarios and implementation status |
 | Admin UI behavior | [SG-004 Frontend Integration Specification](./sg-004-frontend-integration-specification.md) | Planned/actual workflows, role catalogue, overlap, handoff, privacy, conflict, and accessibility documented |
 | Workplan/readiness/indexes | Master workplan, readiness matrix, docs indexes | Updated to reflect documentation complete but design held |
