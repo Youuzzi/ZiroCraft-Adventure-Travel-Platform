@@ -236,4 +236,7 @@ Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai
 
 ### Media purpose isolation
 
+> Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md).
+
+
 CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. Payment, Refund, dan Finance masing-masing menetapkan PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT pada server-side workflow. Satu asset tidak boleh dipakai lintas purpose; jika binary dibutuhkan dua domain, buat asset/object copy terpisah. RestrictedEvidenceRecord tetap memakai encrypted evidence storage terpisah dan permission evidence.*; tidak termasuk MediaAsset purpose. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. SG-008 migration, safe backfill, and all eight purpose guards are blockers before CMS/Catalog media runtime.
