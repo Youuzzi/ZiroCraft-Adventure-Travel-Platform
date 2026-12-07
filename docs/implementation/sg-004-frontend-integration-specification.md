@@ -102,4 +102,4 @@ These decisions remain open. Engineering recommendations are not NUN approval. A
 
 ## 12. Acceptance references
 
-See [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md), [Operations API Contract](../api/api-contracts-operations-finance-outbox-v1.md), [Transaction Specifications](../domain/transaction-specifications.md), [Backend Testing Specification](./backend-testing-specification.md) scenarios `SG004-CREW-001..022`, [Data Dictionary](../domain/postgresql-data-dictionary.md), and [Authorization Matrix](./backend-authorization-matrix.md).
+See [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md), [Operations API Contract](../api/api-contracts-operations-finance-outbox-v1.md), [Transaction Specifications](../domain/transaction-specifications.md), [Backend Testing Specification](./backend-testing-specification.md) scenarios `SG004-CREW-001..023`, [Data Dictionary](../domain/postgresql-data-dictionary.md), and [Authorization Matrix](./backend-authorization-matrix.md).
