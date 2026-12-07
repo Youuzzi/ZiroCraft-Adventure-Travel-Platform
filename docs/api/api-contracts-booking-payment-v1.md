@@ -384,13 +384,13 @@ Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+6
 
 - full name as on KTP;
 - WNI-only V1 eligibility is communicated at checkout (no nationality/region field is submitted); any required verification procedure remains a pre-launch gate;
-- date of birth;
+- date of birth (participant must already be at least 17 years old at checkout; server calculates age from DOB and checkout time; no under-17/guardian flow in V1);
 - NIK (16 digits);
 - gender;
 - participant WhatsApp phone;
 - address as on KTP for SIMAKSI registration;
 - official hiking/SIMAKSI booking code;
-- KTP image;
+- KTP front image only (`KTP_FRONT`);
 - emergency contact name, relationship, and phone.
 
 Health/allergy notes are optional. V1 uses guest checkout only: no customer account login/registration. Participants enter their data manually in the checkout forms; prefill/copy from Booker data is an optional convenience and each participant must review and confirm their own data. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
@@ -405,7 +405,7 @@ NIK/KTP are sensitive identity data: encrypt at rest, store documents in restric
 - Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
 - Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
 - Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
-- Whether a verified 50% DP makes Booking CONFIRMED or remains PENDING_PAYMENT is still a NUN policy decision.
+- Booking confirmation policy: once the selected payment stage is successfully verified, Booking automatically becomes `CONFIRMED`. A verified DP matching the selected DP amount (minimum 50%, below 100%) is sufficient; a verified FULL payment (100%) is sufficient. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
 
 ### 9.3 Refund and cancellation boundary
 
