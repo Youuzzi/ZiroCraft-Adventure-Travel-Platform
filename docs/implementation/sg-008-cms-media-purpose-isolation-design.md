@@ -117,6 +117,7 @@ Required invariants:
 - CHECK ensures target XOR/required target according to purpose. No generic polymorphic `resource_type/resource_id` pointer.
 - Financial upload intent is one-time claim. Claim status and source association are changed in the same DB transaction; source association also has unique proof/attachment index.
 - `MediaAsset.scan_status = CLEAN` is required before claim; upload-intent status alone never implies scanner approval.
+- `media_asset_id`, `purpose`, and typed target references are immutable after intent creation. Only status/claimed_at lifecycle fields may transition under the owning workflow. Allowed status transitions: AUTHORIZED → UPLOADED → CLAIMED (financial only), or AUTHORIZED/UPLOADED → EXPIRED/REVOKED; invalid/reverse transitions are rejected.
 - CMS/Catalog assets may remain unclaimed and be attached to multiple same-purpose revision/source records. Financial evidence is one-to-one with its source record.
 - Expired/revoked/unclaimed assets are cleanup candidates only after object/reference/legal-hold reconciliation.
 
