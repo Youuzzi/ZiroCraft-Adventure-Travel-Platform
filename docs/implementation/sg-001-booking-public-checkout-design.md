@@ -163,7 +163,7 @@ On claim:
 ### 5.1 Recommended V1 operational limits
 
 The previous documentation correctly identified a 5MB/20MB conflict but did not select one canonical value. Engineering baseline proposed for V1:
-- One KTP image per participant.
+- One image per required KTP evidence type per participant slot; baseline KTP_FRONT only, with KTP_BACK enabled only if confirmed by NUN.
 - Maximum 10 MiB per image.
 - Allowlist JPEG, PNG, and HEIC; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
 - Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
