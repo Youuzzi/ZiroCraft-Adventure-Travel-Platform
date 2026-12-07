@@ -4,6 +4,8 @@
 
 ## 1. Keputusan produk dan batasan
 
+> Canonical detailed design for checkout fields, session security, target binding, transaction/idempotency, initial upload limits and migration compatibility: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). If this contract and the detailed SG-001 design differ, reconcile them before implementation; neither document represents deployed infrastructure.
+
 - Public checkout V1 tidak memerlukan akun pelanggan, login pelanggan, OTP pelanggan, participant invitation link, atau halaman pengisian peserta terpisah.
 - Booker mengisi data Booker dan seluruh peserta pada satu checkout website. Setiap peserta memiliki satu form dan konfirmasi/attestation sendiri.
 - Semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat.
@@ -86,7 +88,7 @@ Upload authorization adalah URL teknis sementara, bukan link untuk mengisi data 
 | Context/upload kedaluwarsa | Tidak dapat digunakan lagi; cleanup worker menghapus temporary object dan metadata sesuai retention/hold rules |
 | Booking berhasil, cleanup berjalan | CLAIMED object tidak boleh dihapus temporary cleanup worker |
 
-Object cleanup harus idempotent, retryable, dan tidak menghapus file yang sudah di-claim atau berada dalam legal hold. Gunakan grace period dan reconciliation sebelum penghapusan permanen. TTL dan file-size limit final harus konsisten di API, storage policy, scanner, docs, dan frontend; jangan mengarang angka sebelum mismatch batas upload lama direkonsiliasi.
+Object cleanup harus idempotent, retryable, dan tidak menghapus file yang sudah di-claim atau berada dalam legal hold. Gunakan grace period dan reconciliation sebelum penghapusan permanen. Baseline engineering yang diusulkan pada SG-001 Design V1 adalah 10 MiB per image, JPEG/PNG/HEIC (HEIC hanya jika decoder/scanner terpilih mendukung), 5 menit upload authorization, context 30 menit idle/2 jam absolute, upload intent maksimal 30 menit, dan cleanup grace 24 jam. Seluruh batas harus berasal dari satu konfigurasi dan diverifikasi pada backend, storage, scanner, UI, serta test sebelum implementasi; nilai ini masih usulan engineering, bukan fakta runtime.
 
 ## 4. Data protection dan storage controls
 
