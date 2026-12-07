@@ -1,12 +1,12 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Main baseline catalog assertions counted 96 tables/808 columns; SG-001 feature-branch assertions validated 99 tables/862 columns in CI run #47816452910 (clean PostgreSQL 18.7 migration and catalog checks). The feature branch is not yet merged and there is no production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Main after PR #40 contains 99 tables/862 columns; clean PostgreSQL 18.7 migration and catalog assertions passed in PR CI #47816998631 and main push CI #47817463800. There is no production deployment.
 
 ## 1. Hasil cakupan
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Tabel pada Logical Schema | 99 (SG-001 feature branch; main baseline 96) |
+| Tabel pada Logical Schema | 99 (main after PR #40; historical pre-SG-001 baseline 96) |
 | Tabel pada Data Dictionary | 99 |
 | Definisi kolom eksplisit pada Data Dictionary | 862 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
@@ -54,7 +54,7 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 
 1. **Identifier independen:** Booking Reference dibuat saat Booking dibuat; Participant Reference stabil per peserta; Payment Transaction Reference dibuat per transaksi yang diakui; Departure Reference mengidentifikasi jadwal. UUID tetap menjadi PK dan payment reference bukan identitas peserta.
 2. **Participant privacy:** identitas sensitif disimpan terenkripsi; data peserta hanya diakses melalui permission backend; manifest tidak menyalin NIK/dokumen; akses, ekspor, dan disclosure dicatat.
-3. **Payment policy target (confirmed 7 Dec 2026):** FULL = 100%; DEPOSIT_AND_BALANCE DP minimal ROUND(amount_due × 50%, 2) dan kurang dari 100%, balance adalah seluruh sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah. **SG-001 feature branch physical delta:** migration `20261207100000_sg001_booking_public_checkout` changes the DP CHECK to minimum 50% and below 100%; main remains unchanged until merge/deploy.
+3. **Payment policy target (confirmed 7 Dec 2026):** FULL = 100%; DEPOSIT_AND_BALANCE DP minimal ROUND(amount_due × 50%, 2) dan kurang dari 100%, balance adalah seluruh sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah. **SG-001 main physical delta (PR #40):** migration `20261207100000_sg001_booking_public_checkout` changes the DP CHECK to minimum 50% and below 100%; it is merged to main but not deployed to production.
 4. **Operator cancellation:** dipisahkan dari cancellation request peserta. Satu event per Departure dan resolution per Booking; FULL_REFUND mengembalikan 100% dana yang diterima tanpa potongan, satu Refund per transaksi sumber; RESCHEDULE tanpa biaya tambahan.
 5. **Private Trip Offer:** snapshot jadwal, Meeting Point, itinerary, product, line items, currency, dan terms. Saat ACCEPTED, schedule dan Meeting Point harus final; konversi Offer → Departure → Booking atomik.
 6. **CMS publication:** fixed templates, bukan page builder. Pages, TravelProducts, dan SiteConfiguration memiliki draft/published revision pointers dengan FK komposit pemilik; SiteConfiguration membekukan header/footer, navigation, FAQ, dan global SEO. Draft tidak mengubah konten publik; Publish atomik menerapkan snapshot. Public APIs dan Booking pricing membaca published revision saja. Articles tetap non-public di V1. Media publik wajib CLEAN + PUBLIC.
@@ -95,7 +95,7 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema feature branch memuat 99 model, 862 scalar columns, 93 Prisma unique constraints, 150 single-column FK relations, dan 8 composite FK relations (termasuk SG-001 slot/evidence ownership); catalog target SG-001: 116 non-primary unique indexes, 23 partial/expression unique indexes, 41 operational indexes, 192 CHECK constraints, and 40 user triggers.
+- Prisma Schema pada main memuat 99 model, 862 scalar columns, 93 Prisma unique constraints, 150 single-column FK relations, dan 8 composite FK relations (termasuk SG-001 slot/evidence ownership); catalog target SG-001: 116 non-primary unique indexes, 23 partial/expression unique indexes, 41 operational indexes, 192 CHECK constraints, and 40 user triggers.
 - Pemeriksaan statis otomatis menemukan 99/99 nama tabel sama dan 862/862 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 99/99 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
 - Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, dan 31 user triggers. Setelah security migrations 0003–0005, katalog target memuat 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints.
@@ -121,4 +121,4 @@ Yang belum dilakukan:
 
 ## 7. Security schema delta — Identity PR replacement
 
-Pada main baseline setelah security migrations (sebelum SG-001), logical/data-dictionary schema memiliki 96 tabel dan 808 kolom. Security migration menambah `sessions.challenge_expires_at`, `mfa_credentials.last_accepted_counter`, `recovery_codes.revoked_at`, serta tabel `rate_limit_buckets` (9 kolom). `sessions_pending_challenge_expiry_idx` tidak dipertahankan karena tidak digunakan oleh request path atau cleanup worker; `rate_limit_buckets_expires_at_idx` mendukung cleanup job. Angka catalog historis untuk baseline tersebut adalah 96 tabel, 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints; SG-001 feature-branch catalog target diperbarui terpisah pada bagian audit aktif.
+Pada main baseline setelah security migrations (sebelum SG-001), logical/data-dictionary schema memiliki 96 tabel dan 808 kolom. Security migration menambah `sessions.challenge_expires_at`, `mfa_credentials.last_accepted_counter`, `recovery_codes.revoked_at`, serta tabel `rate_limit_buckets` (9 kolom). `sessions_pending_challenge_expiry_idx` tidak dipertahankan karena tidak digunakan oleh request path atau cleanup worker; `rate_limit_buckets_expires_at_idx` mendukung cleanup job. Angka catalog historis untuk baseline tersebut adalah 96 tabel, 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints; current main catalog after PR #40 contains 99 tables/862 columns with 116 non-primary unique indexes, 23 partial/expression unique indexes, 41 operational indexes, 192 CHECK constraints, and 40 user triggers.

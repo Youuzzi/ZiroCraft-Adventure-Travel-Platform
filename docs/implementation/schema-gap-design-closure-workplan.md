@@ -1,6 +1,6 @@
 # Schema Gap Design Closure — Master Workplan V1
 
-> Status: design work in progress. This document coordinates design closure for SG-001, SG-008, SG-002, SG-003, and SG-004. It does not authorize Prisma, SQL migration, API/runtime, worker, or production configuration changes. The current `main` branch remains the implementation source of truth.
+> Status: SG-001 schema/API delivery is merged to main via PR #40. This document coordinates remaining design closure for SG-008, SG-002, SG-003, and SG-004; it does not authorize schema/runtime changes for those gaps until their respective design and readiness gates pass. The current `main` branch remains the implementation source of truth.
 
 ## 1. Tujuan dan batas
 
@@ -25,7 +25,7 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
-| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions passed clean PostgreSQL 18.7 CI #47816452910. Remaining: provider/scanner capability, application encryption/age tests, WNI operational sign-off, paid-checkout go-live dependencies and SG-002 Operations port runtime integration |
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions passed clean PostgreSQL 18.7 PR CI #47816998631 and main CI #47817463800. Remaining: provider/scanner capability, application encryption/age tests, WNI operational sign-off, paid-checkout go-live dependencies and SG-002 Operations port runtime integration |
 | SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Read-only eight-association SQL preflight is now included; still verify target data/object provenance, finalize provider/scanner/CDN adapter, and review trigger migration/rollback against the real target database |
 | SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
@@ -39,14 +39,14 @@ Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementatio
 
 ### SG-001 — Booking dan public checkout
 
-Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is authored on the SG-001 feature branch. CI/clean PostgreSQL 18.7 migration and catalog validation passed in run #47816452910. Remaining gates are application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port runtime integration.
+Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is merged to main via PR #40. CI/clean PostgreSQL 18.7 migration and catalog validation passed in PR CI #47816998631 and main push CI #47817463800. Remaining gates are application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port runtime integration.
 
 Verified existing schema:
 - `Booking` memiliki relasi ke `Booker`, `Departure`, `MeetingPoint`, snapshot harga/refund, add-ons, `PaymentObligation`, dan `BookingParticipant`.
 - `BookingParticipant` sudah memiliki `participant_reference`, `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, dan status.
 - `BookingParticipant` sudah memiliki relasi ke `RestrictedEvidenceRecord`.
 - `RestrictedEvidenceRecord` sudah menyimpan metadata evidence privat, participant/booking association, storage key, encryption key reference, checksum, retention policy, dan creator.
-- Main baseline did not have DOB, gender, encrypted KTP address, hiking/SIMAKSI code, emergency relationship, Booking-level attestation, or checkout/upload persistence. The SG-001 feature branch adds these fields/models; there is deliberately no nationality/region field.
+- The pre-SG-001 main baseline did not have DOB, gender, encrypted KTP address, hiking/SIMAKSI code, emergency relationship, Booking-level attestation, or checkout/upload persistence. PR #40 migration adds these fields/models to main; there is deliberately no nationality/region field.
 - Dokumen upload contract mengusulkan `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload`; ketiganya belum ada sebagai model Prisma.
 
 Design constraints:
@@ -57,7 +57,7 @@ Design constraints:
 - Booking, seluruh participant rows, required snapshots/allocations/payment obligation/audit/outbox/idempotency records harus mengikuti satu transaction contract yang direkonsiliasi dengan existing transaction specification.
 
 Design closure focus:
-- SG-001 branch migration changes the SQL DP CHECK to minimum 50% and below 100%; payment calculation/service validation and PostgreSQL boundary tests must use the same rule.
+- SG-001 main migration (PR #40) changes the SQL DP CHECK to minimum 50% and below 100%; PostgreSQL boundary validation passed in CI; payment calculation/service validation and runtime tests must use the same rule.
 - Booker attestation is Booking-level; do not introduce participant attestor mode/name/relationship or parent/guardian flow in V1. Server records the Booker actor through Booking.booker_id, timestamp, and attestation text version.
 - Align the initial PENDING_PAYMENT checkout transaction with the separate CONFIRMED transition transaction; attendance must never be created during checkout.
 - Close the KTP cleanup race with a DB-mediated DELETING reservation, exact object-version deletion, and claim-vs-cleanup concurrency tests; no automatic lifecycle deletion may bypass the DB state.
@@ -141,7 +141,7 @@ Design closure focus:
 
 This is the approved order for design discussion and cross-contract closure, not a forced implementation sequence:
 
-1. **SG-001 — Booking/checkout.** Establish participant identity and booking/checkout contract.
+1. **SG-001 — Booking/checkout.** Closed: participant identity and booking/checkout contract are merged to main via PR #40; next work is runtime implementation.
 2. **SG-008 — CMS/Media boundary.** Establish safe reusable media ownership and access boundary; Restricted Evidence remains separate.
 3. **SG-003 — PRE_TRIP preparation.** Define Departure readiness and the pre-execution checklist lifecycle.
 4. **SG-004 — Planned crew assignment.** Define planned staffing and handoff to actual execution.
@@ -157,7 +157,7 @@ SG-003 and SG-004 may be designed in parallel after shared Departure/TripExecuti
 - `MediaAsset` and `RestrictedEvidenceRecord` have separate security and lifecycle contracts.
 - No cross-module direct table writes. Domain ownership, use-case contracts, and outbox/post-commit effects must be explicit.
 - Business policies marked CONFIRMED in the Client Decision Register are not reopened. PENDING NUN decisions remain explicit and must not be encoded as invented defaults. Engineering decisions remain ZiroCraft responsibility.
-- DP policy remains FULL 100% or one DP payment of at least 50% and strictly below 100%, followed by one final payment for the remaining balance. SG-001 feature-branch migration now replaces the exact-50% Prisma/SQL CHECK; payment service calculation and boundary integration tests must implement the same rule before runtime release.
+- DP policy remains FULL 100% or one DP payment of at least 50% and strictly below 100%, followed by one final payment for the remaining balance. SG-001 main migration (PR #40) replaces the exact-50% Prisma/SQL CHECK; PostgreSQL boundary validation passed in CI; payment service calculation and runtime integration tests must implement the same rule before runtime release.
 
 ## 5. Design review and release gates
 

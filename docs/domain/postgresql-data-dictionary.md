@@ -1,8 +1,8 @@
 # Data Dictionary PostgreSQL V1
 
-> Status: kontrak tipe data dan nullability kanonis untuk 99 tabel dan 862 kolom eksplisit pada SG-001 feature branch (main baseline sebelum migration: 96 tabel/808 kolom). Prisma Schema and migrations 0001–0005 provide the main baseline; SG-001 feature branch adds migration `20261207100000_sg001_booking_public_checkout` (three tables and 54 new scalar columns including participant slot binding and scanner provenance). Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
+> Status: kontrak tipe data dan nullability kanonis untuk 99 tabel dan 862 kolom eksplisit pada main setelah PR #40 (historical pre-SG-001 baseline: 96 tabel/808 kolom). Prisma Schema and migrations 0001–0005 provide the original baseline; PR #40 adds migration `20261207100000_sg001_booking_public_checkout` (three tables and 54 new scalar columns including participant slot binding and scanner provenance). Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
-**Policy/schema delta 7 Desember 2026:** DP DEPOSIT_AND_BALANCE minimal 50% dan kurang dari 100%, dengan satu pelunasan seluruh sisa. Migration `20261207100000_sg001_booking_public_checkout` pada feature branch mengganti CHECK fisik tepat-50% menjadi rentang tersebut; payment service calculation/runtime tetap perlu implementasi dan integration tests.
+**Policy/schema delta 7 Desember 2026:** DP DEPOSIT_AND_BALANCE minimal 50% dan kurang dari 100%, dengan satu pelunasan seluruh sisa. Migration `20261207100000_sg001_booking_public_checkout` pada main (PR #40) mengganti CHECK fisik tepat-50% menjadi rentang tersebut; payment service calculation/runtime tetap perlu implementasi dan integration tests.
 
 ## 1. Konvensi umum
 
@@ -195,13 +195,13 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 3. Detail nominal/aturan pembayaran terlambat, DP, dan pelunasan yang bergantung pada keputusan NUN ADVENTURE.
 4. Versi PostgreSQL yang dipatok dan strategi locking final setelah pengujian integrasi.
 
-## SG-001 feature-branch schema delta
+## SG-001 main schema delta
 
-> This section describes the SG-001 feature-branch Prisma/SQL migration; it is not a claim that the migration is deployed to production. Canonical detail: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md).
+> This section describes the SG-001 Prisma/SQL migration merged to main by PR #40; it is not a claim that the migration is deployed to production. Canonical detail: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md).
 
 ### Existing table extensions
 
-| Table | Feature-branch fields/delta | Notes |
+| Table | SG-001 main fields/delta | Notes |
 |---|---|---|
 | `bookers` | Existing `email` and `phone` remain physically nullable for legacy compatibility | V1 checkout deferred guard requires both values to be non-empty; do not fabricate legacy contact data |
 | `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Legacy version 0; V1 version 1 requires one Booker-level attestation. Actor is `booker_id`; timestamp and text version are server-generated |

@@ -157,7 +157,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Main baseline lacked several required participant fields and checkout persistence. The SG-001 feature-branch Prisma/SQL migration now adds the participant fields, Booking-level Booker attestation, persistent checkout slot binding and temporary context/upload tables; runtime controllers/services remain unimplemented. No participant-intake token table is created.
+- Main baseline lacked several required participant fields and checkout persistence. PR #40 merged the SG-001 Prisma/SQL migration into `main`, adding participant fields, Booking-level Booker attestation, persistent checkout slot binding and temporary context/upload tables; runtime controllers/services remain unimplemented. No participant-intake token table is created.
 - Temporary upload harus di-claim menjadi RestrictedEvidenceRecord setelah checkout berhasil. Detail schema/lifecycle/RBAC ada pada [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md) dan [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md).
 
 ## 3. Private Trip Request dan Offer
