@@ -1,6 +1,6 @@
 # Schema Gap Design Closure — Master Workplan V1
 
-> Status: SG-001 and SG-008 documentation packages are COMPLETE on `main` (controlled SG-001 API amendment PR #55; SG-008 design/schema/runtime-documentation closure PRs #44/#46/#50–#54). Neither workstream has runtime implementation or E2E execution. This workplan now coordinates remaining design documentation for SG-003, SG-004, and SG-002 plus separate SG-001/SG-008 runtime readiness gates. The current `main` branch remains the implementation source of truth.
+> Status: SG-001 and SG-008 documentation packages are COMPLETE on `main` (controlled SG-001 API amendment PR #55; SG-008 design/schema/runtime-documentation closure PRs #44/#46/#50–#54). Neither workstream has runtime implementation or E2E execution. This workplan now tracks the three remaining SG-003 NUN design decisions, remaining design documentation for SG-004 and SG-002, and separate SG-001/SG-008 runtime readiness gates. The current `main` branch remains the implementation source of truth.
 
 ## 1. Tujuan dan batas
 
