@@ -39,7 +39,7 @@ Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementatio
 
 ### SG-001 — Booking dan public checkout
 
-Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is authored on the SG-001 feature branch. Remaining gates are CI/PostgreSQL validation, application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port integration.
+Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is authored on the SG-001 feature branch. CI/clean PostgreSQL 18.7 migration and catalog validation passed in run #47815062540. Remaining gates are application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port runtime integration.
 
 Verified existing schema:
 - `Booking` memiliki relasi ke `Booker`, `Departure`, `MeetingPoint`, snapshot harga/refund, add-ons, `PaymentObligation`, dan `BookingParticipant`.
