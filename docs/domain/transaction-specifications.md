@@ -68,7 +68,7 @@ Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengirima
 Operasi mutatif dari klien publik atau provider wajib menerima/membentuk idempotency key dengan scope yang jelas. Record mengikat:
 - scope operasi dan identitas pemanggil;
 - idempotency key;
-- hash payload kanonis;
+- hash payload kanonis (untuk payload publik yang memuat PII gunakan keyed HMAC, bukan hash tanpa kunci yang memungkinkan tebakan offline);
 - status/hasil operasi;
 - referensi hasil yang dapat dibaca ulang;
 - waktu pembuatan dan kebijakan retensi.
