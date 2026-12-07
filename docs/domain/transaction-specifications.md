@@ -17,7 +17,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. DP V1 tepat 50% dan FULL 100%; semua Open Trip dan Private Trip mendukung DP. Pelunasan paling lambat H-3 sebelum Departure. Kebijakan refund peserta dan Booking CONFIRMED setelah DP tetap menunggu NUN.
+10. DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Kebijakan refund peserta dan Booking CONFIRMED setelah DP tetap menunggu NUN.
 
 ### Identifier dan pencarian lintas transaksi
 
@@ -234,11 +234,11 @@ Mismatch menghasilkan temuan audit/alert. Koreksi dilakukan melalui use case adm
 
 Satu Booking memiliki satu PaymentObligation. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
-- `DEPOSIT_AND_BALANCE`: satu transaksi DP 50% dan satu transaksi pelunasan 50%.
+- `DEPOSIT_AND_BALANCE`: satu transaksi DP minimal 50% dan kurang dari 100%, lalu satu transaksi pelunasan seluruh sisa kewajiban.
 
-Cicilan bertahap di luar dua tahap tersebut tidak didukung. Backend menetapkan `deposit_amount = ROUND(amount_due * 0.50, 2)` dan balance sebagai sisa 50%; pelanggan tidak dapat mengirim nominal DP arbitrer. Deadline dan apakah FULL/DP tersedia pada produk tertentu tetap configurable sesuai keputusan NUN.
+Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3; aturan pembayaran terlambat/expiry tetap menunggu keputusan.
 
-Untuk rencana DP, nilai DP dibulatkan ke 2 desimal dengan ROUND(amount_due * 0.50, 2); BALANCE adalah sisa amount_due setelah DP. Semua nilai menggunakan mata uang yang sama.
+Untuk rencana DP, batas minimum dihitung dengan `ROUND(amount_due * 0.50, 2)`; `deposit_amount` aktual dapat lebih besar dari batas minimum tetapi harus kurang dari `amount_due`. BALANCE adalah sisa `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama.
 
 ### 7.2 Pengiriman bukti
 
@@ -436,7 +436,7 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 Tidak boleh diisi dengan asumsi implementasi:
 
-1. Deadline DP/pelunasan, aturan pembayaran terlambat, serta apakah pelanggan boleh memilih FULL/DP pada semua produk.
+1. Penanganan pembayaran terlambat/expiry dan mekanisme operasional penetapan nominal DP di atas batas minimum bila pilihan tersebut dibuka.
 2. Kebijakan refund peserta, termasuk DP, pembatalan oleh peserta, cuaca/keselamatan, dan pengecualian. Operator cancellation 100% refund atau reschedule tanpa biaya sudah disepakati.
 3. Apakah slot Private Trip perlu ditahan sementara sebelum offer diterima.
 4. Status Booking final untuk menunggu pembayaran, konfirmasi DP, pelunasan, dan pembayaran terlambat.
@@ -463,10 +463,10 @@ Tidak boleh diisi dengan asumsi implementasi:
 
 ## Keputusan pembayaran dan intake yang telah dikonfirmasi (6 Desember 2026)
 
-- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu kali pelunasan sisa 50%; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga atau nominal arbitrer.
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu kali pelunasan seluruh sisa; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga.
 - Deadline pelunasan: paling lambat H-3 sebelum keberangkatan.
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
-- Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang, dengan konfirmasi kebenaran data per peserta. Tidak ada participant slot/token, invitation link, OTP, atau endpoint intake terpisah. NIK/KTP tetap memakai restricted encrypted handling.
+- Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang, dengan konfirmasi kebenaran data per peserta. Tidak ada customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk mengikat temporary KTP upload ke peserta yang tepat. NIK/KTP tetap memakai restricted encrypted handling.
 - Apakah DP cukup untuk Booking CONFIRMED tetap PENDING NUN.
 
