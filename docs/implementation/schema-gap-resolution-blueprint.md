@@ -27,7 +27,7 @@ Desain SG-001 sebelumnya mengusulkan `BookingParticipantIntake` dengan token, de
 Alur yang menjadi baseline:
 1. Pengunjung memilih trip, paket, Departure, Meeting Point, jumlah peserta, dan add-on pada website publik.
 2. Checkout menampilkan Data Pemesan dan satu form Data Peserta untuk setiap orang.
-3. Setiap peserta mempunyai record tersendiri dan mengonfirmasi kebenaran data pada bagian form masing-masing.
+3. Setiap peserta mempunyai record tersendiri; Booker dapat mengisi seluruh form dalam satu checkout dan memberikan satu persetujuan untuk seluruh pengajuan.
 4. Seluruh data peserta dikirim bersama checkout Booking dalam satu request; server membuat BookingParticipant records dalam transaksi Booking.
 5. Setelah Booking dibuat, pelanggan tetap berada di website NUN pada halaman pembayaran yang terikat ke Booking. Tidak ada payment link terpisah, external hosted checkout redirect, participant invitation link, OTP, atau reissue link dalam baseline V1.
 
@@ -280,7 +280,7 @@ See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL tri
 **SG-001, SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations, Prisma changes, runtime endpoints, workers, or storage/scanner adapters until each design is complete and the readiness matrix explicitly releases the hold.**
 
 Close design in dependency-aware order:
-1. **SG-001 Booking/checkout:** verify all required participant fields against main; finalize field types/nullability/constraints, per-participant confirmation, anonymous checkout context/slot/upload-intent persistence, upload size/formats/TTL/retry/cleanup, private storage/scanner trust boundary, claim transaction and all failure/abandonment paths.
+1. **SG-001 Booking/checkout:** verify all required participant fields against main; finalize field types/nullability/constraints, Booker-level checkout attestation, anonymous checkout context/slot/upload-intent persistence, upload size/formats/TTL/retry/cleanup, private storage/scanner trust boundary, claim transaction and all failure/abandonment paths.
 2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
 3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
 4. **SG-003 preparation:** finalize PRE_TRIP template/version snapshots, required/optional item semantics, READY/reopen behavior, audit, and TripExecution handoff.
