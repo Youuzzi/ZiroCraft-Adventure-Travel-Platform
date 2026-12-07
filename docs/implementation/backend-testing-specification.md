@@ -107,19 +107,30 @@ Canonical model, registration timing, and state transitions: [SG-002 Design V1](
 
 ## SG-003 detailed acceptance suite
 
-Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Add at least:
-- One Preparation per Departure; duplicate create is idempotent; concurrent create with different template set conflicts.
-- Only active PRE_TRIP templates and active ChecklistItems can be snapshotted; ON_TRIP/POST_TRIP, inactive templates/items, wrong installation, and empty selected template are rejected.
-- Source ChecklistItem must belong to source OperationalChecklist (composite FK); snapshots preserve name/scope/label/order/required and template_set_hash.
-- Template edit/deactivation after snapshot does not mutate existing Preparation; explicit append/reopen is audited and never overwrites old snapshot.
-- Required item cannot be SKIPPED; optional SKIPPED requires non-empty reason; COMPLETED requires actor/time.
-- READY rejects incomplete required items; empty snapshot requires noChecklistReason; stale expectedVersion returns 409.
-- READY reopen requires operations.preparation.manage + reason + AuditEvent and is rejected after TripExecution exists.
-- TripExecution start is rejected if Preparation is absent/not READY; no TripExecution is created on failed readiness.
-- Preparation/item INSERT/UPDATE/DELETE after TripExecution start (including ABORTED) is rejected by DB guard.
-- Material Departure schedule/route/Meeting Point update invalidates READY; cancellation sets Preparation CANCELLED.
-- Concurrent READY vs execution start and schedule-change vs READY are serialized by the documented lock order.
-- DepartureHistory snapshot captures Preparation status/hash/items; old history revisions remain immutable.
+Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure-preparation-design.md). The stable scenario IDs below are also referenced by backend data traceability and the SG-003 frontend specification.
+
+| Scenario | Layer | Expected outcome |
+|---|---|---|
+| SG003-PREP-001 — create one Preparation | API + PostgreSQL integration | One DRAFT parent per Departure; active PRE_TRIP snapshots only; deterministic hash and server actor/time |
+| SG003-PREP-002 — duplicate create | API/idempotency | Same key/payload returns original result; same key/different payload conflicts; no duplicate parent |
+| SG003-PREP-003 — template/item selection | PostgreSQL + API | Inactive/wrong-scope/duplicate/foreign template or inactive item rejected; empty selected template rejected |
+| SG003-PREP-004 — source ownership | PostgreSQL constraints | ChecklistItem/template pair mismatch rejected by composite FK |
+| SG003-PREP-005 — immutable snapshot | PostgreSQL integration | Template/item edits or deactivation do not rewrite existing snapshot values/hash |
+| SG003-PREP-006 — required/optional item rules | API + PostgreSQL | Required SKIPPED rejected; optional SKIPPED requires non-empty reason; COMPLETED captures actor/time |
+| SG003-PREP-007 — READY gate | API + PostgreSQL | Required incomplete blocks READY; zero-item READY requires noChecklistReason |
+| SG003-PREP-008 — optimistic version | API + concurrency | Stale expectedVersion returns 409; every accepted child/parent mutation increments parent version |
+| SG003-PREP-009 — reopen/correct item | Authorization + API | Reopen requires permission/reason/audit and only before execution; item PENDING correction requires DRAFT + reason |
+| SG003-PREP-010 — append new requirement | API + PostgreSQL | Active PRE_TRIP item appended only to DRAFT after explicit reason; old snapshot rows remain unchanged |
+| SG003-PREP-011 — material Departure change | PostgreSQL + integration | Schedule/route/Meeting Point change invalidates READY atomically; non-material display edit does not |
+| SG003-PREP-012 — execution start gate | API + PostgreSQL | When mandatory policy is approved, absent/not-READY/stale Preparation blocks start; no partial TripExecution |
+| SG003-PREP-013 — post-start immutability | PostgreSQL constraints | Parent/child INSERT/UPDATE/DELETE rejected after TripExecution exists, including ABORTED |
+| SG003-PREP-014 — cancellation | API + transaction | Departure cancellation before start sets Preparation CANCELLED; terminal state cannot reopen |
+| SG003-PREP-015 — concurrency | PostgreSQL concurrency | READY vs start, schedule change vs READY, and duplicate create serialize with deterministic outcomes |
+| SG003-PREP-016 — history snapshot | API + PostgreSQL | History captures Preparation status/version/hash/item states; old history revisions immutable |
+| SG003-PREP-017 — privacy | Security/API | Notes/history contain no participant PII, KTP, health details, or evidence bytes |
+| SG003-PREP-018 — no evidence attachment | API/security | No generic MediaAsset or file upload route exists for PRE_TRIP until separate evidence policy/contract is approved |
+
+The earlier acceptance bullets are retained as implementation-level assertions; these IDs provide traceable evidence targets.
 
 ## SG-004 detailed acceptance suite
 
