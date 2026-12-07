@@ -56,6 +56,8 @@ Keputusan berikut tidak boleh disimpulkan dari schema:
 
 Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
 
+**Policy/schema delta 7 Desember 2026:** DP berubah dari tepat 50% menjadi minimal 50%. Prisma dan SQL migration pada main masih memiliki CHECK tepat 50%; keputusan baru belum diimplementasikan. Penyesuaian schema/payment runtime memerlukan design review dan migration terpisah. Dokumentasi target tidak boleh dibaca sebagai bukti bahwa physical schema sudah berubah.
+
 ## 6. Production readiness gates
 
 Masih diperlukan Owner provisioning/invitation/password reset, DB runtime grants, full PII/restricted evidence encryption and authorization review, audit redaction/sensitive-read review, integration/concurrency/security tests, object storage and scanning, backup/restore, deployment/monitoring, and rollback drills.
