@@ -53,7 +53,7 @@ Before history finalization, every ACTIVE participant must have terminal attenda
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | optional initial summary; server timestamp | TripExecution IN_PROGRESS; requires Preparation READY and atomically snapshots CONFIRMED planned crew into actual CrewAssignment |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `Idempotency-Key`, optional `expectedPreparationVersion` when the approved mandatory-preparation policy applies, optional initial summary; server timestamp | TripExecution IN_PROGRESS; when mandatory policy is approved, requires matching READY Preparation version and atomically snapshots CONFIRMED planned crew into actual CrewAssignment |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
@@ -65,12 +65,17 @@ TripExecution lifecycle: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecut
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.read` | — | Preparation status/version, noChecklistReason, template hash, checklist snapshots |
-| POST `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.manage` | `templateIds[]` (may be empty only if no applicable checklist is confirmed) | One DRAFT preparation + immutable snapshots of selected active PRE_TRIP items; one per Departure |
-| PUT `/admin/operations/departures/{departureId}/preparation/checklist/{recordId}` | `operations.preparation.manage` | `status` COMPLETED/SKIPPED, `notes?`, `expectedVersion` | Updated preparation item |
+| POST `/admin/operations/departures/{departureId}/preparation` | `operations.preparation.manage` | `Idempotency-Key`, `templateIds[]` (may be empty only if no applicable checklist is confirmed) | One DRAFT preparation + immutable snapshots of selected active PRE_TRIP items; one per Departure; duplicate same-key/same-payload returns original result |
+| PUT `/admin/operations/departures/{departureId}/preparation/checklist/{recordId}` | `operations.preparation.manage` | `status` PENDING/COMPLETED/SKIPPED, `notes?`, `reason?`, `expectedVersion` | PENDING reopens a prior item only while parent is DRAFT and requires reason/audit; COMPLETED captures actor/time server-side; SKIPPED only for optional item and requires non-empty notes/reason; every mutation increments parent version |
+| POST `/admin/operations/departures/{departureId}/preparation/checklist` | `operations.preparation.manage` | `sourceChecklistId`, `sourceChecklistItemId`, `expectedVersion`, `reason` | Append one new active PRE_TRIP item snapshot to a DRAFT preparation; reason/audit required; existing snapshot rows are never overwritten/deleted |
 | POST `/admin/operations/departures/{departureId}/preparation/ready` | `operations.preparation.manage` | `expectedVersion`, `noChecklistReason?` | READY only if all required items COMPLETED; if no snapshot items, non-empty noChecklistReason required |
 | POST `/admin/operations/departures/{departureId}/preparation/reopen` | `operations.preparation.manage` | `expectedVersion`, `reason` | DRAFT; only before TripExecution exists; AuditEvent required |
 
-**Blocking schema gap:** current ChecklistRecord requires trip_execution_id and cannot persist before trip start. Add DeparturePreparation + DeparturePreparationChecklistRecord. Only PRE_TRIP templates are snapshotted into preparation; ON_TRIP/POST_TRIP remain attached to TripExecution ChecklistRecord. Required items cannot be SKIPPED in V1; optional SKIPPED requires reason. Template edits must not rewrite an existing preparation snapshot. Reopening READY requires permission/reason/audit. No fake IN_PROGRESS TripExecution is allowed.
+**Blocking schema gap:** current ChecklistRecord requires trip_execution_id and cannot persist before trip start. Add DeparturePreparation + DeparturePreparationChecklistRecord and ChecklistItem.is_active. Only PRE_TRIP templates are snapshotted into preparation; ON_TRIP/POST_TRIP remain attached to TripExecution ChecklistRecord. Required items cannot be SKIPPED; optional SKIPPED requires non-empty notes/reason. Template edits must not rewrite an existing preparation snapshot. Reopening READY requires permission/reason/audit. No fake IN_PROGRESS TripExecution is allowed.
+
+The three unresolved policy choices remain explicit NUN gates: (1) Admin-selected templates versus all active PRE_TRIP templates, (2) whether every Departure must be READY before execution start, and (3) whether any checklist item requires photo/document evidence. Until decided, keep the affected template-selection/readiness/evidence behavior disabled behind configuration/feature gates; the engineering baseline is Admin-selected active templates, mandatory READY, and status+notes only with no evidence attachments.
+
+Expected domain errors include PREPARATION_ALREADY_EXISTS, PREPARATION_NOT_FOUND, PREPARATION_NOT_READY, PREPARATION_VERSION_CONFLICT, PREPARATION_LOCKED_BY_EXECUTION, REQUIRED_ITEM_INCOMPLETE, NO_CHECKLIST_REASON_REQUIRED, TEMPLATE_NOT_ACTIVE_OR_PRE_TRIP, CHECKLIST_ITEM_NOT_ACTIVE, and DEPARTURE_NOT_STARTABLE. Return generic scoped not-found/forbidden responses where disclosure of Departure existence would violate authorization.
 
 ### 3.3 TripExecution checklist templates and records
 
