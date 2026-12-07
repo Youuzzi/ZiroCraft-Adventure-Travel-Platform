@@ -185,7 +185,7 @@ If actual crew differs from plan, the difference is handled by explicit post-sta
 - Departure schedule changes run the overlap trigger and reject conflicts; Operations must resolve planned assignments before accepting the schedule change.
 - Departure cancellation marks active planned assignments CANCELLED and releases their overlap reservations.
 - TripExecution complete/abort leaves actual assignments as historical rows; no hard delete.
-- DepartureHistoryRecord snapshot includes planned assignment rows/status/role, actual CrewAssignment rows/status/role/source link, replacements/removals/reasons, and final CrewProfile display-name snapshot. Do not snapshot private phone or grant dashboard access.
+- DepartureHistoryRecord finalization locks Departure → DeparturePreparation when applicable → TripExecution → CrewRole rows by code → CrewProfile rows by UUID → participant attendance rows → planned/actual assignment rows → history rows. Snapshot planned and actual crew separately, including role code/display-name, CrewProfile display-name, status, source link, replacement/removal reasons. Never snapshot private phone or grant dashboard access.
 - History revision is immutable; later corrections create a new revision.
 
 ## 8. Permissions, audit, and privacy
