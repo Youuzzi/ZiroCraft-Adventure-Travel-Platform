@@ -268,10 +268,9 @@ Pengiriman bukti membuat PaymentSubmission dan metadata media privat. Ini tidak 
 ### 7.3 Verifikasi manual
 
 Dalam satu transaksi:
-1. Baca `departure_id` dari Booking tanpa lock, lalu kunci Departure terlebih dahulu.
+1. Jika operasi memakai IdempotencyRecord, claim record terlebih dahulu; kemudian baca `departure_id` dari Booking tanpa lock dan kunci Departure.
 2. Kunci Booking, PaymentObligation, lalu PaymentSubmission sesuai urutan kanonis.
-3. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi.
-3. Pastikan payment_stage sesuai payment_plan dan belum ada tahap yang bertentangan.
+3. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi serta `payment_stage` sesuai `payment_plan` dan belum ada tahap yang bertentangan.
 4. Validasi nominal terhadap nilai tahap yang diwajibkan.
 5. Catat keputusan verifikasi append-only.
 6. Jika ditolak, simpan alasan dan jangan buat PaymentTransaction.
