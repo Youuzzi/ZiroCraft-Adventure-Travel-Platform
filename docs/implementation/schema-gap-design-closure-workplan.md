@@ -157,7 +157,7 @@ SG-003 and SG-004 may be designed in parallel after shared Departure/TripExecuti
 - `MediaAsset` and `RestrictedEvidenceRecord` have separate security and lifecycle contracts.
 - No cross-module direct table writes. Domain ownership, use-case contracts, and outbox/post-commit effects must be explicit.
 - Business policies marked CONFIRMED in the Client Decision Register are not reopened. PENDING NUN decisions remain explicit and must not be encoded as invented defaults. Engineering decisions remain ZiroCraft responsibility.
-- DP policy remains FULL 100% or one DP payment of at least 50% and strictly below 100%, followed by one final payment for the remaining balance. Payment implementation and Prisma/SQL constraints must be reconciled together later; this design work does not alter them.
+- DP policy remains FULL 100% or one DP payment of at least 50% and strictly below 100%, followed by one final payment for the remaining balance. SG-001 feature-branch migration now replaces the exact-50% Prisma/SQL CHECK; payment service calculation and boundary integration tests must implement the same rule before runtime release.
 
 ## 5. Design review and release gates
 
