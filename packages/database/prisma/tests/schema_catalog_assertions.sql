@@ -102,8 +102,8 @@ BEGIN
   IF composite_foreign_key_count <> 33 THEN
     RAISE EXCEPTION 'expected 33 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 121 THEN
-    RAISE EXCEPTION 'expected 121 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 122 THEN
+    RAISE EXCEPTION 'expected 122 non-primary unique indexes, found %', unique_index_count;
   END IF;
   IF partial_or_expression_unique_count <> 25 THEN
     RAISE EXCEPTION 'expected 25 partial/expression unique indexes, found %', partial_or_expression_unique_count;
@@ -176,6 +176,7 @@ BEGIN
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
      OR to_regclass('public.media_asset_upload_intents_media_asset_id_purpose_key') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_media_asset_id_key') IS NULL
      OR to_regclass('public.media_asset_upload_intents_status_expires_idx') IS NULL
      OR to_regclass('public.media_asset_upload_intents_purpose_status_uploaded_idx') IS NULL
      OR to_regclass('public.payment_submissions_proof_media_asset_id_key') IS NULL
