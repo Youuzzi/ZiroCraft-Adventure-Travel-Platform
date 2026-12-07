@@ -82,6 +82,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 12. **Makna field region pada data peserta:** apakah yang dimaksud kewarganegaraan (WNI/WNA/nationality), domisili/asal wilayah, atau kategori lain. Jangan memilih enum/schema final sebelum makna bisnis ini dikonfirmasi.
 13. **Attestation peserta minor/tidak hadir:** apakah Booker/wali boleh mengonfirmasi data atas nama peserta yang belum dewasa atau tidak hadir saat checkout, atau konfirmasi harus dilakukan oleh peserta itu sendiri. Checkout V1 tidak memakai OTP/akun sehingga checkbox bukan verifikasi identitas.
+14. **Vocabulary gender peserta:** konfirmasi pilihan gender yang harus tersedia dan apakah mengikuti field pada KTP/form resmi perizinan pendakian. Jangan membuat enum produksi berdasarkan asumsi.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
