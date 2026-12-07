@@ -6,7 +6,7 @@
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Tabel pada Logical Schema | 96 |
+| Tabel pada Logical Schema | 99 (SG-001 feature branch; main baseline 96) |
 | Tabel pada Data Dictionary | 96 |
 | Definisi kolom eksplisit pada Data Dictionary | 808 |
 | Tabel Logical Schema yang tidak ditemukan di Data Dictionary | 0 |
@@ -54,7 +54,7 @@ Logical Schema dan Data Dictionary memiliki nama tabel yang identik. DDL Design 
 
 1. **Identifier independen:** Booking Reference dibuat saat Booking dibuat; Participant Reference stabil per peserta; Payment Transaction Reference dibuat per transaksi yang diakui; Departure Reference mengidentifikasi jadwal. UUID tetap menjadi PK dan payment reference bukan identitas peserta.
 2. **Participant privacy:** identitas sensitif disimpan terenkripsi; data peserta hanya diakses melalui permission backend; manifest tidak menyalin NIK/dokumen; akses, ekspor, dan disclosure dicatat.
-3. **Payment policy target (confirmed 7 Dec 2026):** FULL = 100%; DEPOSIT_AND_BALANCE DP minimal ROUND(amount_due × 50%, 2) dan kurang dari 100%, balance adalah seluruh sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah. **Physical schema on main has not yet been changed:** current Prisma/SQL check still encodes exactly 50%; no schema/runtime change is included in this documentation reconciliation.
+3. **Payment policy target (confirmed 7 Dec 2026):** FULL = 100%; DEPOSIT_AND_BALANCE DP minimal ROUND(amount_due × 50%, 2) dan kurang dari 100%, balance adalah seluruh sisa kewajiban. DP dan balance memiliki PaymentTransaction terpisah. **SG-001 feature branch physical delta:** migration `20261207100000_sg001_booking_public_checkout` changes the DP CHECK to minimum 50% and below 100%; main remains unchanged until merge/deploy.
 4. **Operator cancellation:** dipisahkan dari cancellation request peserta. Satu event per Departure dan resolution per Booking; FULL_REFUND mengembalikan 100% dana yang diterima tanpa potongan, satu Refund per transaksi sumber; RESCHEDULE tanpa biaya tambahan.
 5. **Private Trip Offer:** snapshot jadwal, Meeting Point, itinerary, product, line items, currency, dan terms. Saat ACCEPTED, schedule dan Meeting Point harus final; konversi Offer → Departure → Booking atomik.
 6. **CMS publication:** fixed templates, bukan page builder. Pages, TravelProducts, dan SiteConfiguration memiliki draft/published revision pointers dengan FK komposit pemilik; SiteConfiguration membekukan header/footer, navigation, FAQ, dan global SEO. Draft tidak mengubah konten publik; Publish atomik menerapkan snapshot. Public APIs dan Booking pricing membaca published revision saja. Articles tetap non-public di V1. Media publik wajib CLEAN + PUBLIC.
@@ -95,7 +95,7 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema memuat 96 model, 808 kolom, 85 unique constraints, 143 relasi FK satu kolom, dan 6 relasi FK komposit untuk pointer revisi CMS.
+- Prisma Schema feature branch memuat 99 model, 856 scalar columns, 92 Prisma unique constraints, 149 single-column FK relations, dan 8 composite FK relations (termasuk SG-001 slot/evidence ownership); SQL-only partial unique indexes dan deferred triggers menambah integritas di luar Prisma.
 - Pemeriksaan statis otomatis menemukan 96/96 nama tabel sama dan 808/808 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 96/96 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
 - Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, dan 31 user triggers. Setelah security migrations 0003–0005, katalog target memuat 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints.
