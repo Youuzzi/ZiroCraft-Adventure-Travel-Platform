@@ -45,13 +45,13 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 
 **No implementation is authorized yet for SG-001, SG-008, SG-002, SG-003, or SG-004.** Do not create Prisma models/fields, SQL migrations, controllers, DTOs, workers, storage/scanner adapters, or production configuration for these gaps until their designs are complete, cross-document contracts agree, and the readiness review explicitly releases the hold.
 
-Design work must close in dependency-aware order:
+Design work must close in dependency-aware order. The approved discussion sequence and detailed per-gap workplan are maintained in [Schema Gap Design Closure — Master Workplan V1](./schema-gap-design-closure-workplan.md):
 
 1. **SG-001 — Booking/checkout:** reconcile every confirmed participant field against current Prisma/DDL; finalize participant confirmation persistence, anonymous checkout context and slot/upload-intent persistence, private storage/scanner contract, upload size/formats/TTL/retry/cleanup, evidence claim transaction, and all failure/abandonment paths.
 2. **SG-008 — CMS/Media boundary:** inventory every MediaAsset association; finalize purpose ownership, safe backfill/provenance/conflict handling, immutability, DB association guards, scoped query/delivery and migration rollback strategy. RestrictedEvidence remains separate.
-3. **SG-002 — Operations attendance:** finalize live attendance state transitions, correction authority, audit, eligibility and immutable departure-history snapshot mapping.
-4. **SG-003 — PRE_TRIP preparation:** finalize template/version snapshots, required/optional item behavior, readiness/reopen rules, audit and TripExecution handoff.
-5. **SG-004 — planned crew:** finalize role cardinality, overlap prevention, confirmation/cancellation lifecycle, actual execution assignment snapshot and history.
+3. **SG-003 — PRE_TRIP preparation:** finalize template/version snapshots, required/optional item behavior, readiness/reopen rules, audit and TripExecution handoff.
+4. **SG-004 — planned crew:** finalize role cardinality, overlap prevention, confirmation/cancellation lifecycle, actual execution assignment snapshot and history.
+5. **SG-002 — Operations attendance:** finalize live attendance state transitions, correction authority, audit, eligibility and immutable departure-history snapshot mapping.
 6. Reconcile API contracts, authorization matrix, data traceability, integration contracts, transaction specifications, test cases, DDL/logical schema, data dictionary, and readiness matrix against the approved designs.
 7. Only after the design review is complete, derive the implementation sequence from the dependency graph and module readiness matrix. Do not treat folder order or this design checklist as permission to implement.
 
