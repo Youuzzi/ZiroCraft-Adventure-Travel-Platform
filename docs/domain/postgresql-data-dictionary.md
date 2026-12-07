@@ -214,7 +214,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 |---|---|---|
 | `public_checkout_contexts` | `id uuid`, `context_token_hash bytea`, `checkout_kind`, typed target `departure_id` or `private_trip_offer_id`, `participant_count`, `status`, `created_at`, `last_activity_at`, `expires_at` | Unique token hash; target-kind XOR; count > 0; terminal states cannot mutate |
 | `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at` | UNIQUE(context, slot_number); UNIQUE(id, context) for composite child FK |
-| `temporary_restricted_uploads` | `id uuid`, `checkout_context_id`, `participant_slot_id`, `evidence_type`, unique opaque `storage_key`, expected/verified MIME, size, checksum, upload status, scan status, expiry, claim timestamp, unique claimed evidence reference | Composite FK slot+context; partial unique active attempt per slot; unique/FK claim; state changes restricted to trusted backend/scanner |
+| `temporary_restricted_uploads` | `id uuid`, `checkout_context_id`, `participant_slot_id`, `evidence_type`, unique opaque `storage_key`, expected/verified MIME, size, checksum, upload status, scan status, expiry, claim timestamp, unique claimed evidence reference | Composite FK slot+context; partial unique active attempt per slot+evidence_type; unique/FK claim; state changes restricted to trusted backend/scanner |
 
 Partial indexes, functional indexes, and cross-row guards remain SQL migration-owned where Prisma cannot express them. CHECK constraints are row-local; use composite FK/unique/trigger as appropriate for cross-row invariants. No polymorphic target FK is proposed.
 
