@@ -1,12 +1,12 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 8 Desember 2026. Angka dan status merujuk baseline audit branch setelah SG-003 scope closure; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 8 Desember 2026 setelah PR #61 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
 - Main now has 100 models/tables and 876 scalar columns after PR #46 merged SG-008 on top of SG-001. The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation, clean PostgreSQL 18.7 migration/catalog assertions, and SG-008 behavior probes passed in PR CI #47846784125 and main push CI #47847232577; no production deployment has occurred.
-- Logical Schema dan Data Dictionary are maintained canonical design documents and have been reconciled to the current 100-table / 876-column Prisma schema, including SG-001 and SG-008. The SG-003 scope migration is present on this audit branch and is not yet part of main until merge.
-- Tujuh migration berada pada main sebelum SG-003 scope closure:
+- Logical Schema dan Data Dictionary are maintained canonical design documents and are reconciled to the current 100-table / 876-column Prisma schema, including SG-001, SG-003 scope closure, and SG-008.
+- Delapan migration berada pada main setelah SG-003 scope closure:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
   3. `20261205100000_mfa_replay_and_challenge_expiry`
@@ -15,9 +15,9 @@
   6. `20261207100000_sg001_booking_public_checkout`
   7. `20261207150000_sg008_media_asset_purpose_isolation`
 
-- Audit branch menambahkan migration kedelapan `20261208100000_sg003_execution_checklist_scopes`, yang fail-closed bila menemukan scope selain ON_TRIP/POST_TRIP.
+- Migration `20261208100000_sg003_execution_checklist_scopes` membatasi scope checklist ke ON_TRIP/POST_TRIP dan fail-closed bila menemukan scope legacy/tidak dikenal.
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
-- Tujuh migration menjadi baseline CI pada main; audit branch menambahkan migration kedelapan untuk SG-003 checklist scope. Status CI harus diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
+- Delapan migration menjadi baseline CI pada main. Main push CI #47930574976 berhasil; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
 ## 2. Migration and CI scope
 
@@ -40,7 +40,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 |---|---|---|
 | SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
-| SG-003 PRE_TRIP readiness/persistence | Dihapus dari scope V1; audit branch menambahkan CHECK ON_TRIP/POST_TRIP only | Tidak ada DeparturePreparation atau PRE_TRIP checklist template; migration menolak legacy/unknown scope tanpa menghapus data |
+| SG-003 PRE_TRIP readiness/persistence | Dihapus dari scope V1; migration main membatasi CHECK ke ON_TRIP/POST_TRIP only | Tidak ada DeparturePreparation atau PRE_TRIP checklist template; migration menolak legacy/unknown scope tanpa menghapus data |
 | SG-004 minimal Departure crew roster | Belum dimigrasikan | Roster sederhana per Departure masih berupa proposal; execution-bound CrewAssignment tetap terpisah |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
 | SG-006 MFA challenge expiry index | Selesai/reconciled | Index yang tidak dipakai query dihapus; expiry check tetap berjalan |
@@ -66,4 +66,4 @@ Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikas
 
 Masih diperlukan Owner provisioning/invitation/password reset, DB runtime grants, full PII/restricted evidence encryption and authorization review, audit redaction/sensitive-read review, integration/concurrency/security tests, object storage and scanning, backup/restore, deployment/monitoring, and rollback drills.
 
-**Kesimpulan:** Prisma schema dan tujuh migration pada main (delapan pada audit branch setelah SG-003 scope closure) merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
+**Kesimpulan:** Prisma schema dan delapan migration pada main merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
