@@ -57,7 +57,7 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 ## 5. Pembayaran melalui website NUN
 
 1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
-2. Sistem membuat satu PaymentObligation untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend menghitung nominal DP; tidak menerima nominal/persentase arbitrer.
+2. Sistem membuat satu PaymentObligation untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend memvalidasi nominal DP minimal 50% dan kurang dari 100% total tagihan; satu kali pelunasan membayar seluruh sisa kewajiban.
 3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran. Jika metode yang digunakan memerlukan transfer manual, pemesan melakukan transfer melalui aplikasi bank/e-wallet miliknya, lalu kembali ke halaman pembayaran website yang sama untuk memasukkan referensi dan mengunggah bukti. Perpindahan ke aplikasi bank milik pelanggan bukan payment redirect dari website NUN.
 4. Jika provider mendukung konfirmasi melalui API/webhook, sistem memperbarui status dari konfirmasi provider yang tervalidasi tanpa mengharuskan pelanggan membuka payment link terpisah. Provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
 5. Backend memvalidasi format, ukuran, keterkaitan Booking, tahap pembayaran, dan status yang masih dapat menerima bukti.
