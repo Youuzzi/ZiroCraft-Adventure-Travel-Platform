@@ -170,7 +170,7 @@ Payment owns payment verification; Booking owns Booking status transition; Opera
 - `operations.attendance.correct`: corrections before finalization; reason + expectedVersion + AuditEvent.
 - `operations.departure_history.finalize`: finalize; completeness gate and immutable revision.
 - `operations.departure_history.revise`: after-finalization correction; fresh step-up + reason + new revision.
-- All writes lock Departure first, then attendance rows ordered by participant_reference/id. Booking confirmation locks Booking then Departure according to the global lock order; reconcile with SG-001/transaction spec before implementation.
+- All writes lock Departure first, then attendance rows ordered by participant_reference/id. Booking confirmation reads departure_id, then locks Departure first, then Booking/payment records, then attendance rows according to the global lock order.
 - Optimistic version prevents stale check-in clients overwriting each other.
 - Registration port is idempotent by Booking + participant; duplicate booking confirmation cannot duplicate rows.
 - Capacity/booking changes and attendance registration are separate invariants; attendance never changes capacity.
