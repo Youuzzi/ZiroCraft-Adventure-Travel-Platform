@@ -44,20 +44,22 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 
 1. IdempotencyRecord (unique claim) untuk operasi idempoten.
 2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
-3. Booking rows, urut berdasarkan UUID menaik.
-4. BookingCancellationRequest bila use case memutuskan cancellation.
-5. PaymentObligation.
-6. PaymentSubmission.
-7. PaymentTransaction.
-8. Refund.
-9. DeparturePreparation (untuk readiness/reopen/TripExecution start).
-10. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewProfile lock).
-11. CrewProfile rows, urut UUID menaik.
-12. DepartureParticipantAttendance rows, urut participant_reference/id.
-13. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
-14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+3. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+4. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+5. Booking rows, urut berdasarkan UUID menaik.
+6. BookingCancellationRequest bila use case memutuskan cancellation.
+7. PaymentObligation.
+8. PaymentSubmission.
+9. PaymentTransaction.
+10. Refund.
+11. DeparturePreparation (untuk readiness/reopen/TripExecution start).
+12. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewProfile lock).
+13. CrewProfile rows, urut UUID menaik.
+14. DepartureParticipantAttendance rows, urut participant_reference/id.
+15. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
+16. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
-Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya.
+Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. Checkout context/upload locks hanya digunakan pada finalization; upload-intent creation mengunci context → upload tanpa mengunci Departure/Booking, sedangkan cleanup hanya mengunci upload row dan tidak pernah mengambil lock parent.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
@@ -136,23 +138,25 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 
 ### 4.2.1 Urutan transaksi Booking
 
-1. Mulai transaksi dan klaim idempotency key.
-2. Kunci baris Departure atau lakukan conditional UPDATE atomik pada counter.
-3. Validasi ulang status, booking window, kapasitas, dan relasi produk/paket.
-4. Hitung ulang harga dari data server yang konsisten.
-5. Buat Booker bila belum ada sesuai aturan deduplikasi yang aman.
-6. Buat Booking berstatus awal `PENDING_PAYMENT`.
-7. Buat satu BookingParticipant per peserta dari `participants[]` yang dikirim pada checkout; buat RestrictedEvidenceRecord untuk KTP peserta dan ubah TemporaryRestrictedUpload terkait menjadi CLAIMED. Validasi context, slot, scan CLEAN, expiry, dan claim uniqueness dilakukan sebelum/di dalam transaction boundary.
-8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih; siapkan halaman pembayaran internal website yang terikat pada Booking.
+1. Mulai transaksi dan klaim IdempotencyRecord.
+2. Untuk Open Trip, kunci Departure. Untuk Private Trip, gunakan urutan khusus PrivateTripRequest → PrivateTripOffer → Departure.
+3. Kunci PublicCheckoutContext, lalu TemporaryRestrictedUpload rows berdasarkan UUID menaik. Validasi cookie credential/context target, status/expiry/count, slot membership, exact object version/checksum, scan CLEAN, belum expired, dan belum claimed. Lock context/upload setelah Departure/Offer sesuai urutan kanonis; jangan melakukan storage/scanner call saat lock ditahan.
+4. Revalidasi status Departure/Offer, booking window, package, Meeting Point, participant count, refund-policy snapshot requirement, dan kapasitas.
+5. Hitung ulang harga dari data server yang konsisten.
+6. Buat Booker sesuai aturan no-PII-dedup; buat Booking berstatus awal `PENDING_PAYMENT`.
+7. Buat satu BookingParticipant per peserta dan RestrictedEvidenceRecord untuk setiap KTP wajib; ubah TemporaryRestrictedUpload terkait menjadi CLAIMED dengan exact object version yang telah diverifikasi. Composite participant+booking FK mencegah cross-booking association.
+8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
-10. Buat BookingStatusHistory, AuditEvent, dan OutboxMessage.
+10. Buat BookingStatusHistory (bukan DepartureHistory), AuditEvent, OutboxMessage, dan selesaikan PublicCheckoutContext menjadi COMPLETED.
 11. Simpan hasil idempotensi dan commit.
+
+**Attendance tidak termasuk transaksi checkout:** Booking tetap `PENDING_PAYMENT`; tidak ada `DepartureParticipantAttendance` yang dibuat. Saat Booking kemudian berubah menjadi `CONFIRMED`, gunakan transaksi konfirmasi terpisah yang mengunci Departure → Booking → PaymentObligation/Submission/Transaction → attendance rows, lalu panggil Operations registration port. Booking status CONFIRMED dan seluruh attendance registration harus commit atau rollback bersama.
 
 Private Trip Offer acceptance uses the same inline participant/evidence contract: the checkout context is bound to the exact Offer, the submitted participant count equals the immutable Offer participant_count, each participant slot has one CLEAN KTP upload intent, and the Offer can be accepted/converted only once. The upload context does not replace Offer-recipient verification; the existing verified recipient access contract remains required.
 
 **Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]` dan backend membuat satu BookingParticipant per orang dalam transaksi Booking. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend tetap menggunakan anonymous checkout context + participant slots hanya untuk mengikat temporary KTP upload ke orang yang benar; mekanisme ini bukan alur login atau intake terpisah. `BookingParticipant.full_name` yang NOT NULL sesuai prinsip bahwa Booking tidak dibuat dengan placeholder kosong. Migration SG-001 memperluas BookingParticipant untuk field yang belum ada dan menambahkan persistence temporary upload intent yang dibutuhkan; RestrictedEvidenceRecord permanen dibuat dan dihubungkan ke participant saat Booking berhasil. Kontrak payload dan alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
-Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan satu transaksi dan urutan lock konsisten.
+Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Object storage/scanner tidak menjadi bagian transaksi SQL: file CLEAN telah diverifikasi sebelum transaksi; bila transaksi gagal, upload tetap temporary dan claim DB rollback. Cleanup worker hanya dapat menghapus object setelah berhasil me-reserve status DELETING pada row upload, sehingga tidak ada penghapusan object di tengah claim. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan satu transaksi dan urutan lock konsisten.
 
 ### 4.3 Rumus kapasitas Open Trip
 
@@ -264,16 +268,17 @@ Pengiriman bukti membuat PaymentSubmission dan metadata media privat. Ini tidak 
 ### 7.3 Verifikasi manual
 
 Dalam satu transaksi:
-1. Kunci Booking, PaymentObligation, lalu PaymentSubmission.
-2. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi.
-3. Pastikan payment_stage sesuai payment_plan dan belum ada tahap yang bertentangan.
+1. Jika operasi memakai IdempotencyRecord, claim record terlebih dahulu; kemudian baca `departure_id` dari Booking tanpa lock dan kunci Departure.
+2. Kunci Booking dan revalidasi bahwa `Booking.departure_id` masih sama dengan Departure yang telah dikunci; jika berubah, rollback dan ulangi transaksi dengan Departure terbaru. Setelah itu kunci PaymentObligation lalu PaymentSubmission sesuai urutan kanonis.
+3. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi serta `payment_stage` sesuai `payment_plan` dan belum ada tahap yang bertentangan.
 4. Validasi nominal terhadap nilai tahap yang diwajibkan.
 5. Catat keputusan verifikasi append-only.
 6. Jika ditolak, simpan alasan dan jangan buat PaymentTransaction.
 7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
 8. Hitung ulang jumlah terbayar dan saldo kewajiban dari transaksi yang diakui.
 9. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-10. Buat audit dan outbox; commit.
+10. Jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED.
+11. Buat audit dan outbox; commit.
 
 Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.
 

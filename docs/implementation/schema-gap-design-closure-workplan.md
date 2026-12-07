@@ -25,7 +25,7 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
-| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 4 | Final cross-doc/API/schema reconciliation; verify target storage/scanner configuration; preflight migration/data compatibility; DP SQL constraint coordinated later |
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 4 | Final cross-doc/API/schema reconciliation; close attestation mode and minor age threshold/reference date; verify target storage/scanner configuration; prove DB-mediated cleanup reservation and exact-version delete race; preflight migration/data compatibility; DP SQL constraint coordinated later |
 | SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Read-only eight-association SQL preflight is now included; still verify target data/object provenance, finalize provider/scanner/CDN adapter, and review trigger migration/rollback against the real target database |
 | SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
@@ -58,6 +58,9 @@ Design constraints:
 
 Design closure focus:
 - Reconcile confirmed DP policy with current SQL: migration integrity currently enforces exactly 50%; Booking/Payment implementation is blocked until Prisma, SQL, API, transaction, and tests all support minimum 50% and strictly less than 100%.
+- Deep review identified an attestation payload gap: the current boolean cannot distinguish participant self-attestation from parent/legal-guardian attestation. The API/schema must capture declared attestor mode/name/relationship and server timestamp, without claiming identity verification, subject to NUN policy closure.
+- Align the initial PENDING_PAYMENT checkout transaction with the separate CONFIRMED transition transaction; attendance must never be created during checkout.
+- Close the KTP cleanup race with a DB-mediated DELETING reservation, exact object-version deletion, and claim-vs-cleanup concurrency tests; no automatic lifecycle deletion may bypass the DB state.
 - Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, confirmation semantics.
 - Anonymous checkout credential lifecycle, cookie/CSRF/Origin/rate-limit, context expiry/revocation, participant slot binding, participant-count changes.
 - Upload intent, file verification, scanner trust boundary, quarantine, CLEAN gate, retry, idempotency, TTL/size/formats, storage-provider-neutral adapter.

@@ -81,7 +81,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 11. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 12. **Makna field region pada data peserta:** apakah yang dimaksud kewarganegaraan (WNI/WNA/nationality), domisili/asal wilayah, atau kategori lain. Jangan memilih enum/schema final sebelum makna bisnis ini dikonfirmasi.
-13. **Attestation peserta minor/tidak hadir:** apakah Booker/wali boleh mengonfirmasi data atas nama peserta yang belum dewasa atau tidak hadir saat checkout, atau konfirmasi harus dilakukan oleh peserta itu sendiri. Checkout V1 tidak memakai OTP/akun sehingga checkbox bukan verifikasi identitas.
+13. **Attestation peserta minor/tidak hadir:** apakah orang tua/wali boleh mengonfirmasi data atas nama peserta minor; apakah Booker boleh membantu/menyatakan untuk peserta dewasa yang tidak hadir; serta ambang usia dan tanggal acuan untuk klasifikasi minor. Checkout V1 tidak memakai OTP/akun sehingga checkbox bukan verifikasi identitas.
 14. **Vocabulary gender peserta:** konfirmasi pilihan gender yang harus tersedia dan apakah mengikuti field pada KTP/form resmi perizinan pendakian. Jangan membuat enum produksi berdasarkan asumsi.
 15. **Sisi foto KTP:** apakah checkout meminta foto sisi depan saja atau kedua sisi. Rekomendasi minimisasi data adalah sisi depan saja kecuali ada persyaratan resmi yang membutuhkan sisi belakang.
 16. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
