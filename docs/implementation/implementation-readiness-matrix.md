@@ -43,7 +43,7 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 
 ## 3. Design closure gate — implementation is on hold
 
-**SG-001 schema/API implementation is authorized and authored on its feature branch; runtime implementation remains gated by CI/DB validation and operational readiness.** SG-008, SG-002, SG-003, and SG-004 remain design/implementation holds. Do not infer authorization for those gaps from SG-001 closure.
+**SG-001 schema/API implementation is authored on its feature branch and passed CI/clean PostgreSQL validation in run #47815062540; runtime implementation remains gated by application/security adapters and operational readiness.** SG-008, SG-002, SG-003, and SG-004 remain design/implementation holds. Do not infer authorization for those gaps from SG-001 closure.
 
 Design work must close in dependency-aware order. The approved discussion sequence and detailed per-gap workplan are maintained in [Schema Gap Design Closure — Master Workplan V1](./schema-gap-design-closure-workplan.md):
 
