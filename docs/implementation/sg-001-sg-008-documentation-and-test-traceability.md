@@ -15,6 +15,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 | Frozen design | [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) | [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md) |
 | Specialized data/storage contract | [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md) | Frozen SG-008 Design §4–9 |
 | Runtime implementation | [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md) | [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) and [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md) |
+| Controlled change proposal | [15-minute payment expiry API change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) | Not applicable |
 | API contract | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) | [CMS/Catalog API](../api/api-contracts-cms-catalog-scheduling-v1.md), plus Booking/Payment API for PAYMENT_PROOF |
 | Frontend contract | [Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) | Same |
 | Authorization | [Backend Authorization Matrix](./backend-authorization-matrix.md) | Same |
