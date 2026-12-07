@@ -12,6 +12,9 @@ Frozen specifications that govern implementation:
 - [Backend Authorization Matrix](./backend-authorization-matrix.md) — permission and resource-scope enforcement.
 - [Backend Module Integration Contracts](./backend-module-integration-contracts.md) — module ownership, ports, transaction context, outbox, and failure handling.
 - [Backend Testing Specification](./backend-testing-specification.md) — required unit, PostgreSQL, API, security, concurrency, and E2E evidence.
+- [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) — provider-neutral storage/scanner/delivery lifecycle, domain API integration, cleanup, security, and activation evidence.
+- [SG-001 / SG-008 Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) — UI/API behavior for anonymous checkout, KTP upload, payment, CMS/Catalog media, and restricted attachments.
+- [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md) — test scenario IDs, release evidence, and documentation-vs-implementation completion criteria.
 
 **Do not edit these frozen documents during ordinary runtime implementation.** If code reveals a genuine contradiction or new requirement, stop the affected work and submit a separate change proposal with evidence, impact, and approval. Update this living plan and the implementation status documents instead.
 
