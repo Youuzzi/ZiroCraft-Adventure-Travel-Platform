@@ -98,7 +98,7 @@ The snapshot stores both source references for traceability and snapshot text/fl
 
 The current template schema has only scope and is_active; it cannot determine product-specific applicability. Therefore the engineering baseline is:
 - Admin explicitly selects one or more active PRE_TRIP templates when creating a DeparturePreparation.
-- Server rejects template IDs that are inactive, wrong-scope, duplicated, or outside the installation; inactive ChecklistItem rows are not copied.
+- Server rejects template IDs that are inactive, wrong-scope, duplicated, or outside the installation; inactive ChecklistItem rows are not copied. A selected template must contain at least one active ChecklistItem; an empty/no-applicable preparation is represented by no selected template and a no_checklist_reason at READY, avoiding loss of selected-template provenance.
 - In one transaction, lock selected active templates and their active ChecklistItems in deterministic order, snapshot the current template name/scope and active items sorted by sort_order then stable ID, create the parent and child records, compute template_set_hash, and commit.
 - Template edits after snapshot affect only future preparations.
 - No free-form template fields or raw HTML are copied into checklist records.
