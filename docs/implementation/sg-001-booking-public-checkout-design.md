@@ -144,11 +144,11 @@ One row per upload attempt:
 
 Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
-- A partial unique index permits at most one unexpired, nonterminal upload attempt per slot; rejected/expired attempts remain as bounded operational history.
+- A partial unique index permits at most one unexpired, nonterminal upload attempt per `(participant_slot_id, evidence_type)`; rejected/expired attempts remain as bounded operational history.
 - A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once.
 - Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
-- KTP evidence type is allowlisted; the client cannot choose arbitrary evidence type.
+- KTP evidence type is allowlisted (`KTP_FRONT`, optionally `KTP_BACK`); the backend determines required types from the approved checkout policy and the client cannot choose arbitrary evidence type.
 
 ### 4.4 Restricted Evidence association
 
@@ -184,7 +184,7 @@ Rationale: this resolves the contradictory size statements with one enforceable 
 5. Browser uploads directly to private object storage. No public ACL/CDN, read/list permissions, or storage credentials are exposed.
 6. Backend independently verifies object existence and metadata/checksum; trusted scanner worker validates file content. Browser callback is never trusted as proof of CLEAN.
 7. Scanner errors/timeouts remain blocked in ERROR/PENDING; only trusted positive scan result may set CLEAN.
-8. Checkout may finalize only with one valid CLEAN upload intent per participant slot.
+8. Checkout may finalize only with one valid CLEAN upload intent per required evidence type per participant slot.
 9. Booking transaction claims each upload into a permanent RestrictedEvidenceRecord.
 10. Context becomes COMPLETED and cannot be reused.
 
@@ -216,7 +216,7 @@ Validate syntax and non-database inputs before opening transaction:
 - Booker and participant field format/length.
 - `participants.length === participantCount`; exactly one participant per server-issued slot; no duplicate slot IDs.
 - Every required participant field is present and attestation is true.
-- One CLEAN, unexpired, unclaimed KTP upload intent exists for each slot.
+- One CLEAN, unexpired, unclaimed KTP upload intent exists for each required evidence type configured for each slot (baseline KTP_FRONT; KTP_BACK only if NUN confirms it is required).
 - No participant PII is accepted from an upload intent or slot record.
 - Payment plan is FULL or DEPOSIT_AND_BALANCE; amount is calculated from trusted package/Offer pricing. DP boundaries remain 50% ≤ DP < 100%.
 - Publicly bookable product/Offer and published snapshots are valid. Refund-policy absence remains a PENDING NUN go-live gate; do not invent policy.
