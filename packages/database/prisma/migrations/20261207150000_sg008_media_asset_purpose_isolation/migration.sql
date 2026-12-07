@@ -338,7 +338,7 @@ BEGIN
   END IF;
 
   IF OLD.status = 'AUTHORIZED' AND NEW.status = 'UPLOADED' THEN
-    IF clock_timestamp() > OLD.expires_at OR NEW.uploaded_at IS NULL OR NEW.claimed_at IS NOT NULL THEN
+    IF clock_timestamp() >= OLD.expires_at OR NEW.uploaded_at IS NULL OR NEW.claimed_at IS NOT NULL THEN
       RAISE EXCEPTION 'Upload authorization is expired or upload timestamps are invalid';
     END IF;
   ELSIF OLD.status = 'AUTHORIZED' AND NEW.status = 'EXPIRED' THEN
