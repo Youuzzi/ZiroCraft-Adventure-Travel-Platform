@@ -438,6 +438,7 @@ LANGUAGE plpgsql
 AS $function$
 BEGIN
   RAISE EXCEPTION 'Checkout participant slots are immutable; revoke the context and issue a new one';
+  RETURN NULL;
 END;
 $function$;
 
