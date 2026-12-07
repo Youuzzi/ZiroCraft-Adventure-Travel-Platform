@@ -84,6 +84,22 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Cleanup worker races claim and never deletes CLAIMED/legal-held evidence; orphan/missing-object reconciliation is idempotent.
 - Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
 
+## SG-003 detailed acceptance suite
+
+Canonical lifecycle and expected outcomes: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Add at least:
+- One Preparation per Departure; duplicate create is idempotent; concurrent create with different template set conflicts.
+- Only active PRE_TRIP templates and active ChecklistItems can be snapshotted; ON_TRIP/POST_TRIP, inactive templates/items, wrong installation, and empty selected template are rejected.
+- Source ChecklistItem must belong to source OperationalChecklist (composite FK); snapshots preserve name/scope/label/order/required and template_set_hash.
+- Template edit/deactivation after snapshot does not mutate existing Preparation; explicit append/reopen is audited and never overwrites old snapshot.
+- Required item cannot be SKIPPED; optional SKIPPED requires non-empty reason; COMPLETED requires actor/time.
+- READY rejects incomplete required items; empty snapshot requires noChecklistReason; stale expectedVersion returns 409.
+- READY reopen requires operations.preparation.manage + reason + AuditEvent and is rejected after TripExecution exists.
+- TripExecution start is rejected if Preparation is absent/not READY; no TripExecution is created on failed readiness.
+- Preparation/item INSERT/UPDATE/DELETE after TripExecution start (including ABORTED) is rejected by DB guard.
+- Material Departure schedule/route/Meeting Point update invalidates READY; cancellation sets Preparation CANCELLED.
+- Concurrent READY vs execution start and schedule-change vs READY are serialized by the documented lock order.
+- DepartureHistory snapshot captures Preparation status/hash/items; old history revisions remain immutable.
+
 ## 6. Authentication and authorization suite
 
 Setiap Admin endpoint harus memiliki:
