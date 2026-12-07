@@ -71,7 +71,8 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | `special_notes text?` | Ganti semantik ke field khusus `health_notes_ciphertext bytea?` atau migrasikan dengan jelas; jangan campur catatan umum | Opsional; sensitive PII; encryption at application layer dan permission purpose-bound |
-| `participantConfirmation` | Belum ada | `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)` | Wajib pada checkout; timestamp server-side dan versi teks attestation |
+| `participantConfirmation` | Belum ada | `data_confirmed_at timestamptz`, `confirmation_text_version varchar(40)` |
+| Legacy/new completeness discriminator | Belum ada | `BookingParticipant.intake_schema_version smallint` (legacy=0, V1 checkout=1) | Wajib pada checkout; timestamp server-side dan versi teks attestation |
 
 Catatan:
 - Existing `identity_reference_ciphertext` adalah field nullable. Checkout baru wajib memiliki NIK; legacy rows tidak boleh diisi data palsu.
@@ -318,7 +319,7 @@ No schema change is authorized by this document. Before implementation:
 1. Re-read latest `main` Prisma and every SQL migration after the current baseline; do not assume Prisma contains partial indexes, triggers, or composite FKs.
 2. Add nullable columns/tables first. Preserve legacy BookingParticipant rows; do not fabricate values for missing DOB, gender, address, NIK, relationship, or attestation.
 3. Add typed FK/unique targets and partial indexes in SQL migrations; Prisma schema may not express partial/functional constraints. Keep Prisma and SQL representations aligned.
-4. New checkout use case enforces all required fields before insert. For DB enforcement of new-vs-legacy completeness, prefer explicit `intake_schema_version` or `checkout_completed_at` discriminator and CHECK constraint over blanket NOT NULL if historical rows cannot be safely backfilled.
+4. New checkout use case enforces all required fields before insert. For DB enforcement of new-vs-legacy completeness, use `Booking.checkout_intake_version` (legacy=0, V1 checkout=1) plus `BookingParticipant.intake_schema_version` (legacy=0, V1 checkout=1). Keep historical nullable values intact; add conditional participant CHECK for version 1 and a Booking insert/commit guard that requires Booker email/phone for checkout version 1. Do not blanket-apply NOT NULL until legacy remediation is proven safe.
 5. Existing Booker email/phone and participant phone/emergency fields are nullable. Decide safe backfill/remediation before NOT NULL. If impossible, retain nullable physical columns but enforce requiredness for V1-created rows through an explicit booking intake version invariant.
 6. Existing `identity_reference_ciphertext` must remain encrypted; do not rename or replace without a complete data migration and key compatibility plan.
 7. Backfill must be deterministic and measurable. No fabricated participant confirmation or KTP evidence is allowed.
