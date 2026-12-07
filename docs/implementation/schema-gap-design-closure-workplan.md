@@ -105,6 +105,8 @@ Design closure focus:
 
 ### SG-004 — Planned crew assignment
 
+Detailed design package: [SG-004 — Planned Crew Assignment Design V1](./sg-004-planned-crew-assignment-design.md). It proposes DepartureCrewAssignment, CrewRole, actual CrewAssignment source linkage/soft removal, and a concurrency-safe PostgreSQL overlap trigger using Departure then CrewProfile locks. Four NUN gates remain: multiple roles, availability confirmation, overlap buffer, and role vocabulary.
+
 Verified existing schema:
 - `CrewAssignment` wajib terkait `TripExecution` dan `CrewProfile`, dengan `assignment_role` dan notes.
 - `TripExecution` unik per Departure.
