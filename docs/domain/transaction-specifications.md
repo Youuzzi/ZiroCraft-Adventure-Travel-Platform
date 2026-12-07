@@ -393,13 +393,13 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 1. Claim IdempotencyRecord; same key/same payload returns the original preparation, same key/different payload conflicts.
 2. Lock Departure and verify it is eligible, not cancelled, and has no TripExecution.
 3. Lock explicitly selected OperationalChecklist rows and active ChecklistItem rows in deterministic UUID order. Reject inactive/wrong-scope/duplicate/foreign templates, inactive items, or a selected template with no active items.
-4. Create exactly one DeparturePreparation (DRAFT, version 1), snapshot active PRE_TRIP template/item fields and source IDs, compute a deterministic SHA-256 hash over canonical ordered snapshot input, and persist actor/time.
+4. Create exactly one DeparturePreparation (DRAFT, version 1), snapshot active PRE_TRIP template/item fields and source IDs, and compute lowercase SHA-256 hex over canonical UTF-8 JSON with fixed field order (sourceChecklistId, sourceChecklistItemId, checklistNameSnapshot, scopeSnapshot, itemLabelSnapshot, sortOrderSnapshot, isRequiredSnapshot); sort templates by UUID and items by sort_order then item UUID. The empty applicable set hashes the canonical empty array. Persist actor/time.
 5. Write AuditEvent and OutboxMessage in the same transaction; no external calls or evidence upload occur.
 
 **Update checklist / append**
-- Lock Departure → Preparation → target child row(s); require expectedVersion and increment parent version on every accepted mutation.
-- COMPLETED captures actor/time from server. SKIPPED is allowed only for optional snapshot items and requires non-empty reason/notes. Reopen an item to PENDING only while parent is DRAFT and with reason/audit.
-- Append is allowed only while parent is DRAFT, only from an active PRE_TRIP template/item, requires reason/audit, and inserts a new immutable source snapshot; never rewrite/delete existing snapshot rows.
+- Item update/READY/reopen locks Departure → Preparation → child row(s); require expectedVersion and increment parent version on every accepted mutation. Append locks Departure → source OperationalChecklist/ChecklistItem → Preparation → child rows to preserve canonical lock order.
+- COMPLETED captures actor/time from server. SKIPPED is allowed only for optional snapshot items and requires non-empty notes as the skip reason. Reopen an item to PENDING only while parent is DRAFT and with a separate non-empty reason/audit.
+- Append is allowed only while parent is DRAFT, only from an active PRE_TRIP template/item, requires reason/audit, and inserts a new immutable source snapshot; recompute template_set_hash over the complete ordered snapshot set and clear no_checklist_reason; never rewrite/delete existing snapshot rows.
 
 **Mark READY / reopen**
 - Lock Departure → Preparation → child rows; verify expectedVersion and every required item COMPLETED. Empty child set requires explicit no-checklist reason.
@@ -409,7 +409,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 - Execution start locks Departure → Preparation, validates READY and expected version when the approved mandatory-preparation policy applies, inserts TripExecution, snapshots CONFIRMED planned crew per SG-004, and writes audit/outbox atomically. Failure rolls back TripExecution and leaves Preparation READY.
 - Material schedule/route/Meeting Point change locks Departure → Preparation and invalidates READY to DRAFT in the same transaction. Non-material display edits do not invalidate readiness.
 - Departure cancellation before TripExecution start makes Preparation CANCELLED atomically. If execution already exists, use TripExecution ABORTED lifecycle; do not mutate preparation.
-- Departure History finalization snapshots preparation status/version/hash and item snapshot states; previous history revisions remain immutable.
+- Departure History finalization locks Departure → DeparturePreparation → attendance rows → history rows, snapshots preparation status/version/hash and item snapshot states with participant facts, and leaves previous history revisions immutable.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
 2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
