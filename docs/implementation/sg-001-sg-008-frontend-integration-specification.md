@@ -90,6 +90,9 @@ Display WNI-only and minimum-age-17 eligibility before final submission. Do not 
 - Render payment instructions only from the verified Booking access context and server response; do not expose bank configuration to unverified callers.
 - Support the current V1 plan vocabulary: FULL 100%, or one DP payment of at least 50% and below 100% followed by one final balance payment. No third installment.
 - Display expected stage amount, received/verified amount, outstanding balance, and due date only when returned by the server.
+- For initial payment instructions, display the server-provided validity deadline and a 15-minute countdown. The countdown starts only after the Booking and payment instruction have been successfully created; the client timer is display-only and cannot extend or decide the deadline.
+- If the deadline is reached without a verified timely payment, stop presenting the instruction as payable, refresh Booking/payment status from the API, and show the expired state with a clear restart/contact-support path. Do not create a new instruction, reacquire capacity, or reactivate the expired Booking from the browser.
+- A provider callback may arrive after the displayed deadline. Render the backend's authoritative pending/reconciliation/confirmed state; do not infer late payment solely from webhook delivery time or browser countdown.
 - Payment proof upload uses the Payment domain endpoint and server-derived PAYMENT_PROOF purpose. Do not reuse KTP upload UI state or Restricted Evidence APIs.
 - Show proof transfer, scan, submission, verification, accepted/rejected/exception states distinctly.
 - A submitted proof is not a recognized payment and does not confirm Booking.
@@ -110,6 +113,8 @@ Display WNI-only and minimum-age-17 eligibility before final submission. Do not 
 | Capacity/price changed | Refresh authoritative availability/quote and ask customer to review changes |
 | Idempotency conflict | Stop automatic retry; show recoverable support error |
 | Payment pending verification | Show submitted/pending, not paid |
+| Payment instruction expired | Stop payment CTA for that instruction; refresh authoritative status and show expired/restart guidance without automatic Booking reactivation |
+| Late/ambiguous provider payment | Show reconciliation/pending-support state returned by server; never show paid/confirmed based only on client timer or transfer claim |
 | Generic server error | Show correlation reference; never echo PII or raw provider errors |
 
 Do not persist sensitive form values across browser restart. If a refresh loses in-memory data, the UI may restart checkout context; it must not invent a recovery token or store the context credential in JavaScript-accessible storage.

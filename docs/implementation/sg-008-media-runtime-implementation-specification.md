@@ -117,7 +117,7 @@ Upload capability baseline:
 
 ## 8. Canonical upload lifecycle
 
-### 7.1 Create intent
+### 8.1 Create intent
 A domain-specific application use case authorizes actor/resource/purpose, validates declared file metadata and policy, then commits one transaction:
 - Create MediaAsset in `PENDING_SCAN` with server-generated opaque storage key, purpose, visibility, owner/target binding and immutable metadata envelope.
 - Create MediaAssetUploadIntent in `AUTHORIZED`.
@@ -126,7 +126,7 @@ A domain-specific application use case authorizes actor/resource/purpose, valida
 
 After commit, MediaStoragePort returns a short-lived one-object write-only upload target in private quarantine. If target creation fails, revoke the intent and enqueue cleanup; retry with the same idempotency key returns the same logical intent or deterministic conflict.
 
-### 7.2 Verify completion
+### 8.2 Verify completion
 The domain-specific complete endpoint asks the server to verify upload; it does not accept client assertions as proof. Outside a DB transaction:
 - Verify object exists at the expected opaque key.
 - Pin exact object version/generation.
@@ -136,10 +136,10 @@ The domain-specific complete endpoint asks the server to verify upload; it does 
 
 Then in one transaction lock intent then asset, transition `AUTHORIZED -> UPLOADED`, retain `PENDING_SCAN`, and enqueue scanner job plus audit. Repeated completion with identical verified object is idempotent; different bytes/version/checksum is rejected.
 
-### 7.3 Scan
+### 8.3 Scan
 Authenticated scanner worker reads the exact pinned immutable object version. It may transition scan state to `CLEAN`, `REJECTED`, or `QUARANTINED`, with server-generated scan timestamp, engine, version, and result code. Scanner errors/timeouts remain blocked and retryable; they never become CLEAN. Only the dedicated scanner identity may update scan status; normal application DB role cannot.
 
-### 7.4 Attach/claim
+### 8.4 Attach/claim
 - CMS/Catalog may attach only CLEAN assets whose purpose and owner/target are correct for that domain and allowed usage role.
 - Payment/Refund/Finance claim only their exact domain purpose and target; one-time claims are atomic with the source association.
 - Financial proof/attachment claim remains blocked with retryable `MEDIA_SCAN_PENDING` until CLEAN; do not create the source association or mark intent CLAIMED before the scan is trusted.
@@ -162,7 +162,7 @@ The precise request/response/error shapes remain owned by their canonical API do
 
 ## 10. Public and restricted delivery
 
-### 9.1 Public CMS/Catalog
+### 10.1 Public CMS/Catalog
 Public delivery requires all of:
 - Purpose is CMS_CONTENT or CATALOG_CONTENT.
 - Visibility is PUBLIC.
@@ -173,10 +173,10 @@ Public delivery requires all of:
 
 A draft, preview, unpublished, superseded, pending-scan, rejected, quarantined, private, detached, or stale-revision asset is never publicly delivered. CMS and Catalog cannot list/read/attach one another's assets.
 
-### 9.2 Restricted financial assets
+### 10.2 Restricted financial assets
 PAYMENT_PROOF, REFUND_PROOF, and EXPENSE_ATTACHMENT are never public. Binary read is separate from metadata read, requires the specific domain permission and resource scope, and is audited. Return short-lived read access only after authorization; never persist or log signed read URLs.
 
-### 9.3 Restricted Evidence
+### 10.3 Restricted Evidence
 RestrictedEvidenceRecord and temporary KTP uploads are not MediaAsset and cannot be listed, attached, searched, or delivered through this subsystem. No shared generic media query may return them.
 
 ## 11. Cleanup, retention, and recovery

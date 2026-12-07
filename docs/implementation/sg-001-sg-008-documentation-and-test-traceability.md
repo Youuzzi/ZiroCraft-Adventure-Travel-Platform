@@ -15,6 +15,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 | Frozen design | [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) | [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md) |
 | Specialized data/storage contract | [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md) | Frozen SG-008 Design §4–9 |
 | Runtime implementation | [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md) | [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) and [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md) |
+| Controlled change proposal | [15-minute payment expiry API change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) | Not applicable |
 | API contract | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) | [CMS/Catalog API](../api/api-contracts-cms-catalog-scheduling-v1.md), plus Booking/Payment API for PAYMENT_PROOF |
 | Frontend contract | [Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) | Same |
 | Authorization | [Backend Authorization Matrix](./backend-authorization-matrix.md) | Same |
@@ -67,6 +68,7 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-EXP-002 | Provider callback after deadline but payment succeeded before deadline | Provider adapter + API integration | Authenticated provider timestamp proves timely payment despite delayed webhook |
 | SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
 | SG001-EXP-004 | Concurrent expiry worker and payment callback | PostgreSQL concurrency + provider adapter | Deterministic single outcome; no double capacity release or duplicate confirmation |
+| SG001-EXP-005 | Frontend countdown reaches deadline and refreshes server state | Frontend component + API integration | Client cannot extend deadline, confirm payment, or reacquire capacity; expired guidance follows authoritative API state |
 | SG001-OPS-001 | Confirmation + SG-002 registration succeeds atomically | PostgreSQL integration | One attendance row per participant and Booking confirmed |
 | SG001-OPS-002 | Operations port fails or confirmation retried | PostgreSQL concurrency | Whole confirmation rolls back; retry is idempotent |
 | SG001-PRIV-001 | Encryption, masking, restricted search/metadata/file permissions, audit redaction | Security + integration | Least privilege; no PII/evidence leakage |
@@ -137,8 +139,10 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] NUN V1 WNI-only policy recorded as tenant-level business policy; shared Core schema neutrality remains an engineering requirement.
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
+- [x] Controlled API contract change proposal for the §4.1 expiry discrepancy is documented and indexed.
+- [ ] Formal approval and merge of the frozen API contract amendment before the affected payment-expiry runtime implementation.
 - [ ] NUN operational decisions and policy gates are approved or explicitly isolated behind documented hard gates (see closure plan).
-- [ ] ZiroCraft encryption/storage/scanner/provider capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
+- [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
 
 ### SG-008
@@ -149,7 +153,7 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] Frontend integration contract added.
 - [x] SG-specific test traceability added.
 - [x] Category/purpose-based configurable retention, Legal Hold, audited deletion, and backup-expiry mechanism accepted as engineering baseline; final durations/legal authority remain pending NUN.
-- [ ] ZiroCraft storage/scanner/delivery capability requirements and owners are documented; vendor selection is tracked as an engineering/provider gate.
+- [x] ZiroCraft storage/scanner/delivery/KMS/monitoring capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
 - [ ] Documentation consistency review and final documentation-complete sign-off.
 
 ### SG-008 later environment / activation gates — not Documentation Complete checkboxes
