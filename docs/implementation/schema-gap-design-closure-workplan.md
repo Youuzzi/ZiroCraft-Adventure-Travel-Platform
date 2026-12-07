@@ -45,6 +45,7 @@ Design constraints:
 - Booking, seluruh participant rows, required snapshots/allocations/payment obligation/audit/outbox/idempotency records harus mengikuti satu transaction contract yang direkonsiliasi dengan existing transaction specification.
 
 Design closure focus:
+- Reconcile confirmed DP policy with current SQL: migration integrity currently enforces exactly 50%; Booking/Payment implementation is blocked until Prisma, SQL, API, transaction, and tests all support minimum 50% and strictly less than 100%.
 - Field-by-field participant data contract, PII classification, encryption boundary, allowlist/length/format, confirmation semantics.
 - Anonymous checkout credential lifecycle, cookie/CSRF/Origin/rate-limit, context expiry/revocation, participant slot binding, participant-count changes.
 - Upload intent, file verification, scanner trust boundary, quarantine, CLEAN gate, retry, idempotency, TTL/size/formats, storage-provider-neutral adapter.
