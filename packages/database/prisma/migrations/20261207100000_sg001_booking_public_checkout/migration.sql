@@ -488,6 +488,7 @@ ALTER TABLE payment_obligations
     (payment_plan = 'FULL' AND deposit_amount IS NULL)
     OR
     (payment_plan = 'DEPOSIT_AND_BALANCE'
+      AND deposit_amount IS NOT NULL
       AND deposit_amount >= round(amount_due * 0.50, 2)
       AND deposit_amount < amount_due)
   );
