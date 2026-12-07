@@ -54,6 +54,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-001 / SG-008 — Frontend Integration Specification](implementation/sg-001-sg-008-frontend-integration-specification.md)
 - [SG-001 / SG-008 — Documentation and Test Traceability](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
 - [SG-001 / SG-008 — Documentation Closure Plan](implementation/sg-001-sg-008-documentation-closure-plan.md)
+- [SG-001 / SG-008 — Documentation Closure Review](implementation/sg-001-sg-008-documentation-closure-review.md)
 - [SG-001 — 15-Minute Payment Expiry Contract Change Proposal](implementation/sg-001-15-minute-payment-expiry-contract-change-proposal.md) — proposed controlled amendment; frozen API contract remains unchanged until approval.
 - [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md)
 - [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md)

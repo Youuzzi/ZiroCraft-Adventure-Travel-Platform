@@ -141,9 +141,9 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
 - [x] Controlled API contract change proposal for the §4.1 expiry discrepancy is documented and indexed.
 - [ ] Formal approval and merge of the frozen API contract amendment before the affected payment-expiry runtime implementation.
-- [ ] NUN operational decisions and policy gates are approved or explicitly isolated behind documented hard gates (see closure plan).
+- [x] Remaining NUN operational decisions are registered with owners, safe interim behavior, and explicit implementation/production gates in the closure plan; unresolved policy is not hard-coded.
 - [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
-- [ ] Documentation consistency review and final documentation-complete sign-off.
+- [ ] Documentation consistency review and final documentation-complete sign-off; SG-001 remains on controlled API change hold.
 
 ### SG-008
 - [x] Frozen purpose-isolation design exists.
@@ -154,7 +154,7 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] SG-specific test traceability added.
 - [x] Category/purpose-based configurable retention, Legal Hold, audited deletion, and backup-expiry mechanism accepted as engineering baseline; final durations/legal authority remain pending NUN.
 - [x] ZiroCraft storage/scanner/delivery/KMS/monitoring capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
-- [ ] Documentation consistency review and final documentation-complete sign-off.
+- [x] Documentation consistency review and SG-008 Documentation Complete sign-off recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md).
 
 ### SG-008 later environment / activation gates — not Documentation Complete checkboxes
 - [ ] Read-only preflight against each populated target database.
@@ -162,6 +162,10 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [ ] Selected storage/scanner/delivery providers verified in a representative environment.
 
 ## 8. Documentation-complete vs implementation-complete
+
+### Closure review — 7 December 2026
+
+The cross-document review covered 19 canonical SG-001/SG-008 source, implementation, API, authorization, integration, testing, readiness, business-register, and index files on main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1`. All 19 files were present in the repository tree and all relative Markdown links resolved (0 broken links). The SG-008 verdict and SG-001 hold are recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md). The review did not execute runtime or E2E tests and did not inspect populated customer databases/object storage.
 
 **Documentation Complete** means:
 - Every implementation-relevant behavior has an authoritative source.
