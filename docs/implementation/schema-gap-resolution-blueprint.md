@@ -99,68 +99,31 @@ A slot may have rejected/expired historical attempts, but only one active or CLE
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
-### 3.1 Masalah yang diverifikasi pada schema main
+> Detailed model, registration timing, two-axis state machine, history revision behavior, composite FK, correction permissions, migration, and tests: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). The detailed design supersedes older shorthand in this section; SG-002 remains DESIGN HOLD.
 
-DepartureHistoryParticipant sudah menyimpan snapshot nullable untuk was_present, actually_departed, dan attendance_recorded_at, tetapi row tersebut dimiliki oleh DepartureHistoryRecord yang merupakan snapshot historis. Tidak ada row operasional untuk check-in/correction ketika Departure masih berjalan. Mengubah DepartureHistoryParticipant secara langsung akan merusak prinsip history immutable.
+### 3.1 Verified gap
 
-Departure dan Booking sudah terhubung: Booking memiliki departure_id; BookingParticipant memiliki booking_id. TripExecution unik per Departure dan dibuat saat eksekusi dimulai. Attendance tidak boleh dipaksakan masuk ke TripExecution atau history snapshot.
+DepartureHistoryParticipant stores only immutable finalized booleans/timestamps. No live attendance record exists for check-in/correction. Booking starts PENDING_PAYMENT; attendance must not be created during checkout. It is registered only when Booking becomes CONFIRMED through Booking confirmation's Operations application port in the same transaction.
 
-### 3.2 Model proposal
+### 3.2 Proposed model
 
-Model: DepartureParticipantAttendance  
-Table: departure_participant_attendances
+- `DepartureParticipantAttendance`: one row per BookingParticipant + Departure, with composite FKs proving participant→Booking and Booking→Departure.
+- Separate registrationStatus (ACTIVE/CANCELLED/RESCHEDULED), attendanceStatus (PENDING/PRESENT/ABSENT), and departureStatus (PENDING/DEPARTED/NOT_DEPARTED).
+- Valid combinations: PENDING/PENDING, PRESENT/PENDING, PRESENT/DEPARTED, PRESENT/NOT_DEPARTED, ABSENT/NOT_DEPARTED. ABSENT atomically implies NOT_DEPARTED.
+- Add `registration_status_snapshot` and `departure_recorded_at` to DepartureHistoryParticipant; add `revision_reason` to DepartureHistoryRecord for revisions >1.
 
-| Field | Type proposal | Rule |
-|---|---|---|
-| id | UUID PK | Opaque identifier |
-| departure_id | UUID FK | Departure scope |
-| booking_id | UUID FK | Booking parent untuk composite integrity |
-| booking_participant_id | UUID FK | Peserta terdaftar |
-| attendance_status | VARCHAR(24) | PENDING, PRESENT, ABSENT |
-| departure_status | VARCHAR(24) | PENDING, DEPARTED, NOT_DEPARTED |
-| attendance_recorded_at / attendance_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan PRESENT/ABSENT |
-| departure_recorded_at / departure_recorded_by_user_id | TIMESTAMPTZ / UUID nullable | Waktu dan actor keputusan aktual berangkat |
-| correction_reason | TEXT nullable | Wajib untuk perubahan setelah status awal dicatat |
-| version | INT | Optimistic concurrency |
-| created_at / updated_at | TIMESTAMPTZ | Audit timestamps |
+### 3.3 Lifecycle and finalization
 
-Rows dibuat untuk setiap BookingParticipant saat Booking finalization melalui Operations application port dalam transaction context yang sama; tidak ada cross-module direct table write. Default attendance_status/departure_status adalah PENDING. Dengan demikian manifest dapat membedakan belum diperiksa dari ABSENT. Booking rollback juga rollback attendance rows.
+1. Booking CONFIRMED creates ACTIVE/PENDING/PENDING attendance rows atomically; PENDING_PAYMENT checkout creates none.
+2. Booking cancellation/reschedule before check-in marks registration CANCELLED/RESCHEDULED; rows are retained and excluded from active manifest.
+3. Check-in and actual departure are separate decisions. Corrections before finalization require reason, expectedVersion, actor/time, AuditEvent.
+4. Finalization blocks while any ACTIVE participant remains PENDING; history maps two axes to booleans and stores registration status.
+5. After finalization, live attendance and old history revisions are immutable; corrections create a new DepartureHistoryRecord revision with reason/actor/time.
+6. Walk-in without Booking is out of V1; use Booking flow.
 
-### 3.3 Constraints dan integrity
+### 3.4 Open gates
 
-- UNIQUE(departure_id, booking_participant_id).
-- Composite FK memastikan booking_id memang milik departure_id dan booking_participant_id memang milik booking_id. Rekomendasi: unique pair pada Booking(id, departure_id) dan BookingParticipant(id, booking_id), lalu FK composite dari attendance; bila Prisma relation mapping tidak memadai, enforce melalui SQL constraint/trigger yang diuji catalog.
-- CHECK allowlist untuk kedua status.
-- departure_status = DEPARTED mensyaratkan attendance_status = PRESENT.
-- attendance_status = ABSENT tidak boleh berpasangan dengan departure_status = DEPARTED.
-- Setiap perubahan status memerlukan actor. Transisi dari PENDING tidak memerlukan correction_reason; perubahan atas keputusan yang sudah tercatat wajib reason.
-- UPDATE memakai expected version/optimistic concurrency; perubahan menghasilkan AuditEvent. Tidak ada hard delete selama Booking/Departure/history masih direferensikan.
-- Index manifest pada departure_id + attendance_status + departure_status; index subject pada booking_participant_id untuk query scoped.
-
-### 3.4 Lifecycle dan history snapshot
-
-1. Booking berhasil; Operations membuat satu row PENDING per participant melalui application port dalam transaction yang sama.
-2. Petugas membuka manifest berdasarkan Departure; default PENDING ditampilkan sebagai belum diperiksa, bukan absent.
-3. Check-in mengubah attendance_status menjadi PRESENT dan mencatat actor/time. No-show yang telah dipastikan diubah menjadi ABSENT.
-4. Setelah proses boarding, petugas mencatat DEPARTED atau NOT_DEPARTED. DEPARTED hanya valid bila PRESENT.
-5. Sebelum finalisasi manifest/history, semua peserta dalam active/eligible Departure roster harus memiliki keputusan terminal: PRESENT/ABSENT dan DEPARTED/NOT_DEPARTED. Booking yang dibatalkan/expired/released dikecualikan dari active roster berdasarkan Booking/CapacityAllocation source of truth; attendance rows historis tetap dipertahankan dan tidak dihapus. PENDING pada active roster memblokir finalization.
-6. DepartureHistory finalization membaca active roster dan attendance dalam snapshot transaction. Mapping dilakukan independen: attendance_status PRESENT → was_present=true; ABSENT → was_present=false; departure_status DEPARTED → actually_departed=true; NOT_DEPARTED → actually_departed=false. Dengan demikian peserta yang hadir tetapi tidak ikut berangkat tetap was_present=true dan actually_departed=false. History revision lama immutable; koreksi historis menghasilkan revision baru dengan reason/actor, bukan update snapshot lama.
-
-V1 tidak membutuhkan dual approval untuk koreksi attendance: satu role operasional yang memiliki permission correction dapat mengubah dengan reason wajib dan audit. Dual control dapat ditambahkan jika kebijakan NUN kelak memerlukannya.
-
-### 3.5 Tests
-
-- Participant dari Booking/Departure lain ditolak oleh composite integrity.
-- Participant dari Booking cancelled/expired/released tidak muncul pada active manifest/finalization; attendance history tidak dihapus.
-- Row attendance otomatis dibuat satu kali untuk setiap BookingParticipant pada Booking finalization; retry/idempotency tidak menggandakan row.
-- Duplicate row untuk participant/Departure ditolak.
-- PENDING dibedakan dari ABSENT; manifest tidak menganggap peserta belum dicek sebagai no-show.
-- DEPARTED tanpa PRESENT ditolak.
-- ABSENT + DEPARTED ditolak.
-- Concurrent attendance updates tidak lost update; stale version ditolak.
-- Koreksi status setelah initial decision wajib reason, actor, dan AuditEvent.
-- History finalization memblokir PENDING dan membuat snapshot konsisten.
-- History revision lama tidak dapat diubah setelah correction revision dibuat.
+NUN confirms Booking confirmation timing (DP vs FULL), late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
 
 ## 4. SG-003 — DeparturePreparation dan PRE_TRIP checklist
 
