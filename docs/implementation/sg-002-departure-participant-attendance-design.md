@@ -196,7 +196,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 ## 9. Open gates
 
 ### PENDING NUN — operational policy
-2. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
+1. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
 3. **Walk-ins:** V1 recommendation is no walk-in without a Booking record; does NUN require on-site walk-in booking flow?
 4. **Cancellation after check-in / empty manifest:** what should happen if a confirmed participant cancels after PRESENT, and is a zero-active-participant Departure history allowed without extra approval?
 
