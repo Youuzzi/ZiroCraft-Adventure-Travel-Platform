@@ -88,6 +88,8 @@ Design closure focus:
 
 ### SG-003 — Departure PRE_TRIP preparation
 
+Detailed design package: [SG-003 — Departure PRE_TRIP Preparation Design V1](./sg-003-departure-preparation-design.md). It proposes a separate DeparturePreparation aggregate and immutable per-item snapshots, adds ChecklistItem.is_active retirement support, requires a reason when an empty checklist is marked READY, and locks preparation after TripExecution starts. Three NUN gates remain: template applicability, whether every Departure requires READY/no-checklist acknowledgement, and whether checklist items need file evidence.
+
 Verified existing schema:
 - `OperationalChecklist` dan `ChecklistItem` menyimpan template/checklist master; item memiliki `is_required`.
 - `ChecklistRecord` saat ini wajib memiliki `trip_execution_id` dan snapshot label/scope/order/required.
