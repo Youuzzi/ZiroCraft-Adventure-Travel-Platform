@@ -141,7 +141,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 
 ### 4.4 Payment verification dan Booking transition
 
-1. Payment membaca `departure_id` tanpa lock, lalu mengunci Departure terlebih dahulu; setelah itu Booking → PaymentObligation → PaymentSubmission sesuai transaction specification.
+1. Payment membaca `departure_id` tanpa lock, lalu mengunci Departure terlebih dahulu; setelah itu Booking dan memvalidasi ulang bahwa `Booking.departure_id` masih cocok. Jika berubah, rollback/retry dengan Departure terbaru; kemudian PaymentObligation → PaymentSubmission sesuai transaction specification.
 2. Payment memverifikasi claim dan membuat PaymentVerification.
 3. Jika accepted, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
 4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
