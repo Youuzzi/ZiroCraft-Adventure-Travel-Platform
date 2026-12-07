@@ -2,6 +2,8 @@
 
 > Status: kontrak tipe data dan nullability kanonis untuk 96 tabel dan 808 kolom eksplisit. Seluruh tabel telah diturunkan ke Prisma Schema dan Prisma baseline migration 0001; SQL integrity migration 0002; security migrations 0003–0005. Perubahan berikutnya wajib menjaga keselarasan Data Dictionary, Logical Schema, Prisma, dan migration. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
+**Policy delta 7 Desember 2026:** DP DEPOSIT_AND_BALANCE ditetapkan minimal 50% dan kurang dari 100%, dengan satu pelunasan seluruh sisa. Definisi pembayaran di dokumen ini merepresentasikan target desain; migration main saat ini masih memiliki CHECK tepat 50%. Belum ada perubahan schema/runtime pada rekonsiliasi dokumentasi ini.
+
 ## 1. Konvensi umum
 
 **Batas bisnis V1:** data dictionary ini tidak mendefinisikan tabel merchandise/stock, equipment rental, fleet/vehicle rental, atau transportasi mandiri. `add_ons` dan `product_add_ons` hanya untuk layanan pelengkap yang melekat pada produk perjalanan; tidak memiliki stok, identitas unit aset, periode sewa, serah-terima, atau pengembalian. Transportasi boleh dicatat sebagai fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh dicatat sebagai komponen quotation Private Trip Camping. Keduanya tidak membuka bisnis rental mandiri.
