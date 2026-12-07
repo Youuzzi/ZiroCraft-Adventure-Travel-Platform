@@ -62,10 +62,10 @@ Request contract:
         { "evidenceType": "KTP_FRONT", "uploadIntentId": "uuid" }
       ],
       "healthNotes": null,
-      "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" },
-      
+      "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" }
     }
   ],
+  "bookerAttestation": true,
   "addOns": [
     { "addOnId": "uuid", "quantity": 1 }
   ],
