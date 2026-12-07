@@ -4,8 +4,8 @@
 
 ## 1. Baseline schema
 
-- Main baseline has 96 models/tables and 808 scalar columns. The SG-001 feature branch adds 3 models and 48 scalar columns (99 models/tables; 856 scalar columns) pending CI/DB validation and merge.
-- Logical Schema dan Data Dictionary juga mencatat 96 tabel / 808 kolom.
+- Main baseline has 96 models/tables and 808 scalar columns. The SG-001 feature branch adds 3 models and 48 scalar columns (99 models/tables; 857 scalar columns) pending CI/DB validation and merge.
+- Logical Schema dan Data Dictionary juga mencatat 99 tabel / 857 kolom (SG-001 feature branch).
 - Lima migration berada pada main:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
