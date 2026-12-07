@@ -32,15 +32,14 @@ The controlled amendment now records:
 4. The browser timer is display-only and server time is authoritative. Reissuing/selecting another payment method cannot reset the original deadline.
 5. The 15-minute rule does not apply to the later `BALANCE` instruction; H-3 remains its separate due schedule.
 6. Existing schema states are reused: Booking `EXPIRED`, CapacityAllocation `RELEASED`, PaymentInstruction `REVOKED`; PaymentObligation remains derived from recognized transactions. No new status or column is introduced by this amendment.
-7. A delayed provider callback is reconciled against an authenticated provider transaction timestamp. Customer-supplied `transferredAt` and browser timestamps are not authoritative. Late/ambiguous funds require audited Admin reconciliation and never automatically reactivate Booking or capacity.
+7. A delayed provider callback is reconciled against an authenticated provider transaction timestamp. Customer-supplied `transferredAt` and browser timestamps are not authoritative. A provider payment proven successful before the deadline is not classified as late solely because webhook delivery was delayed; if Booking has already expired and capacity was released, recovery remains an audited Admin decision after checking remaining capacity. Late/ambiguous funds never automatically reactivate Booking or reacquire capacity.
 
 ## 4. Proposed state and capacity behavior
 
 - Payment instruction receives a server-side `valid_until = issued_at + 15 minutes`.
-- If no valid payment is recognized by the deadline, the Booking/payment attempt transitions to the approved expired state.
-- Held capacity is released atomically/idempotently exactly once.
+- If no timely payment is recognized by the deadline, the Booking transitions to `EXPIRED`, active initial PaymentInstruction rows transition to `REVOKED`, and held CapacityAllocation transitions to `RELEASED` atomically/idempotently exactly once.
 - Stale payment attempts and duplicate callbacks cannot create a second Booking, reclaim capacity automatically, or confirm an expired Booking without an explicit audited recovery operation.
-- Funds received after expiry are reconciled by an authorized Admin against provider reference, amount/currency, authenticated transaction timestamp, Booking state, and remaining capacity.
+- Funds received after expiry are reconciled by an authorized Admin against provider reference, amount/currency, authenticated transaction timestamp, Booking state, and remaining capacity. A delayed callback with authenticated proof of pre-deadline payment is not mislabeled late, but if capacity has already been released it still requires an audited recovery decision and capacity check; capacity is never reacquired automatically.
 - If capacity is unavailable, use the applicable refund procedure; do not oversell.
 
 ## 5. Required impact review
@@ -50,7 +49,7 @@ The controlled amendment now records:
 | API contract | Explicit `validUntil` semantics and stable error/state response for expired instructions |
 | Prisma/SQL | Confirm existing `PaymentInstruction.valid_until` supports required lifecycle; add migration only through separately approved schema change if not |
 | Payment provider adapter | Verify provider-side expiry support and authenticated transaction timestamp semantics |
-| Booking/capacity transaction | Expiry worker/callback race, one-time release, idempotency, and lock ordering |
+| Booking/capacity transaction | Expiry worker/callback race, one-time release, idempotency, lock ordering, and delayed authenticated provider-event reconciliation without automatic capacity reacquisition |
 | Frontend | Countdown from server deadline; handle expired state and refresh/reconciliation without client-side extension |
 | Notifications | Payment deadline notice and expiry notice without exposing sensitive payment data |
 | Tests | SG001-EXP-001 through SG001-EXP-004 in the traceability matrix |
