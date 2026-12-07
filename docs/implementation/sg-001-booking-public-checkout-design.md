@@ -401,7 +401,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 
 **SG-001 engineering design is closed.** The feature branch contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions.
 
-Remaining readiness gates are not design blockers: CI and real PostgreSQL migration/integration validation; application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. No runtime endpoint or storage/scanner adapter is claimed implemented.
+Remaining readiness gates are not design blockers: application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. No runtime endpoint or storage/scanner adapter is claimed implemented.
 
 ## 13. Related source documents
 
