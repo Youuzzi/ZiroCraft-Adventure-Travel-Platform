@@ -1,6 +1,6 @@
 # SG-001 / SG-008 Documentation Closure Plan V1
 
-> Status: **AUDIT IN PROGRESS — DOCUMENTATION ONLY.** This living plan consolidates remaining documentation and decision gates for SG-001 Booking/Public Checkout and SG-008 CMS Media. It does not authorize runtime implementation, provider provisioning, database migration, or production activation.
+> Status: **SG-008 DOCUMENTATION COMPLETE; SG-001 DOCUMENTATION CHANGE-CONTROL HOLD — DOCUMENTATION ONLY.** SG-008's design, schema enforcement, runtime/frontend/testing specifications, engineering baseline, and cross-document consistency review are closed. SG-001's documentation pack is assembled, but its confirmed 15-minute payment-instruction expiry still conflicts with frozen Booking/Payment API Contract §4.1; the controlled amendment must be approved and merged before SG-001 can receive Documentation Complete status. Neither status authorizes runtime implementation, provider provisioning, database migration, or production activation.
 
 ## 1. Purpose and authority
 
@@ -66,6 +66,23 @@ A gate may be fully documented while its business approval, engineering selectio
 | SG001-ENG-05 | Payment-provider integration must preserve first-party NUN website journey and must not assume hosted checkout or external redirect. | Provider-neutral boundary documented; provider selection and actual method availability require evidence. |
 | SG001-ENG-06 | Reconcile the confirmed 15-minute initial payment-instruction deadline with frozen Booking/Payment API Contract §4.1 and explicitly expose server-generated instruction validity to checkout clients. | The business rule is confirmed; separate [contract change proposal](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) is documented. Frozen API remains unchanged until controlled approval. The affected expiry runtime path is blocked until the API/state semantics amendment is approved and merged. |
 
+### 3.4 Runtime and production gates for unresolved NUN decisions
+
+The following decisions are intentionally still owned by NUN. Their unresolved status does not permit ZiroCraft to invent a policy or silently enable an affected workflow:
+
+| Decision | Safe behavior until NUN approval | Activation gate |
+|---|---|---|
+| SG001-NUN-01 — WNI operational eligibility procedure | Keep WNI-only as tenant policy; never treat NIK/KTP as proof of nationality or invent a manual verification process. | NUN must approve any additional operational verification procedure before it is used at checkout. |
+| SG001-NUN-02/03 — participant cancellation/refund and published policy | Do not invent participant cancellation outcomes, deductions, refund percentages, or policy wording. Preserve policy version/snapshot boundaries. | Paid production checkout and customer-facing cancellation/refund activation require the applicable NUN-approved policy and effective version. |
+| SG001-NUN-05 — H-3 overdue consequence | Keep the no-response assumption temporary; do not hard-code an outcome for a participant who remains reachable or communicates. | Automated final consequence for reachable participants remains disabled until NUN approval; route the case to controlled Admin review. |
+| SG001-NUN-06 — destination/SIMAKSI mapping | Do not invent destination-specific fields, code formats, or evidence requirements. | Enable destination-specific validation only after its mapping/requirements are approved. |
+| SG001-NUN-07 — launch payment methods and reconciliation ownership | Keep QRIS, Virtual Account, and e-Wallet as required product categories; never display or claim a method is available without a verified provider configuration. | Each launch method requires provider capability evidence and named NUN reconciliation responsibility. |
+| SG001-NUN-08 — checkout recovery/support | Do not add customer accounts, OTP, participant links, or an unapproved recovery credential as a workaround. | Production support recovery must follow an approved NUN channel and a tested safe recovery contract. |
+| SG001-NUN-09 / SG008-NUN-01 — retention and Legal Hold | Keep category/purpose-based retention configurable; do not invent durations or execute destructive retention schedules without approved policy. | Production retention activation requires the approved schedule, legal basis, exceptions, and named Legal Hold authority. |
+| SG001-NUN-10 — Restricted Evidence staff access | Keep metadata/file permissions least-privilege; do not grant broad/default staff file access. | Staff role-to-duty assignment must be approved before corresponding search/read grants are activated. |
+
+These are explicit policy/activation gates, not implied approvals. The 15-minute initial expiry business decision itself is confirmed; its separate API contract discrepancy remains the SG001-ENG-06 documentation change-control blocker.
+
 ## 4. SG-008 — CMS Media Purpose Isolation
 
 ### 4.1 Confirmed technical baseline — do not reopen
@@ -119,6 +136,11 @@ The following distinctions must remain explicit across all documents:
 
 ## 6. Documentation-complete exit criteria
 
+### Review verdict against the current main baseline
+
+- **SG-008 — DOCUMENTATION COMPLETE:** frozen purpose-isolation design, merged database enforcement, provider-neutral runtime requirements, frontend integration, test traceability, accepted engineering direction, retention mechanism, explicit NUN retention gate, and later environment gates are documented and cross-linked. This verdict covers documentation only; populated-target preflight, object inventory, vendor selection, staging proof, runtime, and E2E remain pending.
+- **SG-001 — DOCUMENTATION CHANGE-CONTROL HOLD:** the implementation documentation and test scenarios exist, and unresolved NUN decisions are explicitly assigned/gated. However, frozen Booking/Payment API Contract §4.1 still says initial expiry timing is undecided, conflicting with the confirmed 15-minute rule. The proposal is documented but not an approved API amendment. Do not mark SG-001 Documentation Complete or implement the affected expiry path until the amendment is approved and merged.
+
 SG-001 or SG-008 may be marked **Documentation Complete** only when:
 
 - Every implementation-relevant behavior has one authoritative source and is cross-linked.
@@ -135,13 +157,14 @@ SG-001 or SG-008 may be marked **Documentation Complete** only when:
 ## 7. Recommended closure order
 
 1. Reconcile wording and cross-links among the living SG-001/SG-008 documents without changing frozen sources.
-2. Close NUN decisions SG001-NUN-01 through SG001-NUN-10 and SG008-NUN-01, one decision at a time where client input is required.
-3. Complete ZiroCraft engineering capability requirements and decision records (accepted in SG-008 runtime spec); select vendors and perform staging capability proof when implementation/provider procurement begins.
+2. Obtain NUN decisions only where required to finalize a business behavior. Other unresolved decisions may remain open for documentation closure only when owner, evidence, safe interim behavior, and the affected implementation/production gate are explicit as in §3.4 and §4.3.
+3. Keep the accepted ZiroCraft provider-neutral engineering baseline documented. Vendor selection and staging capability proof are implementation/environment gates, not documentation prerequisites.
 4. Keep SG008 environment preflight/inventory as explicit later environment gates.
 5. Run a final documentation consistency/link audit and update the traceability checklist.
 6. Declare each SG Documentation Complete only after its own exit criteria are met. Runtime implementation and E2E remain separate future stages.
 
 ## 8. Change log
 
+- V1.2 — Recorded SG-008 Documentation Complete and SG-001 controlled API change hold after cross-document review; mapped unresolved SG-001 NUN decisions to explicit safe interim behavior and activation gates. Living documentation only; no frozen source or runtime code changed.
 - V1.1 — Recorded 15-minute payment-instruction expiry, late-payment reconciliation, temporary H-3 no-response assumption, WNI tenant-policy clarification, and accepted SG-008 engineering direction. Living documentation only; no frozen source or runtime code changed.
 - V1 — Initial consolidated closure plan based on the verified `main` documentation baseline after PR #50. No frozen design or runtime code changed.
