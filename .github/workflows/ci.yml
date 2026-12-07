@@ -63,6 +63,8 @@ jobs:
 
       - name: Assert PostgreSQL schema catalog
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_catalog_assertions.sql
+      - name: Run SG-008 read-only media data preflight
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql
 
       - name: Assert SG-008 media purpose behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg008_media_purpose_behavior.sql
