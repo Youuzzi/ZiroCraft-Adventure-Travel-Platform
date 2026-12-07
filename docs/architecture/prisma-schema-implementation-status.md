@@ -1,19 +1,20 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 7 Desember 2026. Angka dan status merujuk branch `main` pada commit baseline `e77f8d6bb2af4dd826c2c1d3206605124ec960f1`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 7 Desember 2026. Angka dan status merujuk branch `main` pada commit `22633cb8154d2e1add10af85c87e4291d4322720`; dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
 - Main now has 99 models/tables and 862 scalar columns after PR #40 merged SG-001 (three tables and 54 scalar columns). The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation and clean PostgreSQL 18.7 migration/catalog CI passed in run #47816998631; no production deployment has occurred.
 - Logical Schema dan Data Dictionary juga mencatat 99 tabel / 862 kolom pada main.
-- Lima migration berada pada main:
+- Enam migration berada pada main:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
   3. `20261205100000_mfa_replay_and_challenge_expiry`
   4. `20261206100000_durable_rate_limit_buckets`
   5. `20261206110000_recovery_code_rotation`
+  6. `20261207100000_sg001_booking_public_checkout`
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification **belum** ada pada Prisma schema/migration main.
-- Lima migration telah menjadi baseline CI pada main. Status CI harus tetap diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
+- Enam migration telah menjadi baseline CI pada main. Status CI harus tetap diverifikasi dari workflow run spesifik; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
 ## 2. Migration and CI scope
 
@@ -34,7 +35,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 direct checkout participant persistence | Not yet merged to main; feature-branch migration and Prisma schema passed CI #47816452910 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
+| SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed CI #47816998631 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
 | SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 DeparturePreparation / PRE_TRIP | Belum dimigrasikan | Checklist persistence belum tersedia |
 | SG-004 DepartureCrewAssignment | Belum dimigrasikan | Planned crew assignment belum tersedia |
