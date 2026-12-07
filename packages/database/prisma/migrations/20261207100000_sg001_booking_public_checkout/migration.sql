@@ -358,6 +358,39 @@ CREATE CONSTRAINT TRIGGER public_checkout_contexts_completion_guard
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION enforce_public_checkout_context_completion();
 
+
+-- Checkout target/count/token and participant slots are immutable after issuance.
+CREATE OR REPLACE FUNCTION protect_public_checkout_context_identity()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF ROW(OLD.context_token_hash, OLD.checkout_kind, OLD.departure_id, OLD.private_trip_offer_id, OLD.participant_count, OLD.absolute_expires_at)
+     IS DISTINCT FROM
+     ROW(NEW.context_token_hash, NEW.checkout_kind, NEW.departure_id, NEW.private_trip_offer_id, NEW.participant_count, NEW.absolute_expires_at) THEN
+    RAISE EXCEPTION 'Public checkout context identity, target, participant count and absolute expiry are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER public_checkout_contexts_identity_immutable
+  BEFORE UPDATE ON public_checkout_contexts
+  FOR EACH ROW EXECUTE FUNCTION protect_public_checkout_context_identity();
+
+CREATE OR REPLACE FUNCTION reject_checkout_participant_slot_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Checkout participant slots are immutable; revoke the context and issue a new one';
+END;
+$function$;
+
+CREATE TRIGGER checkout_participant_slots_immutable
+  BEFORE UPDATE OR DELETE ON checkout_participant_slots
+  FOR EACH ROW EXECUTE FUNCTION reject_checkout_participant_slot_mutation();
+
 -- DP must be at least 50% and strictly less than 100%; FULL remains exactly 100%.
 ALTER TABLE payment_obligations
   DROP CONSTRAINT payment_obligations_deposit_amount_ck;
