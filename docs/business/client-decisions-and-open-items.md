@@ -68,7 +68,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
 
-1. **Booking confirmation setelah DP:** apakah Booking menjadi CONFIRMED setelah DP 50% terverifikasi atau tetap menunggu pelunasan penuh. Ini belum diputuskan.
+1. **Booking confirmation setelah DP:** apakah Booking menjadi CONFIRMED setelah DP minimal 50% terverifikasi atau tetap menunggu pelunasan penuh. Ini belum diputuskan.
 2. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
 3. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
 4. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.
