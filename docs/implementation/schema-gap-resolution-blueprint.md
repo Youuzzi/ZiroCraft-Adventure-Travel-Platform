@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are authored on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47815062540. SG-002 through SG-004 and SG-008 remain in their respective design/implementation states. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are authored on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. SG-002 through SG-004 and SG-008 remain in their respective design/implementation states. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -18,7 +18,7 @@ Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounde
 
 ## 2. SG-001 — Participant data on public checkout (re-scope)
 
-> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 design is closed and CI/clean PostgreSQL validation passed in run #47815062540; runtime remains blocked until storage/scanner adapters, application security tests, and operational go-live gates pass.
+> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 design is closed and CI/clean PostgreSQL validation passed in run #47816452910; runtime remains blocked until storage/scanner adapters, application security tests, and operational go-live gates pass.
 
 ### 2.1 Temuan dan keputusan alur
 
@@ -277,7 +277,7 @@ See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL tri
 
 ## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001 engineering design and its Prisma/SQL/API migration are closed on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47815062540. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
+**SG-001 engineering design and its Prisma/SQL/API migration are closed on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
 
 Next work remains dependency-aware:
 1. **SG-001 Booking/checkout runtime:** after the schema/API PR is merged, implement runtime field validation, application encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency, and failure/recovery tests.
