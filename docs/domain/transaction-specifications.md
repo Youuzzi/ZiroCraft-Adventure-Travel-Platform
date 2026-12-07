@@ -443,7 +443,7 @@ Tidak boleh diisi dengan asumsi implementasi:
 5. Kebijakan reschedule, biaya/selisih harga, batas waktu, dan batas frekuensi.
 6. Apakah Booking unpaid memiliki hold expiry; durasi dan perilaku setelah deadline.
 7. Apakah kapasitas GROUP selalu satu unit per booking atau perlu unit konfigurasi yang lebih fleksibel.
-8. Field peserta yang wajib dan durasi retensi per kategori PII/evidence.
+8. Durasi retensi per kategori PII/evidence; field peserta wajib sudah dikonfirmasi dan tercatat pada Client Decision Register.
 9. Retensi idempotency record, outbox, audit, dan proses erasure/anonymization.
 10. Provider pembayaran dan kanal notifikasi yang akan digunakan.
 
