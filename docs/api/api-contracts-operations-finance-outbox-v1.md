@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
 
-> **SG-003/SG-004 amendment notice (current authority):** For SG-003, PRE_TRIP DeparturePreparation endpoints, permissions, schema, readiness gate, and PRE_TRIP checklist workflow below are superseded and out of V1 scope. TripExecution start has no PRE_TRIP readiness dependency. For SG-004, planned crew lifecycle/role-catalogue/overlap/handoff routes below are superseded; V1 uses the minimal Departure-scoped crew roster described in [the controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Existing CrewProfile privacy and execution-bound actual CrewAssignment boundaries remain. The detailed replacement API/schema shape is pending contract reconciliation; do not implement the superseded routes.
+> **SG-003/SG-004 amendment notice (current authority):** For SG-003, PRE_TRIP DeparturePreparation endpoints, permissions, schema, readiness gate, and PRE_TRIP checklist workflow below are superseded and out of V1 scope. TripExecution start has no PRE_TRIP readiness dependency. For SG-004, planned crew lifecycle/role-catalogue/overlap/handoff routes below are superseded; V1 uses the minimal Departure-scoped crew roster described in [the controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Existing CrewProfile privacy and execution-bound actual CrewAssignment boundaries remain. The replacement roster CRUD is specified in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md); do not implement the superseded routes.
 
 
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
@@ -74,6 +74,15 @@ ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing
 | PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | Updated ChecklistRecord |
+
+### 3.3 Operational notes
+
+| Method & path | Permission | Request | Response |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
+| POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
+
+OperationalNote must be tied to TripExecution, category allowlist, and must not be used to store excessive health/PII or evidence documents.
 
 ## 4. Crew
 
