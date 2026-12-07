@@ -277,7 +277,7 @@ See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL tri
 
 ## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001 engineering design and its Prisma/SQL/API migration are closed on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816452910. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
+**SG-001 engineering design and its Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47816998631. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
 
 Next work remains dependency-aware:
 1. **SG-001 Booking/checkout runtime:** with the schema/API PR merged, implement runtime field validation, application encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency, and failure/recovery tests.
