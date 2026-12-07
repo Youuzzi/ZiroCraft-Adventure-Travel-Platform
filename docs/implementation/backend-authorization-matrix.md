@@ -1,5 +1,8 @@
 # Matriks Authorization Backend V1
 
+> **SG-003/SG-004 amendment notice:** `operations.preparation.read/manage`, `operations.crew.actual.manage`, and `operations.crew.roles.manage` must not be treated as V1 requirements solely for the superseded workflows. SG-004 retains only scoped Admin access needed to read/manage the simple Departure crew roster; SG-003 has no PRE_TRIP readiness permissions. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md). The precise permission rows below are historical until reconciled in the next contract pass.
+
+
 > Status: kontrak teknis permission dan resource-scope untuk rancangan implementasi. Dokumen ini tidak menetapkan role assignment final NUN. Permission codes dimiliki ZiroCraft; NUN menentukan staf/role mana yang memperoleh grants sesuai tanggung jawab. Default adalah deny.
 
 ## 1. Prinsip enforcement
