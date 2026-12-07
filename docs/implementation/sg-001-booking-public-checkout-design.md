@@ -347,7 +347,7 @@ No schema change is authorized by this document. Before implementation:
 ## 10. Open gates and explicit non-decisions
 
 ### 10.1 PENDING NUN — only business semantics
-- **Peserta dewasa yang tidak hadir:** apakah Booker boleh melanjutkan checkout setelah membantu mengisi data, atau peserta harus hadir/meninjau dan mengonfirmasi sendiri? Baseline engineering: Booker boleh membantu entry, tetapi tidak boleh mengklaim konfirmasi peserta lain. Peserta V1 minimal 17 tahun pada saat checkout; tidak ada alur minor/wali.
+1. **Peserta dewasa yang tidak hadir:** apakah Booker boleh melanjutkan checkout setelah membantu mengisi data, atau peserta harus hadir/meninjau dan mengonfirmasi sendiri? Baseline engineering: Booker boleh membantu entry, tetapi tidak boleh mengklaim konfirmasi peserta lain. Peserta V1 minimal 17 tahun pada saat checkout; tidak ada alur minor/wali.
 2. **Vocabulary gender:** rekomendasi engineering adalah controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`, mengikuti pilihan jenis kelamin pada KTP. NUN perlu memastikan apakah form resmi SIMAKSI/perizinan menggunakan pilihan yang sama atau memiliki vocabulary tambahan. Tidak menerima free-form.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
