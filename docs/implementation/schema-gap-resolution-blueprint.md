@@ -207,56 +207,32 @@ Add `ChecklistItem.is_active BOOLEAN NOT NULL DEFAULT true` so an item can be re
 
 ## 5. SG-004 — DepartureCrewAssignment
 
+> Detailed model, role catalogue, planned/actual lifecycle, composite source links, overlap trigger/lock protocol, migration, and acceptance tests: [SG-004 — Planned Crew Assignment Design V1](./sg-004-planned-crew-assignment-design.md). This concise section follows that design; older shorthand is superseded where it differs. SG-004 remains DESIGN HOLD.
+
 ### 5.1 Masalah yang diverifikasi pada schema main
 
-CrewProfile adalah identitas operasional kru (full_name, public_bio, phone_private, status), bukan User/staff account. CrewAssignment saat ini wajib trip_execution_id sehingga hanya merepresentasikan assignment saat eksekusi sudah dimulai. Planned crew untuk Departure sebelum start tidak dapat disimpan tanpa membuat TripExecution palsu.
+CrewProfile adalah identitas operasional kru, bukan User/staff account. CrewAssignment saat ini wajib trip_execution_id sehingga hanya merepresentasikan assignment saat eksekusi sudah dimulai. Planned crew untuk Departure sebelum start tidak dapat disimpan tanpa membuat TripExecution palsu. CrewAssignment juga belum memiliki status/removal/source linkage dan belum ada overlap enforcement.
 
 ### 5.2 Model proposal
 
-Model: DepartureCrewAssignment  
-Table: departure_crew_assignments
+- `CrewRole`: controlled role catalogue; NUN defines role codes, inactive roles cannot be assigned.
+- `DepartureCrewAssignment`: planned assignment with status PLANNED/CONFIRMED/WITHDRAWN/CANCELLED/SUPERSEDED/ACTUALIZED, actor/time/reason, version, and no hard delete.
+- `CrewAssignment`: actual execution assignment with Departure composite link, source planned assignment link, ACTIVE/REMOVED state, and removal actor/time/reason.
+- A confirmed planned row is copied once to actual CrewAssignment at TripExecution start. Source plan becomes ACTUALIZED; ad-hoc actual crew requires reason and does not rewrite the plan.
+- A replacement marks the old plan SUPERSEDED and creates a new planned row.
 
-| Field | Type proposal | Rule |
-|---|---|---|
-| id | UUID PK | Opaque identifier |
-| departure_id | UUID FK | Departure yang direncanakan |
-| crew_profile_id | UUID FK | Kru yang ditugaskan |
-| assignment_role | VARCHAR(64) | Role code yang tervalidasi |
-| status | VARCHAR(24) | PLANNED, CONFIRMED, CANCELLED |
-| notes | TEXT nullable | Catatan operasional |
-| assigned_by_user_id | UUID FK User | Actor yang membuat assignment |
-| confirmed_by_user_id / confirmed_at | UUID / TIMESTAMPTZ nullable | Confirmation actor/time |
-| cancelled_by_user_id / cancelled_at | UUID / TIMESTAMPTZ nullable | Cancellation actor/time |
-| cancellation_reason | TEXT nullable | Wajib saat CANCELLED |
-| created_at / updated_at | TIMESTAMPTZ | Timestamps |
+### 5.3 Overlap and execution handoff
 
-Constraints and rules:
+- Use Departure.starts_at/ends_at as the single schedule source.
+- PostgreSQL triggers serialize assignment changes by locking Departure first and CrewProfile rows in sorted order, then checking planned assignments across Departures and actual assignments whose TripExecution is IN_PROGRESS.
+- Half-open intervals `[start-buffer_before, end+buffer_after)`; initial buffer is zero until NUN confirms a policy. Actual assignments on an IN_PROGRESS TripExecution reserve the crew until execution completes/aborts.
+- Departure schedule changes revalidate all active planned assignments; schedule updates after TripExecution start are rejected.
+- TripExecution start follows SG-003 preparation gate, then copies CONFIRMED crew rows atomically. Actual add/remove after start uses ACTIVE/REMOVED soft state and reason/audit.
+- CrewProfile deactivation is rejected while active planned or in-progress actual assignments exist. CrewProfile never creates a User or Dashboard permission.
 
-- UNIQUE(departure_id, crew_profile_id, assignment_role). Satu kru boleh memegang lebih dari satu role pada Departure bila ditugaskan eksplisit; role yang sama tidak boleh diduplikasi untuk kru yang sama.
-- Only ACTIVE CrewProfile may receive new PLANNED/CONFIRMED assignments. Deactivation does not delete past assignment facts.
-- Departure/crew relation must belong to the same installation/database.
-- Assignment time window comes from Departure.starts_at/ends_at. Active PLANNED/CONFIRMED assignments for the same CrewProfile must not overlap another Departure. Enforce with PostgreSQL exclusion constraint on a tstzrange where practical; otherwise serialize assignment changes by CrewProfile and check overlap inside transaction.
-- CANCELLED requires actor, timestamp, and reason. Cancellation is a state transition, not physical deletion.
-- Changes require AuditEvent and expected version/optimistic concurrency.
+### 5.4 Open gates and tests
 
-### 5.3 Execution transition
-
-1. Admin plans crew on Departure before TripExecution exists.
-2. Planned assignments are confirmed by an authorized actor. Planning does not imply that the crew member has started actual work.
-3. At TripExecution start, the orchestrator copies CONFIRMED assignments into CrewAssignment as actual execution assignments. Extend CrewAssignment with unique nullable departure_crew_assignment_id source FK, assigned_by_user_id, status ACTIVE/REMOVED, removed_at, removed_by_user_id, removal_reason, plus unique execution/crew/role key so retries cannot duplicate actual assignments.
-4. Existing CrewAssignment remains the actual execution fact; it may also gain assigned_by_user_id/source link for traceability. Ad-hoc additions after start create actual rows; removals are state transitions with actor/reason/AuditEvent, never physical deletes. Planned assignments are immutable after TripExecution starts.
-5. DepartureHistory snapshots planned and actual crew separately. CrewProfile remains distinct from User/staff identity; crew does not gain Admin access by being assigned.
-
-### 5.4 Tests
-
-- Planned assignment can be created before TripExecution exists.
-- Inactive CrewProfile cannot receive new assignment; existing history remains readable.
-- Duplicate departure/crew/role is rejected; one crew may have multiple distinct roles on the same Departure.
-- Overlapping confirmed/planned assignments for one CrewProfile are rejected under concurrent requests.
-- Cancelled assignment requires actor/time/reason and is retained.
-- TripExecution start copies confirmed plan exactly once; retries do not duplicate CrewAssignment.
-- Actual execution assignment changes are auditable and do not rewrite the planned snapshot.
-- CrewProfile is not automatically mapped to User or staff permissions.
+NUN must confirm: multiple roles per crew/Departure, whether CONFIRMED requires crew self-acceptance, overlap buffer, and role vocabulary. Tests cover concurrent cross-Departure overlap, schedule-change conflicts, source-link integrity, idempotent handoff, ad-hoc actual crew reason, soft removal, and history snapshots.
 
 ## 6. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
