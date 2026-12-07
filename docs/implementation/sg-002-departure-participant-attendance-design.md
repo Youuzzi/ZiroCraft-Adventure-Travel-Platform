@@ -132,7 +132,7 @@ All other combinations are invalid:
 
 1. Public checkout creates Booking in PENDING_PAYMENT with participants; no attendance rows are created yet.
 2. Payment verification/booking policy determines when Booking status becomes CONFIRMED (DP vs FULL remains a NUN decision).
-3. Booking confirmation use case locks Booking and Departure, validates participant set, and invokes `Operations.RegisterDepartureParticipants` in the same transaction context.
+3. Booking confirmation use case reads `departure_id` without locking, locks Departure first, then Booking and payment records as applicable, validates participant set, and invokes `Operations.RegisterDepartureParticipants` in the same transaction context.
 4. Operations creates one ACTIVE/PENDING/PENDING row for every BookingParticipant; unique constraint makes retries idempotent.
 5. Booking status CONFIRMED, confirmed_at, status history, AuditEvent/OutboxMessage, and attendance registration commit together.
 6. Booking cancellation/reschedule before check-in invokes Operations port to mark old registration CANCELLED/RESCHEDULED; no direct cross-module table write.
