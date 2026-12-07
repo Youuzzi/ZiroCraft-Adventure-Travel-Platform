@@ -143,6 +143,7 @@ One row per upload attempt:
 - `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
 - `scan_completed_at timestamptz`, `scanner_engine varchar(80)`, `scanner_version varchar(80)`, `scan_result_code varchar(80)` — terminal scan outcomes require server-generated provenance; PENDING requires all four null.
+- `scan_completed_at timestamptz`, `scanner_engine varchar(80)`, `scanner_version varchar(80)`, `scan_result_code varchar(80)` — terminal scan outcomes require server-generated provenance; PENDING requires all four null.
 - `expires_at timestamptz NOT NULL`, `claimed_at timestamptz NULL`
 - `storage_object_version varchar(240) NULL` — wajib setelah object diverifikasi; pin exact version/generation atau immutable quarantine copy.
 - `encryption_key_reference varchar(160) NULL` — server-side storage encryption key identifier; required once object is uploaded and copied into permanent RestrictedEvidenceRecord metadata.
