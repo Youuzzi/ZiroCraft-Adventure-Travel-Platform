@@ -25,7 +25,7 @@ Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah
 
 | Gap | Design package | NUN business gates | Remaining engineering/data gates |
 |---|---|---:|---|
-| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions passed clean PostgreSQL 18.7 CI #47815062540. Remaining: provider/scanner capability, application encryption/age tests, WNI operational sign-off, paid-checkout go-live dependencies and SG-002 Operations port runtime integration |
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 0 | Engineering design closed; Prisma/migration/API/catalog assertions passed clean PostgreSQL 18.7 CI #47816452910. Remaining: provider/scanner capability, application encryption/age tests, WNI operational sign-off, paid-checkout go-live dependencies and SG-002 Operations port runtime integration |
 | SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Read-only eight-association SQL preflight is now included; still verify target data/object provenance, finalize provider/scanner/CDN adapter, and review trigger migration/rollback against the real target database |
 | SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Domain ownership and lifecycle catalog are reconciled; remaining engineering gate is detailed PostgreSQL trigger/concurrency implementation and real-database race-test plan |
 | SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | API, authorization, traceability, data dictionary/logical schema, domain ownership and lifecycle catalog are reconciled; remaining engineering gate is prove trigger lock/isolation/retry protocol and historical backfill against actual DB data |
@@ -39,7 +39,7 @@ Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementatio
 
 ### SG-001 — Booking dan public checkout
 
-Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is authored on the SG-001 feature branch. CI/clean PostgreSQL 18.7 migration and catalog validation passed in run #47815062540. Remaining gates are application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port runtime integration.
+Detailed design package: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Business semantics are closed: WNI-only V1, age 17+, KTP front only, controlled gender MALE/FEMALE, and one Booker-level group attestation. Prisma/SQL/API migration is authored on the SG-001 feature branch. CI/clean PostgreSQL 18.7 migration and catalog validation passed in run #47816452910. Remaining gates are application encryption/age tests, provider/scanner and HEIC capability, WNI operational sign-off, refund-policy go-live, and SG-002 Operations port runtime integration.
 
 Verified existing schema:
 - `Booking` memiliki relasi ke `Booker`, `Departure`, `MeetingPoint`, snapshot harga/refund, add-ons, `PaymentObligation`, dan `BookingParticipant`.
