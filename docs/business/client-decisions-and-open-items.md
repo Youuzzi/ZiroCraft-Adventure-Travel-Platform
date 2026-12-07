@@ -130,7 +130,9 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - [Implementation readiness](../implementation/implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/sg-001-booking-public-checkout-design.md)
 - [SG-002 Departure Participant Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md)
-- [SG-003 Departure PRE_TRIP Preparation Design](../implementation/sg-003-departure-preparation-design.md)
-- [SG-004 Planned Crew Assignment Design](../implementation/sg-004-planned-crew-assignment-design.md)
+- [SG-003 Departure PRE_TRIP Preparation Design](../implementation/sg-003-departure-preparation-design.md) — HISTORICAL/SUPERSEDED; do not implement.
+- [SG-004 Planned Crew Assignment Design](../implementation/sg-004-planned-crew-assignment-design.md) — HISTORICAL/SUPERSEDED; do not implement.
+- [SG-003/SG-004 Controlled Operational Simplification](../implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority.
+- [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) — current roster proposal.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/sg-008-cms-media-purpose-isolation-design.md)
 
