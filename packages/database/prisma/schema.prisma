@@ -1812,7 +1812,7 @@ model RateLimitBucket {
 
 model MediaAssetUploadIntent {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  media_asset_id String @unique @db.Uuid
+  media_asset_id String @db.Uuid
   purpose String @db.VarChar(32)
   booking_id String? @db.Uuid
   refund_payout_attempt_id String? @db.Uuid
@@ -1831,6 +1831,7 @@ model MediaAssetUploadIntent {
   rel_expense_id Expense? @relation("R_media_asset_upload_intents_expense_id", fields: [expense_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_created_by_user_id User? @relation("R_media_asset_upload_intents_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
+  @@unique([media_asset_id, purpose])
   @@index([status, expires_at], map: "media_asset_upload_intents_status_expires_idx")
   @@index([purpose, status, uploaded_at], map: "media_asset_upload_intents_purpose_status_uploaded_idx")
   @@index([booking_id])
