@@ -159,7 +159,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `checklist_items` | `id uuid`, `operational_checklist_id uuid`, `label varchar(240)`, `sort_order integer`, `is_required boolean` | sort_order 0; required true; SG-003 proposes `is_active boolean NOT NULL DEFAULT true` | FK checklist; CHECK sort_order >= 0 |
 | `checklist_records` | `id uuid`, `trip_execution_id uuid`, `checklist_item_id uuid`, `checklist_name_snapshot varchar(160)`, `scope_snapshot varchar(32)`, `item_label_snapshot varchar(240)`, `sort_order_snapshot integer`, `is_required_snapshot boolean`, `status varchar(24)`, `notes text`, `completed_by_user_id uuid`, `completed_at timestamptz`, `created_at timestamptz` | notes/actor/time nullable; snapshots NOT NULL | UNIQUE (trip_execution_id, checklist_item_id); FK execution/item/user; CHECK sort_order_snapshot >= 0; snapshots preserve historical template meaning |
 | `crew_profiles` | `id uuid`, `full_name varchar(180)`, `public_bio text`, `phone_private varchar(40)`, `status varchar(24)`, `created_at timestamptz`, `updated_at timestamptz` | bio/phone nullable | data privat dibatasi; bukan user login |
-| `crew_assignments` | `id uuid`, `trip_execution_id uuid`, `crew_profile_id uuid`, `assignment_role varchar(64)`, `notes text`, `created_at timestamptz`, `updated_at timestamptz` | notes nullable | FK execution/profile; unique sesuai kebijakan role assignment |
+| `crew_assignments` | Existing: `id uuid`, `trip_execution_id uuid`, `crew_profile_id uuid`, `assignment_role varchar(64)`, `notes text`, timestamps; SG-004 proposes `departure_id uuid`, `source_planned_assignment_id uuid`, `status varchar(24)`, removal actor/time/reason, `version` | notes/removal metadata nullable; existing rows backfill ACTIVE | FK execution/profile; composite FK execution+departure and planned source; UNIQUE source planned link; UNIQUE execution/crew/role; ACTIVE/REMOVED checks |
 | `operational_notes` | `id uuid`, `trip_execution_id uuid`, `category varchar(40)`, `content text`, `created_by_user_id uuid`, `created_at timestamptz` | actor nullable untuk system | FK execution/actor; akses terbatas |
 | `outbox_messages` | `id uuid`, `deduplication_key varchar(180)`, `event_type varchar(120)`, `event_version integer`, `aggregate_type varchar(80)`, `aggregate_id uuid`, `payload jsonb`, `status varchar(24)`, `attempt_count integer`, `available_at timestamptz`, `lease_owner varchar(120)`, `lease_until timestamptz`, `last_error text`, `processed_at timestamptz`, `dead_lettered_at timestamptz`, `created_at timestamptz` | event_version default 1; lease/error/processed/dead-letter nullable; attempt 0; available now() | UNIQUE deduplication_key; CHECK event_version > 0 and attempt_count >= 0; PROCESSING requires lease; PROCESSED/DEAD_LETTER require matching timestamps; payload/identity immutable; audited DEAD_LETTER→RETRY_WAIT replay; lease kedaluwarsa dapat diklaim ulang |
 | `notification_templates` | `id uuid`, `code varchar(80)`, `channel varchar(24)`, `subject_template text`, `body_template text`, `is_active boolean`, `created_at timestamptz`, `updated_at timestamptz` | subject nullable untuk kanal non-email; active true | UNIQUE (code, channel) |
@@ -246,6 +246,19 @@ Add `media_assets.purpose varchar(32) NOT NULL` after staged classification/back
 | `checklist_items` | Proposed `is_active boolean NOT NULL DEFAULT true` | Deactivate rather than delete; new preparations copy active items only; old snapshots never change |
 
 `ChecklistRecord` remains tied to TripExecution for ON_TRIP/POST_TRIP; do not repurpose it for PRE_TRIP.
+
+## SG-004 proposed planned crew delta — not yet migrated
+
+> Current main has no planned crew table or CrewRole lookup. The proposal is detailed in [SG-004 Design V1](../implementation/sg-004-planned-crew-assignment-design.md).
+
+| Table | Proposed fields | Key constraints |
+|---|---|---|
+| `crew_roles` | `code varchar(64)`, `display_name varchar(120)`, `is_active boolean`, `sort_order integer`, timestamps | PK code; inactive codes remain historical but cannot be newly assigned |
+| `departure_crew_assignments` | `id uuid`, `departure_id uuid`, `crew_profile_id uuid`, `assignment_role varchar(64)`, status PLANNED/CONFIRMED/WITHDRAWN/CANCELLED/SUPERSEDED/ACTUALIZED, notes, created/status/confirmation actor/time/reason, version, timestamps | FK Departure/CrewProfile/CrewRole; UNIQUE(departure, crew, role); composite unique source target; no hard delete |
+| `crew_assignments` | Add `departure_id uuid`, `source_planned_assignment_id uuid?`, `status varchar(24)` ACTIVE/REMOVED, removal actor/time/reason, version | UNIQUE(trip_execution, crew, role); UNIQUE source planned; composite FK to TripExecution(id,departure_id) and source plan (id,departure,crew,role) |
+| `trip_executions` | Add composite UNIQUE `(id, departure_id)` | Target for CrewAssignment composite FK |
+
+Overlap is enforced by DB triggers using Departure→CrewProfile row locks and rechecking both planned and IN_PROGRESS actual assignments. Departure interval remains the single schedule source; no denormalized timestamp or GiST reservation table is proposed for V1.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 
