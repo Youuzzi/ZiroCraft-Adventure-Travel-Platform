@@ -1,6 +1,6 @@
 # SG-003 — Departure PRE_TRIP Preparation Design V1
 
-> Status: **ENGINEERING DESIGN — baseline proposed; three operational-policy gates remain for NUN confirmation.** This document does not add Prisma models, SQL migrations, API runtime, or worker code. Current main continues to store ChecklistRecord only under TripExecution.
+> Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR THREE NUN POLICY GATES.** SG-003 design, API, authorization, transaction, schema-dictionary, traceability, testing, integration, and frontend specifications are cross-linked. The three NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migrations, API runtime, worker code, or production activation. Current main continues to store ChecklistRecord only under TripExecution.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -237,7 +237,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 12. Design closure verdict
 
-The core domain model, snapshot semantics, required/optional rules, readiness gate, execution handoff, audit/privacy, concurrency, migration, and acceptance tests are specified. SG-003 remains **DESIGN HOLD** until the three NUN policy gates in §10.1 are answered and the Operations API/authorization/traceability/integration/data dictionary/readiness documents are reconciled. This document does not authorize implementation.
+The core domain model, snapshot semantics, required/optional rules, readiness gate, execution handoff, audit/privacy, concurrency, migration/backfill, API semantics, authorization, transaction lock order, data dictionary/logical schema, test traceability, module integration, frontend behavior, and readiness gates are documented and cross-linked. The documentation package is **COMPLETE**. SG-003 remains **DESIGN HOLD** until the three NUN policy gates in §10.1 are answered; the pending choices are not to be inferred from the engineering recommendations. This document does not authorize implementation.
 
 ## 13. Related documents
 
