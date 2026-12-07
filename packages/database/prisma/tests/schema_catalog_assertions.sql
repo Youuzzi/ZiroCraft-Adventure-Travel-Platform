@@ -79,30 +79,57 @@ BEGIN
     unique_index_count, partial_or_expression_unique_count, operational_index_count,
     check_count, trigger_count;
 
-  IF table_count <> 96 THEN
-    RAISE EXCEPTION 'expected 96 application tables, found %', table_count;
+  IF table_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 application tables, found %', table_count;
   END IF;
-  IF primary_key_count <> 96 THEN
-    RAISE EXCEPTION 'expected 96 primary keys, found %', primary_key_count;
+  IF primary_key_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 primary keys, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 173 THEN
-    RAISE EXCEPTION 'expected 173 foreign keys, found %', foreign_key_count;
+  IF foreign_key_count <> 181 THEN
+    RAISE EXCEPTION 'expected 181 foreign keys, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 30 THEN
-    RAISE EXCEPTION 'expected 30 composite foreign keys, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 32 THEN
+    RAISE EXCEPTION 'expected 32 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 105 THEN
-    RAISE EXCEPTION 'expected 105 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 114 THEN
+    RAISE EXCEPTION 'expected 114 non-primary unique indexes, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 20 THEN
-    RAISE EXCEPTION 'expected 20 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 22 THEN
+    RAISE EXCEPTION 'expected 22 partial/expression unique indexes, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 38 THEN
-    RAISE EXCEPTION 'expected 38 operational indexes, found %', operational_index_count;
+  IF operational_index_count <> 41 THEN
+    RAISE EXCEPTION 'expected 41 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 169 THEN
-    RAISE EXCEPTION 'expected 169 CHECK constraints, found %', check_count;
+  IF check_count <> 190 THEN
+    RAISE EXCEPTION 'expected 190 CHECK constraints, found %', check_count;
   END IF;
+  IF to_regclass('public.public_checkout_contexts_status_expiry_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_context_status_expiry_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_slot_evidence_status_idx') IS NULL
+     OR to_regclass('public.temporary_restricted_uploads_one_active_slot_evidence_uq') IS NULL
+     OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NULL THEN
+    RAISE EXCEPTION 'SG-001 checkout indexes are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'data_attested_at'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants' AND column_name = 'date_of_birth'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'public_checkout_contexts'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'checkout_participant_slots'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads'
+  ) THEN
+    RAISE EXCEPTION 'SG-001 checkout schema objects are missing';
+  END IF;
+
   IF to_regclass('public.rate_limit_buckets_expires_at_idx') IS NULL THEN
     RAISE EXCEPTION 'durable rate-limit expiry index is missing';
   END IF;
@@ -122,8 +149,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 31 THEN
-    RAISE EXCEPTION 'expected 31 user triggers, found %', trigger_count;
+  IF trigger_count <> 34 THEN
+    RAISE EXCEPTION 'expected 34 user triggers, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
