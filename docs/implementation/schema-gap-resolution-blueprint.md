@@ -53,17 +53,17 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | KTP address | Belum ada | Tambahkan penyimpanan terlindungi/encrypted sesuai klasifikasi PII |
 | Official hiking/SIMAKSI booking code | Belum ada | Tambahkan field dengan batas panjang/format yang ditentukan API |
 | Emergency contact relationship | Belum ada | Tambahkan field |
-| Health/allergy notes | `special_notes` tersedia | Gunakan hanya untuk catatan opsional yang memang diperlukan; batasi akses |
+| Health/allergy notes | `special_notes` tersedia tetapi semantiknya terlalu umum | Gunakan field khusus terenkripsi (`health_notes_ciphertext`) atau migrasi semantik secara eksplisit; batasi akses |
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dan evidence type khusus; bukan public MediaAsset |
 | Participant data confirmation | Belum ada | Tambahkan timestamp/record konfirmasi per peserta |
 
-Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada.
+Makna `region` (kewarganegaraan atau asal wilayah) dan aturan attestation peserta minor/tidak hadir masih PENDING NUN. Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
 
 ### 2.4 Transaction dan API requirements
 
-- `POST /public/bookings` menerima `participantCount` dan `participants[]`; jumlah elemen harus sama dengan participantCount.
+- `POST /public/bookings` memerlukan active checkout context cookie yang cocok dengan Departure target; `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
 - Setiap elemen peserta berisi field wajib sesuai register keputusan, konfirmasi per peserta, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
-- Backend memvalidasi semua peserta sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib.
+- Backend memvalidasi semua peserta dan satu CLEAN upload intent per slot sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib. NIK dikirim sebagai string 16 digit dan dienkripsi server-side.
 - Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, history, audit, outbox, dan idempotency result harus mengikuti transaction boundary Booking.
 - Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
 - Jika kapasitas tidak tersedia atau satu peserta gagal validasi, seluruh transaksi checkout gagal secara atomik; jangan meninggalkan Booking/slot peserta parsial.
@@ -91,11 +91,11 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 
 SG-001 includes three ephemeral models in addition to the confirmed BookingParticipant field extension. These are proposed schema names, not implemented models:
 
-- **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, expires_at, timestamps. No User/Booker account relation.
+- **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, checkout_kind, typed Departure/PrivateTripOffer target, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, idle/absolute expiry and timestamps. No User/Booker account relation.
 - **CheckoutParticipantSlot**: checkout_context_id, slot_number, opaque ID, created_at; UNIQUE(checkout_context_id, slot_number). One slot per participant.
-- **TemporaryRestrictedUpload**: participant_slot_id, evidence_type, opaque storage_key, expected/actual MIME/size/checksum, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED, scan_status PENDING/CLEAN/REJECTED, expires_at, claimed_at, claimed_evidence_record_id UNIQUE, timestamps.
+- **TemporaryRestrictedUpload**: context + participant_slot binding, evidence_type, opaque storage_key, expected/verified MIME/size/checksum/object version, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED, scan_status PENDING/CLEAN/REJECTED/ERROR, expires_at, claimed_at, claimed_evidence_record_id UNIQUE, timestamps.
 
-A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per slot. Partial unique index and unique claimed_evidence_record_id enforce this. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup deletes only expired unclaimed uploads after reconciliation/grace period. Exact TTL and upload size are engineering configuration, not NUN business decisions.
+A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per slot. Partial unique index and unique claimed_evidence_record_id enforce this. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup deletes only expired unclaimed uploads after reconciliation/grace period. Engineering baseline proposal: 10 MiB per image (JPEG/PNG/HEIC subject to decoder support), 5-minute write authorization, context 30-minute idle/2-hour absolute, upload intent max 30 minutes, 24-hour cleanup grace. These values must be verified against infrastructure and deployed from one configuration source; they are not current runtime behavior.
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
