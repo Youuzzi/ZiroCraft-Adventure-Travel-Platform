@@ -54,6 +54,7 @@ CREATE TABLE temporary_restricted_uploads (
   verified_mime_type VARCHAR(100),
   size_bytes BIGINT,
   checksum VARCHAR(128),
+  encryption_key_reference VARCHAR(160),
   storage_object_version VARCHAR(240),
   upload_status VARCHAR(24) NOT NULL,
   scan_status VARCHAR(24) NOT NULL,
@@ -137,11 +138,11 @@ ALTER TABLE temporary_restricted_uploads
   ADD CONSTRAINT temporary_restricted_uploads_size_ck CHECK (size_bytes IS NULL OR size_bytes BETWEEN 1 AND 10485760),
   ADD CONSTRAINT temporary_restricted_uploads_expiry_ck CHECK (expires_at > created_at),
   ADD CONSTRAINT temporary_restricted_uploads_state_ck CHECK (
-    (upload_status = 'AUTHORIZED' AND scan_status = 'PENDING' AND size_bytes IS NULL AND checksum IS NULL AND storage_object_version IS NULL AND claimed_at IS NULL AND claimed_evidence_record_id IS NULL AND delete_reserved_at IS NULL AND deleted_at IS NULL)
+    (upload_status = 'AUTHORIZED' AND scan_status = 'PENDING' AND size_bytes IS NULL AND checksum IS NULL AND encryption_key_reference IS NULL AND storage_object_version IS NULL AND claimed_at IS NULL AND claimed_evidence_record_id IS NULL AND delete_reserved_at IS NULL AND deleted_at IS NULL)
     OR
-    (upload_status = 'UPLOADED' AND size_bytes IS NOT NULL AND checksum IS NOT NULL AND storage_object_version IS NOT NULL AND verified_mime_type IS NOT NULL AND claimed_at IS NULL AND claimed_evidence_record_id IS NULL AND delete_reserved_at IS NULL AND deleted_at IS NULL)
+    (upload_status = 'UPLOADED' AND size_bytes IS NOT NULL AND checksum IS NOT NULL AND encryption_key_reference IS NOT NULL AND storage_object_version IS NOT NULL AND verified_mime_type IS NOT NULL AND claimed_at IS NULL AND claimed_evidence_record_id IS NULL AND delete_reserved_at IS NULL AND deleted_at IS NULL)
     OR
-    (upload_status = 'CLAIMED' AND scan_status = 'CLEAN' AND size_bytes IS NOT NULL AND checksum IS NOT NULL AND storage_object_version IS NOT NULL AND claimed_at IS NOT NULL AND claimed_evidence_record_id IS NOT NULL AND delete_reserved_at IS NULL AND deleted_at IS NULL)
+    (upload_status = 'CLAIMED' AND scan_status = 'CLEAN' AND size_bytes IS NOT NULL AND checksum IS NOT NULL AND encryption_key_reference IS NOT NULL AND storage_object_version IS NOT NULL AND claimed_at IS NOT NULL AND claimed_evidence_record_id IS NOT NULL AND delete_reserved_at IS NULL AND deleted_at IS NULL)
     OR
     (upload_status = 'DELETING' AND claimed_at IS NULL AND claimed_evidence_record_id IS NULL AND delete_reserved_at IS NOT NULL AND deleted_at IS NULL)
     OR
