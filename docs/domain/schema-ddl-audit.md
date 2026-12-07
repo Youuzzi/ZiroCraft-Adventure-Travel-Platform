@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Main baseline catalog assertions counted 96 tables/808 columns; SG-001 feature-branch assertions target 99 tables/858 columns. Belum ada production deployment.
+> Status: audit skema dan migration chain setelah rekonsiliasi 5 Desember 2026. Baseline dua migration awal telah diperluas oleh tiga security migrations yang merged melalui PR #29 ke main (commit `61cb3d6`). CI #181/#182 berhasil; index challenge expiry yang tidak digunakan dihapus dan expiry index rate-limit dipakai cleanup job. Main baseline catalog assertions counted 96 tables/808 columns; SG-001 feature-branch assertions target 99 tables/862 columns. Belum ada production deployment.
 
 ## 1. Hasil cakupan
 
@@ -95,8 +95,8 @@ Yang sudah diverifikasi secara statis:
 - Kontrak DP, operator cancellation, CMS revision, historical roster, retention, dan refund payout evidence konsisten pada tiga dokumen utama.
 
 Yang sudah dilakukan:
-- Prisma Schema feature branch memuat 99 model, 858 scalar columns, 93 Prisma unique constraints, 150 single-column FK relations, dan 8 composite FK relations (termasuk SG-001 slot/evidence ownership); catalog target SG-001: 116 non-primary unique indexes, 23 partial/expression unique indexes, 41 operational indexes, 191 CHECK constraints, and 40 user triggers.
-- Pemeriksaan statis otomatis menemukan 99/99 nama tabel sama dan 858/858 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 99/99 tabel.
+- Prisma Schema feature branch memuat 99 model, 858 scalar columns, 93 Prisma unique constraints, 150 single-column FK relations, dan 8 composite FK relations (termasuk SG-001 slot/evidence ownership); catalog target SG-001: 116 non-primary unique indexes, 23 partial/expression unique indexes, 41 operational indexes, 192 CHECK constraints, and 40 user triggers.
+- Pemeriksaan statis otomatis menemukan 99/99 nama tabel sama dan 862/862 nama kolom sama antara Data Dictionary dan Prisma; DDL mencakup 99/99 tabel.
 - Migration 0001 Prisma baseline dan migration 0002 SQL integrity berhasil diterapkan pada PostgreSQL 18.7 kosong di CI.
 - Migration 0002 menambahkan 24 composite FKs lintas domain (ditambah 6 composite FKs pointer CMS dari Prisma baseline), 20 partial/functional unique indexes, dan 31 user triggers. Setelah security migrations 0003–0005, katalog target memuat 105 non-primary unique indexes, 38 operational indexes, dan 169 CHECK constraints.
 - Prisma validation, Client generation, migration deploy, lint, typecheck, tests, dan build lulus pada CI.
