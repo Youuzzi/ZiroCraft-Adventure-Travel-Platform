@@ -156,6 +156,8 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 ### 4.6 Operations dan Departure History
 
+> Detailed PRE_TRIP template snapshot, readiness gate, and execution lock: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Operations owns Preparation tables; Booking/Scheduling do not write them directly.
+
 Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking/CapacityAllocation yang eligible menurut Booking lifecycle; Booking cancelled/expired/released tidak masuk active manifest. Booking orchestrator mendaftarkan peserta ke Operations melalui application port dalam transaction context yang sama; Operations membuat satu DepartureParticipantAttendance PENDING per peserta. Live attendance mencatat PENDING/PRESENT/ABSENT dan PENDING/DEPARTED/NOT_DEPARTED; status terminal disalin ke DepartureHistoryParticipant saat finalisasi. Attendance rows historis dari Booking yang kemudian cancelled/expired tetap dipertahankan tetapi dikecualikan dari active roster. DeparturePreparation menyimpan snapshot PRE_TRIP sebelum TripExecution; ON_TRIP/POST_TRIP checklist tetap milik TripExecution. DepartureCrewAssignment menyimpan rencana kru sebelum start; saat TripExecution mulai, CONFIRMED assignments disalin idempotently ke CrewAssignment aktual. Finalisasi Departure History menyimpan snapshot operasional; tidak menyalin full NIK atau dokumen identitas. AuditEvent mencatat actor dan koreksi.
 
 ### 4.7 Finance read and reconciliation
