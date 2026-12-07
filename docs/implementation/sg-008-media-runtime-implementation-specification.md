@@ -93,7 +93,7 @@ Use one shared server-side policy configuration. UI hints, API validation, stora
 | CMS_CONTENT / CATALOG_CONTENT | JPEG, PNG | 10 MiB; image edge <= 12,000 px and total <= 40 MP |
 | PAYMENT_PROOF / REFUND_PROOF / EXPENSE_ATTACHMENT | JPEG, PNG, PDF | 10 MiB; PDF <= 20 pages |
 
-Reject HEIC, SVG, GIF/animated images, archives, executables, office macro files, unknown or mismatched MIME/extension, malformed files, password-protected or active-content PDFs, decompression bombs, and scanner threats. Do not trust filename extension or browser MIME. Validate actual bytes and format server-side. No image conversion or metadata stripping behavior should be assumed until explicitly specified and tested.
+Reject HEIC, SVG, GIF/animated images, archives, executables, office macro files, unknown or mismatched MIME/extension, malformed files, password-protected or active-content PDFs, decompression bombs, and scanner threats. Do not trust filename extension or browser MIME. Validate actual bytes and format server-side. Strip image EXIF/location metadata and generate delivery-safe image variants as required by the frozen SG-008 design. The adapter/processing pipeline must preserve the immutable original for verification and scanning, record the derived variant relationship, and prove that public delivery serves only the approved safe variant.
 
 Upload capability baseline:
 - 15 minutes.
