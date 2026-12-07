@@ -1,9 +1,9 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> **SG-003/SG-004 amendment notice:** SG-003 PRE_TRIP preparation schema and SG-004 planned-crew lifecycle/overlap schema proposals below are superseded and must not be treated as V1 migration blockers. SG-004 still needs a minimal Departure crew roster persistence design. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+> **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. SG-002 through SG-004 and SG-008 remain in their respective design/implementation states. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 engineering design and Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. SG-002 and SG-008 remain in their respective design/implementation states; SG-003/SG-004 are under controlled documentation simplification. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -11,8 +11,8 @@
 |---|---|---|---|---|
 | SG-001 | Booking | Main baseline BookingParticipant belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan checkout slot; Booking belum memiliki Booker-level attestation. Identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + Booker-level attestation + checkout context/slot/upload models; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Migration Prisma/SQL merged to main via PR #40; runtime still requires implementation |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
-| SG-003 | Operations | PRE_TRIP checklist tidak dapat disimpan sebelum TripExecution | DeparturePreparation + preparation checklist records | Ya, sebelum PRE_TRIP checklist |
-| SG-004 | Crew | CrewAssignment wajib TripExecution; planned assignment sebelum start tidak dapat direpresentasikan | DepartureCrewAssignment | Ya, sebelum planned crew scheduling |
+| SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta adalah CMS editorial content | Existing CMS content only | Tidak |
+| SG-004 | Crew | Belum ada pencatatan roster sederhana per Departure | Minimal DepartureCrewRosterEntry | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
 | SG-008 | CMS/Media | MediaAsset belum memiliki purpose/domain classification dan association guards untuk relasi lintas CMS, Catalog, Payment, Refund, dan Finance | Immutable purpose + scoped list/attach/delivery + DB guards; RestrictedEvidence tetap jalur terpisah | Blocking sebelum CMS/Media runtime; migration belum dibuat |
@@ -216,14 +216,14 @@ See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL tri
 
 ## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001 engineering design and its Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
+**SG-001 engineering design and its Prisma/SQL/API migration are merged to main via PR #40; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008 and SG-002 remain design-only. SG-003 has no PRE_TRIP schema gap; SG-004 has a minimal roster proposal only. Do not create migrations or runtime endpoints until cross-document design is complete and the readiness matrix explicitly releases the hold.**
 
 Next work remains dependency-aware:
 1. **SG-001 Booking/checkout runtime:** with the schema/API PR merged, implement runtime field validation, application encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency, and failure/recovery tests.
 2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
 3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
-4. **SG-003 preparation:** finalize PRE_TRIP template/version snapshots, required/optional item semantics, READY/reopen behavior, audit, and TripExecution handoff.
-5. **SG-004 crew:** finalize role cardinality, overlap prevention, assignment confirmation/cancellation, actual execution snapshot, and history.
+4. **SG-003 simplified PRE_TRIP:** ensure all contracts describe CMS editorial guidance and offline coordination only; no readiness persistence.
+5. **SG-004 minimal crew roster:** finalize the simple Departure roster schema, privacy, audit, and history snapshot; no automated scheduling or handoff.
 6. Reconcile all dependent API, authorization, traceability, integration, transaction, testing, DDL, logical-schema, and data-dictionary documents.
 7. After design review, derive implementation ordering from the dependency graph and readiness matrix. This sequence is a design checklist, not authorization to implement.
 
@@ -235,7 +235,7 @@ SG-005/SG-006 are already resolved on main through PR #29 and remain closed.
 - Tidak ada participant intake token pada checkout V1. Rate-limit scope hashes tetap merupakan identifier teknis, bukan business identity.
 - DepartureHistory is immutable; live attendance is not stored by editing history rows.
 - TripExecution means actual execution has started; it is not a pre-trip planning container.
-- Planned crew assignment and actual execution assignment are distinct facts.
+- The Departure crew roster is an administrative record; any separate execution-bound crew fact remains independent.
 - AuditEvent stores actor/action/reason/outcome, not raw PII/secrets.
 - Legal Hold/retention rules govern erasure; backups are not indefinite archives.
 - Every schema change needs PostgreSQL integration tests, concurrency tests where relevant, catalog assertions, and docs update.
