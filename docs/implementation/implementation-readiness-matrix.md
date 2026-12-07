@@ -1,5 +1,8 @@
 # Implementation Readiness Matrix V1
 
+> **SG-003/SG-004 amendment notice:** Earlier design-hold descriptions below are superseded. SG-003 is simplified to CMS editorial participant guidance and offline NUN coordination, with no PRE_TRIP checklist/readiness subsystem. SG-004 retains a minimal Departure crew roster in the Admin Dashboard, while confirmation/availability remain offline and automated multi-role, overlap-buffer, and handoff engines are out of V1. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md); documentation closure remains pending cross-document reconciliation.
+
+
 > Status: blueprint/readiness assessment against main. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Status diperbarui setiap module PR merged.
 
 ## 1. Baseline repository
