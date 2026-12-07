@@ -132,7 +132,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
-- FULL 100% atau DP 50% + satu balance 50%; nominal dari server.
+- FULL 100% atau satu DP minimal 50% dan kurang dari 100% + satu pelunasan seluruh sisa; nominal divalidasi server-side.
 - Submission, verification, PaymentTransaction, PaymentObligation dan Booking state tidak disatukan.
 - Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
 - Under/overpayment masuk exception review.
