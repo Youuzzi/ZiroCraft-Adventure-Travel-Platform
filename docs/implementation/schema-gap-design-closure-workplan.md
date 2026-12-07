@@ -63,6 +63,7 @@ Verified existing schema:
 
 Design closure focus:
 - Inventory seluruh tabel asosiasi, query/list/detail/delivery path, upload path, dan existing SQL guards.
+- Desain durable `MediaAssetUploadIntent` untuk mengikat PAYMENT_PROOF ke Booking, REFUND_PROOF ke RefundPayoutAttempt, dan EXPENSE_ATTACHMENT ke Expense; klaim financial evidence harus one-time.
 - Tentukan apakah satu asset boleh memiliki lebih dari satu domain association. Jika tidak, tetapkan aturan duplicate/copy dan migration strategy.
 - Definisikan purpose vocabulary berdasarkan penggunaan nyata; contoh enum tidak boleh dikunci sebelum inventory dan ownership selesai.
 - Backfill harus mengklasifikasikan referenced, multiply referenced, orphaned, dan provenance-unknown assets secara eksplisit; unknown/conflicting asset tidak boleh otomatis menjadi public.
