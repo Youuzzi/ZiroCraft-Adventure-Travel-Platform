@@ -56,44 +56,25 @@ No NUN business-policy decision is currently required for the purpose-isolation 
 - **Recommended approach:** Require an authorized reason and explicit approval before zero-participant finalization.
 - **Impact:** Departure finalization gate and approval/audit requirements.
 
-## 4. SG-003 — PRE_TRIP Preparation
+## 4. SG-003 — removed from V1; no NUN decision required
 
-### 4.1 How are templates selected for a Departure?
-- **Ask:** Should Admin select applicable PRE_TRIP templates for each Departure, or should every active PRE_TRIP template apply automatically?
-- **Recommended approach:** Admin selects applicable templates per Departure. This avoids applying vehicle/logistics/equipment checklists to trips where they do not apply; selected items are snapshotted.
-- **Impact:** Preparation creation UI and template selection rules.
+The controlled SG-003/SG-004 amendment (PR #60) confirms the simplified operating model:
+- Participant packing/equipment guidance is ordinary content in the existing CMS package-content capability.
+- NUN coordinates participants and internal crew offline through its existing WhatsApp/phone process.
+- V1 has no DeparturePreparation, PRE_TRIP checklist templates/records, readiness state, evidence center, approval workflow, or TripExecution READY gate.
+- KTP, health, and identity data remain in the private Restricted Evidence flow; they are not shared in WhatsApp or CMS Media.
 
-### 4.2 Must every Departure be READY before execution?
-- **Ask:** Is PRE_TRIP readiness mandatory for every Departure before TripExecution starts?
-- **Recommended approach:** Yes. If no checklist applies, Admin must explicitly acknowledge that fact and provide a reason; no fake checklist or TripExecution is created.
-- **Impact:** Execution start gate and operational accountability.
+Do not ask NUN to decide template applicability, mandatory READY, or per-item evidence for a feature that is no longer in V1.
 
-### 4.3 Which checklist items require evidence?
-- **Ask:** Does NUN require photos/documents for any PRE_TRIP items? If yes, which exact items and who may view them?
-- **Recommended approach:** V1 uses status + notes only. Add evidence only after purpose, access, retention, and deletion rules are defined; never place private operational evidence in CMS Media.
-- **Impact:** Storage boundary, permissions, upload UI, retention, and audit.
+## 5. SG-004 — minimal Departure crew roster; no automation policy gate
 
-## 5. SG-004 — Planned Crew Assignment
+The confirmed V1 direction is a simple Admin-maintained crew roster per Departure:
+- Admin selects an existing CrewProfile and records an editable free-text role label plus an optional operational note.
+- Crew availability, confirmation, and replacements remain coordinated offline by Admin.
+- V1 has no CrewRole catalogue, crew self-service/acceptance, confirmation state, multi-role validation, overlap/buffer engine, planned/actual lifecycle, or automatic TripExecution handoff.
+- Departure History snapshots display name and role label, never private phone.
 
-### 5.1 Can one crew member hold multiple roles on one Departure?
-- **Ask:** May the same CrewProfile be assigned to multiple roles on the same Departure?
-- **Recommended approach:** Allow multiple roles only when NUN confirms that this reflects real operations. Otherwise enforce one crew member per Departure. A role assignment is not a dashboard account.
-- **Impact:** Uniqueness constraints and crew planning UI.
-
-### 5.2 What does assignment CONFIRMED mean?
-- **Ask:** Does CONFIRMED mean Admin has confirmed after contacting the crew offline, or must the crew personally accept/confirm availability?
-- **Recommended approach:** V1 treats CONFIRMED as an Admin-recorded confirmation after offline contact. No Crew login or self-service portal is assumed. If crew self-confirmation is required, it is a separate product/security workflow.
-- **Impact:** Actor semantics, API, audit, and whether a crew-facing channel is needed.
-
-### 5.3 What schedule buffer prevents crew conflicts?
-- **Ask:** How many minutes/hours should be reserved before and after a Departure for mobilization, travel, and rest?
-- **Recommended approach:** Do not treat zero buffer as a final operational policy. NUN must supply the buffer; engineering applies it consistently to planned and actual assignment overlap checks.
-- **Impact:** Conflict calculation and schedule-change validation.
-
-### 5.4 Which crew roles does NUN use?
-- **Ask:** Confirm the operational role catalogue and labels (for example lead guide, assistant guide, logistics, driver, or other roles actually used).
-- **Recommended approach:** NUN owns the business vocabulary; ZiroCraft stores controlled role codes and keeps historical labels stable.
-- **Impact:** Role catalogue, assignment forms, reporting, and historical snapshots.
+NUN's exact role vocabulary is not a blocker: role labels remain editable text until NUN chooses to standardize them. Do not ask about multiple-role validation, confirmation semantics, or schedule buffers for the removed automation.
 
 ## 6. Decisions that must not be delegated to NUN
 
