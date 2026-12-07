@@ -23,7 +23,7 @@
 | GET `/admin/operations/departures/{departureId}/attendance` | `operations.attendance.read` | registrationStatus, attendanceStatus, departureStatus, version per participant | Active manifest excludes CANCELLED/RESCHEDULED; no public access |
 
 Manifest rules:
-- Satu Departure dapat berisi banyak Booking; manifest mengagregasi seluruh Booking aktif/yang relevan untuk Departure.
+- Satu Departure dapat berisi banyak Booking; active manifest mengagregasi hanya Booking CONFIRMED dengan CapacityAllocation eligible. PENDING_PAYMENT/CANCELLED/EXPIRED/RELEASED tidak masuk active roster.
 - Satu Booking memiliki banyak BookingParticipant records.
 - Registered roster tidak sama dengan attendance dan tidak sama dengan actually departed.
 - Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
