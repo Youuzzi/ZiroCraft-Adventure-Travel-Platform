@@ -135,21 +135,35 @@ The earlier acceptance bullets are retained as implementation-level assertions; 
 
 ## SG-004 detailed acceptance suite
 
-Canonical model, lock protocol, and expected outcomes: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). Add at least:
-- CrewRole code must be active for new assignments; deactivation preserves historical role labels.
-- Only ACTIVE CrewProfile can receive new planned/actual assignment; profile deactivation is blocked while planned or IN_PROGRESS actual assignments exist.
-- Planned assignment can exist before TripExecution; one planned row per Departure/CrewProfile/role; replacement creates a new row and marks old SUPERSEDED with reason.
-- Confirm/withdraw/cancel transitions require expectedVersion, actor/time, and reason where required; no hard delete.
-- Multiple-role cardinality follows NUN policy; same crew can hold multiple role rows on one Departure only when allowed.
-- Concurrent assignment attempts for same CrewProfile on overlapping Departures: CrewProfile row-lock protocol serializes and exactly one commits.
-- Departure schedule update that creates an overlap is rejected; schedule update after TripExecution start is rejected.
-- Actual assignment overlap checks include only TripExecution IN_PROGRESS; terminal execution rows remain history but do not reserve future time.
-- TripExecution start copies CONFIRMED plan exactly once; source_planned_assignment_id composite link proves same Departure/CrewProfile/role; retry creates no duplicate.
-- Unconfirmed planned assignments are not silently copied; ad-hoc actual crew requires reason and actual.manage permission.
-- Actual removal changes status to REMOVED with actor/time/reason; no hard delete.
-- Trigger/lock behavior passes READ COMMITTED concurrency tests; SERIALIZABLE mode uses bounded retry if selected.
-- DepartureHistory snapshots planned/actual crew separately and excludes phone_private.
-- CrewProfile/ CrewRole never create User, RoleGrant, or Dashboard session.
+Canonical model, lock protocol, and expected outcomes: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). Stable scenario IDs are referenced by data traceability and the SG-004 frontend specification.
+
+| Scenario | Layer | Expected outcome |
+|---|---|---|
+| SG004-CREW-001 — create planned assignment | API + PostgreSQL | Planned row exists before TripExecution; CrewProfile and CrewRole must be ACTIVE |
+| SG004-CREW-002 — idempotent create/commands | API/idempotency | Same key/payload returns original result; different payload conflicts; no duplicate assignment/audit |
+| SG004-CREW-003 — role/profile validation | API + PostgreSQL | Inactive profile/role cannot receive a new assignment |
+| SG004-CREW-004 — uniqueness and role cardinality | PostgreSQL | Duplicate Departure/CrewProfile/role rejected; multi-role rule follows NUN decision |
+| SG004-CREW-005 — confirm/withdraw/cancel | Authorization + API | expectedVersion, actor/time and reason enforced; terminal rows cannot mutate |
+| SG004-CREW-006 — replace assignment | API + PostgreSQL | Old row SUPERSEDED with reason and new PLANNED row created atomically |
+| SG004-CREW-007 — planned overlap | PostgreSQL trigger | Overlap across different Departures rejected using Departure absolute interval and approved buffer |
+| SG004-CREW-008 — concurrent planned overlap | PostgreSQL concurrency | Same CrewProfile row lock serializes conflicting concurrent assignments; exactly one commits |
+| SG004-CREW-009 — schedule update overlap | PostgreSQL trigger | Material Departure schedule update rejected if it creates a crew overlap; no update after TripExecution exists |
+| SG004-CREW-010 — actual overlap and overrun | PostgreSQL trigger | IN_PROGRESS actual assignment reserves until execution terminal; COMPLETED/ABORTED releases future reservation |
+| SG004-CREW-011 — execution start handoff | API + transaction | All PLANNED rows resolved; CONFIRMED rows copied once and marked ACTUALIZED in same transaction |
+| SG004-CREW-012 — idempotent start | API/idempotency | Retry returns same TripExecution and actual crew; no duplicate actual rows |
+| SG004-CREW-013 — source composite FK | PostgreSQL constraints | Actual source must match same Departure/CrewProfile/role; wrong link rejected |
+| SG004-CREW-014 — ad-hoc actual crew | API + authorization | Only IN_PROGRESS; requires actual.manage, reason/notes and overlap validation |
+| SG004-CREW-015 — actual removal | API + PostgreSQL | REMOVED soft state with actor/time/reason; only while IN_PROGRESS |
+| SG004-CREW-016 — terminal execution freeze | PostgreSQL | COMPLETED/ABORTED blocks actual assignment add/remove |
+| SG004-CREW-017 — CrewProfile deactivation | PostgreSQL trigger | INACTIVE/ARCHIVED rejected while PLANNED/CONFIRMED or IN_PROGRESS ACTIVE assignments exist |
+| SG004-CREW-018 — CrewRole deactivation | API + PostgreSQL | Inactive role blocks new assignments; existing planned assignments remain valid/actualizable and historical assignments remain readable |
+| SG004-CREW-019 — history/privacy | API + PostgreSQL | Planned/actual/replacement/removal facts snapshot separately; no private phone |
+| SG004-CREW-020 — identity isolation | Security | CrewProfile/CrewRole never create User, RoleGrant, credential, or Dashboard session |
+| SG004-CREW-021 — role/buffer policy boundaries | API + PostgreSQL | Multi-role and overlap buffer behavior follows only approved NUN policy; baseline 0 until decision |
+| SG004-CREW-022 — isolation/trigger consistency | PostgreSQL concurrency | Trigger and application use same lock order/isolation; READ COMMITTED re-query after row lock or bounded SERIALIZABLE retry |
+| SG004-CREW-023 — Crew PII authorization | API/security | crew.read never exposes phone_private; crew.pii.read plus resource scope is required and every private-phone read is audited |
+
+These IDs replace the earlier unnumbered acceptance bullets as traceable evidence targets.
 
 ## 6. Authentication and authorization suite
 

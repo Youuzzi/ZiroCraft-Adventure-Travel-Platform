@@ -104,10 +104,10 @@
 | `operations.departure_history.read` | Membaca Departure History snapshot | PII minimal/masked; snapshot immutable |
 | `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
-| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Tidak membuat User/Admin account; private phone tidak otomatis terbaca |
+| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/deactivate POST requires Idempotency-Key; PUT requires expectedVersion; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
 | `operations.crew.assign` | Create/confirm/withdraw/cancel/replace DepartureCrewAssignment | Departure scope; ACTIVE CrewProfile/role; overlap trigger; expectedVersion and reason/audit |
 | `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start | Execution scope; reason for ad-hoc add/remove; soft removal + audit; overlap trigger |
-| `operations.crew.roles.manage` | Manage CrewRole catalogue | Controlled role codes; inactive roles cannot be assigned; historical rows remain readable |
+| `operations.crew.roles.manage` | Manage CrewRole catalogue | Create POST requires Idempotency-Key; PUT requires expectedVersion; role code immutable; inactive roles cannot be assigned; historical rows remain readable |
 | `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
 
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
