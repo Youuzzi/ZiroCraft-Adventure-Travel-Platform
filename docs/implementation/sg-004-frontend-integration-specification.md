@@ -1,6 +1,6 @@
 # SG-004 — Planned/Actual Crew Frontend Integration Specification
 
-> **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** Do not build the role-catalogue management, planned/actual workflow, confirm/withdraw/replace actions, overlap warnings, or handoff UI described below. Build only a simple Departure Crew Assignment section after the replacement contract is specified. Follow [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+> **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** Do not build the role-catalogue management, planned/actual workflow, confirmation actions, overlap warnings, or handoff UI described below. The replacement V1 UI is only the simple Departure roster CRUD described in [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). This document is retained for audit history only.
 
 
 > Status: Documentation specification only. Admin Dashboard implementation has not started. This document does not resolve NUN policy gates or authorize runtime work.
