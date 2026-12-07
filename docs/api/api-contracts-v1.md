@@ -137,9 +137,9 @@ Request:
     "phone": "+62..."
   },
   "participantCount": 2,
-  "participants": [
-    { "fullName": "Nama peserta 1", "checkoutParticipantSlotId": "slot-uuid-1", "ktpUploadIntentId": "upload-intent-uuid-1", "participantConfirmation": true },
-    { "fullName": "Nama peserta 2", "checkoutParticipantSlotId": "slot-uuid-2", "ktpUploadIntentId": "upload-intent-uuid-2", "participantConfirmation": true }
+  "bookerAttestation": true,\n  "participants": [
+    { "fullName": "Nama peserta 1", "checkoutParticipantSlotId": "slot-uuid-1", "ktpUploadIntentId": "upload-intent-uuid-1" },
+    { "fullName": "Nama peserta 2", "checkoutParticipantSlotId": "slot-uuid-2", "ktpUploadIntentId": "upload-intent-uuid-2" }
   ],
   "paymentPlan": "DEPOSIT_AND_BALANCE"
 }
