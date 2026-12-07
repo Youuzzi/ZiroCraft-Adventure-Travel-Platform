@@ -250,7 +250,7 @@ Private Trip acceptance uses the same participant and evidence contract. The acc
 
 When the authoritative Booking lifecycle transitions a Booking from a non-confirmed state to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as the Booking status/confirmed_at update. It creates exactly one ACTIVE/PENDING/PENDING `DepartureParticipantAttendance` row for every BookingParticipant. The unique Departure + BookingParticipant key makes retry idempotent. If the Operations port fails, the Booking confirmation transaction rolls back; there is no confirmed Booking without the required attendance registration.
 
-The payment verification outcome triggers this use case, but the DP-vs-FULL confirmation policy remains PENDING NUN. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
+The payment verification outcome triggers this use case under the confirmed V1 policy: verified selected DP stage (minimum 50%, below 100%) or verified FULL payment (100%) transitions Booking to CONFIRMED. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
 
 ### 6.3 Idempotency and lost response
 
@@ -360,7 +360,7 @@ No schema change is authorized by this document. Before implementation:
 - Keep scanner/storage side effects outside SQL transaction; reconcile object state independently.
 - Use explicit legacy/new intake discriminator when old rows cannot be made complete without inventing PII.
 
-### 10.3 PENDING NUN / go-live dependency (not a schema invention)
+### 10.3 GO-LIVE dependency (not a schema invention)
 - Official refund policy publication/acceptance is not finalized. Existing transaction specification recommends blocking paid public checkout in production until a valid published policy is available and snapshotted. Keep this as a go-live gate; do not manufacture refund rules.
 - Booking confirmation trigger telah diputuskan product owner: pembayaran DP yang terverifikasi sesuai nominal DP (minimal 50%, kurang dari 100%) atau FULL 100% yang terverifikasi mengubah Booking menjadi `CONFIRMED`. Sistem menjalankan transisi otomatis; DP balance tetap jatuh tempo H-3.
 
