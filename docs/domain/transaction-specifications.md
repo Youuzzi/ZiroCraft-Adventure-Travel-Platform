@@ -362,16 +362,17 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 
 ## 10. Departure execution dan historical roster
 
-`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. Checklist, crew assignment, dan operational notes menaut ke TripExecution.
+`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP disimpan pada DeparturePreparation; planned crew disimpan pada DepartureCrewAssignment.
 
-1. Sebelum perjalanan, manifest operasional dibentuk dari Booking/BookingParticipant yang memiliki allocation aktif pada Departure tersebut.
-2. Admin/Operations mencatat attendance tiap peserta secara individual. Sistem membedakan peserta terdaftar, hadir, dan benar-benar ikut berangkat; `was_present` dan `actually_departed` adalah fakta terpisah.
+1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
+2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED (DP terverifikasi atau FULL) tetap mengikuti keputusan NUN yang masih pending. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
-4. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
-5. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
-6. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
-7. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
-8. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
+4. TripExecution start mensyaratkan DeparturePreparation READY (recommended V1; no-checklist reason wajib jika snapshot kosong), lalu membuat TripExecution dan menyalin seluruh DepartureCrewAssignment CONFIRMED menjadi actual CrewAssignment dalam satu transaksi idempoten. Planned/actual facts tetap terpisah; actual add/remove setelah start memakai reason/audit.
+5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
+6. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
+7. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
+8. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
+9. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
 
 Status allowlist Departure dan TripExecution tetap ditutup setelah state machine lintas domain diaudit; aturan snapshot/attendance di atas tidak bergantung pada tebakan status.
 
