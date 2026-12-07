@@ -48,6 +48,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-008 — CMS Media Purpose and Domain Isolation Design V1](implementation/sg-008-cms-media-purpose-isolation-design.md)
 - [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md)
 - [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md)
+- [SG-002 — Departure Participant Attendance Design V1](implementation/sg-002-departure-participant-attendance-design.md)
 - [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
