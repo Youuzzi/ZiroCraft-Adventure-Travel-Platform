@@ -74,6 +74,7 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 
 - Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
 - Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
+- Attestation mode is allowlisted; self mode rejects guardian metadata, guardian mode requires declared attestor name/relationship and remains blocked until the NUN policy gate is closed; no browser-supplied timestamp is trusted.
 - NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
 - One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
 - Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
