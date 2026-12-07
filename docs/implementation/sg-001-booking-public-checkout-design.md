@@ -54,7 +54,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `region` | Belum ada | **Semantic gate:** lihat §10.1 | Jangan simpan free-form sebelum maknanya disepakati |
 | `dateOfBirth` | Belum ada | `date_of_birth date` | Wajib; tanggal kalender, bukan timestamp; tidak boleh ada time-zone conversion |
 | `gender` | Belum ada | `gender_code varchar(24)` atau enum terkontrol | Wajib; allowlist, bukan free-form |
-| `ktpAddress` | Belum ada | `ktp_address text` | Wajib; batas API yang direkomendasikan 1.000 karakter; akses PII terbatas |
+| `ktpAddress` | Belum ada | `ktp_address_ciphertext bytea` | Wajib; batas API 1.000 karakter; encrypt at application layer; plaintext hanya berada di memori proses selama validasi/use case |
 | `hikingBookingCode` | Belum ada | `hiking_booking_code varchar(100)` | Wajib sesuai keputusan; trim; jangan mengasumsikan format vendor/instansi tanpa katalog resmi |
 | `emergencyContact.name` | `emergency_contact_name varchar(180)?` | Reuse | Wajib |
 | `emergencyContact.relationship` | Belum ada | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
