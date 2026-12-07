@@ -189,7 +189,7 @@ Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
 
 | Operation | Input | Output | Rule |
 |---|---|---|---|
-| createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry | Upload ke private quarantine; short-lived |
+| createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry + uploadIntentId | Upload ke private quarantine; short-lived |
 | verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
 | readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
 | getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + attached published revision + allowed usage role |
@@ -200,7 +200,7 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 ### 4.3 Upload and scan state machine
 
 1. Admin meminta upload intent dengan filename, declared MIME, size, checksum, desired visibility.
-2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), dan membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine.
+2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
 3. Storage adapter membuat short-lived upload target ke private quarantine.
 4. Client upload langsung atau melalui proxy sesuai adapter.
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
