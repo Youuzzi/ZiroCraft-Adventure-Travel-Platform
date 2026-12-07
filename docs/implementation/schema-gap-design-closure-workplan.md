@@ -21,6 +21,18 @@ Setiap gap akan memiliki Design Closure Package yang mencakup:
 
 Semua dokumen harus menyebutkan sumber kebenaran, status keputusan, serta apakah sesuatu sudah ada di `main`, baru berupa proposal, atau belum diputuskan.
 
+## 1.1 Current design package status
+
+| Gap | Design package | NUN business gates | Remaining engineering/data gates |
+|---|---|---:|---|
+| SG-001 | [Booking & Public Checkout](./sg-001-booking-public-checkout-design.md) | 4 | Final cross-doc/API/schema reconciliation; verify target storage/scanner configuration; preflight migration/data compatibility; DP SQL constraint coordinated later |
+| SG-008 | [CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md) | 0 | Preflight inventory query/runbook; verify target data/object provenance; finalize provider/scanner/CDN adapter and trigger migration review |
+| SG-003 | [PRE_TRIP Preparation](./sg-003-departure-preparation-design.md) | 3 | Final API/authorization/traceability/data dictionary reconciliation; PostgreSQL trigger and concurrency implementation plan |
+| SG-004 | [Planned Crew Assignment](./sg-004-planned-crew-assignment-design.md) | 4 | Final API/authorization/traceability reconciliation; verify trigger lock protocol, isolation behavior, and historical backfill |
+| SG-002 | [Participant Attendance](./sg-002-departure-participant-attendance-design.md) | 4 | Final Booking confirmation/Operations transaction reconciliation; legacy history backfill classification and DB state/immutability guards |
+
+These are comprehensive design proposals, not closed implementation approvals. The explicit NUN gates are listed in [Client Decision Register](../business/client-decisions-and-open-items.md). A gap remains DESIGN HOLD until its business gates are resolved and engineering/data gates pass review.
+
 ## 2. Verified baseline on main
 
 Audit awal membaca `packages/database/prisma/schema.prisma`, `docs/implementation/schema-gap-resolution-blueprint.md`, `docs/implementation/implementation-readiness-matrix.md`, `docs/implementation/restricted-evidence-and-checkout-upload-contract.md`, `docs/domain/transaction-specifications.md`, `docs/domain/postgresql-logical-schema.md`, dan `docs/business/client-decisions-and-open-items.md`.
