@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih proposal dan belum diterapkan pada Prisma/migration. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status: SG-005 dan SG-006 sudah diterapkan/ditutup melalui PR #29 pada main. SG-001 sampai SG-004 dan SG-008 masih DESIGN HOLD dan belum diterapkan pada Prisma/migration. SG-001 mengikuti public checkout tanpa akun, OTP, atau participant link; kebijakan identitas V1 WNI-only tanpa mengunci identity model untuk ekspansi WNA; upload KTP memakai temporary private storage yang diikat ke checkout context dan slot peserta. SG-008 memisahkan purpose MediaAsset dari Restricted Evidence. Lihat [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). Setiap proposal harus direview terhadap schema main, PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -47,7 +47,7 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | NIK | `identity_reference_ciphertext` tersedia nullable | Pastikan kontrak field ini memang NIK; wajibkan pada validasi Booking baru dan jangan menyimpan plaintext |
 | Phone peserta | `phone` tersedia nullable | Wajibkan pada validasi Booking baru |
 | Emergency contact name/phone | Keduanya tersedia nullable | Wajibkan pada validasi Booking baru |
-| Region/kewarganegaraan | Belum ada | Tambahkan field terstruktur |
+| Kebijakan identitas V1 | WNI-only diputuskan; tidak ada field region/nationality di payload V1 | Enforce eligibility V1; desain identity-document abstraction untuk ekspansi WNA di masa depan sebagai perubahan additive, bukan constraint permanen |
 | Date of birth | Belum ada | Tambahkan field tipe DATE |
 | Gender | Belum ada | Tambahkan field dengan allowlist yang ditentukan kontrak |
 | KTP address | Belum ada | Tambahkan penyimpanan terlindungi/encrypted sesuai klasifikasi PII |
@@ -57,7 +57,7 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dan evidence type khusus; bukan public MediaAsset |
 | Participant data confirmation | Belum ada | Tambahkan timestamp/record konfirmasi per peserta |
 
-Makna `region` (kewarganegaraan atau asal wilayah) dan aturan attestation peserta minor/tidak hadir masih PENDING NUN. Nama kolom final, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
+WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off masih dicatat sebagai follow-up, bukan alasan menambah field region. Aturan attestation peserta minor/tidak hadir masih PENDING NUN. Nama field final lainnya, enum/allowlist, panjang field, encryption boundary, migration/backfill, dan CHECK/index harus direview sebelum migration dibuat. Tabel di atas adalah mapping kebutuhan, bukan klaim bahwa kolom baru sudah ada. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
 
 ### 2.4 Transaction dan API requirements
 
