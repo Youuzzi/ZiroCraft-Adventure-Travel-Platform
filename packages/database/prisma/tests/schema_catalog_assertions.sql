@@ -241,7 +241,7 @@ CREATE TEMP TABLE sg001_deposit_constraint_probe (
       AND deposit_amount >= ROUND(amount_due * 0.50, 2)
       AND deposit_amount < amount_due)
   )
-) ON COMMIT DROP;
+);
 
 INSERT INTO sg001_deposit_constraint_probe VALUES
   ('DEPOSIT_AND_BALANCE', 100.00, 50.00),
