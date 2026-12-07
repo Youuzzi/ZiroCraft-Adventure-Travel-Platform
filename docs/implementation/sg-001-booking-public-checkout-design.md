@@ -168,10 +168,10 @@ On claim:
 
 ### 5.1 Recommended V1 operational limits
 
-The previous documentation correctly identified a 5MB/20MB conflict but did not select one canonical value. Engineering baseline proposed for V1:
+Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict:
 - Satu gambar `KTP_FRONT` per participant slot; tidak ada upload sisi belakang KTP pada V1.
 - Maximum 10 MiB per image.
-- Allowlist JPEG, PNG, and HEIC; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
+- Allowlist JPEG and PNG. HEIC may be enabled only after the selected decoder/scanner is verified; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
 - Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
 - Signed upload authorization TTL: 5 minutes, write-only for one object.
 - Checkout context: 30 minutes idle timeout, 2 hours absolute lifetime; activity extends idle expiry but never absolute expiry.
@@ -179,7 +179,7 @@ The previous documentation correctly identified a 5MB/20MB conflict but did not 
 - Expired unclaimed objects enter cleanup after a 24-hour grace period; cleanup first rechecks claim state and legal hold.
 - All limits are server configuration with documented lower/upper bounds; UI, API, object storage policy, scanner, and tests consume the same configuration source.
 
-Rationale: this resolves the contradictory size statements with one enforceable baseline while accommodating modern phone photos. These are engineering defaults, not NUN business policy. Validate the chosen HEIC decoder/scanner support in the selected infrastructure before implementation; if unavailable, do not silently accept HEIC.
+Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled unless decoder/scanner support is proven and configured; runtime must use one shared limit source.
 
 ### 5.2 Upload sequence
 
