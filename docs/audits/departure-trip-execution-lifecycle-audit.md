@@ -1,5 +1,7 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
+> Current schema gap design packages: [SG-002 Attendance](../implementation/sg-002-departure-participant-attendance-design.md), [SG-003 PRE_TRIP Preparation](../implementation/sg-003-departure-preparation-design.md), and [SG-004 Planned Crew](../implementation/sg-004-planned-crew-assignment-design.md). These are proposed designs; current main schema remains unchanged.
+
 ## Cakupan
 
 Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan oleh operator, Trip Execution, checklist operasional, penugasan kru, dan Departure History pada Logical Schema, Data Dictionary, serta DDL Design.
