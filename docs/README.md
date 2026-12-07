@@ -62,8 +62,8 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-003/SG-004 Controlled Operational Simplification](implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority for simplified operations.
 - [SG-004 Minimal Departure Crew Roster](implementation/sg-004-minimal-departure-crew-roster-specification.md) — current proposed roster persistence/API/UI contract.
 - [SG-001 — 15-Minute Payment Expiry API Amendment Record](implementation/sg-001-15-minute-payment-expiry-contract-change-proposal.md) — controlled amendment record; canonical semantics are in the Booking/Payment API contract.
-- [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md)
-- [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md)
+- [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md) — HISTORICAL/SUPERSEDED; PRE_TRIP readiness subsystem is excluded from V1.
+- [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md) — HISTORICAL/SUPERSEDED; use the minimal Departure roster specification.
 - [SG-002 — Departure Participant Attendance Design V1](implementation/sg-002-departure-participant-attendance-design.md)
 - [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
