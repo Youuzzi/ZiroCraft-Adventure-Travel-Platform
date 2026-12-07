@@ -276,7 +276,7 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 13. UNIQUE (`scope`, `idempotency_key`) pada `idempotency_records` lintas use case mutatif.
 14. FK dan aturan ON DELETE RESTRICT untuk transaksi, pembayaran, audit, dan master yang sudah direferensikan. Jangan cascade-delete data keuangan atau pemesanan.
 15. UNIQUE (`booking_refund_policy_snapshots.booking_id`) agar snapshot kebijakan refund per Booking tidak tergandakan.
-16. CHECK `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount. Balance adalah sisa kewajiban.
+16. Target CHECK `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `deposit_amount < amount_due` untuk DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount. Balance adalah sisa kewajiban. Catatan: migration main saat ini masih memiliki equality check 50%; lihat policy delta di awal dokumen.
 17. CHECK rentang tanggal, masa berlaku penawaran, dan jumlah minimum/maksimum peserta valid.
 18. CHECK `approved_amount <= requested_amount` dan `approved_amount >= 0`; total refund yang selesai dan sudah disetujui tidak boleh melebihi pembayaran bersih yang diterima. Pemeriksaan agregat dilakukan dalam transaksi dengan mengunci kewajiban/transaksi terkait.
 19. CHECK `payment_stage` terhadap `payment_plan`: FULL hanya untuk FULL, DEPOSIT/BALANCE hanya untuk DEPOSIT_AND_BALANCE.
