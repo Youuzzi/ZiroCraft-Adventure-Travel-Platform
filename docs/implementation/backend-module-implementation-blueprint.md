@@ -194,7 +194,7 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 ### Invariants
 
 - FULL = satu tahap 100%.
-- DEPOSIT_AND_BALANCE = DP tepat 50% grand total dan satu pelunasan akhir 50%.
+- DEPOSIT_AND_BALANCE = satu DP minimal 50% dan kurang dari 100% grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
 - Backend menghitung nominal; frontend tidak mengirim nominal sebagai sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
 - Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
