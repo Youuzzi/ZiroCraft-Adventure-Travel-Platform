@@ -79,6 +79,7 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
 - Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
 - Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
+- Private Trip Offer acceptance uses a context bound to that exact Offer, requires the matching context cookie, and requires one CLEAN slot-bound upload per participant; two concurrent accepts create one Booking and one GROUP allocation.
 - SQL rollback after evidence row, allocation, payment obligation, attendance registration, audit/outbox, or idempotency write leaves no partial DB state; uploaded CLEAN object remains retryable if context valid.
 - Cleanup worker races claim and never deletes CLAIMED/legal-held evidence; orphan/missing-object reconciliation is idempotent.
 - Legacy BookingParticipant rows with missing SG-001 fields remain readable and are not fabricated/backfilled with invented PII.
