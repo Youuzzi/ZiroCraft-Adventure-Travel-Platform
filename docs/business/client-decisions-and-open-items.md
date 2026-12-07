@@ -87,7 +87,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 11. **Peserta dewasa tidak hadir saat checkout:** apakah Booker boleh menyelesaikan entry dan melanjutkan checkout, atau peserta wajib meninjau serta mengonfirmasi sendiri? Baseline: Booker boleh membantu mengisi tetapi tidak boleh mengonfirmasi atas nama peserta dewasa lain.
-12. **Vocabulary gender peserta:** konfirmasi apakah form resmi SIMAKSI/perizinan menggunakan pilihan `Laki-laki` dan `Perempuan` seperti KTP atau memiliki vocabulary tambahan. Rekomendasi kode internal: `MALE`/`FEMALE`; jangan menerima free-form.
+12. **Vocabulary gender peserta — CONFIRMED:** kode internal `MALE`/`FEMALE`, label UI `Laki-laki`/`Perempuan`. Referensi eRinjani TNGR yang ditinjau menggunakan `Male`/`Female`; perbedaan destinasi tertentu ditangani saat onboarding destinasi.
 13. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
 14. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
 15. **Pembatalan setelah check-in dan manifest kosong:** jika peserta membatalkan setelah dicatat PRESENT, apakah masih boleh dibatalkan atau harus diproses sebagai PRESENT/NOT_DEPARTED? Apakah Departure dengan nol peserta aktif boleh difinalisasi tanpa approval tambahan?
