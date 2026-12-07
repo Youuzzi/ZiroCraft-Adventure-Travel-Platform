@@ -152,12 +152,12 @@ Allowlist: DRAFT, READY, CANCELLED.
 - Created once per Departure; captures immutable snapshots of selected active PRE_TRIP template/items. Template edits/deactivation never mutate existing snapshots.
 - DRAFT → READY only when all required items are COMPLETED; optional items may remain PENDING or be SKIPPED with a reason. Required items cannot be SKIPPED.
 - READY may reopen to DRAFT only with permission, non-empty reason, expectedVersion, and audit, and only before TripExecution exists.
-- Departure cancellation makes preparation CANCELLED. TripExecution start requires READY; an empty applicable checklist still requires an explicit no-checklist acknowledgement/reason.
+- Departure cancellation makes preparation CANCELLED. If NUN approves the mandatory-preparation policy, TripExecution start requires READY; an empty applicable checklist still requires an explicit no-checklist acknowledgement/reason. Until approval, mandatory readiness is a recommendation, not an active business rule.
 - Once TripExecution exists (including ABORTED), preparation/checklist snapshots are read-only.
 
 ### 2.21 DeparturePreparationChecklistRecord — SG-003 proposed
 Allowlist: PENDING, COMPLETED, SKIPPED.
-- PENDING → COMPLETED or SKIPPED; SKIPPED is allowed only for optional items and requires a non-empty reason.
+- PENDING → COMPLETED or SKIPPED; SKIPPED is allowed only for optional items and requires non-empty notes as the skip reason.
 - Required item must be COMPLETED before preparation READY. Existing snapshots are not rewritten by template changes.
 
 ### 2.22 DepartureCrewAssignment — SG-004 proposed
