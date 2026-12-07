@@ -269,7 +269,7 @@ Pengiriman bukti membuat PaymentSubmission dan metadata media privat. Ini tidak 
 
 Dalam satu transaksi:
 1. Jika operasi memakai IdempotencyRecord, claim record terlebih dahulu; kemudian baca `departure_id` dari Booking tanpa lock dan kunci Departure.
-2. Kunci Booking, PaymentObligation, lalu PaymentSubmission sesuai urutan kanonis.
+2. Kunci Booking dan revalidasi bahwa `Booking.departure_id` masih sama dengan Departure yang telah dikunci; jika berubah, rollback dan ulangi transaksi dengan Departure terbaru. Setelah itu kunci PaymentObligation lalu PaymentSubmission sesuai urutan kanonis.
 3. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi serta `payment_stage` sesuai `payment_plan` dan belum ada tahap yang bertentangan.
 4. Validasi nominal terhadap nilai tahap yang diwajibkan.
 5. Catat keputusan verifikasi append-only.
