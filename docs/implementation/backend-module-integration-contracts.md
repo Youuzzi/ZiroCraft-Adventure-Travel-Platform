@@ -159,6 +159,8 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 ### 4.6 Operations dan Departure History
 
+> Live attendance, Booking confirmation registration, two-axis state, and post-finalization revision: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md).
+
 > Planned/actual crew ownership, overlap locking, source linkage, and TripExecution handoff: [SG-004 Design V1](./sg-004-planned-crew-assignment-design.md). CrewProfile/CrewRole remain separate from User identity and dashboard authorization.
 
 > Detailed PRE_TRIP template snapshot, readiness gate, and execution lock: [SG-003 Design V1](./sg-003-departure-preparation-design.md). Operations owns Preparation tables; Booking/Scheduling do not write them directly.
