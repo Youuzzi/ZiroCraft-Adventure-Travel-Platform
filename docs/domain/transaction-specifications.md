@@ -44,17 +44,19 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 
 1. IdempotencyRecord (unique claim) untuk operasi idempoten.
 2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
-3. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-4. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-5. Booking rows, urut berdasarkan UUID menaik.
-6. BookingCancellationRequest bila use case memutuskan cancellation.
-7. PaymentObligation.
-8. PaymentSubmission.
-9. PaymentTransaction.
-10. Refund.
-11. DeparturePreparation (untuk readiness/reopen/TripExecution start).
-12. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewProfile lock).
-13. CrewProfile rows, urut UUID menaik.
+3. OperationalChecklist rows (khusus PRE_TRIP snapshot), urut berdasarkan UUID menaik.
+4. ChecklistItem rows (khusus PRE_TRIP snapshot), urut berdasarkan UUID menaik.
+5. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+6. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+7. Booking rows, urut berdasarkan UUID menaik.
+8. BookingCancellationRequest bila use case memutuskan cancellation.
+9. PaymentObligation.
+10. PaymentSubmission.
+11. PaymentTransaction.
+12. Refund.
+13. DeparturePreparation (untuk readiness/reopen/TripExecution start).
+14. TripExecution (existing row, atau insert di dalam transaksi start sebelum CrewProfile lock).
+15. CrewProfile rows, urut UUID menaik.
 14. DepartureParticipantAttendance rows, urut participant_reference/id.
 15. DepartureCrewAssignment/CrewAssignment rows, urut UUID menaik.
 16. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
@@ -65,8 +67,11 @@ Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: I
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
 - Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → DepartureParticipantAttendance. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
 - Booking confirmation, attendance marking, preparation, planned/actual crew, Departure schedule update, dan history finalization selalu mengunci Departure lebih dahulu. Booking confirmation tidak boleh mengunci Booking sebelum Departure.
-- TripExecution start mengunci Departure → DeparturePreparation, membuat TripExecution dalam transaksi (belum commit), lalu mengunci CrewProfile rows sorted dan assignment rows. Jika crew validation/handoff gagal, TripExecution insert ikut rollback.
-- Planned/actual crew writes mengunci Departure → TripExecution (untuk actual) → CrewProfile sorted → assignment rows. Departure schedule update mengunci Departure → CrewProfile sorted → assignment rows dan revalidasi overlap.
+- PRE_TRIP preparation create mengunci IdempotencyRecord → Departure → selected OperationalChecklist rows sorted → active ChecklistItem rows sorted; snapshot parent/children, hash, actor/time, AuditEvent, and OutboxMessage are committed atomically. Template-management writes lock template → item and never acquire Departure, preventing a reverse lock cycle.
+- Preparation item update/append/READY/reopen mengunci Departure → DeparturePreparation → child records in stable ID order; every successful mutation increments parent version. Append additionally locks the source template/item after parent lock and preserves all prior snapshot rows.
+- TripExecution start mengunci Departure → DeparturePreparation, validates the expected preparation version/readiness if the approved policy requires it, inserts TripExecution in the same uncommitted transaction, then locks CrewProfile rows sorted and assignment rows. If crew validation/handoff fails, TripExecution insert ikut rollback.
+- Material Departure schedule/route/Meeting Point changes mengunci Departure → DeparturePreparation → CrewProfile sorted → assignment rows; if Preparation is READY, the same transaction returns it to DRAFT, clears the current ready marker, increments version, and records system actor/reason/audit. Departure cancellation before execution locks Departure → Preparation and makes it CANCELLED. History finalization locks Departure → Preparation → history rows and snapshots the preparation state.
+- Planned/actual crew writes mengunci Departure → TripExecution (untuk actual) → CrewProfile sorted → assignment rows. Departure schedule update mengunci Departure → DeparturePreparation → CrewProfile sorted → assignment rows dan revalidasi overlap.
 - Attendance marking/finalization mengunci Departure → attendance rows sorted → history rows. Booking confirmation menambahkan Booking/Payment locks sebelum attendance sesuai urutan di atas.
 - History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
@@ -381,6 +386,30 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 ## 10. Departure execution dan historical roster
 
 `trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP disimpan pada DeparturePreparation; planned crew disimpan pada DepartureCrewAssignment.
+
+### 10.1 SG-003 — PRE_TRIP preparation transaction contracts
+
+**Create and snapshot**
+1. Claim IdempotencyRecord; same key/same payload returns the original preparation, same key/different payload conflicts.
+2. Lock Departure and verify it is eligible, not cancelled, and has no TripExecution.
+3. Lock explicitly selected OperationalChecklist rows and active ChecklistItem rows in deterministic UUID order. Reject inactive/wrong-scope/duplicate/foreign templates, inactive items, or a selected template with no active items.
+4. Create exactly one DeparturePreparation (DRAFT, version 1), snapshot active PRE_TRIP template/item fields and source IDs, compute a deterministic SHA-256 hash over canonical ordered snapshot input, and persist actor/time.
+5. Write AuditEvent and OutboxMessage in the same transaction; no external calls or evidence upload occur.
+
+**Update checklist / append**
+- Lock Departure → Preparation → target child row(s); require expectedVersion and increment parent version on every accepted mutation.
+- COMPLETED captures actor/time from server. SKIPPED is allowed only for optional snapshot items and requires non-empty reason/notes. Reopen an item to PENDING only while parent is DRAFT and with reason/audit.
+- Append is allowed only while parent is DRAFT, only from an active PRE_TRIP template/item, requires reason/audit, and inserts a new immutable source snapshot; never rewrite/delete existing snapshot rows.
+
+**Mark READY / reopen**
+- Lock Departure → Preparation → child rows; verify expectedVersion and every required item COMPLETED. Empty child set requires explicit no-checklist reason.
+- READY sets server ready actor/time and increments version. Reopen requires permission, non-empty reason, and audit; clears the current ready marker, records last reopen metadata, sets DRAFT, and increments version. CANCELLED is terminal.
+
+**Execution start / schedule change / cancellation / history**
+- Execution start locks Departure → Preparation, validates READY and expected version when the approved mandatory-preparation policy applies, inserts TripExecution, snapshots CONFIRMED planned crew per SG-004, and writes audit/outbox atomically. Failure rolls back TripExecution and leaves Preparation READY.
+- Material schedule/route/Meeting Point change locks Departure → Preparation and invalidates READY to DRAFT in the same transaction. Non-material display edits do not invalidate readiness.
+- Departure cancellation before TripExecution start makes Preparation CANCELLED atomically. If execution already exists, use TripExecution ABORTED lifecycle; do not mutate preparation.
+- Departure History finalization snapshots preparation status/version/hash and item snapshot states; previous history revisions remain immutable.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
 2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
