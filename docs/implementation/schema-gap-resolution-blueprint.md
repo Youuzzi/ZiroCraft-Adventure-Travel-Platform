@@ -275,12 +275,12 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 
 See SG-008 Design V1 for MediaAssetUploadIntent target binding, detailed SQL trigger mapping, backfill/split manifest, rollback, permissions, and acceptance criteria.
 
-## 9. Design closure gate — no implementation yet
+## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001, SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations, Prisma changes, runtime endpoints, workers, or storage/scanner adapters until each design is complete and the readiness matrix explicitly releases the hold.**
+**SG-001 engineering design and its Prisma/SQL/API migration are closed on `feat/sg-001-engineering-design-schema-api`; clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in CI run #47815062540. Public runtime and storage/scanner adapters are not part of that schema/API delivery. SG-008, SG-002, SG-003, and SG-004 remain design-only. Do not create migrations or runtime endpoints for those gaps until each design is complete and the readiness matrix explicitly releases the hold.**
 
-Close design in dependency-aware order:
-1. **SG-001 Booking/checkout:** Prisma/SQL/API design and migration are authored on the feature branch. Validate clean migration/Prisma/catalog CI; then implement runtime field validation, encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency and failure/recovery tests.
+Next work remains dependency-aware:
+1. **SG-001 Booking/checkout runtime:** after the schema/API PR is merged, implement runtime field validation, application encryption, age calculation, context/upload lifecycle, provider/scanner adapters, exact-version cleanup worker, transaction/idempotency, and failure/recovery tests.
 2. **SG-008 CMS/Media:** complete the full MediaAsset relation inventory; finalize immutable purpose, provenance-based backfill, conflict/unclassified handling, DB association-purpose guards, scoped query/delivery, and rollback strategy. RestrictedEvidence stays separate.
 3. **SG-002 attendance:** finalize state transitions, correction authority, eligibility, audit, and mapping to immutable DepartureHistoryParticipant.
 4. **SG-003 preparation:** finalize PRE_TRIP template/version snapshots, required/optional item semantics, READY/reopen behavior, audit, and TripExecution handoff.
