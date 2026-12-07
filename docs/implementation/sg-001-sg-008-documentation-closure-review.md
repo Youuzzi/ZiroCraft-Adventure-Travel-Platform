@@ -24,9 +24,9 @@ The review checked 19 canonical files covering:
 - Client decision register and implementation readiness matrix.
 - Documentation indexes and the SG-001/SG-008 closure plan.
 
-All 19 original review files were present in the main repository tree and their relative Markdown links resolved: **0 broken relative links**. The controlled amendment updates the canonical API, proposal/amendment record, SG-001 runtime/frontend specs, traceability, closure plan, readiness matrix, and indexes; the final PR audit will re-check all touched files against the branch tree.
+All 19 original review files were present in the main repository tree and their relative Markdown links resolved: **0 broken relative links**. After the controlled amendment, all 10 touched canonical API/runtime/frontend/traceability/closure/readiness/index files were re-fetched from the amendment branch and checked against its full repository tree: all 10 were present and **0 broken relative links** were found.
 
-PR #53 CI run #547 passed the repository workflow, including Prisma validation/client generation, PostgreSQL 18.7 migration/catalog assertions, SG-008 read-only preflight and purpose-behavior checks, lint, typecheck, tests, and build. These checks validate the repository code and clean CI database only; they do not establish populated customer database or object-storage readiness.
+PR #53 CI run #547, PR #54 CI run #549, and main push CI run #550 passed Prisma validation/client generation, PostgreSQL 18.7 migration/catalog assertions, SG-008 read-only preflight and purpose-behavior checks, lint, typecheck, tests, and build. These checks validate the repository code and clean CI database only; they do not establish populated customer database or object-storage readiness.
 
 ## 3. SG-001 — controlled API amendment complete
 
