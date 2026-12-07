@@ -268,8 +268,9 @@ Pengiriman bukti membuat PaymentSubmission dan metadata media privat. Ini tidak 
 ### 7.3 Verifikasi manual
 
 Dalam satu transaksi:
-1. Kunci Booking, PaymentObligation, lalu PaymentSubmission.
-2. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi.
+1. Baca `departure_id` dari Booking tanpa lock, lalu kunci Departure terlebih dahulu.
+2. Kunci Booking, PaymentObligation, lalu PaymentSubmission sesuai urutan kanonis.
+3. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi.
 3. Pastikan payment_stage sesuai payment_plan dan belum ada tahap yang bertentangan.
 4. Validasi nominal terhadap nilai tahap yang diwajibkan.
 5. Catat keputusan verifikasi append-only.
@@ -277,7 +278,8 @@ Dalam satu transaksi:
 7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
 8. Hitung ulang jumlah terbayar dan saldo kewajiban dari transaksi yang diakui.
 9. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-10. Buat audit dan outbox; commit.
+10. Jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED.
+11. Buat audit dan outbox; commit.
 
 Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.
 
