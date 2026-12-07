@@ -90,6 +90,17 @@ BEGIN
     RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'operational_checklists_scope_v1_ck'
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%ON_TRIP%'
+      AND pg_get_constraintdef(oid) ILIKE '%POST_TRIP%'
+      AND pg_get_constraintdef(oid) NOT ILIKE '%PRE_TRIP%'
+  ) THEN
+    RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
+  END IF;
+
   IF table_count <> 100 THEN
     RAISE EXCEPTION 'expected 100 application tables, found %', table_count;
   END IF;
@@ -111,8 +122,8 @@ BEGIN
   IF operational_index_count <> 48 THEN
     RAISE EXCEPTION 'expected 48 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 197 THEN
-    RAISE EXCEPTION 'expected 197 CHECK constraints, found %', check_count;
+  IF check_count <> 198 THEN
+    RAISE EXCEPTION 'expected 198 CHECK constraints, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
@@ -268,6 +279,31 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_claimed_source_guard' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'SG-008 purpose/claim enforcement triggers are missing';
   END IF;
+
+-- SG-003: only execution checklist templates are valid in V1.
+DO $sg003_scope_behavior$
+DECLARE
+  v_rejected boolean := false;
+BEGIN
+  INSERT INTO operational_checklists (name, scope)
+  VALUES ('__ci_sg003_on_trip_probe__', 'ON_TRIP'),
+         ('__ci_sg003_post_trip_probe__', 'POST_TRIP');
+
+  BEGIN
+    INSERT INTO operational_checklists (name, scope)
+    VALUES ('__ci_sg003_pre_trip_probe__', 'PRE_TRIP');
+  EXCEPTION WHEN check_violation THEN
+    v_rejected := true;
+  END;
+
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'PRE_TRIP checklist template must be rejected in V1';
+  END IF;
+
+  DELETE FROM operational_checklists
+  WHERE name IN ('__ci_sg003_on_trip_probe__', '__ci_sg003_post_trip_probe__');
+END;
+$sg003_scope_behavior$;
 
   RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
     table_count, primary_key_count, foreign_key_count, composite_foreign_key_count,
