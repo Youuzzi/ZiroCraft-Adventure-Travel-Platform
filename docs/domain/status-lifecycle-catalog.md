@@ -1,5 +1,8 @@
 # Katalog Status dan Lifecycle Domain V1
 
+> **SG-003/SG-004 amendment notice:** DeparturePreparation, DeparturePreparationChecklistRecord, DepartureCrewAssignment lifecycle states, and the SG-004 CrewRole lifecycle below are historical proposals superseded for V1. No PRE_TRIP readiness state machine or planned crew assignment state machine is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+
+
 > Status: baseline teknis final untuk CHECK allowlist dan state machine V1, 5 Desember 2026. Status tidak menetapkan kebijakan komersial NUN yang masih terbuka. Kondisi yang bergantung pada kebijakan tersebut ditandai eksplisit.
 
 ## 1. Prinsip
