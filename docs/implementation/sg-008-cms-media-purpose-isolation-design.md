@@ -122,7 +122,7 @@ Required invariants:
 
 This model binds Payment proof to Booking before PaymentSubmission exists, Refund proof to a specific RefundPayoutAttempt, and Finance attachment to an Expense. Therefore Finance flow creates Expense first without attachment, then uploads and attaches; failed upload does not corrupt or duplicate the Expense record.
 
-### 4.3 Purpose guard matrix
+### 4.4 Purpose guard matrix
 
 | Association | Expected purpose | Null allowed |
 |---|---|---|
