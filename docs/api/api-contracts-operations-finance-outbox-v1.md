@@ -53,7 +53,7 @@ Before history finalization, every ACTIVE participant must have terminal attenda
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `Idempotency-Key`, optional `expectedPreparationVersion` when the approved mandatory-preparation policy applies, optional initial summary; server timestamp | TripExecution IN_PROGRESS; when mandatory policy is approved, requires matching READY Preparation version and atomically snapshots CONFIRMED planned crew into actual CrewAssignment |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `Idempotency-Key`, optional `expectedPreparationVersion` when the approved mandatory-preparation policy applies, optional initial summary; server timestamp | TripExecution IN_PROGRESS; conditional SG-003 READY gate; rejects unresolved PLANNED crew rows; atomically snapshots CONFIRMED planned crew into actual CrewAssignment and marks sources ACTUALIZED |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
@@ -109,9 +109,9 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
-| POST `/admin/crew` | `crew.manage` | `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
+| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields | CrewProfile; private phone response separately permissioned |
-| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | Reason | INACTIVE/ARCHIVED; rejected while active planned or in-progress actual assignments exist |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED; rejected while active planned or in-progress actual assignments exist |
 | GET `/admin/operations/crew-roles` | `crew.read` | Query isActive | CrewRole code/displayName list |
 | POST `/admin/operations/crew-roles` | `operations.crew.roles.manage` | `Idempotency-Key`, `code`, `displayName`, `sortOrder` | Active CrewRole; code immutable after creation |
 | PUT `/admin/operations/crew-roles/{code}` | `operations.crew.roles.manage` | `displayName?`, `sortOrder?`, `isActive?` | Updated role; deactivation does not rewrite historical assignment |
