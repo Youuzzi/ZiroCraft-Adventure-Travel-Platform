@@ -1,6 +1,8 @@
 # Spesifikasi Alur Bisnis
 
 > Status: Spesifikasi bisnis awal. State machine dan rincian domain final diselesaikan pada perancangan domain.
+>
+> **SG-002 hold:** Booking tetap berubah menjadi `CONFIRMED` setelah pembayaran DP/FULL terpilih berhasil diverifikasi. Live attendance/check-in/actual-departure dan registrasi Operations yang terkait SG-002 bukan delivery aktif saat ini; jangan menganggap manifest attendance atau port integrasinya tersedia sampai SG-002 secara eksplisit dibuka kembali.
 
 ## 1. Prinsip alur
 - Setiap proses memiliki aktor, prasyarat, hasil, dan kondisi gagal.
