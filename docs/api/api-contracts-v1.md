@@ -1,5 +1,7 @@
 # Kontrak API V1
 
+> **SG-002 hold:** The Operations attendance routes and live manifest/check-in/departure behavior below are future design only. SG-002 is ON HOLD; do not implement those endpoints, permissions, or Booking-to-Operations registration until the product owner explicitly resumes it. The verified selected DP/FULL trigger that moves Booking to `CONFIRMED` remains approved and separate.
+
 > Status: kontrak rancangan engineering untuk integrasi frontend. Dokumen ini menetapkan bentuk resource, endpoint, permission, payload inti, error, dan idempotency. Status endpoint adalah **Rancangan** sampai controller, DTO, authorization guard, OpenAPI, dan integration test tersedia pada branch `main`. Kontrak ini tidak menetapkan kebijakan bisnis NUN yang masih terbuka.
 
 ## 1. Konvensi umum
