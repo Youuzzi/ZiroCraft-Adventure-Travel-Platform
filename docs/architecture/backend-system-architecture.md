@@ -133,7 +133,7 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 
 ## Keputusan bisnis yang masih terbuka
 
-- Penanganan pembayaran terlambat/expiry dan penanganan pembayaran kurang/lebih.
+- Masa berlaku instruksi `BALANCE`, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, serta penanganan pembayaran kurang/lebih. Initial `FULL`/`DEPOSIT` instruction expiry 15 menit dan late-payment reconciliation sudah diputuskan dan bukan lagi open decision.
 - Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Strategi locking final setelah implementasi dan pengujian kapasitas.
