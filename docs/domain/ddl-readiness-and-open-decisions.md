@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). SG-002 attendance schema proposal remains explicitly ON HOLD at the product owner's request. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
@@ -148,7 +148,7 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 
 ## Schema gaps discovered during implementation blueprinting
 
-Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted Evidence upload binding) serta SG-008 (MediaAsset purpose/upload-intent isolation); SG-003 tidak memiliki PRE_TRIP persistence dan checklist scope sudah dibatasi ke ON_TRIP/POST_TRIP melalui PR #61. Gap schema yang masih berupa proposal V1 adalah live attendance terpisah dari Departure History (SG-002) dan minimal Departure-scoped crew roster (SG-004). SG-005 durable rate limiting dan SG-006 MFA challenge-expiry decision telah diselesaikan di main. Proposal SG-002/SG-004 tidak boleh dianggap sebagai tabel yang sudah dimigrasikan. Rujuk [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), [SG-002 Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md), dan [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) untuk status dan batas masing-masing.
+Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted Evidence upload binding) serta SG-008 (MediaAsset purpose/upload-intent isolation); SG-003 tidak memiliki PRE_TRIP persistence dan checklist scope sudah dibatasi ke ON_TRIP/POST_TRIP melalui PR #61. Gap schema yang masih berupa proposal V1 adalah live attendance terpisah dari Departure History (SG-002, **ON HOLD**) dan minimal Departure-scoped crew roster (SG-004). SG-005 durable rate limiting dan SG-006 MFA challenge-expiry decision telah diselesaikan di main. Proposal SG-002/SG-004 tidak boleh dianggap sebagai tabel yang sudah dimigrasikan. Rujuk [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), [SG-002 Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md), dan [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) untuk status dan batas masing-masing.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
