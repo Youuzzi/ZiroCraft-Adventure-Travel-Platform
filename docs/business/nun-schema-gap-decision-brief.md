@@ -2,7 +2,7 @@
 
 > Purpose: a concise meeting aid for decisions that belong to NUN. Technical architecture, database design, API contracts, security controls, transaction boundaries, and implementation choices remain ZiroCraft's responsibility.
 >
-> Status: recommendations remain proposals unless marked otherwise. WNI-only V1 is a product-owner decision awaiting NUN operational sign-off; the other listed items remain business questions. Record answers in the [Client Decision Register](./client-decisions-and-open-items.md). Do not start schema/runtime implementation for a gap until its required business gates are closed and engineering review passes.
+> Status as of 8 December 2026: this is a meeting aid, not an active schema authorization. SG-001 checkout and SG-008 media-purpose schema changes are already merged; SG-003/SG-004 scope has been simplified and closed via PR #60/#61. WNI-only V1 remains a product-owner policy with NUN operational sign-off tracked separately. SG-002 attendance is explicitly ON HOLD at the product owner's request; its four operational questions below are retained for a future meeting only and must not be treated as authorization to continue SG-002. The Client Decision Register is the current source of truth for open business decisions.
 
 ## 1. SG-001 — Booking and Public Checkout
 
@@ -28,7 +28,10 @@
 
 No NUN business-policy decision is currently required for the purpose-isolation design. ZiroCraft owns the technical classification and enforcement. NUN may later confirm which staff roles should receive CMS, Catalog, Payment, Refund, and Finance permissions, but that does not change the database purpose boundary.
 
-## 3. SG-002 — Departure Participant Attendance
+## 3. SG-002 — Departure Participant Attendance (ON HOLD)
+
+> The design/decision questions below are retained for later resumption only. Do not start further SG-002 audit, schema design, or implementation until the product owner explicitly resumes this workstream.
+
 
 ### 3.1 Booking confirmation after payment — decided by product owner
 - **V1 rule:** Once the selected payment stage is successfully verified, Booking automatically becomes `CONFIRMED`: a verified DP meeting the selected DP amount (minimum 50%, below 100%) is sufficient, and a verified FULL payment (100%) is sufficient.
