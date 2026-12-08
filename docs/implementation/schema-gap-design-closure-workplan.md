@@ -16,7 +16,7 @@ Every gap must be traceable across business rules and ownership; lifecycle; data
 | SG-008 CMS Media purpose isolation | Complete via closure review | Five-purpose MediaAsset isolation, upload intents, association guards, publication/claim protections merged via PR #46 | Not implemented | Populated target DB/storage preflight, provider/scanner/CDN/KMS selection, staging proof, media workers, retention/legal-hold policy |
 | SG-003 PRE_TRIP | Complete via controlled amendment PR #60 | No preparation/readiness tables. Execution-only checklist scope CHECK limiting templates to ON_TRIP/POST_TRIP merged via PR #61 | Not implemented | Documentation/schema scope closure complete; no NUN policy gate remains for the removed workflow |
 | SG-004 Departure crew roster | Complete via controlled amendment PR #60 and minimal roster specification | Proposed departure_crew_roster_entries; migration not yet created | Not implemented | Physical schema review, roster migration, API/runtime/frontend and history snapshot implementation when implementation is authorized; NUN role labels remain editable text |
-| SG-002 Attendance | Design package exists; next audit/closure target | DepartureParticipantAttendance not yet migrated | Not implemented | Four NUN decisions and final cross-contract/schema/test review |
+| SG-002 Attendance | Design package exists; intentionally ON HOLD at product owner's request | DepartureParticipantAttendance not yet migrated | Not implemented | Do not audit/close/implement until product owner explicitly resumes; four NUN decisions remain recorded for later |
 
 ## 3. SG-003 / SG-004 current authority
 
