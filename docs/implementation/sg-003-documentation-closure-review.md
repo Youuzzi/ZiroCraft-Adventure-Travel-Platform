@@ -1,6 +1,6 @@
 # SG-003 Documentation Closure Review
 
-> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT PR #60.** The earlier checklist/readiness package is retained as audit history, not the current V1 scope. SG-003 cross-document reconciliation is complete: no PRE_TRIP persistence/readiness exists; execution checklist templates are ON_TRIP/POST_TRIP only. Current authority is the [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT PR #60.** All HOLD statements, NUN decision gates, and next actions below reflect the original checklist/readiness proposal and are historical only; those PRE_TRIP decisions were retired when the workflow was removed from V1. Current SG-003 scope is editorial participant guidance plus offline coordination, with no PRE_TRIP persistence/readiness and ON_TRIP/POST_TRIP execution checklists only. Current authority is the [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
 > Review scope: documentation consistency only. No schema migration, runtime implementation, PostgreSQL migration test, Admin browser E2E, or production behavior is claimed.
@@ -8,9 +8,9 @@
 ## 1. Verdict
 
 **SG-003 documentation package: COMPLETE.**  
-**SG-003 design decision: HOLD — three NUN policy gates remain.**
+**Historical review-time design status: HOLD — superseded by PR #60; these three PRE_TRIP decisions are no longer active V1 gates.**
 
-The documentation package is ready to guide future implementation once the three policy decisions are resolved. It does not authorize implementation.
+The original package was a proposed design only. PR #60 removed the PRE_TRIP subsystem from V1; do not use its historical readiness rules or next actions as current implementation requirements.
 
 ## 2. Cross-document coverage
 
@@ -49,7 +49,6 @@ No answer is inferred. The engineering recommendation is documented as a proposa
 
 ## 6. Next actions
 
-1. Obtain NUN decisions #15–#17 in the client decision register, one at a time.
-2. Record each decision and update the SG-003 design/API/frontend/test specifications through controlled documentation change.
-3. Complete SG-004 and SG-002 design dependencies before deriving the final Operations implementation sequence.
-4. Only after all applicable design/policy gates close, authorize schema/runtime work in a separate stage.
+1. No further SG-003 PRE_TRIP policy decisions or implementation actions remain active; the workflow was removed by PR #60.
+2. Use the controlled amendment and current API/testing/readiness documents as the only active SG-003 scope references.
+3. Keep SG-002 attendance as a separate workstream; it is not part of this historical closure review.
