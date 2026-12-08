@@ -3,7 +3,7 @@
 > **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** The planned/actual lifecycle, CrewRole catalogue, overlap triggers/buffers, confirmation state machine, and atomic TripExecution handoff described below are not V1 requirements. Current V1 retains only a simple Admin-maintained crew roster per Departure; offline confirmation/availability/coordination remain NUN responsibilities. Follow [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
-> Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR FOUR NUN POLICY GATES.** SG-004 domain, API, authorization, transaction, overlap, schema-dictionary, lifecycle, test traceability, integration, frontend, and readiness specifications are cross-linked. The four NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migration, runtime API, trigger, worker, or production activation. Current main still stores CrewAssignment only under TripExecution.
+> Historical authoring status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR FOUR NUN POLICY GATES.** This status and all planned/actual automation details below describe the superseded proposal only. PR #60 replaced it with the minimal Departure-scoped crew roster; the four automation policy gates are no longer V1 blockers. Do not use this document as current implementation guidance.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -251,7 +251,7 @@ No schema change is authorized by this design. Before implementation:
 
 ## 12. Design closure verdict
 
-The separation of planned/actual facts, source linkage, overlap guard strategy, lifecycle, handoff transaction, audit/privacy, migration/backfill, API/idempotency, authorization, transaction lock ordering, schema/data dictionary, test traceability, and frontend behavior are documented and cross-linked. The documentation package is **COMPLETE**. SG-004 remains **DESIGN HOLD** until the four NUN gates in §10 are answered; it depends on SG-003's TripExecution start contract. This document does not authorize implementation.
+The original planned/actual automation proposal was marked **COMPLETE / DESIGN HOLD** at the time of authoring. That hold was superseded by PR #60, which removed the CrewRole catalogue, confirmation lifecycle, overlap/buffer engine, and TripExecution handoff from V1. The current minimal roster contract is in [SG-004 Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md); the historical proposal below must not be implemented.
 
 ## 13. Related documents
 
