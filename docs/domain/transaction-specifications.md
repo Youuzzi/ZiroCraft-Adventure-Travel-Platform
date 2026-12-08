@@ -1,6 +1,8 @@
 # Spesifikasi Transaksi dan Konsistensi
 
-> **SG-003/SG-004 amendment notice:** The SG-003 PRE_TRIP snapshot/readiness lock protocol and SG-004 planned/actual overlap, row-lock, and atomic handoff protocols below are superseded for V1. No PRE_TRIP Preparation transaction or READY gate is required. Crew roster writes are simple Departure-scoped administrative transactions; no automated cross-Departure overlap/buffer validation or TripExecution handoff is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md). Remaining generic/SG-002 transaction rules are unaffected.
+> **SG-003/SG-004 amendment notice:** The SG-003 PRE_TRIP snapshot/readiness lock protocol and SG-004 planned/actual overlap, row-lock, and atomic handoff protocols below are superseded for V1. No PRE_TRIP Preparation transaction or READY gate is required. Crew roster writes are simple Departure-scoped administrative transactions; no automated cross-Departure overlap/buffer validation or TripExecution handoff is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+>
+> **SG-002 hold notice:** Attendance transaction rules below are retained as historical design/contract material only. SG-002 is ON HOLD at the product owner's request. Do not treat these paragraphs as authorization to continue SG-002 audit/design, create migrations, or implement attendance runtime; resume only after explicit product-owner instruction. Generic Booking/payment transaction rules remain applicable, but any runtime path that requires the SG-002 Operations attendance port must record that dependency as not yet available.
 
 
 > Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final.
