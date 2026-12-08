@@ -3,7 +3,7 @@
 > **SUPERSEDED FOR V1 — HISTORICAL BASELINE.** This detailed checklist/readiness design is retained for traceability only. The current NUN operating model has no internal PRE_TRIP checklist, DeparturePreparation aggregate, readiness state, evidence workflow, or mandatory TripExecution readiness gate. Follow [SG-003/SG-004 Controlled Operational Simplification Amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
-> Status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR THREE NUN POLICY GATES.** SG-003 design, API, authorization, transaction, schema-dictionary, traceability, testing, integration, and frontend specifications are cross-linked. The three NUN decisions remain explicit gates; this does not authorize Prisma models, SQL migrations, API runtime, worker code, or production activation. Current main continues to store ChecklistRecord only under TripExecution.
+> Historical authoring status: **DESIGN DOCUMENTATION PACKAGE COMPLETE — DESIGN HOLD FOR THREE NUN POLICY GATES.** This status and all PRE_TRIP workflow details below describe the superseded proposal only. PR #60 removed the PRE_TRIP subsystem and its three policy gates from V1; PR #61 restricts persisted execution checklist scope to ON_TRIP/POST_TRIP. Do not use this document as current implementation guidance.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -242,7 +242,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 12. Design closure verdict
 
-The core domain model, snapshot semantics, required/optional rules, readiness gate, execution handoff, audit/privacy, concurrency, migration/backfill, API semantics, authorization, transaction lock order, data dictionary/logical schema, test traceability, module integration, frontend behavior, and readiness gates are documented and cross-linked. The documentation package is **COMPLETE**. SG-003 remains **DESIGN HOLD** until the three NUN policy gates in §10.1 are answered; the pending choices are not to be inferred from the engineering recommendations. This document does not authorize implementation.
+The original PRE_TRIP proposal documentation package was marked **COMPLETE / DESIGN HOLD** at the time of authoring. That hold is historical and was superseded when PR #60 removed the PRE_TRIP subsystem from V1. The old readiness gate, preparation aggregate, and policy choices below are not current requirements and must not be implemented. Current scope is governed by the controlled operational simplification amendment.
 
 ## 13. Related documents
 
