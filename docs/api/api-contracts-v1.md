@@ -249,7 +249,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | GET `/admin/operations/departures/{id}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
 | POST `/admin/operations/departures/{id}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
 
-Manifest membedakan registered participants, attendance, dan actually departed. SG-002 live attendance dan SG-004 simple Departure crew roster masih memerlukan schema/runtime implementation. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
+Manifest target membedakan registered participants, attendance, dan actually departed. SG-002 live attendance masih ON HOLD dan bukan delivery aktif; jangan implementasikan schema/runtime sebelum eksplisit dibuka kembali. SG-004 simple Departure crew roster masih memerlukan schema/runtime implementation. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
 
 ## 8. Finance
 
@@ -342,6 +342,6 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking becomes CONFIRMED after the selected payment stage is verified: the chosen DP amount (minimum 50%, below 100%) or FULL 100%. The transition is system-owned and invokes Operations attendance registration atomically.
+- Booking becomes CONFIRMED after the selected payment stage is verified: the chosen DP amount (minimum 50%, below 100%) or FULL 100%. The transition is system-owned and remains an approved business rule. Atomic Operations attendance registration is the future SG-002 target integration and is deferred while SG-002 is ON HOLD; do not implement the port or claim this handoff is available until explicit resumption.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).
