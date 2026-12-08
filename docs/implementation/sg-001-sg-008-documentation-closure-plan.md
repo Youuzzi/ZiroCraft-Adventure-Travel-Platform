@@ -1,6 +1,6 @@
 # SG-001 / SG-008 Documentation Closure Plan V1
 
-> Status: **SG-001 AND SG-008 DOCUMENTATION COMPLETE — DOCUMENTATION ONLY.** SG-001's controlled 15-minute initial payment-instruction expiry amendment is applied to Booking/Payment API Contract §4.1–4.2 and reconciled with runtime/frontend/traceability specifications. SG-008's design, schema enforcement, runtime/frontend/testing specifications, engineering baseline, and cross-document review are closed. Neither status authorizes runtime implementation, provider provisioning, database migration, E2E execution, or production activation.
+> Status: **SG-001 AND SG-008 DOCUMENTATION COMPLETE — DOCUMENTATION ONLY.** SG-001's controlled 15-minute initial payment-instruction expiry amendment is applied to Booking/Payment API Contract §4.1–4.2 and reconciled with runtime/frontend/traceability specifications. SG-008's design, schema enforcement, runtime/frontend/testing specifications, engineering baseline, and cross-document review are closed. Neither status authorizes runtime implementation, provider provisioning, database migration, E2E execution, or production activation. **SG-002 remains ON HOLD; closure of this documentation plan or the repository-wide audit does not resume or authorize SG-002.**
 
 ## 1. Purpose and authority
 
