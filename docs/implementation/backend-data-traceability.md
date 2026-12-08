@@ -1,5 +1,7 @@
 # Data Traceability Backend V1
 
+> **SG-002 hold:** Rows/use cases referencing `DepartureParticipantAttendance`, live manifest attendance, or attendance Operations ports are future design traceability only. SG-002 is ON HOLD; do not create migrations, endpoints, or runtime mappings until explicitly resumed. The approved Booking `CONFIRMED` trigger remains separate; attendance registration is a deferred dependency.
+
  > **SG-003/SG-004 current authority:** Traceability rows below reflect the simplified scope in [the controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md). No PRE_TRIP readiness persistence; simple Departure crew roster only, with no lifecycle automation or handoff.
 
 
