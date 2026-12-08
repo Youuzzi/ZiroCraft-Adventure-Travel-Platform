@@ -1,5 +1,7 @@
 # Spesifikasi Pengujian Backend V1
 
+> **SG-002 hold:** The SG-002 detailed acceptance suite and tests requiring `DepartureParticipantAttendance`/Operations registration are deferred and must not be implemented or treated as current CI acceptance scope until SG-002 is explicitly resumed. Booking's verified DP/FULL `CONFIRMED` trigger remains approved; its atomic attendance handoff is a blocked dependency, not a substitute/mock test implementation.
+
 > **Current scope:** SG-003/SG-004 replacement scenarios SG003-OPS-001..004 and SG004-ROSTER-001..006 are the active V1 acceptance baseline. Earlier SG003-PREP and SG004-CREW scenarios are historical/superseded. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
