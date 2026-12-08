@@ -27,7 +27,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Prisma Schema dan migration `main` sekarang memuat 100 model/tabel dan 876 kolom skalar setelah SG-008 (PR #46), dengan tujuh migration yang berhasil dijalankan pada PostgreSQL 18.7 bersih di CI #529. SG-001 dan SG-008 persistence/schema sudah merged; runtime checkout, media upload/storage/scanner, workflow integration/concurrency, seed strategy, dan production rollout tetap pekerjaan terpisah. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+Prisma Schema `main` memuat 100 model/tabel dan 876 kolom skalar dengan delapan migration, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), dan SG-003 checklist-scope constraint (PR #61). PostgreSQL 18.7 clean migration/catalog assertions, lint, typecheck, tests, dan build lulus pada main CI #47932644722. SG-001/SG-008 persistence serta SG-003 scope constraint sudah berada di database; runtime workflow bisnis, provider/storage/scanner adapters, integrasi, seed strategy, dan production rollout tetap pekerjaan terpisah. Keputusan bisnis NUN yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
 
 ## Local development
 
@@ -40,7 +40,7 @@ Prisma Schema dan migration `main` sekarang memuat 100 model/tabel dan 876 kolom
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Prisma Schema saat ini memuat 100 model dan 876 kolom skalar. PostgreSQL catalog setelah tujuh migration memuat 187 foreign keys (33 composite FKs), 122 non-primary unique indexes (25 partial/expression unique indexes), 48 operational indexes, 197 CHECK constraints, dan 53 triggers. Clean migration/catalog validation SG-008 lulus pada PR CI #47846784125 dan main push CI #47847232577. Tidak ada production deployment. Jangan deploy ke production sebelum target DB/storage preflight, seed, backup, dan release plan disetujui.
+Prisma Schema saat ini memuat 100 model dan 876 kolom skalar. PostgreSQL catalog setelah delapan migration memuat 187 foreign keys (33 composite FKs), 122 non-primary unique indexes (25 partial/expression unique indexes), 48 operational indexes, 198 CHECK constraints, dan 53 triggers. Clean migration/catalog validation, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Jangan deploy ke production sebelum target DB/storage preflight, seed, backup, dan release plan disetujui.
 
 
 
