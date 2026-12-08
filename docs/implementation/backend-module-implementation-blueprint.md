@@ -1,5 +1,7 @@
 # Backend Module Implementation Blueprint
 
+> **SG-002 hold:** Operations manifest/live attendance/check-in/actual-departure capabilities that depend on `DepartureParticipantAttendance` are future scope only while SG-002 is ON HOLD. Do not implement or expand those capabilities until explicitly resumed. Current Operations runtime scope must not claim live attendance readiness; Booking confirmation's verified DP/FULL trigger remains a separate approved business rule, with attendance handoff blocked.
+
 > Status: spesifikasi implementasi V1. Dokumen ini melengkapi desain domain/schema/API yang sudah ada. Semua endpoint yang belum memiliki controller, DTO, authorization, OpenAPI, dan integration test pada main tetap berstatus rancangan. Tidak ada bagian dokumen ini yang mengklaim modul bisnis sudah berjalan.
 
 ## 1. Tujuan dan aturan penggunaan
