@@ -159,7 +159,7 @@ Response sukses memuat:
 - `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
-Skema DP V1 adalah satu pembayaran awal minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Balance deadline paling lambat H-3 telah dikonfirmasi. Penanganan expiry/late payment dan Booking CONFIRMED setelah DP vs lunas tetap policy NUN.
+Skema DP V1 adalah satu pembayaran awal minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Balance deadline paling lambat H-3 telah dikonfirmasi. Booking menjadi CONFIRMED setelah DP terpilih yang terverifikasi atau FULL 100% terverifikasi. Instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; expiry dan late-payment reconciliation mengikuti kontrak Booking/Payment §4.1–4.2. Konsekuensi H-3 bagi peserta yang masih berkomunikasi dan validitas instruksi BALANCE tetap terpisah dari aturan tersebut.
 
 ## 4. CMS dan media Admin
 
