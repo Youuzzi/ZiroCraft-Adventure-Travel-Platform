@@ -101,6 +101,6 @@ If Operations continues to record actual crew during an IN_PROGRESS TripExecutio
 9. TripExecution start is not blocked by an empty/unconfirmed roster and does not perform automatic handoff.
 10. No crew account, automated overlap, multi-role, or buffer engine is introduced.
 
-## 10. Open NUN confirmation
+## 10. Non-blocking vocabulary note
 
-Confirm NUN's actual role labels and whether any additional non-sensitive assignment field is needed. Until confirmed, the role label remains editable text and the optional note is not a place for sensitive personal data.
+No NUN decision blocks this minimal roster contract. Exact crew role labels are intentionally editable text and can be entered by Admin using NUN's operational vocabulary; ZiroCraft must not impose a fixed role catalogue. The optional note is only for non-sensitive operational context and must never contain private phone, identity, health, or other restricted data.
