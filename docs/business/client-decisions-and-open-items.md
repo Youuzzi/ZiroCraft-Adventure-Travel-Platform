@@ -115,7 +115,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.
 - Admin UI must not rely on hidden buttons as authorization. Backend enforces every request.
 - Public surfaces must never expose participant PII, drafts, payment/refund proof, Finance records, crew private data, or internal notes.
-- Participant manifest distinguishes registered participant vs actual attendance/departed roster. Historical Departure records and Restricted Evidence Archive are separate from operational data and ordinary audit logs.
+- **Future SG-002 design only (ON HOLD):** participant manifest distinguishes registered participant vs actual attendance/departed roster. This is not authorization to build live attendance/check-in/departure tracking until the product owner explicitly resumes SG-002. Historical Departure records and Restricted Evidence Archive remain separate from operational data and ordinary audit logs.
 - Stable IDs are opaque UUIDs; NIK is never a key.
 - Retention execution, legal hold, backup expiry/deletion propagation, and erasure workflows are engineering mechanisms; NUN supplies only business/legal retention requirements that are not already prescribed.
 
