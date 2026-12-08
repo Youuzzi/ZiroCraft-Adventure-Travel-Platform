@@ -93,7 +93,7 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Cleanup worker races claim through the DB-mediated DELETING reservation: if claim wins, no object deletion; if reservation wins, claim is rejected. Exact-version delete retries, already-missing-object reconciliation, and Legal Hold checks are idempotent.
 - Legacy Booking/BookingParticipant rows remain intake version 0, readable, and are not fabricated/backfilled with invented PII. V1 Booking commit requires one Booker attestation, exact participant_count complete records, and one KTP_FRONT evidence record per participant.
 
-## SG-002 detailed acceptance suite
+## SG-002 detailed acceptance suite (FUTURE / DEFERRED — ON HOLD)
 
 Canonical model, registration timing, and state transitions: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md). Add at least:
 - Booking PENDING_PAYMENT creates no attendance; Booking CONFIRMED creates exactly one ACTIVE/PENDING/PENDING row per participant in the same transaction.
