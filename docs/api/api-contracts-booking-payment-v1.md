@@ -381,11 +381,11 @@ Rules:
 
 ## 10. Open schema/API decisions before implementation
 
-1. Audit apakah schema BookingParticipant yang ada telah menyimpan seluruh field peserta yang dikonfirmasi dan konfirmasi per peserta; tambahkan persistence/constraint hanya jika ada yang belum tersedia.
-2. Required participant fields sudah dikonfirmasi; dokumen tambahan per product/mountain hanya jika ada persyaratan resmi yang terverifikasi.
+1. SG-001 participant fields, Booker-level attestation, checkout context/participant slots, and temporary KTP upload persistence are implemented in the main Prisma/SQL baseline (PR #40); runtime checkout and provider/scanner adapters remain unimplemented.
+2. Required participant fields and KTP-front-only V1 rule are confirmed; product/mountain-specific additional documents require a verified official requirement.
 3. Verified Booker/participant access mechanism for public Booking summary, payment submission and Offer acceptance.
 4. Under/overpayment operational resolution and whether an exception state/model is required.
-5. Due dates, unpaid Booking expiry, late-payment handling and resubmission windows.
+5. The initial FULL/DEPOSIT payment-instruction expiry is closed at 15 minutes after successful issuance, with server-authoritative `validUntil`, atomic Booking expiry/capacity release/instruction revocation, and late-payment reconciliation. Still open: final H-3 consequence for a reachable participant, later BALANCE instruction validity, and any separate payment resubmission window.
 6. Customer cancellation eligibility, DP treatment, refund amount and refund SLA start clock.
 7. Capacity release timing after participant cancellation.
 8. Partial payout remains disabled; confirm whether single payout per Refund is the operational rule.
