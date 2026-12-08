@@ -3,7 +3,7 @@
 > **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 8 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60. SG-002 adalah workstream dokumentasi berikutnya. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status per 8 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. SG-002 attendance design is explicitly ON HOLD at the product owner's request; do not start its next audit or implementation until resumed. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -214,12 +214,12 @@ See SG-008 Runtime Implementation Specification for provider-neutral adapter and
 
 ## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
 
-**SG-001 and SG-008 database/schema baselines are merged to main; SG-003/SG-004 documentation closure was merged via PR #60 and the SG-003 checklist-scope CHECK was merged via PR #61. SG-003 has no PRE_TRIP persistence; main restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster proposal but no roster migration. SG-002 remains the next design/documentation workstream after the repository-wide documentation audit/readiness review. Runtime implementation remains on hold until that review is complete.**
+**SG-001 and SG-008 database/schema baselines are merged to main; SG-003/SG-004 documentation closure was merged via PR #60 and the SG-003 checklist-scope CHECK was merged via PR #61. SG-003 has no PRE_TRIP persistence; main restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster proposal but no roster migration. SG-002 is intentionally ON HOLD at the product owner's request. Runtime implementation remains separately gated and is not authorized by this workplan.**
 
 Next sequence:
-1. Finish and merge this repository-wide documentation/schema consistency audit.
-2. Audit and close SG-002 against current Booking confirmation, attendance, history, transaction, authorization, API, and test contracts.
-3. Run a final cross-workstream consistency/readiness review.
+1. Finish the repository-wide documentation/schema consistency audit.
+2. Do not start SG-002 until the product owner explicitly resumes it.
+3. Run a final cross-workstream consistency/readiness review after the remaining docs audit.
 4. Only then derive a separately authorized runtime implementation sequence.
 
 SG-005/SG-006 remain resolved on main via PR #29.
