@@ -1,6 +1,6 @@
 # Hasil Review Integritas Skema PostgreSQL
 
-> Status: review desain historis, 4 Desember 2026. Temuan yang diterima telah direkonsiliasi pada Logical Schema, Data Dictionary, DDL Design, dan migration 0001–0002. Gunakan [schema-ddl-audit](./schema-ddl-audit.md) untuk status implementasi dan CI terkini; matriks skenario pada dokumen ini tetap menjadi masukan integration/concurrency tests.
+> **HISTORICAL REVIEW — 4 DECEMBER 2026; NOT A CURRENT POLICY OR SCHEMA CONTRACT.** Findings accepted from this review were reconciled into the Logical Schema, Data Dictionary, DDL Design, and later migrations. Some decision statements below predate confirmed SG-001 policy and must not be treated as current (notably Booking confirmation after DP/FULL). Use [schema DDL audit](./schema-ddl-audit.md), [Status Lifecycle Catalog](./status-lifecycle-catalog.md), and current API/business contracts for the authoritative baseline; the scenario matrix remains reusable input for integration/concurrency tests.
 
 ## Ringkasan
 
@@ -225,11 +225,11 @@ Kapasitas tetap independen: cancellation decision dapat memicu pelepasan allocat
 
 Lifecycle tidak boleh disimpulkan dari satu status lintas domain. State machine aplikasi menjadi pengendali transisi; CHECK database hanya membatasi allowlist final yang sudah disepakati.
 
-- **Booking vs PaymentObligation:** status Booking tetap milik Booking. Allowlist PaymentObligation yang diterapkan adalah `UNPAID`, `PARTIALLY_PAID`, dan `PAID`; `OVERDUE` diturunkan dari deadline yang terlewati dan saldo yang masih ada. `CANCELLED` bukan state PaymentObligation. DP yang sudah diterima belum otomatis menentukan Booking `CONFIRMED`; kebijakan konfirmasi tetap keputusan bisnis.
+- **Booking vs PaymentObligation (historical review note, superseded):** status Booking tetap milik Booking. Allowlist PaymentObligation yang diterapkan adalah `UNPAID`, `PARTIALLY_PAID`, dan `PAID`; `OVERDUE` diturunkan dari deadline yang terlewati dan saldo yang masih ada. `CANCELLED` bukan state PaymentObligation. The earlier statement that DP did not determine Booking `CONFIRMED` is superseded: Booking becomes `CONFIRMED` after the selected verified DP stage (minimum 50%, below 100%) or verified FULL payment (100%).
 - **Submission vs transaksi uang:** PaymentSubmission `ACCEPTED` hanya boleh commit bersama PaymentVerification `ACCEPTED` dan satu PaymentTransaction yang valid. Jika pencatatan transaksi gagal, keputusan ACCEPTED harus rollback. `REJECTED` atau `WITHDRAWN` tidak menghasilkan PaymentTransaction.
 - **Cancellation:** membuat cancellation request tidak mengubah Booking, PaymentObligation, atau CapacityAllocation. Hanya keputusan yang disetujui dapat mentransisikan Booking ke `CANCELLED`; pelepasan alokasi mengikuti kebijakan kapasitas tersendiri dan harus idempoten.
 - **Refund vs payout:** Refund `PAID` hanya jika agregat payout sukses memenuhi approved_amount. `PARTIALLY_PAID` hanya boleh dipakai bila kebijakan owner mengaktifkan payout sebagian. Attempt `FAILED` tidak menambah jumlah payout; retry membuat attempt baru.
-- **Private Trip Offer:** `SENT` dapat diterima sebelum valid_until; `ACCEPTED` hanya setelah konversi Booking atomik; revisi yang digantikan menjadi `SUPERSEDED`, dan penawaran yang kedaluwarsa menjadi `EXPIRED`. Status awal draft dan penolakan eksplisit pelanggan belum masuk allowlist.
+- **Private Trip Offer:** `SENT` dapat diterima sebelum valid_until; `ACCEPTED` hanya setelah konversi Booking atomik; revisi yang digantikan menjadi `SUPERSEDED`, dan penawaran yang kedaluwarsa menjadi `EXPIRED`. Status awal draft dan penolakan eksplisit pelanggan belum masuk allowlist pada saat review 4 Desember; gunakan allowlist dan schema saat ini untuk status implementasi.
 - **CapacityAllocation:** `ACTIVE` dan `RELEASED` adalah state alokasi; transisi ACTIVE → RELEASED bersyarat, hanya mengurangi counter jika satu baris benar-benar berubah.
 
 Status/allowlist yang masih kandidat pada katalog lifecycle tidak boleh dipromosikan menjadi CHECK final secara otomatis. Status yang belum diputuskan tetap tanpa CHECK final sampai kontrak transisinya lengkap.
