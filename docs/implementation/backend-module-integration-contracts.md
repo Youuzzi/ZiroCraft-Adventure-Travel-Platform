@@ -1,5 +1,7 @@
 # Kontrak Integrasi Antar Modul Backend V1
 
+> **SG-002 hold:** Booking confirmation after verified selected DP/FULL remains the approved Booking business transition. The Operations attendance registration transaction described in §4.2.2 is a future target contract only; SG-002 is ON HOLD. Do not implement the attendance port, table, or handoff until explicitly resumed. Any runtime release requiring that atomic handoff is blocked; do not substitute a no-op/mock or direct cross-module table write.
+
 > **SG-003/SG-004 amendment notice:** Operations no longer owns PRE_TRIP DeparturePreparation or its Scheduling invalidation/TripExecution readiness integration. Crew roster remains an Operations-owned Departure-scoped record, but Scheduling overlap ports and TripExecution planned-to-actual handoff are removed from V1. Existing actual execution records remain separate. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
 
 
@@ -120,7 +122,7 @@ Urutan internal create Booking vs allocate counter boleh mengikuti implementasi 
 
 > Detailed contract and current design gates: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The context is bound to one typed Departure or PrivateTripOffer target, not merely participant_count.
 
-#### 4.2.2 Booking confirmation and attendance registration
+#### 4.2.2 Booking confirmation and attendance registration (FUTURE TARGET — SG-002 ON HOLD)
 
 Attendance is not created during public checkout because the new Booking is PENDING_PAYMENT. When Booking later transitions to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as Booking.status/confirmed_at. Operations creates one ACTIVE/PENDING/PENDING DepartureParticipantAttendance per BookingParticipant; duplicate confirmation is idempotent. If Operations registration fails, Booking confirmation rolls back. Payment verification triggers the Booking confirmation use case but never writes Operations tables directly. The confirmation trigger is settled: verified selected DP payment (minimum 50%, below 100%) or verified FULL payment (100%) transitions Booking to CONFIRMED. Late-arrival and other attendance policies remain separate NUN decisions. See [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md).
 
