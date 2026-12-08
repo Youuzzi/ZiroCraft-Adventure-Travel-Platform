@@ -1,5 +1,6 @@
 # SG-001 / SG-008 Documentation Closure Review
 
+> Status: **HISTORICAL REVIEW SNAPSHOT**. The review-time statement in §5 that the 15-minute expiry discrepancy remained open was superseded by the controlled SG-001 API amendment merged through PR #55 and the repository-wide reconciliation in PR #61. Current API/runtime/frontend/traceability contracts on `main` are authoritative.  
 > Review date: 7 December 2026  
 > Original baseline: main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1` (PR #53 merge); controlled amendment baseline: this SG-001 API amendment PR.  
 > Scope: documentation consistency and relative-link integrity only. No runtime, provider, populated target database, E2E, or production verification is claimed.
@@ -64,11 +65,11 @@ No production database migration, storage provisioning, runtime media API, or E2
 
 ## 5. Frozen-source integrity
 
-No frozen SG-001/SG-008 design, API, authorization, module integration, transaction, or backend testing contract was modified by this review. The 15-minute expiry discrepancy remains visible and controlled through the separate proposal; it has not been silently reconciled.
+At the time of this original review, the 15-minute expiry discrepancy was tracked through a controlled proposal. That discrepancy was subsequently resolved by the approved amendment merged through PR #55: Booking/Payment API §4.1–4.2 is canonical, and dependent runtime/frontend/traceability documents were reconciled. This historical review is retained as an audit record, not as current implementation guidance.
 
 ## 6. Next actions
 
-1. Keep SG-001 and SG-008 in Documentation Complete; runtime implementation remains a separate stage.
-2. Before affected SG-001 runtime work, follow the amended API contract exactly and complete application/security/provider readiness gates.
-3. Obtain the remaining NUN-owned policy decisions before activating their affected production workflows.
+1. Preserve SG-001 and SG-008 Documentation Complete as documentation status; runtime implementation remains separate and has not started.
+2. Use the amended Booking/Payment API contract and current runtime/frontend/traceability specifications on `main`; do not treat the old discrepancy note as open.
+3. Obtain remaining NUN-owned policy decisions before activating their affected production workflows.
 4. Keep runtime implementation, integration testing, browser E2E, and production readiness as later, distinct stages.
