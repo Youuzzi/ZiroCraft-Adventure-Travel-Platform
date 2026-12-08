@@ -272,13 +272,13 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 
 ## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
 
-1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot.
+1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot (SG-002, currently on hold).
 2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
 3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
-5. Implementasikan retention/Legal Hold worker dan deletion propagation.
-6. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
-7. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
-8. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
+4. Implementasikan retention/Legal Hold worker dan deletion propagation.
+5. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
+6. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
+7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
 SG-002 live attendance remains a schema/runtime gap. SG-003 has no PRE_TRIP persistence; checklist templates are ON_TRIP/POST_TRIP only. SG-004's simple Departure roster contract is documented, but its roster persistence migration remains pending. See [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
