@@ -46,7 +46,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 
 ## 4. CI verification boundary
 
-The current main CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, SG-003 checklist-scope assertion/probe, lint, typecheck, tests, and build. Main push CI #47930574976 passed.
+The current main CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, SG-003 checklist-scope assertion/probe, lint, typecheck, tests, and build. Main push CI #47930574976 passed; the later full successful schema-baseline validation is CI #47932644722. Documentation-only changes after that baseline are validated by their own subsequent CI runs.
 
 Not yet verified:
 - populated target DB/storage preflight and object inventory;
