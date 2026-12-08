@@ -136,9 +136,9 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 ## 8. Urutan kerja berikutnya
 
 1. Selesaikan audit semantik seluruh dokumentasi dan rekonsiliasi dokumen yang masih stale terhadap `main`.
-2. Setelah audit dokumentasi ditutup, lanjutkan SG-002 sebagai workstream desain/kontrak: validasi model attendance, state machine, policy NUN yang masih terbuka, API, authorization, dan test traceability.
-3. Tinjau dampak SG-002 terhadap PostgreSQL Logical Schema, Data Dictionary, DDL, Prisma, transaction boundaries, dan integration contracts sebelum mengusulkan migration.
-4. Setelah desain SG-002 ditutup dan implementasi diotorisasi, bangun runtime per domain dengan authorization, transaction boundary, idempotency, outbox, dan PostgreSQL integration/concurrency tests.
+2. Setelah audit dokumentasi ditutup, laporkan hasil audit dan tunggu instruksi eksplisit product owner. **SG-002 tetap ON HOLD; penutupan audit dokumentasi tidak otomatis melanjutkan, membuka, atau mengotorisasi SG-002.**
+3. Jangan melakukan audit lanjutan, memperluas desain/kontrak, menyiapkan migration, atau mengimplementasikan SG-002 sebelum product owner secara eksplisit mencabut hold.
+4. Workstream non-SG-002 hanya dapat dijadwalkan melalui urutan implementasi terpisah setelah otorisasi; setiap dependensi ke Operations attendance port harus tetap dinyatakan sebagai dependency yang belum tersedia, bukan diisi dengan implementasi SG-002 terselubung.
 5. Uji runtime database roles, audit redaction, Legal Hold/retention worker, Restricted Evidence authorization, seed/reference data, upgrade path, query plans, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
 6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
 
