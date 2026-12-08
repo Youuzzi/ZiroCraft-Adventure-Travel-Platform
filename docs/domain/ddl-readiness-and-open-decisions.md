@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PostgreSQL 18.7 clean migration/catalog CI dan full main CI #47930574976 berhasil. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
@@ -37,11 +37,11 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
 | Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50% dan balance sisa; nominal DP dihitung backend | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
-| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 sudah ditetapkan; penanganan pembayaran terlambat/expiry masih menunggu NUN |
+| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap menunggu NUN |
 | Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
 | Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
 | Pilihan FULL/DP | Payment plan tersimpan pada kewajiban | CONFIRMED: semua produk Open Trip dan Private Trip mendukung DP; FULL tetap tersedia |
-| Booking expiry | `expires_at`/deadline nullable dan status terpisah | Tetapkan kapan Booking unpaid/DP kedaluwarsa dan efek pembayaran terlambat |
+| Booking/payment-instruction expiry | Deadline instruksi awal FULL/DEPOSIT ditetapkan 15 menit sejak instruksi berhasil diterbitkan; `validUntil` dari server adalah otoritas | Implementasikan expiry atomik, pelepasan kapasitas sekali, revoke instruksi, dan rekonsiliasi pembayaran terlambat tanpa auto-reactivation; kebijakan H-3 tetap dipisahkan |
 | Private Trip temporary hold | Tidak ada hold default; request/offer tidak menahan kapasitas | Jika ingin hold, tentukan durasi, trigger, pelepasan, dan expiry sebelum fitur diaktifkan |
 | Laporan Finance | Catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan | Definisikan kas/akrual, pengakuan pendapatan, periode, pajak, dan format laporan sebelum menyebutnya laporan akuntansi formal |
 
@@ -114,7 +114,7 @@ Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan pol
 5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
 6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
 
-Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, dan Booking/payment expiry tetap PENDING NUN. Booking confirmation after verified selected DP or FULL payment is CONFIRMED and is no longer an open decision. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after verified selected DP or FULL payment is CONFIRMED and is no longer an open decision. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
@@ -135,11 +135,11 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 
 ## 8. Urutan kerja berikutnya
 
-1. Lanjutkan implementasi backend berdasarkan urutan dependensi domain; Prisma Schema dan lima migration database sudah tersedia.
-2. Bangun repository/use case per domain dengan authorization backend, transaction boundary, idempotency, dan outbox sesuai kontrak.
-3. Tambahkan integration/concurrency tests untuk capacity, PrivateTripOffer conversion, payment, refund, expiry, cancellation, dan outbox.
-4. Uji runtime database roles, audit redaction, Legal Hold/retention worker, dan restricted evidence authorization.
-5. Siapkan seed/reference data, upgrade-path, query-plan, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
+1. Selesaikan audit semantik seluruh dokumentasi dan rekonsiliasi dokumen yang masih stale terhadap `main`.
+2. Setelah audit dokumentasi ditutup, lanjutkan SG-002 sebagai workstream desain/kontrak: validasi model attendance, state machine, policy NUN yang masih terbuka, API, authorization, dan test traceability.
+3. Tinjau dampak SG-002 terhadap PostgreSQL Logical Schema, Data Dictionary, DDL, Prisma, transaction boundaries, dan integration contracts sebelum mengusulkan migration.
+4. Setelah desain SG-002 ditutup dan implementasi diotorisasi, bangun runtime per domain dengan authorization, transaction boundary, idempotency, outbox, dan PostgreSQL integration/concurrency tests.
+5. Uji runtime database roles, audit redaction, Legal Hold/retention worker, Restricted Evidence authorization, seed/reference data, upgrade path, query plans, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
 6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
 
 **Status:** fondasi database siap menjadi basis implementasi backend. Ini bukan pernyataan bahwa backend V1 atau deployment production sudah selesai.
