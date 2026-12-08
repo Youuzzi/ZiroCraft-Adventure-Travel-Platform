@@ -278,7 +278,7 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 13. UNIQUE (`scope`, `idempotency_key`) pada `idempotency_records` lintas use case mutatif.
 14. FK dan aturan ON DELETE RESTRICT untuk transaksi, pembayaran, audit, dan master yang sudah direferensikan. Jangan cascade-delete data keuangan atau pemesanan.
 15. UNIQUE (`booking_refund_policy_snapshots.booking_id`) agar snapshot kebijakan refund per Booking tidak tergandakan.
-16. Target CHECK `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `deposit_amount < amount_due` untuk DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount. Balance adalah sisa kewajiban. Catatan: migration main saat ini masih memiliki equality check 50%; lihat policy delta di awal dokumen.
+16. Implemented main CHECK: `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `deposit_amount < amount_due` untuk DEPOSIT_AND_BALANCE; FULL tidak membutuhkan deposit_amount. Balance adalah sisa kewajiban. Migration SG-001 `20261207100000_sg001_booking_public_checkout` telah mengganti exact-50% equality check dengan batas minimum 50% dan kurang dari 100%.
 17. CHECK rentang tanggal, masa berlaku penawaran, dan jumlah minimum/maksimum peserta valid.
 18. CHECK `approved_amount <= requested_amount` dan `approved_amount >= 0`; total refund yang selesai dan sudah disetujui tidak boleh melebihi pembayaran bersih yang diterima. Pemeriksaan agregat dilakukan dalam transaksi dengan mengunci kewajiban/transaksi terkait.
 19. CHECK `payment_stage` terhadap `payment_plan`: FULL hanya untuk FULL, DEPOSIT/BALANCE hanya untuk DEPOSIT_AND_BALANCE.
@@ -341,7 +341,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 ## 15. Hal yang tetap terbuka
 
-- Penanganan pembayaran terlambat/expiry dan operasional pemilihan nominal DP di atas batas minimum.
+- Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi. Expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan; nominal DP boleh lebih dari 50% selama kurang dari 100% dan divalidasi backend.
 - Kebijakan refund peserta, biaya pembatalan peserta, dan pelepasan kapasitas setelah pembatalan peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Data peserta wajib dan informasi keselamatan yang benar-benar diperlukan.
