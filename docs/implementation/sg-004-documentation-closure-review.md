@@ -1,6 +1,6 @@
 # SG-004 Documentation Closure Review
 
-> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT PR #60.** The earlier planned/actual automation package is retained as audit history, not the current V1 scope. SG-004 now retains only a simple Departure crew roster; cross-document reconciliation is complete. Current authority is the [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
+> **HISTORICAL CLOSURE REVIEW — SUPERSEDED BY CONTROLLED AMENDMENT PR #60.** All HOLD statements, NUN decision gates, and next actions below reflect the original planned/actual automation proposal and are historical only. PR #60 removed the CrewRole catalogue, confirmation/availability workflow, overlap/buffer automation, and TripExecution handoff from V1; the remaining minimal roster uses editable role labels and has no vocabulary blocker. Current authority is the [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
 > Review scope: documentation consistency only. No Prisma migration, PostgreSQL trigger execution, concurrency test execution, Admin UI implementation, browser E2E, or production behavior is claimed.
@@ -8,9 +8,9 @@
 ## 1. Verdict
 
 **SG-004 documentation package: COMPLETE.**  
-**SG-004 design decision: HOLD — four NUN policy gates remain.**
+**Historical review-time design status: HOLD — superseded by PR #60; the four automation decisions below are no longer active V1 gates.**
 
-The documentation package is ready to guide future implementation after the four policy decisions are resolved. It does not authorize implementation.
+The original planned/actual automation package was a proposed design only. PR #60 replaced it with a minimal Departure roster contract; do not use the old automation rules or next actions as current V1 requirements.
 
 ## 2. Cross-document coverage
 
@@ -45,12 +45,11 @@ No decision is inferred. Engineering recommendations are documented as proposals
 - Current main has CrewProfile and actual CrewAssignment, but no CrewRole catalogue or DepartureCrewAssignment planned model.
 - No Prisma schema, SQL migration, PostgreSQL overlap trigger, runtime API, Admin frontend, or E2E test is added/executed by this documentation package.
 - Existing CrewAssignment remains execution-bound; planned staffing is not written into it before TripExecution.
-- TripExecution start rejects unresolved PLANNED rows and atomically copies CONFIRMED rows; this contract is documented but not implemented.
+- Historical proposal only: TripExecution start was once specified to reject unresolved PLANNED rows and copy CONFIRMED rows. This behavior is superseded and must not be implemented in V1.
 - SG-003 mandatory READY is a conditional dependency only if NUN approves that policy. SG-003 documentation closure does not imply mandatory readiness approval.
 
 ## 6. Next actions
 
-1. Obtain NUN decisions #18–#21 in the client decision register, one at a time.
-2. Update SG-004 design/API/frontend/test specifications through controlled documentation change after each decision.
-3. Complete SG-002 design dependencies before finalizing the Operations implementation sequence.
-4. Only after applicable design/policy gates close, authorize schema/runtime work in a separate stage.
+1. No further SG-004 planned/actual automation policy decisions remain active V1 gates; PR #60 removed those workflows.
+2. Use the controlled amendment and minimal roster specification for any future roster implementation.
+3. Keep SG-002 attendance as a separate workstream; it is not part of this historical closure review.
