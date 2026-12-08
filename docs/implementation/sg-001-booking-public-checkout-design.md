@@ -1,5 +1,7 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
+> **SG-002 dependency hold:** This design retains the approved future target that Booking confirmation and Operations attendance registration commit atomically. SG-002 is currently ON HOLD; do not implement its attendance schema/port or claim this handoff is available until the product owner explicitly resumes SG-002. The selected verified DP/FULL payment trigger for Booking `CONFIRMED` remains approved and separate.
+
 > Status: **ENGINEERING DESIGN CLOSED — schema/API migration merged to main via PR #40; Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800 (commit `dc09aca`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
