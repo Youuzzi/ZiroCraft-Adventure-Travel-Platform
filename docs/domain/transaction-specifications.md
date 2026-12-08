@@ -260,7 +260,7 @@ Satu Booking memiliki satu PaymentObligation. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
 - `DEPOSIT_AND_BALANCE`: satu transaksi DP minimal 50% dan kurang dari 100%, lalu satu transaksi pelunasan seluruh sisa kewajiban.
 
-Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3; aturan pembayaran terlambat/expiry tetap menunggu keputusan.
+Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak instruksi berhasil diterbitkan; expiry dan rekonsiliasi dana terlambat sudah diputuskan pada Booking/Payment API §4.1–4.2. Aturan 15 menit tersebut tidak berlaku untuk instruksi `BALANCE`; masa berlaku instruksi BALANCE dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi tetap terbuka.
 
 Untuk rencana DP, batas minimum dihitung dengan `ROUND(amount_due * 0.50, 2)`; `deposit_amount` aktual dapat lebih besar dari batas minimum tetapi harus kurang dari `amount_due`. BALANCE adalah sisa `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama.
 
@@ -280,7 +280,7 @@ Dalam satu transaksi:
 7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
 8. Hitung ulang jumlah terbayar dan saldo kewajiban dari transaksi yang diakui.
 9. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-10. Jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED.
+10. Target contract setelah SG-002 dibuka kembali: jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED. **Saat SG-002 masih ON HOLD, jangan implementasikan port/attendance ini; treat it as an explicit dependency and release blocker, not as an available runtime capability.**
 11. Buat audit dan outbox; commit.
 
 Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.
@@ -390,7 +390,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 SG-003 has no PRE_TRIP operational persistence transaction. Participant packing/equipment guidance is published through existing CMS editorial content. Admin coordination of participants and crew remains offline. TripExecution start must not lock or validate a DeparturePreparation record and must not enforce a PRE_TRIP READY gate.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
-2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
+2. Target SG-002 contract only, currently ON HOLD: after Booking becomes CONFIRMED, the future Booking-confirmation use case is intended to create one `DepartureParticipantAttendance` ACTIVE/PENDING/PENDING per BookingParticipant through the Operations port in the same transaction; initial PENDING_PAYMENT checkout creates no attendance row. The CONFIRMED trigger remains approved: verified selected DP (at least 50%, below 100%) or verified FULL (100%). Do not implement this attendance model, port, or Operations status workflow until SG-002 is explicitly resumed. When resumed, Admin/Operations may record registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, and departureStatus PENDING/DEPARTED/NOT_DEPARTED; ABSENT implies NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
 4. TripExecution start does not depend on PRE_TRIP readiness or crew roster confirmation and performs no automatic crew handoff.
 5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
@@ -412,7 +412,7 @@ Status allowlist Departure dan TripExecution tetap ditutup setelah state machine
 
 ## 11. Booking expiry dan worker
 
-Expiry hanya berlaku pada Booking/hold yang memang memiliki expires_at atau payment deadline dan statusnya memenuhi aturan kedaluwarsa. Jangan menganggap semua Booking otomatis expired hanya karena belum lunas tanpa kebijakan eksplisit.
+Untuk instruksi pembayaran awal `FULL`/`DEPOSIT`, `PaymentInstruction.valid_until` adalah `issued_at + 15 minutes`; bila tidak ada pembayaran tepat waktu yang diakui, Booking menjadi `EXPIRED`, instruksi awal aktif menjadi `REVOKED`, dan CapacityAllocation menjadi `RELEASED` secara atomik/idempoten tepat satu kali. Gunakan timestamp transaksi provider yang terautentikasi untuk rekonsiliasi dana terlambat; callback yang terlambat tidak otomatis berarti pembayaran terlambat. Tidak ada reaktivasi Booking atau reacquisition kapasitas otomatis. Aturan ini tidak menetapkan expiry untuk instruksi `BALANCE` dan tidak mengubah H-3.
 
 Worker:
 1. Memilih kandidat yang due dengan query terindeks dan `FOR UPDATE SKIP LOCKED`.
@@ -475,12 +475,12 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 Tidak boleh diisi dengan asumsi implementasi:
 
-1. Penanganan pembayaran terlambat/expiry dan mekanisme operasional penetapan nominal DP di atas batas minimum bila pilihan tersebut dibuka.
+1. Instruksi pembayaran awal `FULL`/`DEPOSIT` 15 menit dan rekonsiliasi dana terlambat sudah diputuskan dan dikontrakkan pada Booking/Payment API §4.1–4.2. Yang tetap terbuka: masa berlaku instruksi `BALANCE`, jendela pengiriman ulang pembayaran, dan konsekuensi H-3 untuk peserta yang masih dapat dihubungi.
 2. Kebijakan refund peserta, termasuk DP, pembatalan oleh peserta, cuaca/keselamatan, dan pengecualian. Operator cancellation 100% refund atau reschedule tanpa biaya sudah disepakati.
 3. Apakah slot Private Trip perlu ditahan sementara sebelum offer diterima.
-4. Aturan expiry/pembayaran terlambat dan transisi Booking untuk pembayaran yang tidak memenuhi tahap DP/FULL yang dipilih.
+4. Konsekuensi operasional untuk pembayaran `BALANCE` setelah H-3 dan penanganan peserta yang masih dapat dihubungi; jangan menyamakan hal ini dengan expiry 15 menit pada instruksi awal.
 5. Kebijakan reschedule, biaya/selisih harga, batas waktu, dan batas frekuensi.
-6. Apakah Booking unpaid memiliki hold expiry; durasi dan perilaku setelah deadline.
+6. Masa berlaku instruksi pembayaran `BALANCE` dan apakah diperlukan payment-resubmission window setelah instruksi kedaluwarsa; aturan 15 menit untuk instruksi awal `FULL`/`DEPOSIT` sudah ditetapkan.
 7. Apakah kapasitas GROUP selalu satu unit per booking atau perlu unit konfigurasi yang lebih fleksibel.
 8. Durasi retensi per kategori PII/evidence; field peserta wajib sudah dikonfirmasi dan tercatat pada Client Decision Register.
 9. Retensi idempotency record, outbox, audit, dan proses erasure/anonymization.
@@ -500,10 +500,11 @@ Tidak boleh diisi dengan asumsi implementasi:
 - [ ] Pengujian integrasi menggunakan PostgreSQL nyata direncanakan.
 
 
-## Keputusan pembayaran dan intake yang telah dikonfirmasi (6 Desember 2026)
+## Keputusan pembayaran dan intake yang telah dikonfirmasi (8 Desember 2026)
 
 - Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu kali pelunasan seluruh sisa; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga.
-- Deadline pelunasan: paling lambat H-3 sebelum keberangkatan.
+- Deadline pelunasan: paling lambat H-3 sebelum keberangkatan; konsekuensi untuk peserta yang masih dapat dihubungi tetap menunggu keputusan NUN.
+- Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak berhasil diterbitkan; expiry melepas kapasitas dan mencabut instruksi tepat satu kali. Dana terlambat direkonsiliasi secara manual/audited dan tidak otomatis mengaktifkan Booking atau mengambil kapasitas kembali. Aturan ini tidak berlaku untuk instruksi `BALANCE`.
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
 - Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang; satu Booker-level attestation mencakup seluruh pengajuan. Tidak ada konfirmasi individual peserta, customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk mengikat temporary KTP upload ke peserta yang tepat. NIK/KTP tetap memakai restricted encrypted handling.
