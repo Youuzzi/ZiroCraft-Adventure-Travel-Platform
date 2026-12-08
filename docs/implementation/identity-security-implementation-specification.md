@@ -281,7 +281,7 @@ Historical merge gate for the replacement security PR — **completed and merged
 5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace, single-use concurrency and audit-failure rollback tests; CI #181 passes.
 6. PostgreSQL lifecycle/concurrency/security tests pass.
 7. Encryption key V1/V2 reader/writer and transition unit-tested; deployment must exercise re-encryption/restore before retiring V1.
-8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job; historical catalog assertion for the pre-SG-001 baseline (96 tables/38 operational indexes) passed in PR #29 CI #181 and main CI #182; PR #40 brings main to 99 tables/41 operational indexes (PR CI #47816998631 and main push CI #47817463800).
+8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job. Historical catalog assertions: pre-SG-001 baseline had 96 tables/38 operational indexes; PR #40 temporarily brought the then-current main baseline to 99 tables/41 operational indexes (PR CI #47816998631 and main push CI #47817463800). These are historical checkpoints, not current main counts. After SG-008 PR #46 and SG-003 scope migration PR #61, current main has 100 tables/models, 876 scalar columns, 8 migrations, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. Latest full successful main validation for that schema baseline was CI #47932644722; later commits in this audit are documentation-only.
 9. Docs, traceability, API contract and security status are updated in the same PR.
 10. Full CI and main CI green.
 
