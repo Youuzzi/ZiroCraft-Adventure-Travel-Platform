@@ -174,7 +174,7 @@ The following are not implementation defaults and must remain policy/configurati
 - Capacity release timing after participant-side cancellation.
 - Under/overpayment resolution workflow.
 - Private Trip temporary hold before Offer acceptance.
-- Booking unpaid expiry duration and late-payment handling.
+- Validity/expiry policy for later H-3 BALANCE payment instructions and the final consequence for reachable participants who miss H-3. The initial FULL/DEPOSIT instruction expiry (15 minutes) and late-payment reconciliation without auto-reactivation are confirmed; do not reopen them.
 - Reschedule fees, limits and price-difference rules.
 - Meeting Point adjustment sign/meaning and per-person vs per-booking unit.
 - Direct checkout participant persistence: one Booker enters all participant records and gives one Booking-level attestation; no participant self-confirmation, customer account, intake link, token delivery/reissue, or OTP. KTP_FRONT is restricted evidence bound through server-issued participant slot and claimed atomically. Required participant fields are CONFIRMED.
