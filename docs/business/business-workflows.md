@@ -147,7 +147,7 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 - REJECTED — ditolak dengan alasan.
 - WITHDRAWN — ditarik sesuai aturan.
 
-Transisi CONFIRMED yang dipicu oleh DP atau full payment masih menunggu keputusan NUN. Pembatalan tidak otomatis berarti refund selesai.
+Transisi Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi (DP sesuai nominal pilihan, minimal 50% dan kurang dari 100%, atau FULL 100%) sudah dikonfirmasi dan bukan open decision NUN. Pembatalan tidak otomatis berarti refund selesai; participant-side cancellation/refund policy dan final H-3 consequence for reachable participants remain pending.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
