@@ -15,7 +15,7 @@
 - Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
 - Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
 - Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
-- DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Balance adalah seluruh sisa kewajiban. **Design target only:** current main migration still has an exact-50% CHECK and must not be described as implementing this revised policy until a reviewed migration replaces it. Deadline, refund peserta, biaya pembatalan peserta, dan expiry yang belum disetujui NUN tidak diberi default.
+- DP V1 minimal 50% dan kurang dari 100%; FULL 100%. Balance adalah seluruh sisa kewajiban. **Implemented on main:** SG-001 migration `20261207100000_sg001_booking_public_checkout` replaced the exact-50% CHECK with the minimum-50%-and-below-100% range. Payment service calculation and runtime tests remain unimplemented. Initial `FULL`/`DEPOSIT` payment-instruction expiry is confirmed at 15 minutes with late-payment reconciliation; later `BALANCE` instruction validity and participant-side cancellation/refund policy remain open and must not receive speculative defaults.
 
 ## 2. Keputusan tipe, default, dan representasi
 
