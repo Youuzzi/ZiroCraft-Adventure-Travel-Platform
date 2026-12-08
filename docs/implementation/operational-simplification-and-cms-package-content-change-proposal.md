@@ -1,6 +1,6 @@
 # Operational Simplification and CMS Package Content — Controlled Change Proposal
 
-> Status: **APPROVED DIRECTION INCORPORATED VIA CONTROLLED AMENDMENT PR #60.** This file is retained as the original proposal/history; the canonical V1 contracts and cross-document reconciliation are in [SG-003/SG-004 Controlled Operational Simplification](./sg-003-sg-004-operational-simplification-amendment.md). It does not authorize runtime implementation or production activation.
+> Status: **HISTORICAL PROPOSAL — APPROVED DIRECTION INCORPORATED VIA PR #60; RECONCILED BY PR #61.** This file is retained as the original proposal/history. All unresolved alternatives and proposed execution steps below reflect the proposal-authoring stage and are superseded by the merged amendment. The canonical V1 contracts are in [SG-003/SG-004 Controlled Operational Simplification](./sg-003-sg-004-operational-simplification-amendment.md) and the current implementation specs. It does not authorize runtime implementation or production activation.
 
 ## 1. Purpose
 
@@ -122,17 +122,10 @@ The impact review must identify each frozen contract or scenario as: unchanged, 
 | Minimal crew assignment records vs fully offline | Unresolved | Requires explicit decision |
 | Exact NUN crew role vocabulary | Unresolved | Requires NUN confirmation |
 
-## 8. Proposed execution sequence
+## 8. Historical proposal execution sequence
 
-1. Keep this proposal as the controlled change record.
-2. Complete the SG-002 documentation audit in the planned dependency sequence; do not let this proposal silently alter SG-002 attendance semantics.
-3. Run a focused SG-003/SG-004 and CMS/catalog impact audit against current `main`.
-4. Produce a controlled amendment plan listing exact files, sections, API/schema/permission/test artifacts to amend or retire.
-5. Confirm the minimal crew-assignment record decision and exact NUN crew role vocabulary.
-6. Obtain NUN confirmation for any scope/operational change that affects the client agreement.
-7. Implement the approved documentation amendments in a dedicated PR, update cross-document traceability and readiness, and verify CI.
-8. Keep all runtime implementation blocked until the overall documentation closure/readiness review authorizes it.
+The sequence below is retained as a record of the proposal stage and is **not current work guidance**. The approved direction was incorporated through PR #60 and cross-document/schema reconciliation through PR #61. SG-003/SG-004 documentation closure is complete; no additional NUN confirmation is required for the removed PRE_TRIP workflow or the minimal free-text crew roster. SG-002 remains a separate future workstream and is not changed by this proposal.
 
-## 9. Implementation status
+## 9. Historical implementation boundary
 
-No runtime code, Prisma model, SQL migration, API endpoint, worker, or frontend implementation is changed by this proposal. The SG-003 and SG-004 documentation packages on `main` remain the current canonical baseline until a separate controlled amendment is reviewed and merged.
+This proposal did not change runtime code, Prisma models, SQL migrations, API endpoints, workers, or frontend implementation. Its approved documentation direction was subsequently incorporated by PR #60, and the cross-document/schema audit was merged by PR #61. Current authority is the controlled amendment, minimal Departure roster specification, current API/authorization/traceability contracts, and `main` schema. No runtime implementation is implied.
