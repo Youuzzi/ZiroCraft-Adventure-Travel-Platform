@@ -1,6 +1,6 @@
 # SG-002 — Departure Participant Attendance Design V1
 
-> Status: **ENGINEERING DESIGN — baseline proposed; four operational-policy gates remain for NUN confirmation.** No Prisma, SQL migration, API runtime, or attendance worker has been changed. Current main stores participant presence/departure only in finalized DepartureHistoryParticipant snapshots.
+> Status: **DESIGN PACKAGE RETAINED — ON HOLD AT PRODUCT OWNER REQUEST.** Four operational-policy gates remain recorded for future resumption. Do not extend this design, create Prisma/SQL migrations, API runtime, or attendance workers until the product owner explicitly resumes SG-002. Current main stores participant presence/departure only in finalized DepartureHistoryParticipant snapshots.
 
 ## 1. Tujuan dan keputusan utama
 
