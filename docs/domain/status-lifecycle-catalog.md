@@ -1,6 +1,8 @@
 # Katalog Status dan Lifecycle Domain V1
 
 > **SG-003/SG-004 amendment notice:** DeparturePreparation, DeparturePreparationChecklistRecord, DepartureCrewAssignment lifecycle states, and the SG-004 CrewRole lifecycle below are historical proposals superseded for V1. No PRE_TRIP readiness state machine or planned crew assignment state machine is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+>
+> **SG-002 hold:** Live attendance lifecycle and Operations registration below are future design only. SG-002 is ON HOLD; do not implement attendance schema, port, endpoints, or state transitions until explicitly resumed. The Booking `CONFIRMED` trigger after verified selected DP/FULL remains approved and separate.
 
 
 > Status: baseline teknis final untuk CHECK allowlist dan state machine V1, 5 Desember 2026. Status tidak menetapkan kebijakan komersial NUN yang masih terbuka. Kondisi yang bergantung pada kebijakan tersebut ditandai eksplisit.
@@ -32,7 +34,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi: DP sesuai nominal yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
+- Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi: DP sesuai nominal yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%. Sistem memiliki transisi dan Payment memanggil Booking confirmation use case. Atomic Operations attendance registration adalah target SG-002 yang ditunda selama hold; jangan mengimplementasikan port sampai SG-002 dibuka kembali.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
@@ -250,7 +252,7 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - DP minimal 50%, bukan harus tepat 50%. FULL 100% tetap tersedia.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Booking confirmation policy telah diputuskan: verified selected DP stage (minimum 50%, below 100%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; Operations attendance registration commits in the same transaction.
+- Booking confirmation policy telah diputuskan: verified selected DP stage (minimum 50%, below 100%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case. Atomic Operations attendance registration is the future SG-002 target and remains deferred while SG-002 is ON HOLD; do not implement the port until explicitly resumed.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
