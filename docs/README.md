@@ -54,7 +54,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-001 / SG-008 — Frontend Integration Specification](implementation/sg-001-sg-008-frontend-integration-specification.md)
 - [SG-001 / SG-008 — Documentation and Test Traceability](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
 - [SG-001 / SG-008 — Documentation Closure Plan](implementation/sg-001-sg-008-documentation-closure-plan.md)
-- [SG-001 / SG-008 — Documentation Closure Review](implementation/sg-001-sg-008-documentation-closure-review.md)
+- [SG-001 / SG-008 — Documentation Closure Review](implementation/sg-001-sg-008-documentation-closure-review.md) — HISTORICAL REVIEW SNAPSHOT; controlled expiry discrepancy later closed by PR #55 and repository-wide reconciliation PR #61.
 - [SG-003 — PRE_TRIP Frontend Integration Specification](implementation/sg-003-frontend-integration-specification.md) — HISTORICAL/SUPERSEDED; do not build this workflow.
 - [SG-003 — Documentation Closure Review](implementation/sg-003-documentation-closure-review.md) — HISTORICAL/SUPERSEDED by PR #60.
 - [SG-004 — Planned Crew Frontend Integration Specification](implementation/sg-004-frontend-integration-specification.md) — HISTORICAL/SUPERSEDED; use the minimal roster specification instead.
