@@ -1,5 +1,7 @@
 # Kontrak API Detail V1 — Booking, Private Trip, Payment, Cancellation, dan Refund
 
+> **SG-002 dependency hold:** The verified selected DP/FULL payment trigger that moves Booking to `CONFIRMED` remains approved. Any Operations attendance registration described below is a future target integration only while SG-002 is ON HOLD. Do not implement attendance schema/port or claim atomic attendance registration is available until the product owner explicitly resumes SG-002; the affected Booking-confirmation runtime path remains blocked on that dependency.
+
 > Status: kontrak endpoint rancangan. Endpoint ini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests, dan OpenAPI ada di main. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
 
 ## 1. Aturan umum
