@@ -1,6 +1,8 @@
 # Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
 
 > **Current SG-003/SG-004 authority:** The superseded PRE_TRIP preparation and planned-crew routes are not part of this API contract. Current V1 Operations API includes only ON_TRIP/POST_TRIP execution checklists and the minimal Departure-scoped crew roster. TripExecution start has no PRE_TRIP readiness or crew-roster confirmation dependency and performs no roster handoff. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+>
+> **SG-002 hold:** The attendance routes and state rules in §2.2 are retained as future design material only. SG-002 is ON HOLD at the product owner's request; do not implement attendance schema, endpoints, authorization/UI, or Booking-to-Operations registration until explicitly resumed. The Booking `CONFIRMED` payment trigger remains approved, but live attendance registration is not part of the current deliverable and remains a dependency/blocker for the affected confirmation runtime path.
 
 
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
@@ -32,7 +34,9 @@ Manifest rules:
 - Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
 - Data peserta dikumpulkan langsung pada checkout website. Booking tidak boleh dibuat dengan participant record fiktif atau placeholder untuk memenuhi jumlah; validasi kelengkapan `participants[]` dilakukan sebelum commit.
 
-### 2.2 Attendance recording — SG-002
+### 2.2 Attendance recording — SG-002 (FUTURE DESIGN ONLY — ON HOLD)
+
+Do not build or extend these routes while SG-002 is held. The endpoint shapes and state axes below are not a current runtime commitment; retain them only for the future resumption review.
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
