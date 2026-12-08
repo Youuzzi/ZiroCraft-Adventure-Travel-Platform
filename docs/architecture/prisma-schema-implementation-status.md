@@ -4,7 +4,7 @@
 
 ## 1. Baseline schema
 
-- Main now has 100 models/tables and 876 scalar columns after PR #46 merged SG-008 on top of SG-001. The pre-SG-001 baseline was 96 tables/808 columns. Prisma validation, clean PostgreSQL 18.7 migration/catalog assertions, and SG-008 behavior probes passed in PR CI #47846784125 and main push CI #47847232577; no production deployment has occurred.
+- Main has 100 models/tables and 876 scalar columns. The pre-SG-001 baseline was 96 tables/808 columns. SG-001 checkout persistence merged via PR #40; SG-008 media-purpose isolation merged via PR #46; SG-003 execution-checklist scope constraint merged via PR #61. Main has eight migrations, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. The latest full successful main validation of this schema baseline was CI #47932644722; subsequent commits in this documentation audit do not alter Prisma or migrations. No production deployment has occurred.
 - Logical Schema dan Data Dictionary are maintained canonical design documents and are reconciled to the current 100-table / 876-column Prisma schema, including SG-001, SG-003 scope closure, and SG-008.
 - Delapan migration berada pada main setelah SG-003 scope closure:
   1. `20261205080000_initial_schema`
@@ -14,10 +14,11 @@
   5. `20261206110000_recovery_code_rotation`
   6. `20261207100000_sg001_booking_public_checkout`
   7. `20261207150000_sg008_media_asset_purpose_isolation`
+  8. `20261208100000_sg003_execution_checklist_scopes`
 
-- Migration `20261208100000_sg003_execution_checklist_scopes` membatasi scope checklist ke ON_TRIP/POST_TRIP dan fail-closed bila menemukan scope legacy/tidak dikenal.
+- Migration SG-003 membatasi scope checklist ke ON_TRIP/POST_TRIP dan fail-closed bila menemukan scope legacy/tidak dikenal.
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
-- Delapan migration menjadi baseline CI pada main. Main push CI #47930574976 berhasil; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
+- Delapan migration menjadi baseline CI pada main. Main CI #47932644722 berhasil pada baseline schema saat ini; clean migration/catalog checks tidak membuktikan runtime domain atau production readiness. Documentation-only commits after that run are being validated separately.
 
 ## 2. Migration and CI scope
 
@@ -55,7 +56,7 @@ Keputusan berikut tidak boleh disimpulkan dari schema:
 - refund/cancellation policy oleh peserta, perlakuan DP, dan capacity release;
 - paid checkout production sebelum refund policy resmi tersedia;
 - aktivasi partial/multiple payout;
-- booking expiry dan pembayaran terlambat;
+- konsekuensi H-3 bagi peserta yang masih berkomunikasi, validitas instruksi BALANCE, dan jendela resubmission pembayaran (expiry 15 menit instruksi awal FULL/DEPOSIT serta late-payment reconciliation sudah dikonfirmasi);
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
 Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, KTP sisi depan saja, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
