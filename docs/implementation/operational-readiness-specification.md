@@ -116,7 +116,7 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 Worker workload identity terpisah dari Admin user session. Job minimum:
 - Outbox dispatcher dan Notification delivery.
 - Media malware scan/quarantine/re-scan.
-- Booking/Offer expiry hanya setelah policy expiry disetujui.
+- Apply the confirmed 15-minute expiry to initial `FULL`/`DEPOSIT` payment instructions and reconcile late funds without automatic reactivation. Do not infer a validity window for later `BALANCE` instructions; any additional BALANCE expiry/resubmission policy requires explicit approval. Private Trip Offer expiry follows its immutable `valid_until`.
 - Rate-limit bucket cleanup.
 - Data retention/deletion/anonymization.
 - Backup verification/maintenance bila provider mendukung.
@@ -131,7 +131,7 @@ Setiap worker memiliki:
 - Graceful shutdown.
 - No external network call inside source DB transaction.
 
-Jadwal dan worker tidak boleh mengimplementasikan kebijakan bisnis yang masih open, seperti unpaid Booking expiry atau participant cancellation capacity release.
+Jadwal dan worker tidak boleh mengimplementasikan kebijakan bisnis yang masih open, seperti masa berlaku instruksi `BALANCE`, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, atau pelepasan kapasitas setelah pembatalan peserta. Initial `FULL`/`DEPOSIT` instruction expiry 15 menit dan late-payment reconciliation sudah diputuskan; jangan menandainya sebagai open policy.
 
 ## 7. Object storage and media security
 
