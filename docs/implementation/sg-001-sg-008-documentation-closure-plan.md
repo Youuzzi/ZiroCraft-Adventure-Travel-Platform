@@ -36,7 +36,7 @@ A gate may be fully documented while its business approval, engineering selectio
 - Booker enters every participant's required data in one checkout and gives one versioned Booker-level attestation.
 - WNI-only V1, minimum age 17 at checkout, KTP front only; NIK/KTP alone is not proof of nationality.
 - Open Trip and Private Trip both support FULL (100%) or one DP payment (at least 50% and below 100%) followed by one final balance payment.
-- Balance due H-3; verified selected DP/FULL stage confirms Booking and atomically registers SG-002 attendance.
+- Balance due H-3; verified selected DP/FULL stage confirms Booking. Atomic SG-002 attendance registration remains the future target integration but is deferred while SG-002 is ON HOLD; do not implement it until explicitly resumed.
 - QRIS, Virtual Account, and e-Wallet are required method categories in the product baseline; manual proof submission/reconciliation remains supported.
 - Operator cancellation outcome already defined in the client register. Do not confuse it with participant-requested cancellation.
 
@@ -62,7 +62,7 @@ A gate may be fully documented while its business approval, engineering selectio
 | SG001-ENG-01 | Application-layer encryption for NIK, KTP address, and health/allergy notes; managed key/envelope design, key versioning, rotation, recovery, and restore. | Architecture and adapter contract documented; concrete KMS/HSM selection and key-custody proof are engineering/provider gates. |
 | SG001-ENG-02 | Server-side age calculation, input normalization, NIK string handling, and fail-closed validation. | Runtime and test specifications exist; implementation tests are deferred until coding. |
 | SG001-ENG-03 | Restricted Evidence storage, exact-object verification, malware scanning, claim/cleanup race, Legal Hold, and audited read authorization. | Contract exists; provider/scanner capability manifest and runtime adapters remain pending. |
-| SG001-ENG-04 | Booking confirmation invokes SG-002 Operations registration in the same PostgreSQL transaction. | Port/transaction contract is documented; SG-002 design/API/DDL readiness must be reconciled before implementation. |
+| SG001-ENG-04 | Future Booking confirmation → SG-002 Operations registration in the same PostgreSQL transaction. | **ON HOLD:** SG-002 design/API/DDL readiness and explicit product-owner resumption are prerequisites; do not implement the port or use a workaround before then. |
 | SG001-ENG-05 | Payment-provider integration must preserve first-party NUN website journey and must not assume hosted checkout or external redirect. | Provider-neutral boundary documented; provider selection and actual method availability require evidence. |
 | SG001-ENG-06 | Reconcile the confirmed 15-minute initial payment-instruction deadline with Booking/Payment API Contract §4.1–4.2 and expose server-generated instruction validity to checkout clients. | CLOSED by the controlled amendment in this change: canonical `validUntil`, existing persisted deadline/status semantics, browser display-only behavior, H-3 BALANCE exclusion, and late-payment reconciliation are documented. Affected runtime work remains gated by the normal implementation/provider/security readiness criteria, not by an unresolved documentation conflict. |
 
