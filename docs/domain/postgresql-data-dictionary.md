@@ -196,9 +196,9 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 ### Hal yang masih terbuka
 
-1. Field peserta wajib, kebutuhan kontak darurat, dan durasi retensi per kategori PII/evidence.
+1. Durasi retensi per kategori PII/evidence dan legal basis/Legal Hold authority; participant required fields and emergency-contact requirements are confirmed in the Client Decision Register.
 2. Kebijakan refund peserta dan apakah checkout wajib ditahan; operator cancellation 100% refund atau reschedule tanpa biaya sudah menjadi alur teknis terpisah.
-3. Detail nominal/aturan pembayaran terlambat, DP, dan pelunasan yang bergantung pada keputusan NUN ADVENTURE.
+3. Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, dan prosedur under/overpayment. DP minimum 50%, FULL 100%, H-3 deadline, serta expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan.
 4. Versi PostgreSQL yang dipatok dan strategi locking final setelah pengujian integrasi.
 
 ## SG-001 main schema delta
