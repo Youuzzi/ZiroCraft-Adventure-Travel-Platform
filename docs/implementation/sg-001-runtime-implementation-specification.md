@@ -236,7 +236,7 @@ Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse
 5. Implement Restricted Evidence adapter/worker lifecycle and claim/cleanup.
 6. Implement Open Trip checkout transaction.
 7. Implement Private Trip Offer acceptance using the same invariants.
-8. Implement payment submission/verification integration and SG-002 confirmation port.
+8. Implement payment submission/verification integration. SG-002 confirmation/attendance port integration remains deferred and blocked until explicit SG-002 resumption.
 9. Implement observability, reconciliation workers, and operational runbooks.
 10. Complete all unit, PostgreSQL, adapter, API, security, concurrency, browser, and E2E tests before activation.
 
@@ -266,7 +266,7 @@ These gates do not authorize inventing new schema fields or reopening closed dec
 - Encryption/decryption, masking, permission separation, reason/step-up, audit redaction, key rotation and recovery evidence.
 - PostgreSQL transaction rollback, capacity race, idempotency, duplicate request, evidence claim/cleanup race, and lock-order tests.
 - Open Trip and Private Trip Offer acceptance end-to-end.
-- Payment stage/amount boundary, verification, duplicate/late submission, and atomic SG-002 confirmation rollback tests.
+- Payment stage/amount boundary, verification, duplicate/late submission tests. Atomic SG-002 confirmation/attendance rollback tests are deferred until SG-002 is explicitly resumed.
 - Outbox/worker retry, reconciliation, retention/legal hold, and operational runbook exercises.
 - No production-readiness claim until actual provider, target database, security, and operational evidence exists.
 
