@@ -113,15 +113,16 @@ Keputusan yang sudah disepakati untuk V1:
 - Pembayaran berupa FULL 100% atau satu DP minimal 50% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap.
 
 Hal yang masih menunggu keputusan NUN:
-1. Apakah Booking menjadi CONFIRMED setelah DP 50% terverifikasi atau hanya setelah lunas.
-2. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
-3. Kapan capacity allocation dilepas setelah cancellation dan bagaimana booking/payment expiry serta late payment ditangani.
+1. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
+2. Konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi/berkomunikasi; asumsi no-response/no-show tetap sementara dan wajib dikonfirmasi sebelum menjadi policy final.
+3. Kapan capacity allocation dilepas setelah participant-side cancellation.
 4. Keputusan go-live refund policy gate untuk paid checkout; rekomendasi engineering adalah block production checkout tanpa published, displayed, accepted policy snapshot.
 5. Apakah partial/multiple payout diaktifkan; rekomendasi V1 satu payout sukses per Refund.
 6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
 7. Retention durations per category bila tidak sudah ditentukan hukum.
-8. Kelengkapan Data Peserta pada checkout: baseline engineering adalah seluruh field wajib lengkap sebelum Booking dibuat. Konfirmasi NUN hanya diperlukan jika ada pengecualian operasional yang benar-benar ingin diterapkan; tidak ada kebutuhan delivery channel, OTP, atau participant intake link.
-9. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
+8. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
+
+Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah DP terpilih yang terverifikasi (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
 
 Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN.
 
