@@ -109,7 +109,7 @@ Canonical model, registration timing, and state transitions: [SG-002 Design V1](
 - Finalization snapshots registration status, attendance/departure booleans/timestamps without PII.
 - Live attendance and history rows are immutable after finalization; correction creates a new revision with revision_reason and preserves old revision bytes/rows.
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
-- No walk-in attendee appears without Booking registration.
+- Attendance persistence rejects any row whose participant, Booking, and Departure ownership chain does not match; this is a referential-integrity test, not a NUN walk-in policy.
 
 ## SG-003 — simplified PRE_TRIP scope
 
