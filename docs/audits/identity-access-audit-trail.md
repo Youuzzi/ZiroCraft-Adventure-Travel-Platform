@@ -1,6 +1,6 @@
 # Audit Identity, Access Control, Audit Trail, dan Perlindungan Data
 
-> Status: audit desain teknis V1, 5 Desember 2026. Audit ini tidak menetapkan role bisnis final NUN, daftar field peserta, atau durasi retensi yang masih menunggu keputusan klien.
+> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. Audit ini tidak menetapkan role bisnis final NUN atau durasi retensi yang masih menunggu keputusan klien. Required participant identity fields are confirmed in the Client Decision Register. PR #66–#71 were documentation-only and did not change Identity/Security runtime or schema.
 
 ## 1. Ringkasan hasil
 
@@ -92,7 +92,7 @@ Tiga lapisan data tetap dipisahkan:
 | Password login/session cookie | Implementasi awal | MFA challenge, rate limit, invitation/provisioning, dan integration tests |
 | Hash/revocation session token | Implementasi awal | Secure cookie/session lifecycle tests dan revoke-all flows |
 | RBAC guard | Fondasi tersedia | Permission catalog/seed, endpoint coverage, authorization tests |
-| TOTP dan recovery code | Implemented on main via PR #29/#30; PostgreSQL replay/recovery/rate-limit tests passed in CI. Remaining production gates include Owner provisioning, broader session lifecycle, key management/restore drills, sensitive-read coverage, and full browser E2E | Replay protection, key management, challenge expiry, rotation, dan PostgreSQL integration tests |
+| TOTP dan recovery code | Implemented on main via PR #29/#30; PostgreSQL replay/recovery/rate-limit tests passed in CI. Remaining production gates include Owner provisioning, broader session lifecycle, key management/restore drills, sensitive-read coverage, and full browser E2E | Operational key rotation/restore, Owner provisioning, session lifecycle, and broader browser/security evidence |
 | Enkripsi identitas peserta | Siap secara desain | KMS envelope encryption dan key rotation |
 | Audit sensitive read/disclosure | Siap secara kontrak | Audit interceptor/use case coverage |
 | AuditEvent append-only | Trigger tersedia | Runtime DB grants dan tamper tests |
@@ -108,7 +108,7 @@ Tiga lapisan data tetap dipisahkan:
 - Prosedur operasional verifikasi permintaan data pihak berwenang.
 - Kebijakan data-subject request dan kanal pengajuan yang akan digunakan.
 
-Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, dan PostgreSQL durable rate limiting (PR #29/#30; CI #181/#182 pada baseline sebelumnya). Ini belum siap production: initial Owner provisioning/invitation, password reset, full participant PII/restricted evidence encryption and authorization, sensitive-read coverage, runtime DB grants, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
+Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, dan PostgreSQL durable rate limiting (PR #29/#30; CI #181/#182 pada baseline sebelumnya). Ini belum siap production: initial Owner provisioning/invitation, password reset, full participant PII/Restricted Evidence encryption and authorization, sensitive-read coverage, runtime DB grants, CSRF/anti-CSRF verification, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
 
 
 ## Decision alignment

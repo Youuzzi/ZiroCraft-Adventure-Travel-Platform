@@ -74,14 +74,11 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 
 ## 6. Gerbang keamanan sebelum production
 
-- Implementasikan TOTP enrollment/challenge dan MFA step-up; session password-only tidak boleh memperoleh akses setelah MFA aktif.
-- Implementasikan recovery code single-use dan audit untuk enrollment/revocation/recovery.
-- Tambahkan rate limiting login dan endpoint publik; limiter in-process saja tidak cukup untuk deployment multi-instance.
-- Implementasikan initial Owner provisioning/invitation tanpa akun default atau password hardcoded.
-- Tambahkan password reset/credential rotation, session revoke-all saat perubahan credential/status/MFA, dan brute-force monitoring.
-- Terapkan CSRF protection yang sesuai untuk cookie-authenticated mutation endpoints serta verifikasi Origin/Referer secara konsisten.
-- Uji permission negative cases, audit redaction/leak tests, runtime DB role, dan session lifecycle terhadap PostgreSQL.
-- Enkripsi PII dan Restricted Evidence melalui key manager/KMS; jangan memakai key material dari repository.
+- TOTP enrollment/verification, MFA_PENDING challenge, recovery-code single-use/rotation, step-up, matched-counter replay prevention, dan durable PostgreSQL rate limiting sudah tersedia pada main melalui PR #29; jangan membuat ulang endpoint/fondasi tersebut.
+- Strict Origin/Referer mutation enforcement juga sudah tersedia. CSRF/anti-CSRF protection untuk cookie-authenticated mutation tetap harus diverifikasi dan ditutup sebelum production; Origin validation saja tidak boleh diasumsikan sebagai seluruh CSRF defense.
+- Remaining production gates: initial Owner provisioning/invitation tanpa akun default, password reset/credential rotation, session revoke-all dan lifecycle lengkap, trusted-proxy/rate-limit deployment configuration, key rotation/restore drills, runtime DB grants, sensitive-read authorization/audit coverage, PII/Restricted Evidence encryption dan storage authorization, permission negative/leak tests, serta browser E2E.
+- Audit redaction baseline tersedia, tetapi allowlist per event, request context, leak tests, dan runtime DB grants harus dibuktikan sebelum production.
+- Enkripsi PII dan Restricted Evidence harus menggunakan key manager/KMS; jangan memakai key material dari repository. Tidak ada plaintext fallback.
 
 ## 7. Batas keputusan bisnis
 
