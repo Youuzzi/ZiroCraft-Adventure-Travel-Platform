@@ -21,7 +21,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 - Branding website publik NUN dan perjalanan pelanggan tetap first-party. Jangan mengarahkan pelanggan ke payment link terpisah atau participant intake link.
 - Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
-- Jangan menyimpan PII peserta, NIK, byte foto KTP, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
+- Jangan menyimpan PII peserta, NIK, file identitas, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
 - Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
 - Semua request mutasi mengikuti kebijakan Origin/CSRF dan credentials yang diwajibkan. Origin frontend dan API harus dikonfigurasi secara konsisten.
 - Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
@@ -66,14 +66,14 @@ Tampilkan satu bagian formulir terpisah untuk setiap participant slot. Kumpulkan
 
 Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman akhir. Jangan menambahkan pemilih kewarganegaraan, field paspor, alur wali/minor, atau konfirmasi mandiri peserta. Jangan menyebut NIK/KTP sebagai verifikasi kewarganegaraan otomatis.
 
-### 3.4 Unggahan KTP_FRONT
+### 3.4 Input NIK tanpa unggahan KTP
 
 - Tampilkan hanya kontrol unggahan KTP sisi depan.
 - Terima JPEG/PNG sampai batas 10 MiB yang ditentukan oleh satu konfigurasi. HEIC tidak boleh ditawarkan selama masih dinonaktifkan.
 - Buat upload intent untuk context dan participant slot yang tepat. Unggah langsung hanya ke target write-only berumur pendek yang dikembalikan server, dengan header yang diwajibkan.
 - Panggil endpoint completion setelah transfer; baca/poll status aman sesuai kontrak API.
 - Tampilkan state: memilih file, mengunggah, memverifikasi, memindai, bersih/siap, ditolak, error yang dapat dicoba ulang, dan kedaluwarsa.
-- Peserta tidak dapat mengirim checkout sampai setiap participant slot memiliki intent KTP_FRONT berstatus CLEAN.
+- Booker mengetik NIK 16 digit untuk setiap peserta. Tidak ada upload intent atau file foto KTP yang dibutuhkan untuk melanjutkan checkout.
 - Jangan menampilkan preview atau URL file privat permanen. Preview lokal hanya boleh sementara dan harus dicabut saat tidak lagi dibutuhkan.
 - Jika ditolak/error/kedaluwarsa, jelaskan tindakan aman berikutnya dan buat intent baru hanya melalui alur API yang terdokumentasi. Jangan gunakan ulang intent untuk peserta lain.
 - Transfer browser yang berhasil bukan berarti scan berhasil atau Booking selesai dibuat.
@@ -83,7 +83,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Tampilkan teks/versi Booker-level attestation kanonis yang disediakan kontrak produk/API.
 - Wajibkan tindakan persetujuan eksplisit sebelum pengiriman.
 - Jangan meminta setiap peserta melakukan konfirmasi sendiri.
-- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, trip/package/add-on yang dipilih, dan harga dari server. Hindari menampilkan NIK lengkap, alamat lengkap, catatan kesehatan, atau foto KTP pada layar pemeriksaan.
+- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, trip/package/add-on yang dipilih, dan harga dari server. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
 - Frontend tidak membuat timestamp atau nilai versi attestation.
 
 ### 3.6 Pengiriman Open Trip
@@ -98,7 +98,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 - Pertahankan konteks penerima Offer yang telah diverifikasi dan ikat checkout context pada Offer yang tepat.
 - Tampilkan terms, jadwal, harga, jumlah peserta, dan expiry Offer yang immutable dari server.
-- Kumpulkan data Booker, satu formulir setiap peserta, KTP_FRONT setiap peserta, dan satu Booker-level attestation.
+- Kumpulkan data Booker, satu formulir setiap peserta termasuk NIK, dan satu Booker-level attestation.
 - Kirim melalui endpoint penerimaan Offer kanonis dengan perilaku idempotency yang sama.
 - Jangan membuat Request atau Booking publik terpisah sebelum penerimaan berhasil. Tampilkan hasil konversi hanya setelah server mengonfirmasi keberhasilan.
 
@@ -202,7 +202,7 @@ Unit UI logis yang disarankan:
 - CheckoutContextController
 - BookerForm
 - ParticipantSlotList / ParticipantForm
-- RestrictedKtpUpload
+- ParticipantNikField
 - BookerAttestation
 - CheckoutReview
 - PaymentStagePanel / PaymentProofUpload
@@ -222,7 +222,7 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - Seluruh field wajib serta umpan balik usia/kelayakan benar.
 - NIK ditangani sebagai string dan angka nol di depan tetap terjaga.
 - Label UI dipetakan ke kode gender kanonis.
-- Hanya KTP_FRONT JPEG/PNG dengan ukuran <= batas konfigurasi yang ditawarkan.
+- Checkout tidak menyediakan unggahan foto/scan KTP; NIK diketik sebagai string 16 digit.
 - Checkout diblokir sampai evidence setiap peserta berstatus CLEAN.
 - Booker attestation merupakan satu pernyataan untuk seluruh rombongan.
 - Pengiriman idempoten tidak membuat Booking duplikat saat retry.
