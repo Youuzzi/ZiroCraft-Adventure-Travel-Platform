@@ -58,8 +58,6 @@ Kontrak request:
       "ktpAddress": "Alamat sesuai KTP",
       "hikingBookingCode": "MRB-2026-001234",
       "checkoutParticipantSlotId": "uuid",
-      "ktpUploadIntents": [
-        { "evidenceType": "KTP_FRONT", "uploadIntentId": "uuid" }
       ],
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" }
