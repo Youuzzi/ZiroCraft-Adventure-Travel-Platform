@@ -99,7 +99,7 @@ CMS Page publish:
 2. Validate expectedRevisionId, templateKey/templateVersion/schemaVersion, required fields, slug and media associations.
 3. Verifikasi seluruh media berstatus CLEAN, visibility sesuai, dan terpasang pada revision ini dengan usage role yang diizinkan.
 4. Atomically supersede prior published revision, promote draft, update owner pointers/status, and insert AuditEvent + OutboxMessage.
-5. After commit, cache/index consumers process CMS_PAGE_PUBLISHED. Consumer failure retries idempotently; publication remains committed.
+5. Setelah commit, consumer cache/index memproses CMS_PAGE_PUBLISHED. Kegagalan consumer dicoba ulang secara idempoten; publikasi tetap berstatus berhasil.
 
 Publikasi SiteConfiguration membuat snapshot Header/Footer/Navigation/FAQ/SEO global dan mengganti pointer publik secara atomik. Pengeditan row sumber saja tidak mengubah output publik.
 
@@ -287,7 +287,7 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 - Test outbox row commit/rollback bersama source transaction.
 - Test worker lease/reclaim, at-least-once redelivery, deduplication, backoff dan dead-letter.
 - Test event payload redaction dan schema-version compatibility.
-- Test bahwa Finance read-only terhadap source domains.
+- Uji bahwa Finance hanya membaca domain sumber dan tidak dapat memutasinya.
 - Test bahwa public API tidak dapat mengakses draft, PII, payment evidence, Finance, Audit atau Restricted Evidence.
 - Test provider outage tidak membatalkan transaksi bisnis yang sudah commit.
 
