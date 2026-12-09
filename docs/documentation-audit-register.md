@@ -196,7 +196,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 ## Catatan kemajuan revisi — 9 Desember 2026
 
-Pada head PR #81 saat ini, perubahan mencakup 58 berkas Markdown: 56 dokumen isi dari baseline `main`, indeks `docs/README.md`, dan register audit ini. Tiga dokumen isi baseline lainnya telah diperiksa dan belum memerlukan perubahan substansi. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen isi dari baseline `main` telah selesai**.
+Pada head PR #81 saat ini, perubahan mencakup 59 berkas Markdown: 57 dokumen isi dari baseline `main`, indeks `docs/README.md`, dan register audit ini. Dua dokumen isi baseline lainnya telah diperiksa dan belum memerlukan perubahan substansi. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen isi dari baseline `main` telah selesai**.
 
 ### Dokumen yang sudah disentuh pada putaran pertama dan rekonsiliasi keputusan Owner
 
@@ -303,6 +303,8 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 ### Temuan rekonsiliasi skema lintas dokumen — 10 Desember 2026
 5. Audit siklus hidup Private Trip Request/Offer sebelumnya masih menyatakan beberapa invariant belum tersedia dan kebijakan pembatalan/refund belum diputuskan. Setelah memeriksa Prisma dan migration `main`, snapshot `participant_count`, composite FK Booking–Offer, aritmetika Offer line, unique accepted Offer, dan unique Booking per Offer telah tersedia; runtime acceptance/locking tetap belum ada. Audit diperbarui untuk memisahkan schema yang sudah ada dari pekerjaan runtime dan mengikuti policy refund yang telah CONFIRMED.
 6. Pemeriksaan tautan lokal Markdown pada seluruh 61 berkas `docs/` tidak menemukan path internal yang hilang. Pemeriksaan ini memvalidasi keberadaan path file/direktori, bukan keberadaan setiap anchor heading.
+7. Dokumen pemilihan teknologi PostgreSQL diverifikasi terhadap sumber resmi: PostgreSQL 19.0 dirilis 19 November 2026, PostgreSQL 18.7 dirilis 12 November 2026, dan masa dukung major 18/19 dicantumkan sesuai kebijakan versi resmi. Baseline V1 tetap PostgreSQL 18.7; tautan release notes resmi ditambahkan.
+
 
 
 1. `PublicBookingAccessGrant` telah tercantum pada Domain, Logical Schema, Data Dictionary, API, dan Transaction Specification, tetapi semula terlewat dari tabel target dan urutan pembuatan pada DDL. Baris tabel dan urutan DDL kini telah ditambahkan; migration additive tetap belum ada di `main`.
