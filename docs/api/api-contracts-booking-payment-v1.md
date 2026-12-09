@@ -350,6 +350,7 @@ PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTra
 | POST `/admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | `resolutionCode` RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, `resolvedAmount?`, `payoutReference?`, `proofMediaAssetId?`, `reason` | Resolution record | RETURN_FUNDS wajib nominal, payout reference, dan `proofMediaAssetId` yang telah di-claim melalui upload intent milik exception yang sama; CLOSE_DUPLICATE/CLOSE_INVALID wajib alasan dan bukti pendukung bila tersedia; append-only |
 
 Aturan:
+- Proof RETURN_FUNDS memakai purpose `REFUND_PROOF` + visibility `RESTRICTED`; target `payment_exception_id` pada MediaAssetUploadIntent memerlukan migration additive yang belum tersedia di main. Endpoint dan permission pada bagian ini adalah kontrak rancangan, bukan runtime aktif.
 - PaymentException tidak membuat PaymentTransaction, tidak mengonfirmasi Booking, tidak mengubah PaymentObligation, dan tidak membuat alokasi peserta secara otomatis.
 - Beberapa receipt exception dapat digabung untuk memenuhi satu tahap. Satu PaymentTransaction tetap unik per obligation/stage dan harus tepat sesuai nominal tahap; setiap receipt dihubungkan melalui PaymentExceptionApplication.
 - Underpayment tetap exception sampai receipt tambahan membuat total tahap tepat. Overpayment hanya menerapkan nominal tahap yang sah; kelebihan dikembalikan atau tetap tercatat sebagai unapplied.
