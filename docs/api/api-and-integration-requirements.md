@@ -62,8 +62,8 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 - Menyediakan fakta pembayaran untuk dikonsumsi Finance.
 
 ### Operasional dan kru
-- Membaca keberangkatan dan manifest sesuai izin.
-- Membaca manifest serta mencatat attendance/actual departure sesuai kontrak Operations; mengelola TripExecution, checklist ON_TRIP/POST_TRIP, catatan operasional, CrewProfile, dan roster kru sederhana per Departure. Panduan packing peserta tetap konten editorial CMS; tidak ada PRE_TRIP readiness workflow atau planned-crew confirmation/handoff.
+- Membaca keberangkatan dan manifest sesuai izin; mencatat attendance/actual departure melalui kontrak Operations.
+- Mengelola TripExecution, checklist ON_TRIP/POST_TRIP, catatan operasional, CrewProfile, dan roster kru sederhana per Departure. Panduan packing peserta tetap konten editorial CMS; tidak ada PRE_TRIP readiness workflow atau planned-crew confirmation/handoff.
 
 ### Finance
 - Membaca ringkasan transaksi/pembayaran yang diakui.
