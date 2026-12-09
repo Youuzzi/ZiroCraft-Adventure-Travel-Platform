@@ -209,7 +209,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 |---|---|---|---|
 | `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
 | `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
-| `POST /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.create` | `scopeType=PARTICIPANT`, `participantReference`, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
+| `POST /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.create` | `scopeType=BOOKING|PARTICIPANT`, `participantReference` wajib untuk PARTICIPANT, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
 | `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
 | `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | Wajib |
