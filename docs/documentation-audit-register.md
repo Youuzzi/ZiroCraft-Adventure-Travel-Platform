@@ -196,7 +196,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 ## Catatan kemajuan revisi — 9 Desember 2026
 
-PR audit putaran pertama saat ini mengubah 56 berkas: 54 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Lima dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen isi dari baseline `main` telah selesai**.
+Pada head PR #81 saat ini, perubahan mencakup 57 berkas Markdown: 55 dokumen isi dari baseline `main`, indeks `docs/README.md`, dan register audit ini. Empat dokumen isi baseline lainnya telah diperiksa dan belum memerlukan perubahan substansi. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen isi dari baseline `main` telah selesai**.
 
 ### Dokumen yang sudah disentuh pada putaran pertama dan rekonsiliasi keputusan Owner
 
