@@ -293,7 +293,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Uji under/overpayment: dana exception tidak boleh dialokasikan sebagai pembayaran yang diakui sebelum rekonsiliasi Admin yang diaudit.
 - Uji penggabungan beberapa receipt exception untuk memenuhi satu tahap dengan nominal tepat; satu PaymentTransaction dan beberapa PaymentExceptionApplication harus commit atomik.
 - Uji RETURN_FUNDS dengan payout reference dan bukti `REFUND_PROOF` yang diunggah melalui intent milik PaymentException yang sama; penautan asset lintas exception harus ditolak. Uji pembacaan binary dengan permission `payment.exception.proof.read`, fresh step-up, reason, dan audit. Uji CLOSE_DUPLICATE/CLOSE_INVALID, duplicate provider event, invalid signature, serta larangan auto-reactivation Booking expired.
-- Uji koreksi alokasi append-only, tidak dapat mengubah ledger lama, dan tidak boleh menyebabkan total alokasi melampaui transaksi sumber.
+- Uji batch adjustment append-only: minimal dua peserta berbeda, jumlah delta nol, satu Booking/transaksi sumber, saldo net peserta tidak negatif, total alokasi tetap sama dengan transaksi sumber, batch atomik/idempoten, dan ledger alokasi lama tidak berubah. Uji single-sided/non-zero-sum batch harus ditolak.
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
 ### 15.2 Forfeiture H-3 dan pembatalan H-0
