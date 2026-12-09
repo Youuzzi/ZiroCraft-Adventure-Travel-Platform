@@ -73,7 +73,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 
 ## Rangkaian pengujian penerimaan terperinci SG-001
 
-The canonical scenario list and expected outcomes are maintained in [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Add at least these PostgreSQL/API/security tests before SG-001 implementation is released:
+Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md). Tambahkan setidaknya pengujian PostgreSQL/API/keamanan berikut sebelum implementasi SG-001 dirilis: 
 
 - Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
 - Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
@@ -92,15 +92,15 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Legacy Booking/BookingParticipant rows remain intake version 0, readable, and are not fabricated/backfilled with invented PII. V1 Booking commit requires one Booker attestation, exact participant_count complete records, and one KTP_FRONT evidence record per participant.
 
 
-- Operations registration failure rolls back Booking confirmation; duplicate confirmation is idempotent.
+- Kegagalan pembacaan manifest tidak membatalkan konfirmasi Booking; konfirmasi duplikat tetap idempoten.
 - Composite FKs reject participant/Booking/Departure mismatches.
-- CANCELLED/RESCHEDULED registration is terminal and excluded from active manifest; it remains available in history/audit.
+- Booking berstatus CANCELLED/EXPIRED atau CapacityAllocation RELEASED tidak masuk manifest aktif; snapshot historis tetap tersedia pada Departure History/audit.
 - Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
 
 ## SG-003 — cakupan PRE_TRIP yang disederhanakan
 
-The former scenarios SG003-PREP-001..019 are retired. V1 has no DeparturePreparation, PRE_TRIP checklist CRUD, readiness state, evidence center, or mandatory readiness gate.
+Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
 | Scenario | Layer | Expected result |
 |---|---|---|
@@ -111,7 +111,7 @@ The former scenarios SG003-PREP-001..019 are retired. V1 has no DeparturePrepara
 
 ## SG-004 — roster kru Departure sederhana
 
-The former scenarios SG004-CREW-001..023 for planned/actual lifecycle, overlap/buffer enforcement, role catalogue, and atomic handoff are retired.
+Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
 
 | Scenario | Layer | Expected result |
 |---|---|---|
@@ -198,12 +198,12 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Satu Booking memiliki satu PaymentObligation; recognized payments, amountPaid, balanceDue, dan payment status dihitung secara agregat. Tidak ada payment allocation/status per peserta.
 - Submission, verification, PaymentTransaction, PaymentObligation status (`UNPAID`/`PARTIALLY_PAID`/`PAID`), dan Booking state (`PENDING_PAYMENT`/`CONFIRMED`/...) tidak disatukan. Booking `CONFIRMED` dapat bersamaan dengan PaymentObligation `PARTIALLY_PAID`.
 - Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
-- Under/overpayment masuk exception review.
+- Underpayment/overpayment masuk exception review yang dirancang engineering dan ditinjau Admin; tidak boleh otomatis menandai pembayaran lunas atau mengubah kapasitas.
 - Cancellation request tidak otomatis cancel/release/refund.
 - Operator cancellation menyediakan pilihan 100% refund dana diterima atau no-cost reschedule.
 - Refund PAID hanya setelah successful payout aggregate dan proof/reference terpenuhi.
 - Failed payout tidak dihitung sebagai uang keluar.
-- Partial payout tetap disabled sampai disetujui NUN.
+- Partial payout dan multiple payout tetap dinonaktifkan pada baseline V1; rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan bisnis baru.
 - Expiry/reschedule/worker retry idempotent; policy yang belum final tidak diuji sebagai business default.
 
 ## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
@@ -211,7 +211,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Manifest hanya menampilkan peserta terdaftar dari Booking CONFIRMED dan CapacityAllocation eligible; konfirmasi kehadiran tetap SOP NUN.
 - Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port; manifest hanya membaca Booking dan CapacityAllocation.
-- TripExecution start has no PRE_TRIP readiness dependency. Checklist template scope is ON_TRIP/POST_TRIP only; the database rejects PRE_TRIP templates. Departure crew roster CRUD is scoped, audited, and independent from execution-bound CrewAssignment; no automatic handoff, multi-role, overlap, or buffer engine is required.
+- Memulai TripExecution tidak bergantung pada readiness PRE_TRIP. Scope template checklist hanya ON_TRIP/POST_TRIP; database menolak template PRE_TRIP. CRUD roster kru Departure dibatasi scope dan diaudit serta terpisah dari CrewAssignment yang terikat pada eksekusi; tidak diperlukan handoff otomatis, multi-role, overlap, atau mesin buffer.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
