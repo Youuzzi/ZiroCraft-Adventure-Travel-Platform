@@ -200,7 +200,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 |---|---|
 | Peserta atau usia tidak valid | Tolak sebelum transaksi Booking; tidak ada record parsial |
 | Context/slot/target binding salah | Tolak; tidak ada Booking atau participant write parsial. Checkout NUN V1 tidak membuat evidence claim |
-| Upload pending/rejected/error/expired | Blokir checkout; izinkan retry/intent baru sesuai kontrak |
+| Bukti pembayaran pending/rejected/error/expired setelah Booking dibuat | Tidak mengubah Booking menjadi CONFIRMED atau PaymentObligation menjadi PAID; retry submission mengikuti kontrak Payment/Media |
 | Tenggat pembayaran Booking tercapai tanpa pembayaran terverifikasi | Expire percobaan, lepaskan kapasitas yang ditahan satu kali, dan tolak retry checkout yang sudah usang |
 | Callback provider tiba setelah deadline Booking | Verifikasi timestamp provider terautentikasi; pembayaran tepat waktu dapat diterima secara idempoten, pembayaran yang benar-benar terlambat/ambigu masuk rekonsiliasi dan tidak mengaktifkan Booking otomatis |
 | Idempotency key duplikat, payload sama | Kembalikan hasil logis pertama |
@@ -224,7 +224,7 @@ Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak 
 
 Urutan berikut hanya boleh dimulai setelah audit Docs-First seluruh modul dan spesifikasi lintas modul ditutup serta implementasi runtime mendapat otorisasi.
 
-1. Tutup keputusan bisnis/operasional NUN yang tercatat pada §13.
+1. Verifikasi materi onboarding dan konfigurasi aktivasi yang relevan pada §13; item tersebut bukan keputusan desain bisnis yang masih terbuka.
 2. Verifikasi kontrak schema/API/permission yang telah ditetapkan terhadap `main`; jangan mengubahnya secara diam-diam.
 3. Provisioning dan verifikasi enkripsi/key management untuk NIK/PII serta secret/cookie checkout. Restricted Evidence storage/scanner bukan prasyarat SG-001 NUN V1.
 4. Implementasikan checkout context dan participant-slot application service untuk pengumpulan data peserta langsung dalam satu sesi; tidak ada participant-intake token, invitation link, atau upload identitas.
@@ -243,8 +243,8 @@ PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permissi
 |---|---|---|
 | Policy WNI-only | NUN V1 hanya menerima WNI; schema Core tetap nationality-neutral dan tidak boleh menyimpulkan kewarganegaraan dari NIK/KTP | Terapkan policy instalasi; pemeriksaan manual tambahan, bila ada, merupakan prosedur operasional sebelum go-live |
 | Publikasi refund policy | Kebijakan peserta telah ditetapkan; versi policy harus disimpan sebagai snapshot | ZiroCraft membangun publikasi/snapshot policy; NUN menyediakan konten final untuk ditampilkan sebelum checkout berbayar production |
-| Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; peserta yang tidak melunasi sampai H-3 hangus beserta slot dan dana yang telah dibayarkan | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider; kebijakan akhir H-3 tetap kewenangan NUN |
-| Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat |
+| Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; forfeiture H-3 per peserta juga sudah ditetapkan Owner | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider, dan forfeiture H-3 berdasarkan ledger alokasi peserta |
+| Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat. Tidak diperlukan keputusan bisnis tambahan dari NUN. |
 | Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
 | Retensi data sensitif | Kontrol teknis sudah ditentukan; jadwal retensi bisnis/hukum belum difinalkan | NUN menetapkan durasi retensi, pemicu penghapusan, dan pemilik Legal Hold yang menjadi tanggung jawabnya |
 | Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
