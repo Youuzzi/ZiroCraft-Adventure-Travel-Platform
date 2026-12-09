@@ -209,7 +209,7 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 
 ### Acceptance tests
 
-Payment stage amount, duplicate submission, concurrent verification, transaction uniqueness, under/overpayment, provider signature/replay jika gateway dipakai, refund ceiling race, failed payout retry, payout proof, PAID aggregate, dan Finance read isolation.
+Payment stage amount, aggregate amount/status derivation (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`, absence of participant-level payment allocation, duplicate submission, concurrent verification, transaction uniqueness, under/overpayment, provider signature/replay jika gateway dipakai, refund ceiling race, failed payout retry, payout proof, PAID aggregate, dan Finance read isolation.
 
 ## 11. Operations and Crew
 
