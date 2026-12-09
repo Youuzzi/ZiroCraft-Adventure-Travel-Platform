@@ -192,7 +192,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Price calculation decimal/currency dan tamper resistance.
 - Template registry rejects unknown template/field/schema versions; templateVersion remains compatible with published revisions.
 - Page draft optimistic concurrency and partial unique one-draft invariant are enforced.
-- Publish validates expected revision, CLEAN/PUBLIC media association and owner pointers; concurrent publish has exactly one winner.
+- Publikasi memvalidasi revision yang diharapkan, asosiasi media CLEAN/PUBLIC, dan pointer owner; pada publikasi bersamaan hanya satu request yang boleh berhasil.
 - Audit/outbox failure rolls back publication; consumer failure retries without reverting committed publication.
 - Navigation/FAQ source edits do not alter public output until SiteConfiguration snapshot publish.
 - Media upload uses private quarantine, server-side object verification, authenticated scan; client cannot set CLEAN.
@@ -294,7 +294,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Uji alokasi transaksi agregat ke peserta dengan pembulatan largest-remainder, tie-breaker stabil, replay idempoten, dan invariant jumlah alokasi = nominal transaksi sumber.
 - Uji under/overpayment: dana exception tidak boleh dialokasikan sebagai pembayaran yang diakui sebelum rekonsiliasi Admin yang diaudit.
 - Uji penggabungan beberapa receipt exception untuk memenuhi satu tahap dengan nominal tepat; satu PaymentTransaction dan beberapa PaymentExceptionApplication harus commit atomik.
-- Uji RETURN_FUNDS dengan payout reference dan bukti `REFUND_PROOF` yang diunggah melalui intent milik PaymentException yang sama; penautan asset lintas exception harus ditolak. Uji pembacaan binary dengan permission `payment.exception.proof.read`, fresh step-up, reason, dan audit. Uji CLOSE_DUPLICATE/CLOSE_INVALID, duplicate provider event, invalid signature, serta larangan auto-reactivation Booking expired.
+- Uji RETURN_FUNDS dengan payout reference dan bukti `REFUND_PROOF` yang diunggah melalui intent milik PaymentException yang sama; penautan asset lintas exception harus ditolak. Uji pembacaan binary dengan permission `payment.exception.proof.read`, step-up terbaru, alasan, dan audit. Uji CLOSE_DUPLICATE/CLOSE_INVALID, event provider duplikat, signature tidak valid, serta larangan aktivasi ulang otomatis pada Booking EXPIRED.
 - Uji batch adjustment append-only: minimal dua peserta berbeda, jumlah delta nol, satu Booking/transaksi sumber, saldo net peserta tidak negatif, total alokasi tetap sama dengan transaksi sumber, batch atomik/idempoten, dan ledger alokasi lama tidak berubah. Uji single-sided/non-zero-sum batch harus ditolak.
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
