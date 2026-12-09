@@ -159,7 +159,7 @@ Outbox worker menggunakan workload identity, bukan sesi Admin. Worker melakukan 
 1. Claim eligible OutboxMessage rows using lease/locking (e.g. `FOR UPDATE SKIP LOCKED`).
 2. Process outside source transaction.
 3. Call provider adapter with event/delivery idempotency.
-4. Record NotificationDelivery and append-only NotificationDeliveryAttempt.
+4. Catat NotificationDelivery dan NotificationDeliveryAttempt yang bersifat append-only.
 5. Set Outbox status PROCESSED, RETRY_WAIT, or DEAD_LETTER according to result.
 6. Alert on poison/dead-letter and lease starvation.
 
@@ -253,7 +253,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 ## 11. Kesenjangan penghambat sebelum Operations/Kru/Finance/Outbox digunakan di production
 
 1. Implementasikan read-only participant manifest dari Booking CONFIRMED dan CapacityAllocation yang eligible; tidak ada attendance subsystem.
-2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
+2. Implementasikan persistence roster kru Departure sederhana sesuai spesifikasi SG-004 setelah runtime Operations diotorisasi.
 3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
 4. Implementasikan retention/Legal Hold worker dan deletion propagation.
 5. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
