@@ -151,9 +151,9 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
 
-**IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.**
+**IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.**
 
-Orchestrator memvalidasi recipient access, offer status/expiry, request relation, product/currency/participant count, accepted price, Meeting Point dan itinerary snapshot; lalu membuat/menetapkan Departure, Booking, GROUP allocation, PaymentObligation, audit, outbox dan idempotency result. Hanya satu Offer per Request dapat diterima dan satu Offer menghasilkan paling banyak satu Booking.
+Orchestrator memvalidasi recipient access, offer status/expiry, request relation, product/currency/participant count, accepted price, Meeting Point dan itinerary snapshot; mencabut PublicPrivateTripRequestAccessGrant setelah Request dikonversi; lalu membuat/menetapkan Departure, Booking, GROUP allocation, PaymentObligation, PublicBookingAccessGrant, audit, outbox dan idempotency result. Hanya satu Offer per Request dapat diterima dan satu Offer menghasilkan paling banyak satu Booking.
 
 Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikirim setelah commit.
 
