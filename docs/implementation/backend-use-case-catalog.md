@@ -168,8 +168,8 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 3. **Verifikasi Payment**: Payment memiliki submission, verification, dan transaksi yang diakui. Status Booking hanya berubah melalui application contract yang disepakati; Finance membaca fakta hasilnya secara read-only.
 4. **Pembatalan/refund**: cancellation request, keputusan, pelepasan kapasitas, dan payout refund merupakan use case terpisah serta diaudit secara independen.
 5. **Reschedule Booking**: Admin memindahkan seluruh Booking dan peserta ke Departure kompatibel yang tersedia, maksimal satu kali, dengan batas H-7 untuk permintaan pelanggan; kapasitas tujuan dialokasikan sebelum alokasi asal dilepas, tanpa biaya atau perubahan snapshot harga/payment.
-5. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
-6. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
+6. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
+7. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
 
 ## 13. Keputusan dan pekerjaan yang masih terbuka
 
