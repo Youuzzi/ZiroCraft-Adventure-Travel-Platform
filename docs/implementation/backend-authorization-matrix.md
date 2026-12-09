@@ -139,7 +139,7 @@
 | `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence | Explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access |
 | `evidence.disclose` | Disclose evidence to authorized recipient | Verify authority/legal basis, subject scope, recipient; audit before/with disclosure |
 
-## 4. Recommended control separation (not final NUN role assignment)
+## 4. Rekomendasi pemisahan kontrol (bukan penetapan role final NUN)
 
 Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan pernyataan bahwa NUN telah menyetujui nama role atau siapa yang akan memegangnya.
 
@@ -210,33 +210,36 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Audit failure pada aksi fail-closed → transaksi dibatalkan.
 - Idempotency key milik actor/resource lain tidak boleh mengembalikan data lintas scope.
 
-## 8. Open decisions
+## 8. Keputusan dan konfigurasi yang masih perlu ditutup
 
-- Role names dan role-to-permission mapping final NUN.
-- Role/staff NUN mana yang memperoleh permission search, metadata-read, dan file-read Restricted Evidence; permission codes dan enforcement boundary ditetapkan ZiroCraft.
-- Apakah refund approval dan payout harus selalu dilakukan dua orang berbeda.
-- Daftar publikasi/katalog/Finance export yang mewajibkan step-up.
-- Purpose/reason taxonomy untuk sensitive read/disclosure.
-- Mekanisme otorisasi workload identity dan provider callback pada deployment final.
+### 8.1 Tanggung jawab engineering ZiroCraft
 
-Keputusan tersebut tidak boleh diisi dengan default role yang disamarkan sebagai keputusan klien. Sampai diputuskan, akses sensitif menggunakan deny-by-default.
+- ZiroCraft menetapkan katalog role bawaan, role-to-permission mapping, permission code, scope, guard, dan aturan delegation. NUN tidak diminta merancang atau menamai struktur RBAC teknis.
+- ZiroCraft menetapkan apakah refund approval dan payout harus dipisahkan sebagai dual control, berdasarkan threat/risk dan kebutuhan audit. Ini bukan pertanyaan desain untuk NUN.
+- ZiroCraft menetapkan operasi yang memerlukan step-up berdasarkan klasifikasi risiko, termasuk export Finance dan pembacaan Restricted Evidence.
+- ZiroCraft menetapkan default grant paling rendah (default-deny) dan memastikan permission lintas domain tidak diwariskan implisit.
 
+### 8.2 Konfigurasi akses NUN saat onboarding
 
-## Self-service MFA authorization boundary
+- NUN menetapkan orang/staf nyata yang membutuhkan akses berdasarkan pekerjaan dan tanggung jawabnya.
+- NUN menentukan staf mana yang secara operasional perlu melakukan pencarian metadata Restricted Evidence, membaca metadata, atau membuka file. Ketiganya merupakan permission terpisah; NUN tidak menentukan kode permission atau cara teknis penegakannya.
+- Penetapan staf dan grant aktual dilakukan saat provisioning/onboarding, bukan menjadi pertanyaan untuk merancang sistem pada pertemuan discovery.
+
+## Batas otorisasi MFA mandiri
 
 - MFA enrollment, verification, step-up, and recovery-code rotation are self-service operations bound to the authenticated `request.auth.userId`; the routes do not accept a target user ID and cannot manage another staff account.
 - Self-service MFA does not depend on a staff RBAC permission grant. `SessionAuthGuard` enforces active full-session ownership; `StepUpGuard` additionally protects recovery rotation with a fresh TOTP proof (300 seconds). A recovery-code login is not accepted as step-up proof.
 - Cross-user MFA reset/revocation is a separate privileged workflow and is not implemented by these self-service endpoints.
 
 
-### CMS resource boundaries
+### Batas resource CMS
 
 - cms.page.* permissions apply only to static Page/PageRevision resources; Product detail is Catalog-owned and requires catalog.product.*.
 - cms.gallery.manage edits source records only; it does not publish a standalone gallery endpoint.
 - cms.media.upload grants quarantine upload only, not arbitrary download or access to private payment/refund/expense evidence.
 - Public media delivery is policy-gated (CMS_CONTENT for CMS revisions or CATALOG_CONTENT for Catalog revisions + CLEAN + PUBLIC + current published revision association), not granted by cms.media.read.
 
-### Media purpose isolation
+### Isolasi purpose media
 
 > Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md).
 
