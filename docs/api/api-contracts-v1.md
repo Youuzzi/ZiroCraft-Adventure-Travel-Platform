@@ -1,6 +1,6 @@
 # Kontrak API V1
 
-> Status: kontrak rancangan engineering untuk integrasi frontend. Dokumen ini menetapkan bentuk resource, endpoint, permission, payload inti, error, dan idempotency. Status endpoint adalah **Rancangan** sampai controller, DTO, authorization guard, OpenAPI, dan integration test tersedia pada branch `main`. Kontrak ini tidak menetapkan kebijakan bisnis NUN yang masih terbuka.
+ > Status: kontrak rancangan engineering untuk integrasi frontend. Dokumen ini merupakan ringkasan lintas domain untuk resource, endpoint utama, permission, payload inti, error, dan idempotency. Rincian DTO, request/response, validasi, error, transaksi, dan keamanan yang lebih lengkap menjadi otoritas pada dokumen kontrak API detail tiap domain. Jika ringkasan ini berbeda, perbarui ringkasan mengikuti kontrak detail yang telah direkonsiliasi. Status endpoint adalah **Rancangan** sampai controller, DTO, authorization guard, OpenAPI, dan integration test tersedia pada branch `main`. Kontrak ini tidak menetapkan kebijakan bisnis NUN yang masih terbuka.
 
 ## 1. Konvensi umum
 
@@ -228,7 +228,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
-| GET `/admin/operations/departures/{id}/manifest` | `operations.manifest.read` + PII permission sesuai field | Registered roster, participant reference, Booking reference, intake completeness | — |
+| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + PII permission sesuai field | Registered roster, participant reference, Booking reference, intake completeness | — |
 | POST `/admin/operations/departures/{id}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
 | GET `/admin/operations/departures/{id}/execution` | `operations.execution.read` | TripExecution state | — |
 | POST `/admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
@@ -279,13 +279,13 @@ Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengu
 | PUT `/admin/roles/{id}/permissions` | `identity.role.manage` + step-up | Daftar permission yang diizinkan | Wajib |
 | GET `/admin/audit-events` | `audit.read` | Filter aktor/aksi/entity/tanggal, pagination | — |
 | GET `/admin/integrations/outbox` | `outbox.read` | Queue metadata, status/event filters | — |
-| POST `/admin/integrations/outbox/{id}/replay` | `outbox.replay` + step-up | Reason; hanya DEAD_LETTER | Wajib |
+| POST `/admin/integrations/outbox/{messageId}/replay` | `outbox.replay` + step-up | Reason; hanya DEAD_LETTER | Wajib |
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Sanitized delivery metadata | — |
 | GET `/admin/notifications/templates` | `notification.template.read` | Template per channel | — |
 | POST `/admin/notifications/templates` | `notification.template.manage` | Template per channel | Wajib |
 | GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` for name/phone filters | Booking/participant/Departure context + evidence type; name/phone only within scope, no NIK search | — |
-| GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | Metadata minimal; PII masked by default | — |
-| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh step-up | Purpose/reason, subject scope | Short-lived file access; audit wajib | Wajib |
+| GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | —; metadata minimal, PII masked by default | — |
+| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh step-up | Purpose/reason, subject scope; akses file berumur pendek dan diaudit | Wajib |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
 | GET `/admin/legal-holds` | `legal_hold.read` | Case and scoped subjects | — |
 | POST `/admin/legal-holds` | `legal_hold.manage` + step-up | Case and scoped subjects | Wajib |
