@@ -1,6 +1,6 @@
 # Schema Gap Design Closure — Master Workplan V1
 
-> **Status per 8 December 2026:** SG-001, SG-008, SG-003, and SG-004 documentation packages are closed on main. SG-001 and SG-008 database changes are merged; SG-003 has no PRE_TRIP persistence and PR #61 already merged the fail-closed constraint limiting execution checklist templates to ON_TRIP/POST_TRIP. SG-004's simple Departure crew roster remains a proposed schema/runtime capability. **SG-002 is intentionally ON HOLD at the product owner's request; no SG-002 audit/design expansion is authorized until resumed.** No business-domain runtime implementation or production deployment is claimed.
+> **Status per 9 December 2026:** SG-001, SG-008, SG-003, and SG-004 documentation packages are closed on main. SG-001 and SG-008 database changes are merged; SG-003 has no PRE_TRIP persistence and PR #61 merged the fail-closed constraint limiting execution checklist templates to ON_TRIP/POST_TRIP. SG-004's simple Departure crew roster remains a proposed schema/runtime capability. SG-002 attendance has a separate design package and an unimplemented schema/runtime capability. No business-domain runtime implementation or production deployment is claimed.
 
 ## 1. Purpose and authority
 
@@ -16,7 +16,7 @@ Every gap must be traceable across business rules and ownership; lifecycle; data
 | SG-008 CMS Media purpose isolation | Complete via closure review | Five-purpose MediaAsset isolation, upload intents, association guards, publication/claim protections merged via PR #46 | Not implemented | Populated target DB/storage preflight, provider/scanner/CDN/KMS selection, staging proof, media workers, retention/legal-hold policy |
 | SG-003 PRE_TRIP | Complete via controlled amendment PR #60 | No preparation/readiness tables. Execution-only checklist scope CHECK limiting templates to ON_TRIP/POST_TRIP merged via PR #61 | Not implemented | Documentation/schema scope closure complete; no NUN policy gate remains for the removed workflow |
 | SG-004 Departure crew roster | Complete via controlled amendment PR #60 and minimal roster specification | Proposed departure_crew_roster_entries; migration not yet created | Not implemented | Physical schema review, roster migration, API/runtime/frontend and history snapshot implementation when implementation is authorized; NUN role labels remain editable text |
-| SG-002 Attendance | Design package exists; intentionally ON HOLD at product owner's request | DepartureParticipantAttendance not yet migrated | Not implemented | Do not audit/close/implement until product owner explicitly resumes; four NUN decisions remain recorded for later |
+| SG-002 Attendance | Design package exists; remaining NUN decision gates are recorded separately | DepartureParticipantAttendance not yet migrated | Not implemented | Attendance schema, API integration, and Operations runtime remain unimplemented |
 
 ## 3. SG-003 / SG-004 current authority
 
@@ -36,17 +36,17 @@ Every gap must be traceable across business rules and ownership; lifecycle; data
 - Departure History snapshots display name and role label; private phone is not copied.
 - Existing CrewAssignment remains an independent execution-bound fact. It is not the Departure roster.
 
-## 4. SG-002 — intentionally on hold
+## 4. SG-002 — Departure Participant Attendance
 
-The SG-002 design package and known NUN decision gates remain documented, but the product owner has explicitly paused this workstream. Do not start another audit, expand its contracts, prepare migrations, or begin implementation until the product owner resumes it.
+The SG-002 design package and known NUN decision gates are recorded in the linked design and Client Decision Register. This workplan describes the existing design boundary and does not make the remaining business decisions.
 
-For future resumption, the known NUN decisions are:
+Remaining NUN decisions are:
 1. Late-arrival handling.
 2. Whether walk-ins are supported (current V1 recommendation: no walk-in without an official Booking).
 3. Cancellation after check-in and how presence/departure facts are preserved.
 4. Whether a Departure with zero active participants can be finalized and who approves it.
 
-Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after the selected DP stage (minimum 50%, below 100%) or FULL (100%) is verified. If/when SG-002 resumes, attendance registration must be atomic with that transition, never during initial PENDING_PAYMENT checkout.
+Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after the selected DP stage (minimum 50%, below 100%) or FULL (100%) is verified. Attendance registration is specified to be atomic with that transition, never during initial PENDING_PAYMENT checkout.
 
 ## 5. Cross-workstream invariants
 
