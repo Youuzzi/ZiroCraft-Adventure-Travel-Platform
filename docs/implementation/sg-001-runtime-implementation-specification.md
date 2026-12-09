@@ -84,7 +84,7 @@ Required V1 fields:
 - Date of birth.
 - NIK as a string (never numeric JSON); exactly 16 decimal digits, preserving leading zeroes.
 - Gender code `MALE` or `FEMALE`; Indonesian labels are presentation-only.
-- Participant WhatsApp is not a required V1 intake field; the Booker provides the required WhatsApp and email contact details.
+- WhatsApp number, normalized and validated as a contact channel for the participant.
 - KTP address required for SIMAKSI.
 - Official hiking/permit booking code.
 - One KTP_FRONT evidence upload.
