@@ -194,8 +194,9 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 ### Invariants
 
 - FULL = satu tahap 100%.
-- DEPOSIT_AND_BALANCE = satu DP minimal 50% dan kurang dari 100% grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
-- Backend menghitung nominal; frontend tidak mengirim nominal sebagai sumber kebenaran.
+- Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan; tidak ada alokasi pembayaran atau status pembayaran per peserta.
+- DEPOSIT_AND_BALANCE = satu DP agregat minimal 50% dan kurang dari 100% grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
+- Backend menghitung grand total dari trusted pricing snapshot dan memvalidasi nominal DP aktual terhadap batas 50% ≤ DP < 100%; cara memilih/memasukkan nominal DP aktual di atas 50% belum ditetapkan dan tidak boleh diasumsikan. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
 - Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
 - Under/overpayment menjadi exception review, bukan auto-PAID.
@@ -232,7 +233,7 @@ Manifest aggregation, duplicate participant prevention, attendance vs actual dep
 
 Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment/Refund facts melalui interface read-only.
 
-Use case: record/void expense, create adjustment/reversal, reconcile statement dengan recognized PaymentTransaction, dan reports dengan definisi terpisah untuk booking value, recognized cash, outstanding obligation, refund requested/approved/paid, expense, adjustment, dan reconciled amount.
+Use case: record/void expense, create adjustment/reversal, reconcile statement dengan recognized PaymentTransaction, dan reports dengan definisi terpisah untuk booking value, recognized cash, outstanding obligation, refund requested/approved/paid, expense, adjustment, dan reconciled amount. Pembayaran dan saldo ditampilkan agregat per Booking, tanpa status pembayaran per peserta.
 
 ### Invariants
 
