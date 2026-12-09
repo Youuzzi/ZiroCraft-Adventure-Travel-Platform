@@ -23,7 +23,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - SG-001 checkout persistence is merged via PR #40: participant field extensions, Booker attestation, checkout contexts, participant slots, and temporary Restricted Evidence uploads.
 - SG-008 media purpose isolation is merged via PR #46: MediaAsset purpose, MediaAssetUploadIntent, five-purpose allowlist, typed financial targets, association-purpose guards, publication guards, and one-time financial claims.
 - SG-003 scope closure migration `20261208100000_sg003_execution_checklist_scopes` adds `operational_checklists_scope_v1_ck`. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
-- SG-004 DepartureCrewRosterEntry remains a separate proposed schema capability; the V1 participant manifest is derived from confirmed Booking and eligible CapacityAllocation.
+- SG-004 DepartureCrewRosterEntry remains a separately defined schema capability whose persistence migration is not yet created; the V1 participant manifest is derived from confirmed Booking and eligible CapacityAllocation.
 
 ## 3. Key schema boundaries
 
