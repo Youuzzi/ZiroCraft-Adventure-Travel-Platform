@@ -316,10 +316,10 @@ Semua langkah harus idempotent dan resumable. SQL rollback tidak boleh menghapus
 
 ### 6.4 Tahapan migration
 
-- **Stage A — Expand:** add nullable purpose; no default; add migration job/manifest if cross-purpose copies exist. Existing application writes must begin supplying purpose before strict enforcement.
+- **Tahap A — Perluasan:** tambahkan purpose nullable tanpa default; tambahkan migration job/manifest bila terdapat penyalinan lintas purpose. Penulisan dari aplikasi yang sudah ada harus mulai mengirim purpose sebelum penegakan ketat diaktifkan.
 - **Tahap B — Klasifikasi/pemisahan:** lakukan inventarisasi dan backfill; selesaikan penggunaan ulang lintas purpose maupun penggunaan ulang asset finansial dalam purpose yang sama; buat MediaAssetUploadIntent CLAIMED untuk setiap proof/lampiran finansial legacy; karantina asset yang tidak dikenal/orphan.
 - **Tahap C — Verifikasi:** pastikan setiap asset yang direferensikan memiliki tepat satu purpose yang konsisten dengan seluruh asosiasinya; pastikan tidak ada penggunaan ulang lintas purpose atau penggunaan ulang finansial dalam purpose yang sama; pastikan setiap asosiasi finansial memiliki satu upload intent CLAIMED yang terikat ke resource sumber yang tepat; pastikan object storage tersedia dan checksum/versinya cocok.
-- **Stage D — Enforce:** set purpose NOT NULL; add CHECK allowlist; add immutable purpose/storage_key triggers; add nine association-purpose guards; extend publication triggers to check CMS_CONTENT/CATALOG_CONTENT according to revision owner.
+- **Tahap D — Penegakan:** tetapkan purpose sebagai NOT NULL; tambahkan CHECK allowlist; pasang trigger immutable untuk purpose/storage_key; pasang sembilan association-purpose guard; perluas publication trigger agar memeriksa CMS_CONTENT/CATALOG_CONTENT sesuai pemilik revision.
 - **Tahap E — Penutupan:** hapus jalur fallback/filter transisi; perbarui API list/read/attach/delivery dan monitoring; simpan manifest migration untuk audit sampai jendela rollback ditutup.
 
 Jika masih ada asset yang belum terselesaikan, Stage D wajib gagal daripada menetapkan default private/public generik. Asset yang tidak diketahui tetap diblokir dan harus diselesaikan secara eksplisit.
@@ -351,18 +351,18 @@ Penghapusan asset bukan endpoint CMS. Orphan cleanup memeriksa seluruh sembilan 
 - Migration membuat satu MediaAssetUploadIntent CLAIMED yang terikat pada setiap record sumber finansial legacy; penggunaan ulang asset finansial dalam purpose yang sama dipisahkan per sumber; asset CMS/Catalog legacy boleh tidak memiliki upload intent.
 - Kolom target dan purpose MediaAssetUploadIntent bersifat immutable; transisi status yang tidak valid ditolak; ketidakcocokan target Booking/RefundPayoutAttempt/PaymentException/Expense ditolak; intent yang sudah di-claim tidak dapat di-claim ulang.
 - Each of nine associations accepts only its expected purpose.
-- All nine association INSERT paths reject wrong-purpose asset.
+- Seluruh sembilan jalur INSERT asosiasi harus menolak asset dengan purpose yang salah.
 - All nine UPDATE paths reject reassignment to wrong-purpose asset.
 - Referensi media PaymentSubmission/Expense yang nullable boleh tetap NULL, tetapi tidak boleh menunjuk purpose yang salah jika diisi.
 - RefundPayout tetap mewajibkan proof dengan purpose REFUND_PROOF; PaymentExceptionResolution RETURN_FUNDS juga mewajibkan REFUND_PROOF yang terikat pada exception yang sama.
 - Purpose MediaAsset tidak dapat diubah setelah dibuat; `storage_key` tidak dapat diganti setelah dibuat.
 - Purpose allowlist rejects unknown values; no default purpose exists.
-- Composite/publication triggers require correct purpose as well as CLEAN/PUBLIC.
-- Migration preflight reports all referenced/unreferenced assets, ambiguous/cross-purpose references, missing objects, and checksum mismatches.
-- Cross-purpose split is idempotent, checksum-preserving, resumable, and rollback-safe.
+- Composite/publication trigger wajib memeriksa purpose yang benar selain status CLEAN/PUBLIC.
+- Preflight migration melaporkan seluruh asset yang direferensikan/tidak direferensikan, referensi ambigu/lintas purpose, object hilang, dan checksum yang tidak cocok.
+- Pemisahan lintas purpose harus idempoten, mempertahankan checksum, dapat dilanjutkan, dan aman untuk rollback.
 
 ### API/keamanan
-- CMS list/read/attach cannot enumerate or access CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, or EXPENSE_ATTACHMENT.
+- Operasi list/read/attach CMS tidak dapat membuat daftar atau mengakses CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, maupun EXPENSE_ATTACHMENT.
 - Operasi list/read/attach Catalog tidak dapat menemukan atau mengakses asset CMS/payment/refund/finance.
 - Akses bukti Payment/Refund/Finance memerlukan permission domain, scope resource, dan audit; permission metadata tidak berarti memiliki hak membaca binary.
 - Delivery publik mensyaratkan purpose publik yang sesuai, status CLEAN, visibility PUBLIC, revision publikasi terkini, dan role penggunaan yang valid.
@@ -389,7 +389,7 @@ Database CHECK wajib menolak RESTRICTED untuk asset CMS/Catalog V1 dan menolak P
 ### 9.2 Bentuk akhir Prisma/SQL
 
 MediaAsset:
-- Add purpose String @db.VarChar(32) with no default and final NOT NULL.
+- Tambahkan field `purpose String @db.VarChar(32)` tanpa default dan tetapkan NOT NULL pada skema final.
 - Add @@unique([id, purpose]) to support composite references.
 - Tambahkan CHECK untuk allowlist lima purpose dan CHECK purpose/visibility sesuai §9.1.
 - Pertahankan `storage_key` unik dan immutable. Storage adapter wajib menegakkan semantik object write-once; database key yang immutable saja tidak mencegah object-store overwrite.
@@ -421,7 +421,7 @@ Financial source uniqueness:
 - Perilaku nullable yang sudah ada tetap dipertahankan: PaymentSubmission dan Expense boleh tidak memiliki lampiran jika workflow/metode mengizinkannya; RefundPayout tetap mewajibkan bukti.
 
 Nine association guards:
-- Satu purpose guard generik menerima expected purpose sebagai argumen trigger tetap; pemanggil tidak dapat memasok nilainya.
+- Satu purpose guard generik menerima expected purpose sebagai argumen trigger tetap; pemanggil tidak dapat memasok nilai tersebut.
 - Guard dijalankan pada INSERT dan UPDATE referensi media, menolak asset yang hilang/purpose salah/sedang dihapus, serta mempertahankan FK yang sudah ada.
 - Untuk alur keuangan, validasi target-binding juga memeriksa resource sumber yang tepat dan one-time intent claim. Alur PaymentException memeriksa exception yang sama dan hanya RETURN_FUNDS. Alur CMS/Catalog hanya memeriksa purpose tetap beserta owner/revision guard yang sudah ada.
 - Trigger mengambil lock dalam urutan kanonis: domain aggregate/attempt → upload intent → MediaAsset. Trigger tidak boleh mengunci MediaAsset terlebih dahulu lalu menunggu upload intent ketika transaksi claim lain memegang row tersebut dalam urutan terbalik.
@@ -439,7 +439,7 @@ Nine association guards:
 
 - TTL upload capability: 15 menit. Capability hanya berlaku untuk satu object, write-only, dan tidak dapat melakukan list/read/overwrite object storage.
 - Upload yang telah selesai tidak ikut kedaluwarsa saat TTL capability 15 menit berakhir. Claim keuangan dapat dilakukan kemudian selama workflow sumber masih eligible dan intent tetap UPLOADED.
-- Penyelesaian upload memverifikasi keberadaan object, jumlah byte aktual, checksum, MIME sniffing, dan immutability object sebelum menetapkan UPLOADED; nilai callback browser tidak pernah dipercaya sebagai bukti.
+- Penyelesaian upload memverifikasi keberadaan object, jumlah byte aktual, checksum, MIME sniffing, dan sifat immutable object sebelum menetapkan UPLOADED; nilai callback browser tidak pernah dipercaya sebagai bukti.
 - CMS/Catalog menggunakan endpoint media-complete eksplisit yang sudah ada. Payment/Refund/Finance tetap menggunakan endpoint claim/finalization kanonis milik domain: endpoint tersebut memverifikasi penyelesaian object dan mengantrekan scanning bila diperlukan. Selama `scan_status` belum CLEAN, endpoint mengembalikan MEDIA_SCAN_PENDING yang dapat di-retry tanpa membuat asosiasi sumber atau melakukan claim intent. Tidak ada endpoint media-complete publik generik.
 - `MediaAsset.scan_status` tetap PENDING_SCAN sampai scanner terautentikasi melaporkan CLEAN/REJECTED/QUARANTINED. Penyelesaian upload tidak pernah menetapkan CLEAN.
 - Kegagalan/timeout scanner harus fail-closed: pertahankan object dalam quarantine, catat scan job yang dapat di-retry, dan jangan pernah beralih ke pengiriman publik.
@@ -453,7 +453,7 @@ V1 accepted content:
 - PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT: JPEG, PNG, and PDF.
 - HEIC, SVG, GIF/gambar animasi, archive, executable, dokumen Office bermacro, dan seluruh MIME type yang tidak terdaftar ditolak pada V1.
 - Ukuran upload maksimum adalah 10 MiB per object. Gambar dibatasi 12.000 pixel pada setiap sisi dan total 40 megapixel. PDF dibatasi maksimal 20 halaman.
-- Validate extension, declared MIME, and sniffed content independently; mismatch is rejected. Sanitize filenames; storage keys are random server-generated values. Strip image EXIF/location metadata and generate delivery-safe image variants. PDF active content, embedded files, password-protected files, malformed structures, and scanner-detected threats are rejected/quarantined.
+- Validasi extension, MIME yang dinyatakan, dan hasil sniffing konten secara terpisah; tolak bila tidak cocok. Sanitasi nama file; storage key harus acak dan dibuat server. Hapus metadata EXIF/lokasi gambar dan buat varian gambar yang aman untuk delivery. PDF dengan active content, file tertanam, proteksi password, struktur rusak, atau ancaman hasil scanner harus ditolak/dikarantina.
 - HEIC stays disabled; enabling it requires verified decoder + scanner support and a separately approved change proposal.
 
 Provider-neutral MediaStoragePort must implement:
@@ -484,14 +484,14 @@ Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman
 
 ### 9.6 Kontrak transaksi, konkurensi, dan idempotency
 
-- Create intent: validasi aktor/resource/purpose dan metadata file; dalam satu transaksi SQL buat MediaAsset (PENDING_SCAN) + MediaAssetUploadIntent (AUTHORIZED) + AuditEvent/Outbox. Lakukan commit sebelum meminta target upload dari provider. Jika pembuatan target gagal, cabut intent dan antrekan cleanup; retry dengan idempotency key yang sama mengembalikan intent logis yang sama atau conflict deterministik.
-- Complete upload: verifikasi object immutable di luar transaksi SQL; kemudian lock intent → asset, ubah AUTHORIZED menjadi UPLOADED, pertahankan scan state PENDING_SCAN, dan antrekan pekerjaan scanner + audit dalam satu transaksi. Completion berulang dengan object terverifikasi yang sama bersifat idempoten; byte/checksum berbeda ditolak.
+- Pembuatan intent: validasi aktor/resource/purpose dan metadata file; dalam satu transaksi SQL buat MediaAsset (PENDING_SCAN) + MediaAssetUploadIntent (AUTHORIZED) + AuditEvent/Outbox. Lakukan commit sebelum meminta target upload dari provider. Jika pembuatan target gagal, cabut intent dan antrekan cleanup; retry dengan idempotency key yang sama mengembalikan intent logis yang sama atau conflict deterministik.
+- Penyelesaian upload: verifikasi object immutable di luar transaksi SQL; kemudian kunci intent → asset, ubah AUTHORIZED menjadi UPLOADED, pertahankan scan state PENDING_SCAN, dan antrekan pekerjaan scanner + audit dalam satu transaksi. Penyelesaian berulang dengan object terverifikasi yang sama bersifat idempoten; byte/checksum yang berbeda ditolak.
 - Pemasangan CMS/Catalog: kunci aggregate/revision milik domain → asset; verifikasi purpose, CLEAN, visibility, role, dan constraint DRAFT/owner yang berlaku; buat asosiasi dan audit dalam transaksi yang sama. Jangan melakukan claim pada upload intent CMS/Catalog.
 - Claim Payment: kunci Booking → PaymentObligation → upload intent → MediaAsset; verifikasi target Booking, PAYMENT_PROOF, UPLOADED, CLEAN, RESTRICTED; buat PaymentSubmission dan tandai intent CLAIMED dalam transaksi yang sama. Kedaluwarsa intent tidak diperiksa ulang setelah UPLOADED.
-- Refund claim: lock Refund → RefundPayoutAttempt → upload intent → MediaAsset; verifikasi Refund yang sama, attempt yang tepat, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; buat RefundPayout, hubungkan attempt sukses melalui `payout_id`, dan tandai intent CLAIMED dalam transaksi yang sama. Deferred constraint trigger memvalidasi siklus payout/attempt saat commit.
-- PaymentException RETURN_FUNDS proof claim: lock PaymentException → upload intent → MediaAsset; verifikasi exception yang sama, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; buat PaymentExceptionResolution dan tandai intent CLAIMED dalam transaksi yang sama. `payment_exception_id` target memerlukan migration additive sebelum route ini diaktifkan.
+- Claim Refund: kunci Refund → RefundPayoutAttempt → upload intent → MediaAsset; verifikasi Refund yang sama, attempt yang tepat, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; buat RefundPayout, hubungkan attempt sukses melalui `payout_id`, dan tandai intent CLAIMED dalam transaksi yang sama. Deferred constraint trigger memvalidasi siklus payout/attempt saat commit.
+- Claim bukti RETURN_FUNDS PaymentException: kunci PaymentException → upload intent → MediaAsset; verifikasi exception yang sama, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; buat PaymentExceptionResolution dan tandai intent CLAIMED dalam transaksi yang sama. Target `payment_exception_id` memerlukan migration additive sebelum route ini diaktifkan.
 - Claim Expense: kunci Expense → upload intent → MediaAsset; verifikasi target Expense yang tepat, EXPENSE_ATTACHMENT, UPLOADED, CLEAN, RESTRICTED; pasang attachment dan ubah status menjadi CLAIMED dalam transaksi yang sama.
-- Claim menggunakan conditional state transition `WHERE status = UPLOADED`; hanya satu claimant konkuren yang dapat berhasil. Semua route upload/submission publik yang mengubah state mewajibkan Idempotency-Key; operasi create/complete/attach staf bersifat idempoten berdasarkan request key berscope atau expected resource version.
+- Claim menggunakan transisi state kondisional `WHERE status = UPLOADED`; hanya satu claimant konkuren yang dapat berhasil. Semua route upload/submission publik yang mengubah state mewajibkan Idempotency-Key; operasi create/complete/attach staf harus idempoten berdasarkan request key berscope atau expected resource version.
 - Penyalinan/penghapusan storage dan pemanggilan scanner tidak boleh berjalan selama lock Booking/Refund/Expense masih dipegang. Efek eksternal dijalankan melalui outbox/retry setelah commit.
 
 ### 9.7 Cleanup, retensi, dan rollback
@@ -509,7 +509,7 @@ Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman
 ### 9.8 Bukti penerimaan wajib
 
 Database/migration:
-- Clean PostgreSQL migration deploy and Prisma validate/generate.
+- Deploy migration PostgreSQL yang bersih serta jalankan Prisma validate/generate.
 - Jalankan upgrade fixture test untuk: satu purpose CMS, satu purpose Catalog, satu purpose finansial, penggunaan ulang lintas purpose CMS+Catalog, penggunaan ulang CMS+finansial, penggunaan ulang asset finansial dalam purpose yang sama pada beberapa row sumber, orphan dengan provenance, orphan tanpa provenance, object hilang, checksum tidak cocok, dan payout refund tanpa attempt sukses yang cocok.
 - Seluruh jalur INSERT dan UPDATE pada sembilan asosiasi menolak purpose yang salah; referensi PaymentSubmission/Expense yang nullable tetap boleh NULL; bukti RefundPayout tetap wajib.
 - Uji CHECK untuk lima purpose, matriks purpose/visibility, XOR target upload intent, konsistensi status/timestamp, dan penolakan purpose yang tidak dikenal.
@@ -544,7 +544,7 @@ Application/security:
 5. Luluskan pengujian migration PostgreSQL, fixture backfill, keamanan, konkurensi, dan rollback sebelum schema PR digabung.
 6. Implementasikan alur upload/complete/attach/read yang dibatasi domain serta worker storage/scanner hanya setelah penegakan DB digabung. Jangan merilis endpoint media generik.
 7. Aktifkan runtime media CMS/Catalog hanya setelah DB guard SG-008 dan adapter storage/scanner netral provider diverifikasi. Alur bukti Payment/Refund/Finance menggunakan batas Media yang sama dengan purpose dan permission masing-masing.
-8. Production activation additionally requires secrets/credential provisioning, backup/restore, monitoring/alerting, retention/legal-hold verification, CDN/cache invalidation, and an operational rollback runbook.
+8. Aktivasi production juga memerlukan provisioning secret/credential, backup/restore, monitoring/alerting, verifikasi retensi/legal hold, invalidasi CDN/cache, dan runbook rollback operasional.
 
 ## 11. Kesimpulan penetapan desain
 
