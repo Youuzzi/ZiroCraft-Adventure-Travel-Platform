@@ -302,7 +302,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 
 1. **API-ACCESS-001 — akses Booker setelah checkout:** `PublicCheckoutContext` hanya berlaku 30 menit idle/2 jam absolute dan menjadi COMPLETED. Ia tidak dapat menjadi credential pembayaran sampai H-3. Desain additive `PublicBookingAccessGrant` telah ditambahkan pada SG-001, logical schema, Data Dictionary, API, authorization, integration, use case, testing, traceability, dan readiness. Migration belum dibuat dan API Booking belum boleh dinyatakan final.
 2. **API-ACCESS-002 — akses Private Trip Request/Offer:** desain sudah ditetapkan menggunakan `PublicPrivateTripRequestAccessGrant` hash-only yang terikat pada satu Request, dengan endpoint public read Request/Offer dan accept/decline. `offerReference` hanya locator, bukan credential. Migration additive, expiry/revocation, dan runtime endpoint masih menjadi pekerjaan engineering; tidak ada akun pelanggan, OTP, magic link, atau participant-intake link.
-3. **PAY-EXCEPTION-001 — under/overpayment:** kontrak menyebut exception review, tetapi schema saat ini tidak memiliki aggregate untuk mencatat dana aktual yang diterima namun belum dapat diakui sebagai PaymentTransaction. Persistence unapplied receipt/payment exception dan alur rekonsiliasi harus dirancang sebelum kontrak Payment dinyatakan final.
+3. **PAY-EXCEPTION-001 — under/overpayment:** desain PaymentException, PaymentExceptionApplication, PaymentExceptionResolution, endpoint Admin, dan acceptance test telah ditambahkan. Migration additive, runtime persistence, dan uji PostgreSQL masih belum tersedia; dana exception tidak boleh menjadi PaymentTransaction atau mengonfirmasi Booking secara otomatis.
 
 ### Perbaikan lintas dokumen pada putaran ini
 
@@ -315,7 +315,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 
 ### Gerbang yang belum ditutup
 
-- API belum matang: API-ACCESS-001 dan PAY-EXCEPTION-001 masih memiliki gap desain/schema; API-ACCESS-002 telah memiliki kontrak desain tetapi migration/runtime belum tersedia. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan.
+- API belum matang: API-ACCESS-001 masih membutuhkan review final; API-ACCESS-002 dan PAY-EXCEPTION-001 telah memiliki kontrak desain, tetapi migration/runtime belum tersedia. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan.
 - Database belum matang: target additive baru belum boleh dianggap tersedia pada `main`; identity abstraction generik dan roster SG-004 tetap memiliki gerbang terpisah.
 - Application/Integration/Security/Testing belum boleh dinyatakan lengkap sebelum seluruh use case kritis memiliki kontrak dan acceptance evidence yang konsisten.
 - Audit bahasa seluruh 59 dokumen masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
