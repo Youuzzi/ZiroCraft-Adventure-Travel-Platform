@@ -192,81 +192,83 @@ Ambang alert, jam paging, kontak eskalasi, SLO, dan target uptime tetap menjadi 
 
 ## 9. Backup, restore, dan pemulihan bencana
 
-- Backup per installation dan encrypted.
-- Restore satu instalasi tidak boleh memengaruhi klien lain.
-- Backup credentials dan encryption keys dikelola terpisah.
-- Database backup frequency, PITR capability, retention, object storage backup/versioning, dan cross-region strategy ditentukan setelah provider dipilih.
-- RPO/RTO disepakati sebelum production launch.
-- Restore drill berkala wajib; hasil, durasi, data loss window, operator dan corrective action dicatat.
-- Backup bukan pengganti Restricted Evidence Archive atau historical records.
-- Deletion/anonymization harus memiliki kebijakan propagation ke backup sesuai legal basis; jangan menjanjikan pemulihan data yang telah dihapus permanen.
-- Recovery procedure mencakup database, object storage, secret/key versions, API, workers, DNS dan notification/provider integrations.
+- Backup dibuat terpisah untuk setiap instalasi dan dienkripsi.
+- Pemulihan satu instalasi tidak boleh memengaruhi instalasi klien lain.
+- Kredensial backup dan encryption key dikelola secara terpisah.
+- Frekuensi backup database, kemampuan PITR, retensi, backup/versioning object storage, dan strategi lintas region ditentukan setelah provider dipilih.
+- RPO/RTO harus disepakati sebelum production launch.
+- Latihan restore berkala wajib dilakukan; hasil, durasi, rentang kehilangan data, operator, dan tindakan korektif dicatat.
+- Backup bukan pengganti arsip Restricted Evidence atau historical records.
+- Penghapusan/anonymization harus memiliki kebijakan propagasi ke backup sesuai dasar hukum; jangan menjanjikan pemulihan data yang telah dihapus permanen.
+- Prosedur pemulihan mencakup database, object storage, versi secret/key, API, worker, DNS, dan integrasi notifikasi/provider.
 
 ## 10. Keamanan dan penanganan insiden
 
-Incident runbook minimum:
-- Suspected staff account compromise: disable/suspend account, revoke all sessions, rotate credentials/MFA according to recovery process, preserve relevant audit evidence.
-- Session/token compromise: revoke affected sessions, investigate source, rotate dependent secrets bila diperlukan.
-- MFA encryption key compromise/loss: follow versioned rotation/recovery runbook; no plaintext bypass.
-- Payment incident: freeze affected verification/payout workflow, reconcile source transactions, preserve proof and AuditEvent.
-- Insiden pengungkapan Restricted Evidence: batasi akses, pertahankan legal hold bila sesuai, dokumentasikan penerima/scope/dasar akses, dan lakukan pemberitahuan mengikuti kebijakan hukum yang berlaku.
-- Data leak: isolate affected surface/storage, preserve sanitized logs, assess subjects/data category/legal basis, invoke response/legal process.
-- Provider outage: keep source transaction state durable, retry via Outbox, avoid duplicate business effects.
-- Database/storage failure: stop unsafe writes, restore only through approved recovery plan.
+Runbook minimum untuk insiden:
 
-Every incident has severity, incident commander/owner, timeline, affected installation, scope, decisions, evidence, communications, recovery verification and post-incident actions.
+- Dugaan kompromi akun staf: nonaktifkan/suspend akun, revoke seluruh sesi, rotasi credential/MFA sesuai prosedur pemulihan, dan pertahankan bukti audit yang relevan.
+- Kompromi session/token: revoke sesi terdampak, investigasi sumber, dan rotasi secret terkait bila diperlukan.
+- Kompromi/kehilangan MFA encryption key: ikuti runbook rotasi/pemulihan berbasis versi; tidak boleh ada bypass plaintext.
+- Insiden pembayaran: bekukan workflow verifikasi/payout yang terdampak, rekonsiliasi transaksi sumber, dan pertahankan bukti serta AuditEvent.
+- Insiden pengungkapan Restricted Evidence: batasi akses, pertahankan Legal Hold bila sesuai, dokumentasikan penerima/scope/dasar akses, dan lakukan pemberitahuan mengikuti kebijakan hukum yang berlaku.
+- Kebocoran data: isolasi permukaan/storage terdampak, pertahankan log yang telah disanitasi, nilai subjek/kategori data/dasar hukum, dan jalankan proses respons/legal.
+- Gangguan provider: pertahankan state transaksi sumber secara durable, lakukan retry melalui Outbox, dan hindari efek bisnis duplikat.
+- Kegagalan database/storage: hentikan write yang tidak aman dan pulihkan hanya melalui rencana recovery yang disetujui.
+
+Setiap insiden harus mencatat severity, incident commander/owner, timeline, instalasi terdampak, scope, keputusan, bukti, komunikasi, verifikasi pemulihan, dan tindakan pascainsiden.
 
 ## 11. Runbook operasional
 
-Runbooks must exist before production:
-1. First installation provisioning and Owner activation.
-2. Deploy and verify release.
-3. Apply/verify migration; roll-forward recovery.
-4. Database backup and restore.
-5. Object storage backup/restore and media scan recovery.
-6. Rotate database/provider/MFA encryption secrets.
-7. Revoke sessions and recover Admin account.
-8. Replay Outbox DEAD_LETTER safely.
-9. Investigate payment mismatch/refund payout failure.
-10. Handle malware media quarantine.
-11. Open/close Legal Hold and perform retention deletion.
-12. Handle data breach/security incident.
-13. Disable/restore worker and recover expired leases.
+Runbook berikut wajib tersedia sebelum production:
 
-Each runbook states prerequisites, permission/identity, commands/actions, expected output, rollback/recovery, audit requirements, escalation owner, and verification.
+1. Provisioning instalasi pertama dan aktivasi Owner.
+2. Deploy dan verifikasi release.
+3. Penerapan/verifikasi migration serta pemulihan dengan strategi roll-forward.
+4. Backup dan restore database.
+5. Backup/restore object storage dan pemulihan pemindaian media.
+6. Rotasi secret database/provider/MFA encryption.
+7. Revoke sesi dan pemulihan akun Admin.
+8. Replay Outbox DEAD_LETTER secara aman.
+9. Investigasi ketidaksesuaian pembayaran/kegagalan payout refund.
+10. Penanganan media yang dikarantina karena malware.
+11. Pembukaan/penutupan Legal Hold dan penghapusan berbasis retensi.
+12. Penanganan kebocoran data/insiden keamanan.
+13. Penonaktifan/pemulihan worker dan pemulihan lease yang kedaluwarsa.
+
+Setiap runbook menjelaskan prasyarat, permission/identity, perintah/tindakan, hasil yang diharapkan, rollback/recovery, kebutuhan audit, pemilik eskalasi, dan verifikasi.
 
 ## 12. Daftar periksa kesiapan production
 
-Production launch is blocked until:
-- [ ] Production/staging infrastructure and network boundaries are selected and documented.
-- [ ] Per-installation database and least-privilege roles provisioned.
-- [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy and cookie policy verified.
-- [ ] Secrets provisioned and rotation/recovery procedures tested.
-- [ ] MFA policy and sensitive step-up operations configured.
-- [ ] Durable rate limiting enabled.
-- [ ] Database migrations and catalog assertions pass on production-like PostgreSQL.
-- [ ] Backup and restore drill successful; RPO/RTO approved.
-- [ ] Public/private/restricted object storage policies and malware scanning verified.
-- [ ] Outbox/notification workers and dead-letter alerts operational.
-- [ ] Logs/metrics/traces redacted and alert routing tested.
-- [ ] Retention, Legal Hold and deletion propagation operational.
-- [ ] Security tests, concurrency tests, E2E smoke tests and critical use cases pass.
-- [ ] Owner provisioning and break-glass access tested.
-- [ ] Support/incident escalation contacts and client communication process documented.
-- [ ] Cost estimate and operational ownership accepted.
+Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
+
+- [ ] Infrastruktur production/staging dan batas jaringan dipilih serta didokumentasikan.
+- [ ] Database per instalasi dan role least-privilege telah diprovisioning.
+- [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy, dan kebijakan cookie telah diverifikasi.
+- [ ] Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
+- [ ] Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
+- [ ] Durable rate limiting telah diaktifkan.
+- [ ] Database migration dan catalog assertion lulus pada PostgreSQL yang menyerupai production.
+- [ ] Latihan backup/restore berhasil; RPO/RTO disetujui.
+- [ ] Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi.
+- [ ] Outbox/notification worker dan alert dead-letter beroperasi.
+- [ ] Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
+- [ ] Retention, Legal Hold, dan propagasi penghapusan beroperasi.
+- [ ] Security test, concurrency test, E2E smoke test, dan use case kritis lulus.
+- [ ] Provisioning Owner dan break-glass access telah diuji.
+- [ ] Kontak eskalasi support/insiden dan proses komunikasi klien terdokumentasi.
+- [ ] Estimasi biaya dan kepemilikan operasional disetujui.
 
 ## 13. Keputusan deployment yang masih terbuka
 
-- Hosting/container runtime provider and deployment model.
-- Managed PostgreSQL provider, version/region, pooler and backup/PITR capability.
-- Public/private/restricted object storage and malware scanning provider.
-- Secret manager/KMS and encryption key ownership.
-- DNS, TLS certificate automation, reverse proxy/WAF and trusted proxy topology.
-- Penyedia email/notifikasi otomatis, identitas pengirim, dan consent policy ditentukan berdasarkan kanal yang benar-benar diaktifkan. Koordinasi peserta/kru melalui WhatsApp tetap dilakukan manual oleh NUN pada V1; tidak ada workflow attendance atau koordinasi WhatsApp otomatis.
+- Provider hosting/container runtime dan model deployment.
+- Provider managed PostgreSQL, versi/region, pooler, serta kemampuan backup/PITR.
+- Provider public/private/restricted object storage dan malware scanning.
+- Secret manager/KMS dan kepemilikan encryption key.
+- DNS, otomatisasi sertifikat TLS, reverse proxy/WAF, dan topologi trusted proxy.
+- Penyedia email/notifikasi otomatis, identitas pengirim, dan consent policy sesuai kanal yang benar-benar diaktifkan. Koordinasi peserta/kru melalui WhatsApp tetap dilakukan manual oleh NUN pada V1; tidak ada workflow attendance atau koordinasi WhatsApp otomatis.
 - Midtrans telah dipilih sebagai payment gateway V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, settlement, serta pengujian integrasi masih menjadi gerbang aktivasi; metode tidak boleh dinyatakan aktif sebelum berhasil diverifikasi.
-- Monitoring/logging/tracing platform and retention.
-- RPO, RTO, SLO, support hours, alert escalation and operational budget.
-
+- Platform monitoring/logging/tracing dan kebijakan retensinya.
+- RPO, RTO, SLO, jam dukungan, eskalasi alert, dan anggaran operasional.
 
 ## Variabel lingkungan keamanan — Identity V1
 
