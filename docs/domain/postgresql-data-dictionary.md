@@ -194,14 +194,16 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 ### Hal yang masih terbuka
 
-1. Durasi retensi per kategori PII/evidence dan legal basis/Legal Hold authority; participant required fields and emergency-contact requirements are confirmed in the Client Decision Register.
-2. Kebijakan refund peserta dan apakah checkout wajib ditahan; operator cancellation 100% refund atau reschedule tanpa biaya sudah menjadi alur teknis terpisah.
-3. Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, dan prosedur under/overpayment. DP 50%, 60%, atau 70%, FULL 100%, H-3 deadline, serta expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan.
-4. Versi PostgreSQL yang dipatok dan strategi locking final setelah pengujian integrasi.
+1. Durasi retensi per kategori PII/evidence serta dasar hukum dan kewenangan Legal Hold yang wajib dipenuhi NUN. Field peserta wajib dan kontak darurat sudah CONFIRMED pada Register Keputusan Bisnis.
+2. Kebijakan pembatalan/refund yang diminta peserta, termasuk kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan, penggantian peserta, dan reschedule. Pembatalan oleh NUN (refund 100% dana diterima atau reschedule tanpa biaya) sudah CONFIRMED.
+3. Konsekuensi H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+4. Penyesuaian harga Meeting Point hanya jika ada nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+
+Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/overpayment, locking, parameter PostgreSQL, serta mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft. Pilihan DP 50/60/70, FULL 100%, deadline H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CLOSED.
 
 ## SG-001 main schema delta
 
-> This section describes the SG-001 Prisma/SQL migration merged to main by PR #40; it is not a claim that the migration is deployed to production. Canonical detail: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md).
+> Bagian ini menjelaskan migration Prisma/SQL SG-001 yang telah digabung ke main melalui PR #40; ini bukan klaim bahwa migration telah diterapkan pada production. Rincian kanonis: [Desain SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md).
 
 ### Existing table extensions
 
