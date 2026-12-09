@@ -276,7 +276,7 @@ Target NestJS module:
       public-read/
         cms-public-read.service.ts
 
-CatalogModule owns TravelProduct and product revision lifecycle. CMS may consume CatalogPublishedReadPort for public homepage/product selection; CMS must not import Catalog repositories or write Catalog tables. Cross-module calls use application ports, not Prisma writes into another module's tables.
+CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh menggunakan CatalogPublishedReadPort untuk pemilihan produk/homepage publik; CMS tidak boleh mengimpor repository Catalog atau menulis tabel Catalog. Pemanggilan lintas modul menggunakan application port, bukan penulisan Prisma ke tabel modul lain.
 
 ### 5.1 Application service responsibilities
 
@@ -306,28 +306,28 @@ CatalogModule owns TravelProduct and product revision lifecycle. CMS may consume
 - MediaAssetRepository: MediaAsset metadata and ownership/reference queries.
 - MediaStoragePort: object storage operations only.
 - CatalogPublishedReadPort: read-only product projections. No CMS write access to Catalog repository.
-- Outbox and Audit use shared application ports; CMS does not insert their tables with ad-hoc SQL.
+- Outbox dan Audit menggunakan application port bersama; CMS tidak menyisipkan data ke tabel tersebut dengan SQL ad-hoc.
 
 ## 6. API and authorization contract
 
-Endpoint paths in api-contracts-cms-catalog-scheduling-v1.md remain canonical. This specification adds implementation requirements:
+Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acuan kanonis. Spesifikasi ini menambahkan persyaratan implementasi:
 
-- Every Admin route uses SessionAuthGuard + resource permission guard; resource ownership and revision ownership are checked server-side.
-- cms.page.preview is separate from read and always no-store.
-- cms.page.publish and cms.site_configuration.manage use expected revision IDs and step-up according to authorization matrix.
-- Media upload intent, completion, rescan, attach, and delivery are separate operations. cms.media.upload does not grant cms.media.manage or access to private evidence.
-- Public GET /public/site and GET /public/pages/{slug} have no session requirement but return only owner status PUBLISHED + published pointer.
-- Public product detail routes are Catalog public APIs, not CMS Page API.
-- Article and article categories are not public/admin CMS V1 use cases.
+- Setiap route Admin menggunakan SessionAuthGuard + resource permission guard; kepemilikan resource dan revision diperiksa di sisi server.
+- cms.page.preview terpisah dari read dan selalu menggunakan no-store.
+- cms.page.publish dan cms.site_configuration.manage menggunakan expected revision ID serta step-up sesuai matriks authorization.
+- Upload intent, completion, rescan, attach, dan delivery media merupakan operasi terpisah. cms.media.upload tidak memberikan cms.media.manage atau akses ke evidence privat.
+- GET publik /public/site dan /public/pages/{slug} tidak memerlukan sesi, tetapi hanya mengembalikan owner dengan status PUBLISHED dan published pointer.
+- Route detail produk publik merupakan API publik Catalog, bukan API Page CMS.
+- Article dan kategori Article bukan use case publik/Admin CMS V1.
 
 ### 6.1 Public response and cache rules
 
 - Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
 - Cache key includes owner ID/slug + published revision ID. New publish/unpublish emits an Outbox event for cache invalidation.
 - Draft preview never shares public cache.
-- On owner status UNPUBLISHED, public lookup returns not found (404) rather than serving stale cached content; cache invalidation must be idempotent.
-- Slug redirect returns permanent redirect according to API contract and cannot expose draft slug changes.
-- Public response strips internal IDs not required by frontend, editor metadata, user IDs, storage keys, scan details, and audit context.
+- Saat owner berstatus UNPUBLISHED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten.
+- Slug redirect mengembalikan permanent redirect sesuai kontrak API dan tidak boleh mengekspos perubahan slug draft.
+- Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, detail scan, dan konteks audit.
 
 ## 7. Outbox events and audit
 
@@ -347,7 +347,7 @@ Audit actions:
 - navigation/FAQ/gallery source updated;
 - media upload intent created/completed, scan result, rescan, attach/detach, access denied.
 
-Audit metadata must not contain file bytes, signed URLs, storage credentials, private content bodies, or arbitrary PII. Outbox publication is committed with the revision state; external cache/index/storage actions occur after commit.
+Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi konten privat, atau PII sembarang. Publikasi Outbox di-commit bersama state revision; aksi eksternal cache/index/storage dilakukan setelah commit.
 
 ## 8. Test matrix and acceptance criteria
 
@@ -390,7 +390,7 @@ Required evidence:
 - Page builder, arbitrary section/component creation, drag-and-drop layout, custom HTML/CSS/JS.
 - CMS Article publication and public article API.
 - Standalone media marketplace or direct public bucket browsing.
-- Public gallery standalone publication; gallery must be embedded in a published Page/SiteConfiguration/TravelProduct revision.
+- Publikasi galeri publik mandiri; galeri harus ditanamkan pada revision Page/SiteConfiguration/TravelProduct yang telah dipublikasikan.
 - Direct CMS mutation of Catalog product/pricing/scheduling records.
 - Media upload through permanent public bucket before scan.
 - Public preview URLs or anonymous draft preview.
@@ -401,11 +401,11 @@ Required evidence:
 These are ZiroCraft implementation/deployment choices, not unresolved NUN business policies:
 1. Select object storage provider and define credentials, bucket separation (quarantine/private/public delivery), and lifecycle policy.
 2. Select malware scanner and authenticated callback/worker topology.
-3. Define image MIME/size/dimension allowlists and transformation variants (thumbnail/card/hero/OG); do not hardcode provider-specific URLs in API.
+3. Tetapkan allowlist MIME/ukuran/dimensi gambar dan varian transformasi (thumbnail/card/hero/OG); jangan mengunci URL khusus provider pada API.
 4. Select CDN/delivery URL strategy and expiry/cache behavior.
 5. Decide restricted rich-text representation and sanitizer; raw HTML/JS remains forbidden.
 6. Define orphan-media cleanup schedule and retention window; never delete referenced historical/financial/evidence assets.
-7. Confirm final fixed template keys/versions with the frontend implementation before the first runtime PR.
+7. Konfirmasi template key/version final yang tetap bersama implementasi frontend sebelum PR runtime pertama.
 
 NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalog, dan menentukan konten yang dipublikasikan. ZiroCraft memiliki template schema, revision engine, validasi, keamanan media, abstraksi storage, dan konsistensi publikasi.
 
@@ -413,12 +413,12 @@ NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalo
 
 CMS runtime coding may start only when:
 1. Audit Docs-First seluruh modul telah ditutup dan seluruh spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling terkait telah disetujui serta digabung ke `main`; spesifikasi CMS dan kontrak API terkait termasuk di dalamnya.
-2. CMS template registry keys and versioning envelope are agreed with the frontend renderer.
+2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
-4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are already merged via PR #46. Before CMS media list/read/attach runtime, run populated-target DB/storage preflight and verify provider/scanner adapters. **Do not recreate the migration; runtime remains blocked until environment gates pass.**
+4. Migration MediaAsset.purpose SG-008 dan guard purpose-mismatch sudah digabung melalui PR #46. Sebelum runtime list/read/attach media CMS, jalankan preflight DB/storage pada target berisi data dan verifikasi adapter provider/scanner. **Jangan membuat ulang migration; runtime tetap diblokir sampai gerbang lingkungan terpenuhi.**
 5. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
-6. Permission matrix and data traceability map every CMS use case to owner model, service, endpoint/worker, permission, and test.
+6. Matriks permission dan data traceability memetakan setiap use case CMS ke owner model, service, endpoint/worker, permission, dan test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
 8. No V1 exclusion is reintroduced by an implementation PR.
 
-Every CMS implementation PR must update this specification, API contracts, data traceability, authorization matrix, integration contracts, and tests in the same PR.
+Setiap PR implementasi CMS wajib memperbarui spesifikasi ini, kontrak API, data traceability, matriks authorization, kontrak integrasi, dan pengujian pada PR yang sama.
