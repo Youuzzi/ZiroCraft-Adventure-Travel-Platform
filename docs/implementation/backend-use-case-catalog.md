@@ -175,7 +175,7 @@ Daftar ini membedakan keputusan bisnis NUN dari pekerjaan desain ZiroCraft. Tida
 
 - Kebijakan pembatalan yang diminta peserta: kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
 - SLA refund yang boleh dijanjikan kepada pelanggan, termasuk titik awal penghitungan.
-- Konsekuensi pelunasan H-3 bagi peserta yang belum lunas tetapi masih dapat dihubungi atau memberi kabar.
+- SLA refund publik jika NUN ingin menetapkan janji waktu; bukan penghambat desain internal.
 - Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: nilai penyesuaian dan apakah dihitung per peserta atau per Booking. Jika tidak ada penyesuaian, gunakan nol.
 - Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
 
