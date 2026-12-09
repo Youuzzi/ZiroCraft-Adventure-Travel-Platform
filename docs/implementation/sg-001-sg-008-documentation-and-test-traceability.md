@@ -72,7 +72,7 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
 | SG001-EXP-004 | Concurrent expiry worker and payment callback | PostgreSQL concurrency + provider adapter | Deterministic single outcome; no double capacity release or duplicate confirmation |
 | SG001-EXP-005 | Frontend countdown reaches deadline and refreshes server state | Frontend component + API integration | Client cannot extend deadline, confirm payment, or reacquire capacity; expired guidance follows authoritative API state |
-| SG001-OPS-001 | FUTURE / DEFERRED while SG-002 is ON HOLD: confirmation + Operations attendance registration succeeds atomically | PostgreSQL integration after explicit SG-002 resumption | One attendance row per participant and Booking confirmed; do not implement this test/port while SG-002 remains held |
+| SG001-OPS-001 | Confirmation + SG-002 registration succeeds atomically | PostgreSQL integration | One attendance row per participant and Booking confirmed |
 | SG001-OPS-002 | Operations port fails or confirmation retried | PostgreSQL concurrency | Whole confirmation rolls back; retry is idempotent |
 | SG001-PRIV-001 | Encryption, masking, restricted search/metadata/file permissions, audit redaction | Security + integration | Least privilege; no PII/evidence leakage |
 | SG001-FE-001 | Browser checkout, upload states, lost response retry, payment status | Browser E2E | First-party journey works; no duplicate Booking or false confirmation |
