@@ -316,7 +316,7 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 8. Simpan status history, audit, outbox, lalu commit.
 
-Jika kebijakan menyatakan slot dilepas, pelepasan kapasitas tidak menunggu payout refund. Kegagalan payout tidak boleh mengembalikan Booking menjadi aktif. Request yang ditolak/ditarik tetap menjadi histori dan Booking tetap pada status sebelumnya.
+Untuk pembatalan peserta yang telah diterima, ZiroCraft menentukan kapan CapacityAllocation dilepas berdasarkan hasil cancellation case dan status Booking; proses ini tidak menunggu payout refund. Kegagalan payout tidak boleh mengembalikan Booking menjadi aktif. Request yang ditolak/ditarik tetap menjadi histori dan Booking tetap pada status sebelumnya.
 
 ### 8.2 Kebijakan refund
 
