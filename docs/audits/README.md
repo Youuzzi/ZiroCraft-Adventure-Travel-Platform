@@ -15,4 +15,4 @@ Audit ini adalah kontrak engineering dan daftar kontrol implementasi. Audit tida
 
 ## Keputusan bisnis klien yang kanonis
 
-Keputusan bisnis yang telah CONFIRMED dan kebijakan yang masih menunggu NUN diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Dokumen audit tidak boleh membuka kembali keputusan CONFIRMED sebagai pertanyaan klien; desain teknis tetap menjadi tanggung jawab ZiroCraft.
+Keputusan bisnis yang telah CONFIRMED serta materi onboarding/legal-operasional yang masih menunggu dicatat pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Tidak ada keputusan bisnis wajib tambahan yang saat ini menghalangi desain V1. Dokumen audit tidak boleh membuka kembali keputusan CONFIRMED sebagai pertanyaan klien; desain teknis tetap menjadi tanggung jawab ZiroCraft.
