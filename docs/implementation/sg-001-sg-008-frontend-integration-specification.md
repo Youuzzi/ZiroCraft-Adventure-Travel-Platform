@@ -88,10 +88,10 @@ Display WNI-only and minimum-age-17 eligibility before final submission. Do not 
 
 - Payment remains within the NUN website's Booking experience.
 - Render payment instructions only from the verified Booking access context and server response; do not expose bank configuration to unverified callers.
-- Support the current V1 plan vocabulary: FULL 100%, or one aggregate Booking-level DP payment of at least 50% and below 100% followed by one final payment of the entire remaining balance. No third installment and no participant-level payment allocation/status.
+- Support the current V1 plan vocabulary: FULL 100%, or one aggregate Booking-level DP payment of 50%, 60%, or 70% followed by one final payment of the entire remaining balance. No third installment and no participant-level payment allocation/status.
 - Display expected stage amount, aggregate amount received/verified, outstanding Booking balance, and due date only when returned by the server. Do not show or infer payment status per participant.
 - Render Booking lifecycle status and PaymentObligation status separately. A Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` until the remaining balance is paid by H-3. `UNPAID`, `PARTIALLY_PAID`, and `PAID` describe the aggregate Booking obligation, not individual participants.
-- Do not add a customer-facing DP amount selector or assume a fixed 50% amount until the product-owner decision and API contract define how the actual DP amount above 50% is set. Render the server-provided expected amount.
+- Render the fixed DP choices 50%, 60%, and 70% as a simple percentage stepper/selector alongside FULL 100%. Submit `depositPercentage` only; do not send a client-calculated `depositAmount` or allow arbitrary percentages. Display the backend-calculated nominal and remaining balance. Render the server-provided expected amount.
 - For initial `FULL`/`DEPOSIT` payment instructions, display the server-provided `validUntil` timestamp and derive the 15-minute countdown from it. `validUntil` is an ISO 8601 UTC server value; the countdown is display-only and cannot extend or decide the deadline. Reissued instructions/payment-method selection must not reset it. The 15-minute rule does not apply to a later `BALANCE` instruction.
 - If the deadline is reached without a verified timely payment, stop presenting the instruction as payable, refresh Booking/payment status from the API, and show the expired state with a clear restart/contact-support path. Do not create a new instruction, reacquire capacity, or reactivate the expired Booking from the browser.
 - When the deadline passes, refresh payment-instructions/Booking state. Render `bookingStatus=EXPIRED` with no active instructions when returned by the server; do not infer expiry locally. A provider callback may arrive after the displayed deadline: render the backend's authoritative reconciliation/confirmed state and never infer lateness solely from webhook delivery time. Customer-entered transfer timestamps are not authoritative.
@@ -207,7 +207,7 @@ Do not create a universal upload component that lets callers choose a purpose st
 - Idempotent submission cannot create duplicate Booking on retry.
 - Payment remains first-party and pending proof is never displayed as paid/confirmed.
 - Aggregate payment totals/statuses are displayed at Booking level; no per-participant payment status is shown.
-- A verified DP of at least 50% can yield Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`; the UI must not treat this as inconsistent.
+- A verified DP selected at 50%, 60%, or 70% can yield Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`; the UI must not treat this as inconsistent.
 - Sensitive data is absent from browser storage, analytics, logs, and session replay.
 
 ### SG-008
