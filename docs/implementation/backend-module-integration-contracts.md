@@ -79,23 +79,23 @@ interface BookingAccessGrantPort {\n  issueOrRotateForBooking(\n    bookingId: U
 
 ### 4.1 Publikasi konten publik
 
-Ownership split:
-- CMS publishes static Page and SiteConfiguration snapshots.
-- Catalog publishes TravelProduct snapshots and product detail pages.
-- CMS cannot write Catalog tables; homepage product cards use CatalogPublishedReadPort.
-- Navigation/FAQ source rows are not public sources; SiteConfigurationRevision is the published global snapshot.
-- Gallery source rows are not standalone public publications; associations must be copied to a published Page/SiteConfiguration/TravelProduct revision.
+Pembagian kepemilikan:
+- CMS memublikasikan snapshot Page statis dan SiteConfiguration.
+- Catalog memublikasikan snapshot TravelProduct dan halaman detail produk.
+- CMS tidak boleh menulis tabel Catalog; kartu produk pada homepage menggunakan CatalogPublishedReadPort.
+- Row sumber Navigation/FAQ bukan sumber publik; SiteConfigurationRevision adalah snapshot global yang dipublikasikan.
+- Row sumber Gallery bukan publikasi mandiri; asosiasinya harus disalin ke revision Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
 CMS Page publish:
 1. CMS locks Page owner and current draft revision.
 2. Validate expectedRevisionId, templateKey/templateVersion/schemaVersion, required fields, slug and media associations.
-3. Verify all media are CLEAN, visibility-compatible, and attached to this revision with an allowed usage role.
+3. Verifikasi seluruh media berstatus CLEAN, visibility sesuai, dan terpasang pada revision ini dengan usage role yang diizinkan.
 4. Atomically supersede prior published revision, promote draft, update owner pointers/status, and insert AuditEvent + OutboxMessage.
 5. After commit, cache/index consumers process CMS_PAGE_PUBLISHED. Consumer failure retries idempotently; publication remains committed.
 
-SiteConfiguration publish snapshots header/footer/navigation/FAQ/global SEO and switches them atomically. Source-row edits alone do not change public output.
+Publikasi SiteConfiguration membuat snapshot Header/Footer/Navigation/FAQ/SEO global dan mengganti pointer publik secara atomik. Pengeditan row sumber saja tidak mengubah output publik.
 
-Catalog product publication follows the same revision-pointer pattern inside Catalog ownership and emits catalog.product.published.v1. CMS does not publish a TravelProduct on Catalog's behalf.
+Publikasi produk Catalog mengikuti pola revision-pointer yang sama dalam kepemilikan Catalog dan menerbitkan event catalog.product.published.v1. CMS tidak memublikasikan TravelProduct atas nama Catalog.
 
 Pembacaan publik hanya mengambil owner berstatus PUBLISHED dan `published_revision_id`. Preview draft memerlukan autentikasi dan `no-store`. Pengiriman media publik juga mensyaratkan CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan; media payment/refund/expense/Restricted Evidence dikecualikan.
 
