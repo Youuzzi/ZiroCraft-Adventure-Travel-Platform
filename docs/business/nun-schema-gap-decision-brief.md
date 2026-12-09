@@ -23,9 +23,9 @@
 - **Keputusan:** gunakan kode terkontrol `MALE` dan `FEMALE`, dengan label UI Bahasa Indonesia **Laki-laki** dan **Perempuan**.
 - **Referensi:** panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male` dan `Female`. Persyaratan izin tujuan tertentu hanya ditinjau jika NUN menunjukkan ketentuan resmi yang benar-benar berlaku.
 
-### 1.4 Sisi foto KTP — sudah diputuskan
+### 1.4 Foto KTP — tidak dikumpulkan pada V1
 
-- **Keputusan V1:** hanya sisi depan (`KTP_FRONT`) yang diminta. Jangan meminta atau menyimpan foto sisi belakang kecuali ada persyaratan resmi baru yang dikonfirmasi secara terpisah.
+- **Keputusan Owner 9 Desember 2026:** tidak ada upload foto/scan KTP depan maupun belakang. Peserta cukup mengetik NIK 16 digit dan mengisi data identitas lainnya.
 
 ## 2. SG-008 — Media CMS
 
