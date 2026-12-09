@@ -75,6 +75,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-STATUS | Belum ada pembayaran, DP terverifikasi, FULL terverifikasi, dan pelunasan BALANCE | PaymentObligation diturunkan menjadi `UNPAID` / `PARTIALLY_PAID` / `PAID`; lifecycle Booking tetap terpisah; saldo adalah seluruh sisa kewajiban dan jatuh tempo H-3 |
 | PAY-MINIMUM | Nilai `depositPercentage` yang tidak didukung pada DEPOSIT_AND_BALANCE, termasuk selain 50/60/70 | Kekurangan pembayaran atau tahap tidak valid masuk pemeriksaan exception dan tidak dapat mengonfirmasi Booking; FULL tetap pilihan terpisah 100% |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
+| PAY-REFUND-017 | Dua payout attempt berbeda untuk Refund yang sama menyelesaikan transfer sukses secara bersamaan atau payout sukses kedua diinsert | Hanya satu RefundPayout dapat tercatat; UNIQUE (`refund_id`) menolak payout kedua dan Refund tetap memiliki amount payout tepat `approved_amount` |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
