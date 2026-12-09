@@ -55,16 +55,16 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | SCH-CAPACITY | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
 | BKG-OFFER | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
 | BKG-PAX-CHECKOUT | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau `bookerAttestation` tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
-| EVD-CHECKOUT | Upload intent salah context/slot, scanner belum CLEAN, expired/claimed, atau evidence ditukar antar peserta | Checkout ditolak; tidak ada evidence association lintas peserta |
-| EVD-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu participant per slot, satu evidence claim per participant |
+| IDENTITY-NIK-CHECKOUT | Checkout mengirim NIK salah format, field hilang, atau data peserta tidak lengkap | Request ditolak sebelum commit; NIK 16 digit sebagai string, dienkripsi, tidak ada upload KTP/evidence claim |
+| BKG-CHECKOUT-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu peserta per slot, satu capacity allocation, satu PaymentObligation; tidak ada temporary KTP upload atau evidence claim |
 | BKG-ACCESS | Booking berhasil dibuat atau Private Trip Offer diterima | Response menerbitkan cookie `PublicBookingAccessGrant`; cookie terikat pada satu Booking dan tidak muncul di body/URL/log |
 | BKG-ACCESS-SCOPE | Cookie valid untuk Booking A dipakai pada Booking B atau tanpa cookie | Ditolak tanpa membocorkan keberadaan/PII Booking B |
 | BKG-ACCESS-REPLAY | Response checkout hilang lalu request idempotent yang sama diulang dengan context cookie yang sama | Booking tidak diduplikasi; grant dirotasi dan cookie baru diterbitkan |
 | BKG-ACCESS-EXPIRY | Grant expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
 | IDENTITY-POLICY-001 | Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit dan alamat terdaftar; tidak ada file KTP atau evidence type yang diunggah |
 | IDENTITY-POLICY-002 | Policy instalasi lain menggunakan dokumen paspor | Policy dapat mewajibkan PASSPORT + negara penerbit tanpa NIK/alamat KTP; schema Core tidak mengunci kebutuhan NUN |
-| IDENTITY-BACKFILL-001 | Backfill record legacy dengan ciphertext opaque | KTP tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; hanya record yang terbukti berasal dari checkout NUN V1 boleh dipetakan ke policy KTP |
-| IDENTITY-EVIDENCE-001 | Claim evidence identitas | Evidence tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat, tidak dapat dialihkan ke peserta lain atau MediaAsset |
+| IDENTITY-BACKFILL-001 | Backfill record legacy dengan ciphertext opaque | Jenis dokumen tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; backfill hanya boleh memakai provenance yang dapat dibuktikan dan policy instalasi yang berlaku |
+| IDENTITY-EVIDENCE-001 | Claim evidence identitas pada instalasi yang memang mensyaratkannya | Evidence generik tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat; tidak aktif pada checkout NUN V1 dan tidak dapat dialihkan ke MediaAsset |
 | BKG-PRIVATE-ACCESS | Request dibuat, Offer diterbitkan, dibaca, diterima/ditolak | Hanya browser context/access grant Request yang valid dapat membaca Offer; `offerCode` saja tidak mengotorisasi; tidak ada akun/OTP/magic link/intake link |
 | PAY-EXCEPTION | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Dana aktual tercatat sebagai exception/unapplied receipt; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
