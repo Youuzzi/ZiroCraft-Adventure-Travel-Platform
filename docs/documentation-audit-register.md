@@ -331,7 +331,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 
 ### Gerbang yang belum ditutup
 
-- API belum matang: API-ACCESS-001 masih membutuhkan review final; API-ACCESS-002 dan PAY-EXCEPTION-001 telah memiliki kontrak desain, tetapi migration/runtime belum tersedia. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan.
+- API belum matang: API-ACCESS-001 masih membutuhkan review final; API-ACCESS-002 dan PAY-EXCEPTION-001 telah memiliki kontrak desain, tetapi migration/runtime belum tersedia. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan.
 - Database belum matang: target additive baru belum boleh dianggap tersedia pada `main`; identity abstraction generik dan roster SG-004 tetap memiliki gerbang terpisah.
 - Application/Integration/Security/Testing belum boleh dinyatakan lengkap sebelum seluruh use case kritis memiliki kontrak dan acceptance evidence yang konsisten.
 - Audit bahasa seluruh 60 dokumen isi pada head PR #81 masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
@@ -356,5 +356,19 @@ Keputusan berikut menjadi baseline terbaru dan mengesampingkan uraian lama yang 
 3. Cancellation request harus mendukung scope BOOKING dan PARTICIPANT dengan FK peserta ke Booking yang sama.
 4. Slot peserta yang hangus tidak dialihkan otomatis dan CapacityAllocation tidak dilepas otomatis; NUN menentukan penjualan kembali kapasitas tersisa, Admin melakukan penyesuaian terotorisasi bila diperlukan.
 5. Schema main masih memiliki TemporaryRestrictedUpload dan guard KTP_FRONT dari desain lama. Migration additive cleanup harus dibuat sebelum runtime checkout; PR dokumentasi ini tidak mengubah schema/migration.
+
+## Catatan kemajuan audit silang lanjutan — 10 Desember 2026
+
+Putaran ini menelusuri kontradiksi yang tersisa pada Security, Testing, API, Domain/Database, dan Application/Integration. Perbaikan berikut telah diterapkan pada branch PR #81:
+
+- Kontrak API umum tidak lagi menggambarkan Restricted Evidence sebagai pencarian KTP atau kebutuhan checkout NUN. Restricted Evidence dijelaskan sebagai subsistem generik opsional untuk instalasi yang memang membutuhkannya.
+- Kontrak integrasi tidak lagi merujuk unggahan Restricted Evidence yang terikat checkout sebagai schema gap SG-001.
+- Kontrak frontend SG-001 tidak lagi mensyaratkan evidence CLEAN untuk setiap peserta, tidak lagi mengelola evidence slot/upload intent pada form peserta, dan memisahkan upload bukti pembayaran/media dari checkout identitas.
+- Blueprint SG-001 tidak lagi mensyaratkan bukti KTP, scanner, claim evidence, atau upload authorization sebagai bagian dari checkout. Pengujian scanner dan upload privat diarahkan ke SG-008 untuk purpose media yang benar-benar menggunakannya.
+- Traceability SG-001 diselaraskan: PaymentObligation dan transaksi provider tetap agregat per Booking, sementara ledger alokasi immutable per peserta tetap wajib untuk paid-share, saldo, refund, dan forfeiture. Tidak ada PaymentObligation/transaksi provider individual per peserta.
+- Blueprint implementasi modul dan workflow bisnis diselaraskan terhadap ledger alokasi peserta serta policy refund/reschedule/H-3 yang telah dikonfirmasi Owner. Persetujuan policy dan snapshot sebelum checkout berbayar menjadi gerbang publikasi/teknis, bukan keputusan bisnis yang masih menunggu NUN.
+- Checklist SG-001 diperbarui agar tidak lagi menyebut keputusan refund atau konsekuensi H-3 sebagai pending.
+
+Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluruh dokumen. Pemeriksaan semantik seluruh API endpoint, DDL/Data Dictionary, matriks authorization, integrasi, acceptance tests, dan normalisasi bahasa seluruh dokumen tetap harus dilanjutkan.
 6. Satu transaksi provider agregat menghasilkan ledger alokasi internal per peserta. Dana under/overpayment yang belum diakui tidak dialokasikan; koreksi hanya melalui adjustment append-only dengan otorisasi dan audit. Endpoint baca/koreksi alokasi, permission, model data, dan acceptance test telah ditambahkan sebagai rancangan, belum diimplementasikan.
 
