@@ -264,7 +264,7 @@ Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang te
 | GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus` plus active instruction(s): `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` adalah timestamp ISO 8601 UTC yang dibuat server. Instruksi awal `FULL`/`DEPOSIT` selalu menampilkan deadline yang tersimpan. Jika Booking `EXPIRED`, kembalikan `bookingStatus=EXPIRED` dan array active-instructions kosong; jangan mengembalikan instruksi aktif yang sudah kedaluwarsa. Jangan mengekspos konfigurasi rekening kepada pemanggil yang belum terverifikasi |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
 
-Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
+Rekonsiliasi manual atas penerimaan dana nyata tetap didukung setelah Admin memeriksa mutasi rekening/catatan provider; bukti unggahan pelanggan sendiri bukan bukti penerimaan dana. Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, dan pengujian settlement/reconciliation masih merupakan pekerjaan integrasi. Integrasi harus mempertahankan perjalanan pelanggan di website NUN; jangan menerapkan hosted checkout redirect maupun payment link terpisah.
 
 Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `activeInstructions[]`; setiap instruksi memiliki `validUntil` yang tidak null. Instruksi `BALANCE` berikutnya dapat mengembalikan `validUntil: null` sampai kebijakan masa berlakunya ditetapkan oleh engineering. Contoh saat menunggu pembayaran awal:
 
@@ -390,7 +390,7 @@ Rules:
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim.
 - Hanya RefundPayout yang berhasil dihitung sebagai uang keluar; RefundPayoutAttempt yang gagal tidak dihitung.
 - Status `PAID` hanya diberikan ketika agregat payout sukses memenuhi nominal yang disetujui dan setiap payout sukses memiliki bukti/referensi. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
-- Partial refund didukung sesuai policy 50%; satu Refund dapat bernilai kurang dari total pembayaran peserta. Setiap Refund yang disetujui hanya memiliki satu payout sukses. Multiple successful payout untuk satu Refund tidak diaktifkan; payout attempt yang gagal tetap dicatat terpisah.
+- Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Refund parsial berlaku ketika persentase kebijakan menghasilkan nilai di bawah paid-share peserta. Setiap Refund yang disetujui hanya memiliki satu payout sukses; multiple successful payout untuk satu Refund tidak diaktifkan dan payout attempt yang gagal tetap dicatat terpisah.
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Resolution pembatalan oleh operator `FULL_REFUND` berarti 100% dana yang telah diterima; backend menghitung refund yang terhubung ke transaksi sumber. Request tidak boleh menerima nominal bebas dari client.
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
@@ -400,7 +400,7 @@ Rules:
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
 - Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
-- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`.
+- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`.
 - Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Petugas verifikasi pembayaran tidak otomatis memperoleh izin persetujuan atau payout Refund.
 - Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
@@ -424,7 +424,6 @@ Rules:
 | `REFUND_EXCEEDS_RECEIVED` | 409 | Refund exceeds source recognized funds/remaining ceiling |
 | `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
-| `CANCELLATION_POLICY_UNRESOLVED` | 409 | Workflow cannot auto-decide participant-side policy |
 
 ## 11. Kesenjangan dan pekerjaan yang masih harus ditutup
 
@@ -438,8 +437,8 @@ Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum dit
 6. **Payment instruction expiry:** instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Deadline `validUntil` otoritatif di server; expiry Booking, pelepasan kapasitas, dan pencabutan instruksi harus atomik/idempoten. Late payment masuk rekonsiliasi dan tidak mengaktifkan ulang Booking atau mengambil kapasitas secara otomatis. Ketentuan ini sudah CLOSED, bukan keputusan NUN yang terbuka.
 7. **SLA refund:** belum ada target waktu refund yang dijanjikan kepada pelanggan. Jangan menampilkan SLA publik sebelum ditetapkan; pencatatan refund/payout aktual tetap dapat dilakukan.
 8. **Kapasitas setelah pembatalan:** ZiroCraft menetapkan mekanisme pelepasan/penahanan CapacityAllocation berdasarkan hasil pembatalan yang sah, secara konsisten dan idempoten. Jangan meminta NUN menentukan locking atau urutan transaksi.
-9. **Partial refund:** didukung sesuai kebijakan refund 50% pada H-13 sampai H-7. Satu Refund yang disetujui memiliki satu payout sukses; multiple successful payout tidak diaktifkan.
-10. **Provider pembayaran:** pemilihan provider, konfigurasi webhook, QRIS, Virtual Account, e-Wallet, dan rekonsiliasi manual adalah pekerjaan integrasi ZiroCraft. Ketersediaan metode tidak boleh diklaim sebelum provider benar-benar terintegrasi dan diuji.
+9. **Refund peserta:** mengikuti policy snapshot H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu Refund yang disetujui memiliki satu payout sukses; multiple successful payout tidak diaktifkan.
+10. **Provider pembayaran:** Midtrans telah dipilih untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant atas nama Owner, credential, konfigurasi webhook, settlement, dan rekonsiliasi merupakan pekerjaan integrasi ZiroCraft; metode tidak boleh diklaim aktif sebelum konfigurasi dan pengujian berhasil.
 11. **Pemisahan aktor persetujuan dan payout:** merupakan keputusan kontrol internal yang dinilai melalui threat/risk dan matriks permission oleh ZiroCraft. Jangan menjadikannya pertanyaan NUN tanpa kebutuhan bisnis yang terbukti.
 
 Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan seluruh data peserta langsung dalam satu sesi checkout yang diisi Booker. Checkout context dan participant slot hanya identifier teknis sementara untuk mengikat sesi checkout dan urutan peserta; keduanya bukan tautan undangan, akun pelanggan, atau alur intake terpisah. Jangan menghidupkan kembali desain invitation link atau OTP.
@@ -449,7 +448,7 @@ Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan s
 
 ### 12.1 Data Booker dan peserta
 
-Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi dari format 08/62/+62, dan email. Setiap peserta merupakan record individual yang terpisah. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque khusus untuk mengikat file KTP ke orang yang benar; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Field wajib setiap peserta:
+Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi dari format 08/62/+62, dan email. Setiap peserta merupakan record individual yang terpisah. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend menggunakan checkout context anonim sementara dan participant slot opaque untuk mengikat setiap form peserta ke slot yang dibuat server serta menjaga urutan peserta. Slot tidak mengikat file, bukan credential, dan tidak membuat langkah login atau tautan bagi peserta. Field wajib setiap peserta:
 
 - nama lengkap sesuai KTP;
 - kebijakan kelayakan WNI-only V1 disampaikan pada checkout (tidak ada field nationality/region dan tidak ada pengumpulan paspor); NIK/KTP tidak boleh dianggap otomatis membuktikan kewarganegaraan;
@@ -459,7 +458,6 @@ Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi d
 - nomor WhatsApp peserta;
 - alamat sesuai KTP untuk pendaftaran SIMAKSI;
 - kode booking pendakian/SIMAKSI resmi;
-- NIK 16 digit diketik manual; tidak ada unggahan foto/scan KTP;
 - nama, hubungan, dan nomor telepon kontak darurat.
 
 Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout: tidak ada login/registrasi akun pelanggan. Booker dapat mengisi seluruh data peserta pada formulir checkout; setiap peserta tetap memiliki record individual yang lengkap, tetapi tidak perlu mengisi sendiri atau melakukan konfirmasi individual. Integrasi atau lookup TigaDewa ID tidak dianggap tersedia. Peserta harus diberi informasi untuk membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
@@ -471,7 +469,7 @@ NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tam
 - FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP sebesar 50%, 60%, atau 70%, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
 - Semua produk Open Trip dan Private Trip mendukung DP; pilihan FULL tetap tersedia.
 - Batas pelunasan adalah paling lambat H-3 sebelum Departure.
-- Metode pembayaran yang ditargetkan: QRIS, Virtual Account, dan e-Wallet. Ketersediaan aktual bergantung pada integrasi provider yang dipilih dan tidak boleh dinyatakan sudah tersedia sebelum diverifikasi.
+- Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant atas nama Owner, credential, konfigurasi webhook, settlement, dan rekonsiliasi merupakan pekerjaan integrasi; metode tidak boleh diklaim aktif sebelum konfigurasi dan pengujian berhasil.
 - Admin dapat melakukan rekonsiliasi manual atas penerimaan dana nyata setelah memeriksa mutasi rekening/dashboard provider. Catat petugas, waktu, referensi eksternal, alasan, nominal yang diakui, dan audit event.
 - Bukti yang diunggah hanya menjadi PaymentSubmission, bukan PaymentTransaction yang telah diakui. Bukti tidak valid ditolak dan dapat dikirim ulang. Underpayment/overpayment masuk exception/review dan tidak otomatis diterima atau dianggap lunas.
 - **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50%, 60%, atau 70%, atau FULL 100%, memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
