@@ -188,9 +188,9 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Enkripsi NIK, alamat KTP, dan catatan kesehatan/alergi pada application layer sebelum persistence. Gunakan desain managed key/envelope encryption dengan key identifier berversi; provider KMS/HSM dan custody kunci merupakan keputusan infrastruktur, bukan asumsi dokumen ini.
 - Dekripsi hanya boleh dilakukan dalam use case terautentikasi dengan scope sempit. Jangan mengembalikan ciphertext, key identifier, atau nilai identitas lengkap melalui DTO biasa.
-- Masking nilai sensitif secara default. Akses penuh terhadap identitas/evidence memerlukan permission terpisah, resource scope, reason, step-up sesuai ketentuan, dan audit immutable.
+- Masking nilai sensitif secara default. Akses penuh terhadap NIK memerlukan permission PII terpisah, resource scope, reason, step-up sesuai ketentuan, dan audit immutable. Restricted Evidence generik hanya berlaku bila diaktifkan oleh policy instalasi lain; bukan bagian checkout NUN V1.
 - Jangan menaruh NIK, alamat, catatan kesehatan, cookie, atau secret pada log, analytics, pesan error, atau metadata AuditEvent biasa.
-- Pisahkan permission pencarian Restricted Evidence, pembacaan metadata, dan pembacaan binary.
+- Checkout NUN V1 tidak menyediakan pencarian, metadata read, atau binary read Restricted Evidence. Bila subsistem generik tersebut diaktifkan oleh instalasi lain, ketiga permission harus dipisahkan.
 - Terapkan Origin/CSRF, kebijakan cookie Secure/HttpOnly/SameSite sesuai kontrak keamanan API, rate limit, batas ukuran request, dan public error generik yang tidak membocorkan keberadaan peserta/identitas.
 - Tetapkan prosedur operasional retensi, penghapusan, legal hold, enkripsi backup, dan rotasi kunci sebelum penggunaan production.
 
@@ -199,7 +199,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 | Kegagalan | Hasil yang diwajibkan |
 |---|---|
 | Peserta atau usia tidak valid | Tolak sebelum transaksi Booking; tidak ada record parsial |
-| Context/slot/upload binding salah | Tolak; tidak ada evidence claim |
+| Context/slot/target binding salah | Tolak; tidak ada Booking atau participant write parsial. Checkout NUN V1 tidak membuat evidence claim |
 | Upload pending/rejected/error/expired | Blokir checkout; izinkan retry/intent baru sesuai kontrak |
 | Tenggat pembayaran Booking tercapai tanpa pembayaran terverifikasi | Expire percobaan, lepaskan kapasitas yang ditahan satu kali, dan tolak retry checkout yang sudah usang |
 | Callback provider tiba setelah deadline Booking | Verifikasi timestamp provider terautentikasi; pembayaran tepat waktu dapat diterima secara idempoten, pembayaran yang benar-benar terlambat/ambigu masuk rekonsiliasi dan tidak mengaktifkan Booking otomatis |
@@ -212,13 +212,13 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 | Perlombaan cleanup dengan claim | Protokol reservasi row memilih satu pemenang; objek yang sudah di-claim/Legal Hold tidak dihapus |
 | Worker crash | Retry Outbox dan rekonsiliasi; operasi idempoten |
 
-Proses terjadwal/rekonsiliasi wajib: expire context yang ditinggalkan, revoke upload capability yang tidak digunakan, membersihkan versi objek tepat yang expired dan belum di-claim, retry penghapusan gagal, mendeteksi objek/row yatim, rekonsiliasi scanner job, dan rekonsiliasi delivery Outbox. Setiap worker harus idempoten, dapat diamati, memiliki batas retry, dan dapat diaudit.
+Proses terjadwal/rekonsiliasi SG-001: expire checkout context yang ditinggalkan, bersihkan context/slot teknis yang kedaluwarsa sesuai retensi, deteksi row yatim, dan rekonsiliasi delivery Outbox. Cleanup upload object, upload capability, dan scanner job untuk bukti pembayaran/media mengikuti worker SG-008; bukan lifecycle upload identitas checkout. Setiap worker harus idempoten, dapat diamati, memiliki batas retry, dan dapat diaudit.
 
 ## 11. Observability dan runbook operasional
 
 Catat correlation ID, referensi context/Booking, transisi state aman, jumlah retry, dan kode error provider-neutral. Jangan mencatat PII peserta atau identifier evidence mentah pada telemetry umum.
 
-Runbook harus mencakup: scanner outage, storage outage, upload macet, penyalahgunaan context, kunci enkripsi tidak tersedia/rotasi, penghapusan evidence gagal, Outbox backlog, konflik kapasitas, retry verifikasi pembayaran, serta kegagalan query/read manifest dan rollback transaksi Booking/Payment. Threshold alert dan kepemilikan on-call harus ditetapkan sebelum production.
+Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak tersedia/rotasi, Outbox backlog, konflik kapasitas, retry verifikasi pembayaran, serta kegagalan query/read manifest dan rollback transaksi Booking/Payment. Gangguan storage/scanner, upload macet, dan penghapusan asset ditangani melalui runbook media SG-008; Restricted Evidence generik bukan prasyarat checkout NUN V1. Threshold alert dan kepemilikan on-call harus ditetapkan sebelum production.
 
 ## 12. Urutan implementasi dan Kriteria Kesiapan
 
@@ -226,9 +226,9 @@ Urutan berikut hanya boleh dimulai setelah audit Docs-First seluruh modul dan sp
 
 1. Tutup keputusan bisnis/operasional NUN yang tercatat pada §13.
 2. Verifikasi kontrak schema/API/permission yang telah ditetapkan terhadap `main`; jangan mengubahnya secara diam-diam.
-3. Provisioning dan verifikasi enkripsi/key management, private Restricted Evidence storage, scanner, dan kemampuan deletion.
-4. Implementasikan context dan participant-intake application service.
-5. Implementasikan adapter/worker Restricted Evidence serta lifecycle claim/cleanup.
+3. Provisioning dan verifikasi enkripsi/key management untuk NIK/PII serta secret/cookie checkout. Restricted Evidence storage/scanner bukan prasyarat SG-001 NUN V1.
+4. Implementasikan checkout context dan participant-slot application service untuk pengumpulan data peserta langsung dalam satu sesi; tidak ada participant-intake token, invitation link, atau upload identitas.
+5. Tidak ada adapter/worker Restricted Evidence pada checkout SG-001. Upload bukti pembayaran dan lifecycle MediaAsset/MediaAssetUploadIntent mengikuti implementasi SG-008.
 6. Implementasikan transaksi checkout Open Trip.
 7. Implementasikan penerimaan Private Trip Offer dengan invariant yang sama.
 8. Implementasikan submission/verifikasi pembayaran dan read model manifest Booking terkonfirmasi.
