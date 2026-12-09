@@ -1,6 +1,6 @@
 # Data Traceability Backend V1
 
- > **SG-003/SG-004 current authority:** Traceability rows below reflect the simplified scope in [the controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md). No PRE_TRIP readiness persistence; simple Departure crew roster only, with no lifecycle automation or handoff.
+ > **Operational V1 authority:** Traceability rows follow [Operational Model V1](./operational-model-v1.md) and [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). PRE_TRIP readiness is coordinated offline; only the simple current Departure crew roster is represented in the Core.
 
 
 > Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
@@ -27,7 +27,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 Design package references:
 - [SG-001 — Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
 - [SG-008 — CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
-- [SG-003 — Controlled operational simplification](./sg-003-sg-004-operational-simplification-amendment.md)
+- [Operational Model V1](./operational-model-v1.md)
 - [SG-004 — Minimal Departure Crew Roster](./sg-004-minimal-departure-crew-roster-specification.md)
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
