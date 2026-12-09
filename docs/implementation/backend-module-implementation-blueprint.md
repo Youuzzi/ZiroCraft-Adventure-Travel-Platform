@@ -189,7 +189,7 @@ Kebijakan pembatalan/refund peserta telah dikonfirmasi: H-14 atau lebih awal 100
 
 Payment memiliki obligations, instructions, submissions/evidence, verification decisions, recognized PaymentTransactions, Refund lifecycle, RefundPayout, dan payout attempts. Finance mengonsumsi fakta Payment; tidak mengubahnya.
 
-Use case: create obligation, calculate due amount, issue instruction, submit evidence, verify/reject, recognize transaction, optional verified provider webhook, record/approve/reject refund, manual payout, attach proof/reference, dan reconciliation read contract.
+Use case: membuat obligation, menghitung due amount, menerbitkan instruction, mengirim evidence, memverifikasi/menolak, mencatat recognized transaction, menerima webhook provider yang telah diverifikasi bila digunakan, mencatat/menyetujui/menolak Refund, mencatat payout manual, melampirkan proof/reference, dan menyediakan kontrak baca rekonsiliasi.
 
 ### Invariants
 
@@ -201,10 +201,10 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 - Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
 - Under/overpayment menjadi exception review, bukan auto-PAID.
 - Submission, verification, dan recognized transaction adalah fakta berbeda.
-- Refund approval bukan bukti uang dikirim. Hanya successful payout dihitung sebagai uang keluar.
+- Persetujuan Refund bukan bukti bahwa dana telah dikirim. Hanya payout sukses yang dihitung sebagai uang keluar.
 - Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh target UNIQUE (refund_id).
-- Refund ceiling diperiksa dalam transaksi dengan canonical source-payment locks.
-- Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; satu Refund yang disetujui memiliki satu payout sukses. Multiple successful payout tidak diaktifkan.
+- Batas maksimum Refund diperiksa secara atomik dengan mengunci sumber pembayaran kanonis.
+- Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; satu Refund yang disetujui memiliki satu payout sukses. Payout sukses lebih dari satu untuk Refund yang sama tidak diaktifkan.
 - Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
 
 ### Acceptance tests
@@ -233,11 +233,11 @@ Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment 
 
 Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment/Refund facts melalui interface read-only.
 
-Use case: record/void expense, create adjustment/reversal, reconcile statement dengan recognized PaymentTransaction, dan reports dengan definisi terpisah untuk booking value, recognized cash, outstanding obligation, refund requested/approved/paid, expense, adjustment, dan reconciled amount. Pembayaran dan saldo ditampilkan agregat per Booking, tanpa status pembayaran per peserta.
+Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan recognized PaymentTransaction, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo ditampilkan agregat per Booking, tanpa status pembayaran per peserta.
 
 ### Invariants
 
-Finance tidak mengubah Booking, Payment verification, PaymentTransaction, Refund approval, atau payout. Booking value bukan otomatis cash received atau formal accounting revenue. Expense void membutuhkan reason/audit. Reconciliation tidak boleh melebihi sumber PaymentTransaction dan harus menggunakan lock order konsisten. General ledger, revenue recognition, tax, cash/accrual policy, dan closing periods di luar V1 sampai diputuskan.
+Finance tidak mengubah Booking, Payment verification, PaymentTransaction, Refund approval, atau payout. Booking value bukan otomatis cash received atau formal accounting revenue. Expense void membutuhkan reason/audit. Reconciliation tidak boleh melebihi sumber PaymentTransaction dan harus menggunakan lock order konsisten. General ledger, pengakuan pendapatan, pajak, kebijakan kas/akrual, dan periode penutupan berada di luar V1 sampai diputuskan.
 
 ### Acceptance tests
 
@@ -264,7 +264,7 @@ Acceptance tests: event coverage, redaction/leak tests, append-only/tamper denia
 - Booking orchestration meminta capacity allocation ke Scheduling dan payment obligation ke Payment melalui kontrak aplikasi.
 - Private Trip acceptance mengikuti urutan lock dan transaction flow pada Transaction Specifications; Request/Offer/Departure/Booking/Capacity/Payment tidak boleh dipecah menjadi partial success.
 - Payment verification membuat recognized PaymentTransaction dan memicu Booking transition melalui use case terorkestrasi, bukan direct table update dari Finance.
-- Cancellation decision, capacity release, dan refund payout adalah keputusan/fakta terpisah.
+- Keputusan pembatalan, pelepasan kapasitas, dan payout Refund merupakan keputusan/fakta yang terpisah.
 - Finance hanya membaca fakta uang otoritatif dan mencatat fakta Finance sendiri.
 - Outbox enqueue berada pada transaksi sumber; delivery terjadi sesudah commit.
 - Lock order canonical dari Transaction Specifications wajib dipatuhi. Setiap perubahan urutan lock harus disertai analisis deadlock dan concurrency tests.
