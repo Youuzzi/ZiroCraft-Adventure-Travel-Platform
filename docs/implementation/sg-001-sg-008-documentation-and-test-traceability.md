@@ -52,12 +52,12 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 | SG001-PAX-001 | Field wajib, jumlah peserta, NIK string/angka nol di depan, kosakata gender | Unit + API + PostgreSQL | Input tidak valid ditolak sebelum transaksi; nilai kanonis tersimpan |
 | SG001-AGE-001 | Batas usia 16/17 dan perilaku jam server | Unit + API | Usia di bawah 17 ditolak; usia 17+ diterima berdasarkan hitungan server |
 | SG001-ATT-001 | Booker attestation tidak ada/false/timestamp/versi dimanipulasi | API + PostgreSQL | Checkout ditolak kecuali bernilai true; timestamp/versi ditentukan server |
-| SG001-EVD-001 | Hanya KTP_FRONT, MIME/ukuran/format tidak cocok, gambar rusak | Adapter + API/keamanan | File tidak valid ditolak; tidak ada status CLEAN atau evidence claim |
-| SG001-EVD-002 | Scanner pending/error/timeout/rejected dan browser memalsukan CLEAN | Worker + API/keamanan | Fail closed; hanya provenance scanner tepercaya dapat menetapkan status akhir |
-| SG001-EVD-003 | Upload terikat ke context/slot salah, kedaluwarsa, sudah di-claim, atau versi objek berbeda | PostgreSQL + API | Claim ditolak; tidak ada asosiasi evidence lintas peserta |
-| SG001-EVD-004 | Perlombaan claim dengan cleanup dan Legal Hold | Konkurensi PostgreSQL + worker | Tepat satu proses menang; objek yang sudah di-claim/ditahan tidak dihapus |
-| SG001-BKG-001 | Jalur berhasil checkout Open Trip | Integrasi API | Satu Booking PENDING_PAYMENT, peserta/evidence tepat, snapshot, alokasi, kewajiban |
-| SG001-BKG-002 | Data peserta tidak lengkap atau jumlah tidak cocok | API + PostgreSQL | Tidak ada penulisan parsial Booking, peserta, alokasi, evidence claim, atau kewajiban |
+| SG001-PII-001 | NIK tidak valid, nilai kosong, panjang bukan 16 digit, atau angka nol di depan berubah | Frontend + API + PostgreSQL | Ditolak; NIK diperlakukan sebagai string dan tidak dikonversi ke angka |
+| SG001-PII-002 | Akses baca NIK penuh tanpa permission atau kebutuhan tugas | API/keamanan | Ditolak; tampilan biasa masked; akses sensitif diaudit |
+| SG001-NO-UPLOAD-001 | Checkout mencoba mengirim upload intent/foto KTP/evidence claim | Frontend + API | Tidak ada kontrol UI/endpoint upload KTP; payload tambahan ditolak/tidak digunakan |
+| SG001-PII-003 | NIK muncul di log, analytics, error, atau AuditEvent umum | Keamanan + observability | Nilai lengkap tidak bocor; redaksi dan masking berlaku |
+| SG001-BKG-001 | Jalur berhasil checkout Open Trip | Integrasi API | Satu Booking PENDING_PAYMENT, peserta tepat; tidak ada file KTP/evidence claim, snapshot, alokasi, kewajiban |
+| SG001-BKG-002 | Data peserta tidak lengkap atau jumlah tidak cocok | API + PostgreSQL | Tidak ada penulisan parsial Booking, peserta, alokasi, atau kewajiban |
 | SG001-BKG-003 | Retry dengan key/payload sama dan key sama/payload berbeda | Konkurensi API + PostgreSQL | Retry menghasilkan satu hasil logis; payload berbeda menghasilkan conflict deterministik |
 | SG001-BKG-004 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
 | SG001-PRI-001 | Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
