@@ -312,7 +312,7 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 3. Validasi kewenangan reviewer, status request, waktu keberangkatan, dan aturan pembatalan.
 4. Catat keputusan, aktor, waktu, alasan, dan evaluasi policy snapshot.
 5. Jika disetujui, transisikan Booking ke CANCELLED melalui use case Booking.
-6. Terapkan keputusan kapasitas dari policy/operational rule: RELEASED untuk slot yang boleh dijual kembali, atau tetap ACTIVE sementara bila NUN secara eksplisit harus menahan slot. Jangan menyimpulkan dari DP hangus atau status refund. Setiap perubahan allocation/counter tetap idempoten dan atomik.
+6. Jika keputusan cancellation mengubah Booking menjadi CANCELLED, lepaskan CapacityAllocation dan perbarui counter dalam transaksi yang sama. Jika kebijakan yang disetujui mengizinkan penggantian peserta tanpa membatalkan Booking, allocation tetap aktif dan perubahan peserta mengikuti use case terpisah. Jangan menyimpulkan pelepasan/penahanan kapasitas dari DP hangus atau status refund. Setiap perubahan allocation/counter tetap idempoten dan atomik.
 7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 8. Simpan status history, audit, outbox, lalu commit.
 
@@ -323,7 +323,7 @@ Untuk pembatalan peserta yang telah diterima, ZiroCraft menentukan kapan Capacit
 - Kebijakan yang berlaku saat pelanggan menyetujui Booking dibekukan pada booking_refund_policy_snapshots.
 - Kelayakan, nominal, potongan, batas waktu, dan perlakuan DP untuk pembatalan peserta belum final sampai dikonfirmasi NUN ADVENTURE.
 - Pembatalan peserta dan pembatalan oleh NUN adalah aggregate/proses terpisah. Pembatalan Departure oleh NUN memberi setiap Booking terdampak pilihan refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan.
-- Bila tidak ada kebijakan aktif, sistem tidak boleh mengarang angka refund. Keputusan harus masuk review/manual sesuai aturan go-live yang disetujui.
+- Checkout berbayar production baru boleh dibuat setelah kebijakan refund resmi dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot. Booking legacy yang tidak memiliki snapshot kebijakan tidak boleh diberi angka rekaan; kasusnya ditangani melalui review/manual sesuai keputusan yang tercatat dan audit.
 - Kebijakan yang diubah berlaku ke Booking baru sesuai effective period; jangan mengubah snapshot Booking lama.
 
 ### 8.3 Persetujuan dan payout refund
