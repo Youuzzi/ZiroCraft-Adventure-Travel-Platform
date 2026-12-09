@@ -459,6 +459,7 @@ Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. T
 4. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
 5. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan sebelum checkout berbayar diaktifkan.
 6. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
+7. Persyaratan dokumen/data peserta tambahan untuk gunung atau izin tertentu, hanya jika ada ketentuan resmi spesifik dari otoritas/penyelenggara.
 
 ### 15.2 Pekerjaan desain dan implementasi ZiroCraft
 
