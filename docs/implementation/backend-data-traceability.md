@@ -1,6 +1,6 @@
-# Data Traceability Backend V1
+# Traceability Data Backend V1
 
- > **Operational V1 authority:** Traceability rows follow [Operational Model V1](./operational-model-v1.md) and [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). PRE_TRIP readiness is coordinated offline; only the simple current Departure crew roster is represented in the Core.
+ > **Otoritas Operasional V1:** baris traceability mengikuti [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
 
 
 > Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
@@ -13,7 +13,7 @@ Traceability menghubungkan kebutuhan ke implementasi dan bukti pengujian. Setiap
 
 Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancangan tersedia. Kolom status menunjukkan apakah kontrak sudah ada atau masih harus ditetapkan sebelum implementasi.
 
-## 2. Aturan ownership
+## 2. Aturan kepemilikan data
 
 - Tabel hanya boleh ditulis oleh owning module.
 - Modul lain membaca melalui application query/interface atau event contract; jangan melakukan cross-module Prisma write.
@@ -22,7 +22,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 - Endpoint bertanda **TBD** wajib dilengkapi pada API contract sebelum modul dinyatakan Ready.
 - Test ID adalah identifier target untuk file/spec test; path final ditetapkan ketika struktur test diimplementasikan.
 
-## 3. Traceability per domain
+## 3. Traceability setiap domain
 
 Design package references:
 - [SG-001 — Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
@@ -53,7 +53,7 @@ Design package references:
 | BKG-001..003 | Booker, Booking, BookingParticipant, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, RestrictedEvidenceRecord, BookingAddOn, BookingPriceSnapshot, BookingPriceSnapshotLine, BookingRefundPolicySnapshot, BookingStatusHistory, IdempotencyRecord | Booking.OpenTripBooking + Booking.ParticipantCheckout + Evidence.Intake | POST /public/checkout/contexts; participant-slot KTP upload-intent/complete/status endpoints; POST /public/bookings (`participants[]` + `ktpUploadIntents[]`); Private Trip acceptance uses context bound to exact Offer; website-bound booking/payment page | Anonymous checkout context bound to participant slots; evidence.intake service permission; no customer account/OTP/intake link | BKG-OPEN-001..014, BKG-PAX-CHECKOUT-001..010, EVD-CHECKOUT-001..020 | Prisma/SQL migration merged to main via PR #40; Booking runtime and storage/scanner adapters not implemented
 | BKG-004 | PrivateTripRequest | Booking.CreatePrivateTripRequest | POST /public/private-trip-requests | Public; abuse/rate limit | BKG-PRIVATE-REQUEST-001..006 | Rancangan |
 | BKG-005..007 | PrivateTripRequest, PrivateTripOffer, PrivateTripOfferLine, Departure, Booking, CapacityAllocation, PaymentObligation | Booking.PrivateTripOffer | /admin/private-trip/*; POST /public/private-trip-offers/{id}/accept | booking.private_trip.*; verified recipient | BKG-PRIVATE-OFFER-001..016 | Rancangan |
-| BKG-008..009 | BookingCancellationRequest, Booking, BookingStatusHistory, Departure, CapacityAllocation | Booking.Cancellation | /admin/bookings/*/cancellation-requests/*/review; public request endpoint TBD | booking.cancellation.review; verified booking access | BKG-CANCEL-001..012 | Request endpoint TBD |
+| BKG-008..009 | BookingCancellationRequest, Booking, BookingStatusHistory, Departure, CapacityAllocation | Booking.Cancellation | `/admin/bookings/*/cancellation-requests/*/review` | `booking.cancellation.review`; verified booking access | BKG-CANCEL-001..012 | Admin mencatat permintaan pelanggan yang diterima melalui kanal resmi NUN; tidak ada endpoint/formulir pembatalan publik |
 | BKG-010..012 | Booking, BookingStatusHistory, Departure, CapacityAllocation, BookingPriceSnapshot | Booking.Lifecycle | Worker/admin endpoints TBD | System lifecycle / scheduling scope | BKG-LIFECYCLE-001..012 | TBD |
 | PAY-001..002 | PaymentObligation, PaymentInstruction | Payment.Obligation | Internal Booking orchestration; admin read contract | One aggregate PaymentObligation per Booking; totals/status are Booking-level, no participant allocation | PAY-OBLIGATION-001..008 | Internal write contract TBD |
 | PAY-003 | PaymentSubmission, MediaAsset (PAYMENT_PROOF), MediaAssetUploadIntent, IdempotencyRecord | Payment.Submission | POST /public/bookings/{bookingReference}/payment-submissions | Verified booking access; payment proof purpose + submission scope | PAY-SUBMISSION-001..010 | Database purpose/intent/source-binding guards merged via PR #46; submission runtime and binary read remain unimplemented/separately permissioned |
@@ -72,7 +72,7 @@ Design package references:
 | INT-001..004 | OutboxMessage, NotificationTemplate, NotificationDelivery, NotificationDeliveryAttempt | Integration.OutboxAndNotification | Worker entry points; /admin/integrations/outbox; /admin/notifications/* | Workload identity; outbox.read/replay, notification.template.*, notification.delivery.read | INT-OUTBOX-001..014 | Internal contract TBD |
 | INT-005..007 | AuditEvent, LegalHoldCase, LegalHoldSubject, RestrictedEvidenceRecord, DataRetentionPolicy, temporary restricted upload records | Security.AuditAndDisclosure + Evidence.RestrictedAccess | /admin/audit-events; scoped /admin/restricted-evidence/search and detail/file access; /admin/legal-holds/*; /admin/data-retention-policies/* | audit.read, evidence.intake, evidence.restricted.search/metadata.read/file.read, evidence.disclose, participant.pii.read, participant.identity.read_full, legal_hold.*, retention_policy.* | SEC-AUDIT-001..014, EVD-ACCESS-001..012 | Rancangan; role grants and evidence storage/access runtime pending |
 
-## 4. Mandatory module-level traceability before coding
+## 4. Traceability wajib per modul sebelum implementasi
 
 Setiap modul yang masuk sprint harus mengganti row agregat/range dengan traceability satu baris per use case kritis, setidaknya:
 
@@ -84,7 +84,7 @@ Setiap modul yang masuk sprint harus mengganti row agregat/range dengan traceabi
 - Exact unit/integration/e2e test file or test case ID, including negative authorization and concurrency.
 - Link to successful CI run/commit proving the behavior.
 
-## 5. Data access contract
+## 5. Kontrak akses data
 
 - Repository method must be named by domain intent (e.g. `findPublishedBySlug`, `allocateCapacity`, `consumeRecoveryCode`), not generic table passthrough.
 - Read model may join multiple owned sources only through an explicitly defined query contract. Write use case may coordinate multiple modules, but each module retains write ownership.
@@ -92,28 +92,28 @@ Setiap modul yang masuk sprint harus mengganti row agregat/range dengan traceabi
 - Every field classified as PII, credential, evidence, payment proof, financial record, or public content must have an explicit read/write policy.
 - Traceability row cannot be marked implemented until code, test, permission and main-branch CI evidence exist.
 
-## 6. Open contract gaps
+## 6. Kesenjangan kontrak yang masih terbuka
 
 Before affected modules become Ready, expand these missing endpoint/worker contracts in API/Integration Contract:
 
-- Internal Scheduling capacity allocation/release and reconciliation.
-- Catalog itinerary and package inclusion/add-on administration.
-- Operator Departure cancellation and reschedule.
-- Public cancellation request and secure Booking access/verification.
+- Kontrak internal alokasi/pelepasan kapasitas Scheduling dan rekonsiliasi.
+- Administrasi itinerary Catalog serta inclusion/add-on paket.
+- Pembatalan Departure oleh operator dan reschedule.
+- Alur pencatatan permintaan pembatalan oleh Admin setelah pelanggan menghubungi kanal resmi NUN, serta kontrak akses Booking aman/verifikasi untuk kebutuhan checkout.
 - Direct checkout participant persistence and one Booker-level attestation; no participant self-confirmation, customer account, intake token, participant delivery link, or OTP. Temporary private KTP upload is bound to anonymous checkout context and participant slot, scanned, and claimed into RestrictedEvidenceRecord atomically.
 - SG-003 has no PRE_TRIP persistence or readiness dependency; participant packing guidance uses existing CMS editorial content. SG-004 requires only a simple Departure crew roster record; see controlled amendment and minimal roster specification.
-- Booking expiry and reschedule worker entry points.
-- Payment obligation creation and provider webhook (if gateway selected).
-- Payment/refund reconciliation read contract.
-- Departure History finalization/correction.
-- Outbox worker lease/claim/dead-letter and Notification template management.
-- Restricted Evidence access, Legal Hold and retention worker endpoints/process contracts.
-- Initial Owner provisioning/invitation, password reset and complete MFA lifecycle.
+- Entry point worker untuk expiry Booking dan reschedule.
+- Pembuatan PaymentObligation dan webhook provider (jika gateway dipilih).
+- Kontrak pembacaan rekonsiliasi pembayaran/refund.
+- Finalisasi/koreksi Departure History.
+- Lease/claim/dead-letter worker Outbox dan pengelolaan template Notification.
+- Kontrak endpoint/proses akses Restricted Evidence, Legal Hold, dan worker retensi.
+- Provisioning/invitation Owner awal, reset password, dan lifecycle MFA lengkap.
 
 Do not invent endpoints solely to fill the matrix; resolve contract shape and actor first.
 
 
-## Known schema gaps before implementation
+## Kesenjangan schema yang diketahui sebelum implementasi
 
 | Gap | Target model/decision | Status |
 |---|---|---|
@@ -128,7 +128,7 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 
 These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
 
-### Identity security traceability delta
+### Perubahan traceability keamanan identitas
 
 | Use case | Data owner | Application boundary | API | Permission/control | Evidence |
 |---|---|---|---|---|---|
@@ -137,4 +137,4 @@ These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution
 | IAM-018 | RecoveryCode, Session, AuditEvent | Identity.RotateRecoveryCodes | POST /auth/mfa/recovery/rotate | `identity.mfa.rotate_recovery` + 300s step-up | Atomic revoke/insert transaction; PostgreSQL rollback/concurrency coverage pending |
 
 
-Client-confirmed data requirements and policy boundaries are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Participant field requirements are not open; remaining engineering task is to verify that BookingParticipant persistence supports the direct checkout form. No delivery link, token, or OTP infrastructure is required.
+Persyaratan data dan batas policy yang telah dikonfirmasi klien diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Persyaratan field peserta bukan keputusan terbuka; pekerjaan engineering yang tersisa adalah memastikan persistence BookingParticipant mendukung formulir checkout langsung. Tidak diperlukan infrastruktur delivery link, token, atau OTP.
