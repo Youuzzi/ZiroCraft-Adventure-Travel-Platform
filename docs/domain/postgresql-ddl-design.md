@@ -203,7 +203,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `booking_price_snapshot_lines` | `price_snapshot_id → booking_price_snapshots` | quantity > 0; amount/line_total >= 0; source_reference_id nullable untuk custom line |
 | `booking_refund_policy_snapshots` | `booking_id → bookings`, `refund_policy_id → refund_policies` nullable | UNIQUE booking_id; rules_snapshot wajib merepresentasikan policy yang disetujui atau eksplisit NONE |
 | `booking_status_history` | `booking_id → bookings`, `changed_by_user_id → users` nullable | append-only; index (`booking_id`, `created_at`) |
-| `booking_cancellation_requests` | `booking_id → bookings`, requester/reviewer → users nullable | UNIQUE (id, booking_id); CHECK status IN ('SUBMITTED','UNDER_REVIEW','APPROVED','REJECTED','WITHDRAWN'); partial UNIQUE (`booking_id`) WHERE status IN ('SUBMITTED','UNDER_REVIEW'); field review harus konsisten dengan keputusan terminal; policy snapshot immutable setelah keputusan |
+| `booking_cancellation_requests` | `booking_id → bookings`, optional `participant_id` → `booking_participants` dengan composite FK `(participant_id, booking_id)`; requester/reviewer → users nullable | CHECK scope BOOKING/PARTICIPANT; scope PARTICIPANT mewajibkan participant_id dan scope BOOKING mewajibkan participant_id NULL; partial UNIQUE untuk satu request aktif per booking/scope/participant; status allowlist; policy snapshot immutable setelah keputusan |
 | `idempotency_records` | — | UNIQUE (`scope`, `idempotency_key`); scope/key/hash nonempty; index expires_at bila retention memiliki expiry |
 
 ### 4.6 Payment, refund, dan finance
