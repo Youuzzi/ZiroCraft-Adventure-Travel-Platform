@@ -46,7 +46,7 @@ Remaining NUN decisions are:
 3. Cancellation after check-in and how presence/departure facts are preserved.
 4. Whether a Departure with zero active participants can be finalized and who approves it.
 
-Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after the selected DP stage (minimum 50%, below 100%) or FULL (100%) is verified. Attendance registration is specified to be atomic with that transition, never during initial PENDING_PAYMENT checkout.
+Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after an aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL (100%) is verified. No participant-level payment allocation/status is tracked. Attendance registration is specified to be atomic with that transition, never during initial PENDING_PAYMENT checkout.
 
 ## 5. Cross-workstream invariants
 
