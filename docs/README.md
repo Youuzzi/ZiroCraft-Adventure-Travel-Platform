@@ -26,6 +26,10 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - Status rancangan, implementasi, pengujian, dan production readiness harus dibedakan secara eksplisit.
 - Perubahan kontrak API, domain, keamanan, dan alur bisnis harus diikuti pembaruan dokumentasi terkait.
 
+## Kendali kematangan dokumentasi
+
+- [Register Audit dan Kematangan Dokumentasi](./documentation-audit-register.md) — inventaris 59 dokumen isi, hierarki sumber kebenaran, kriteria audit, dan status program Docs-First.
+
 ## Acuan utama
 
 - [Visi produk dan kebutuhan](product/product-vision-and-requirements.md)
