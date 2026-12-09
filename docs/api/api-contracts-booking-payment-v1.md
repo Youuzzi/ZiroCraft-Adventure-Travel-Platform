@@ -15,18 +15,18 @@
 
 ## 2. Open Trip Booking
 
-### 2.0 Konteks checkout anonim dan unggahan KTP
+### 2.0 Konteks checkout anonim dan input data peserta
 
 | Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
 | POST `/public/checkout/contexts` | Publik; dibatasi rate | `checkoutKind`, typed target (`departureId` atau `privateTripOfferId`), `participantCount` | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly | Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
-| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Cookie context yang sesuai; dibatasi rate | `evidenceType`, `mimeType`, `sizeBytes`, checksum opsional | Upload intent ID, target upload write-only berumur pendek, expiry, dan header wajib | Slot wajib berasal dari context terkait; server menentukan object key dan evidence type yang diizinkan |
+| Tidak ada endpoint input NIK | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1; NIK dikirim sebagai field teks pada payload peserta |
 | POST `/public/checkout/contexts/{contextId}/uploads/{uploadIntentId}/complete` | Cookie context yang sesuai | Client tidak mengirim hasil scan yang dipercaya | Status verifikasi/scan terkini | Backend secara independen memverifikasi object/version/checksum dan mengantrekan scanning tepercaya; browser tidak dapat menetapkan UPLOADED/CLEAN |
 | GET `/public/checkout/contexts/{contextId}/uploads/{uploadIntentId}` | Cookie context yang sesuai | — | Status upload/scan dan expiry yang aman | Tidak mengekspos object key, signed URL, atau metadata evidence |
 
 Checkout context adalah state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang tidak dapat diubah; perubahan salah satunya mewajibkan pencabutan context lama dan pembuatan context baru. Credential cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Semua request API yang mengubah state memvalidasi Origin secara tepat dan perlindungan CSRF. Penerimaan Private Trip juga memerlukan akses penerima Offer yang telah diverifikasi; cookie context saja tidak memberi wewenang menerima Offer.
 
-Nama route di atas merupakan kontrak kanonis lifecycle checkout context; controller/service runtime belum diimplementasikan. Penyelesaian upload hanya meminta server memverifikasi object; status scanner tetap dikendalikan server. KTP tetap merupakan Restricted Evidence dan tidak pernah menggunakan MediaAsset.
+Lifecycle checkout context hanya mengelola context dan slot peserta. Tidak ada proses unggah, pemindaian, atau penyimpanan foto KTP pada V1.
 
 ### 2.1 Membuat Booking
 
@@ -84,8 +84,8 @@ Aturan:
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = satu pembayaran DP dengan `depositPercentage` salah satu dari `50`, `60`, atau `70`, lalu satu kali pelunasan seluruh sisa kewajiban. Backend menghitung `depositAmount` dari trusted grand total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga.
-- Transaksi checkout awal mencakup Booking, row BookingParticipant, RestrictedEvidenceRecord + temporary-upload claim, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
-- Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
+- Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
+- Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, OTP, atau unggahan foto KTP. NIK dikirim sebagai string dan dilindungi sebagai PII.
 
 Contoh response:
 
@@ -129,23 +129,23 @@ Public summary tidak boleh mengembalikan seluruh data peserta. Booker hanya meli
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
-**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server, dan `ktpUploadIntents[]` opaque yang masing-masing terikat pada slot yang sama dan evidence type yang diizinkan. Booker mengirim satu deklarasi `bookerAttestation` pada level request/checkout. Upload harus berstatus CLEAN sebelum checkout dapat difinalisasi. Pada transaksi Booking, server membuat satu BookingParticipant dan RestrictedEvidenceRecord permanen untuk peserta tersebut, lalu meng-claim upload intent secara atomik. File KTP tidak diunggah sebagai public MediaAsset.
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server. Booker mengirim satu deklarasi `bookerAttestation` pada level request/checkout. Tidak ada pemeriksaan upload file identitas atau pembuatan RestrictedEvidenceRecord. NIK divalidasi dan dienkripsi sesuai kebijakan PII.
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
 > Kontrak detail field/keamanan/transaksi: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
 
-#### Rujukan endpoint checkout context dan unggahan KTP
+#### Rujukan endpoint checkout context dan slot peserta
 
-Daftar endpoint checkout context, slot peserta, upload intent, penyelesaian upload, dan pemeriksaan status hanya didefinisikan pada §2.0. Jangan membuat definisi route kedua pada bagian ini. `POST /public/bookings` didefinisikan pada §2.1; seluruh upload KTP harus berstatus CLEAN dan terikat pada slot peserta yang sama sebelum Booking dapat dibuat.
+Lifecycle checkout context dan slot peserta hanya didefinisikan pada §2.0. Tidak ada endpoint upload/complete/status KTP. `POST /public/bookings` didefinisikan pada §2.1 dan tidak membutuhkan file identitas.
 
 Aturan implementasi:
 - Data Pemesan dan Data Peserta adalah bagian berbeda pada checkout; Booker tetap dicatat sebagai pemesan.
 - Setiap peserta disimpan sebagai record independen. Booker dapat mengisi seluruh form peserta dalam satu checkout; setiap peserta tidak perlu mengisi atau mengonfirmasi sendiri.
 - Backend memvalidasi kelengkapan dan jumlah data peserta sebelum membuat Booking. Jangan membuat placeholder BookingParticipant dengan `full_name` kosong.
 - Setiap peserta memiliki stable opaque reference. NIK tidak pernah menjadi primary key.
-- KTP/NIK ditangani sebagai data identitas sensitif: enkripsi saat tersimpan, penyimpanan Restricted Evidence, masking, cakupan permission yang sempit, access logging, dan redaksi audit/log.
-- Unggahan KTP V1 maksimum 10 MiB per gambar. Satu konfigurasi backend menjadi sumber kebenaran untuk UI, otorisasi unggahan, kebijakan storage, scanner, dan pengujian. MIME allowlist adalah JPEG/PNG. HEIC dinonaktifkan dan harus ditolak pada V1.
+- NIK ditangani sebagai PII sensitif: enkripsi saat tersimpan, masking, cakupan permission yang sempit, access logging, dan redaksi audit/log. Foto KTP tidak dikumpulkan atau disimpan.
+- Tidak ada batas ukuran/MIME atau scanner untuk foto KTP karena V1 tidak menerima unggahan foto/scan KTP.
 - Additional mountain/permit-specific documents hanya ditambahkan bila ada persyaratan resmi yang terverifikasi.
 
 **Kebijakan kelayakan identitas:** checkout NUN V1 hanya menerima peserta WNI. Ketentuan ini harus disampaikan dengan jelas pada checkout; payload tidak mengumpulkan field `region`, nationality, country, atau passport. Pengumpulan NIK/KTP saja tidak boleh dinyatakan sebagai bukti bahwa kewarganegaraan telah diverifikasi. Kebijakan WNI-only merupakan kebijakan instalasi NUN, bukan pembatas permanen pada database Core. Dukungan WNA di masa depan harus menambahkan model/kontrak dokumen identitas secara aditif (termasuk jenis dokumen dan negara penerbit), bukan menjadikan NIK sebagai kunci identitas universal. Timestamp dan versi Booker-level checkout attestation dibuat oleh server; client hanya mengirim pernyataan dan tidak boleh menentukan timestamp. NIK disimpan sebagai string (bukan JSON number) agar angka nol di depan tidak hilang; server memvalidasi tepat 16 digit sebelum enkripsi. Kosakata `gender` V1 dikendalikan DB CHECK: `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Pemetaan izin khusus tujuan diperiksa saat onboarding tujuan. `POST /public/bookings` mewajibkan `bookerAttestation: true`; server menyimpan `data_attested_by_booker=true`, `data_attested_at`, dan `attestation_text_version='booker-group-data-v1'` pada Booking.
