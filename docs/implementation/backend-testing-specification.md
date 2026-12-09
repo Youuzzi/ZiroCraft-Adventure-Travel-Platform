@@ -316,7 +316,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - NIK divalidasi sebagai string 16 digit; angka nol di depan tidak hilang.
 - NIK disimpan terenkripsi, dimasking pada response/tampilan, dan tidak muncul di log, analytics, tracing, atau error telemetry.
 - API/UI tidak menyediakan endpoint, tombol, upload intent, scanner status, atau penyimpanan foto KTP.
-- Legacy upload KTP schema guard telah dihapus melalui migration additive sebelum runtime checkout diaktifkan.
+- Legacy upload KTP schema guard masih ada pada baseline `main` dan wajib dihapus melalui migration additive sebelum runtime checkout diaktifkan; test migrasi harus membuktikan constraint/trigger KTP_FRONT tidak lagi berlaku.
 
 ### 15.5 Integrasi Midtrans
 - Sandbox menguji instruksi FULL, DEPOSIT, BALANCE, webhook signature, duplicate/replay, out-of-order, amount/currency mismatch, expiry, dan callback terlambat.
