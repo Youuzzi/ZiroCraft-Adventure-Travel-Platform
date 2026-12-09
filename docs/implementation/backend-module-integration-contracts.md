@@ -195,15 +195,15 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
 - Kebijakan pembatalan peserta mengikuti policy snapshot: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Refund dibuat per peserta; setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama dan source amount tidak boleh melebihi refundable share alokasi tersebut. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Satu Refund yang disetujui hanya memiliki satu payout sukses; payout attempt gagal dicatat terpisah.
 
-### 4.5.1 Customer-requested reschedule
+### 4.5.1 Reschedule atas permintaan pelanggan
 
-- Customer menghubungi Admin melalui kanal resmi; tidak ada public reschedule form. Admin menjalankan `POST /admin/bookings/{bookingId}/reschedules` dengan permission `booking.reschedule.manage`, fresh MFA step-up, alasan, target Departure, dan Idempotency-Key.
+- Pelanggan menghubungi Admin melalui kanal resmi; tidak ada formulir reschedule publik. Admin menjalankan `POST /admin/bookings/{bookingId}/reschedules` dengan permission `booking.reschedule.manage`, fresh MFA step-up, alasan, target Departure, dan Idempotency-Key.
 - V1 memindahkan seluruh Booking beserta semua peserta; tidak ada reschedule sebagian peserta. Maksimal satu pemindahan per Booking. Permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal.
 - Target harus memiliki TravelProduct/participation type dan capacity unit yang kompatibel, masih bookable, memiliki kapasitas, dan menyediakan Meeting Point yang sama dengan snapshot Booking.
-- Booking Orchestrator mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking; memvalidasi ulang eligibility dan allocation_sequence; mengalokasikan kapasitas tujuan lebih dahulu; memperbarui `Booking.departure_id`; kemudian melepas alokasi asal. Seluruh langkah, counter, AuditEvent, Outbox, dan idempotency result berada dalam satu transaksi.
+- Booking Orchestrator mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking; memvalidasi ulang kelayakan dan `allocation_sequence`; mengalokasikan kapasitas tujuan lebih dahulu; memperbarui `Booking.departure_id`; kemudian melepas alokasi asal. Seluruh langkah, counter, AuditEvent, Outbox, dan idempotency result berada dalam satu transaksi.
 - Harga, price/terms/refund-policy snapshot, PaymentObligation, status Booking, dan data peserta tidak berubah. Tidak ada charge, refund selisih, atau repricing. Bila alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap ACTIVE.
 - Riwayat CapacityAllocation mencatat sequence 1 untuk alokasi awal dan sequence 2 untuk satu kali reschedule. Tidak boleh ada alokasi sequence ketiga. BookingStatusHistory tidak dibuat karena status Booking tidak berubah; AuditEvent mencatat aktor, alasan, Departure asal/tujuan, dan waktu.
-- RESCHEDULE dari operator Departure cancellation tetap melalui resolution operator tersendiri dan tidak memakai batas H-7 untuk permintaan pelanggan, tetapi mengonsumsi batas satu pemindahan total per Booking yang sama. Jika batas telah digunakan, resolution operator hanya dapat memilih FULL_REFUND.
+- Pilihan RESCHEDULE pada resolution pembatalan Departure oleh NUN tetap melalui alur operator tersendiri dan tidak tunduk pada batas H-7 untuk permintaan pelanggan, tetapi menggunakan batas satu pemindahan total per Booking yang sama. Jika batas telah digunakan, resolution operator hanya dapat memilih FULL_REFUND.
 
 ### 4.6 Operations dan Departure History
 
