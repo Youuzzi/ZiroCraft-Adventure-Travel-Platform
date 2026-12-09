@@ -184,7 +184,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ### 7.1 Implemented schema baseline
 
-Prisma and SQL migration 20261207150000_sg008_media_asset_purpose_isolation add MediaAsset.purpose, MediaAssetUploadIntent, the five-purpose allowlist, typed financial targets, immutable identity/purpose enforcement, eight association-purpose guards, financial claim binding, and purpose-aware publication checks. RestrictedEvidenceRecord remains a separate encrypted storage subsystem and must never become MediaAsset.
+Migration Prisma/SQL `20261207150000_sg008_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, delapan association-purpose guard baseline, financial claim binding, dan pemeriksaan publikasi berbasis purpose. Guard kesembilan untuk `PaymentExceptionResolution` RETURN_FUNDS merupakan target migration additive bersama `payment_exception_id` pada upload intent. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
 
 ### 7.2 Proposed V1 purpose vocabulary
 
