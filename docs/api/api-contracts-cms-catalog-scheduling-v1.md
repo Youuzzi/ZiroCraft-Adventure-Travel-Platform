@@ -129,7 +129,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
-- Public publication/delivery requires CMS_CONTENT for Page/SiteConfiguration revisions or CATALOG_CONTENT for TravelProduct revisions, plus CLEAN + PUBLIC + association to the currently published revision.
+- Publikasi/pengiriman publik mensyaratkan CMS_CONTENT untuk revision Page/SiteConfiguration atau CATALOG_CONTENT untuk revision TravelProduct, serta status CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan.
 - Schema purpose dan database guard SG-008 sudah digabung melalui PR #46. Runtime listing/upload media CMS masih menunggu preflight pada database berisi data serta verifikasi storage/scanner adapter.
 - `storage_key` is opaque and never exposed as a public URL.
 - CLEAN + PUBLIC saja tidak cukup: media juga harus terasosiasi dengan revision Page/SiteConfiguration/TravelProduct yang sedang dipublikasikan dan usage role yang diizinkan.
@@ -234,7 +234,7 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 | PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `fullPriceOverride?`, `currency` | Package Meeting Point eligibility and price overrides |
 
 Rules:
-- A row in `PackageMeetingPointPrice` is required to make a Meeting Point eligible for a package.
+- Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
 - `fullPriceOverride` maps to `package_meeting_point_prices.amount`; when NULL, use `price_packages.base_amount`. It is a full-price override, not a surcharge.
 - Currency must equal package currency.
 - `DepartureMeetingPoint.price_adjustment` merupakan penyesuaian terpisah pada tingkat jadwal. Tanda nilai dan dasar penerapannya secara bisnis (per peserta atau per Booking) tetap menjadi keputusan NUN. Sampai keputusan tersebut dinyatakan secara eksplisit, quote calculator tidak boleh menafsirkan nilai non-nol secara diam-diam.
@@ -315,7 +315,7 @@ Before CMS/Catalog/Scheduling implementation is marked Ready:
 - [ ] TravelProduct content snapshot field registry is versioned and mapped to public renderer.
 - [ ] SiteConfiguration snapshot covers header/footer, navigation, FAQ and global SEO.
 - [ ] Article remains excluded from V1; no public Article endpoint.
-- [x] MediaAsset.purpose schema migration SG-008 and purpose mismatch guards are merged (PR #46); runtime remains gated by target preflight and provider/scanner verification.
+- [x] Migration schema MediaAsset.purpose dan purpose mismatch guard SG-008 sudah digabung (PR #46); runtime masih menunggu preflight target serta verifikasi provider/scanner.
 - [ ] Media upload provider contract, MIME allowlist, size limits and scan integration are selected.
 - [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
 - [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.
