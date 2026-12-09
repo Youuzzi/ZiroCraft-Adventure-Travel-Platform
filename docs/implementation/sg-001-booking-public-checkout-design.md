@@ -11,7 +11,7 @@ V1:
 - Booker mengisi satu form untuk dirinya dan satu form untuk setiap peserta dalam satu sesi website. Setiap peserta tetap menjadi record individual.
 - Tidak ada unggahan foto/scan KTP depan maupun belakang. Peserta mengetik NIK 16 digit sebagai teks.
 - Pembayaran tetap diagregasi pada satu PaymentObligation per Booking.
-- Booking terkonfirmasi setelah pembayaran awal agregat DP 50%, 60%, 70%, atau FULL 100% berhasil diverifikasi.
+- Booking terkonfirmasi setelah pembayaran awal agregat DP tepat 50% atau FULL 100% berhasil diverifikasi.
 - Tidak ada attendance/check-in atau status hadir/tidak hadir di Core V1.
 
 ## 2. Data Booker dan peserta
@@ -94,10 +94,10 @@ Tidak ada endpoint `ktp-upload-intents`, upload completion/status KTP, atau endp
 ## 5. Pembayaran dan konfirmasi Booking
 
 - `FULL` = 100% dalam satu pembayaran.
-- `DEPOSIT_AND_BALANCE` = DP tetap 50%, 60%, atau 70% dari total Booking, lalu satu kali pelunasan seluruh sisa.
+- `DEPOSIT_AND_BALANCE` = DP tepat 50% dari total Booking, lalu satu kali pelunasan seluruh sisa.
 - Backend menghitung nominal DP; client tidak mengirim nominal DP bebas.
 - Satu PaymentObligation tetap agregat per Booking. Tidak ada PaymentObligation atau status pembayaran individual peserta.
-- Pembayaran awal yang terverifikasi (DP 50/60/70 atau FULL 100%) mengubah Booking menjadi `CONFIRMED`; PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo lunas.
+- Pembayaran awal yang terverifikasi (DP 50% atau FULL 100%) mengubah Booking menjadi `CONFIRMED`; PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo lunas.
 - Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan. Expiry mengubah Booking menjadi `EXPIRED`, mencabut instruksi, dan melepas alokasi kapasitas tepat satu kali.
 - Pembayaran terlambat tidak mengaktifkan Booking kembali otomatis; masuk rekonsiliasi Admin dengan timestamp transaksi provider yang terautentikasi.
 - Pelunasan sisa paling lambat H-3. Jika peserta tidak melunasi sampai H-3, peserta terkait, slotnya, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
@@ -174,7 +174,7 @@ Jangan mengklaim schema sudah direvisi atau migration sudah diterapkan sebelum p
 - NIK diperlakukan sebagai string 16 digit, dienkripsi, dimasking, dan tidak terekspos di log/analytics.
 - Checkout berhasil tanpa unggahan foto/scan KTP atau Restricted Evidence KTP.
 - Booking dibuat atomik dengan price snapshot, PaymentObligation, CapacityAllocation, access grant, audit, Outbox, dan idempotency.
-- DP 50/60/70 atau FULL 100% yang terverifikasi mengonfirmasi Booking.
+- DP tepat 50% atau FULL 100% yang terverifikasi mengonfirmasi Booking.
 - Expiry awal 15 menit dan rekonsiliasi pembayaran terlambat mengikuti kontrak.
 - Refund, reschedule, pembatalan sebagian peserta, H-3 forfeiture, dan H-0 forfeiture mengikuti kebijakan yang dicatat di register keputusan.
 - Manifest hanya membaca peserta Booking terkonfirmasi dan CapacityAllocation eligible; tidak ada attendance/check-in.
