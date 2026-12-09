@@ -107,7 +107,7 @@ Sebelum modul terkait dinyatakan Ready, lengkapi kontrak endpoint/worker berikut
 - Entry point worker untuk expiry Booking dan reschedule.
 - Pembuatan PaymentObligation dan webhook provider (jika gateway dipilih).
 - Kontrak pembacaan rekonsiliasi pembayaran/refund.
-- API-ACCESS-002: request-scoped context/access grant dan endpoint public untuk membaca Request/Offer Private Trip serta menerima/menolak Offer.
+- API-ACCESS-002: desain request-scoped `PublicPrivateTripRequestAccessGrant`, endpoint public read Request/Offer, serta kontrak accept/decline sudah ditetapkan; migration dan runtime masih belum tersedia.
 - PAY-EXCEPTION-001: persistence dana aktual yang belum dapat diakui sebagai PaymentTransaction dan kontrak rekonsiliasi exception.
 - Finalisasi/koreksi Departure History.
 - Lease/claim/dead-letter worker Outbox dan pengelolaan template Notification.
