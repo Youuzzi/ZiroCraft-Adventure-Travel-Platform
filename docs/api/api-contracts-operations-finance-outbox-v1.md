@@ -153,7 +153,7 @@ Reports are derived read models. Every metric needs a written definition; do not
 
 ## 7. Outbox dan Notification
 
-### 7.1 Worker boundary
+### 7.1 Batas worker
 
 Outbox workers are workload identities, not Admin sessions. They:
 1. Claim eligible OutboxMessage rows using lease/locking (e.g. `FOR UPDATE SKIP LOCKED`).
@@ -165,7 +165,7 @@ Outbox workers are workload identities, not Admin sessions. They:
 
 Delivery semantics are at-least-once. Provider timeout after a successful send may cause retry; deduplication/idempotency must prevent duplicate effects where provider supports it.
 
-### 7.2 Admin monitoring and template endpoints
+### 7.2 Endpoint pemantauan Admin dan template
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
