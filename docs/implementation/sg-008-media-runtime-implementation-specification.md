@@ -1,263 +1,270 @@
-# SG-008 Runtime Implementation Specification V1
+# Spesifikasi Implementasi Runtime Media SG-008 V1
 
-> Status: **DOCUMENTATION BASELINE — DATABASE ENFORCEMENT MERGED; RUNTIME NOT IMPLEMENTED.** This living specification translates the frozen SG-008 design and the merged database baseline into provider-neutral runtime, storage, scanner, delivery, and integration requirements. It does not replace or amend frozen documents.
+> Status: **baseline dokumentasi — penegakan database telah digabung; runtime belum diimplementasikan.** Dokumen ini menerjemahkan desain SG-008 dan baseline database yang sudah digabung menjadi kebutuhan runtime, storage, scanner, delivery, dan integrasi yang netral terhadap vendor. Dokumen ini tidak menggantikan atau mengubah sumber yang telah ditetapkan.
 
-## 1. Authority and source of truth
+## 1. Otoritas dan sumber kebenaran
 
-Authority order:
-1. Frozen [SG-008 CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md).
-2. Frozen [CMS Runtime Implementation Specification](./cms-runtime-implementation-specification.md).
-3. Frozen [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md).
-4. Frozen [Backend Authorization Matrix](./backend-authorization-matrix.md), [Backend Module Integration Contracts](./backend-module-integration-contracts.md), and [Backend Testing Specification](./backend-testing-specification.md).
-5. Current Prisma schema and migrations on `main`, including SG-008 migration.
-6. This document for provider-neutral runtime sequencing and operational details.
+Urutan otoritas:
+1. [Desain Isolasi Purpose Media CMS SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md).
+2. [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md).
+3. [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md).
+4. [Matriks Otorisasi Backend](./backend-authorization-matrix.md), [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md).
+5. Prisma schema dan migration terkini pada `main`, termasuk migration SG-008.
+6. Dokumen ini untuk urutan runtime netral vendor dan rincian operasional.
 
-A discrepancy against a higher-authority source is a stop-and-propose event. Do not silently alter purpose taxonomy, visibility, ownership, API boundaries, schema constraints, or permission contracts.
+Ketidaksesuaian dengan sumber yang lebih tinggi harus menghentikan pekerjaan dan diajukan sebagai usulan perubahan. Jangan mengubah taksonomi purpose, visibility, ownership, batas API, constraint schema, atau kontrak permission secara diam-diam.
 
-## 2. Scope and non-goals
+## 2. Cakupan dan hal yang tidak dikerjakan
 
-### In scope
-- Shared media infrastructure ports and metadata lifecycle.
-- Domain-scoped upload intent creation, completion, attachment/claim, read, and delivery.
-- Private quarantine storage, immutable object versioning, server verification, authenticated malware scanning, and fail-closed behavior.
-- CMS/Catalog public delivery gates and cache invalidation.
-- Payment/Refund/Finance restricted proof and attachment claims.
-- Cleanup, retention, retries, reconciliation, observability, and security runbooks.
-- Frontend integration behavior through the existing domain-specific API contracts.
+### Termasuk
+- Port infrastruktur media bersama dan lifecycle metadata.
+- Pembuatan upload intent, completion, attachment/claim, read, dan delivery yang dibatasi domain.
+- Private quarantine storage, versi objek immutable, verifikasi server, pemindaian malware terautentikasi, dan perilaku fail-closed.
+- Gerbang delivery publik CMS/Catalog dan cache invalidation.
+- Claim bukti/lampiran terbatas Payment/Refund/Finance.
+- Cleanup, retensi, retry, rekonsiliasi, observability, dan runbook keamanan.
+- Perilaku integrasi frontend melalui kontrak API khusus domain yang sudah ada.
 
-### Explicit non-goals
-- Generic public `/media` upload/list/attach endpoint.
-- Client-selected purpose, visibility, ownership, storage key, scan status, or public URL.
-- KTP/RestrictedEvidence storage or delivery through MediaAsset.
-- Public delivery of financial proof or expense attachments.
-- Vendor-specific bucket names, headers, SDKs, or CDN URLs in API contracts.
-- Production activation before target preflight, provider/scanner verification, security gates, and E2E evidence.
+### Tidak termasuk
+- Endpoint upload/list/attach publik generik `/media`.
+- Purpose, visibility, ownership, storage key, scan status, atau public URL yang dipilih client.
+- Penyimpanan atau delivery KTP/RestrictedEvidence melalui MediaAsset.
+- Delivery publik bukti pembayaran atau lampiran expense.
+- Nama bucket, header, SDK, atau URL CDN spesifik vendor pada kontrak API.
+- Aktivasi production sebelum preflight target, verifikasi provider/scanner, gerbang keamanan, dan bukti E2E.
 
-## 3. Canonical purpose and visibility policy
+## 3. Kebijakan purpose dan visibility kanonis
 
-The only V1 purposes are:
+Purpose V1 yang diizinkan hanya:
 - `CMS_CONTENT`
 - `CATALOG_CONTENT`
 - `PAYMENT_PROOF`
 - `REFUND_PROOF`
 - `EXPENSE_ATTACHMENT`
 
-`OPERATIONAL_PRIVATE` is excluded until a real Operations/Crew association exists. `PUBLIC_CONTENT` is not an allowed MediaAsset purpose. KTP/RestrictedEvidence remains a separate encrypted subsystem.
+`OPERATIONAL_PRIVATE` dikecualikan sampai ada asosiasi Operations/Crew nyata. `PUBLIC_CONTENT` bukan purpose MediaAsset yang diizinkan. KTP/RestrictedEvidence tetap merupakan subsystem terenkripsi yang terpisah.
 
-| Purpose | Owner domain | Default visibility | Public delivery |
+| Purpose | Domain pemilik | Visibility bawaan | Delivery publik |
 |---|---|---|---|
-| CMS_CONTENT | CMS | PUBLIC only when intentionally published; otherwise PRIVATE | Only CLEAN + PUBLIC + referenced by current published revision + allowed usage |
-| CATALOG_CONTENT | Catalog | PUBLIC only when intentionally published; otherwise PRIVATE | Only CLEAN + PUBLIC + referenced by current published revision + allowed usage |
-| PAYMENT_PROOF | Payment | RESTRICTED | Never |
-| REFUND_PROOF | Refund | RESTRICTED | Never |
-| EXPENSE_ATTACHMENT | Finance | RESTRICTED | Never |
+| CMS_CONTENT | CMS | PUBLIC hanya saat sengaja dipublikasikan; selain itu PRIVATE | Hanya CLEAN + PUBLIC + direferensikan revision publikasi aktif + usage yang diizinkan |
+| CATALOG_CONTENT | Catalog | PUBLIC hanya saat sengaja dipublikasikan; selain itu PRIVATE | Hanya CLEAN + PUBLIC + direferensikan revision publikasi aktif + usage yang diizinkan |
+| PAYMENT_PROOF | Payment | RESTRICTED | Tidak pernah |
+| REFUND_PROOF | Refund | RESTRICTED | Tidak pernah |
+| EXPENSE_ATTACHMENT | Finance | RESTRICTED | Tidak pernah |
 
-The server derives purpose and visibility from the authenticated domain use case and target resource. The browser cannot choose or override them. Purpose is immutable after creation. Visibility changes require owner authorization and must preserve current publication invariants.
+Server menentukan purpose dan visibility dari domain use case serta target resource yang terautentikasi. Browser tidak dapat memilih atau menimpanya. Purpose immutable setelah dibuat. Perubahan visibility memerlukan otorisasi domain pemilik dan harus menjaga invariant publikasi.
 
-## 4. Logical runtime architecture
+## 4. Arsitektur runtime logis
 
-Use the existing NestJS modular monolith and Prisma/PostgreSQL. These are logical boundaries, not a requirement to create one endpoint or generic media module per purpose.
+Gunakan NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipilih. Batas berikut merupakan tanggung jawab logis, bukan kewajiban membuat satu endpoint atau satu generic media module per purpose.
 
-| Logical component/port | Responsibility |
+| Komponen/port logis | Tanggung jawab |
 |---|---|
-| MediaStoragePort | Create one-object private upload target; verify exact immutable object version; read exact bytes for scanning; delete exact version idempotently; provide opaque delivery reference |
-| MediaScanPort / Worker | Scan exact verified object version; authenticate worker identity; emit terminal outcome and provenance |
-| MediaAssetRepository | Persist/query metadata, purpose, visibility, owner/target associations; never expose credentials/raw keys |
-| MediaIntentService | Enforce intent lifecycle and purpose/target binding; coordinate domain calls |
-| MediaDeliveryService | Enforce purpose, visibility, CLEAN state, publication revision, usage role, and resource scope |
-| Outbox / Cleanup Worker | Durable scan, deletion, retry, and reconciliation jobs |
-| Domain application services | CMS, Catalog, Payment, Refund, and Finance own intent creation, attach/claim, and authorization |
+| MediaStoragePort | Membuat target upload privat satu objek; memverifikasi versi objek immutable; membaca byte tepat untuk scan; menghapus versi tepat secara idempoten; menyediakan referensi delivery opaque |
+| MediaScanPort / Worker | Memindai versi objek tepat yang telah diverifikasi; mengautentikasi identitas worker; menghasilkan outcome final dan provenance |
+| MediaAssetRepository | Menyimpan/membaca metadata, purpose, visibility, asosiasi owner/target; tidak pernah mengekspos credential atau raw key |
+| MediaIntentService | Menegakkan lifecycle intent dan binding purpose/target; mengoordinasikan pemanggilan domain |
+| MediaDeliveryService | Menegakkan purpose, visibility, state CLEAN, revision publikasi, usage role, dan resource scope |
+| Outbox / Cleanup Worker | Pekerjaan scan, penghapusan, retry, dan rekonsiliasi yang durable |
+| Domain application service | CMS, Catalog, Payment, Refund, dan Finance memiliki pembuatan intent, attach/claim, dan otorisasi |
 
-External storage and scanner calls must occur outside PostgreSQL transactions. Use an outbox to bridge committed database state and asynchronous provider work. Never hold row locks while making network calls.
+Pemanggilan storage dan scanner eksternal harus dilakukan di luar transaksi PostgreSQL. Gunakan Outbox untuk menjembatani state database yang sudah commit dengan pekerjaan provider asinkron. Jangan menahan row lock selama network call.
 
-## 5. Accepted provider-neutral engineering direction
+## 5. Arah engineering netral vendor yang telah diterima
 
-The following is the accepted ZiroCraft engineering baseline; actual vendors remain open until capability comparison and staging proof:
+Berikut baseline engineering ZiroCraft yang telah diterima. Vendor aktual belum dipilih sampai perbandingan kemampuan dan bukti staging selesai.
 
-1. **Object storage:** private-by-default, versioned object storage (S3-compatible API preferred for portability), exact immutable version/generation read/scan/delete, short-lived single-object write-only upload capability, quarantine separate from public delivery, encryption at rest. Lifecycle rules are safety nets, never the authority for domain deletion.
-2. **Malware scanning:** asynchronous authenticated worker scans the exact pinned object version after server-side byte/MIME/checksum verification. Only trusted scanner identity can produce CLEAN/REJECTED. Timeout, outage, malformed response, or uncertain result remains blocked/retryable (fail closed); preserve engine/version/result provenance.
-3. **CDN/delivery:** CDN serves only approved CLEAN public CMS/Catalog safe variants. Keep origin private and restrict access to delivery layer. Financial proof/attachments and Restricted Evidence never use public CDN. Support purge/invalidation on unpublish, replacement, revocation, and deletion.
-4. **Encryption/KMS:** managed KMS with envelope encryption for Restricted Evidence and sensitive private data where required. Keys are wrapped, versioned, scoped, and rotatable; master keys never enter source, DB, logs, or browser. Define recovery/restore and key-loss procedures.
-5. **Monitoring:** structured metrics/logs/traces and alerts for API/DB errors, storage latency/availability, upload failures, scanner queue age/failures, worker retries/dead letters, CDN origin/cache anomalies, retention/deletion backlog, reconciliation drift, KMS errors, and backup/restore. Redact PII, evidence bytes, secrets, signed URLs, and raw storage keys.
-6. **Retention:** category/purpose-based configurable policies, not one global TTL. Each policy records category/purpose, trigger, duration, legal basis/owner, deletion action, backup-expiry behavior, and exceptions. Legal Hold blocks deletion across primary storage and downstream cleanup; release is authorized/audited. Propagate deletion through DB metadata, exact object versions, derived variants, caches, and backup lifecycle. Durations remain NUN/legal-owner decisions.
+1. **Object storage:** private-by-default dan versioned object storage (API S3-compatible diutamakan untuk portabilitas), mendukung read/scan/delete berdasarkan versi/generation immutable yang tepat, capability upload write-only satu objek berumur pendek, quarantine terpisah dari delivery publik, dan enkripsi saat tersimpan. Lifecycle rule hanya lapisan pengaman, bukan otoritas penghapusan domain.
+2. **Malware scanning:** worker asinkron terautentikasi memindai versi objek tepat yang sudah dipin setelah verifikasi byte/MIME/checksum oleh server. Hanya identitas scanner tepercaya yang dapat menghasilkan CLEAN/REJECTED. Timeout, outage, response rusak, atau hasil tidak pasti tetap diblokir/retryable (fail closed); simpan provenance engine/version/result.
+3. **CDN/delivery:** CDN hanya menyajikan safe variant CMS/Catalog publik yang sudah disetujui dan CLEAN. Origin tetap privat dan akses dibatasi ke delivery layer. Bukti/lampiran keuangan serta Restricted Evidence tidak pernah memakai CDN publik. Dukung purge/invalidation saat unpublish, penggantian, revoke, dan penghapusan.
+4. **Enkripsi/KMS:** managed KMS dengan envelope encryption untuk Restricted Evidence dan data privat sensitif sesuai kebutuhan. Key dibungkus, berversi, dibatasi scope, dan dapat dirotasi; master key tidak boleh masuk source, DB, log, atau browser. Tetapkan prosedur recovery/restore dan kehilangan key.
+5. **Monitoring:** metrik/log/trace terstruktur dan alert untuk error API/DB, latency/availability storage, kegagalan upload, umur/antrian scan, kegagalan worker/retry/dead letter, anomali CDN origin/cache, backlog retensi/penghapusan, drift rekonsiliasi, error KMS, dan backup/restore. Redaksi PII, byte evidence, secret, signed URL, dan raw storage key.
+6. **Retensi:** policy configurable berbasis kategori/purpose, bukan satu TTL global. Setiap policy mencatat kategori/purpose, trigger, durasi, dasar hukum/pemilik, tindakan penghapusan, perilaku expiry backup, dan pengecualian. Legal Hold memblokir penghapusan pada storage utama dan cleanup downstream; pelepasan harus diotorisasi dan diaudit. Penghapusan dipropagasikan ke metadata DB, versi objek tepat, derived variant, cache, dan lifecycle backup. Durasi tetap menjadi keputusan NUN/pemilik legal.
 
-## 6. Provider and target preflight gates
+## 6. Gerbang preflight provider dan target
 
-Before any runtime activation:
+Sebelum runtime diaktifkan:
 
-1. Execute `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` with a read-only credential against every populated target database. CI execution against an empty database validates SQL syntax/behavior only; it is not a target-data preflight.
-2. Inventory actual object storage: objects, keys, versions/generations, metadata, MIME, sizes, checksums, references, duplicate/cross-purpose usage, and orphan objects.
-3. Select/provision a private quarantine storage provider supporting exact immutable version/generation reads and deletes, one-object write-only upload capabilities, private-by-default access, and lifecycle controls.
-4. Select/provision a malware scanner supporting exact object-version scanning, authenticated results, engine/version/result provenance, timeout handling, and fail-closed semantics.
-5. Decide public delivery/CDN architecture, cache invalidation, private signed read strategy, and origin access control.
-6. Provision least-privilege application, scanner, and cleanup identities; secrets management/rotation; monitoring; backup; incident response; and deletion retry.
-7. Produce a versioned provider capability manifest and record tested configuration without storing secrets.
+1. Jalankan `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang sudah berisi data. Eksekusi CI terhadap database kosong hanya memvalidasi sintaks/perilaku SQL; bukan preflight data target.
+2. Inventarisasi object storage aktual: object, key, version/generation, metadata, MIME, ukuran, checksum, referensi, penggunaan duplikat/lintas purpose, dan orphan object.
+3. Pilih/provision private quarantine storage provider yang mendukung read/delete versi/generation immutable tepat, capability upload write-only satu objek, akses private-by-default, dan lifecycle control.
+4. Pilih/provision malware scanner yang mendukung scan versi objek tepat, hasil terautentikasi, provenance engine/version/result, timeout handling, dan fail-closed.
+5. Tetapkan arsitektur public delivery/CDN, cache invalidation, strategi private signed read, dan origin access control.
+6. Provision identity least-privilege untuk aplikasi, scanner, dan cleanup; secret management/rotation; monitoring; backup; incident response; serta retry penghapusan.
+7. Buat provider capability manifest berversi dan catat konfigurasi yang diuji tanpa menyimpan secret.
 
-Do not infer a provider from an SDK already present in the repository. Vendor selection is a separate infrastructure decision; it does not reopen the frozen purpose/schema/API design.
+Jangan menyimpulkan provider hanya dari SDK yang sudah ada di repository. Pemilihan vendor merupakan keputusan infrastruktur terpisah dan tidak membuka kembali desain purpose/schema/API yang telah ditetapkan.
 
-## 7. File policy and verification
+## 7. Kebijakan file dan verifikasi
 
-Use one shared server-side policy configuration. UI hints, API validation, storage capability, scanner, and tests must consume the same effective policy.
+Gunakan satu konfigurasi policy server-side bersama. Petunjuk UI, validasi API, storage capability, scanner, dan test harus memakai policy efektif yang sama.
 
-| Purpose group | Allowed formats | Maximum |
+| Kelompok purpose | Format yang diizinkan | Batas maksimum |
 |---|---|---|
-| CMS_CONTENT / CATALOG_CONTENT | JPEG, PNG | 10 MiB; image edge <= 12,000 px and total <= 40 MP |
-| PAYMENT_PROOF / REFUND_PROOF / EXPENSE_ATTACHMENT | JPEG, PNG, PDF | 10 MiB; PDF <= 20 pages |
+| CMS_CONTENT / CATALOG_CONTENT | JPEG, PNG | 10 MiB; sisi gambar <= 12.000 px dan total <= 40 MP |
+| PAYMENT_PROOF / REFUND_PROOF / EXPENSE_ATTACHMENT | JPEG, PNG, PDF | 10 MiB; PDF <= 20 halaman |
 
-Reject HEIC, SVG, GIF/animated images, archives, executables, office macro files, unknown or mismatched MIME/extension, malformed files, password-protected or active-content PDFs, decompression bombs, and scanner threats. Do not trust filename extension or browser MIME. Validate actual bytes and format server-side. Strip image EXIF/location metadata and generate delivery-safe image variants as required by the frozen SG-008 design. The adapter/processing pipeline must preserve the immutable original for verification and scanning, record the derived variant relationship, and prove that public delivery serves only the approved safe variant.
+Tolak HEIC, SVG, GIF/gambar animasi, arsip, executable, file office bermacro, MIME/ekstensi tidak dikenal atau tidak cocok, file rusak, PDF berpassword atau mengandung active content, decompression bomb, dan ancaman scanner. Jangan mempercayai ekstensi filename atau MIME dari browser. Validasi byte dan format aktual di server. Hapus metadata EXIF/lokasi gambar dan buat safe image variant untuk delivery sesuai desain SG-008. Pipeline adapter/processing harus mempertahankan original immutable untuk verifikasi/scan, mencatat relasi derived variant, dan membuktikan bahwa delivery publik hanya menyajikan safe variant yang disetujui.
 
-Upload capability baseline:
-- 15 minutes.
-- One object only.
-- Write-only; no list/read/overwrite.
-- Exact server-generated object key and immutable version/generation.
-- No public ACL.
-- The capability TTL expiring after a verified UPLOADED state does not invalidate an already verified object.
-- Client never receives storage key, bucket URL, scanner credentials, or a permanent download URL.
+Baseline upload capability:
+- 15 menit.
+- Hanya satu objek.
+- Write-only; tanpa list/read/overwrite.
+- Object key dan versi/generation immutable dibuat server.
+- Tidak ada public ACL.
+- Capability yang kedaluwarsa setelah state UPLOADED terverifikasi tidak membatalkan objek yang sudah diverifikasi.
+- Client tidak pernah menerima storage key, bucket URL, credential scanner, atau URL unduh permanen.
 
-## 8. Canonical upload lifecycle
+## 8. Lifecycle upload kanonis
 
-### 8.1 Create intent
-A domain-specific application use case authorizes actor/resource/purpose, validates declared file metadata and policy, then commits one transaction:
-- Create MediaAsset in `PENDING_SCAN` with server-generated opaque storage key, purpose, visibility, owner/target binding and immutable metadata envelope.
-- Create MediaAssetUploadIntent in `AUTHORIZED`.
-- Append AuditEvent and OutboxMessage.
-- Commit before requesting upload target from storage provider.
+### 8.1 Membuat intent
 
-After commit, MediaStoragePort returns a short-lived one-object write-only upload target in private quarantine. If target creation fails, revoke the intent and enqueue cleanup; retry with the same idempotency key returns the same logical intent or deterministic conflict.
+Domain-specific application use case mengotorisasi actor/resource/purpose dan memvalidasi metadata file/policy, lalu melakukan satu transaksi:
+- Membuat MediaAsset berstatus PENDING_SCAN dengan storage key opaque dari server, purpose, visibility, owner/target binding, dan metadata envelope immutable.
+- Membuat MediaAssetUploadIntent berstatus AUTHORIZED.
+- Menambahkan AuditEvent dan OutboxMessage.
+- Commit sebelum meminta upload target ke storage provider.
 
-### 8.2 Verify completion
-The domain-specific complete endpoint asks the server to verify upload; it does not accept client assertions as proof. Outside a DB transaction:
-- Verify object exists at the expected opaque key.
-- Pin exact object version/generation.
-- Read actual bytes and verify size, MIME, checksum, format, and policy limits.
-- Reject overwrite/version ambiguity or mismatch.
-- Ensure the same object version will be scanned.
+Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine. Jika pembuatan target gagal, revoke intent dan antrekan cleanup; retry dengan idempotency key sama mengembalikan intent logis yang sama atau conflict deterministik.
 
-Then in one transaction lock intent then asset, transition `AUTHORIZED -> UPLOADED`, retain `PENDING_SCAN`, and enqueue scanner job plus audit. Repeated completion with identical verified object is idempotent; different bytes/version/checksum is rejected.
+### 8.2 Memverifikasi completion
 
-### 8.3 Scan
-Authenticated scanner worker reads the exact pinned immutable object version. It may transition scan state to `CLEAN`, `REJECTED`, or `QUARANTINED`, with server-generated scan timestamp, engine, version, and result code. Scanner errors/timeouts remain blocked and retryable; they never become CLEAN. Only the dedicated scanner identity may update scan status; normal application DB role cannot.
+Endpoint complete khusus domain meminta server memverifikasi unggahan; endpoint tidak menerima klaim client sebagai bukti. Di luar transaksi DB:
+- Verifikasi objek ada pada opaque key yang diharapkan.
+- Pin versi/generation objek tepat.
+- Baca byte aktual dan verifikasi ukuran, MIME, checksum, format, dan batas policy.
+- Tolak overwrite/version ambiguity atau mismatch.
+- Pastikan versi objek yang sama akan dipindai.
+
+Kemudian dalam satu transaksi, lock intent lalu asset, ubah `AUTHORIZED -> UPLOADED`, pertahankan `PENDING_SCAN`, lalu antrekan scanner job dan audit. Completion berulang dengan objek terverifikasi yang sama bersifat idempoten; byte/versi/checksum berbeda ditolak.
+
+### 8.3 Pemindaian
+
+Authenticated scanner worker membaca versi objek immutable tepat yang telah dipin. Worker dapat mengubah scan state menjadi CLEAN, REJECTED, atau QUARANTINED, dengan timestamp scan dari server, engine, version, dan result code. Error/timeout scanner tetap diblokir dan dapat dicoba ulang; tidak pernah menjadi CLEAN. Hanya dedicated scanner identity yang dapat mengubah scan status; role DB aplikasi biasa tidak dapat melakukannya.
 
 ### 8.4 Attach/claim
-- CMS/Catalog may attach only CLEAN assets whose purpose and owner/target are correct for that domain and allowed usage role.
-- Payment/Refund/Finance claim only their exact domain purpose and target; one-time claims are atomic with the source association.
-- Financial proof/attachment claim remains blocked with retryable `MEDIA_SCAN_PENDING` until CLEAN; do not create the source association or mark intent CLAIMED before the scan is trusted.
-- A purpose cannot be changed to make an asset fit another domain. Upload a new asset under the correct purpose.
-- Association and target integrity is enforced by database constraints/triggers already merged; application services must still validate and return stable domain errors.
 
-## 9. Domain API integration
+- CMS/Catalog hanya dapat attach asset CLEAN yang purpose dan owner/target-nya tepat untuk domain tersebut serta usage role yang diizinkan.
+- Payment/Refund/Finance hanya dapat claim purpose dan target domain tepat; claim satu kali harus atomik dengan asosiasi sumber.
+- Claim bukti/lampiran keuangan tetap diblokir dengan retryable `MEDIA_SCAN_PENDING` sampai CLEAN. Jangan membuat asosiasi sumber atau menandai intent CLAIMED sebelum scan tepercaya.
+- Purpose tidak dapat diubah agar asset cocok dengan domain lain. Unggah asset baru dengan purpose yang benar.
+- Integritas asosiasi dan target ditegakkan oleh database constraint/trigger yang sudah digabung; application service tetap harus memvalidasi dan mengembalikan domain error stabil.
 
-Keep the exact routes and DTO contracts in [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md) and [Booking/Payment API Contract](../api/api-contracts-booking-payment-v1.md). No generic media endpoint is permitted.
+## 9. Integrasi API domain
 
-| Domain | Intent / completion / claim path | Purpose | Visibility |
+Pertahankan route dan DTO tepat seperti pada [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md) dan [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md). Endpoint media generik tidak diizinkan.
+
+| Domain | Jalur intent/completion/claim | Purpose | Visibility |
 |---|---|---|---|
-| CMS | Existing `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, list/read/attach routes | CMS_CONTENT | Server-derived |
-| Catalog | Existing `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, list/read/attach routes | CATALOG_CONTENT | Server-derived |
-| Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, then payment-submission flow | PAYMENT_PROOF | RESTRICTED |
-| Refund | Refund payout-attempt proof upload intent and payout-attempt completion flow | REFUND_PROOF | RESTRICTED |
-| Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, then attachment association route | EXPENSE_ATTACHMENT | RESTRICTED |
+| CMS | `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CMS_CONTENT | Ditentukan server |
+| Catalog | `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CATALOG_CONTENT | Ditentukan server |
+| Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, lalu alur payment submission | PAYMENT_PROOF | RESTRICTED |
+| Refund | Refund payout-attempt proof upload intent dan alur completion payout-attempt | REFUND_PROOF | RESTRICTED |
+| Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, lalu route asosiasi attachment | EXPENSE_ATTACHMENT | RESTRICTED |
 
-The precise request/response/error shapes remain owned by their canonical API documents. Any missing field or semantic conflict must be raised as a contract discrepancy, not invented in frontend or runtime code.
+Bentuk request/response/error tepat tetap dimiliki dokumen API kanonis. Field yang hilang atau konflik semantik harus diajukan sebagai discrepancy kontrak, bukan dikarang pada frontend/runtime.
 
-## 10. Public and restricted delivery
+## 10. Delivery publik dan terbatas
 
-### 10.1 Public CMS/Catalog
-Public delivery requires all of:
-- Purpose is CMS_CONTENT or CATALOG_CONTENT.
-- Visibility is PUBLIC.
-- Scan status is CLEAN.
-- Asset is associated with a currently published revision/resource.
-- Usage role is allowed by that resource and revision.
-- Current authorization/publication checks succeed.
+### 10.1 CMS/Catalog publik
 
-A draft, preview, unpublished, superseded, pending-scan, rejected, quarantined, private, detached, or stale-revision asset is never publicly delivered. CMS and Catalog cannot list/read/attach one another's assets.
+Delivery publik mensyaratkan seluruh kondisi:
+- Purpose adalah CMS_CONTENT atau CATALOG_CONTENT.
+- Visibility PUBLIC.
+- Scan status CLEAN.
+- Asset terasosiasi dengan revision/resource yang saat ini dipublikasikan.
+- Usage role diizinkan oleh resource dan revision tersebut.
+- Pemeriksaan authorization/publication terkini berhasil.
 
-### 10.2 Restricted financial assets
-PAYMENT_PROOF, REFUND_PROOF, and EXPENSE_ATTACHMENT are never public. Binary read is separate from metadata read, requires the specific domain permission and resource scope, and is audited. Return short-lived read access only after authorization; never persist or log signed read URLs.
+Asset draft, preview, unpublished, superseded, pending-scan, rejected, quarantined, private, detached, atau stale revision tidak pernah di-deliver secara publik. CMS dan Catalog tidak dapat list/read/attach asset milik domain satu sama lain.
+
+### 10.2 Asset keuangan terbatas
+
+PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT tidak pernah publik. Binary read terpisah dari metadata read, memerlukan permission domain dan resource scope khusus, serta diaudit. Kembalikan akses baca berumur pendek hanya setelah otorisasi; jangan menyimpan atau mencatat signed read URL.
 
 ### 10.3 Restricted Evidence
-RestrictedEvidenceRecord and temporary KTP uploads are not MediaAsset and cannot be listed, attached, searched, or delivered through this subsystem. No shared generic media query may return them.
 
-## 11. Cleanup, retention, and recovery
+RestrictedEvidenceRecord dan temporary KTP upload bukan MediaAsset dan tidak dapat di-list, attach, search, atau deliver melalui subsystem ini. Tidak ada generic media query bersama yang boleh mengembalikannya.
 
-Cleanup is a stateful domain operation, not blind bucket lifecycle deletion:
-1. Select expired/revoked/unclaimed candidates with bounded batches.
-2. Lock and conditionally reserve the intent row as `DELETING` only if not claimed and not under Legal Hold.
-3. Commit reservation before external delete.
-4. Delete the exact pinned object version idempotently.
-5. Mark `DELETED` after confirmed deletion/reconciliation.
-6. On failure, retain `DELETING` and retry; never make it claimable again.
-7. Reconcile object-store inventory against DB metadata and associations.
+## 11. Cleanup, retensi, dan pemulihan
 
-Claim and cleanup races must have a single DB-mediated winner. If claim commits first, deletion reservation fails. If deletion reservation commits first, claim fails. Legal Hold always blocks deletion. Retention duration and deletion authorization are domain/legal policy gates, not invented by storage lifecycle rules.
+Cleanup adalah operasi domain dengan state, bukan penghapusan bucket secara membabi buta:
+1. Pilih kandidat expired/revoked/unclaimed dalam batch terbatas.
+2. Lock dan reservasi intent secara kondisional menjadi `DELETING` hanya jika belum di-claim dan tidak terkena Legal Hold.
+3. Commit reservasi sebelum penghapusan eksternal.
+4. Hapus versi objek tepat yang dipin secara idempoten.
+5. Tandai `DELETED` setelah penghapusan/rekonsiliasi terkonfirmasi.
+6. Jika gagal, pertahankan `DELETING` dan retry; jangan membuatnya dapat di-claim kembali.
+7. Rekonsiliasi inventaris object store terhadap metadata dan asosiasi DB.
 
-Rollback must preserve database consistency and allow safe retries. Do not delete a newer object version or any object already claimed by a financial source/published revision. Orphan cleanup must be report-only until its safety is proven.
+Perlombaan claim dan cleanup harus memiliki satu pemenang yang dimediasi DB. Jika claim commit lebih dulu, reservasi penghapusan gagal. Jika reservasi penghapusan commit lebih dulu, claim gagal. Legal Hold selalu memblokir penghapusan. Durasi retensi dan otorisasi penghapusan merupakan gerbang policy domain/legal, bukan hasil tebakan lifecycle storage.
 
-## 12. Security and privacy requirements
+Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan menghapus versi objek yang lebih baru atau objek yang sudah di-claim oleh sumber keuangan/revision publikasi. Orphan cleanup hanya boleh berupa laporan sampai keselamatannya terbukti.
 
-- Purpose and owner are server-derived; purpose immutable.
-- Least privilege: application role cannot set scan status; scanner role can update only scan outcome fields; storage credentials are scoped by operation/prefix/object and environment.
-- No public bucket/object ACL; no browser read/list/overwrite capability.
-- Authenticated worker identity and provenance required for scan outcome.
-- Secrets never in source, logs, DB metadata, audit payloads, or client bundles.
-- Restrict signed URL TTL, audience, method, object, and content headers.
-- Validate Origin/CSRF and authorization at domain endpoints.
-- Prevent IDOR/cross-tenant/cross-domain reads and writes; use resource scope and exact target binding.
-- Audit intent create/revoke, completion, scan result, attach/claim, restricted read, visibility change, publish/unpublish, delete reservation, delete completion, and administrative override.
-- Never expose storage keys, bucket names, scanner internals, proof bytes, or sensitive provider response details in public DTOs/errors.
-- Define key/secret rotation, incident response, backup/restore, cache invalidation, and provider outage procedures before go-live.
+## 12. Persyaratan keamanan dan privasi
 
-## 13. Runtime sequence
+- Purpose dan owner ditentukan server; purpose immutable.
+- Least privilege: role aplikasi tidak dapat mengubah scan status; role scanner hanya dapat memperbarui field hasil scan; storage credential dibatasi berdasarkan operasi/prefix/object dan environment.
+- Tidak ada public bucket/object ACL; browser tidak memiliki capability read/list/overwrite.
+- Identitas worker terautentikasi dan provenance wajib untuk hasil scan.
+- Secret tidak pernah masuk source, log, metadata DB, payload audit, atau client bundle.
+- Batasi TTL, audience, method, object, dan content header signed URL.
+- Validasi Origin/CSRF dan otorisasi pada endpoint domain.
+- Cegah IDOR/cross-tenant/cross-domain read/write; gunakan resource scope dan exact target binding.
+- Audit pembuatan/revoke intent, completion, hasil scan, attach/claim, restricted read, perubahan visibility, publish/unpublish, reservasi penghapusan, penyelesaian penghapusan, dan administrative override.
+- Jangan mengekspos storage key, nama bucket, detail internal scanner, byte bukti, atau detail response provider sensitif pada DTO/error publik.
+- Tetapkan prosedur rotasi key/secret, incident response, backup/restore, cache invalidation, dan provider outage sebelum go-live.
 
-1. Complete populated target database and object-storage preflight.
-2. Provision and verify provider-neutral storage/scanner/delivery capabilities.
-3. Implement ports and adapter contract tests.
-4. Implement intent creation and object verification lifecycle.
-5. Implement authenticated scan worker, outbox retry, and state transitions.
-6. Implement cleanup reservation, exact-version delete, retention, and reconciliation.
-7. Implement CMS/Catalog scoped list/read/attach and publication integration.
-8. Implement Payment/Refund/Finance restricted proof/attachment integration.
-9. Implement public delivery and cache invalidation.
-10. Complete security, concurrency, PostgreSQL, API, frontend, and E2E tests.
-11. Enable runtime gradually only after release gates and operational sign-off.
+## 13. Urutan runtime
 
-## 14. Acceptance evidence required before activation
+1. Selesaikan preflight database target berisi data dan inventaris object storage.
+2. Provision dan verifikasi kemampuan storage/scanner/delivery netral vendor.
+3. Implementasikan port dan adapter contract test.
+4. Implementasikan lifecycle pembuatan intent dan verifikasi objek.
+5. Implementasikan authenticated scan worker, Outbox retry, dan transisi state.
+6. Implementasikan cleanup reservation, exact-version delete, retensi, dan rekonsiliasi.
+7. Implementasikan list/read/attach CMS/Catalog yang dibatasi domain serta integrasi publikasi.
+8. Implementasikan integrasi bukti/lampiran terbatas Payment/Refund/Finance.
+9. Implementasikan public delivery dan cache invalidation.
+10. Selesaikan test keamanan, konkurensi, PostgreSQL, API, frontend, dan E2E.
+11. Aktifkan runtime secara bertahap hanya setelah release gate dan persetujuan operasional.
 
-- Read-only preflight on each populated target DB and versioned storage inventory.
-- Storage adapter tests for write-only upload, private access, immutable version, actual byte verification, exact-version read/delete, idempotent deletion, and outage behavior.
-- Scanner tests for clean/rejected/quarantined, malformed files, timeout, outage, duplicate jobs, provenance, and retry.
-- DB tests for immutable purpose, all purpose/association guards, one-time financial claims, source binding, publication gate, and cleanup/claim concurrency.
-- Authorization tests for every domain and purpose; negative cross-domain and IDOR cases.
-- Public delivery tests for draft/stale/private/unscanned/rejected assets and cache invalidation.
-- Restricted financial read tests with separate metadata/binary permissions and audit.
-- Frontend tests for upload progress, retry, expiry, pending scan, rejection, and no client-controlled purpose/status.
-- E2E tests across CMS, Catalog, Payment, Refund, and Finance source workflows.
-- Runbooks exercised for storage/scanner outage, stuck scan, failed delete, orphan object, cache leak, credential rotation, and incident containment.
+## 14. Bukti penerimaan wajib sebelum aktivasi
 
-## 15. Unresolved infrastructure/operations decisions
+- Preflight read-only pada setiap DB target berisi data dan inventaris storage berversi.
+- Storage adapter test untuk upload write-only, akses private, versi immutable, verifikasi byte aktual, read/delete versi tepat, penghapusan idempoten, dan perilaku outage.
+- Scanner test untuk clean/rejected/quarantined, file rusak, timeout, outage, job duplikat, provenance, dan retry.
+- DB test untuk purpose immutable, seluruh purpose/association guard, financial claim satu kali, source binding, publication gate, dan konkurensi cleanup/claim.
+- Authorization test untuk setiap domain/purpose; kasus negatif lintas domain dan IDOR.
+- Public delivery test untuk asset draft/stale/private/unscanned/rejected dan cache invalidation.
+- Restricted financial read test dengan permission metadata/binary terpisah dan audit.
+- Frontend test untuk progress upload, retry, expiry, pending scan, rejection, dan tidak ada purpose/status yang dikendalikan client.
+- E2E test lintas workflow sumber CMS, Catalog, Payment, Refund, dan Finance.
+- Runbook diuji untuk storage/scanner outage, scan macet, delete gagal, orphan object, cache leak, rotasi credential, dan pembatasan insiden.
 
-| Decision | Current status | Closure required |
+## 15. Keputusan infrastruktur/operasional yang belum ditutup
+
+| Keputusan | Status saat ini | Penutupan yang diperlukan |
 |---|---|---|
-| Object storage provider | Vendor not selected; engineering direction accepted | Compare private/versioned storage and prove exact-version operations, scoped upload, restore, deletion |
-| Malware scanner/provider | Vendor not selected; engineering direction accepted | Prove authenticated exact-version scan, provenance, fail-closed timeout/retry |
-| Public delivery/CDN | Vendor not selected; engineering direction accepted | Prove private origin, approved public variants, purge/invalidation, no private-file exposure |
-| Encryption/KMS | Vendor not selected; managed KMS/envelope direction accepted | Prove key isolation, versioning, rotation, recovery, restore |
-| Populated target DB preflight | Not executed | Read-only credential and target inventory |
-| Existing object inventory | Not executed | Versioned manifest with object-to-row/association reconciliation |
-| Retention/legal hold | Mechanism accepted; durations/legal authority pending | Configurable category policy, Legal Hold, audited deletion, backup expiry propagation; approved schedule before activation |
-| Operational monitoring | Engineering direction accepted; environment not provisioned | Define SLOs, alerts, worker ownership, dashboards, incident/runbook coverage and verify in staging |
+| Provider object storage | Vendor belum dipilih; arah engineering diterima | Bandingkan storage private/versioned dan buktikan operasi exact-version, upload terbatas, restore, deletion |
+| Provider malware scanner | Vendor belum dipilih; arah engineering diterima | Buktikan authenticated exact-version scan, provenance, fail-closed timeout/retry |
+| Public delivery/CDN | Vendor belum dipilih; arah engineering diterima | Buktikan private origin, approved public variant, purge/invalidation, tanpa paparan file privat |
+| Enkripsi/KMS | Vendor belum dipilih; arah managed KMS/envelope diterima | Buktikan isolasi key, versioning, rotation, recovery, restore |
+| Preflight DB target berisi data | Belum dijalankan | Read-only credential dan inventaris target |
+| Inventaris object yang ada | Belum dijalankan | Manifest berversi dan rekonsiliasi object-to-row/association |
+| Retensi/Legal Hold | Mekanisme diterima; durasi/kewenangan legal menunggu | Policy kategori yang dapat dikonfigurasi, Legal Hold, penghapusan teraudit, propagasi expiry backup; jadwal disetujui sebelum aktivasi |
+| Monitoring operasional | Arah engineering diterima; environment belum disediakan | Tetapkan SLO, alert, pemilik worker, dashboard, cakupan insiden/runbook, dan verifikasi pada staging |
 
-These are implementation/provider gates, not reasons to alter the frozen SG-008 schema or API contract.
+Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengubah schema atau kontrak API SG-008 yang telah ditetapkan.
 
-## 16. Related documents
+## 16. Dokumen terkait
 
-- [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md)
-- [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md)
-- [CMS Runtime Implementation Specification](./cms-runtime-implementation-specification.md)
-- [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md)
-- [Booking/Payment API Contract](../api/api-contracts-booking-payment-v1.md)
-- [Backend Authorization Matrix](./backend-authorization-matrix.md)
-- [Backend Testing Specification](./backend-testing-specification.md)
-- [SG-001 / SG-008 Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md)
-- [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md)
+- [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
+- [Rencana Implementasi Runtime SG-008](./sg-008-runtime-implementation-plan.md)
+- [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md)
+- [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
+- [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
+- [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
+- [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
+- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./sg-001-sg-008-frontend-integration-specification.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
