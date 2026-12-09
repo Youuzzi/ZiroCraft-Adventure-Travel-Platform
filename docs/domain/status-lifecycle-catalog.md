@@ -158,7 +158,7 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 - PUBLISH atomik memindahkan published pointer dan menjaga revision lama sebagai SUPERSEDED.
 - UNPUBLISHED menyembunyikan konten tanpa menghapus published revision.
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
-Articles (non-public V1) dan GalleryAlbum: DRAFT, PUBLISHED, UNPUBLISHED. Articles tidak boleh di-route publik sampai revision lifecycle disetujui.
+Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
 ### 2.22 Destination and ExperienceCategory
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
