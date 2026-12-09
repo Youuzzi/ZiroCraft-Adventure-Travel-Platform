@@ -99,7 +99,9 @@
 | `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
 | `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
-| `payment.obligation.read` | Membaca payment obligation | Read-only; tidak mengubah Booking |
+| `payment.obligation.read` | Membaca PaymentObligation agregat | Read-only; tidak mengubah Booking |
+| `payment.allocation.read` | Membaca atribusi nominal pembayaran per peserta | Scope wajib pada Booking; tidak menampilkan NIK; read-only |
+| `payment.allocation.adjust` | Mengoreksi ledger alokasi peserta melalui adjustment append-only | Fresh step-up, alasan wajib, scope sumber transaksi/Booking/peserta, ceiling transaksi, audit; tidak dapat mengubah allocation sumber |
 | `payment.submission.read` | Membaca submission metadata/evidence | Evidence download memerlukan scope/permission khusus jika diperlukan |
 | `payment.submission.proof.read` | Membaca binary bukti pembayaran | Booking/obligation scope, audit; tidak otomatis diberikan oleh metadata read atau verify |
 | `payment.submission.verify` | Verify/reject payment claim | Step-up; tidak otomatis memberikan refund/payout permission |
