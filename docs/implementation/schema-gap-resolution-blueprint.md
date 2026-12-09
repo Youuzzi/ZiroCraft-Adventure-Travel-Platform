@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
+> **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the Operational Model V1](./operational-model-v1.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
 > Status per 9 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari schema proposal yang belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
