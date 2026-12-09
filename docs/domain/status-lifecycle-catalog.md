@@ -113,7 +113,7 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
 - PAID hanya ketika aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersimpan.
 - Failed payout attempt tidak mengubah Refund dari PROCESSING.
-- V1 tidak mengaktifkan partial refund atau multiple payout. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Kebijakan kelayakan/nominal refund pembatalan peserta tetap merupakan keputusan bisnis NUN.
+- V1 mendukung partial refund sesuai kebijakan Tigadewa (100%/50%/0% dari nominal yang telah dibayar). Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 ### 2.15 RefundPayoutAttempt
 Allowlist: PENDING, SUCCEEDED, FAILED.
