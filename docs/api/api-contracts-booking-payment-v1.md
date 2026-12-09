@@ -382,57 +382,57 @@ Rules:
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
 | `CANCELLATION_POLICY_UNRESOLVED` | 409 | Workflow cannot auto-decide participant-side policy |
 
-## 10. Open schema/API decisions before implementation
+## 10. Kesenjangan dan pekerjaan yang masih harus ditutup
 
-1. SG-001 participant fields, Booker-level attestation, checkout context/participant slots, and temporary KTP upload persistence are implemented in the main Prisma/SQL baseline (PR #40); runtime checkout and provider/scanner adapters remain unimplemented.
-2. Required participant fields and KTP-front-only V1 rule are confirmed; product/mountain-specific additional documents require a verified official requirement.
-3. Verified Booker/participant access mechanism for public Booking summary, payment submission and Offer acceptance.
-4. Under/overpayment operational resolution and whether an exception state/model is required.
-5. The initial FULL/DEPOSIT payment-instruction expiry is closed at 15 minutes after successful issuance, with server-authoritative `validUntil`, atomic Booking expiry/capacity release/instruction revocation, and late-payment reconciliation. Still open: final H-3 consequence for a reachable participant, later BALANCE instruction validity, and any separate payment resubmission window.
-6. Customer cancellation eligibility, DP treatment, refund amount and refund SLA start clock.
-7. Capacity release timing after participant cancellation.
-8. Partial payout remains disabled; confirm whether single payout per Refund is the operational rule.
-9. Provider gateway/webhook and QRIS/manual bank transfer configuration details.
-10. Whether Admin must separate refund approval and payout actors in every installation.
+Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum ditetapkan. Daftar ini bukan daftar pertanyaan meeting NUN.
 
+1. **Runtime SG-001:** field peserta, Booker-level attestation, checkout context/participant slots, dan persistence unggahan KTP sementara sudah ada pada baseline Prisma/SQL di `main`. Runtime checkout, enkripsi/validasi usia, Restricted Evidence storage/scanner adapter, dan integrasi provider belum boleh diklaim tersedia sebelum dibuktikan pada source dan pengujian.
+2. **Dokumen tambahan per tujuan:** jangan menambah field/dokumen generik. Persyaratan tambahan hanya diproses jika ada ketentuan resmi spesifik untuk tujuan/izin yang ditunjukkan NUN.
+3. **Akses ringkasan Booking dan pengiriman pembayaran:** rancangan verified Booker access, pemulihan akses, dan akses penerimaan Offer adalah tanggung jawab engineering. Rancang tanpa akun pelanggan, password, OTP, atau participant intake link.
+4. **Under/overpayment:** backend harus menahan transaksi yang tidak cocok dalam status exception/review yang dapat diaudit. ZiroCraft menetapkan model teknisnya; Admin memutuskan rekonsiliasi berdasarkan dana yang benar-benar diterima.
+5. **Payment instruction expiry:** instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Deadline `validUntil` otoritatif di server; expiry Booking, pelepasan kapasitas, dan pencabutan instruksi harus atomik/idempoten. Late payment masuk rekonsiliasi dan tidak mengaktifkan ulang Booking atau mengambil kapasitas secara otomatis. Ketentuan ini sudah CLOSED, bukan keputusan NUN yang terbuka.
+6. **Kebijakan pembatalan peserta dan SLA refund:** masih memerlukan kebijakan bisnis NUN jika alur tersebut akan diaktifkan. Kebijakan pembatalan oleh NUN sudah CONFIRMED dan tidak boleh dicampur dengan pembatalan yang diminta peserta.
+7. **Kapasitas setelah pembatalan:** ZiroCraft menetapkan mekanisme pelepasan/penahanan CapacityAllocation berdasarkan hasil pembatalan yang sah, secara konsisten dan idempoten. Jangan meminta NUN menentukan locking atau urutan transaksi.
+8. **Partial refund dan multiple payout:** tetap dinonaktifkan pada baseline V1. Rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Tidak perlu meminta keputusan tambahan kecuali NUN memang menghendaki skenario di luar baseline.
+9. **Provider pembayaran:** pemilihan provider, konfigurasi webhook, QRIS, Virtual Account, e-Wallet, dan rekonsiliasi manual adalah pekerjaan integrasi ZiroCraft. Ketersediaan metode tidak boleh diklaim sebelum provider benar-benar terintegrasi dan diuji.
+10. **Pemisahan aktor persetujuan dan payout:** merupakan keputusan kontrol internal yang dinilai melalui threat/risk dan matriks permission oleh ZiroCraft. Jangan menjadikannya pertanyaan NUN tanpa kebutuhan bisnis yang terbukti.
 
-
-Proposal SG-001 token-based participant intake telah dibatalkan. Lihat [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md) untuk audit ulang apakah BookingParticipant yang ada perlu penyesuaian agar mendukung data checkout langsung. Jangan membuat ulang participant invitation link atau OTP.
+Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan seluruh data peserta langsung dalam satu sesi checkout yang diisi Booker. Checkout context dan participant slot hanya identifier teknis sementara untuk mengikat unggahan KTP ke peserta yang tepat; keduanya bukan tautan undangan, akun pelanggan, atau alur intake terpisah. Jangan menghidupkan kembali desain invitation link atau OTP.
 
 
 ## 9. Client-confirmed participant and payment requirements
 
 ### 9.1 Booker and participant intake
 
-Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque khusus untuk mengikat file KTP ke orang yang benar; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Required participant fields:
+Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque khusus untuk mengikat file KTP ke orang yang benar; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Field wajib setiap peserta:
 
-- full name as on KTP;
-- WNI-only V1 eligibility is communicated at checkout (no nationality/region field is submitted); any required verification procedure remains a pre-launch gate;
-- date of birth (participant must already be at least 17 years old at checkout; server calculates age from DOB and checkout time; no under-17/guardian flow in V1);
-- NIK (16 digits);
+- nama lengkap sesuai KTP;
+- kebijakan kelayakan WNI-only V1 disampaikan pada checkout (tidak ada field nationality/region dan tidak ada pengumpulan paspor); NIK/KTP tidak boleh dianggap otomatis membuktikan kewarganegaraan;
+- tanggal lahir (peserta harus sudah berusia minimal 17 tahun saat checkout; server menghitung usia dari tanggal lahir dan waktu checkout; tidak ada alur peserta di bawah 17 tahun atau wali pada V1);
+- NIK (16 digit);
 - gender;
-- participant WhatsApp phone;
-- address as on KTP for SIMAKSI registration;
-- official hiking/SIMAKSI booking code;
-- KTP front image only (`KTP_FRONT`);
-- emergency contact name, relationship, and phone.
+- nomor WhatsApp peserta;
+- alamat sesuai KTP untuk pendaftaran SIMAKSI;
+- kode booking pendakian/SIMAKSI resmi;
+- foto KTP sisi depan saja (`KTP_FRONT`);
+- nama, hubungan, dan nomor telepon kontak darurat.
 
-Health/allergy notes are optional. V1 uses guest checkout only: no customer account login/registration. Booker may enter all participants' data in the checkout forms; every participant still has a complete individual record, but no participant self-entry or individual confirmation is required. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
+Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout: tidak ada login/registrasi akun pelanggan. Booker dapat mengisi seluruh data peserta pada formulir checkout; setiap peserta tetap memiliki record individual yang lengkap, tetapi tidak perlu mengisi sendiri atau melakukan konfirmasi individual. TigaDewa ID lookup/integration is not assumed to exist. Peserta harus diberi informasi untuk membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
 
-NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. V1 KTP upload baseline is 10 MiB per image; JPEG/PNG, with HEIC disabled until decoder/scanner capability is verified. One backend configuration source controls UI, upload authorization, storage, scanner and tests.
+NIK/KTP merupakan data identitas sensitif: enkripsi saat tersimpan, simpan dokumen melalui Restricted Evidence, lakukan masking pada tampilan biasa, gunakan permission backend dan access log yang ketat, serta jangan menyalin NIK/KTP lengkap ke audit/log biasa. NIK is not a primary key. Format tanggal UI adalah DD/MM/YYYY. V1 KTP upload baseline is 10 MiB per image; JPEG/PNG, with HEIC disabled until decoder/scanner capability is verified. Satu sumber konfigurasi backend mengendalikan UI, otorisasi unggahan, storage, scanner, dan pengujian.
 
 ### 9.2 Payment rules and manual reconciliation
 
 - FULL = 100% once; DEPOSIT_AND_BALANCE = one DP payment at 50%, 60%, or 70%, then one final payment of the entire remainder. No third installment.
 - All Open Trip and Private Trip products support DP; FULL remains available.
 - Balance deadline is no later than H-3 before Departure.
-- Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
-- Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
-- Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
-- Booking confirmation policy: once the initial payment is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment selected at 50%, 60%, or 70% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The actual accepted DP amount is recorded as the Booking's aggregate `depositAmount`, and the remaining obligation is calculated from it. The payment obligation and payment status are Booking-level aggregates; the system does not track which participant supplied any portion of the payment. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
+- Metode pembayaran yang ditargetkan: QRIS, Virtual Account, dan e-Wallet. Ketersediaan aktual bergantung pada integrasi provider yang dipilih dan tidak boleh dinyatakan sudah tersedia sebelum diverifikasi.
+- Admin dapat melakukan rekonsiliasi manual atas penerimaan dana nyata setelah memeriksa mutasi rekening/dashboard provider. Catat petugas, waktu, referensi eksternal, alasan, nominal yang diakui, dan audit event.
+- Bukti yang diunggah hanya menjadi PaymentSubmission, bukan PaymentTransaction yang telah diakui. Bukti tidak valid ditolak dan dapat dikirim ulang. Underpayment/overpayment masuk exception/review dan tidak otomatis diterima atau dianggap lunas.
+- Booking confirmation policy: once the initial payment is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment selected at 50%, 60%, or 70% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The actual accepted DP amount is recorded as the Booking's aggregate `depositAmount`, and the remaining obligation is calculated from it. Kewajiban dan status pembayaran merupakan agregat pada tingkat Booking; sistem tidak melacak peserta mana yang menyetor bagian pembayaran tertentu. Untuk DP, sisa saldo wajib dilunasi paling lambat H-3. Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi yang sama. Tidak ada pencatatan attendance, tidak ada Operations attendance port, dan Payment tidak menulis tabel milik Operations.
 
 ### 9.3 Refund and cancellation boundary
 
-Operator/NUN cancellation: customer chooses 100% refund of money received without deduction OR reschedule to another date without extra charge. Participant-side cancellation/refund policy remains pending. Partial/multiple payout is disabled until NUN approval; recommended V1 is one successful payout per approved Refund. Production paid checkout is recommended to require a published, displayed, accepted refund policy snapshot; final go-live gate remains pending NUN. Payment instructions, proof submission, and payment status are handled on the NUN website's own booking/payment page; no separate payment link or external hosted-checkout redirect is part of the V1 customer journey.
+Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan ATAU reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan/refund yang diminta peserta masih menunggu keputusan NUN. Partial refund dan multiple payout dinonaktifkan pada baseline V1; rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Checkout berbayar production harus mensyaratkan refund policy resmi yang dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Instruksi pembayaran, pengiriman bukti, dan status pembayaran ditangani pada halaman Booking/Pembayaran website NUN; tidak ada payment link terpisah atau redirect hosted-checkout eksternal dalam perjalanan pelanggan V1.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md) for confirmed decisions and open items.
