@@ -20,7 +20,7 @@ Keputusan CONFIRMED yang menjadi invariant:
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- The original `20261205080000_initial_schema` migration created nullable Booker/participant contact and identity fields and no SG-001 checkout tables. The current main migration chain adds the SG-001 tables/fields and conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
+- Migration awal `20261205080000_initial_schema` membuat field kontak dan identitas Booker/peserta yang nullable serta belum memiliki tabel checkout SG-001. Rangkaian migration main saat ini menambahkan tabel/field SG-001 dan conditional V1 completeness constraint dengan tetap mempertahankan row legacy; `RestrictedEvidenceRecord` tetap menjadi arsip evidence privat permanen.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
@@ -253,15 +253,15 @@ Validate syntax and non-database inputs before opening transaction:
 ### 6.2 Transaction and lock order
 
 Use the existing global lock order and avoid introducing reverse dependencies:
-1. Insert/claim IdempotencyRecord using unique `(scope, idempotency_key)`; scope binds operation + checkout context + target resource. Same key/same canonical request hash returns the original Booking result; same key/different hash returns conflict.
+1. Insert/claim IdempotencyRecord using unique `(scope, idempotency_key)`; scope binds operation + checkout context + target resource. Same key/same canonical request hash returns the Booking yang sama dan, bila context sudah COMPLETED, merotasi `PublicBookingAccessGrant` untuk menerbitkan ulang cookie; same key/different hash returns conflict.
 2. Lock Departure first for Open Trip (or PrivateTripRequest/Offer then Departure following the existing Private Trip special order).
 3. Lock checkout context, then upload rows in ascending UUID order. Revalidate context status/expiry/target/count, slot membership, upload state, object version/checksum, scan CLEAN, and unclaimed state.
 4. Revalidate product/Departure/Offer, booking window, package, Meeting Point, participant count, price, refund policy snapshot requirement, and capacity.
 5. Create/resolve Booker under the no-PII-dedup rule; create Booking and all BookingParticipant records.
 6. Create KTP RestrictedEvidenceRecord rows and set each temporary upload CLAIMED with claimed_evidence_record_id; composite participant+booking FK prevents cross-booking association.
-7. Create BookingAddOn, BookingPriceSnapshot/lines, BookingRefundPolicySnapshot, PaymentObligation, CapacityAllocation/counter update, initial BookingStatusHistory, AuditEvent, OutboxMessage, and Idempotency result.
+7. Create BookingAddOn, BookingPriceSnapshot/lines, BookingRefundPolicySnapshot, PaymentObligation, CapacityAllocation/counter update, `PublicBookingAccessGrant` beserta hash token, initial BookingStatusHistory, AuditEvent, OutboxMessage, and Idempotency result.
 8. Do not create attendance records during checkout or Booking confirmation. Booking remains PENDING_PAYMENT until payment verification; when it becomes CONFIRMED, participant rows become eligible for the Departure manifest through Booking and CapacityAllocation reads. Booking does not write Operations tables.
-9. Mark context COMPLETED and commit.
+9. Mark context COMPLETED and commit. Setelah commit, kirim token mentah hanya melalui cookie `Set-Cookie`; jangan mengembalikannya pada response JSON.
 
 All DB mutations above are one PostgreSQL transaction. Object storage and scanner are pre-transaction side effects; they are not part of SQL commit. If any DB step fails, Booking, participants, evidence rows, upload claims, allocation/counter, payment obligation, audit/outbox, and idempotency result roll back together. A previously CLEAN temporary object remains unclaimed and retryable while its context remains valid.
 
@@ -281,16 +281,17 @@ NUN handles personal attendance confirmation, reminders, late-arrival handling, 
 - Canonical request hash must be keyed HMAC over normalized payload, not plain SHA-256 of low-entropy PII, to prevent offline guessing from the idempotency table.
 - Persist only response reference (Booking UUID/reference) and request digest; never persist raw participant request body in idempotency record.
 - Commit result and idempotency row in same transaction.
-- Same key/same request after lost HTTP response returns the same Booking result; same key/different request is 409 conflict.
-- New key with an already completed context is rejected; context cannot create another Booking.
+- Same key/same request setelah response HTTP hilang mengembalikan Booking yang sama dan merotasi hash `PublicBookingAccessGrant` untuk menerbitkan cookie baru; tidak membuat Booking/allocation/evidence kedua.
+- Replay tersebut hanya diizinkan bila cookie context yang sama masih valid dan request hash identik. Context COMPLETED tetap tidak boleh membuat upload intent atau Booking baru.
+- Same key/different request menghasilkan 409 conflict. New key dengan context yang sudah COMPLETED ditolak.
 
 ## 7. State transitions and failure matrix
 
 ### 7.1 Checkout context
 
-| Current | Event | Next | Rule |
+| Kondisi | Peristiwa | Status berikutnya | Aturan |
 |---|---|---|---|
-| ACTIVE | Finalize committed | COMPLETED | Terminal; no reuse |
+| ACTIVE | Finalize berhasil di-commit | COMPLETED | Terminal untuk pembuatan Booking/upload baru; hanya replay idempotent dengan key dan payload yang sama yang boleh menerbitkan ulang cookie akses Booking |
 | ACTIVE | Idle/absolute expiry | EXPIRED | Terminal |
 | ACTIVE | Participant count/target changed | REVOKED | Create new context/slots |
 | ACTIVE | Security/abuse revoke | REVOKED | No further upload/finalize |
