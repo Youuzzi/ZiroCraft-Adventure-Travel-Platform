@@ -36,7 +36,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
-| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking minimal 50% dan kurang dari 100%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
+| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking yang dipilih pada 50%, 60%, atau 70%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
 | Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap menunggu NUN |
 | Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
 | Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
@@ -75,9 +75,9 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
-- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP minimal 50% (minimum dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
+- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP 50%, 60%, atau 70% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
 - [x] SG-001 main migration (PR #40) replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and service-level boundary integration tests remain to be implemented; PostgreSQL CHECK boundary validation passed in CI.
-- [x] Nominal tahap divalidasi server-side; DP minimal 50% dan kurang dari 100%, balance adalah seluruh sisa kewajiban.
+- [x] Nominal tahap divalidasi server-side; DP 50%, 60%, atau 70%, balance adalah seluruh sisa kewajiban.
 - [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
 - [ ] Payout sebagian/beberapa transfer tetap disabled sampai NUN menyetujuinya. Rekomendasi V1: satu payout sukses per Refund yang disetujui; model tetap mencatat failed attempts.
@@ -114,7 +114,7 @@ Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan pol
 5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
 6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
 
-Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL payment (100%) is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL payment (100%) is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
