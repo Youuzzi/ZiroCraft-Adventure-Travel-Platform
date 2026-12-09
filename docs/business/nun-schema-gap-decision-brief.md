@@ -2,7 +2,7 @@
 
 > Purpose: a concise meeting aid for decisions that belong to NUN. Technical architecture, database design, API contracts, security controls, transaction boundaries, and implementation choices remain ZiroCraft's responsibility.
 >
-> Status as of 9 December 2026: this is a meeting aid for remaining NUN decisions, not an active schema authorization. SG-001 checkout and SG-008 media-purpose schema changes are merged; SG-003/SG-004 scope has been simplified and closed via PR #60/#61. WNI-only V1 remains a product-owner policy with NUN operational sign-off tracked separately. The SG-002 attendance questions below remain unanswered in this brief; do not infer their answers from the schema proposal. The Client Decision Register is the current source of truth for open business decisions.
+> Current decision companion for NUN-owned business policies. Technical architecture, schema, API, security, and implementation decisions remain ZiroCraft responsibilities. The Client Decision Register is the source of truth for open business decisions. Physical attendance tracking is outside Core V1; the manifest is derived from confirmed Bookings and eligible allocations.
 
 ## 1. SG-001 — Booking and Public Checkout
 

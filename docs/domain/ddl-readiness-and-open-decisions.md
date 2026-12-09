@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PR #66–#73 hanya menyelaraskan dokumentasi API, Schema, Business/Product, Architecture, Backend, Frontend, Security, dan Testing; tidak mengubah Prisma schema atau migration. SG-002 attendance remains a documented schema proposal and has not been migrated; its remaining NUN decisions are reviewed after the documentation audit. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PR #66–#73 hanya menyelaraskan dokumentasi API, Schema, Business/Product, Architecture, Backend, Frontend, Security, dan Testing; tidak mengubah Prisma schema atau migration. Physical attendance tracking is not part of V1; the participant manifest is derived from confirmed Booking and eligible CapacityAllocation. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
@@ -135,17 +135,19 @@ Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan b
 
 ## 8. Urutan kerja berikutnya
 
-1. Selesaikan audit semantik seluruh dokumentasi dan rekonsiliasi dokumen yang masih stale terhadap `main`.
-5. Uji runtime database roles, audit redaction, Legal Hold/retention worker, Restricted Evidence authorization, seed/reference data, upgrade path, query plans, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
-6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
+1. Implementasikan backend modules berdasarkan ownership, API contracts, transaction boundaries, authorization, and acceptance tests yang sudah ditetapkan.
+2. Prioritaskan Booking/Payment runtime, Restricted Evidence lifecycle, manifest read model, CMS/Catalog, dan Scheduling sesuai dependency.
+3. Implementasikan roster kru sederhana setelah schema/API contract dan migration disetujui.
+4. Lengkapi integration/concurrency/security tests, provider/storage adapters, observability, backup/restore, dan deployment gates.
+5. Jangan membangun attendance/check-in workflow; konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN.
 
-**Status:** fondasi database siap menjadi basis implementasi backend. Ini bukan pernyataan bahwa backend V1 atau deployment production sudah selesai.
+## Schema implementation boundaries
 
-
-
-## Schema gaps discovered during implementation blueprinting
-
-Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted Evidence upload binding) serta SG-008 (MediaAsset purpose/upload-intent isolation); SG-003 tidak memiliki PRE_TRIP persistence dan checklist scope sudah dibatasi ke ON_TRIP/POST_TRIP melalui PR #61. Gap schema yang masih berupa proposal V1 adalah live attendance terpisah dari Departure History (SG-002; belum dimigrasikan) dan minimal Departure-scoped crew roster (SG-004; belum dimigrasikan). SG-005 durable rate limiting dan SG-006 MFA challenge-expiry decision telah diselesaikan di main. Proposal SG-002/SG-004 tidak boleh dianggap sebagai tabel yang sudah dimigrasikan. Rujuk [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), [SG-002 Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md), dan [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) untuk status dan batas masing-masing.
+- SG-001 checkout and Restricted Evidence upload persistence are present in the main schema.
+- SG-008 MediaAsset purpose and upload-intent persistence are present in the main schema.
+- PRE_TRIP readiness persistence is not part of V1.
+- The participant manifest is derived from confirmed Booking participants and eligible CapacityAllocation records; no attendance table or attendance API is required.
+- SG-004 minimal Departure crew roster persistence remains a separate implementation capability.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 

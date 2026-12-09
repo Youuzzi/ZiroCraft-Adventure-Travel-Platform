@@ -11,7 +11,6 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 ## 2. Status implementasi saat ini
 
 - Main memiliki fondasi Identity/Access awal, session authentication, user/role/permission relations dan AuditEvent.
-- PR #17 ditutup sebagai superseded tanpa merge; perubahan relevan dibawa ke PR #29 dan berhasil di-merge ke `main` pada commit `61cb3d629aec8a26a976310a6c12ee27bd445d59`.
 - CI PR #29 run #181 dan CI `main` run #182 berhasil: Prisma validation/client generation, PostgreSQL 18.7 migrations/catalog assertions, lint, typecheck, tests, dan build.
 - Main sekarang memiliki matched TOTP counter + conditional update atomik, strict Origin/Referer middleware, PostgreSQL durable rate limit, recovery rotation, dan versioned encryption key reader/writer.
 - PostgreSQL integration suite membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use/rollback, dan shared rate limit lintas dua Prisma clients. Origin middleware policy dan Express middleware juga memiliki unit tests.
@@ -270,20 +269,11 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 
 Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. PostgreSQL-backed tests now cover TOTP replay, recovery rotation/single-use/rollback, challenge expiry, MFA_PENDING isolation, and shared rate limits. Full NestJS/browser E2E, broader session revocation lifecycle, and operational restore drills remain.
 
-## 13. Security implementation merge gate
+## 13. Security implementation evidence
 
-Historical merge gate for the replacement security PR — **completed and merged to main via PR #29**. The following checks were closed before merge:
+Main contains the implemented Identity and Security foundation described in this specification. CI validates Prisma generation, PostgreSQL migrations/catalog assertions, lint, typecheck, tests, and build. PostgreSQL-backed tests cover TOTP replay concurrency, MFA_PENDING isolation, challenge expiry, recovery rotation/single-use/rollback, and shared durable rate limits.
 
-1. TOTP matched-counter atomic consumption implemented in enrollment/login/step-up; PostgreSQL concurrency suite must pass with exactly-one success.
-2. MFA_PENDING challenge expiry and normal-session isolation proven by PostgreSQL service tests; full NestJS/browser E2E remains a production gate.
-3. Origin/Referer missing-origin mutation bypass fixed and middleware/browser integration tests pass.
-4. Durable rate limiting implemented for login/MFA/recovery/step-up; shared-counter PostgreSQL multi-client integration test passes in CI #181.
-5. Recovery code rotation/revocation endpoint implemented with atomic revoke/replace, single-use concurrency and audit-failure rollback tests; CI #181 passes.
-6. PostgreSQL lifecycle/concurrency/security tests pass.
-7. Encryption key V1/V2 reader/writer and transition unit-tested; deployment must exercise re-encryption/restore before retiring V1.
-8. Unused `sessions_pending_challenge_expiry_idx` removed. Durable rate-limit expiry index is intentional and used by cleanup job. Historical catalog assertions: pre-SG-001 baseline had 96 tables/38 operational indexes; PR #40 temporarily brought the then-current main baseline to 99 tables/41 operational indexes (PR CI #47816998631 and main push CI #47817463800). These are historical checkpoints, not current main counts. After SG-008 PR #46 and SG-003 scope migration PR #61, current main has 100 tables/models, 876 scalar columns, 8 migrations, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. Latest full successful main validation for that schema baseline was CI #47932644722; later commits in this audit are documentation-only.
-9. Docs, traceability, API contract and security status are updated in the same PR.
-10. Full CI and main CI green.
+Before production activation, complete full NestJS/browser E2E coverage, session-revocation lifecycle tests, secret/key management runbooks, key rotation and restore drills, and deployment-specific security verification.
 
 ## 14. Open deployment/policy decisions
 
@@ -295,4 +285,4 @@ Historical merge gate for the replacement security PR — **completed and merged
 - MFA challenge delivery/notification policy (TOTP remains local authenticator).
 
 
-SG-005 durable PostgreSQL rate limiting and SG-006 unused MFA challenge-expiry index decision are resolved on main via PR #29. They remain recorded as historical schema-gap decisions in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), not as pending implementation work.
+Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of the current Identity and Security baseline. Remaining work is limited to the deployment and policy gates listed above.

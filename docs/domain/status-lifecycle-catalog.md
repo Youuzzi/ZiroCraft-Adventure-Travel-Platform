@@ -29,7 +29,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi pada pilihan DP 50%, 60%, atau 70%, atau pembayaran FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi pada pilihan DP 50%, 60%, atau 70%, atau pembayaran FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case berjalan atomik; peserta yang sudah confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
@@ -140,23 +140,17 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE → INACTIVE/ARCHIVED; INACTIVE → ACTIVE/ARCHIVED.
 - ARCHIVED terminal untuk penugasan baru; assignment/history lama tetap tersimpan.
 
-### 2.19 DepartureParticipantAttendance — SG-002 proposed
-Operational row is created only when Booking becomes CONFIRMED; checkout PENDING_PAYMENT creates no attendance row. Registration, presence, and actual departure are separate axes:
-- registrationStatus: ACTIVE, CANCELLED, RESCHEDULED. ACTIVE may transition to CANCELLED or RESCHEDULED; terminal registration states remain in history but leave active manifest.
-- attendanceStatus: PENDING, PRESENT, ABSENT. PENDING → PRESENT/ABSENT; corrections require separate permission, reason, expectedVersion, and audit.
-- departureStatus: PENDING, DEPARTED, NOT_DEPARTED. PENDING → DEPARTED/NOT_DEPARTED; ABSENT atomically sets NOT_DEPARTED; DEPARTED requires PRESENT.
-- Valid combinations: PENDING/PENDING; PRESENT/PENDING; PRESENT/DEPARTED; PRESENT/NOT_DEPARTED; ABSENT/NOT_DEPARTED. CANCELLED/RESCHEDULED registration is excluded from active manifest.
-- Before history finalization, every ACTIVE row must have terminal attendance/departure decisions. Finalized rows are immutable; post-finalization correction creates a new history revision.
 
-### 2.20 SG-003 — PRE_TRIP
+
+### 2.19 PRE_TRIP operating model
 
 No operational PRE_TRIP lifecycle aggregate exists in V1. Participant packing/equipment guidance is editorial CMS content; offline NUN coordination is outside system state. No Preparation, READY, checklist completion, or evidence state is defined.
 
-### 2.21 SG-004 — Departure crew roster
+### 2.20 Departure crew roster
 
 The current Departure crew roster is a mutable administrative record with add/edit/remove operations, not a state machine. Crew confirmation, availability, and replacement coordination remain offline. See the minimal roster specification. Existing execution-bound CrewAssignment remains a separate execution fact.
 
-### 2.25 CMS owners and revisions
+### 2.21 CMS owners and revisions
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
@@ -166,13 +160,13 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Articles (non-public V1) dan GalleryAlbum: DRAFT, PUBLISHED, UNPUBLISHED. Articles tidak boleh di-route publik sampai revision lifecycle disetujui.
 
-### 2.25 Destination and ExperienceCategory
+### 2.22 Destination and ExperienceCategory
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
 - INACTIVE tidak tersedia untuk relasi baru tetapi referensi historis dipertahankan.
 - ARCHIVED terminal untuk pemakaian baru; tidak menghapus snapshot lama.
 
-### 2.26 MediaAsset
+### 2.23 MediaAsset
 - visibility: PUBLIC, PRIVATE, RESTRICTED.
 - scan_status: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - PENDING_SCAN → CLEAN atau REJECTED.
@@ -181,16 +175,16 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - REJECTED terminal.
 - Public delivery mensyaratkan CLEAN + PUBLIC; perubahan visibility tidak melewati scan.
 
-### 2.27 User MFA
+### 2.24 User MFA
 mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at terisi dan revoked_at NULL. Recovery code hashed, single-use. MFA step-up policy ditegakkan oleh authorization service; credential state bukan user status.
 
-### 2.28 Finance
+### 2.25 Finance
 - Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
 - RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
 - FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
 - ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
 
-### 2.29 Outbox and notifications
+### 2.26 Outbox and notifications
 - OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
   - PENDING/RETRY_WAIT → PROCESSING saat worker memperoleh lease.
   - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
@@ -202,7 +196,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
-### 2.30 Legal Hold and retention
+### 2.27 Legal Hold and retention
 - LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya subject yang tertaut; CLOSED melepas hold setelah proses penutupan tercatat.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan retention_days. Durasi tiap kategori tetap menunggu validasi dasar hukum/operasional; tidak ada default universal.
 - AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.
@@ -248,7 +242,7 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - Pilihan DP V1 adalah 50%, 60%, atau 70%; tidak ada nominal bebas atau pilihan persentase lain. FULL 100% tetap tersedia.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Booking confirmation policy telah diputuskan: verified aggregate Booking-level DP payment (50%, 60%, or 70%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; Operations attendance registration commits in the same transaction. No participant-level payment allocation/status is tracked.
+- Booking confirmation policy telah diputuskan: verified aggregate Booking-level DP payment (50%, 60%, or 70%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; confirmed Booking participants become eligible for the manifest. No attendance registration is performed. No participant-level payment allocation/status is tracked.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).

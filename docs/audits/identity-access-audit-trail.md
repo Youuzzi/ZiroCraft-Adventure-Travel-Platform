@@ -72,7 +72,7 @@ AuditEvent bukan operational history, Departure History, atau evidence archive. 
 Tiga lapisan data tetap dipisahkan:
 
 1. Operational Database: data aktif untuk Booking, participant, payment, operasi, dan Finance.
-2. Departure Historical Records: snapshot fakta keberangkatan, manifest final, attendance/actually departed, dan operational facts.
+2. Departure Historical Records: snapshot fakta Departure, manifest peserta terdaftar, dan operational facts.
 3. Restricted Evidence Archive: dokumen/identity evidence terenkripsi yang masih memiliki dasar retensi.
 
 - Data peserta disimpan selama diperlukan untuk administrasi, keselamatan, incident handling, dispute, dan kewajiban hukum yang relevan.

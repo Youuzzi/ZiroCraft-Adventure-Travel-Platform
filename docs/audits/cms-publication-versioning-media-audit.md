@@ -1,6 +1,6 @@
 # Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-> Status: audit schema diperbarui terhadap Prisma/migration main. Temuan lama tentang pointer revision dan published_content yang tidak lagi sesuai schema dianggap superseded oleh baseline saat ini. Blueprint implementasi runtime terperinci ada pada [Spesifikasi Implementasi Runtime CMS V1](../implementation/cms-runtime-implementation-specification.md).
+> Current CMS publication and media invariants are aligned with the Prisma schema and migration chain. Runtime implementation requirements are defined in [CMS Runtime Implementation Specification](../implementation/cms-runtime-implementation-specification.md).
 
 ## 1. Model dan ownership yang berlaku
 
