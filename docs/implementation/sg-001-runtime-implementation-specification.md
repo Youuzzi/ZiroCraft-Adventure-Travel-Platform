@@ -164,7 +164,7 @@ Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 ### 7.3 Payment plan
 - `FULL`: one payment of 100%.
-- `DEPOSIT_AND_BALANCE`: one DP payment of at least 50% and less than 100%, then one final payment of the full remainder.
+- `DEPOSIT_AND_BALANCE`: one DP payment at the selected 50%, 60%, or 70% option, then one final payment of the full remainder.
 - Both Open Trip and Private Trip support both options.
 - No third installment.
 - Backend recalculates and validates all amounts; never trust client totals.
@@ -185,7 +185,7 @@ Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Payment proof submission is not a recognized transaction and does not confirm Booking.
 - Only accepted verification and recorded recognized payment facts may invoke the Booking confirmation use case.
-- A verified aggregate Booking-level DP payment of at least 50% and less than 100% of the total Booking amount, or verified FULL payment (100%), triggers confirmation according to the frozen contract. The system does not allocate payment amounts/statuses to individual participants.
+- A verified aggregate Booking-level DP payment selected at 50%, 60%, or 70% of the total Booking amount, or verified FULL payment (100%), triggers confirmation according to the frozen contract. The system does not allocate payment amounts/statuses to individual participants.
 - The Booking confirmation use case updates Booking and invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction through the SG-002 port.
 - It creates exactly one ACTIVE/PENDING/PENDING attendance row per BookingParticipant. Booking must not write Operations tables directly.
 - If the Operations port fails, the entire confirmation transaction rolls back. No confirmed Booking may exist without its attendance registration.
