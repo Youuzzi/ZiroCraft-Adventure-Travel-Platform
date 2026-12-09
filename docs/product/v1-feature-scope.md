@@ -103,7 +103,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Tiap instalasi memiliki satu Owner awal dengan kredensial unik dan aman.
 - Backup, pemulihan, migrasi, audit, dan pengujian keamanan dasar terdokumentasi.
 
-## 6. Keputusan bisnis yang masih perlu dikonfirmasi
+## 6. Keputusan bisnis terkonfirmasi dan materi onboarding
 
 Keputusan yang sudah disepakati untuk V1:
 - Kapasitas Open Trip dihitung per peserta.
@@ -119,7 +119,7 @@ Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Item
 - SLA refund publik hanya ditetapkan jika NUN ingin menjanjikan tenggat tertentu; Finance tetap mencatat refund dan payout aktual.
 - Nilai penyesuaian harga Meeting Point diisi saat konfigurasi jika NUN menetapkan biaya non-nol; default nol.
 
-Pekerjaan engineering ZiroCraft: gerbang publikasi/snapshot kebijakan refund, partial refund per peserta dengan satu payout sukses per Refund, model exception pembayaran, masa berlaku instruksi BALANCE, atribusi pembayaran agregat ke peserta, pelepasan kapasitas, provider/webhook, dan keamanan.
+Sisa pekerjaan engineering ZiroCraft adalah implementasi dan verifikasi: persistence/runtime gerbang publikasi serta snapshot kebijakan refund; Refund per peserta dengan satu payout sukses; PaymentException dan upload proof; masa berlaku instruksi BALANCE sebagai parameter konfigurasi; ledger alokasi peserta dan adjustment; pelepasan kapasitas; integrasi provider/webhook; serta pengujian keamanan. Model dan kontrak desain untuk refund, exception, alokasi peserta, dan lifecycle kapasitas telah didokumentasikan; pekerjaan ini bukan keputusan bisnis tambahan yang harus diajukan ke NUN.
 
 Keputusan yang sudah ditutup: DP 50%, 60%, 70%, FULL 100%; Booking CONFIRMED setelah pembayaran awal diverifikasi; instruksi awal FULL/DEPOSIT expiry 15 menit dan late-payment reconciliation; pelunasan H-3 menyebabkan peserta, slot, dan dana hangus; refund Tigadewa dan reschedule; tidak ada upload foto KTP, hanya input NIK; pembatalan satu peserta tidak otomatis membatalkan peserta lain dalam Booking yang sama.
 
