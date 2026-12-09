@@ -269,9 +269,9 @@ Interpretation:
 - `purpose_count > 1`: cross-purpose asset; split and remap before enforcement.
 - `purpose_count = 1` and purpose is financial with `distinct_source_count > 1`: same-purpose financial reuse; split per source record.
 - `reference_count = 0`: orphan candidate; prove upload provenance/legal hold or quarantine/retire. Do not default to CMS_CONTENT.
-- Empty/null storage key, checksum, invalid size, or non-CLEAN scan state: quarantine/reconcile; do not publish or attach as trusted proof.
-- The query inventories database associations only. A separate storage-adapter verification must confirm object existence, immutable object version, byte size, and checksum; do not infer object existence from a non-null storage_key.
-- Persist the result, source rows, object verification, proposed split/remap, reviewer, and decision in a signed/versioned migration manifest. Re-run immediately before migration and abort if the manifest no longer matches the live inventory.
+- Storage key/checksum kosong/null, ukuran tidak valid, atau scan state bukan CLEAN: quarantine/rekonsiliasi; jangan publikasikan atau pasang sebagai bukti tepercaya.
+- Query hanya menginventarisasi asosiasi database. Verifikasi storage adapter secara terpisah wajib memastikan object tersedia, versi object immutable, ukuran byte, dan checksum; jangan menyimpulkan object tersedia hanya karena `storage_key` tidak null.
+- Simpan hasil, row sumber, verifikasi object, rencana split/remap, reviewer, dan keputusan dalam migration manifest bertanda tangan/berversi. Jalankan ulang tepat sebelum migration dan batalkan jika manifest tidak lagi cocok dengan inventaris aktual.
 
 ### 6.2 Classification rules
 
@@ -312,7 +312,7 @@ Semua langkah harus idempotent dan resumable. SQL rollback tidak boleh menghapus
 - **Stage D — Enforce:** set purpose NOT NULL; add CHECK allowlist; add immutable purpose/storage_key triggers; add eight association-purpose guards; extend publication triggers to check CMS_CONTENT/CATALOG_CONTENT according to revision owner.
 - **Stage E — Contract:** remove transitional fallback/filter paths; update API list/read/attach/delivery and monitoring; keep migration manifest for audit until rollback window closes.
 
-If unresolved assets remain, Stage D must fail rather than assigning a generic private/public default. Unknown assets stay blocked and must be resolved explicitly.
+Jika masih ada asset yang belum terselesaikan, Stage D wajib gagal daripada menetapkan default private/public generik. Asset yang tidak diketahui tetap diblokir dan harus diselesaikan secara eksplisit.
 
 ## 7. Failure, rollback, and operational safety
 
@@ -332,20 +332,20 @@ If unresolved assets remain, Stage D must fail rather than assigning a generic p
 | Cleanup races with association insert | FK/trigger/locking and post-commit orphan check prevent deletion of referenced object |
 | Migration rollback | Restore association mapping from manifest; preserve both objects until verified |
 
-Asset deletion is not a CMS endpoint. Orphan cleanup checks all eight association tables, upload state, legal hold, and retention. Historical revision and transaction associations remain RESTRICT-protected; do not delete a binary merely because it is detached from the current draft.
+Penghapusan asset bukan endpoint CMS. Orphan cleanup memeriksa seluruh delapan tabel asosiasi, state upload, Legal Hold, dan retensi. Asosiasi revision historis dan transaksi tetap dilindungi RESTRICT; jangan menghapus binary hanya karena sudah dilepas dari draft saat ini.
 
 ## 8. Acceptance and database tests
 
 ### Database / migration
-- A PAYMENT_PROOF asset cannot be attached to more than one PaymentSubmission; REFUND_PROOF cannot be reused across RefundPayout rows; EXPENSE_ATTACHMENT cannot be reused across Expense rows.
+- Asset PAYMENT_PROOF tidak dapat dipasang ke lebih dari satu PaymentSubmission; REFUND_PROOF tidak dapat digunakan ulang pada row RefundPayout berbeda; EXPENSE_ATTACHMENT tidak dapat digunakan ulang pada row Expense berbeda.
 - Migration creates one CLAIMED MediaAssetUploadIntent bound to each legacy financial source record; same-purpose financial reuse is split per source; legacy CMS/Catalog assets may have no upload intent.
-- MediaAssetUploadIntent target columns and purpose are immutable; invalid status transitions are rejected; target mismatch across Booking/RefundPayoutAttempt/Expense is rejected; a claimed intent cannot be claimed again.
+- Kolom target dan purpose MediaAssetUploadIntent bersifat immutable; transisi status yang tidak valid ditolak; ketidakcocokan target Booking/RefundPayoutAttempt/Expense ditolak; intent yang sudah di-claim tidak dapat di-claim ulang.
 - Each of eight associations accepts only its expected purpose.
 - All eight association INSERT paths reject wrong-purpose asset.
 - All eight UPDATE paths reject reassignment to wrong-purpose asset.
-- Nullable PaymentSubmission/Expense media references may remain NULL but cannot reference wrong purpose when set.
+- Referensi media PaymentSubmission/Expense yang nullable boleh tetap NULL, tetapi tidak boleh menunjuk purpose yang salah jika diisi.
 - RefundPayout still requires proof and the proof must have REFUND_PROOF.
-- MediaAsset purpose cannot be changed after create; storage_key cannot be replaced after create.
+- Purpose MediaAsset tidak dapat diubah setelah dibuat; `storage_key` tidak dapat diganti setelah dibuat.
 - Purpose allowlist rejects unknown values; no default purpose exists.
 - Composite/publication triggers require correct purpose as well as CLEAN/PUBLIC.
 - Migration preflight reports all referenced/unreferenced assets, ambiguous/cross-purpose references, missing objects, and checksum mismatches.
@@ -354,11 +354,11 @@ Asset deletion is not a CMS endpoint. Orphan cleanup checks all eight associatio
 ### API/security
 - CMS list/read/attach cannot enumerate or access CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, or EXPENSE_ATTACHMENT.
 - Catalog list/read/attach cannot enumerate or access CMS/payment/refund/finance assets.
-- Payment/Refund/Finance proof access requires domain permission, resource scope, and audit; metadata permission does not imply binary read.
+- Akses bukti Payment/Refund/Finance memerlukan permission domain, scope resource, dan audit; permission metadata tidak berarti memiliki hak membaca binary.
 - Public delivery requires matching public purpose, CLEAN, PUBLIC, current published revision, and valid usage role.
 - Direct storage key, UUID, stale URL, or guessed object path cannot bypass MediaDeliveryService.
 - Purpose is not accepted from client request or changed by scanner callback.
-- RestrictedEvidence/KTP cannot be created as MediaAsset and is not visible in any MediaAsset list.
+- RestrictedEvidence/KTP tidak dapat dibuat sebagai MediaAsset dan tidak terlihat pada daftar MediaAsset mana pun.
 
 ## 9. Final engineering contract — V1
 
@@ -374,16 +374,16 @@ Bagian ini menutup keputusan teknis yang sebelumnya masih berupa rekomendasi. AP
 | REFUND_PROOF | RESTRICTED only | Refund/Payment | One-time CLAIMED by one RefundPayout | Never |
 | EXPENSE_ATTACHMENT | RESTRICTED only | Finance | One-time CLAIMED by one Expense | Never |
 
-Database CHECK must reject RESTRICTED for CMS/Catalog V1 assets and reject PUBLIC/PRIVATE for financial purposes. This keeps Restricted Evidence/KTP outside MediaAsset. Visibility remains independent of purpose; PUBLIC alone never grants public delivery.
+Database CHECK wajib menolak RESTRICTED untuk asset CMS/Catalog V1 dan menolak PUBLIC/PRIVATE untuk purpose keuangan. Aturan ini menjaga Restricted Evidence/KTP tetap di luar MediaAsset. Visibility tetap independen dari purpose; PUBLIC saja tidak pernah memberikan akses pengiriman publik.
 
 ### 9.2 Final Prisma/SQL shape
 
 MediaAsset:
 - Add purpose String @db.VarChar(32) with no default and final NOT NULL.
 - Add @@unique([id, purpose]) to support composite references.
-- Add a CHECK for the five-purpose allowlist and a purpose/visibility CHECK matching §9.1.
-- Keep storage_key unique and immutable. The storage adapter must enforce write-once object semantics; an immutable database key alone does not prevent an object-store overwrite.
-- purpose, storage_key, mime_type, size_bytes, and checksum become immutable after upload verification. scan_status is changed only by the trusted scanner workflow. The runtime application DB role must not have UPDATE privilege for scan_status; a separately provisioned least-privilege scanner DB role/connection may update only that column. Visibility changes are owner-authorized and must be rejected while a currently published revision still depends on the asset if the change would make that revision non-public.
+- Tambahkan CHECK untuk allowlist lima purpose dan CHECK purpose/visibility sesuai §9.1.
+- Pertahankan `storage_key` unik dan immutable. Storage adapter wajib menegakkan semantik object write-once; database key yang immutable saja tidak mencegah object-store overwrite.
+- `purpose`, `storage_key`, `mime_type`, `size_bytes`, dan checksum menjadi immutable setelah verifikasi upload. `scan_status` hanya diubah oleh workflow scanner tepercaya. Role DB aplikasi runtime tidak boleh memiliki privilege UPDATE untuk `scan_status`; role/koneksi DB scanner terpisah dengan least privilege hanya boleh mengubah kolom tersebut. Perubahan visibility harus diotorisasi owner dan ditolak selama revision yang sedang dipublikasikan masih bergantung pada asset jika perubahan itu membuat revision menjadi non-public.
 
 MediaAssetUploadIntent:
 - id UUID PK
@@ -398,23 +398,23 @@ MediaAssetUploadIntent:
 - claimed_at TIMESTAMPTZ NULL
 - created_at, updated_at, and optional created_by_user_id (nullable for public Booking payment proof).
 - Composite FK (media_asset_id, purpose) → media_assets(id, purpose).
-- Typed FKs to bookings(id), refund_payout_attempts(id), and expenses(id), all ON DELETE RESTRICT.
-- CHECK target shape: CMS_CONTENT/CATALOG_CONTENT require all three target columns NULL; PAYMENT_PROOF requires only booking_id; REFUND_PROOF requires only refund_payout_attempt_id; EXPENSE_ATTACHMENT requires only expense_id.
-- CHECK status/timestamp shape: AUTHORIZED has no uploaded_at/claimed_at; UPLOADED has uploaded_at and no claimed_at; CLAIMED has both timestamps and is financial-only; EXPIRED has no uploaded_at/claimed_at; REVOKED has no claimed_at and may retain uploaded_at when an uploaded object was revoked. A DB trigger enforces legal transitions and immutability of asset/purpose/target columns.
-- Add indexes for (status, expires_at), (purpose, status, uploaded_at), and each non-null typed target lookup. Do not add a generic resource_type/resource_id.
+- Typed FK ke `bookings(id)`, `refund_payout_attempts(id)`, dan `expenses(id)`, seluruhnya ON DELETE RESTRICT.
+- CHECK bentuk target: CMS_CONTENT/CATALOG_CONTENT mewajibkan ketiga kolom target bernilai NULL; PAYMENT_PROOF hanya memerlukan `booking_id`; REFUND_PROOF hanya memerlukan `refund_payout_attempt_id`; EXPENSE_ATTACHMENT hanya memerlukan `expense_id`.
+- CHECK bentuk status/timestamp: AUTHORIZED tidak memiliki `uploaded_at`/`claimed_at`; UPLOADED memiliki `uploaded_at` tanpa `claimed_at`; CLAIMED memiliki kedua timestamp dan hanya berlaku untuk alur keuangan; EXPIRED tidak memiliki `uploaded_at`/`claimed_at`; REVOKED tidak memiliki `claimed_at` dan boleh mempertahankan `uploaded_at` jika object yang telah diunggah dicabut. DB trigger menegakkan transisi yang sah serta sifat immutable kolom asset/purpose/target.
+- Tambahkan indeks untuk `(status, expires_at)`, `(purpose, status, uploaded_at)`, dan setiap pencarian target bertipe yang tidak null. Jangan menambahkan `resource_type/resource_id` generik.
 
 Financial source uniqueness:
 - Partial unique index on payment_submissions(proof_media_asset_id) WHERE proof_media_asset_id IS NOT NULL.
 - Unique index/constraint on refund_payouts(proof_media_asset_id).
 - Partial unique index on expenses(attachment_media_asset_id) WHERE attachment_media_asset_id IS NOT NULL.
-- Existing nullable behavior stays: PaymentSubmission and Expense may have no attachment when their workflow/method permits it; RefundPayout continues to require proof.
+- Perilaku nullable yang sudah ada tetap dipertahankan: PaymentSubmission dan Expense boleh tidak memiliki lampiran jika workflow/metode mengizinkannya; RefundPayout tetap mewajibkan bukti.
 
 Eight association guards:
-- One generic purpose guard receives the expected purpose as a fixed trigger argument; callers cannot supply it.
-- It runs on INSERT and UPDATE of the media reference, rejects missing/wrong-purpose/deleting assets, and preserves the existing FK.
-- For financial paths, target-binding validation also checks the exact source resource and one-time intent claim. CMS/Catalog paths check only their fixed purpose plus existing owner/revision guards.
-- The trigger obtains locks in the canonical order: domain aggregate/attempt → upload intent → MediaAsset. It must not lock MediaAsset first and then wait for an upload intent while another claim transaction holds those rows in reverse order.
-- Publication triggers for Page, SiteConfiguration, and TravelProduct additionally verify the matching purpose (CMS_CONTENT or CATALOG_CONTENT) alongside existing CLEAN + PUBLIC checks.
+- Satu purpose guard generik menerima expected purpose sebagai argumen trigger tetap; pemanggil tidak dapat memasok nilainya.
+- Guard dijalankan pada INSERT dan UPDATE referensi media, menolak asset yang hilang/purpose salah/sedang dihapus, serta mempertahankan FK yang sudah ada.
+- Untuk alur keuangan, validasi target-binding juga memeriksa resource sumber yang tepat dan one-time intent claim. Alur CMS/Catalog hanya memeriksa purpose tetap beserta owner/revision guard yang sudah ada.
+- Trigger mengambil lock dalam urutan kanonis: domain aggregate/attempt → upload intent → MediaAsset. Trigger tidak boleh mengunci MediaAsset terlebih dahulu lalu menunggu upload intent ketika transaksi claim lain memegang row tersebut dalam urutan terbalik.
+- Publication trigger untuk Page, SiteConfiguration, dan TravelProduct juga memverifikasi purpose yang sesuai (CMS_CONTENT atau CATALOG_CONTENT) selain pemeriksaan CLEAN + PUBLIC yang sudah ada.
 
 ### 9.3 Upload intent lifecycle and expiry semantics
 
