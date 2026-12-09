@@ -231,7 +231,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | `POST /admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `scopeType` bernilai BOOKING atau PARTICIPANT, `participantReference` wajib untuk PARTICIPANT, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
 | `GET /admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | Riwayat permintaan dalam scope Booking; filter scope/peserta opsional | — |
 | `POST /admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh MFA step-up | Keputusan, alasan, dan policy evaluation snapshot | Wajib |
-| `POST /admin/bookings/{bookingId}/reschedules` | `booking.reschedule.manage` + fresh MFA step-up | `targetDepartureId`, `reason`; Admin mencatat permintaan yang diterima melalui kanal resmi | Booking dipindahkan beserta seluruh peserta; snapshot harga dan PaymentObligation tetap; maksimal satu kali per Booking | Wajib |
+| `POST /admin/bookings/{bookingId}/reschedules` | `booking.reschedule.manage` + fresh MFA step-up | Request: `targetDepartureId`, `reason`; response: Booking dan seluruh peserta dipindahkan, snapshot harga/PaymentObligation tetap, maksimal satu kali per Booking | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination; metadata klaim pembayaran | — |
 | `GET /admin/payments/submissions/{submissionId}` | `payment.submission.read` | Metadata submission dalam scope Booking; binary proof terpisah | — |
 | `GET /admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason; akses baca PAYMENT_PROOF berumur pendek dan diaudit | — |
