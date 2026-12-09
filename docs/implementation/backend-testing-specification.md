@@ -116,25 +116,25 @@ Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001
 
 Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
-| Scenario | Layer | Expected result |
+| Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
-| SG003-OPS-001 — no PRE_TRIP readiness dependency | API + integration | TripExecution start is not rejected because a PRE_TRIP Preparation/READY record is absent |
-| SG003-OPS-002 — no PRE_TRIP preparation routes | API/security | No Preparation create/read/update/ready/reopen route is exposed |
-| SG003-OPS-003 — checklist scope | API + PostgreSQL | Execution ChecklistRecord use is limited to ON_TRIP/POST_TRIP; PRE_TRIP packing guidance remains CMS editorial content |
-| SG003-OPS-004 — batas Restricted Evidence generik | Security/API | Jika diaktifkan oleh policy instalasi, Restricted Evidence menggunakan storage dan permission terpisah; tidak ada unggahan KTP atau evidence identitas pada checkout NUN V1, dan evidence tidak dapat diakses melalui CMS Media |
+| SG003-OPS-001 — tidak bergantung pada PRE_TRIP readiness | API + integrasi | TripExecution dapat dimulai tanpa record Preparation/READY PRE_TRIP |
+| SG003-OPS-002 — tidak ada route persiapan PRE_TRIP | API/keamanan | Tidak tersedia route untuk membuat, membaca, memperbarui, menyatakan ready, atau membuka kembali Preparation |
+| SG003-OPS-003 — cakupan checklist | API + PostgreSQL | ChecklistRecord eksekusi hanya digunakan untuk ON_TRIP/POST_TRIP; panduan perlengkapan PRE_TRIP tetap menjadi konten editorial CMS |
+| SG003-OPS-004 — batas Restricted Evidence generik | Keamanan/API | Jika diaktifkan oleh policy instalasi, Restricted Evidence menggunakan storage dan permission terpisah; checkout NUN V1 tidak mengunggah KTP/evidence identitas dan evidence tidak dapat diakses melalui CMS Media |
 
 ## SG-004 — roster kru Departure sederhana
 
 Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
 
-| Scenario | Layer | Expected result |
+| Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
-| SG004-ROSTER-001 — roster read scope | API + authorization | Admin reads only the roster for an authorized tenant/Departure |
-| SG004-ROSTER-002 — add roster entry | API + PostgreSQL | Active CrewProfile and non-empty role label create one Departure roster entry |
-| SG004-ROSTER-003 — edit/remove roster entry | API + audit | Authorized edit/remove persists and records administrative audit; no assignment lifecycle state machine |
-| SG004-ROSTER-004 — inactive crew | API + PostgreSQL | Inactive CrewProfile cannot be newly assigned |
-| SG004-ROSTER-005 — privacy | API/security | Roster responses never expose phone_private; private contact access remains separately authorized/audited |
-| SG004-ROSTER-006 — history snapshot and execution independence | API + PostgreSQL | Departure History snapshots display name/role label; empty/unconfirmed roster does not block TripExecution and no automatic handoff occurs |
+| SG004-ROSTER-001 — cakupan baca roster | API + otorisasi | Admin hanya dapat membaca roster pada tenant/Departure yang berada dalam cakupan izinnya |
+| SG004-ROSTER-002 — menambah entri roster | API + PostgreSQL | CrewProfile aktif dan role label yang tidak kosong menghasilkan satu entri roster Departure |
+| SG004-ROSTER-003 — mengubah/menghapus entri roster | API + audit | Perubahan/penghapusan oleh aktor berizin tersimpan dan tercatat dalam audit administratif; tidak ada state machine lifecycle assignment |
+| SG004-ROSTER-004 — kru nonaktif | API + PostgreSQL | CrewProfile nonaktif tidak dapat ditambahkan ke roster |
+| SG004-ROSTER-005 — privasi | API/keamanan | Response roster tidak pernah mengekspos phone_private; akses kontak privat memerlukan otorisasi dan audit terpisah |
+| SG004-ROSTER-006 — snapshot riwayat dan independensi eksekusi | API + PostgreSQL | Departure History menyimpan snapshot display name/role label; roster kosong/belum dikonfirmasi tidak menghalangi TripExecution dan tidak ada handoff otomatis |
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
