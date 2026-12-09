@@ -1,35 +1,38 @@
 # Audit Siklus Hidup Private Trip Request dan Offer
 
+> Status: audit awal direkonsiliasi terhadap Prisma/SQL `main` dan keputusan Owner 9 Desember 2026. Constraint integritas Private Trip yang dijelaskan di bawah sudah tersedia pada schema `main`; runtime Booking/Payment/Capacity dan transaksi acceptance end-to-end belum diimplementasikan. Kebijakan pembatalan/refund mengikuti Register Keputusan Bisnis NUN ADVENTURE V1 dan tidak ditetapkan ulang oleh audit ini.
+
 ## Cakupan
 
-Audit alur Private Trip Request → revisi Offer → penerimaan customer → konversi Departure/Booking/Payment/Capacity. Audit ini tidak menetapkan kebijakan pembatalan atau refund customer.
+Audit alur Private Trip Request → revisi Offer → pembacaan dan keputusan pelanggan → konversi Departure/Booking/Payment/Capacity. Audit membedakan fakta schema yang sudah ada, invariant aplikasi yang masih harus diterapkan, dan akses publik yang masih memerlukan migration/runtime.
 
-## Temuan
+## Temuan awal dan status rekonsiliasi
 
-1. Request menyimpan jumlah peserta yang diminta customer, tetapi Offer belum menyimpan snapshot jumlah peserta yang disepakati, padahal kontrak transaksi menyatakan penawaran Admin mencakup jumlah tersebut.
-2. Booking merujuk produk dan currency Offer, tetapi belum memastikan jumlah peserta dan grand total Booking sama dengan Offer yang diterima.
-3. Baris Offer line memvalidasi nominal nonnegatif, tetapi belum memvalidasi aritmetika lokal antara quantity, unit amount, dan line total.
-4. Proses acceptance melakukan serialisasi pada row Offer, tetapi belum secara eksplisit mengunci parent Request terlebih dahulu, padahal hanya satu revisi per Request yang boleh diterima.
-5. Konsistensi Meeting Point Offer/Booking sudah dicakup composite contract private_trip_offer_id + meeting_point_id; audit ini memperluas kontrak konversi immutable yang sama ke jumlah peserta dan total.
+1. Snapshot jumlah peserta yang disepakati pada Offer sudah tersedia melalui `private_trip_offers.participant_count`, beserta unique key `(id, participant_count)`. **Status: schema tersedia di main.**
+2. Kesesuaian Booking terhadap Offer sudah ditegakkan dengan composite FK untuk product/currency/grand total, participant count, dan Meeting Point. **Status: constraint tersedia di migration integritas main.**
+3. Aritmetika setiap Offer line sudah ditegakkan melalui CHECK `line_total = round(quantity * unit_amount, 2)`. Pemeriksaan bahwa subtotal Offer sama dengan jumlah seluruh line tetap merupakan invariant transaksi aplikasi. **Status: CHECK per baris tersedia; agregasi subtotal tetap menjadi tanggung jawab runtime.**
+4. Satu Request hanya dapat memiliki satu Offer berstatus ACCEPTED dan satu Offer hanya dapat menghasilkan satu Booking melalui partial unique index. Penguncian parent Request sebelum Offer saat acceptance tetap menjadi kewajiban transaction boundary aplikasi. **Status: constraint tersedia; runtime/locking belum diimplementasikan.**
+5. Konsistensi Meeting Point Offer/Booking sudah ditegakkan melalui composite FK `(private_trip_offer_id, meeting_point_id)`; pasangan Meeting Point dan snapshot pada Offer juga diperiksa. **Status: schema tersedia di main.**
 
-## Desain yang ditetapkan
+## Invariant schema dan transaksi
 
-- Tambahkan `participant_count` pada `private_trip_offers` sebagai snapshot jumlah peserta yang disepakati. Field ini terpisah dari `private_trip_requests.participant_count`, yang mencatat permintaan awal.
-- Tambahkan unique key target `(id, participant_count)` dan `(id, travel_product_id, currency, grand_total)` pada Offer.
-- Konversi Booking wajib mencocokkan produk, currency, grand total, jumlah peserta, dan Meeting Point dengan Offer yang diterima melalui composite FK.
-- Satu Private Trip Offer hanya dapat menghasilkan maksimal satu Booking. Satu Request hanya dapat memiliki satu revisi Offer yang diterima.
-- CHECK pada baris Offer line: `line_total = ROUND(quantity * unit_amount, 2)`. Subtotal Offer harus sama dengan jumlah seluruh line dalam transaksi yang sama; pemeriksaan aggregate ini ditegakkan oleh application transaction, bukan row CHECK.
-- Urutan lock acceptance dimulai dari PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation; partial unique accepted-offer index tetap menjadi perlindungan konkurensi terakhir.
-- Konversi Offer membuat/menetapkan Departure, Booking, payment obligation, dan GROUP capacity allocation dalam satu transaksi. Request saja tidak pernah memesan kapasitas atau membuat payment obligation.
-- `accepted_at` hanya diisi ketika konversi Booking berhasil dalam transaksi yang sama. Jika konversi gagal, Offer tetap SENT dan tidak ada state Departure/Booking/Payment/Capacity parsial yang tersisa.
-- Snapshot Offer SENT/ACCEPTED tetap immutable. Perubahan material membuat revisi baru. Offer yang diterima tidak diedit setelah konversi.
+- `PrivateTripRequest.participant_count` menyimpan jumlah yang diminta; `PrivateTripOffer.participant_count` menyimpan jumlah yang disepakati. Keduanya tidak boleh dipertukarkan.
+- Offer memiliki unique key untuk referensi product, currency, grand total, participant count, dan Meeting Point yang dipakai composite FK Booking.
+- Booking Private Trip harus cocok dengan snapshot Offer yang diterima: product, currency, grand total, participant count, dan Meeting Point. Open Trip tetap menggunakan PricePackage publik.
+- Offer line hanya menerima kategori `TRIP_SERVICE`, `TRANSPORT`, dan `LODGING`; quantity positif, unit amount dan line total nonnegatif, serta aritmetika line harus tepat.
+- Partial unique index `private_trip_offers_one_accepted_per_request_uq` membatasi satu Offer ACCEPTED per Request. Partial unique index `bookings_one_booking_per_private_offer_uq` membatasi satu Booking per Offer.
+- Urutan lock acceptance yang wajib diterapkan runtime adalah PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation. Unique index menjadi perlindungan konkurensi terakhir, bukan pengganti lock order.
+- Konversi Offer membuat/menetapkan Departure, Booking, PaymentObligation, dan GROUP capacity allocation dalam satu transaksi. Request tidak menahan kapasitas dan tidak membuat PaymentObligation.
+- `accepted_at` wajib ada tepat ketika status Offer ACCEPTED. Namun CHECK status/accepted_at tidak membuktikan bahwa Booking dan alokasi kapasitas berhasil dibuat; runtime harus mengisi ACCEPTED dan accepted_at hanya dalam transaksi konversi yang sama.
+- Snapshot Offer SENT/ACCEPTED immutable. Perubahan material membuat revisi baru; Offer yang sudah diterima tidak diedit setelah konversi.
+- Akses publik Request/Offer menggunakan `PublicPrivateTripRequestAccessGrant`: token acak minimal 256-bit, hash-only, cookie Secure/HttpOnly/SameSite=Lax, scope satu Request, maksimal 180 hari, dicabut saat Request ditutup atau dikonversi. `offerReference` hanya locator, bukan credential. Grant ini masih merupakan target schema/API; migration dan runtime belum tersedia di main. Tidak ada akun pelanggan, OTP, magic link, atau pemindahan grant otomatis lintas perangkat.
 
 ## Kontrak lifecycle
 
 ### PrivateTripRequest
 
 - SUBMITTED → UNDER_REVIEW → OFFERED → CONVERTED.
-- Request dapat dibatalkan/ditutup sebelum konversi sesuai alur Admin.
+- Request dapat ditutup/dibatalkan sebelum konversi melalui alur Admin.
 - Request bukan Booking dan tidak memesan kapasitas.
 - `requested_end_date` boleh null; jika ada, nilainya tidak boleh mendahului `requested_start_date`.
 - `participant_count` harus positif.
@@ -37,10 +40,10 @@ Audit alur Private Trip Request → revisi Offer → penerimaan customer → kon
 ### PrivateTripOffer
 
 - DRAFT → SENT → ACCEPTED, dengan status terminal/non-acceptance per revisi: DECLINED, EXPIRED, SUPERSEDED, atau WITHDRAWN.
-- Hanya DRAFT yang dapat diedit. SENT adalah snapshot komersial/jadwal immutable yang ditujukan ke customer.
-- SENT membutuhkan jadwal usulan valid, referensi+snapshot Meeting Point, dan snapshot itinerary.
+- Hanya DRAFT yang dapat diedit. SENT adalah snapshot komersial/jadwal immutable yang ditujukan kepada pelanggan.
+- SENT membutuhkan jadwal usulan valid, referensi + snapshot Meeting Point, dan snapshot itinerary.
 - `valid_until` harus lebih besar dari waktu pembuatan; acceptance setelah kedaluwarsa ditolak.
-- ACCEPTED membutuhkan `accepted_at`, dan `accepted_at` hanya diisi setelah konversi berhasil commit.
+- ACCEPTED membutuhkan `accepted_at`; keduanya hanya ditetapkan setelah konversi Booking berhasil commit.
 - Maksimal satu revisi ACCEPTED per Request.
 
 ### Konversi Booking
@@ -49,11 +52,12 @@ Audit alur Private Trip Request → revisi Offer → penerimaan customer → kon
 - PRIVATE_TRIP menggunakan Offer yang diterima sebagai satu-satunya sumber harga, jumlah peserta, Meeting Point, itinerary, dan syarat.
 - Nilai Booking harus sama dengan snapshot Offer yang diterima: product, currency, grand total, participant count, dan Meeting Point.
 - Departure khusus Private Trip boleh tidak memiliki public PricePackage dan tidak membuat row pada mapping Open Trip `departure_meeting_points`.
-- `capacity_unit = GROUP`; satu Booking menggunakan satu unit grup sementara participant count tetap menyimpan jumlah orang sebenarnya.
+- `capacity_unit = GROUP`; satu Booking menggunakan satu unit grup sementara participant_count tetap menyimpan jumlah orang sebenarnya.
 
 ## Batas engineering
 
 - Kategori Offer line tetap TRIP_SERVICE, TRANSPORT, dan LODGING. TRANSPORT adalah komponen perjalanan, bukan rental kendaraan; LODGING hanya komponen quotation Camping.
 - Tidak ada merchandise, equipment rental, fleet, atau inventaris penginapan mandiri.
 - Kanal/bukti penerimaan Offer dan detail aktor dapat ditingkatkan nanti tanpa mengubah invariant konversi; jangan mengarang model akun eksternal sekarang.
-- Kebijakan pembatalan/refund customer tetap menjadi keputusan NUN yang terpisah.
+- Kebijakan pembatalan/refund peserta telah dikonfirmasi pada Register Keputusan Bisnis: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; reschedule maksimal satu kali, minimal H-7, gratis, harga sama, sesuai ketersediaan. Audit Private Trip ini tidak mengubah policy tersebut.
+- Schema constraint yang sudah ada bukan bukti runtime siap. Endpoint Request/Offer, grant cookie, acceptance transaction, locking, idempotency, konversi Booking, dan kapasitas tetap harus diimplementasikan serta diuji sebelum modul dinyatakan siap.
