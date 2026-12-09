@@ -374,7 +374,7 @@ Dalam satu transaksi:
 
 Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap aktif. Satu Booking hanya boleh memiliki satu alokasi ACTIVE setelah commit.
 
-## 10. Departure execution, participant manifest, and history
+## 10. Eksekusi Departure, manifest peserta, dan riwayat perjalanan
 
 1. Departure owns its schedule, configured Meeting Point options, package/itinerary compatibility, and capacity.
 2. The active participant manifest is derived from Booking CONFIRMED and eligible CapacityAllocation records. PENDING_PAYMENT, CANCELLED, EXPIRED, and released allocations are excluded.
@@ -446,21 +446,31 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
 12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
 
-## 15. Keputusan bisnis/teknis yang masih terbuka
+## 15. Keputusan bisnis dan pekerjaan teknis yang masih terbuka
 
-Tidak boleh diisi dengan asumsi implementasi:
+Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. Tidak semua butir merupakan pertanyaan untuk NUN.
 
-1. Instruksi pembayaran awal `FULL`/`DEPOSIT` 15 menit dan rekonsiliasi dana terlambat sudah diputuskan dan dikontrakkan pada Booking/Payment API §4.1–4.2. Yang tetap terbuka: masa berlaku instruksi `BALANCE`, jendela pengiriman ulang pembayaran, dan konsekuensi H-3 untuk peserta yang masih dapat dihubungi.
-2. Kebijakan refund peserta, termasuk DP, pembatalan oleh peserta, cuaca/keselamatan, dan pengecualian. Operator cancellation 100% refund atau reschedule tanpa biaya sudah disepakati.
-3. Apakah slot Private Trip perlu ditahan sementara sebelum offer diterima.
-4. Konsekuensi operasional untuk pembayaran `BALANCE` setelah H-3 dan penanganan peserta yang masih dapat dihubungi; jangan menyamakan hal ini dengan expiry 15 menit pada instruksi awal.
-5. Kebijakan reschedule, biaya/selisih harga, batas waktu, dan batas frekuensi.
-6. Masa berlaku instruksi pembayaran `BALANCE` dan apakah diperlukan payment-resubmission window setelah instruksi kedaluwarsa; aturan 15 menit untuk instruksi awal `FULL`/`DEPOSIT` sudah ditetapkan.
-7. Apakah kapasitas GROUP selalu satu unit per booking atau perlu unit konfigurasi yang lebih fleksibel.
-8. Durasi retensi per kategori PII/evidence; field peserta wajib sudah dikonfirmasi dan tercatat pada Client Decision Register.
-9. Retensi idempotency record, outbox, audit, dan proses erasure/anonymization.
-10. Provider pembayaran dan kanal notifikasi yang akan digunakan.
+### 15.1 Keputusan yang memang memerlukan NUN
 
+1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
+2. Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+3. SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
+4. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
+
+### 15.2 Pekerjaan desain dan implementasi ZiroCraft
+
+1. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Aturan ini sudah diputuskan; bukan pending NUN.
+2. Masa berlaku instruksi `BALANCE` dan jendela pengiriman ulang pembayaran merupakan keputusan desain integrasi/payment yang harus ditetapkan ZiroCraft berdasarkan kemampuan provider dan pengalaman pelanggan. Jangan menerapkan aturan 15 menit pada `BALANCE` tanpa dasar teknis dan kontrak yang eksplisit.
+3. Slot Private Trip tidak ditahan sebelum Offer diterima pada baseline. Jika kelak dibutuhkan, perubahan harus melalui keputusan produk dan spesifikasi kapasitas; jangan menganggap hold sebagai perilaku yang sudah ada.
+4. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan aturan konsistensi sistem. ZiroCraft menetapkan urutan transaksi, locking, dan idempotency berdasarkan hasil pembatalan; ini bukan pertanyaan tentang mekanisme teknis kepada NUN.
+5. Kapasitas Private Trip menggunakan unit `GROUP` satu unit per rombongan, sedangkan jumlah peserta aktual tetap dicatat terpisah. Ini adalah baseline yang sudah ditetapkan.
+6. Retensi idempotency record, Outbox, audit, backup, dan proses erasure/anonymization merupakan desain teknis ZiroCraft. NUN hanya memasok kewajiban bisnis/hukum khusus yang belum tercakup.
+7. Pemilihan provider pembayaran, webhook, QRIS, Virtual Account, e-Wallet, dan kanal notifikasi merupakan pekerjaan integrasi ZiroCraft. Jangan mencantumkannya sebagai pertanyaan kebijakan bisnis NUN.
+
+### 15.3 Aturan pengelolaan keputusan
+
+Setiap perubahan keputusan bisnis harus diperbarui pada Register Keputusan Bisnis, lalu ditelusuri dampaknya ke domain, database, API, transaksi, integrasi, keamanan, dan pengujian. Keputusan yang sudah CONFIRMED tidak boleh kembali ditampilkan sebagai pending pada dokumen turunan.
+ 
 ## 16. Kriteria selesai sebelum migration
 
 - [ ] Seluruh use case di dokumen ini dipetakan ke tabel/kolom aktual.
@@ -475,7 +485,7 @@ Tidak boleh diisi dengan asumsi implementasi:
 - [ ] Pengujian integrasi menggunakan PostgreSQL nyata direncanakan.
 
 
-## Keputusan pembayaran dan intake yang telah dikonfirmasi (8 Desember 2026)
+## Keputusan pembayaran dan pengisian data peserta yang telah dikonfirmasi (9 Desember 2026)
 
 - Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50%, 60%, atau 70% dan satu kali pelunasan seluruh sisa; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga.
 - Deadline pelunasan: paling lambat H-3 sebelum keberangkatan; konsekuensi untuk peserta yang masih dapat dihubungi tetap menunggu keputusan NUN.
