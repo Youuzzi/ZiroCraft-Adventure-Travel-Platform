@@ -33,7 +33,7 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 - `customer_choice` adalah `FULL_REFUND` atau `RESCHEDULE`. Full refund tidak memiliki target Departure; reschedule membutuhkan Departure tujuan yang berbeda dan snapshot jadwal tujuan.
 - Snapshot reschedule mempertahankan tanggal, Meeting Point, dan itinerary tujuan pada saat pilihan diproses. Snapshot harga Booking asli tetap immutable; tidak dibuat kewajiban pembayaran tambahan karena reschedule operator yang disepakati tanpa biaya tambahan.
 - Refund tetap terhubung ke transaksi pembayaran yang benar-benar diakui. Booking dengan DP dibayar dan balance belum dibayar hanya mengembalikan uang yang benar-benar diterima; tidak dibuat payout sintetis untuk balance yang belum dibayar.
-- Kelayakan dan nominal pembatalan/refund oleh customer berada di luar audit ini dan menunggu NUN.
+- Kebijakan pembatalan/refund oleh peserta telah dikonfirmasi dan tercatat pada Register Keputusan Bisnis. Audit ini tidak mengulang perhitungan kebijakan tersebut; implementasi harus mengikuti persentase dan batas waktu yang sudah disepakati.
 
 ### 4. Trip Execution dan histori final
 
