@@ -15,7 +15,6 @@
 | User-defined triggers | 53 |
 | SG-003 PRE_TRIP template scope | Rejected by CHECK; only ON_TRIP/POST_TRIP |
 | SG-004 Departure roster table | Not migrated; documented proposal only |
-| SG-002 live attendance table | Not migrated; documented proposal only |
 
 The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. Any table/column mismatch must be resolved before implementation work proceeds. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
 
@@ -24,7 +23,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - SG-001 checkout persistence is merged via PR #40: participant field extensions, Booker attestation, checkout contexts, participant slots, and temporary Restricted Evidence uploads.
 - SG-008 media purpose isolation is merged via PR #46: MediaAsset purpose, MediaAssetUploadIntent, five-purpose allowlist, typed financial targets, association-purpose guards, publication guards, and one-time financial claims.
 - SG-003 scope closure migration `20261208100000_sg003_execution_checklist_scopes` adds `operational_checklists_scope_v1_ck`. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
-- SG-004 DepartureCrewRosterEntry and participant attendance subsystem remain proposed schema gaps; neither is represented as a Prisma model/table on the current branch.
+- SG-004 DepartureCrewRosterEntry remains a separate proposed schema capability; the V1 participant manifest is derived from confirmed Booking and eligible CapacityAllocation.
 
 ## 3. Key schema boundaries
 
@@ -58,4 +57,3 @@ Not yet verified:
 
 ## 5. Decision
 
-The database baseline is structurally aligned for SG-001 and SG-008. SG-003 removes the obsolete PRE_TRIP template scope at the database boundary. SG-004 DepartureCrewRosterEntry and SG-002 DepartureParticipantAttendance are documented schema proposals, not implemented Prisma models/tables. This audit is not a production readiness sign-off.
