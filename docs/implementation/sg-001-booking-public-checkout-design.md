@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **NUN V1 CHECKOUT BASELINE IMPLEMENTED IN SCHEMA — Core identity-document generalization remains an engineering design correction before cross-client reuse.** The SG-001 migration and its clean-database CI are valid for the current NUN KTP policy, but the universal KTP/NIK-specific guards are not a brand-neutral Core contract. No production runtime or deployment is implied.
+> Status: **Baseline checkout NUN V1 sudah tersedia pada schema; audit silang API menemukan kebutuhan persistence tambahan untuk akses Booker setelah checkout.** Generalisasi dokumen identitas Core dan `PublicBookingAccessGrant` merupakan koreksi desain additive yang belum dimigrasikan. Migration SG-001 yang ada tetap menjadi baseline kompatibilitas kebijakan KTP NUN; tidak ada klaim runtime atau deployment production.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -116,6 +116,26 @@ Invariants:
 - Context ID is a locator, not a credential. Every operation requires the matching HttpOnly context cookie.
 - One context may be finalized once. COMPLETED/EXPIRED/REVOKED contexts cannot issue upload intents or create Booking.
 - If participant count or target changes, revoke context and create a new context/slots. Do not mutate slot identity in place.
+
+### 4.1.1 `PublicBookingAccessGrant` — kebutuhan additive hasil audit silang API
+
+`PublicCheckoutContext` hanya berlaku untuk proses checkout: idle timeout 30 menit, absolute lifetime 2 jam, lalu menjadi `COMPLETED`. Context yang selesai tidak boleh dipakai sebagai credential untuk membaca Booking atau mengirim pembayaran. Akses setelah checkout harus memakai capability terpisah yang terikat ke satu Booking.
+
+Target tabel `public_booking_access_grants`:
+- `id uuid PK`
+- `booking_id uuid UNIQUE NOT NULL` — satu grant aktif per Booking; FK ke Booking.
+- `access_token_hash bytea UNIQUE NOT NULL` — HMAC/hash dari token acak berentropi tinggi; token mentah hanya berada pada cookie browser.
+- `expires_at timestamptz NOT NULL`, `revoked_at timestamptz NULL`, `last_used_at timestamptz NULL`, `created_at`, `updated_at`.
+- Tidak menyimpan email, nomor WhatsApp, NIK, atau PII sebagai credential.
+
+Kontrak cookie:
+- Setelah Booking berhasil dibuat melalui `POST /public/bookings` atau Offer diterima melalui `POST /public/private-trip-offers/{offerCode}/accept`, server menerbitkan token acak 256-bit dan menyimpan hash-nya dalam transaksi yang sama.
+- Cookie bernama `__Secure-booking-access-{bookingReference}`, host-only tanpa atribut `Domain`, `Secure`, `HttpOnly`, `SameSite=Lax`, dan `Path=/api/v1/public/bookings/{bookingReference}`. Cookie tidak dikirim di JSON, URL, localStorage, analytics, atau log.
+- `bookingReference` hanya locator. Akses baru sah jika cookie cocok dengan hash grant aktif untuk Booking tersebut.
+- Masa akses berakhir 30 hari setelah tanggal akhir Departure atau 30 hari setelah Booking berakhir terminal (mana yang lebih akhir). Nilai 30 hari adalah default engineering yang dapat dikonfigurasi melalui `PUBLIC_BOOKING_ACCESS_RETENTION_DAYS`; perubahan konfigurasi tidak memperpanjang grant yang sudah dicabut. Reschedule memperbarui `expires_at` berdasarkan Departure tujuan.
+- Akses hanya untuk ringkasan aman Booking, instruksi pembayaran, upload bukti, dan pengiriman PaymentSubmission. Tidak memberi akses ke seluruh PII peserta, KTP, bukti pembayaran yang telah diunggah, atau resource Booking lain.
+- Request idempotent yang mengulang hasil checkout dengan context cookie dan key/payload yang sama boleh merotasi hash grant dan menerbitkan ulang cookie, tanpa membuat Booking atau allocation baru. Context COMPLETED hanya mengizinkan pengulangan idempotent ini; tidak boleh membuat Booking kedua atau upload intent baru.
+- Kehilangan cookie tidak memiliki pemulihan mandiri pada V1. Pelanggan menghubungi kanal resmi NUN untuk bantuan Admin; jangan menambahkan akun pelanggan, password, OTP, magic link, atau payment link terpisah.
 
 ### 4.2 `CheckoutParticipantSlot`
 
@@ -346,7 +366,7 @@ No schema change is authorized by this document. Before implementation:
 9. Rollback plan must preserve existing Booking/evidence records. Once new checkout rows exist, rollback application code only after stopping new writes; do not drop claimed evidence or irreversible PII.
 10. Run migrations and concurrency/security tests against the pinned PostgreSQL version, not SQLite.
 
-## 10. Open gates and explicit non-decisions
+## 10. Gerbang terbuka dan hal yang tidak diputuskan
 
 ### 10.1 Business semantics closed; operational gates remain
 Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout dan memberikan satu attestation; tidak ada konfirmasi individual. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi. Keputusan WNI-only sudah CONFIRMED dan tidak memerlukan sign-off ulang. Yang masih harus disediakan NUN adalah kebijakan pembatalan/refund pelanggan yang resmi sebelum checkout berbayar production diaktifkan; mekanisme publikasi, persetujuan, dan penyimpanan snapshot merupakan tanggung jawab engineering ZiroCraft.
@@ -365,9 +385,9 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 - Official refund policy publication/acceptance is not finalized. Existing transaction specification recommends blocking paid public checkout in production until a valid published policy is available and snapshotted. Keep this as a go-live gate; do not manufacture refund rules.
 - Booking confirmation trigger telah diputuskan product owner: pembayaran DP agregat pada tingkat Booking yang terverifikasi sebesar 50%, 60%, atau 70%, atau FULL 100% yang terverifikasi, mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo dilunasi; DP balance tetap jatuh tempo H-3. Sistem tidak mencatat pembayaran per peserta.
 
-## 11. Acceptance criteria
+## 11. Kriteria penerimaan
 
-### Data and contract
+### Data dan kontrak
 - Booker missing name/email/WhatsApp rejected.
 - Checkout must present WNI-only eligibility clearly and capture one Booker-level attestation covering the submitted participant data; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Participant must be at least 17 years old at checkout; age is calculated server-side from DOB and checkout timestamp. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP_FRONT, or missing Booker checkout attestation is rejected before transaction.
 - V1 checkout payload/schema has no `region`, nationality selector, passport, or WNA-specific field/flow; future WNA support must be additive and must not reinterpret existing WNI NIK ciphertext as a universal identity-document model.
@@ -375,7 +395,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 - Legacy incomplete records remain readable and are not falsely backfilled.
 - No duplicate constraint on NIK/name/phone; participant references remain stable and opaque.
 
-### Upload/security
+### Unggahan dan keamanan
 - No customer account, OTP, participant invitation/intake link, or public KTP URL exists.
 - Cookie/Origin/CSRF/rate-limit controls enforced; context ID alone cannot authorize.
 - Only one private object is writable per short-lived upload authorization; no GET/list/public ACL.
@@ -384,7 +404,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 - CMS/MediaAsset cannot list or serve KTP. Public API cannot return PII/evidence.
 - Logs, traces, audit payloads, analytics, and error responses contain no NIK, KTP binary, signed URL, cookie, or health notes.
 
-### Transactions/concurrency
+### Transaksi dan konkurensi
 - Two Open Trip checkouts competing for the last capacity unit: exactly one commits.
 - Two concurrent submissions with same idempotency key/request: one Booking, one response reference, one participant/evidence per slot.
 - Same key/different request: conflict; no second Booking.
@@ -399,7 +419,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 
 ## 12. Design closure verdict
 
-**The NUN V1 checkout persistence baseline is implemented; the reusable Core identity abstraction is not yet closed.** Main contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions. The KTP-specific constraints must be generalized through the documented additive migration before the Core is reused for installations with another identity-document policy.
+**Baseline persistence checkout NUN V1 sudah diterapkan; abstraksi identitas Core yang reusable belum ditutup.** Main memuat field attestation Booker dan intake peserta berversi; `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload`; migration PostgreSQL dengan conditional check yang aman bagi data lama, typed target FK, binding slot peserta, one-time evidence claim, keunikan KTP_FRONT, dan deferred completeness guard untuk Booking V1; CHECK DP minimal 50% dan di bawah 100%; pembaruan kontrak API; serta catalog assertion. Constraint KTP-spesifik harus digeneralisasi melalui migration additive sebelum Core digunakan ulang untuk instalasi dengan kebijakan dokumen identitas berbeda. `PublicBookingAccessGrant` yang dijelaskan pada §4.1.1 belum tersedia pada schema/migration dan wajib ditambahkan sebelum API Booking dinyatakan final.
 
 Remaining readiness gates are not design blockers: application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. No runtime endpoint or storage/scanner adapter is claimed implemented.
 
