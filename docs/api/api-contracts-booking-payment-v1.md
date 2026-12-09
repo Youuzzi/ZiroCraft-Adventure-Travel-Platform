@@ -296,11 +296,11 @@ Rules:
 | POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
-1. Read Booking `departure_id` without lock, lock Departure first, then Booking and revalidate that `Booking.departure_id` still matches the locked Departure; if not, rollback/retry with the latest Departure. Then lock PaymentObligation → PaymentSubmission according to transaction contract.
+1. Baca `departure_id` Booking tanpa lock, kunci Departure terlebih dahulu, lalu kunci Booking dan validasi ulang bahwa `Booking.departure_id` masih cocok dengan Departure yang dikunci. Jika tidak cocok, rollback dan ulangi menggunakan Departure terbaru. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai kontrak transaksi.
 2. Validate stage is allowed and not already recognized.
 3. Verify actual received funds and expected stage amount.
 4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
-5. Recalculate the obligation and apply the allowed Booking transition. When Booking becomes `CONFIRMED`, participant rows become eligible for the Departure manifest through Booking and eligible CapacityAllocation reads. Do not create attendance/check-in records or call an attendance port.
+5. Hitung ulang kewajiban dan terapkan transisi Booking yang diizinkan. Saat Booking menjadi `CONFIRMED`, row peserta menjadi eligible untuk manifest Departure melalui pembacaan Booking dan CapacityAllocation yang eligible. Jangan membuat record attendance/check-in atau memanggil attendance port.
 6. Write AuditEvent and OutboxMessage.
 
 On REJECTED:
