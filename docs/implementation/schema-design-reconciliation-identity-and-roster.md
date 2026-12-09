@@ -6,7 +6,7 @@
 
 Schema saat ini merupakan baseline implementasi NUN V1 yang valid, tetapi belum sepenuhnya menjadi desain dokumen identitas yang reusable dan netral merek:
 
-- Nama `BookingParticipant.identity_reference_ciphertext` bersifat generik, tetapi SG-001 saat ini menafsirkannya sebagai NIK dan mewajibkan tepat satu record Restricted Evidence `KTP_FRONT` untuk setiap peserta.
+- Nama `BookingParticipant.identity_reference_ciphertext` bersifat generik, tetapi SG-001 saat ini menafsirkan NIK dan mewajibkan satu record Restricted Evidence `KTP_FRONT`, tetapi keputusan Owner 9 Desember 2026 menghapus upload KTP dari NUN V1. Guard tersebut harus dihapus atau digeneralisasi melalui migration additive sebelum runtime checkout.
 - `ktp_address_ciphertext` serta constraint unggahan/evidence sementara masih mengunci kebutuhan KTP.
 - Register keputusan klien telah menetapkan bahwa WNI-only adalah kebijakan instalasi NUN, bukan aturan universal Core. Karena itu, constraint fisik perlu direkonsiliasi melalui migration aditif sebelum Core digunakan oleh klien dengan kebijakan dokumen identitas berbeda.
 
@@ -36,7 +36,7 @@ Jangan menyimpan pernyataan kewarganegaraan yang disimpulkan dari NIK/KTP. Jika 
 
 ### 2.3 Target evidence dan unggahan checkout
 
-- Ganti kewajiban universal `KTP_FRONT` dengan slot/jenis evidence identitas generik, misalnya `IDENTITY_DOCUMENT_PRIMARY`, sambil mempertahankan metadata subjenis evidence jika diperlukan untuk penanganan dokumen.
+- Untuk NUN V1, hapus kewajiban `KTP_FRONT` dan seluruh temporary upload KTP. Core boleh mempertahankan abstraksi dokumen identitas generik untuk instalasi lain, tetapi tidak boleh memaksakan upload bila policy instalasi tidak memerlukannya.
 - Subsystem Restricted Evidence harus dapat menyimpan kode evidence yang didukung tanpa mengunci seluruh Core pada KTP. Setiap record evidence tetap terikat tepat pada satu peserta dan satu Booking.
 - Record unggahan sementara tetap terikat pada checkout context dan participant slot yang immutable. MIME, ukuran file, batas halaman/gambar, scanner, retensi, dan enkripsi merupakan konfigurasi policy/keamanan, bukan aturan kewarganegaraan.
 - Policy NUN V1 memetakan dokumen wajib ke KTP Indonesia, mewajibkan NIK 16 digit, foto sisi depan KTP, serta alamat terdaftar untuk SIMAKSI. Persyaratan ini tetap ditegakkan melalui validasi checkout dan policy NUN yang berversi.
@@ -52,7 +52,7 @@ Gunakan checkout identity policy berversi pada level instalasi yang direferensik
 4. Apakah alamat terdaftar diwajibkan.
 5. Apakah negara penerbit diwajibkan.
 
-Application layer memiliki validasi format khusus dokumen dan enkripsi. Constraint database menegakkan integritas struktural: nilai terenkripsi wajib tidak kosong, referensi/versi policy valid, pengikatan peserta/Booking/slot, claim satu kali, dan evidence wajib sesuai policy yang tersimpan. Jangan menanam panjang NIK universal atau literal `KTP_FRONT` pada deferred trigger Core bersama.
+Application layer memiliki validasi format khusus dokumen dan enkripsi. Constraint database menegakkan integritas struktural: nilai terenkripsi wajib tidak kosong, referensi/versi policy valid, pengikatan peserta/Booking/slot, claim satu kali, dan evidence wajib sesuai policy yang tersimpan. Jangan menanam panjang NIK universal atau literal `KTP_FRONT` pada deferred trigger Core bersama. NUN V1 memvalidasi NIK 16 digit pada application policy; tidak ada file identitas.
 
 Untuk instalasi NUN saat ini, versi policy tetap mewajibkan KTP sisi depan dan NIK. Tidak ada alur WNA yang ditambahkan pada NUN V1 dan tidak ada keputusan bisnis NUN yang diubah.
 
@@ -62,7 +62,7 @@ Untuk instalasi NUN saat ini, versi policy tetap mewajibkan KTP sisi depan dan N
 2. Tambahkan field generik jenis dokumen/issuer/alamat yang nullable dan record policy/versi instalasi. Pertahankan byte ciphertext serta referensi objek evidence yang sudah ada.
 3. Backfill peserta NUN V1 sebagai policy KTP hanya jika baris terbukti terkait dengan kontrak checkout V1 yang ada. Jangan menyimpulkan KTP hanya dari referensi terenkripsi yang tidak dapat dibaca.
 4. Perkenalkan pemetaan kebutuhan evidence generik dan ganti deferred guard/index khusus KTP dengan pemeriksaan yang memahami policy. Pertahankan jaminan pengikatan peserta/Booking/checkout-slot dan claim unggahan satu kali.
-5. Pertahankan jalur baca kompatibilitas untuk record `KTP_FRONT` yang sudah ada. Jangan mengubah object key atau mengenkripsi ulang data pada migration yang sama.
+5. Periksa apakah terdapat data KTP upload nyata pada database target sebelum penghapusan. Main belum mengaktifkan runtime checkout; migration additive harus menghapus tabel/constraint KTP upload yang tidak digunakan tanpa mengarang atau memigrasikan data evidence.
 6. Validasi constraint setelah preflight data. Hapus constraint struktural khusus KTP hanya setelah seluruh consumer runtime berpindah ke kontrak generik.
 7. Perbarui Prisma, assertion katalog migration, behavior test, kontrak API, data dictionary, dan audit DDL secara bersamaan.
 
