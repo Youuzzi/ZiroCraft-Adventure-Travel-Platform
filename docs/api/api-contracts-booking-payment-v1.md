@@ -337,7 +337,26 @@ On REJECTED:
 
 Underpayment/overpayment masuk penanganan exception untuk ditinjau Admin dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. Audit silang menemukan bahwa schema saat ini belum memiliki aggregate untuk mencatat dana aktual yang diterima tetapi belum dapat diakui sebagai PaymentTransaction. Ini menjadi blocker PAY-EXCEPTION-001: ZiroCraft harus merancang persistence unapplied receipt/payment exception, status penahanan, audit, dan mekanisme rekonsiliasi sebelum kontrak verifikasi dinyatakan final. Jangan membuat aturan otomatis tanpa dasar.
 
-## 6. Permintaan pembatalan oleh pelanggan
+## 6. Exception pembayaran dan rekonsiliasi dana
+
+PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTransaction. Hanya event provider dengan signature valid atau bukti bank/provider yang diverifikasi Admin yang dapat menjadi sumber receipt exception. Data dari browser/pelanggan bukan bukti penerimaan dana.
+
+| Metode & path | Permission | Request | Response | Aturan |
+|---|---|---|---|---|
+| GET `/admin/payment-exceptions` | `payment.exception.read` | Filter status, provider, tanggal, Booking/obligation | Daftar exception dengan nominal, mata uang, referensi provider, kode exception, status | Tidak menampilkan PII peserta; masking referensi sesuai policy |
+| GET `/admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | — | Detail receipt, sumber bukti, riwayat resolusi | Scope sesuai Booking/obligation; raw payload tidak diekspos |
+| POST `/admin/payment-exceptions/applications` | `payment.exception.resolve` + fresh MFA step-up | `paymentObligationReference`, `paymentStage`, `exceptionReferences[]`, `reason` | PaymentTransaction reference dan daftar aplikasi receipt | Total receipt yang dipilih harus tepat sama dengan nominal tahap; Booking/kapasitas harus eligible; atomik dan idempoten |
+| POST `/admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | `resolutionCode` RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, `resolvedAmount?`, `payoutReference?`, `proofMediaAssetId?`, `reason` | Resolution record | RETURN_FUNDS wajib nominal, payout reference, bukti; CLOSE_DUPLICATE/CLOSE_INVALID wajib bukti alasan; append-only |
+
+Aturan:
+- PaymentException tidak membuat PaymentTransaction, tidak mengonfirmasi Booking, tidak mengubah PaymentObligation, dan tidak membuat alokasi peserta secara otomatis.
+- Beberapa receipt exception dapat digabung untuk memenuhi satu tahap. Satu PaymentTransaction tetap unik per obligation/stage dan harus tepat sesuai nominal tahap; setiap receipt dihubungkan melalui PaymentExceptionApplication.
+- Underpayment tetap exception sampai receipt tambahan membuat total tahap tepat. Overpayment hanya menerapkan nominal tahap yang sah; kelebihan dikembalikan atau tetap tercatat sebagai unapplied.
+- Booking EXPIRED/CANCELLED atau kapasitas yang telah dilepas tidak dapat dipulihkan otomatis. Penerapan dana memerlukan use case pemulihan Admin terpisah yang memeriksa dan mengalokasikan kapasitas atomik.
+- Callback signature tidak valid tidak menjadi receipt exception; hanya dicatat sebagai security event.
+- Setiap resolusi memerlukan aktor, alasan, step-up, sumber bukti, idempotency, dan AuditEvent.
+
+## 7. Permintaan pembatalan oleh pelanggan
 
 V1 tidak menyediakan formulir pembatalan/refund publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan tersebut di Dashboard.
 
@@ -349,7 +368,7 @@ V1 tidak menyediakan formulir pembatalan/refund publik. Pelanggan menghubungi ka
 
 Permintaan pembatalan dan keputusan pembatalan merupakan dua fakta yang berbeda. Pelepasan kapasitas, perubahan state Booking, dan Refund adalah operasi terpisah. Kebijakan pembatalan peserta sudah ditetapkan: H-14+ refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule satu kali minimal H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan. ZiroCraft menetapkan mekanisme teknis pelepasan kapasitas secara konsisten dan idempoten setelah hasil pembatalan sah.
 
-## 7. Refund dan pencairan dana
+## 8. Refund dan pencairan dana
 
 Refund payout proof upload intent dibatasi pada payout attempt tertentu dan membuat purpose REFUND_PROOF + visibility RESTRICTED. Upload intent terikat pada RefundPayoutAttempt tersebut dan hanya dapat di-claim satu kali; asset tidak dapat digunakan ulang untuk RefundPayout atau purpose lain. Binary read menggunakan `payment.refund.payout.proof.read` dengan step-up baru, reason, dan audit.
 
@@ -375,7 +394,7 @@ Rules:
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
 - Kebijakan pembatalan peserta mengikuti Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 termasuk H-0 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan.
 
-## 8. Izin dan akses data sensitif
+## 9. Izin dan akses data sensitif
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
 - Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
@@ -385,7 +404,7 @@ Rules:
 - Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
 - Seluruh verifikasi pembayaran, keputusan refund, percobaan/hasil payout, dan pembacaan evidence sensitif harus diaudit. Full NIK, token, binary bukti, atau kredensial bank tidak boleh dimasukkan ke metadata AuditEvent.
 
-## 9. Kode kesalahan domain
+## 10. Kode kesalahan domain
 
 | Error code | HTTP | When |
 |---|---:|---|
@@ -405,7 +424,7 @@ Rules:
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
 | `CANCELLATION_POLICY_UNRESOLVED` | 409 | Workflow cannot auto-decide participant-side policy |
 
-## 10. Kesenjangan dan pekerjaan yang masih harus ditutup
+## 11. Kesenjangan dan pekerjaan yang masih harus ditutup
 
 Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum ditetapkan. Daftar ini bukan daftar pertanyaan meeting NUN.
 
@@ -424,9 +443,9 @@ Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum dit
 Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan seluruh data peserta langsung dalam satu sesi checkout yang diisi Booker. Checkout context dan participant slot hanya identifier teknis sementara untuk mengikat sesi checkout dan urutan peserta; keduanya bukan tautan undangan, akun pelanggan, atau alur intake terpisah. Jangan menghidupkan kembali desain invitation link atau OTP.
 
 
-## 11. Persyaratan peserta dan pembayaran yang sudah dikonfirmasi klien
+## 12. Persyaratan peserta dan pembayaran yang sudah dikonfirmasi klien
 
-### 11.1 Data Booker dan peserta
+### 12.1 Data Booker dan peserta
 
 Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi dari format 08/62/+62, dan email. Setiap peserta merupakan record individual yang terpisah. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque khusus untuk mengikat file KTP ke orang yang benar; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Field wajib setiap peserta:
 
@@ -445,7 +464,7 @@ Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout:
 
 NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tampilan biasa, permission backend dan access log yang ketat, serta redaksi NIK lengkap dari audit/log biasa. NIK bukan primary key. Format tanggal UI adalah DD/MM/YYYY. NUN V1 tidak menerima atau menyimpan foto/scan KTP; tidak ada batas ukuran, MIME, upload intent, atau scanner KTP.
 
-### 11.2 Aturan pembayaran dan rekonsiliasi manual
+### 12.2 Aturan pembayaran dan rekonsiliasi manual
 
 - FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP sebesar 50%, 60%, atau 70%, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
 - Semua produk Open Trip dan Private Trip mendukung DP; pilihan FULL tetap tersedia.
@@ -455,7 +474,7 @@ NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tam
 - Bukti yang diunggah hanya menjadi PaymentSubmission, bukan PaymentTransaction yang telah diakui. Bukti tidak valid ditolak dan dapat dikirim ulang. Underpayment/overpayment masuk exception/review dan tidak otomatis diterima atau dianggap lunas.
 - **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50%, 60%, atau 70%, atau FULL 100%, memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
 
-### 11.3 Batas pembatalan dan refund
+### 12.3 Batas pembatalan dan refund
 
 Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Pembatalan oleh peserta: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule satu kali, minimal H-7 sebelum jadwal awal, tanpa biaya tambahan, harga sama, sesuai ketersediaan. Partial refund didukung; satu payout sukses per Refund, tanpa multiple successful payout. Checkout berbayar production harus mensyaratkan refund policy resmi yang dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Instruksi pembayaran, pengiriman bukti, dan status pembayaran ditangani pada halaman Booking/Pembayaran website NUN; tidak ada payment link terpisah atau redirect hosted-checkout eksternal dalam perjalanan pelanggan V1.
 
