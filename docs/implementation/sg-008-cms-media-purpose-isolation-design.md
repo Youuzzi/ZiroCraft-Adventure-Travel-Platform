@@ -548,7 +548,7 @@ Implementation PRs must follow this document and must not edit it as part of ord
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
 - [PostgreSQL Data Dictionary](../domain/postgresql-data-dictionary.md)
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
-- [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [Schema Gap Design Closure Workplan](./v1-implementation-workplan.md)
 - [Booking/Payment API Contracts](../api/api-contracts-booking-payment-v1.md)
 - [Operations/Finance API Contracts](../api/api-contracts-operations-finance-outbox-v1.md)
 - [Backend Transaction Specifications](../domain/transaction-specifications.md)
