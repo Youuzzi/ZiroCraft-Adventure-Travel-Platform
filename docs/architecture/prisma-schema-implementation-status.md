@@ -5,7 +5,7 @@
 ## 1. Baseline schema
 
 Main memiliki 100 model/tabel dan 876 scalar columns. Persistence checkout SG-001 digabung melalui PR #40; isolasi purpose media SG-008 melalui PR #46; constraint scope checklist eksekusi SG-003 melalui PR #61. Main memiliki delapan migration, 187 foreign key (33 komposit), 122 unique index non-primary (25 partial/expression), 48 indeks operasional, 198 CHECK constraint, dan 53 trigger. Validasi main penuh terakhir yang berhasil untuk baseline schema ini adalah CI #47932644722; commit berikutnya pada audit dokumentasi ini tidak mengubah Prisma atau migration. Belum ada deployment production. Manifest peserta V1 diturunkan dari peserta Booking yang terkonfirmasi dan CapacityAllocation yang eligible; tidak diperlukan tabel attendance.
-- Logical Schema dan Data Dictionary are maintained canonical design documents and are reconciled to the current 100-table / 876-column Prisma schema, including SG-001, SG-003 scope closure, and SG-008.
+- Logical Schema dan Data Dictionary dipelihara sebagai dokumen desain kanonis dan direkonsiliasi terhadap Prisma schema main yang berisi 100 tabel/model dan 876 kolom, termasuk SG-001, penutupan scope SG-003, dan SG-008.
 - Delapan migration berada pada main setelah SG-003 scope closure:
   1. `20261205080000_initial_schema`
   2. `20261205090000_integrity_constraints`
@@ -70,6 +70,6 @@ Keputusan yang sudah dikonfirmasi — DP 50%, 60%, atau 70%, FULL 100%, DP terve
 
 ## 6. Gerbang kesiapan production
 
-Masih diperlukan Owner provisioning/invitation/password reset, DB runtime grants, full PII/restricted evidence encryption and authorization review, audit redaction/sensitive-read review, integration/concurrency/security tests, object storage and scanning, backup/restore, deployment/monitoring, and rollback drills.
+Masih diperlukan provisioning/invitation/password reset Owner, DB runtime grants, peninjauan enkripsi dan authorization untuk seluruh PII/Restricted Evidence, peninjauan redaction audit dan sensitive read, integration/concurrency/security tests, object storage dan scanning, backup/restore, deployment/monitoring, serta latihan rollback.
 
 **Kesimpulan:** Prisma schema dan delapan migration pada main merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
