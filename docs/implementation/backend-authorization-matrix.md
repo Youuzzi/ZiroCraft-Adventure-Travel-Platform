@@ -40,11 +40,11 @@
 
 ## Akses Private Trip Request/Offer melalui website
 
-- Workflow bisnis mengharuskan pelanggan membaca Offer dan menerima/menolaknya melalui website. Namun API-ACCESS-002 belum memiliki public read endpoint atau mekanisme verifikasi penerima yang terdefinisi.
-- `offerCode` hanya locator dan tidak boleh dianggap credential. Jangan memberi akses Request/Offer hanya berdasarkan URL atau kode Offer.
-- Target desain adalah request-scoped browser context/access grant yang dibuat melalui alur website, dibatasi pada satu PrivateTripRequest, dan dapat membaca Request/Offer serta menerima/menolak Offer untuk Request tersebut.
-- Target ini tidak boleh memperkenalkan akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie/context hilang, belum ada public recovery flow; mekanisme final harus ditetapkan dalam kontrak API sebelum implementasi.
-- Sampai desain dan migration API-ACCESS-002 selesai, endpoint public read/accept/decline Private Trip belum boleh dinyatakan siap atau diimplementasikan berdasarkan asumsi.
+- Pelanggan membaca Request/Offer dan menerima/menolaknya melalui website dengan cookie `PublicPrivateTripRequestAccessGrant` yang dibuat saat Request dikirim.
+- `offerCode` dan `offerReference` hanya locator; keduanya tidak memberi otorisasi tanpa cookie grant yang valid.
+- Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.
+- Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
+- Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. Persistence migration dan runtime grant/read/accept/decline belum tersedia; jangan menyatakan endpoint siap sebelum implementasi dan pengujian.
 ## 3. Permission catalog dan resource scope
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
@@ -107,7 +107,8 @@
 | `payment.submission.proof.read` | Membaca binary bukti pembayaran | Booking/obligation scope, audit; tidak otomatis diberikan oleh metadata read atau verify |
 | `payment.submission.verify` | Verify/reject payment claim | Step-up; tidak otomatis memberikan refund/payout permission |
 | `payment.exception.read` | Membaca dana yang belum dapat diakui sebagai PaymentTransaction | PAY-EXCEPTION-001; scope Booking/PaymentObligation/receipt, masking PII, audit |
-| `payment.exception.resolve` | Mencatat resolusi exception/unapplied receipt | PAY-EXCEPTION-001; fresh step-up, reason, source evidence, audit; tidak otomatis memberi izin verifikasi atau payout |
+| `payment.exception.resolve` | Mencatat aplikasi receipt dan resolusi exception/unapplied receipt | PAY-EXCEPTION-001; fresh step-up, reason, source evidence, audit; tidak otomatis memberi izin verifikasi atau payout |
+| `payment.exception.proof.read` | Membaca binary bukti pengembalian dana dari PaymentException | Exception scope; fresh step-up, reason, AuditEvent; tidak otomatis memberi akses Refund payout proof lain |
 | `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
 | `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
@@ -147,7 +148,7 @@
 | `notification.delivery.read` | Membaca delivery metadata | Recipient masked/normalized; no provider secrets |
 | `notification.template.read` | Membaca template notification | Provider credentials tidak ditampilkan |
 | `notification.template.manage` | Mengubah template notification | Template validation/versioning and audit |
-| `evidence.intake` | Terima/claim Restricted Evidence dari checkout/storage worker | Service/use-case only; context + participant slot valid, scan CLEAN, retention policy; bukan grant pencarian/download Admin |
+| `evidence.intake` | Terima/claim Restricted Evidence generik bila diaktifkan oleh policy instalasi | Service/use-case only; subject scope, scan CLEAN, retention policy; tidak digunakan untuk foto KTP/checkout NUN V1 dan bukan grant pencarian/download Admin |
 | `legal_hold.read` | Membaca Legal Hold cases | Subject-scoped access |
 | `legal_hold.manage` | Membuat/menutup Legal Hold | Fresh step-up, reason/authority, audit |
 | `retention_policy.read` | Membaca retention policies | Policy metadata only |
@@ -189,6 +190,8 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 | Verify/reject payment | Fresh MFA step-up |
 | Approve/reject refund | Fresh MFA step-up |
 | Record refund payout success | Fresh MFA step-up |
+| Resolve PaymentException / record return-funds proof | Fresh MFA step-up; proof upload intent terikat ke exception; AuditEvent |
+| Read PaymentException return-funds proof | `payment.exception.proof.read` + fresh step-up + reason + audit |
 | Export Finance report | Step-up atau approval sesuai klasifikasi |
 | Read full participant identity | Fresh step-up + purpose/reason + audit |
 | Search restricted evidence metadata | Explicit search permission + Booking/participant/Departure scope + audit metadata |
