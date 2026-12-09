@@ -5,7 +5,7 @@
 
 > Status per 9 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
-## 1. Ringkasan schema gaps
+## 1. Ringkasan kesenjangan schema
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
