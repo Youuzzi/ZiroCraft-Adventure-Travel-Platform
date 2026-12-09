@@ -8,7 +8,7 @@ Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pen
 
 Urutan otoritas:
 1. [Desain Booking dan Checkout Publik SG-001](./sg-001-booking-public-checkout-design.md) yang telah ditetapkan.
-2. [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md).
+2. [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md).
 4. Prisma schema dan migration yang sudah ada pada `main`.
 5. [Matriks Otorisasi Backend](./backend-authorization-matrix.md), [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md).
@@ -115,36 +115,11 @@ Nama field DTO dan status wajib/opsional tetap mengikuti kontrak API kanonis dan
 
 Wajibkan `bookerAttestation: true` pada checkout. Server membuat timestamp dan menyimpan versi teks attestation yang disepakati. Browser tidak boleh mengirim timestamp atau versi teks. Pernyataan tingkat Booker mencakup seluruh data rombongan yang dikirim; bukan konfirmasi individual peserta dan bukan verifikasi identitas.
 
-## 6. Alur unggahan KTP Restricted Evidence
+## 6. Perlindungan data identitas tanpa unggahan dokumen
 
-Evidence KTP merupakan subsystem Restricted Evidence yang terpisah. Evidence ini tidak boleh disimpan, didaftarkan, di-attach, atau di-deliver melalui MediaAsset SG-008.
+Checkout NUN V1 hanya menerima data identitas dalam bentuk field teks. Booker mengirim NIK peserta sebagai string 16 digit; backend memvalidasi sebelum enkripsi application-layer dan penyimpanan. Tidak ada foto/scan KTP, upload intent identitas, temporary upload, scanner identitas, claim Restricted Evidence KTP, atau record KTP_FRONT. NIK dimasking pada tampilan biasa, akses penuh dibatasi melalui permission dan kebutuhan tugas, setiap pembacaan sensitif diaudit, dan nilai lengkap tidak boleh masuk log, analytics, atau audit umum.
 
-### 6.1 Pembuatan intent
-
-Tidak ada endpoint upload KTP pada V1. Checkout mengumpulkan NIK sebagai field teks pada participant payload.
-
-- Wajibkan cookie context aktif yang cocok, Origin/CSRF tepat, rate limit, dan kepemilikan slot.
-- V1 tidak menerima file foto/scan KTP.
-- Tegakkan allowlist JPEG/PNG dan batas engineering tunggal 10 MiB. HEIC dinonaktifkan pada V1 dan harus ditolak.
-- Server membuat object key dan intent opaque; client tidak memilih bucket, key, visibility, evidence owner, atau scan status.
-- Kembalikan hanya intent ID, target upload write-only berumur pendek, expiry, dan header transport wajib.
-- Capability unggahan hanya untuk satu objek, write-only, tanpa list/read/overwrite, dan berumur pendek. TTL tepat mengikuti konfigurasi bersama pada kontrak Restricted Evidence yang telah ditetapkan.
-
-### 6.2 Penyelesaian dan pemindaian
-
-Endpoint kanonis:
-- `POST /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}/complete`
-- `GET /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}`
-
-Completion merupakan permintaan verifikasi server, bukan bukti bahwa upload sudah valid. Backend memverifikasi versi objek immutable yang tepat, byte aktual, ukuran, MIME, checksum, dan binding objek di luar transaksi database. Setelah itu backend mencatat UPLOADED dan memasukkan pekerjaan scan ke antrean. Hanya identitas scanner tepercaya yang boleh mencatat hasil scan final beserta provenance. Input browser tidak dapat menetapkan CLEAN.
-
-Checkout hanya dapat dilanjutkan jika seluruh field peserta wajib valid, termasuk NIK 16 digit. Tidak ada scanner atau upload intent identitas.
-
-### 6.3 Claim
-
-Saat pembuatan Booking, data peserta disimpan dalam transaksi yang sama dengan Booking. NIK divalidasi sebagai string 16 digit dan dienkripsi. Tidak ada temporary upload, scanner, atau RestrictedEvidenceRecord KTP.
-
-Jika transaksi Booking rollback, tidak boleh ada asosiasi evidence permanen yang tertinggal. Objek sementara yang sudah diverifikasi tetap dapat dicoba ulang selama context/intent masih valid. Cleanup harus memakai protokol reservasi DELETING dan versi objek yang tepat; proses ini tidak boleh berlomba dengan claim sukses atau melewati Legal Hold.
+Restricted Evidence tetap merupakan domain generik terpisah untuk kebutuhan instalasi lain yang benar-benar memiliki bukti identitas atau dokumen terbatas. Kemampuan generik tersebut tidak diaktifkan oleh checkout NUN V1 dan tidak boleh menjadi prasyarat Booking.
 
 ## 7. Use case pembuatan Booking
 
@@ -157,14 +132,14 @@ Sebelum transaksi:
 2. Ambil context aktif dari cookie terlindungi; verifikasi target Departure dan jumlah peserta secara tepat.
 3. Validasi product/Departure/package/Meeting Point/add-on yang masih dapat dipesan secara publik serta seluruh input harga immutable.
 4. Validasi Booker dan seluruh field peserta; hitung usia di server.
-5. Verifikasi unggahan KTP seluruh peserta berstatus CLEAN, terikat dengan benar, dan dapat di-claim.
+5. Validasi NIK setiap peserta sebagai string 16 digit; tidak ada unggahan atau verifikasi file identitas.
 6. Validasi payment plan terpilih dan hitung nilai uang dengan aturan decimal/minor-unit yang aman terhadap mata uang.
 7. Pastikan refund policy yang resmi, berlaku, dan telah dipublikasikan tersedia sebelum checkout berbayar production diaktifkan. Jika tidak tersedia, blokir checkout berbayar production; jangan mengarang policy.
 
 Dalam transaksi:
 - Kunci resource mengikuti urutan lock kanonis pada desain SG-001.
 - Validasi ulang kapasitas, state Departure/product, input snapshot harga, state context, idempotency, dan claimability evidence setelah lock diperoleh.
-- Buat Booking berstatus `PENDING_PAYMENT`, snapshot/attestation Booker, tepat satu BookingParticipant per peserta yang dikirim, claim Restricted Evidence, snapshot immutable product/package/Meeting Point/itinerary/price/terms/refund policy, add-on, CapacityAllocation/counter, satu PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, dan penyelesaian context satu kali.
+- Buat Booking berstatus `PENDING_PAYMENT`, snapshot/attestation Booker, tepat satu BookingParticipant per peserta yang dikirim, snapshot immutable product/package/Meeting Point/itinerary/price/terms/refund policy, add-on, CapacityAllocation/counter, satu PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, dan penyelesaian context satu kali.
 - Jangan membuat record attendance saat checkout atau konfirmasi Booking.
 - Commit seluruh fakta database secara atomik.
 
@@ -203,7 +178,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Pengiriman bukti pembayaran bukan transaksi yang diakui dan tidak mengonfirmasi Booking.
 - Hanya verifikasi yang diterima dan fakta pembayaran yang diakui yang dapat memanggil use case konfirmasi Booking.
-- Pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem tidak mengalokasikan nominal/status pembayaran kepada peserta individual.
+- Pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
 - Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil Operations attendance port.
 - Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure. Tidak ada attendance row dan Booking tidak menulis tabel Operations.
 - Jika persistence Booking/pembayaran gagal, transaksi konfirmasi harus rollback. Tidak ada registrasi attendance Operations terpisah dalam transaksi ini.
@@ -269,7 +244,7 @@ PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permissi
 | Policy WNI-only | NUN V1 hanya menerima WNI; schema Core tetap nationality-neutral dan tidak boleh menyimpulkan kewarganegaraan dari NIK/KTP | Terapkan policy instalasi; pemeriksaan manual tambahan, bila ada, merupakan prosedur operasional sebelum go-live |
 | Publikasi refund policy | Kebijakan peserta telah ditetapkan; versi policy harus disimpan sebagai snapshot | ZiroCraft membangun publikasi/snapshot policy; NUN menyediakan konten final untuk ditampilkan sebelum checkout berbayar production |
 | Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; peserta yang tidak melunasi sampai H-3 hangus beserta slot dan dana yang telah dibayarkan | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider; kebijakan akhir H-3 tetap kewenangan NUN |
-| Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; tentukan atribusi pembayaran per peserta dari PaymentObligation agregat |
+| Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat |
 | Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
 | Retensi data sensitif | Kontrol teknis sudah ditentukan; jadwal retensi bisnis/hukum belum difinalkan | NUN menetapkan durasi retensi, pemicu penghapusan, dan pemilik Legal Hold yang menjadi tanggung jawabnya |
 | Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
