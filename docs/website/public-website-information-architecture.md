@@ -1,6 +1,8 @@
 # Sitemap dan Spesifikasi URL Website
 
-> Status: Kontrak kebutuhan navigasi untuk frontend terpisah. Dokumen ini bukan implementasi frontend.
+> Status: rancangan arsitektur informasi V1 untuk frontend terpisah. Dokumen ini bukan implementasi frontend atau kontrak endpoint kanonis.
+>
+> **Batas V1:** UI/UX dirancang ZiroCraft dengan TigaDewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
 ## 1. Pembagian aplikasi dan domain
 Contoh domain untuk implementasi NUN ADVENTURE:
@@ -11,7 +13,7 @@ Contoh domain untuk implementasi NUN ADVENTURE:
 
 Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan aplikasi/subdomain terpisah pada V1. Origin di atas merupakan konfigurasi deployment NUN ADVENTURE, bukan domain yang diasumsikan sudah aktif. Rincian batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
 
-Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint.
+Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
 
 ## 2. Sitemap website publik
 
@@ -28,9 +30,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /about | Tentang perusahaan | CMS |
 | /our-team | Tim | CMS/profil publik |
 | /gallery | Galeri | CMS/media |
-| /blog | Daftar artikel | CMS |
-| /blog/:slug | Detail artikel | CMS |
-| /contact | Kontak | CMS/formulir kontak |
+| /contact | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
 | /faq | Pertanyaan umum | CMS |
 | /terms | Syarat dan ketentuan | CMS |
 | /privacy | Kebijakan privasi | CMS |
@@ -55,7 +55,6 @@ Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode r
 | /operations | Operasional | Manifest, checklist, pelaksanaan |
 | /crew | Kru | CrewProfile dan roster sederhana per Departure; konfirmasi/availability offline, tanpa lifecycle planned-to-actual |
 | /cms/pages | CMS | Halaman |
-| /cms/posts | CMS | Artikel |
 | /cms/media | CMS | Media |
 | /cms/navigation | CMS | Navigasi |
 | /finance/dashboard | Finance | Ringkasan keuangan |
@@ -97,22 +96,13 @@ Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 Tidak boleh ada tombol dekoratif yang tampak aktif tetapi tidak memiliki aksi.
 
 ## 6. Kebutuhan SEO dan berbagi
-API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman.
+API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
 
 ## 7. Hubungan URL dengan API
 Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
-- GET /api/v1/public/pages/home
-- GET /api/v1/public/destinations
-- GET /api/v1/public/destinations/:slug
-- GET /api/v1/public/trips
-- GET /api/v1/public/trips/:slug
-- GET /api/v1/public/experiences/:slug
-- GET /api/v1/public/posts
-- GET /api/v1/public/posts/:slug
-- POST /api/v1/bookings
-- POST /api/v1/bookings/:reference/payment-proofs
+Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) dan [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md). Contoh kelompok endpoint meliputi `GET /public/site`, `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
-Path tersebut belum merupakan endpoint yang diimplementasikan. Bentuk final mengikuti keputusan arsitektur dan domain.
+Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
 
 ## 8. Kriteria penerimaan
 - Semua URL publik memiliki definisi halaman dan sumber data.
