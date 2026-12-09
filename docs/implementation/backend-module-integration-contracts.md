@@ -65,7 +65,7 @@ interface CapacityAllocationPort {
   ): Promise<CapacityAllocationResult>;
 }
 
-interface PaymentObligationPort {
+interface BookingAccessGrantPort {\n  issueOrRotateForBooking(\n    bookingId: UUID,\n    command: IssueBookingAccessGrant,\n    tx: TransactionContext,\n  ): Promise<BookingAccessGrantResult>;\n}\n\ninterface PaymentObligationPort {
   createForBooking(
     context: TransactionContext,
     command: CreatePaymentObligation,
@@ -97,7 +97,7 @@ SiteConfiguration publish snapshots header/footer/navigation/FAQ/global SEO and 
 
 Catalog product publication follows the same revision-pointer pattern inside Catalog ownership and emits catalog.product.published.v1. CMS does not publish a TravelProduct on Catalog's behalf.
 
-Public reads resolve owner status PUBLISHED + published_revision_id only. Draft preview is authenticated/no-store. Public media delivery additionally requires CLEAN + PUBLIC + published revision association; payment/refund/expense/restricted evidence is excluded.
+Pembacaan publik hanya mengambil owner berstatus PUBLISHED dan `published_revision_id`. Preview draft memerlukan autentikasi dan `no-store`. Pengiriman media publik juga mensyaratkan CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan; media payment/refund/expense/Restricted Evidence dikecualikan.
 
 
 ### 4.2 Open Trip Booking
@@ -111,14 +111,15 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 5. Buat/resolve Booker dan Booking beserta seluruh BookingParticipant. Setiap peserta berasal dari satu object participants[] dan temporary KTP upload CLEAN di-claim menjadi RestrictedEvidenceRecord pada transaction boundary yang sama.
 6. Buat BookingAddOn, price/terms/refund-policy/itinerary snapshots, dan PaymentObligation melalui owning module ports.
 7. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
-8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
-9. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT; peserta belum masuk manifest sampai Booking menjadi CONFIRMED.
+8. Buat `PublicBookingAccessGrant` dengan token acak 256-bit; simpan hash-nya bersama Booking. Token mentah hanya diterbitkan melalui header `Set-Cookie` setelah commit.
+9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
+10. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT; peserta belum masuk manifest sampai Booking menjadi CONFIRMED.
 
 Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan participantCount, seluruh required fields dan satu `bookerAttestation: true`, serta upload intent terikat pada context+slot yang benar. Tidak ada konfirmasi individual, customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
 Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/participant, PaymentObligation, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
-> Detailed contract and current design gates: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The context is bound to one typed Departure or PrivateTripOffer target, not merely participant_count.
+> Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
 #### 4.2.2 Konfirmasi Booking dan manifest Departure
 
@@ -282,7 +283,7 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 ## 11. Keputusan engineering yang masih terbuka
 
-- Pemilihan provider pembayaran dan kontrak webhook sesuai metode target QRIS, Virtual Account, dan e-Wallet.
+- Pemilihan provider pembayaran dan kontrak webhook sesuai metode target QRIS, Virtual Account, dan e-Wallet.\n- Persistence `PublicBookingAccessGrant` dan cookie capability harus ditambahkan secara additive sebelum API Booking dinyatakan final; context checkout yang COMPLETED tidak boleh dipakai sebagai akses pasca-checkout.
 - Pemilihan provider email, template, konfigurasi consent, dan delivery policy. Koordinasi WhatsApp operasional NUN tetap manual pada V1.
 - Penentuan kanal notifikasi otomatis yang benar-benar diperlukan pada V1 berdasarkan kontrak produk dan biaya operasional.
 - Durasi retensi Outbox, NotificationDelivery, NotificationDeliveryAttempt, dan idempotency record sebagai keputusan teknis dengan mempertimbangkan kebutuhan audit/retensi yang berlaku.
