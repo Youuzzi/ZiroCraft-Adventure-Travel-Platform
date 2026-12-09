@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 9 Desember 2026 setelah PR #64 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#64 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 9 Desember 2026 setelah PR #66 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#66 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
