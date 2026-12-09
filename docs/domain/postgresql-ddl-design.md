@@ -340,7 +340,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 ### 6.2 Invariant lintas baris yang bukan CHECK biasa
 
 Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan reconciliation:
-- jumlah peserta ACTIVE = Booking.participant_count;
+- jumlah seluruh BookingParticipant yang dibuat saat checkout = `Booking.participant_count`; jumlah ACTIVE dapat lebih kecil setelah pembatalan/forfeiture dan tidak mengubah snapshot Booking;
 - Departure.capacity_allocated = SUM(capacity_units) allocation ACTIVE;
 - total snapshot/offer lines = header total;
 - payment stages FULL eksklusif dari DEPOSIT/BALANCE;
