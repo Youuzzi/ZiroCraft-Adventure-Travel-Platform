@@ -38,7 +38,6 @@ The current main migration chain includes `20261207100000_sg001_booking_public_c
 | RestrictedEvidenceRecord | Restricted Evidence | Permanen sesuai retention policy setelah claim |
 | CapacityAllocation/counter | Scheduling | Dibuat atomik bersama Booking |
 | PaymentObligation | Payment | Dibuat atomik bersama Booking |
-| DepartureParticipantAttendance | Operations | Dibuat hanya saat Booking berubah menjadi CONFIRMED melalui Operations port dalam transaksi konfirmasi terpisah; tidak dibuat pada PENDING_PAYMENT checkout |
 | AuditEvent/OutboxMessage/IdempotencyRecord | Platform infrastructure | Append-only/retention sesuai kontrak masing-masing |
 
 Booking Orchestrator mengoordinasikan use case, tetapi tidak mengambil alih ownership tabel Scheduling, Payment, Operations, atau Evidence. Semua module writes menggunakan owning-module application ports dan satu transaction context PostgreSQL. Tidak ada HTTP/provider/storage/scanner call di dalam transaksi.
