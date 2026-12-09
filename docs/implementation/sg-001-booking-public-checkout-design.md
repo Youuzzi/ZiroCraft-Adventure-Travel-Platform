@@ -56,7 +56,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 
 ### 3.2 BookingParticipant
 
-| API field | Existing Prisma | Rekomendasi canonical persistence | Validation/privacy |
+| Field API | Prisma saat ini | Rekomendasi persistence kanonis | Validasi/privasi |
 |---|---|---|---|
 | `fullName` | `full_name varchar(180)` | Reuse | Wajib; nama sesuai KTP |
 | `nik` | `identity_reference_ciphertext bytea?` | Reuse encrypted field; jangan tambah plaintext NIK | Wajib; validasi tepat 16 digit sebelum enkripsi; encryption service only |
@@ -70,7 +70,7 @@ Booker adalah pihak yang mengurus Booking, bukan otomatis peserta dan bukan otom
 | `emergencyContact.relationship` | Present on main via PR #40 | `emergency_contact_relationship varchar(80)` | Wajib; simpan hubungan yang dinyatakan, bukan inferensi |
 | `emergencyContact.phone` | `emergency_contact_phone varchar(40)?` | Reuse | Wajib; normalisasi E.164 |
 | `healthNotes` | Legacy `special_notes text?` retained | `health_notes_ciphertext bytea?` | Optional; sensitive PII; encrypt at application layer and use purpose-bound permission |
-| `Booker checkout attestation` | `Booking` fields added on main via PR #40 | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` |
+| `Booker checkout attestation` | Field Booking ditambahkan pada main melalui PR #40 | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Wajib; satu attestation tingkat Booker untuk seluruh peserta pada satu Booking |
 | Legacy/new completeness discriminator | Belum ada | `Booking.checkout_intake_version smallint` and `BookingParticipant.intake_schema_version smallint` (legacy=0, V1=1) | Version 1 rows are conditionally complete; Booker attestation metadata is Booking-level |
 
 Catatan:
