@@ -144,7 +144,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PaymentObligation | Satu kewajiban pembayaran total yang hanya terkait dengan Booking resmi |
+| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membagi kewajiban atau status pembayaran per peserta |
 | PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
 | PaymentSubmission | Klaim pembayaran/bukti yang dikirim pemesan; dapat ditolak atau dikirim ulang |
 | PaymentTransaction | Fakta pembayaran yang telah diakui setelah verifikasi atau konfirmasi penyedia |
@@ -245,12 +245,11 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 
 Hal berikut masih terbuka:
-1. Booking confirmation setelah DP vs setelah lunas, expiry/payment-late handling, dan refund policy peserta.
+1. Cara penentuan/pemilihan nominal DP aktual di atas batas minimum 50%, bila pelanggan akan diberi pilihan nominal.
 2. Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-4. Field peserta wajib, emergency contact, dan dokumen khusus perjalanan.
-5. Apakah rekonsiliasi kas/bank masuk V1.
-6. Makna bisnis penyesuaian harga titik kumpul dan apakah berlaku per peserta atau per Booking.
+4. Apakah rekonsiliasi kas/bank masuk V1.
+5. Makna bisnis penyesuaian harga titik kumpul dan apakah berlaku per peserta atau per Booking.
 
 ## Kriteria penerimaan model
 
@@ -266,4 +265,4 @@ Hal berikut masih terbuka:
 
 Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual; seluruh form peserta dikumpulkan langsung pada halaman checkout website publik, satu bagian per orang, dan dapat seluruhnya diisi oleh satu Booker. Satu Booker-level attestation mencakup data seluruh peserta; tidak ada konfirmasi individual. V1 tidak memakai akun pelanggan, participant intake link/token, atau OTP. Untuk upload KTP sebelum Booking ada, backend membuat anonymous checkout context dan participant slots sementara; upload intent mengikat file privat ke slot yang benar, scanner harus menyatakan CLEAN, lalu Booking transaction membuat RestrictedEvidenceRecord dan meng-claim upload secara atomik. Ini bukan akun atau link intake pelanggan. Field peserta wajib tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Main now contains SG-001 participant fields, slot binding, context/upload persistence and Booking-level attestation (PR #40); runtime remains unimplemented. NIK tidak boleh menjadi primary key; NIK/KTP wajib dienkripsi dan dibatasi melalui Restricted Evidence RBAC.
 
-Payment V1: FULL 100% atau satu DP minimal 50% dan kurang dari 100% + satu pelunasan seluruh sisa; semua Open Trip/Private Trip mendukung DP dan balance deadline H-3. Booking menjadi CONFIRMED setelah tahap pembayaran terpilih terverifikasi (DP sesuai nominal pilihan atau FULL 100%); ini bukan lagi open policy NUN. Instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan, dengan expiry atomik dan late-payment reconciliation tanpa auto-reactivation. Admin dapat merekonsiliasi dana melalui pemeriksaan sumber provider/rekening. Yang masih terbuka: konsekuensi H-3 bagi peserta yang masih berkomunikasi, validitas instruksi BALANCE, dan kebijakan pembatalan/refund oleh peserta.
+Payment V1: FULL 100% atau satu DP agregat pada tingkat Booking minimal 50% dan kurang dari 100% + satu pelunasan seluruh sisa; semua Open Trip/Private Trip mendukung DP dan balance deadline H-3. Booking menjadi CONFIRMED setelah DP agregat minimal 50% yang diverifikasi atau FULL 100% yang diverifikasi. Sistem tidak melacak siapa dari peserta yang menyetor uang atau pembagian pembayaran antar peserta. Instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan, dengan expiry atomik dan late-payment reconciliation tanpa auto-reactivation. Admin dapat merekonsiliasi dana melalui pemeriksaan sumber provider/rekening. Yang masih terbuka: konsekuensi H-3 bagi peserta yang masih berkomunikasi, validitas instruksi BALANCE, dan kebijakan pembatalan/refund oleh peserta.
