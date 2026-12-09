@@ -76,7 +76,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100%; kalkulasi payment service serta integration test batas pada level service masih harus diimplementasikan; validasi batas CHECK PostgreSQL lulus di CI.
+- [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100% sesuai pilihan lama 50/60/70. CHECK tersebut kini merupakan guard legacy yang lebih longgar daripada policy terbaru; migration additive wajib mengembalikannya menjadi tepat 50%.
 - [x] Nominal tahap divalidasi server-side; DP tepat 50%, balance adalah seluruh sisa kewajiban.
 - [x] Policy bisnis hanya DP tepat 50%; CHECK database legacy yang mengizinkan rentang 50% sampai di bawah 100% harus diperketat melalui migration additive. Client hanya memilih payment plan dan application service menghitung DP otomatis.
 - [x] Desain ledger alokasi immutable per peserta, adjustment append-only, `Refund.booking_participant_id`, nullable legacy `payment_transaction_id`, dan `refund_payment_transaction_sources` untuk menghubungkan DP/BALANCE telah ditetapkan. Seluruhnya masih memerlukan migration additive, locking, runtime, dan integration test; belum tersedia pada Prisma main.
