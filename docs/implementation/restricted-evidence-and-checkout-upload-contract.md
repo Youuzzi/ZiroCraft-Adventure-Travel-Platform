@@ -22,7 +22,7 @@
 - RestrictedEvidenceRecord adalah metadata permanen bukti privat setelah Booking berhasil dan file di-claim ke peserta yang tepat.
 - MediaAsset hanya untuk media milik domain Media/CMS/Catalog/Payment/Finance sesuai purpose classification SG-008. KTP tidak boleh direferensikan oleh relasi MediaAsset.
 
-Schema main saat dokumen ini ditulis telah memiliki BookingParticipant.identity_reference_ciphertext, phone, emergency_contact_name/phone, special_notes, dan relasi RestrictedEvidenceRecord. Field participant yang masih menjadi SG-001 harus ditetapkan berdasarkan Client Decision Register dan audit Prisma/DDL; jangan mengasumsikan semua field usulan sudah ada.
+SG-001 participant fields, Booker-level attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, and RestrictedEvidenceRecord binding were merged into the current Prisma schema/migration via PR #40. Use current Prisma schema, PostgreSQL Data Dictionary, and SG-001 runtime specification as the source of truth; the earlier pre-PR #40 field-gap description is historical and no participant-field migration should be recreated.
 
 ### 2.2 Ephemeral checkout state
 
@@ -163,18 +163,18 @@ SG-008 menangani MediaAsset purpose/domain classification untuk aset media linta
 - SG-008 migration dan purpose/association guards sudah diterapkan pada main. Jangan membuat ulang purpose column, MediaAssetUploadIntent, atau trigger yang sudah ada.
 - Sebelum runtime media diaktifkan, lakukan read-only preflight pada target DB/storage yang terisi dan verifikasi object-store/scanner/CDN/KMS adapter. Ambiguous provenance, missing objects, checksum mismatch, atau cross-purpose reuse yang belum diselesaikan harus menghentikan aktivasi. OPERATIONAL_PRIVATE tetap tidak diizinkan sampai ada asosiasi Operations/Crew nyata.
 
-## 7. Schema design checklist before migration
+## 7. Existing schema baseline and runtime security gates
 
-1. Audit field/constraint final untuk PublicCheckoutContext, CheckoutParticipantSlot, dan TemporaryRestrictedUpload terhadap Prisma/DDL existing.
-2. Context token disimpan sebagai hash; tidak ada token plaintext pada DB/log. Context ID bukan authentication credential.
-3. Slot identifier opaque dan unique dalam context; server memvalidasi slot ownership.
-4. Upload intent memiliki object key unique, expiry, upload/scan state, checksum/size, claim state, dan claimed evidence reference.
-5. Partial unique constraint mencegah lebih dari satu active upload per slot+evidence_type; unique claim mencegah satu upload di-claim ke dua participant.
-6. Booking transaction membuat RestrictedEvidenceRecord dan mengubah temporary upload menjadi CLAIMED atomically pada database.
-7. Cleanup hanya memilih unclaimed expired records; CLAIMED/Legal Hold tidak boleh dihapus.
-8. FK/unique/index/check constraints dan partial indexes diuji pada PostgreSQL.
-9. Object storage reconciliation dan scanner worker failure tidak dapat mengubah status menjadi CLEAN secara tidak sah.
-10. SG-008 purpose association guards mencakup seluruh relasi MediaAsset yang terinventarisasi.
+1. SG-001 participant fields, Booker-level attestation, checkout context/slot, temporary upload, and RestrictedEvidenceRecord binding are already present in Prisma/migration via PR #40. Do not recreate this schema migration.
+2. Context token is stored as a hash only; Context ID is a locator, not an authentication credential. Runtime must enforce this in cookie handling, API logs, and telemetry.
+3. Server-issued slot identifiers are opaque and unique within a checkout context; every upload intent must be bound to the matching context and participant slot.
+4. Runtime upload intents must pin object key/version, expiry, MIME/size/checksum, upload/scan state, claim state, and claimed evidence reference.
+5. Existing PostgreSQL constraints enforce slot/evidence uniqueness and one-time claim boundaries; retain PostgreSQL integration/catalog assertions when changing related Prisma/SQL.
+6. Booking creation claims each CLEAN required upload and creates RestrictedEvidenceRecord atomically; failed SQL transaction must leave no partial Booking/evidence claim.
+7. Cleanup must select only unclaimed expired/revoked records; CLAIMED or legally held evidence must never be deleted.
+8. Before activating storage/scanner runtime, run populated-target DB/object-store preflight, verify immutable object version/checksum, and test retry/reconciliation behavior. CI against a clean DB is not target-environment proof.
+9. Scanner failure/unavailability is fail-closed; no upload is marked CLEAN by the browser or by upload completion alone.
+10. SG-008 MediaAsset purpose/association guards are already merged via PR #46; RestrictedEvidence remains a separate encrypted subsystem and must never be routed through MediaAsset.
 
 Prisma models and the SG-001 migration are merged to main via PR #40. Further schema changes require updating Prisma, SQL, dictionary/DDL, and PostgreSQL catalog/integration assertions together.
 
