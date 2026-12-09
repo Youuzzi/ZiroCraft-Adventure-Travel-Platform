@@ -51,7 +51,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 | Admin | Mengelola kegiatan operasional sesuai izin |
 | Content Editor | Mengelola halaman, artikel, media, dan konten publik |
 | Finance | Memeriksa transaksi, pencatatan keuangan, dan laporan sesuai izin |
-| Operations | Menangani jadwal, daftar peserta/manifest dari Booking terkonfirmasi, roster kru sederhana, checklist pelaksanaan, dan catatan perjalanan; live attendance/check-in/departure tracking (SG-002) ON HOLD dan belum termasuk delivery V1; koordinasi PRE_TRIP tetap offline |
+| Operations | Menangani jadwal, manifest/attendance, roster kru sederhana, checklist pelaksanaan, dan catatan perjalanan; koordinasi PRE_TRIP tetap offline |
 | Kru lapangan | Menjalankan tugas perjalanan sesuai penugasan; bukan otomatis pengguna aplikasi |
 | Petugas verifikasi pembayaran | Memeriksa bukti dan mencatat keputusan sesuai izin yang diberikan |
 
