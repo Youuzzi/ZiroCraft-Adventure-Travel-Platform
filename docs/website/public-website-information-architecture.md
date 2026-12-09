@@ -53,7 +53,7 @@ Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode r
 | /trips | Produk perjalanan | Produk, tipe, kategori pengalaman |
 | /schedules | Jadwal | Keberangkatan dan kapasitas |
 | /operations | Operasional | Manifest, checklist, pelaksanaan |
-| /crew | Kru | Profil dan penugasan |
+| /crew | Kru | CrewProfile dan roster sederhana per Departure; konfirmasi/availability offline, tanpa lifecycle planned-to-actual |
 | /cms/pages | CMS | Halaman |
 | /cms/posts | CMS | Artikel |
 | /cms/media | CMS | Media |
