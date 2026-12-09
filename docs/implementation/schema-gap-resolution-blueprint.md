@@ -9,7 +9,8 @@
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload tersedia di main | Gunakan baseline SG-001 yang sudah dimigrasikan; WNI-only tetap eligibility policy, bukan field nationality | Schema checkout dasar selesai via PR #40; runtime checkout, storage, scanner, dan akses Booker pasca-checkout masih memerlukan implementasi |\n| API-ACCESS-001 | Booking | Kontrak API membutuhkan akses Booker setelah checkout, tetapi schema main belum memiliki persistence grant terpisah | Tambahkan `PublicBookingAccessGrant` hash-only, satu per Booking, cookie capability terbatas, expiry/revocation, dan rotasi idempotent | Blocker untuk finalisasi API Booking dan runtime checkout/payment publik |
+| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload tersedia di main | Gunakan baseline SG-001 yang sudah dimigrasikan; WNI-only tetap eligibility policy, bukan field nationality | Schema checkout dasar selesai via PR #40; runtime checkout, storage, scanner, dan akses Booker pasca-checkout masih memerlukan implementasi |
+| API-ACCESS-001 | Booking | Kontrak API membutuhkan akses Booker setelah checkout, tetapi schema main belum memiliki persistence grant terpisah | Tambahkan `PublicBookingAccessGrant` hash-only, satu per Booking, cookie capability terbatas, expiry/revocation, dan rotasi idempotent | Blocker untuk finalisasi API Booking dan runtime checkout/payment publik |
 | SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta adalah CMS editorial content | Existing CMS content only | Tidak |
 | SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implement Minimal DepartureCrewRosterEntry sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
@@ -222,7 +223,8 @@ Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of t
 
 ## 10. Item review schema yang masih tersisa
 
-1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.\n2. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
+1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.
+2. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
 
 Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
 
