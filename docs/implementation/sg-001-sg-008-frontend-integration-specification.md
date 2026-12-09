@@ -182,9 +182,9 @@ Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Ja
 
 - Label dan instruksi harus mengidentifikasi setiap participant slot tanpa menampilkan NIK pada DOM ID, analytics, atau telemetry.
 - Umumkan state unggahan/pemindaian asinkron kepada screen reader.
-- Sediakan kontrol unggah, hapus/retry, pengurutan peserta, dan pemeriksaan akhir yang dapat digunakan melalui keyboard.
+- Sediakan pengurutan peserta, penghapusan/koreksi isian, dan pemeriksaan akhir yang dapat digunakan melalui keyboard. Upload bukti pembayaran dan media CMS/Catalog mengikuti kontrol unggah domain masing-masing; checkout tidak mengunggah evidence identitas.
 - Jangan menyampaikan status hanya melalui warna.
-- Hapus object URL sementara dan referensi file ketika komponen dilepas atau file berubah.
+- Untuk komponen upload bukti pembayaran atau media, hapus object URL sementara dan referensi file ketika komponen dilepas atau file berubah.
 - Jangan mengirim nilai peserta, metadata KTP, bukti pembayaran, atau detail asset terbatas ke analytics/session replay.
 - Jangan mencatat request body atau melampirkan payload response API mentah pada laporan error client.
 - Lindungi tab lama: expiry context server dan idempotency tetap menjadi otoritas.
@@ -203,9 +203,9 @@ Unit UI logis yang disarankan:
 - PaymentStagePanel / PaymentProofUpload
 - CmsMediaLibrary / CmsMediaUploader
 - CatalogMediaLibrary / CatalogMediaUploader
-- RestrictedAttachmentPanel untuk setiap domain pemilik
+- AttachmentPanel khusus domain yang memang memiliki kontrak lampiran privat; tidak ada panel Restricted Evidence pada checkout NUN V1
 
-Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori dari state navigasi non-sensitif. State upload intent harus dikunci berdasarkan context + participant slot + evidence type. State media harus dikunci berdasarkan domain + resource + asset ID, bukan hanya nama file.
+Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori dari state navigasi non-sensitif. Checkout peserta tidak memiliki state upload intent atau evidence slot. Upload bukti pembayaran dan media dikunci berdasarkan domain + resource + purpose + asset ID, bukan hanya nama file.
 
 Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
 
@@ -218,11 +218,11 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - NIK ditangani sebagai string dan angka nol di depan tetap terjaga.
 - Label UI dipetakan ke kode gender kanonis.
 - Checkout tidak menyediakan unggahan foto/scan KTP; NIK diketik sebagai string 16 digit.
-- Checkout diblokir sampai evidence setiap peserta berstatus CLEAN.
+- Checkout hanya bergantung pada kelengkapan/validitas field peserta dan validasi server; tidak ada evidence identitas atau status scanner sebagai prasyarat checkout.
 - Booker attestation merupakan satu pernyataan untuk seluruh rombongan.
 - Pengiriman idempoten tidak membuat Booking duplikat saat retry.
 - Pembayaran tetap first-party; bukti yang menunggu verifikasi tidak pernah ditampilkan sebagai lunas/confirmed.
-- Total/status pembayaran ditampilkan pada tingkat Booking; tidak ada status pembayaran per peserta.
+- Total dan status kewajiban/pembayaran provider ditampilkan pada tingkat Booking. Ledger alokasi internal per peserta dipakai Admin/Finance untuk menghitung share, refund, dan forfeiture; tidak ada PaymentObligation atau transaksi provider individual per peserta.
 - DP terverifikasi 50%, 60%, atau 70% dapat menghasilkan Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`; UI tidak boleh menganggap kombinasi ini inkonsisten.
 - Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
 
