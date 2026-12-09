@@ -18,7 +18,7 @@
 
 ### 2.0 Konteks checkout anonim dan input data peserta
 
-| Metode & path | Aktor | Request | Response | Aturan |
+| Metode & path | Aktor | Permintaan | Respons | Aturan |
 |---|---|---|---|---|
 | POST `/public/checkout/contexts` | Publik; dibatasi rate | Header `Idempotency-Key`; `checkoutKind`, typed target (`departureId` atau `privateTripOfferId`), `participantCount` | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly | Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
 | Tidak ada endpoint input NIK | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1; NIK dikirim sebagai field teks pada payload peserta |
@@ -30,7 +30,7 @@ Lifecycle checkout context hanya mengelola context dan slot peserta. Tidak ada p
 
 ### 2.1 Membuat Booking
 
-| Metode & path | Actor / permission | Request | Response |
+| Metode & path | Aktor / permission | Permintaan | Respons |
 |---|---|---|---|
 | POST `/public/bookings` | Public; rate-limited; cookie checkout context valid (ACTIVE untuk pembuatan pertama atau COMPLETED hanya untuk replay idempotent identik) | Header `Idempotency-Key`; body di bawah | Booking reference, status awal, ringkasan snapshot harga/kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` |
 
@@ -114,7 +114,7 @@ Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingRe
 
 ### 2.2 Membaca Booking
 
-| Metode & path | Actor / permission | Request | Response | Aturan |
+| Metode & path | Aktor / permission | Permintaan | Respons | Aturan |
 |---|---|---|---|---|
 | GET `/public/bookings/{bookingReference}/summary` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | — | Ringkasan aman Booking, snapshot itinerary/Meeting Point, ringkasan tahap pembayaran | Reference saja tidak cukup |
 | GET `/admin/bookings` | `booking.read` | Query status, Departure, date range, reference, pagination | Booking summaries | PII masked by default |
@@ -156,7 +156,7 @@ Schema decision:
 
 ### 3.1 Membuat Request
 
-| Metode & path | Aktor | Request | Response | Invariant |
+| Metode & path | Aktor | Permintaan | Respons | Invariant |
 |---|---|---|---|---|
 | POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status; cookie `PublicPrivateTripRequestAccessGrant` melalui `Set-Cookie` | Tidak membuat Booking, Departure allocation final, atau PaymentObligation; grant terikat satu Request dan token mentah tidak dikembalikan pada JSON |
 
@@ -181,7 +181,7 @@ Cookie request-scoped tidak memberi akses ke Booking atau PII peserta. Setiap mu
 
 ### 3.3 Pengelolaan Request dan Offer oleh Admin
 
-| Metode & path | Permission | Request | Response |
+| Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/private-trip-requests` | `booking.private_trip.read` | Filters/status/pagination | Request summaries |
 | GET `/admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | — | Request + Offer revisions |
@@ -203,7 +203,7 @@ Offer payload:
 
 ### 3.4 Menerima/menolak Offer
 
-| Metode & path | Aktor | Request | Response | Aturan |
+| Metode & path | Aktor | Permintaan | Respons | Aturan |
 |---|---|---|---|---|
 | POST `/public/private-trip-offers/{offerReference}/accept` | Cookie `PublicPrivateTripRequestAccessGrant` valid untuk Request pemilik Offer + checkout context yang terikat pada Offer; Idempotency-Key | Acceptance, `participants[]` dengan slot refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Konversi atomik |
 | POST `/public/private-trip-offers/{offerReference}/decline` | Cookie `PublicPrivateTripRequestAccessGrant` valid untuk Request pemilik Offer; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
@@ -288,7 +288,7 @@ Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstruct
 
 ### 4.4 Intent unggahan bukti pembayaran
 
-| Metode & path | Aktor | Request | Response | Aturan |
+| Metode & path | Aktor | Permintaan | Respons | Aturan |
 |---|---|---|---|---|
 | POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Cookie `PublicBookingAccessGrant` valid; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
 
@@ -310,13 +310,13 @@ Rules:
 
 ### 4.6 Membaca bukti pembayaran
 
-| Metode & path | Permission | Request | Response | Aturan |
+| Metode & path | Permission | Permintaan | Respons | Aturan |
 |---|---|---|---|---|
 | GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Akses baca PAYMENT_PROOF berumur pendek | Pembacaan binary terpisah dari metadata submission dan verifikasi |
 
 ## 5. Verifikasi pembayaran dan transaksi yang diakui
 
-| Metode & path | Permission | Request | Response |
+| Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/payments/submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
 | GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission metadata; binary proof requires separate `payment.submission.proof.read` with Booking scope and audit |
@@ -341,7 +341,7 @@ Underpayment/overpayment masuk penanganan PaymentException dan tidak boleh otoma
 
 PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTransaction. Hanya event provider dengan signature valid atau bukti bank/provider yang diverifikasi Admin yang dapat menjadi sumber receipt exception. Data dari browser/pelanggan bukan bukti penerimaan dana.
 
-| Metode & path | Permission | Request | Response | Aturan |
+| Metode & path | Permission | Permintaan | Respons | Aturan |
 |---|---|---|---|---|
 | GET `/admin/payment-exceptions` | `payment.exception.read` | Filter status, provider, tanggal, Booking/obligation | Daftar exception dengan nominal, mata uang, referensi provider, kode exception, status | Tidak menampilkan PII peserta; masking referensi sesuai policy |
 | GET `/admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | — | Detail receipt, sumber bukti, riwayat resolusi | Scope sesuai Booking/obligation; raw payload tidak diekspos |
@@ -378,7 +378,7 @@ Refund payout proof upload intent dibatasi pada payout attempt tertentu dan memb
 
 Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke peserta yang dibatalkan dan PaymentTransaction sumber. Nominal eligible dihitung dari atribusi pembayaran peserta yang diturunkan dari price snapshot dan pembayaran agregat Booking; satu Refund dapat merujuk lebih dari satu transaksi sumber bila pembayaran DP dan BALANCE telah terjadi.
 
-| Metode & path | Permission | Request | Response |
+| Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/refunds` | `payment.refund.read` | Filters by Booking, status, date | Refund summaries |
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `participantReference`, `paymentTransactionReferences[]`, `reason`, optional cancellation/resolution reference; setiap transaksi sumber harus memiliki alokasi untuk peserta yang sama dan masih memiliki refundable share; requested/eligible amount dihitung server dari policy snapshot dan paid-share peserta | REQUESTED Refund |
@@ -410,7 +410,7 @@ Rules:
 
 ## 10. Kode kesalahan domain
 
-| Error code | HTTP | When |
+| Kode kesalahan | HTTP | Kondisi |
 |---|---:|---|
 | `BOOKING_NOT_ACCESSIBLE` | 404 | Caller has no verified access to Booking |
 | `DEPARTURE_NOT_BOOKABLE` | 409 | Departure/status/booking window invalid |
