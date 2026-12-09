@@ -5,6 +5,7 @@
 ## 1. Aturan umum
 
 - Mutasi public wajib `Idempotency-Key`; key terikat scope dan hash payload. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan conflict.
+- Mutasi Admin yang pada [Kontrak API V1](./api-contracts-v1.md) ditandai `Wajib` juga harus mengirim `Idempotency-Key`. Fresh MFA step-up tidak menggantikan idempotency; key tidak boleh digunakan ulang dengan payload berbeda.
 - Booking reference, Offer code, UUID, atau URL token bukan bukti otorisasi. Setiap akses ke resource Booking/pembayaran privat memerlukan access context yang diverifikasi; endpoint konten publik tetap dapat dibaca tanpa sesi pelanggan.
 - Booking snapshot membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan master tidak mengubah Booking lama.
 - Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
@@ -19,7 +20,7 @@
 
 | Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
-| POST `/public/checkout/contexts` | Publik; dibatasi rate | `checkoutKind`, typed target (`departureId` atau `privateTripOfferId`), `participantCount` | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly | Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
+| POST `/public/checkout/contexts` | Publik; dibatasi rate | Header `Idempotency-Key`; `checkoutKind`, typed target (`departureId` atau `privateTripOfferId`), `participantCount` | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly | Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
 | Tidak ada endpoint input NIK | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1; NIK dikirim sebagai field teks pada payload peserta |
 
 
