@@ -72,7 +72,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Validasi format 16 digit di frontend untuk umpan balik awal dan ulangi validasi otoritatif di backend.
 - Tidak ada kontrol unggah, preview, upload intent, temporary object, scanner, status CLEAN, atau pemanggilan Restricted Evidence untuk KTP.
 - Masking NIK pada tampilan setelah disimpan; jangan menampilkan nilai penuh kecuali melalui alur permission PII yang memang diperlukan.
-- Unggahan bukti pembayaran manual menggunakan endpoint Payment dan purpose PAYMENT_PROOF yang ditetapkan server; alur tersebut terpisah dari input NIK.
+- Unggahan bukti pembayaran manual menggunakan endpoint Payment dan purpose PAYMENT_PROOF yang ditetapkan server; alur tersebut terpisah dari input NIK. Status scan/payment proof diproses setelah Booking dibuat dan tidak menjadi gerbang upload identitas pada checkout.
 
 ### 3.5 Booker attestation dan pemeriksaan akhir
 
@@ -84,7 +84,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 ### 3.6 Pengiriman Open Trip
 
-- Kirim satu `POST /public/bookings` dengan Idempotency-Key yang diwajibkan, jumlah peserta tepat, ID participant slot, ID upload intent CLEAN, data Booker, data peserta, boolean attestation, dan payment plan sesuai kontrak API.
+- Kirim satu `POST /public/bookings` dengan Idempotency-Key yang diwajibkan, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, boolean attestation, dan payment plan sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
 - Cegah pengiriman ganda yang tidak disengaja saat request berjalan, tetapi tetap andalkan idempotency server untuk retry/reload.
 - Jika response hilang, ulangi dengan idempotency key dan payload logis yang sama; jangan membuat key baru untuk pengiriman yang hasilnya belum diketahui.
 - Jika berhasil, arahkan ke halaman Booking/pembayaran first-party menggunakan route/reference aman dari response dan verified access context yang ditetapkan backend.
@@ -120,11 +120,10 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 | Hasil API/domain | Perilaku UI |
 |---|---|
 | Context kedaluwarsa/dicabut | Jelaskan checkout kedaluwarsa; mulai ulang context dan masukkan kembali data wajib secara aman |
-| Context/slot tidak cocok | Hentikan pengiriman; jangan memetakan ulang unggahan secara diam-diam |
+| Context/slot tidak cocok | Hentikan pengiriman; jangan memetakan ulang data formulir peserta ke slot lain secara diam-diam |
 | Error validasi peserta | Hubungkan error field ke slot yang tepat; pertahankan state formulir non-sensitif di memori |
 | Usia tidak memenuhi syarat | Jelaskan aturan usia V1 tanpa membuka detail internal server |
-| Scan unggahan masih pending | Checkout tetap diblokir; tampilkan proses dan retry/poll |
-| Unggahan ditolak | Jelaskan persyaratan file; izinkan intent baru |
+| NIK tidak valid | Tampilkan validasi format 16 digit pada peserta yang tepat; jangan mengirim payload sampai diperbaiki |
 | Rate limited | Ikuti Retry-After bila diberikan; hindari retry agresif |
 | Kapasitas/harga berubah | Muat ulang ketersediaan/quote otoritatif dan minta pelanggan meninjau perubahan |
 | Konflik idempotency | Hentikan retry otomatis; tampilkan error dukungan yang dapat ditindaklanjuti |
