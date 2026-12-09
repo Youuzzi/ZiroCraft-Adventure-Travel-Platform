@@ -149,7 +149,7 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 - REJECTED — ditolak dengan alasan.
 - WITHDRAWN — ditarik sesuai aturan.
 
-Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada status pembayaran per peserta. Pembatalan tidak otomatis berarti refund selesai. Kebijakan pembatalan peserta dan konsekuensi H-3 telah dikonfirmasi Owner; pelaksanaan per peserta tetap harus mempertahankan agregasi PaymentObligation pada tingkat Booking dan membutuhkan atribusi nominal yang ditetapkan engineering.
+Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada PaymentObligation, transaksi provider, atau status kewajiban individual per peserta. Setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta untuk menghitung paid-share, sisa kewajiban, refund, dan forfeiture; ledger tidak mencatat siapa pengirim dana. Pembatalan tidak otomatis berarti refund selesai. Kebijakan pembatalan peserta dan konsekuensi H-3 telah dikonfirmasi Owner.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
