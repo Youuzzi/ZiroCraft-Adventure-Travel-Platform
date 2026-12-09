@@ -76,14 +76,14 @@ Setiap PR implementasi wajib:
 
 Butir berikut bukan alasan untuk menunda seluruh fondasi teknis. Namun, sistem tidak boleh mengarang hasil kebijakan yang belum diputuskan.
 
-- **Pembatalan yang diminta peserta:** kelayakan, jendela waktu, perlakuan DP, jumlah refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule. Kebijakan pembatalan oleh NUN sudah CONFIRMED dan berbeda dari kebijakan ini.
+- **Pembatalan yang diminta peserta:** kebijakan telah CONFIRMED mengikuti refund policy Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Pembatalan satu peserta hanya memengaruhi peserta tersebut; slot hangus dan tidak dialihkan. Reschedule maksimal satu kali, minimal H-7 sebelum jadwal awal, gratis, harga sama, dan mengikuti ketersediaan.
 - **SLA refund:** jangan menjanjikan target tujuh hari atau waktu lain kepada pelanggan sebelum NUN menetapkannya.
 - **Meeting Point:** keputusan NUN hanya diperlukan bila ada penyesuaian harga non-nol; tentukan nilai dan apakah berlaku per peserta atau per Booking. Bila semua titik kumpul berharga sama, gunakan penyesuaian nol.
 - **Konsekuensi H-3:** sudah final; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund. Sisa pekerjaan adalah mematangkan schema, API, algoritme, locking, idempotency, koreksi, dan pengujian ledger alokasi peserta; keputusan produk untuk menggunakan alokasi internal sudah disetujui.
 - **Retensi data:** NUN menyampaikan kewajiban hukum/operasional spesifik dan dasar yang berlaku. ZiroCraft menentukan mekanisme retensi berbasis kategori, Legal Hold, penghapusan, dan propagasi ke backup.
 - **Penetapan staf:** NUN menentukan orang/staf nyata yang memerlukan akses. ZiroCraft menentukan katalog permission, scope, guard, step-up, dan audit.
 
-Hal-hal berikut merupakan tanggung jawab engineering dan **bukan pertanyaan untuk NUN**: desain kapasitas/locking setelah pembatalan yang sah, model exception under/overpayment, pilihan provider dan konfigurasi webhook, rancangan partial/multiple payout yang tetap dinonaktifkan pada baseline, serta mekanisme teknis pemisahan aktor approval/payout. Proses koordinasi peserta/kru melalui WhatsApp juga tetap berada di luar Core.
+Hal-hal berikut merupakan tanggung jawab engineering dan **bukan pertanyaan untuk NUN**: desain kapasitas/locking setelah pembatalan yang sah, model exception under/overpayment, pilihan provider dan konfigurasi webhook, batas payout: nilai Refund boleh parsial terhadap paid-share sesuai policy, tetapi satu Refund hanya memiliki satu payout sukses tepat sebesar approved_amount; partial payout terhadap approved_amount dan payout sukses kedua dilarang, serta mekanisme teknis pemisahan aktor approval/payout. Proses koordinasi peserta/kru melalui WhatsApp juga tetap berada di luar Core.
 
 ## 6. Pengecualian eksplisit V1
 
@@ -96,7 +96,7 @@ Hal-hal berikut merupakan tanggung jawab engineering dan **bukan pertanyaan untu
 - General Ledger/ERP penuh, pengakuan pendapatan formal, pelaporan pajak, dan proses tutup buku akuntansi.
 - Keranjang multi-trip dan cicilan lebih dari dua tahap. Pilihan pembayaran hanya FULL 100% atau satu pembayaran DP 50%/60%/70% diikuti satu pelunasan seluruh sisa.
 - Formulir refund publik.
-- Kebijakan pembatalan/refund otomatis yang belum disetujui NUN.
+- Eksekusi payout refund otomatis tanpa verifikasi hasil provider atau pencatatan transfer sukses; policy refund peserta sendiri telah disetujui dan disimpan sebagai snapshot.
 - Attendance/check-in, konfirmasi hadir/tidak hadir, pelacakan keberangkatan aktual, PRE_TRIP readiness, evidence center, approval, dan READY gate.
 
 ## 7. Aturan penetapan kesiapan
