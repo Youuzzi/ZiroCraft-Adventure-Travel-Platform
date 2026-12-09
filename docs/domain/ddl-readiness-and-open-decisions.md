@@ -4,10 +4,10 @@
 
 ## 1. Kondisi desain saat ini
 
-- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent). The pre-SG-001 historical baseline was 96 tables/808 columns.
+- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent).
 - DDL Design maps all 100 implemented tables on main. Main has eight migrations; migration SG-003 scope closure adds no table/column and only a fail-closed ON_TRIP/POST_TRIP scope CHECK.
 - Main catalog baseline has 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. These counts are verified by PostgreSQL 18.7 catalog assertions in main CI.
-- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
+- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
 - Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
