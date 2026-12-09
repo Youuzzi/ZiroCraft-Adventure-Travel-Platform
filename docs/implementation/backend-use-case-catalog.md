@@ -118,8 +118,8 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | PAY-004 | Memverifikasi/menolak submission pembayaran | Admin; permission verifikasi Payment + step-up sesuai policy | Mencatat keputusan dan PaymentTransaction jika diterima | Lock sumber atomik; under/overpayment tidak boleh otomatis lunas; persistence exception PAY-EXCEPTION-001 belum tersedia | Verifikasi bersamaan, pengakuan duplikat, nominal salah, dana tidak teralokasi |
 | PAY-005 | Memproses webhook provider | Provider; signature valid; hanya jika gateway diaktifkan | Memverifikasi event dan merekonsiliasikannya dengan kewajiban | Signature, timestamp/replay, idempotency; provider tidak dapat mengatur status Booking secara bebas | Signature tidak valid, replay, event duplikat |
 | PAY-006 | Membuat record refund | Admin; permission pembuatan refund | Mencatat nominal, alasan, dan sumber refund yang diminta | Kebijakan refund pembatalan peserta masih menunggu keputusan; batas nominal diperiksa terhadap transaksi sumber | Melebihi nominal yang dapat di-refund, request duplikat |
-| PAY-007 | Menyetujui/menolak refund | Admin; permission approval + step-up | Mencatat keputusan dan snapshot policy | Persetujuan bukan payout; urutan lock kanonis; policy pembatalan peserta belum final | Batas approval bersamaan, keputusan tanpa otorisasi |
-| PAY-008 | Menjalankan/mencatat payout refund | Admin; payout permission + step-up | Mencatat payout attempt dan bukti/referensi payout sukses | Hanya payout sukses yang dihitung; baseline V1 satu payout sukses untuk setiap Refund yang disetujui; partial/multiple payout tidak diaktifkan | Failed attempt tidak dihitung, bukti wajib, ceiling |
+| PAY-007 | Menyetujui/menolak refund | Admin; permission approval + step-up | Mencatat keputusan dan snapshot policy | Persetujuan bukan payout; urutan lock kanonis; partial refund didukung sesuai policy snapshot dan nilai yang telah dibayar | Batas approval bersamaan, keputusan tanpa otorisasi |
+| PAY-008 | Menjalankan/mencatat payout refund | Admin; payout permission + step-up | Mencatat payout attempt dan bukti/referensi payout sukses | Hanya payout sukses yang dihitung; baseline V1 satu payout sukses untuk setiap Refund yang disetujui; partial refund didukung, multiple successful payout tidak diaktifkan | Failed attempt tidak dihitung, bukti wajib, ceiling |
 | PAY-009 | Merekonsiliasi fakta Payment/refund | Admin/sistem; permission reconciliation | Menghasilkan discrepancy dan fakta yang terhubung ke sumber | Payment tetap menjadi sumber kebenaran; tidak ada mutasi diam-diam | Rekonsiliasi duplikat, sumber tidak cocok |
 | PAY-010 | Mencatat dan menyelesaikan dana yang belum dapat diakui | Admin; permission exception/reconciliation | Mencatat actual receipt, expected amount, sumber submission/obligation, alasan mismatch, dan keputusan resolusi | Dana exception tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; target persistence PAY-EXCEPTION-001 belum tersedia | Nominal kurang/lebih, callback terlambat, sumber tidak cocok, resolusi duplikat, audit dan idempotency |
 
@@ -185,13 +185,13 @@ Daftar ini membedakan keputusan bisnis NUN dari pekerjaan desain ZiroCraft. Tida
 - Mekanisme pelepasan CapacityAllocation setelah hasil pembatalan yang sah, termasuk locking, idempotency, dan rekonsiliasi.
 - Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
 - Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
-- Partial refund/multiple payout tetap dinonaktifkan pada baseline V1; rekomendasi engineering adalah satu payout sukses per Refund yang disetujui. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
+- Partial refund didukung sesuai kebijakan 50%; satu payout sukses per Refund yang disetujui, multiple successful payout tidak diaktifkan. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
 - Pemilihan provider pembayaran, webhook, kanal notifikasi, dan konfigurasi integrasi.
 - Finance V1 tetap operational recordkeeping/reconciliation, bukan akuntansi formal, General Ledger, ERP, pajak, atau tutup buku.
 
 ### 13.3 Keputusan yang sudah CONFIRMED dan tidak boleh dibuka kembali
 
-- Data wajib peserta dan Booker, satu Booker-level attestation, WNI-only, usia minimum 17 tahun, serta KTP_FRONT saja.
+- Data wajib peserta dan Booker, satu Booker-level attestation, WNI-only, usia minimum 17 tahun, NIK diketik manual; tidak ada upload foto KTP.
 - Tidak ada customer account, OTP, participant intake link/token, atau konfirmasi individual peserta.
 - Pilihan DP 50%, 60%, 70%, atau FULL 100%; satu PaymentObligation agregat per Booking; pelunasan H-3.
 - Expiry instruksi pembayaran awal 15 menit dan rekonsiliasi pembayaran terlambat tanpa reaktivasi otomatis.
