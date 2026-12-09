@@ -10,7 +10,7 @@
 - Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
 - Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
 - PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah entitas terpisah.
-- Kebijakan pembatalan/refund peserta yang belum disepakati tidak boleh disimpulkan dari endpoint atau status teknis.
+- Kebijakan pembatalan/refund peserta mengikuti keputusan Owner 9 Desember 2026 dan harus dievaluasi dari snapshot policy serta jumlah yang telah dibayar untuk peserta terkait.
 - V1 tidak menyediakan formulir permintaan refund publik. Pelanggan menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
 
 ## 2. Open Trip Booking
@@ -153,7 +153,7 @@ Aturan implementasi:
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
 - Baseline main sebelumnya belum memiliki beberapa field peserta dan persistence checkout yang diwajibkan. PR #40 menggabungkan migration Prisma/SQL SG-001 ke `main`, menambahkan field peserta, attestation Booker tingkat Booking, binding slot checkout persisten, serta tabel context/upload sementara; controller/service runtime belum diimplementasikan. Tidak ada tabel token participant-intake.
-- Temporary upload harus di-claim menjadi RestrictedEvidenceRecord setelah checkout berhasil. Detail schema/lifecycle/RBAC ada pada [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md) dan [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md).
+- Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
 ## 3. Private Trip Request dan Offer
 
@@ -388,9 +388,9 @@ Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum dit
 4. **Akses Request/Offer Private Trip:** API-ACCESS-002 masih terbuka. Website membutuhkan public read Request/Offer dan verifikasi penerima melalui request-scoped browser context/access grant. ZiroCraft menyelesaikan desain ini tanpa akun pelanggan, password, OTP, magic link, atau participant-intake link.
 5. **Under/overpayment:** backend wajib menahan transaksi yang tidak cocok dan tidak boleh mengakuinya sebagai PaymentTransaction atau melunasi Booking secara otomatis. Persistence untuk dana aktual yang belum diakui belum tersedia pada schema; PAY-EXCEPTION-001 harus ditutup sebelum kontrak verifikasi/rekonsiliasi Payment dinyatakan final.
 6. **Payment instruction expiry:** instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Deadline `validUntil` otoritatif di server; expiry Booking, pelepasan kapasitas, dan pencabutan instruksi harus atomik/idempoten. Late payment masuk rekonsiliasi dan tidak mengaktifkan ulang Booking atau mengambil kapasitas secara otomatis. Ketentuan ini sudah CLOSED, bukan keputusan NUN yang terbuka.
-7. **Kebijakan pembatalan peserta dan SLA refund:** masih memerlukan kebijakan bisnis NUN jika alur tersebut akan diaktifkan. Kebijakan pembatalan oleh NUN sudah CONFIRMED dan tidak boleh dicampur dengan pembatalan yang diminta peserta.
+7. **SLA refund:** belum ada target waktu refund yang dijanjikan kepada pelanggan. Jangan menampilkan SLA publik sebelum ditetapkan; pencatatan refund/payout aktual tetap dapat dilakukan.
 8. **Kapasitas setelah pembatalan:** ZiroCraft menetapkan mekanisme pelepasan/penahanan CapacityAllocation berdasarkan hasil pembatalan yang sah, secara konsisten dan idempoten. Jangan meminta NUN menentukan locking atau urutan transaksi.
-9. **Partial refund dan multiple payout:** tetap dinonaktifkan pada baseline V1. Rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Tidak perlu meminta keputusan tambahan kecuali NUN memang menghendaki skenario di luar baseline.
+9. **Partial refund:** didukung sesuai kebijakan refund 50% pada H-13 sampai H-7. Satu Refund yang disetujui memiliki satu payout sukses; multiple successful payout tidak diaktifkan.
 10. **Provider pembayaran:** pemilihan provider, konfigurasi webhook, QRIS, Virtual Account, e-Wallet, dan rekonsiliasi manual adalah pekerjaan integrasi ZiroCraft. Ketersediaan metode tidak boleh diklaim sebelum provider benar-benar terintegrasi dan diuji.
 11. **Pemisahan aktor persetujuan dan payout:** merupakan keputusan kontrol internal yang dinilai melalui threat/risk dan matriks permission oleh ZiroCraft. Jangan menjadikannya pertanyaan NUN tanpa kebutuhan bisnis yang terbukti.
 
@@ -411,7 +411,7 @@ Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi d
 - nomor WhatsApp peserta;
 - alamat sesuai KTP untuk pendaftaran SIMAKSI;
 - kode booking pendakian/SIMAKSI resmi;
-- foto KTP sisi depan saja (`KTP_FRONT`);
+- NIK 16 digit diketik manual; tidak ada unggahan foto/scan KTP;
 - nama, hubungan, dan nomor telepon kontak darurat.
 
 Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout: tidak ada login/registrasi akun pelanggan. Booker dapat mengisi seluruh data peserta pada formulir checkout; setiap peserta tetap memiliki record individual yang lengkap, tetapi tidak perlu mengisi sendiri atau melakukan konfirmasi individual. Integrasi atau lookup TigaDewa ID tidak dianggap tersedia. Peserta harus diberi informasi untuk membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
@@ -430,6 +430,6 @@ NIK/KTP merupakan data identitas sensitif: enkripsi saat tersimpan, simpan dokum
 
 ### 11.3 Batas pembatalan dan refund
 
-Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan ATAU reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan/refund yang diminta peserta masih menunggu keputusan NUN. Partial refund dan multiple payout dinonaktifkan pada baseline V1; rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Checkout berbayar production harus mensyaratkan refund policy resmi yang dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Instruksi pembayaran, pengiriman bukti, dan status pembayaran ditangani pada halaman Booking/Pembayaran website NUN; tidak ada payment link terpisah atau redirect hosted-checkout eksternal dalam perjalanan pelanggan V1.
+Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Pembatalan oleh peserta: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule satu kali, minimal H-7 sebelum jadwal awal, tanpa biaya tambahan, harga sama, sesuai ketersediaan. Partial refund didukung; satu payout sukses per Refund, tanpa multiple successful payout. Checkout berbayar production harus mensyaratkan refund policy resmi yang dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Instruksi pembayaran, pengiriman bukti, dan status pembayaran ditangani pada halaman Booking/Pembayaran website NUN; tidak ada payment link terpisah atau redirect hosted-checkout eksternal dalam perjalanan pelanggan V1.
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) untuk keputusan terkonfirmasi dan hal yang masih menunggu.
