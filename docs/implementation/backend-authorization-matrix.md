@@ -227,17 +227,17 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 ## Batas otorisasi MFA mandiri
 
-- MFA enrollment, verification, step-up, and recovery-code rotation are self-service operations bound to the authenticated `request.auth.userId`; the routes do not accept a target user ID and cannot manage another staff account.
-- Self-service MFA does not depend on a staff RBAC permission grant. `SessionAuthGuard` enforces active full-session ownership; `StepUpGuard` additionally protects recovery rotation with a fresh TOTP proof (300 seconds). A recovery-code login is not accepted as step-up proof.
-- Cross-user MFA reset/revocation is a separate privileged workflow and is not implemented by these self-service endpoints.
+- Pendaftaran MFA, verifikasi, step-up, dan rotasi recovery code merupakan operasi mandiri yang terikat pada `request.auth.userId` terautentikasi; route tidak menerima target user ID dan tidak dapat mengelola akun staf lain.
+- MFA mandiri tidak bergantung pada grant permission RBAC staf. `SessionAuthGuard` memastikan kepemilikan sesi penuh yang aktif; `StepUpGuard` juga melindungi rotasi recovery dengan bukti TOTP terbaru (300 detik). Login menggunakan recovery code tidak diterima sebagai bukti step-up.
+- Reset/pencabutan MFA milik user lain merupakan workflow privileged terpisah dan tidak diimplementasikan oleh endpoint mandiri ini.
 
 
 ### Batas resource CMS
 
-- cms.page.* permissions apply only to static Page/PageRevision resources; Product detail is Catalog-owned and requires catalog.product.*.
-- cms.gallery.manage edits source records only; it does not publish a standalone gallery endpoint.
-- cms.media.upload grants quarantine upload only, not arbitrary download or access to private payment/refund/expense evidence.
-- Public media delivery is policy-gated (CMS_CONTENT for CMS revisions or CATALOG_CONTENT for Catalog revisions + CLEAN + PUBLIC + current published revision association), not granted by cms.media.read.
+- Permission cms.page.* hanya berlaku untuk resource Page/PageRevision statis; detail Product dimiliki Catalog dan memerlukan catalog.product.*.
+- cms.gallery.manage hanya mengubah record sumber; permission ini tidak menerbitkan endpoint galeri tersendiri.
+- cms.media.upload hanya memberi hak upload ke quarantine, bukan unduhan bebas atau akses ke evidence privat payment/refund/expense.
+- Pengiriman media publik dikendalikan policy (CMS_CONTENT untuk revision CMS atau CATALOG_CONTENT untuk revision Catalog + CLEAN + PUBLIC + asosiasi revision yang sedang dipublikasikan), bukan diberikan oleh cms.media.read.
 
 ### Isolasi purpose media
 
