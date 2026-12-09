@@ -180,7 +180,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
 - RestrictedEvidenceRecord generik tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search; NUN V1 tidak mengaktifkan penyimpanan foto KTP.
 - Seluruh delapan association INSERT/UPDATE guard menolak purpose yang salah; pembacaan binary bukti payment/refund/expense memerlukan permission dan resource scope masing-masing.
-- Target MediaAssetUploadIntent harus cocok dengan Booking/RefundPayoutAttempt/Expense; intent keuangan tidak dapat di-claim dua kali atau dipasang ke resource lain; intent CMS/Catalog tetap dibatasi pada purpose masing-masing.
+- Target MediaAssetUploadIntent harus cocok dengan Booking/RefundPayoutAttempt/PaymentException/Expense; `REFUND_PROOF` untuk PaymentException hanya dapat di-claim pada exception yang sama; intent keuangan tidak dapat di-claim dua kali atau dipasang ke resource lain; intent CMS/Catalog tetap dibatasi pada purpose masing-masing.
 - Migration melakukan backfill satu intent CLAIMED per sumber keuangan legacy; asset CMS/Catalog legacy boleh tetap tanpa intent; reuse keuangan dalam purpose yang sama dipisah per record sumber.
 - Expiry otorisasi upload memblokir upload terlambat; setelah object diverifikasi UPLOADED, expiry otorisasi saja tidak memblokir claim; cleanup menunggu `uploaded_at` + masa tenggang dan memastikan tidak ada asosiasi/Legal Hold.
 - Reuse asset lintas purpose ditolak; migration preflight menandai asset ambigu/tidak terasosiasi dan split-copy mempertahankan checksum serta idempotency.
@@ -292,7 +292,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Uji alokasi transaksi agregat ke peserta dengan pembulatan largest-remainder, tie-breaker stabil, replay idempoten, dan invariant jumlah alokasi = nominal transaksi sumber.
 - Uji under/overpayment: dana exception tidak boleh dialokasikan sebagai pembayaran yang diakui sebelum rekonsiliasi Admin yang diaudit.
 - Uji penggabungan beberapa receipt exception untuk memenuhi satu tahap dengan nominal tepat; satu PaymentTransaction dan beberapa PaymentExceptionApplication harus commit atomik.
-- Uji RETURN_FUNDS dengan payout reference/bukti wajib, CLOSE_DUPLICATE/CLOSE_INVALID, duplicate provider event, invalid signature, serta larangan auto-reactivation Booking expired.
+- Uji RETURN_FUNDS dengan payout reference dan bukti `REFUND_PROOF` yang diunggah melalui intent milik PaymentException yang sama; penautan asset lintas exception harus ditolak. Uji pembacaan binary dengan permission `payment.exception.proof.read`, fresh step-up, reason, dan audit. Uji CLOSE_DUPLICATE/CLOSE_INVALID, duplicate provider event, invalid signature, serta larangan auto-reactivation Booking expired.
 - Uji koreksi alokasi append-only, tidak dapat mengubah ledger lama, dan tidak boleh menyebabkan total alokasi melampaui transaksi sumber.
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
