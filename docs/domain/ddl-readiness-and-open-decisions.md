@@ -154,7 +154,7 @@ Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted E
 
 - DP ditetapkan minimal 50%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan paling lambat H-3 sebelum Departure.
-- Data Pemesan dan data peserta dipisahkan; setiap peserta mengisi data miliknya sendiri. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
+- Data Pemesan dan data peserta dipisahkan; satu Booker dapat mengisi seluruh data peserta dalam satu sesi checkout, tanpa konfirmasi individual peserta. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
 - Satu bootstrap Owner nyata per instalasi; tidak ada dummy accounts.
 - Pembatalan oleh NUN: 100% refund dana yang telah diterima tanpa potongan atau reschedule tanpa biaya tambahan.
 - Sisanya yang belum diputuskan tetap PENDING NUN; jangan mengubahnya menjadi default aktif.
