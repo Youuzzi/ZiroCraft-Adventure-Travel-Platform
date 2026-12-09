@@ -193,7 +193,7 @@ Kosakata channel pada schema/API adalah EMAIL, WHATSAPP, SMS, IN_APP, tetapi all
 
 AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang diberikan kepada Admin; aplikasi menulis melalui AuditRecordPort. Kegagalan audit pada operasi sensitif yang fail-closed membatalkan aksi bisnis. Akses baca AuditEvent sendiri dicatat melalui security telemetry terpisah jika didukung.
 
-### 8.2 Restricted Evidence
+### 8.2 Restricted Evidence (opsional per instalasi; tidak diaktifkan untuk NUN V1)
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
@@ -202,7 +202,7 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | Purpose/reason, subject scope | Akses file berumur pendek; otorisasi diperiksa ulang dan diaudit; tidak ada URL permanen |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
 
-Binary Restricted Evidence dienkripsi di restricted storage dan tidak pernah disajikan melalui URL MediaAsset publik. Akses dibatasi berdasarkan kasus/subject dan terikat purpose. Jangan mengekspos storage key atau URL permanen. Verifikasi kewenangan dan dasar hukum sebelum disclosure; disclosure tidak pernah otomatis. Pencarian Admin harus dimulai dari konteks Booking, peserta, atau Departure; V1 tidak menyediakan daftar KTP global, pencarian NIK, atau bulk export. Search, pembacaan metadata, dan akses file merupakan grant yang terpisah. Akses file memerlukan step-up terbaru, alasan/purpose eksplisit, scope subject, dan AuditEvent. NUN V1 tidak mengumpulkan atau menyimpan foto KTP; NIK tetap PII terenkripsi dan dibatasi aksesnya.
+Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi pada restricted storage dan tidak pernah disajikan melalui URL MediaAsset publik. Akses dibatasi berdasarkan kasus/subject dan purpose; storage key atau URL permanen tidak boleh diekspos. Verifikasi kewenangan dan dasar hukum sebelum disclosure; disclosure tidak pernah otomatis. Search, pembacaan metadata, dan akses file merupakan grant terpisah; akses file memerlukan step-up terbaru, alasan/purpose eksplisit, scope subject, dan AuditEvent. Kemampuan ini tidak diaktifkan untuk NUN V1: checkout tidak membuat RestrictedEvidenceRecord, tidak mengumpulkan foto KTP, dan tidak menyediakan endpoint pencarian evidence identitas.
 
 ### 8.3 Legal Hold dan kebijakan retensi
 
@@ -255,7 +255,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 
 1. Implementasikan read-only participant manifest dari Booking CONFIRMED dan CapacityAllocation yang eligible; tidak ada attendance subsystem.
 2. Implementasikan persistence roster kru Departure sederhana sesuai spesifikasi SG-004 setelah runtime Operations diotorisasi.
-3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
+3. Restricted Evidence generik bersifat opsional per instalasi dan bukan blocker NUN V1. Jika kelak diaktifkan oleh instalasi yang memiliki kebutuhan sah, tetapkan storage terenkripsi, otorisasi, retensi, dan provider adapter secara terpisah.
 4. Implementasikan retention/Legal Hold worker dan deletion propagation.
 5. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
 6. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
