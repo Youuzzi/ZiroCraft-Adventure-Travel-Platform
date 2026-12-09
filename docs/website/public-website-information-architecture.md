@@ -36,10 +36,10 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /privacy | Kebijakan privasi | CMS |
 | /refund | Kebijakan pembatalan/refund | CMS |
 | /booking | Ringkasan atau langkah pemesanan | Pemesanan |
-| /booking/success | Hasil pembuatan pemesanan | Pemesanan |
+| /booking/success | Hasil pembuatan Booking (belum otomatis berarti CONFIRMED) | Pemesanan |
 | /booking/check | Pemeriksaan status pemesanan | Pemesanan dan verifikasi |
 
-Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode referensi yang mudah ditebak tidak boleh menjadi satu-satunya rahasia untuk melihat data pribadi.
+Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode referensi yang mudah ditebak tidak boleh menjadi satu-satunya rahasia untuk melihat data pribadi. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta.
 
 ## 3. Sitemap portal internal
 
@@ -47,8 +47,8 @@ Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode r
 |---|---|---|
 | /login | Autentikasi | Login dan aktivasi/pemulihan yang diizinkan |
 | / | Dashboard | Ringkasan sesuai izin |
-| /bookings | Pemesanan | Daftar, detail, peserta, pembatalan |
-| /payments | Pembayaran | Tagihan, bukti, verifikasi, refund |
+| /bookings | Pemesanan | Daftar, detail, peserta, pembatalan, ringkasan total pembayaran/saldo pada tingkat Booking |
+| /payments | Pembayaran | Kewajiban agregat per Booking, total diterima, saldo, bukti, verifikasi, refund; tanpa status pembayaran per peserta |
 | /destinations | Destinasi | Pengelolaan destinasi |
 | /trips | Produk perjalanan | Produk, tipe, kategori pengalaman |
 | /schedules | Jadwal | Keberangkatan dan kapasitas |

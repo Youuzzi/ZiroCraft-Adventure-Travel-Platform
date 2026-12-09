@@ -88,15 +88,17 @@ Display WNI-only and minimum-age-17 eligibility before final submission. Do not 
 
 - Payment remains within the NUN website's Booking experience.
 - Render payment instructions only from the verified Booking access context and server response; do not expose bank configuration to unverified callers.
-- Support the current V1 plan vocabulary: FULL 100%, or one DP payment of at least 50% and below 100% followed by one final balance payment. No third installment.
-- Display expected stage amount, received/verified amount, outstanding balance, and due date only when returned by the server.
+- Support the current V1 plan vocabulary: FULL 100%, or one aggregate Booking-level DP payment of at least 50% and below 100% followed by one final payment of the entire remaining balance. No third installment and no participant-level payment allocation/status.
+- Display expected stage amount, aggregate amount received/verified, outstanding Booking balance, and due date only when returned by the server. Do not show or infer payment status per participant.
+- Render Booking lifecycle status and PaymentObligation status separately. A Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` until the remaining balance is paid by H-3. `UNPAID`, `PARTIALLY_PAID`, and `PAID` describe the aggregate Booking obligation, not individual participants.
+- Do not add a customer-facing DP amount selector or assume a fixed 50% amount until the product-owner decision and API contract define how the actual DP amount above 50% is set. Render the server-provided expected amount.
 - For initial `FULL`/`DEPOSIT` payment instructions, display the server-provided `validUntil` timestamp and derive the 15-minute countdown from it. `validUntil` is an ISO 8601 UTC server value; the countdown is display-only and cannot extend or decide the deadline. Reissued instructions/payment-method selection must not reset it. The 15-minute rule does not apply to a later `BALANCE` instruction.
 - If the deadline is reached without a verified timely payment, stop presenting the instruction as payable, refresh Booking/payment status from the API, and show the expired state with a clear restart/contact-support path. Do not create a new instruction, reacquire capacity, or reactivate the expired Booking from the browser.
 - When the deadline passes, refresh payment-instructions/Booking state. Render `bookingStatus=EXPIRED` with no active instructions when returned by the server; do not infer expiry locally. A provider callback may arrive after the displayed deadline: render the backend's authoritative reconciliation/confirmed state and never infer lateness solely from webhook delivery time. Customer-entered transfer timestamps are not authoritative.
 - Payment proof upload uses the Payment domain endpoint and server-derived PAYMENT_PROOF purpose. Do not reuse KTP upload UI state or Restricted Evidence APIs.
 - Show proof transfer, scan, submission, verification, accepted/rejected/exception states distinctly.
 - A submitted proof is not a recognized payment and does not confirm Booking.
-- Show CONFIRMED only after backend reports confirmation. If confirmation is pending Operations registration, show a neutral processing state and poll/read status through supported API.
+- Show CONFIRMED only after backend reports confirmation. If confirmation is pending Operations registration, show a neutral processing state and poll/read status through supported API. Keep the Booking status and aggregate PaymentObligation status visible as separate values.
 - Do not introduce hosted checkout redirects, external payment links, or participant intake links.
 
 ## 5. SG-001 error and recovery behavior
@@ -204,6 +206,8 @@ Do not create a universal upload component that lets callers choose a purpose st
 - Booker attestation is one group-level declaration.
 - Idempotent submission cannot create duplicate Booking on retry.
 - Payment remains first-party and pending proof is never displayed as paid/confirmed.
+- Aggregate payment totals/statuses are displayed at Booking level; no per-participant payment status is shown.
+- A verified DP of at least 50% can yield Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`; the UI must not treat this as inconsistent.
 - Sensitive data is absent from browser storage, analytics, logs, and session replay.
 
 ### SG-008
