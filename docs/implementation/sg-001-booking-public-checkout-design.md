@@ -227,7 +227,7 @@ Validate syntax and non-database inputs before opening transaction:
 - Every required participant field is present; one valid Booker-level checkout attestation is recorded.
 - One CLEAN, unexpired, unclaimed KTP upload intent exists for each participant slot, with evidence type `KTP_FRONT` only.
 - No participant PII is accepted from an upload intent or slot record.
-- Payment plan is FULL or DEPOSIT_AND_BALANCE. Grand total is calculated from trusted package/Offer pricing; the request must provide `depositPercentage` 50/60/70; the backend calculates the aggregate DP amount from the total Booking amount. The database CHECK remains a broad 50% ≤ DP < 100% integrity guard. The method for choosing/entering an actual DP amount above 50% is not yet defined and must not be inferred.
+- Payment plan is FULL or DEPOSIT_AND_BALANCE. Grand total is calculated from trusted package/Offer pricing; the request must provide `depositPercentage` 50/60/70; the backend calculates the aggregate DP amount from the total Booking amount. The database CHECK remains a broad 50% ≤ DP < 100% integrity guard. The frontend exposes only the fixed choices 50%, 60%, and 70%; the request sends `depositPercentage` from that allowlist and the backend calculates `depositAmount`. Arbitrary percentages or client-entered DP amounts are not supported.
 - Publicly bookable product/Offer and published snapshots are valid. Refund-policy absence remains a PENDING NUN go-live gate; do not invent policy.
 
 ### 6.2 Transaction and lock order
