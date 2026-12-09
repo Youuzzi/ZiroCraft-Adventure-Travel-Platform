@@ -149,3 +149,47 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 - Audit silang dan readiness sign-off: belum selesai.
 
 Jangan memulai implementasi modul bisnis hanya karena satu kelompok dokumen atau CI sudah hijau. Perubahan implementasi nantinya harus merujuk versi kontrak yang sudah disetujui.
+
+## Temuan audit menyeluruh — putaran awal 9 Desember 2026
+
+Inventaris diverifikasi langsung terhadap Git tree `main`: terdapat **60 berkas Markdown di bawah `docs/`**, terdiri dari **59 dokumen isi dan 1 indeks utama**. Tidak ada dasar untuk menyebut audit semantik seluruh dokumen telah selesai hanya karena inventaris tersedia.
+
+### Temuan lintas kelompok
+
+1. **Bahasa belum memenuhi standar.** Sejumlah dokumen masih memakai judul, status, uraian, tabel, dan instruksi berbahasa Inggris. Masalah paling jelas terdapat pada kontrak API Booking/Payment, kontrak API CMS/Catalog/Scheduling, kontrak API Operations/Finance/Outbox, brief keputusan schema NUN, matriks kesiapan implementasi, dokumen traceability SG-001/SG-008, spesifikasi integrasi frontend, desain rekonsiliasi schema, dan spesifikasi runtime SG-001/SG-008. Istilah teknis dan identifier tetap dipertahankan; narasi harus diterjemahkan.
+2. **Status dokumen tidak selalu mencerminkan kematangan terbaru.** Beberapa dokumen masih menyebut dirinya sebagai spesifikasi awal, blueprint yang belum direkonsiliasi, atau baseline tanggal 4–8 Desember. Status harus diperiksa terhadap keputusan 9 Desember dan isi aktual `main`, bukan sekadar mengganti tanggal.
+3. **Keputusan bisnis dan status pending tercampur.** Register keputusan memuat payment instruction expiry 15 menit sebagai keputusan CLOSED sekaligus mengulangnya di daftar PENDING. Ini sudah dikoreksi pada cabang audit: hanya sisa keputusan H-3 untuk peserta yang masih berkomunikasi yang tetap terbuka.
+4. **Batas operasional V1 rawan kembali melebar.** Sejumlah dokumen integrasi/readiness masih memakai istilah PRE_TRIP, attendance, readiness, atau coordination tanpa selalu menegaskan bahwa koordinasi peserta/kru, konfirmasi kehadiran, dan kesiapan operasional dilakukan NUN secara offline. Audit wajib memastikan tidak ada checklist, attendance state, approval, evidence center, atau READY gate yang kembali masuk ke Core.
+5. **Status rancangan, schema, runtime, dan deployment harus dipisahkan.** Dokumen readiness dan implementasi harus membedakan desain yang disepakati, struktur Prisma/migration yang sudah ada di `main`, runtime yang benar-benar tersedia, integrasi provider/storage yang belum aktif, dan bukti deployment. Jangan menyimpulkan fitur siap hanya karena schema atau CI tersedia.
+6. **Referensi dan otoritas lintas dokumen perlu diperiksa.** Setiap aturan harus menunjuk sumber yang benar: keputusan bisnis ke register keputusan, invariant/lifecycle ke domain, persistence ke schema/data dictionary/DDL, atomisitas ke spesifikasi transaksi, transport ke API, orchestration ke spesifikasi aplikasi/integrasi, kontrol ke security, dan bukti penerimaan ke testing.
+7. **Referensi TigaDewa adalah acuan UI/UX, bukan sumber kebijakan bisnis NUN.** Dokumen riset harus memisahkan observasi tampilan/navigasi dari asumsi fitur dan tidak menjadikannya dasar untuk menanyakan struktur website kepada NUN. ZiroCraft bertanggung jawab merancang UI/UX dengan referensi tersebut.
+
+### Temuan khusus yang wajib ditindaklanjuti
+
+| Dokumen/kelompok | Temuan yang terlihat | Tindakan audit |
+|---|---|---|
+| `business/client-decisions-and-open-items.md` | Status CLOSED terduplikasi di PENDING; pending bercampur antara keputusan bisnis, keputusan engineering, dan proses offline | Sudah direkonsiliasi pada cabang audit; validasi ulang dampak ke domain, API, transaksi, dan testing |
+| `business/nun-schema-gap-decision-brief.md` | Judul, tujuan, dan isi utama masih berbahasa Inggris | Terjemahkan dan ubah menjadi ringkasan keputusan yang konsisten dengan register utama; hapus pertanyaan yang sudah terjawab |
+| `business/business-workflows.md` | Otoritas peta workflow sudah diperjelas, tetapi isi dan status lama masih perlu dicocokkan dengan keputusan operasional terbaru | Audit setiap alur terhadap register keputusan, lifecycle, dan transaksi |
+| `implementation/implementation-readiness-matrix.md` | Judul dan banyak narasi masih berbahasa Inggris; perlu memastikan PRE_TRIP hanya konten CMS dan koordinasi offline | Terjemahkan dan rekonsiliasi seluruh status readiness dengan repo aktual |
+| `implementation/operational-readiness-specification.md` | Narasi masih menyebut PRE_TRIP participant/crew coordination; berisiko menghidupkan workflow yang sudah dikeluarkan dari V1 | Batasi pada kesiapan teknis deployment dan operasi sistem; pisahkan SOP NUN di luar Core |
+| `implementation/backend-module-integration-contracts.md` | Perlu pemeriksaan eksplisit terhadap istilah attendance/PRE_TRIP dan batas koordinasi offline | Cocokkan semua port/event dengan Operational Model V1 |
+| `implementation/sg-001-sg-008-documentation-and-test-traceability.md` dan `implementation/sg-001-sg-008-frontend-integration-specification.md` | Hampir seluruh narasi berbahasa Inggris | Terjemahkan dan validasi traceability terhadap kontrak yang berlaku |
+| `domain/postgresql-data-dictionary.md`, `domain/postgresql-logical-schema.md`, `domain/postgresql-ddl-design.md` | Dokumen besar dengan campuran istilah teknis dan narasi; angka/status bertanggal perlu diverifikasi terhadap schema/migration terbaru | Audit field, constraint, migration, dan tanggal; jangan mengubah identifier |
+| `api/*` | Kontrak endpoint besar dan sebagian besar berbahasa Inggris; kelengkapan semantik belum dapat disimpulkan dari jumlah endpoint | Audit setiap endpoint terhadap auth, permission, DTO, error, lifecycle, transaksi, idempotency, audit, event, dan OpenAPI |
+| `architecture/prisma-schema-implementation-status.md` dan `domain/ddl-readiness-and-open-decisions.md` | Status schema perlu disinkronkan dengan perubahan PR/migration terbaru | Hitung ulang dari `main`; bedakan fakta repo dari rencana |
+| `reference-research/tiga-dewa-adventure-analysis.md` dan `website/public-website-information-architecture.md` | Harus menjaga pemisahan referensi UI/UX, arsitektur yang dirancang ZiroCraft, dan konten yang dikelola NUN | Pastikan tidak ada permintaan agar NUN menentukan sitemap/UI atau mengisi keputusan teknis |
+
+### Urutan pelaksanaan perbaikan
+
+1. Rekonsiliasi semua keputusan dan batas operasional; selesaikan konflik yang memengaruhi dokumen turunan.
+2. Perbaiki dokumen Product dan Business sebagai landasan.
+3. Rekonsiliasi Domain, Database, Lifecycle, dan Transaction terhadap schema/migration `main`.
+4. Audit dan terjemahkan seluruh API contract; cocokkan setiap endpoint dan payload.
+5. Audit Application, Integration, Security, dan Testing serta seluruh traceability.
+6. Audit Architecture, Deployment, Website, Reference Research, indeks, tautan, dan status implementasi.
+7. Jalankan pemeriksaan akhir lintas dokumen. Status matang hanya diberikan setelah semua dependensi dan acceptance evidence terpenuhi.
+
+### Aturan pembaruan status
+
+Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai diperiksa dan konflik lintas dokumen ditutup. Temuan pada bagian ini adalah temuan putaran awal, bukan daftar lengkap seluruh cacat. Perbaikan bahasa tidak boleh dianggap sebagai penutupan audit semantik.
