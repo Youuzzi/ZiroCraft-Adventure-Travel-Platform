@@ -21,7 +21,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ### 2.2 Arsitektur, CMS, dan website
 - Instalasi klien berdiri sendiri dengan backend, database, deployment, domain, dan kredensial sendiri. Tidak ada shared operational database lintas klien untuk V1.
-- Domain NUN: `nunadventure.com` (public website), `admin.nunadventure.com` (satu Admin Dashboard), `api.nunadventure.com` (API). Finance adalah modul di Admin Dashboard, bukan aplikasi/subdomain tersendiri.
+- Contoh domain deployment yang direncanakan: `nunadventure.com` (website publik), `admin.nunadventure.com` (satu Admin Dashboard), dan `api.nunadventure.com` (API). Domain resmi final dikonfirmasi saat onboarding deployment; Finance tetap modul di Admin Dashboard, bukan aplikasi/subdomain tersendiri.
 - CMS adalah structured content management dengan template/field tetap, bukan page builder. Admin dapat membuat/mengedit konten terstruktur, preview, publish, dan unpublish. Tidak dapat mengatur layout bebas atau membuat komponen baru.
 - CMS mengelola halaman statis seperti Home, About, Services, Contact, Header/Footer, serta konfigurasi situs. Detail TravelProduct/Open Trip/Private Trip dimiliki Catalog, bukan diduplikasi sebagai CMS Page.
 - NUN mengelola konten dan data katalog melalui CMS/Admin yang disediakan. ZiroCraft menyiapkan template, field, validasi, preview, publikasi, dan API.
