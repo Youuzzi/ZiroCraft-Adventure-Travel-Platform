@@ -166,17 +166,17 @@ SG-008 menangani MediaAsset purpose/domain classification untuk aset media linta
 ## 7. Existing schema baseline and runtime security gates
 
 1. Field peserta SG-001, Booker-level attestation, checkout context/slot, temporary upload, dan binding RestrictedEvidenceRecord sudah tersedia pada Prisma/migration melalui PR #40. Jangan membuat ulang migration schema tersebut.
-2. Context token is stored as a hash only; Context ID is a locator, not an authentication credential. Runtime must enforce this in cookie handling, API logs, and telemetry.
-3. Server-issued slot identifiers are opaque and unique within a checkout context; every upload intent must be bound to the matching context and participant slot.
+2. Token context hanya disimpan sebagai hash; Context ID adalah locator, bukan credential autentikasi. Runtime wajib menegakkan aturan ini pada penanganan cookie, log API, dan telemetry.
+3. Identifier slot yang diterbitkan server bersifat opaque dan unik dalam satu checkout context; setiap upload intent harus terikat pada context dan slot peserta yang sesuai.
 4. Runtime upload intents must pin object key/version, expiry, MIME/size/checksum, upload/scan state, claim state, and claimed evidence reference.
 5. Existing PostgreSQL constraints enforce slot/evidence uniqueness and one-time claim boundaries; retain PostgreSQL integration/catalog assertions when changing related Prisma/SQL.
-6. Booking creation claims each CLEAN required upload and creates RestrictedEvidenceRecord atomically; failed SQL transaction must leave no partial Booking/evidence claim.
-7. Cleanup must select only unclaimed expired/revoked records; CLAIMED or legally held evidence must never be deleted.
-8. Before activating storage/scanner runtime, run populated-target DB/object-store preflight, verify immutable object version/checksum, and test retry/reconciliation behavior. CI against a clean DB is not target-environment proof.
-9. Scanner failure/unavailability is fail-closed; no upload is marked CLEAN by the browser or by upload completion alone.
-10. SG-008 MediaAsset purpose/association guards are already merged via PR #46; RestrictedEvidence remains a separate encrypted subsystem and must never be routed through MediaAsset.
+6. Pembuatan Booking melakukan claim setiap upload wajib yang CLEAN dan membuat RestrictedEvidenceRecord secara atomik; kegagalan transaksi SQL tidak boleh meninggalkan Booking/evidence claim parsial.
+7. Cleanup hanya boleh memilih record expired/revoked yang belum di-claim; evidence berstatus CLAIMED atau berada dalam Legal Hold tidak boleh dihapus.
+8. Sebelum mengaktifkan runtime storage/scanner, jalankan preflight DB/object-store pada target berisi data, verifikasi versi object/checksum yang immutable, dan uji perilaku retry/rekonsiliasi. CI terhadap DB kosong bukan bukti kesiapan lingkungan target.
+9. Kegagalan/ketidaktersediaan scanner harus fail-closed; browser atau penyelesaian upload saja tidak boleh menandai upload sebagai CLEAN.
+10. Guard purpose/asosiasi MediaAsset SG-008 sudah digabung melalui PR #46; RestrictedEvidence tetap menjadi subsistem terenkripsi yang terpisah dan tidak boleh dialirkan melalui MediaAsset.
 
-Prisma models and the SG-001 migration are merged to main via PR #40. Further schema changes require updating Prisma, SQL, dictionary/DDL, and PostgreSQL catalog/integration assertions together.
+Model Prisma dan migration SG-001 sudah digabung ke main melalui PR #40. Perubahan schema berikutnya mewajibkan pembaruan Prisma, SQL, Data Dictionary/DDL, serta catalog/integration assertion PostgreSQL secara bersamaan.
 
 ## 8. Acceptance and security test contract
 
@@ -204,8 +204,8 @@ Prisma models and the SG-001 migration are merged to main via PR #40. Further sc
 
 ## 9. Implementation boundaries
 
-1. SG-001 contract and its API, authorization, data-traceability, schema, and readiness references have been reconciled through PR #40 and the repository documentation audit; future contract changes must update those artifacts together.
-2. SG-008 purpose mapping and database association guards were implemented via PR #46 and reconciled against the current MediaAsset relations. Any new MediaAsset association requires its matching purpose guard and PostgreSQL catalog/integration assertions.
-3. No new migration is required for the current Restricted Evidence/MediaAsset separation. Do not recreate existing schema; keep temporary Restricted Evidence state separate from MediaAsset purpose classification.
+1. Kontrak SG-001 beserta rujukan API, authorization, data-traceability, schema, dan readiness telah direkonsiliasi melalui PR #40 dan audit dokumentasi repository; perubahan kontrak berikutnya wajib memperbarui seluruh artefak tersebut secara bersamaan.
+2. Pemetaan purpose SG-008 dan database association guard telah diimplementasikan melalui PR #46 dan direkonsiliasi terhadap relasi MediaAsset saat ini. Setiap asosiasi MediaAsset baru memerlukan purpose guard yang sesuai dan PostgreSQL catalog/integration assertion.
+3. Pemisahan Restricted Evidence/MediaAsset saat ini tidak memerlukan migration baru. Jangan membuat ulang schema yang sudah ada; pertahankan state Restricted Evidence sementara secara terpisah dari klasifikasi purpose MediaAsset.
 4. Implementasikan storage/scanner adapter setelah schema, provider-neutral port, secrets, lifecycle, dan failure behavior disetujui.
 5. Jangan klaim runtime readiness sampai code, PostgreSQL tests, security tests, storage/scanner integration, dan CI evidence tersedia.
