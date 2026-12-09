@@ -298,6 +298,15 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - Definisi endpoint upload KTP dihapus dari kontrak NUN V1; checkout hanya mengirim NIK sebagai teks. Artefak schema/migration upload KTP lama di main harus dihapus melalui migration additive sebelum runtime checkout.
 - Konflik ringkasan API Expense attachment, Crew creation, step-up void, dan Outbox replay diselaraskan dengan kontrak detail.
 
+
+
+### Temuan rekonsiliasi skema lintas dokumen — 10 Desember 2026
+
+1. `PublicBookingAccessGrant` telah tercantum pada Domain, Logical Schema, Data Dictionary, API, dan Transaction Specification, tetapi semula terlewat dari tabel target dan urutan pembuatan pada DDL. Baris tabel dan urutan DDL kini telah ditambahkan; migration additive tetap belum ada di `main`.
+2. `RefundPayout` pada Prisma `main` hanya memiliki UNIQUE (`refund_id`, `payout_sequence`), sehingga belum menegakkan keputusan satu payout sukses per Refund. Gap `REFUND-PAYOUT-001` ditambahkan; target Data Dictionary/DDL kini menegakkan UNIQUE (`refund_id`), sedangkan percobaan gagal tetap berada pada `RefundPayoutAttempt`. Migration additive dan uji konkurensi masih diperlukan.
+3. Target `media_asset_upload_intents.payment_exception_id` sudah dipetakan di Data Dictionary/DDL dan tetap berstatus migration additive yang belum ada di `main`; urutan migration harus membuat PaymentException lebih dahulu sebelum menambah FK/CHECK dan association guard.
+4. Inventaris head PR #81 adalah 61 berkas Markdown (60 dokumen isi + 1 indeks); angka baseline `main` sebelum PR #81 tetap 60 berkas (59 dokumen isi + 1 indeks). Register dan indeks telah diperjelas agar kedua hitungan tidak tercampur.
+
 ### Temuan lintas domain baru yang sudah dicatat
 
 1. **API-ACCESS-001 — akses Booker setelah checkout:** `PublicCheckoutContext` hanya berlaku 30 menit idle/2 jam absolute dan menjadi COMPLETED. Ia tidak dapat menjadi credential pembayaran sampai H-3. Desain additive `PublicBookingAccessGrant` telah ditambahkan pada SG-001, logical schema, Data Dictionary, API, authorization, integration, use case, testing, traceability, dan readiness. Migration belum dibuat dan API Booking belum boleh dinyatakan final.
