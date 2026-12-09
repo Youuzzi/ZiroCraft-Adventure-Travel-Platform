@@ -29,7 +29,7 @@ Beberapa kalimat status pra-SG-008 pada spesifikasi CMS/API/Authorization lama m
 Telah digabung ke main:
 
 - PR #44 — penutupan desain engineering SG-008.
-- PR #46 — field purpose Prisma, MediaAssetUploadIntent, pemeriksaan purpose/visibility, typed target FK, financial claim terikat sumber, delapan association guard, publication check, fail-closed backfill, read-only preflight SQL, dan behavior probe.
+- PR #46 — field purpose Prisma, MediaAssetUploadIntent, pemeriksaan purpose/visibility, typed target FK baseline, financial claim terikat sumber, delapan association guard baseline, publication check, fail-closed backfill, read-only preflight SQL, dan behavior probe. Target tambahan `payment_exception_id` + association guard kesembilan untuk bukti RETURN_FUNDS belum ada di main dan memerlukan migration additive.
 - CI PR #46 #47846784125 lulus; CI push main #47847232577 lulus.
 
 Baseline main setelah PR #61: delapan migration, 100 tabel/model, 876 scalar columns, dan 198 CHECK constraints.
