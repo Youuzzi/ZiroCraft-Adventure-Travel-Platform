@@ -169,15 +169,8 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 ## 13. Keputusan dan pekerjaan yang masih terbuka
 
-Daftar ini membedakan keputusan bisnis NUN dari pekerjaan desain ZiroCraft. Tidak semua butir merupakan pertanyaan untuk NUN dan tidak boleh dijadikan default implementasi.
-
-### 13.1 Keputusan yang memang memerlukan NUN
-
-- Kebijakan pembatalan yang diminta peserta: kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
-- SLA refund yang boleh dijanjikan kepada pelanggan, termasuk titik awal penghitungan.
-- SLA refund publik jika NUN ingin menetapkan janji waktu; bukan penghambat desain internal.
-- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: nilai penyesuaian dan apakah dihitung per peserta atau per Booking. Jika tidak ada penyesuaian, gunakan nol.
-- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+### 13.1 Keputusan NUN
+Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Pembatalan peserta, refund, reschedule, forfeiture H-3/H-0, input NIK tanpa upload KTP, dan ketentuan komersial telah ditetapkan pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md). SLA refund publik hanya perlu ditetapkan jika NUN ingin menjanjikan target waktu; hal ini tidak menghalangi pencatatan refund internal. Kontak resmi, brand asset, dokumen merchant Midtrans, serta informasi domain/hosting merupakan materi onboarding.
 
 ### 13.2 Pekerjaan engineering ZiroCraft
 
