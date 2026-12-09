@@ -61,7 +61,7 @@
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
 - scan_status dan visibility independen. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
 - Public delivery mensyaratkan purpose CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role yang diizinkan template, dan owner status PUBLISHED.
-- Payment proof, refund payout proof, expense attachments, Restricted Evidence, dan private crew docs tidak boleh keluar melalui CMS public response atau CMS Media Library. KTP dicari/dibuka hanya melalui Restricted Evidence API dengan granular RBAC; tidak pernah melalui CMS.
+- Payment proof, refund payout proof, expense attachments, Restricted Evidence, dan private crew docs tidak boleh keluar melalui CMS public response atau CMS Media Library. Restricted Evidence generik hanya dapat diakses melalui API khusus dengan granular RBAC jika policy instalasi memang mewajibkannya; NUN V1 tidak mengumpulkan foto/scan KTP dan tidak memiliki alur pencarian atau pembukaan KTP.
 - Asset tanpa relation/provenance yang dapat dibuktikan tidak boleh otomatis diklasifikasikan CMS_CONTENT, CATALOG_CONTENT, atau purpose lain. Unclassified assets tetap blocked sampai ditinjau; cross-purpose references harus di-split.
 - Client tidak dapat mengubah scan status. Hanya authenticated scanner worker/callback yang boleh memindahkan state.
 - Revision-media FK menggunakan RESTRICT. Historical references tidak boleh rusak akibat detach/delete.
