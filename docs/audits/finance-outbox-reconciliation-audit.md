@@ -50,7 +50,7 @@ Laporan harus memisahkan ukuran berikut:
 8. FinanceAdjustment.
 9. Nilai rekonsiliasi yang terhubung ke fakta pembayaran yang diakui.
 
-Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP dengan pilihan tetap 50%, 60%, atau 70% dan satu pelunasan seluruh sisa kewajiban. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
+Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP tepat 50% dan satu pelunasan seluruh sisa kewajiban. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
 
 Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, pajak, penutupan periode akuntansi, chart of accounts, dan laporan keuangan wajib tetap di luar schema sampai kebijakan NUN/akuntansi ditetapkan.
 
