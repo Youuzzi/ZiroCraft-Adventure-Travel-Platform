@@ -10,7 +10,8 @@
 - Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
 - Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
 - PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah entitas terpisah.
-- Kebijakan pembatalan/refund peserta yang belum disepakati tidak boleh disimpulkan dari endpoint atau status teknis.\n- V1 tidak menyediakan formulir permintaan refund publik. Pelanggan menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
+- Kebijakan pembatalan/refund peserta yang belum disepakati tidak boleh disimpulkan dari endpoint atau status teknis.
+- V1 tidak menyediakan formulir permintaan refund publik. Pelanggan menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
 
 ## 2. Open Trip Booking
 
