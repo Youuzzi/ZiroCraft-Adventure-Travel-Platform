@@ -379,9 +379,10 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 6. **Catalog children:** travel_product_revisions, travel_product_revision_media, product_destinations, product_experiences, product_media, itinerary_variants, itinerary_days, product_facilities, product_requirements, product_safety_notices, price_packages, package_inclusions, product_add_ons, refund_policy_rules, checklist_items.
 7. **Scheduling:** departures, departure_cancellation_events, package_meeting_point_prices, departure_meeting_points, trip_executions.
 8. **Private Trip roots:** bookers, private_trip_requests, private_trip_offers, private_trip_offer_lines.
+   - **Private Trip access child:** public_private_trip_request_access_grants setelah private_trip_requests tersedia.
 9. **Booking root:** bookings setelah PrivateTripOffer tersedia.
 10. **Booking children:** booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, booking_cancellation_requests, capacity_allocations, idempotency_records, departure_cancellation_resolutions.
-11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_transactions, payment_transaction_participant_allocations, refunds, refund_payouts, refund_payout_attempts.
+11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_exceptions, payment_transactions, payment_transaction_participant_allocations, payment_exception_applications, payment_exception_resolutions, payment_allocation_adjustments, refunds, refund_payment_transaction_sources, refund_payouts, refund_payout_attempts.
 12. **Finance:** expenses, finance_adjustments, reconciliation_records.
 13. **Operations children:** checklist_records, crew_assignments, operational_notes.
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
