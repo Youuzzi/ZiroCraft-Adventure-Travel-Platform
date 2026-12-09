@@ -85,7 +85,7 @@ Setiap modul yang masuk sprint harus mengganti row agregat/range dengan traceabi
 - Exact permission code(s), resource scope, and step-up policy.
 - Exact transaction boundary, lock order, idempotency key scope, and outbox effects.
 - Exact unit/integration/e2e test file or test case ID, including negative authorization and concurrency.
-- Link to successful CI run/commit proving the behavior.
+- Tautkan workflow CI/commit yang berhasil dan benar-benar membuktikan perilaku tersebut.
 
 ## 5. Kontrak akses data
 
