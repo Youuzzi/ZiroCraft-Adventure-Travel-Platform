@@ -50,14 +50,17 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 6. BookingCancellationRequest bila use case memutuskan cancellation.
 7. PaymentObligation.
 8. PaymentException rows, urut UUID menaik bila lebih dari satu.
-9. PaymentSubmission.
-10. PaymentTransaction.
-11. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
-12. PaymentAllocationAdjustment rows.
-13. Refund dan refund source rows.
-14. TripExecution (existing row, atau insert di dalam transaksi start).
-15. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-16. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+9. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
+10. PaymentSubmission.
+11. PaymentTransaction.
+12. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
+13. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+14. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
+15. Refund dan refund source rows.
+16. RefundPayoutAttempt dan RefundPayout rows.
+17. TripExecution (existing row, atau insert di dalam transaksi start).
+18. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+19. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
 
@@ -275,10 +278,11 @@ Dalam satu transaksi:
 5. Catat keputusan verifikasi append-only.
 6. Jika ditolak, simpan alasan dan jangan buat PaymentTransaction.
 7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
-8. Hitung ulang jumlah terbayar dan saldo kewajiban dari transaksi yang diakui.
-9. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-10. Jika transisi Booking menjadi CONFIRMED, simpan perubahan Booking dan PaymentVerification dalam transaksi yang sama. Manifest membaca peserta confirmed melalui Booking dan CapacityAllocation; tidak ada attendance write atau Operations registration port.
-11. Buat audit dan outbox; commit.
+8. Buat PaymentTransactionParticipantAllocation untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran; jumlah alokasi wajib sama persis dengan nominal PaymentTransaction.
+9. Hitung ulang jumlah terbayar dan saldo kewajiban agregat dari transaksi yang diakui; paid-share/saldo peserta dihitung dari ledger alokasi.
+10. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
+11. Jika transisi Booking menjadi CONFIRMED, simpan perubahan Booking, PaymentVerification, dan ledger alokasi dalam transaksi yang sama. Manifest membaca peserta confirmed melalui Booking dan CapacityAllocation; tidak ada attendance write atau Operations registration port.
+12. Buat audit dan outbox; commit.
 
 Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.
 
@@ -302,7 +306,7 @@ Setiap dana yang benar-benar diterima tetapi belum dapat diakui sebagai PaymentT
 - Event provider yang sama hanya menghasilkan satu fakta exception; provider event/reference memiliki unique constraint dan idempotency. Callback dengan signature tidak valid ditolak dan dicatat sebagai security/audit event, bukan sebagai dana diterima.
 - PaymentException tidak membuat PaymentTransaction, tidak mengubah PaymentObligation menjadi PAID, tidak mengonfirmasi Booking, tidak mengalokasikan dana ke peserta, dan tidak menahan/mengambil kapasitas.
 - Receipt exception dapat diterapkan ke tahap melalui `PaymentExceptionApplication` setelah total receipt yang dipilih tepat memenuhi nominal tahap yang sah dan seluruh kondisi Booking/kapasitas terpenuhi. `PaymentExceptionResolution` hanya mencatat RETURN_FUNDS dengan payout reference dan bukti, atau CLOSE_DUPLICATE/CLOSE_INVALID bila tidak ada dana baru yang harus diakui. Semua tindakan memerlukan Admin berizin, step-up, alasan, sumber bukti, idempotency, dan audit.
-- Jika beberapa receipt exception digabung untuk memenuhi satu tahap, satu PaymentTransaction dibuat untuk nilai tahap yang tepat dan setiap receipt dihubungkan melalui PaymentExceptionApplication. Jumlah aplikasi tidak boleh melebihi nilai receipt; jumlah aplikasi untuk PaymentTransaction harus sama persis dengan nominal transaksi.
+- Jika beberapa receipt exception digabung untuk memenuhi satu tahap, satu PaymentTransaction dibuat untuk nilai tahap yang tepat, kemudian dibuat PaymentTransactionParticipantAllocation berdasarkan price snapshot/tahap pembayaran dan setiap receipt dihubungkan melalui PaymentExceptionApplication. Jumlah aplikasi tidak boleh melebihi nilai receipt; jumlah aplikasi untuk PaymentTransaction harus sama persis dengan nominal transaksi. Pembuatan transaksi, alokasi peserta, dan seluruh aplikasi receipt harus atomik.
 - Untuk Booking EXPIRED/CANCELLED atau kapasitas yang telah dilepas, aplikasi receipt ke PaymentTransaction ditolak secara default. Pemulihan hanya melalui use case Admin terpisah yang mengunci Departure/Booking, memeriksa ketersediaan, mengalokasikan kapasitas secara atomik, dan mencatat alasan; tidak ada reaktivasi otomatis.
 - Underpayment yang belum dilengkapi tetap menjadi exception dan tidak dapat memenuhi tahap DP/BALANCE. Overpayment hanya dapat menerapkan nominal tahap yang sah; kelebihan harus dikembalikan atau tetap menjadi dana unapplied yang tercatat.
 - PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution merupakan ledger append-only. Koreksi dilakukan melalui resolusi baru; jangan menimpa fakta receipt atau resolusi sebelumnya.
@@ -347,7 +351,7 @@ Untuk pembatalan peserta yang disetujui, peserta terkait menjadi `CANCELLED`; pa
 Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCESSING → PAID atau CANCELLED sesuai kebijakan final. Kegagalan transfer adalah status attempt, bukan kegagalan terminal kewajiban Refund.
 
 Saat menyetujui:
-1. Kunci Booking, PaymentObligation, seluruh PaymentTransaction sumber, lalu row PaymentTransactionParticipantAllocation untuk `booking_participant_id` milik Refund, kemudian Refund dan refund source rows sesuai urutan lock kanonis.
+1. Kunci Departure terkait, Booking, PaymentObligation, seluruh PaymentTransaction sumber, lalu row PaymentTransactionParticipantAllocation untuk `booking_participant_id` milik Refund, kemudian Refund dan refund source rows sesuai urutan lock kanonis.
 2. Setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama; transaksi milik peserta lain tidak boleh menjadi sumber Refund.
 3. Hitung jumlah refund yang sudah selesai dan jumlah yang sudah disetujui/berkomitmen tetapi belum selesai.
 4. Pastikan total komitmen refund pada PaymentObligation tidak melebihi total pembayaran bersih yang diterima; `source_amount` setiap row tidak melebihi sisa refundable share dari alokasi peserta pada transaksi tersebut; dan agregat sumber tidak melebihi paid-share peserta.
