@@ -415,4 +415,4 @@ Remaining readiness gates are not design blockers: application-layer NIK/address
 - [Backend Data Traceability](./backend-data-traceability.md)
 - [Backend Testing Specification](./backend-testing-specification.md)
 - [Backend Module Integration Contracts](./backend-module-integration-contracts.md)
-- [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [Schema Gap Design Closure Workplan](./v1-implementation-workplan.md)
