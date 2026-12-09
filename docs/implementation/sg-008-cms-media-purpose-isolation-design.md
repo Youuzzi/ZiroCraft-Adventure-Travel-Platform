@@ -81,15 +81,15 @@ Usulan:
 - Tambahkan `purpose varchar(32)` ke `MediaAsset`.
 - Final CHECK allowlist V1: `CMS_CONTENT`, `CATALOG_CONTENT`, `PAYMENT_PROOF`, `REFUND_PROOF`, `EXPENSE_ATTACHMENT`.
 - Kolom final harus NOT NULL setelah backfill selesai. Jangan memakai default `CMS_CONTENT`, `CATALOG_CONTENT`, atau purpose lain.
-- Purpose ditentukan oleh server-side domain upload workflow; client tidak mengirim atau mengubah purpose.
-- Purpose immutable setelah create. Backfill dilakukan sebelum immutable trigger dipasang. Runtime update purpose ditolak, termasuk oleh direct SQL dari application DB role.
+- Purpose ditentukan oleh alur upload domain yang dijalankan server; client tidak mengirim atau mengubah purpose.
+- Purpose bersifat immutable setelah dibuat. Backfill dilakukan sebelum immutable trigger dipasang. Perubahan purpose saat runtime ditolak, termasuk melalui SQL langsung dari role database aplikasi.
 - Rekomendasi tambahan: `storage_key` immutable setelah asset dibuat agar objek yang telah dipindai tidak dapat diganti di bawah metadata yang sama.
 
 ### 4.2 Pemetaan asosiasi ke purpose
 
 Database harus menegakkan pemetaan di §2.2 untuk semua INSERT dan UPDATE FK media. Association tidak boleh berpindah ke asset dengan purpose lain.
 
-**Rekomendasi enforcement V1:** generic PL/pgSQL trigger function yang menerima expected purpose melalui `TG_ARGV`, dipasang pada sembilan association tables. Trigger:
+**Rekomendasi penegakan V1:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan dipasang pada sembilan tabel asosiasi. Trigger:
 1. berjalan sebelum INSERT atau UPDATE kolom `media_asset_id`;
 2. jika media ID NULL dan relasi memang nullable, lanjutkan;
 3. membaca `media_assets.purpose` dari parent row;
@@ -98,7 +98,7 @@ Database harus menegakkan pemetaan di §2.2 untuk semua INSERT dan UPDATE FK med
 
 Tambahkan trigger terpisah yang menolak UPDATE `media_assets.purpose` dan `storage_key` setelah create. Trigger DB bukan pengganti authorization service; keduanya wajib.
 
-Alternatif composite FK dengan discriminator purpose pada setiap association row dapat digunakan bila hasil prototype menunjukkan lebih sederhana, tetapi menambah kolom discriminator berulang dan sinkronisasi Prisma/SQL. Baseline rekomendasi adalah trigger karena tiap association table mempunyai satu expected constant dan FK existing tetap utuh. CHECK biasa tidak dapat membaca row MediaAsset lain, sehingga tidak cukup untuk cross-table purpose enforcement.
+Alternatif composite FK dengan discriminator purpose pada setiap row asosiasi dapat digunakan bila hasil prototype menunjukkan pendekatan tersebut lebih sederhana. Namun, pendekatan ini menambah kolom discriminator berulang dan beban sinkronisasi Prisma/SQL. Rekomendasi baseline adalah trigger karena setiap tabel asosiasi memiliki satu konstanta purpose yang diharapkan dan FK yang sudah ada tetap dipertahankan. CHECK biasa tidak dapat membaca row MediaAsset lain sehingga tidak cukup untuk menegakkan purpose lintas tabel.
 
 Asset bukti/lampiran keuangan tidak boleh digunakan ulang pada record sumber yang berbeda. Tambahkan partial UNIQUE index untuk `payment_submissions.proof_media_asset_id`, `payment_exception_resolutions.proof_media_asset_id`, dan `expenses.attachment_media_asset_id` yang tidak null, serta UNIQUE constraint/index untuk `refund_payouts.proof_media_asset_id` yang wajib terisi. CMS_CONTENT dan CATALOG_CONTENT boleh digunakan oleh beberapa asosiasi dalam purpose masing-masing karena snapshot revision dapat menggunakan ulang asset visual yang sama.
 
@@ -117,9 +117,9 @@ Invarian wajib:
 - Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; add UNIQUE `(id, purpose)` on MediaAsset.
 - Kolom target terikat pada purpose: PAYMENT_PROOF wajib memiliki tepat satu `booking_id`; REFUND_PROOF wajib memiliki tepat satu target, yaitu `refund_payout_attempt_id` untuk RefundPayout atau `payment_exception_id` untuk PaymentExceptionResolution RETURN_FUNDS; EXPENSE_ATTACHMENT wajib memiliki tepat satu `expense_id`; CMS_CONTENT/CATALOG_CONTENT tidak memiliki kolom target keuangan. Target `payment_exception_id` memerlukan migration additive.
 - CHECK memastikan kombinasi target eksklusif dan target wajib sesuai purpose. Jangan gunakan pointer polymorphic generik `resource_type/resource_id`.
-- Upload intent keuangan hanya dapat di-claim satu kali. Status claim dan asosiasi sumber diubah dalam transaksi DB yang sama; asosiasi sumber juga memiliki unique index untuk proof/attachment.
+- Upload intent keuangan hanya dapat di-claim satu kali. Status claim dan asosiasi sumber diubah dalam transaksi DB yang sama; asosiasi sumber juga memiliki indeks unik untuk proof/attachment.
 - `MediaAsset.scan_status = CLEAN` wajib sebelum claim; status upload intent saja tidak berarti scanner telah menyetujui asset.
-- MediaAssetUploadIntent merupakan record workflow upload yang persisten, bukan row wajib untuk setiap MediaAsset; MediaAsset CMS/Catalog legacy/impor dapat tersedia tanpa intent. Workflow upload baru membuat satu intent untuk setiap asset baru.
+- MediaAssetUploadIntent merupakan record workflow upload yang persisten, bukan row wajib untuk setiap MediaAsset. MediaAsset CMS/Catalog legacy/impor dapat tersedia tanpa intent; workflow upload baru membuat satu intent untuk setiap asset baru.
 - CHECK `(status = 'CLAIMED') = (claimed_at IS NOT NULL)`; CLAIMED hanya valid untuk PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT. REFUND_PROOF dapat di-claim oleh RefundPayout atau PaymentExceptionResolution RETURN_FUNDS. Upload intent CMS_CONTENT/CATALOG_CONTENT tetap UPLOADED dan tidak pernah di-claim satu kali. Status UPLOADED/CLAIMED mewajibkan `uploaded_at`; `expires_at` hanya mengakhiri otorisasi upload, bukan upload yang sudah diverifikasi. Asset UPLOADED yang belum terasosiasi menjadi kandidat cleanup setelah `uploaded_at` + masa tenggang konfigurasi jika tidak memiliki asosiasi/Legal Hold.
 - `media_asset_id`, `purpose`, dan referensi target bertipe bersifat immutable setelah intent dibuat. Hanya field lifecycle `status`/`claimed_at` yang dapat berubah melalui workflow pemiliknya. Transisi status yang diizinkan: AUTHORIZED → UPLOADED; AUTHORIZED → EXPIRED setelah `expires_at`; AUTHORIZED/UPLOADED → REVOKED bila dibatalkan atau ditolak oleh security workflow; UPLOADED → CLAIMED hanya untuk purpose keuangan. EXPIRED, REVOKED, dan CLAIMED bersifat terminal. EXPIRED hanya berlaku sebelum upload terverifikasi; UPLOADED tidak menjadi expired hanya karena `expires_at` terlewati.
 - Asset CMS/Catalog boleh tetap tidak di-claim dan dipasang ke beberapa record revision/sumber dengan purpose yang sama. Evidence keuangan memiliki relasi satu-ke-satu dengan record sumbernya.
@@ -131,8 +131,8 @@ Target-binding guard pada asosiasi keuangan wajib memvalidasi purpose dan resour
 - PaymentSubmission: upload intent harus PAYMENT_PROOF, UPLOADED, MediaAsset CLEAN + RESTRICTED, dan `MediaAssetUploadIntent.booking_id` harus sama dengan Booking yang ditelusuri melalui `PaymentSubmission.payment_obligation_id`. `expires_at` tidak diperiksa ulang setelah status menjadi UPLOADED. Claim intent dan pembuatan PaymentSubmission dilakukan dalam transaksi yang sama.
 - RefundPayout: upload intent harus REFUND_PROOF dan menargetkan RefundPayoutAttempt dengan `refund_id` yang sama dengan `refund_id` payout; `payout_id` pada attempt yang berhasil harus menunjuk ke RefundPayout tersebut. Gunakan deferred constraint trigger atau validasi setara pada tingkat transaksi karena relasi payout dan attempt diselesaikan dalam satu transaksi.
 - PaymentExceptionResolution: untuk RETURN_FUNDS, upload intent harus REFUND_PROOF, `payment_exception_id` harus sama dengan exception yang di-resolve, asset harus UPLOADED/CLEAN/RESTRICTED, dan claim harus atomik dengan pencatatan resolusi. `proof_media_asset_id` tidak digunakan untuk CLOSE_DUPLICATE/CLOSE_INVALID.
-- Expense: upload intent harus EXPENSE_ATTACHMENT, target Expense.id yang sama, berstatus UPLOADED, dan MediaAsset CLEAN + RESTRICTED. expires_at tidak diperiksa ulang setelah status UPLOADED. Attach dan mark CLAIMED secara atomik.
-- Upload intent keuangan yang sudah di-claim tidak dapat digunakan ulang atau dipindahkan ke record sumber lain. UPDATE asosiasi yang mengganti proof/attachment harus menggunakan intent baru dan mempertahankan lifecycle audit/retensi asset lama.
+- Expense: upload intent harus EXPENSE_ATTACHMENT, menargetkan Expense.id yang sama, berstatus UPLOADED, dan MediaAsset CLEAN + RESTRICTED. `expires_at` tidak diperiksa ulang setelah status UPLOADED. Pemasangan lampiran dan perubahan status menjadi CLAIMED dilakukan secara atomik.
+- Upload intent keuangan yang sudah di-claim tidak dapat digunakan ulang atau dipindahkan ke record sumber lain. UPDATE asosiasi yang mengganti proof/attachment harus menggunakan intent baru serta mempertahankan jejak audit dan retensi asset lama.
 
 ### 4.4 Matriks guard purpose
 
@@ -182,12 +182,12 @@ Setiap alur membuat MediaAsset dalam quarantine, memverifikasi object/checksum/u
 
 ### 5.3 Batas pembacaan dan otorisasi
 
-- CMS Media Library list/read/attach hanya untuk `CMS_CONTENT`; tidak dapat menemukan `CATALOG_CONTENT`, payment/refund/expense assets.
-- Catalog media management hanya untuk `CATALOG_CONTENT`; tidak memakai CMS permission.
-- Payment submission metadata dan binary adalah dua operasi berbeda. `payment.submission.read` tidak otomatis memberi file download. Tambahkan permission granular `payment.submission.proof.read` untuk binary dengan Booking/Payment scope, reason, audit, dan step-up sesuai sensitivity policy.
-- Refund metadata dan payout proof dipisahkan. Tambahkan `payment.refund.payout.proof.read` untuk binary, subject scope, fresh step-up, reason, dan audit.
-- Finance expense metadata tidak otomatis memberi file access. Tambahkan `finance.expense.attachment.read`; upload mengikuti `finance.expense.create` plus explicit attachment upload authorization atau permission `finance.expense.attachment.upload`.
-- Public visitor tidak dapat membaca MediaAsset langsung berdasarkan UUID/storage key. Public delivery hanya melalui MediaDeliveryService yang memeriksa publication snapshot.
+- Operasi list/read/attach CMS Media Library hanya berlaku untuk `CMS_CONTENT`; asset `CATALOG_CONTENT`, payment/refund/expense tidak dapat ditemukan.
+- Pengelolaan media Catalog hanya berlaku untuk `CATALOG_CONTENT` dan tidak menggunakan permission CMS.
+- Pembacaan metadata PaymentSubmission dan binary merupakan dua operasi berbeda. `payment.submission.read` tidak otomatis memberi hak mengunduh file. Tambahkan permission granular `payment.submission.proof.read` untuk binary dengan scope Booking/Payment, alasan, audit, dan step-up sesuai kebijakan sensitivitas.
+- Pembacaan metadata Refund dan bukti payout dipisahkan. Tambahkan `payment.refund.payout.proof.read` untuk binary dengan scope subjek, fresh step-up, alasan, dan audit.
+- Pembacaan metadata Expense tidak otomatis memberi akses file. Tambahkan `finance.expense.attachment.read`; upload mengikuti `finance.expense.create` ditambah otorisasi upload lampiran eksplisit atau permission `finance.expense.attachment.upload`.
+- Pengunjung publik tidak dapat membaca MediaAsset secara langsung berdasarkan UUID/storage key. Delivery publik hanya melalui MediaDeliveryService yang memeriksa snapshot publikasi.
 - `RestrictedEvidenceRecord` memakai permission `evidence.restricted.*`, bukan CMS/Media permissions.
 
 Nama permission dan role-to-permission mapping ditentukan ZiroCraft sebagai desain engineering. NUN menetapkan staf nyata yang memperoleh akses berdasarkan tanggung jawabnya; tidak ada role Admin yang otomatis mendapat semua permission.
@@ -202,9 +202,9 @@ Public delivery hanya untuk:
 - usage role diizinkan oleh template;
 - tidak ada kondisi unpublish/supersede/withdraw yang membatalkan delivery.
 
-`GalleryItem` dan `ProductMedia` adalah source/editing relations, bukan public delivery source langsung. Public website membaca snapshot PageRevisionMedia, SiteConfigurationRevisionMedia, atau TravelProductRevisionMedia sesuai owner. CLEAN + PUBLIC tanpa published revision association tidak menghasilkan public URL.
+`GalleryItem` dan `ProductMedia` merupakan relasi sumber/editing, bukan sumber delivery publik secara langsung. Website publik membaca snapshot PageRevisionMedia, SiteConfigurationRevisionMedia, atau TravelProductRevisionMedia sesuai owner. Status CLEAN + PUBLIC tanpa asosiasi revision yang dipublikasikan tidak menghasilkan public URL.
 
-Payment/refund/expense assets tidak pernah public walaupun `visibility` salah dikonfigurasi menjadi PUBLIC; purpose guard pada delivery harus menolak. Sebagai defense-in-depth, non-public purposes wajib menggunakan `visibility = RESTRICTED` pada create dan delivery tetap deny public.
+Asset Payment/refund/expense tidak pernah bersifat publik walaupun `visibility` salah dikonfigurasi menjadi PUBLIC; purpose guard pada delivery harus menolaknya. Sebagai defense-in-depth, purpose non-publik wajib menggunakan `visibility = RESTRICTED` saat dibuat dan delivery tetap harus menolak akses publik.
 
 ## 6. Rencana backfill dan migration
 
@@ -214,11 +214,11 @@ Sebelum migration enforcement:
 1. Hitung seluruh MediaAsset.
 2. Hitung references dari masing-masing sembilan association columns.
 3. Bentuk reference set per asset ID dan kelompokkan menurut purpose.
-4. Audit upload origin/audit metadata bila asset belum mempunyai association.
-5. Simpan manifest source asset, reference counts, checksum, storage object version, dan proposed classification.
-6. Migration berhenti bila ada missing object, checksum mismatch, ambiguous provenance, or unresolved cross-purpose asset.
+4. Audit asal upload dan metadata audit bila asset belum memiliki asosiasi.
+5. Simpan manifest asset sumber, jumlah referensi, checksum, versi object storage, dan klasifikasi yang diusulkan.
+6. Migration harus dihentikan bila object hilang, checksum tidak cocok, asal-usul ambigu, atau asset lintas purpose belum terselesaikan.
 
-Preflight SQL read-only (jalankan terhadap database target yang tepat sebelum membuat migration manifest):
+Preflight SQL read-only (jalankan terhadap database target yang tepat sebelum membuat manifest migration):
 
 ```sql
 WITH media_refs AS (
@@ -275,9 +275,9 @@ ORDER BY purpose_count DESC, reference_count DESC, id;
 ```
 
 Interpretation:
-- `purpose_count > 1`: cross-purpose asset; split and remap before enforcement.
-- `purpose_count = 1` and purpose is financial with `distinct_source_count > 1`: same-purpose financial reuse; split per source record.
-- `reference_count = 0`: orphan candidate; prove upload provenance/legal hold or quarantine/retire. Do not default to CMS_CONTENT.
+- `purpose_count > 1`: asset lintas purpose; pisahkan dan petakan ulang sebelum penegakan.
+- `purpose_count = 1` dan purpose bersifat finansial dengan `distinct_source_count > 1`: penggunaan ulang asset finansial dalam purpose yang sama; pisahkan per record sumber.
+- `reference_count = 0`: kandidat orphan; buktikan asal upload/legal hold atau karantina/pensiunkan. Jangan menetapkan CMS_CONTENT sebagai default.
 - Storage key/checksum kosong/null, ukuran tidak valid, atau scan state bukan CLEAN: quarantine/rekonsiliasi; jangan publikasikan atau pasang sebagai bukti tepercaya.
 - Query hanya menginventarisasi asosiasi database. Verifikasi storage adapter secara terpisah wajib memastikan object tersedia, versi object immutable, ukuran byte, dan checksum; jangan menyimpulkan object tersedia hanya karena `storage_key` tidak null.
 - Simpan hasil, row sumber, verifikasi object, rencana split/remap, reviewer, dan keputusan dalam migration manifest bertanda tangan/berversi. Jalankan ulang tepat sebelum migration dan batalkan jika manifest tidak lagi cocok dengan inventaris aktual.
@@ -298,7 +298,7 @@ Interpretation:
 | Tidak ada association | Gunakan provenance upload yang dapat dibuktikan; jika tidak ada, biarkan unclassified/blocked dan lakukan manual review atau retire |
 | Object missing/checksum invalid | Quarantine; jangan klasifikasikan atau publish |
 
-Untuk setiap legacy financial association yang valid dan unik, buat MediaAssetUploadIntent berstatus CLAIMED dengan typed target yang cocok (Booking, RefundPayoutAttempt, atau Expense) dan claimed_at yang dapat ditelusuri. Jika satu asset dipakai oleh lebih dari satu financial source record, split binary/MediaAsset terlebih dahulu dan buat satu intent CLAIMED per source record. Legacy CMS/Catalog asset tidak wajib memiliki upload intent.
+Untuk setiap asosiasi finansial legacy yang valid dan unik, buat MediaAssetUploadIntent berstatus CLAIMED dengan target bertipe yang sesuai (Booking, RefundPayoutAttempt, PaymentException hanya setelah migration target tersedia, atau Expense) dan `claimed_at` yang dapat ditelusuri. Jika satu asset dipakai oleh lebih dari satu record sumber finansial, pisahkan binary/MediaAsset terlebih dahulu dan buat satu intent CLAIMED per record sumber. Asset CMS/Catalog legacy tidak wajib memiliki upload intent.
 
 Jangan menebak purpose dari `uploaded_by_user_id` saja. Uploader dapat memiliki lebih dari satu tanggung jawab; provenance harus berasal dari route/domain upload yang dapat dibuktikan atau association yang tidak ambigu.
 
