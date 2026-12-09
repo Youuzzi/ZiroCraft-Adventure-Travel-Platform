@@ -130,7 +130,8 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
-| PublicBookingAccessGrant | Target additive milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |\n| BookingParticipant | Data peserta yang terikat pada Booking |
+| PublicBookingAccessGrant | Target additive milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
+| BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
 | BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
 | BookingPriceSnapshotLine | Baris rincian harga pada snapshot Booking |
