@@ -156,7 +156,7 @@ Response sukses memuat:
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (50, 60, or 70 for DEPOSIT_AND_BALANCE), `depositAmount` (server-calculated from the total Booking amount), `nextPaymentStage`. These are Booking-level aggregate amounts; no participant-level payment allocation or status is returned.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (50, 60, atau 70 untuk DEPOSIT_AND_BALANCE), `depositAmount` (dihitung server dari total nominal Booking), `nextPaymentStage`. Seluruh nominal merupakan agregat pada tingkat Booking; tidak ada alokasi atau status pembayaran pada tingkat peserta yang dikembalikan.
 - `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
@@ -294,7 +294,7 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | Category, basis, duration/action, effective period | Wajib |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Wajib |
 
-Outbox worker memakai workload identity, bukan Admin session. Delivery bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent append-only; Restricted Evidence encrypted/private, case-scoped, purpose-bound, dan tidak pernah memiliki public URL. Admin search hanya dari Booking/participant/Departure scope; tidak ada global KTP listing, NIK search, atau bulk export V1. Search, metadata read, dan file read adalah permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Jabatan Admin tidak otomatis memberi akses KTP. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan mengabaikan subject yang masih di-hold.
+Outbox worker memakai workload identity, bukan session Admin. Pengiriman bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent bersifat append-only; Restricted Evidence dienkripsi/privat, dibatasi berdasarkan case, terikat pada purpose, dan tidak pernah memiliki public URL. Pencarian Admin hanya dapat dimulai dari cakupan Booking/peserta/Departure; V1 tidak menyediakan daftar KTP global, pencarian NIK, atau bulk export. Search, pembacaan metadata, dan pembacaan file merupakan permission terpisah; pembacaan file memerlukan step-up terbaru, purpose/alasan, dan audit. Jabatan Admin tidak otomatis memberikan akses KTP. Legal Hold hanya menahan subject yang tertaut; retention worker mengikuti policy aktif dan melewati subject yang masih berada dalam hold.
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
@@ -310,7 +310,7 @@ Idempotency tidak menggantikan constraint database. Unique business key, conditi
 
 Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-permission assignment adalah konfigurasi instalasi dan tidak ditetapkan oleh nama role di frontend.
 
-- Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`. MFA self-service is authorized by current-session ownership rather than staff RBAC grants; cross-user MFA administration requires a separate future permission/workflow.
+- Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`. MFA self-service diotorisasi berdasarkan kepemilikan session saat ini, bukan grant RBAC staf; administrasi MFA lintas pengguna memerlukan permission/workflow terpisah di masa depan.
 - CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`.
@@ -334,10 +334,10 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 ## Client-confirmed payment and participant requirements
 
 - Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with one aggregate Booking-level DP payment of 50%, 60%, or 70% of the total Booking amount, followed by one final payment of the entire remaining balance. All Open Trip and Private Trip products support DP. No participant-level payment allocation/status is tracked; group collection arrangements are outside system scope.
-- Balance deadline: no later than H-3 before Departure.
-- Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
-- Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
+- Tenggat pelunasan: paling lambat H-3 sebelum Departure.
+- Metode yang ditargetkan: QRIS, Virtual Account, dan e-Wallet; integrasi provider masih menjadi dependensi engineering.
+- Admin dapat melakukan rekonsiliasi manual atas dana aktual setelah memeriksa catatan bank/provider; bukti unggahan saja bukan transaksi yang telah diakui.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment selected at 50%, 60%, or 70% of total Booking amount or FULL 100% is verified. The transition is system-owned. Confirmed Booking participants become eligible for the Departure manifest; no attendance record or Operations registration workflow is created.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking—DP yang dipilih sebesar 50%, 60%, atau 70% dari total Booking, atau FULL 100%—berhasil diverifikasi. Transisi ini dikendalikan sistem. Peserta dari Booking yang telah dikonfirmasi menjadi eligible untuk manifest Departure; tidak dibuat attendance record atau workflow registrasi Operations.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).
