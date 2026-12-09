@@ -280,14 +280,14 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 - Test bahwa public API tidak dapat mengakses draft, PII, payment evidence, Finance, Audit atau Restricted Evidence.
 - Test provider outage tidak membatalkan transaksi bisnis yang sudah commit.
 
-## 11. Keputusan yang masih terbuka
+## 11. Keputusan engineering yang masih terbuka
 
-- Provider gateway dan webhook contract jika dipilih.
-- Provider email/WhatsApp dan template/consent policy.
-- Apakah public booking flow perlu notification channel tambahan.
-- Retention untuk Outbox, NotificationDelivery, NotificationDeliveryAttempt dan idempotency record.
-- Apakah event bus eksternal diperlukan pada masa depan; tidak menjadi prasyarat V1 modular monolith.
+- Pemilihan provider pembayaran dan kontrak webhook sesuai metode target QRIS, Virtual Account, dan e-Wallet.
+- Pemilihan provider email, template, konfigurasi consent, dan delivery policy. Koordinasi WhatsApp operasional NUN tetap manual pada V1.
+- Penentuan kanal notifikasi otomatis yang benar-benar diperlukan pada V1 berdasarkan kontrak produk dan biaya operasional.
+- Durasi retensi Outbox, NotificationDelivery, NotificationDeliveryAttempt, dan idempotency record sebagai keputusan teknis dengan mempertimbangkan kebutuhan audit/retensi yang berlaku.
+- Event bus eksternal hanya dievaluasi jika ada kebutuhan skala/arsitektur di masa depan; bukan prasyarat modular monolith V1.
 
 
 
-Schema gap proposals for direct-checkout participant persistence, checkout-bound Restricted Evidence upload, MediaAsset purpose classification, and the minimal Departure crew roster are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md), and the [SG-004 minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md). The detailed MediaAsset purpose/owner map, `MediaAssetUploadIntent` source binding, eight association-purpose guards, and backfill plan are specified in [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md); do not introduce generic cross-domain media attach workarounds. The integration contracts must not use workarounds that violate those boundaries.
+Usulan kesenjangan schema untuk persistence peserta pada checkout langsung, unggahan Restricted Evidence yang terikat checkout, klasifikasi purpose MediaAsset, dan roster kru Departure sederhana dikonsolidasikan pada [Blueprint Resolusi Kesenjangan Schema V1](./schema-gap-resolution-blueprint.md), [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md), serta [Spesifikasi Roster Kru Departure Sederhana SG-004](./sg-004-minimal-departure-crew-roster-specification.md). Peta purpose/owner MediaAsset, binding sumber `MediaAssetUploadIntent`, delapan association-purpose guard, dan rencana backfill dijelaskan pada [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md); jangan membuat workaround attach media generik lintas domain. Kontrak integrasi tidak boleh menggunakan workaround yang melanggar batas tersebut.
