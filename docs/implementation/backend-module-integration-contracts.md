@@ -159,7 +159,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 
 ### 4.4 Payment verification dan Booking transition
 
-1. Untuk verifikasi manual, baca `departure_id` Booking tanpa lock, kunci Departure terlebih dahulu, lalu kunci Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai urutan transaksi kanonis.
+1. Klaim IdempotencyRecord terlebih dahulu. Untuk verifikasi manual, baca `departure_id` Booking tanpa lock, kunci Departure, lalu kunci Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai urutan transaksi kanonis.
 2. Validasi submission, aktor/permission, fresh MFA step-up, tahap pembayaran, nominal aktual, dan belum adanya transaksi yang diakui untuk tahap tersebut.
 3. Catat PaymentVerification secara append-only. Jika ditolak, simpan alasan dan jangan membuat PaymentTransaction.
 4. Jika diterima, buat tepat satu PaymentTransaction agregat dengan referensi submission unik.
