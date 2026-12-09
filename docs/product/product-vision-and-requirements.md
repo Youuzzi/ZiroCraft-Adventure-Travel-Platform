@@ -42,6 +42,13 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Owner mengelola pembuatan akun Admin, Finance, Content Editor, Operations, dan pengguna lain sesuai kebutuhan.
 - Akun, kredensial, sesi, dan data bisnis setiap instalasi harus terisolasi.
 
+## 3.2 Tanggung jawab konten dan pengalaman pengguna
+
+- ZiroCraft merancang UI/UX website publik dan Admin dengan TigaDewa Adventure sebagai referensi pengalaman/navigasi; NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem.
+- ZiroCraft menyediakan template CMS, field, validasi, preview, revision, publication, dan API. NUN mengisi serta mengelola konten bisnis melalui CMS setelah handoff.
+- NUN menyediakan identitas merek final (nama/logo/brand asset) dan informasi kontak resmi. Konten seperti profil perusahaan, visi/misi, deskripsi paket, destinasi, itinerary, inclusions/exclusions, foto/video, dan portofolio merupakan tanggung jawab NUN untuk diisi melalui CMS/Catalog, bukan pertanyaan desain sistem.
+- CMS V1 adalah structured content management dengan template tetap, bukan page builder. Artikel/blog publik tidak termasuk V1.
+
 ## 4. Pengguna dan aktor
 
 | Aktor | Tanggung jawab utama |
@@ -49,9 +56,9 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 | Pengunjung publik | Menjelajahi konten dan produk perjalanan serta mengirim pemesanan sebagai tamu |
 | Owner | Pemilik kendali instalasi dan pengelola pengguna serta konfigurasi utama |
 | Admin | Mengelola kegiatan operasional sesuai izin |
-| Content Editor | Mengelola Page statis, SiteConfiguration, FAQ, navigasi, galeri, media, dan field konten publik sesuai template CMS |
+| Content Editor | Mengelola halaman statis, SiteConfiguration, FAQ, navigasi, galeri/portofolio, media, dan field konten publik sesuai template CMS |
 | Finance | Memeriksa transaksi, pencatatan keuangan, dan laporan sesuai izin |
-| Operations | Menangani jadwal, manifest peserta terdaftar, roster kru sederhana, checklist pelaksanaan, dan catatan perjalanan; koordinasi peserta PRE_TRIP dan konfirmasi kehadiran tetap offline |
+| Operations | Menangani jadwal, manifest peserta terdaftar, roster kru sederhana, checklist ON_TRIP/POST_TRIP, dan catatan perjalanan; koordinasi peserta PRE_TRIP dan konfirmasi kehadiran tetap offline |
 | Kru lapangan | Menjalankan tugas perjalanan sesuai penugasan; bukan otomatis pengguna aplikasi |
 | Petugas verifikasi pembayaran | Memeriksa bukti dan mencatat keputusan sesuai izin yang diberikan |
 
@@ -59,14 +66,14 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 
 ## 5. Area kemampuan produk
 
-1. **Website publik dan konten:** halaman statis, navigasi, galeri, tim, FAQ, kontak, SEO, dan media. Article bukan bagian CMS V1; konten tim, bila diperlukan, menggunakan field template Page.
+1. **Website publik dan konten:** halaman statis Home, About, Services, Contact, Header/Footer, navigasi, galeri/portofolio, FAQ, SEO, dan media. Article/blog publik bukan bagian CMS V1.
 2. **Destinasi:** taksonomi dan katalog destinasi.
 3. **Produk perjalanan:** deskripsi, tipe partisipasi, kategori pengalaman, fasilitas, persyaratan, dan informasi keselamatan.
 4. **Harga:** paket, komponen harga, biaya tambahan, titik kumpul, serta snapshot harga pada transaksi.
 5. **Jadwal dan kapasitas:** keberangkatan, kuota, ketersediaan, dan status jadwal.
 6. **Pemesanan:** data pemesan, peserta, referensi pemesanan, status, pembatalan, dan kedaluwarsa.
 7. **Pembayaran:** tagihan, instruksi, bukti transfer, verifikasi, pengembalian dana, dan integrasi penyedia pembayaran bila diaktifkan.
-8. **Operasional perjalanan:** daftar peserta dan manifest dari Booking CONFIRMED, checklist ON_TRIP/POST_TRIP, roster kru sederhana per Departure, dan catatan pelaksanaan. Panduan peserta adalah konten paket CMS; koordinasi PRE_TRIP dilakukan offline.
+8. **Operasional perjalanan:** daftar peserta dan manifest dari Booking CONFIRMED dengan CapacityAllocation yang memenuhi syarat, checklist ON_TRIP/POST_TRIP, roster kru sederhana per Departure, dan catatan pelaksanaan. Panduan peserta adalah konten paket CMS; koordinasi PRE_TRIP dilakukan offline.
 9. **Tim dan kru:** CrewProfile dan pencatatan roster per Departure dengan role label bebas; konfirmasi/availability offline. Tidak ada role catalogue, multi-role/overlap automation, atau planned-to-actual handoff V1.
 10. **Keuangan:** pencatatan fakta keuangan, biaya, rekonsiliasi, dan laporan.
 11. **Administrasi dan keamanan:** identitas, RBAC, MFA, audit, notifikasi, dan pengaturan instalasi.
