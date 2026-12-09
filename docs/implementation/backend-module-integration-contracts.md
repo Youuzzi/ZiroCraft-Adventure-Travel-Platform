@@ -337,7 +337,7 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 - Test bahwa public API tidak dapat mengakses draft, PII, payment evidence, Finance, Audit atau Restricted Evidence.
 - Test provider outage tidak membatalkan transaksi bisnis yang sudah commit.
 
-## 11. Keputusan engineering yang masih terbuka
+## 11. Pekerjaan engineering dan dependensi integrasi yang belum selesai
 
 - Midtrans telah dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet; pekerjaan tersisa adalah onboarding merchant, konfigurasi credential/webhook, dan implementasi integrasi.
 - Kontrak `PublicBookingAccessGrant` dan cookie capability telah ditetapkan; migration additive, persistence, runtime cookie, dan pengujian masih harus dibuat sebelum API Booking dinyatakan siap. Context checkout yang COMPLETED tidak boleh dipakai sebagai akses pasca-checkout.
