@@ -36,7 +36,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
-| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking yang dipilih pada 50%, 60%, atau 70%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
+| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking tepat 50%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
 | Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Tidak melunasi sampai H-3 menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund. |
 | Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
 | Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
@@ -75,10 +75,10 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
-- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP 50%, 60%, atau 70% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
+- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
 - [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100%; kalkulasi payment service serta integration test batas pada level service masih harus diimplementasikan; validasi batas CHECK PostgreSQL lulus di CI.
-- [x] Nominal tahap divalidasi server-side; DP 50%, 60%, atau 70%, balance adalah seluruh sisa kewajiban.
-- [x] Allowlist bisnis DP hanya 50%, 60%, atau 70%; meskipun CHECK database mengizinkan rentang 50% sampai di bawah 100%, application service wajib menolak persentase lain dan mengujinya.
+- [x] Nominal tahap divalidasi server-side; DP tepat 50%, balance adalah seluruh sisa kewajiban.
+- [x] Policy bisnis hanya DP tepat 50%; CHECK database legacy yang mengizinkan rentang 50% sampai di bawah 100% harus diperketat melalui migration additive. Client hanya memilih payment plan dan application service menghitung DP otomatis.
 - [x] Desain ledger alokasi immutable per peserta, adjustment append-only, `Refund.booking_participant_id`, nullable legacy `payment_transaction_id`, dan `refund_payment_transaction_sources` untuk menghubungkan DP/BALANCE telah ditetapkan. Seluruhnya masih memerlukan migration additive, locking, runtime, dan integration test; belum tersedia pada Prisma main.
 - [x] Desain PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution telah ditetapkan untuk under/overpayment, receipt terlambat, dan dana yang belum dapat diakui. Migration additive, runtime, serta PostgreSQL integration test masih menjadi pekerjaan engineering.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; satu Refund hanya boleh memiliki satu payout sukses dengan amount tepat sama dengan approved_amount.
@@ -125,7 +125,7 @@ SLA refund publik tidak dijanjikan pada V1. Penyesuaian harga Meeting Point defa
 
 Pelepasan CapacityAllocation, urutan transaksi/locking, model exception under/overpayment, alokasi pembayaran internal per peserta, provider integration, serta kontrol audit merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
 
-Pilihan DP 50%, 60%, atau 70%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
+DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
@@ -162,7 +162,7 @@ Pilihan DP 50%, 60%, atau 70%, FULL 100%, deadline pelunasan H-3, expiry instruk
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
-- Pilihan DP ditetapkan 50%, 60%, atau 70%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
+- DP ditetapkan tepat 50%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan paling lambat H-3 sebelum Departure.
 - Data Pemesan dan data peserta dipisahkan; satu Booker dapat mengisi seluruh data peserta dalam satu sesi checkout, tanpa konfirmasi individual peserta. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
 - Satu bootstrap Owner nyata per instalasi; tidak ada dummy accounts.
