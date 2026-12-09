@@ -141,7 +141,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| FIN-001 | Read Finance overview | Admin; finance read | Show separate booking value, recognized cash and outstanding balance aggregated per Booking, refund paid, expenses, adjustments | Measures have explicit definitions; Finance overview remains aggregated per Booking and does not expose participant-level allocation/status; not formal GL/revenue recognition | Aggregate arithmetic, status separation, access isolation |
+| FIN-001 | Membaca ringkasan Finance | Admin; finance.read | Menampilkan booking value, kas yang diakui, saldo kewajiban agregat per Booking, refund paid, expenses, dan adjustments secara terpisah | Definisi metrik harus eksplisit; ringkasan Finance tetap agregat per Booking dan tidak mengekspos ledger alokasi/status kewajiban peserta; bukan GL/pengakuan pendapatan formal | Aritmetika agregat, pemisahan status, isolasi akses |
 | FIN-002 | Record expense | Admin; expense create | Create expense with category, amount, date, optional private evidence | Decimal/currency; source record immutable except controlled void | Invalid category, duplicate idempotency |
 | FIN-003 | Void expense | Admin; expense void | Void with reason/audit | No hard delete or silent rewrite | Missing reason, unauthorized void |
 | FIN-004 | Create Finance adjustment | Admin; adjustment create | Append adjustment/reversal | Append-only semantics; source facts untouched | Duplicate source, reversal trace |
