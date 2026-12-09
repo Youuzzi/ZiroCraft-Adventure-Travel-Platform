@@ -24,13 +24,13 @@
 | Actor | Identitas | Batas akses |
 |---|---|---|
 | Public visitor | Anonymous | Published site/catalog, availability read, public request/booking flow yang terverifikasi |
-| Booker | Verified access context untuk Booking miliknya | Ringkasan Booking dan submission pembayaran terbatas; tidak otomatis melihat semua PII peserta |
+| Booker | Cookie `PublicBookingAccessGrant` yang valid untuk satu Booking | Ringkasan aman Booking, instruksi pembayaran, upload bukti, dan PaymentSubmission; tidak otomatis melihat PII peserta |
 | Admin staff | User + session + effective permissions | Hanya resource/action yang diizinkan; scope berdasarkan modul dan konteks resource |
 | System worker | Workload identity | Hanya job/action yang diberikan service permission; tidak menggunakan akun Admin manusia |
 | Payment provider | Verified provider identity/signature | Hanya callback/event yang sesuai integrasi aktif; tidak dapat memilih status internal |
 | Authorized authority recipient | Bukan actor aplikasi | Penerima disclosure; identitas, legal basis, scope dan keputusan dicatat oleh Admin berwenang |
 
-## 3. Permission catalog dan resource scope
+## Akses publik Booking tanpa akun pelanggan\n\n- `bookingReference` hanya locator, bukan credential. Public Booking read/mutation setelah checkout memerlukan cookie capability `PublicBookingAccessGrant` yang hash-nya cocok dengan Booking tujuan.\n- Cookie diterbitkan setelah Booking/Offer acceptance commit, host-only, Secure, HttpOnly, SameSite=Lax, dan path-scoped ke resource Booking terkait. Cookie tidak pernah dikirim melalui JSON/URL atau dicatat pada log.\n- Grant hanya mengizinkan ringkasan aman, instruksi pembayaran, upload bukti, dan submission pembayaran. Grant tidak memberi akses ke full participant PII, KTP, bukti pembayaran binary, Finance, atau Booking lain.\n- `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.\n- Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.\n\n## 3. Permission catalog dan resource scope
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
 |---|---|---|
