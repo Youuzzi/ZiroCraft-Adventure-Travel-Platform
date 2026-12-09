@@ -32,7 +32,7 @@ Audit khusus Meeting Point, variasi paket, inclusion per paket, dan itinerary va
 - Private Trip menggunakan unit kapasitas terkonfigurasi; mode GROUP dapat mengalokasikan satu unit per booking rombongan.
 - Private Trip mendukung paket standar publik dan quotation khusus.
 - Satu quotation yang diterima hanya boleh dikonversi menjadi satu Booking.
-- Pembayaran V1 adalah FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP minimal 50% dan kurang dari 100%, lalu satu pelunasan seluruh sisa; cicilan bertahap tidak didukung.
+- Pembayaran V1 adalah FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking minimal 50% dan kurang dari 100%, lalu satu pelunasan seluruh sisa; cicilan bertahap tidak didukung. Tidak ada alokasi pembayaran/status per peserta.
 - Booking/Participant/Payment Transaction/Departure Reference terpisah; setiap peserta memiliki record dan ID stabil sendiri.
 - Pembatalan oleh NUN terpisah dari pembatalan peserta: refund 100% dana diterima atau reschedule tanpa biaya tambahan.
 - Departure history, restricted evidence, versioned retention policy, dan Legal Hold memiliki model terpisah.
