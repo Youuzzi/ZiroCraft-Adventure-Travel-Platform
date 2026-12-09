@@ -9,7 +9,7 @@
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload sudah tersedia di main | Tidak ada schema extension tambahan; gunakan BookingParticipant dan checkout/upload models yang sudah dimigrasikan. WNI-only tetap eligibility policy, bukan field nationality | Schema selesai via PR #40; runtime checkout, storage, dan scanner masih memerlukan implementasi terpisah |
+| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload tersedia di main | Gunakan baseline SG-001 yang sudah dimigrasikan; WNI-only tetap eligibility policy, bukan field nationality | Schema checkout dasar selesai via PR #40; runtime checkout, storage, scanner, dan akses Booker pasca-checkout masih memerlukan implementasi |\n| API-ACCESS-001 | Booking | Kontrak API membutuhkan akses Booker setelah checkout, tetapi schema main belum memiliki persistence grant terpisah | Tambahkan `PublicBookingAccessGrant` hash-only, satu per Booking, cookie capability terbatas, expiry/revocation, dan rotasi idempotent | Blocker untuk finalisasi API Booking dan runtime checkout/payment publik |
 | SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta adalah CMS editorial content | Existing CMS content only | Tidak |
 | SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implement Minimal DepartureCrewRosterEntry sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
@@ -20,7 +20,7 @@ Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounde
 
 ## 2. SG-001 — Data peserta pada checkout publik (penyesuaian cakupan)
 
-> Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 design is closed and merged to main via PR #40; CI/clean PostgreSQL validation passed in run #47816998631; runtime remains blocked until storage/scanner adapters, application security tests, and operational go-live gates pass.
+> Kontrak engineering terperinci: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Blueprint ini merupakan peta gap tingkat tinggi; persistence field, keamanan checkout session, batas upload, urutan lock, kompatibilitas migration, dan acceptance criteria dijelaskan pada desain terkait. Baseline schema SG-001 telah digabung ke main melalui PR #40; audit silang API kemudian menemukan `PublicBookingAccessGrant` yang belum memiliki persistence. Runtime tetap menunggu storage/scanner adapter, pengujian keamanan aplikasi, dan gerbang operasional go-live.
 
 ### 2.1 Temuan dan keputusan alur
 
@@ -63,15 +63,28 @@ Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operas
 
 ### 2.4 Persyaratan transaksi dan API
 
-- `POST /public/bookings` memerlukan active checkout context cookie yang cocok dengan Departure target; `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
+- `POST /public/bookings` memerlukan checkout context cookie yang cocok dengan Departure target; context ACTIVE dipakai untuk pembuatan pertama dan context COMPLETED hanya boleh dipakai untuk replay idempotent dengan key/payload identik. `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
 - Setiap elemen peserta berisi field wajib sesuai register keputusan, attestation Booker pada checkout, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
 - Backend memvalidasi semua peserta dan satu CLEAN upload intent per slot sebelum commit; tidak membuat Booking dengan placeholder participant yang belum memiliki data wajib. NIK dikirim sebagai string 16 digit dan dienkripsi server-side.
-- Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, history, audit, outbox, dan idempotency result harus mengikuti transaction boundary Booking.
+- Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, `PublicBookingAccessGrant`, history, audit, Outbox, dan idempotency result harus mengikuti transaction boundary Booking.
 - Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
 - Jika kapasitas tidak tersedia atau satu peserta gagal validasi, seluruh transaksi checkout gagal secara atomik; jangan meninggalkan Booking/slot peserta parsial.
 - Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
 - Satu attestation Booker pada checkout menyatakan data seluruh peserta yang dikirim benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
 
+### 2.4.1 API-ACCESS-001 — akses Booker setelah checkout
+
+Audit silang menemukan bahwa `PublicCheckoutContext` memiliki idle timeout 30 menit dan absolute lifetime 2 jam serta menjadi COMPLETED setelah Booking dibuat. Context tersebut tidak dapat menjadi credential untuk membaca instruksi pembayaran sampai H-3. Kontrak API sebelumnya menyebut verified Booker access context tetapi belum memiliki tabel/token persistence yang mendukungnya.
+
+Target additive:
+- Tambahkan `PublicBookingAccessGrant` satu record per Booking, dengan `access_token_hash`, `expires_at`, `revoked_at`, `last_used_at`, dan timestamp.
+- Token 256-bit hanya diterbitkan melalui cookie host-only Secure/HttpOnly; tidak ada token di JSON, URL, log, atau browser storage.
+- Grant hanya memberi akses ringkasan aman Booking, instruksi pembayaran, upload bukti, dan PaymentSubmission untuk Booking yang sama.
+- Retry idempotent identik dengan context cookie yang masih valid boleh merotasi token dan mengirim ulang cookie tanpa membuat Booking kedua. Context COMPLETED tetap tidak boleh membuat Booking/upload intent baru.
+- Masa berlaku default 30 hari setelah akhir Departure atau Booking terminal (mana yang lebih akhir), melalui konfigurasi engineering. Reschedule memperbarui expiry.
+- Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
+
+Target ini merupakan kebutuhan schema/API baru, bukan bagian dari migration SG-001 yang sudah digabung. Tambahkan migration additive setelah desain identity abstraction dan schema review selesai; jangan mengklaim tersedia pada main sebelum migration benar-benar digabung.
 ### 2.5 Batas policy
 
 Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat. Temporary upload context bukan akun pelanggan dan bukan bukti verifikasi identitas.
@@ -83,7 +96,7 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 - Data Peserta tampil langsung pada checkout; satu Booker boleh mengisi semua bagian, dan satu attestation Booker mencakup seluruh pengajuan.
 - Tidak ada participant-intake token, invitation link, OTP, atau endpoint intake terpisah.
 - Checkout gagal atomik bila field wajib salah/tidak lengkap atau kapasitas tidak tersedia.
-- Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta.
+- Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta; grant akses dirotasi dan cookie diterbitkan ulang bila context cookie masih valid.
 - NIK/KTP tidak muncul pada log/audit biasa dan evidence tidak dapat diakses publik.
 - Upload authorization hanya dapat menulis satu object privat dan tidak memberi read/list access.
 - Scanner error/unavailable tidak fail-open; checkout tidak dapat claim evidence selain CLEAN.
@@ -209,7 +222,7 @@ Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of t
 
 ## 10. Item review schema yang masih tersisa
 
-1. SG-004: derive the exact Departure crew roster migration (field names, foreign keys, uniqueness, indexes, and optional version handling) from the approved minimal roster specification. Do not add CrewRole catalogue, confirmation state, overlap/buffer automation, or TripExecution handoff.
+1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.\n2. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
 
 Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
 
