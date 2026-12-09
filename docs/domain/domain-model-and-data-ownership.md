@@ -64,8 +64,8 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 |---|---|
 | Page | Halaman terkelola dengan slug, metadata, dan status publikasi |
 | PageRevision | Riwayat revisi konten halaman; relasi ke Page dan aktor editor |
-| Article | Artikel/blog dengan slug, ringkasan, isi, metadata, dan status publikasi |
-| ArticleCategory | Kategori artikel; relasi banyak-ke-banyak dapat digunakan bila satu artikel masuk beberapa kategori |
+| Article | Model schema yang tersedia untuk artikel/blog; **bukan fitur CMS/public API V1** sampai lifecycle revision dan cakupannya disetujui melalui perubahan scope |
+| ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
 | FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
 | NavigationMenu | Satu menu navigasi |
 | NavigationItem | Item menu bertingkat yang merujuk URL, halaman, atau tujuan internal |
@@ -244,7 +244,7 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 
 Hal berikut masih terbuka:
-1. Cara penentuan/pemilihan nominal pilihan persentase DP tetap 50%, 60%, atau 70%; keputusan ini telah dikonfirmasi dan nominal dihitung backend.
+1. Pilihan persentase DP tetap 50%, 60%, atau 70% telah dikonfirmasi; backend menghitung nominal dari total Booking.
 2. Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
 3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 4. Apakah rekonsiliasi kas/bank masuk V1.
