@@ -115,7 +115,7 @@ Aplikasi memvalidasi format request dan menghitung kalkulasi awal dari sumber te
 - Titik kumpul tersedia untuk Departure; penyesuaian harga mengikuti aturan paket.
 - Jumlah peserta valid dan memenuhi batas paket.
 - Kontak pemesan dan data peserta memenuhi field wajib yang telah ditetapkan.
-- Kebijakan refund yang wajib ditampilkan/disetujui tersedia. Rekomendasi engineering: paid public checkout production diblokir bila tidak ada refund policy resmi yang published, ditampilkan, disetujui, dan disimpan sebagai immutable snapshot. Ini masih PENDING NUN/go-live decision; sistem tidak boleh mengarang aturan.
+- Kebijakan refund resmi yang berlaku harus tersedia, ditampilkan, disetujui pelanggan, dan disimpan sebagai immutable snapshot sebelum checkout berbayar production diaktifkan. NUN menyediakan/menyetujui isi kebijakan bisnis; ZiroCraft membangun publication gate dan snapshot. Jika kebijakan belum tersedia, checkout berbayar production diblokir. Sistem tidak boleh mengarang aturan.
 
 Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan kelayakan diperiksa kembali saat transaksi.
 
@@ -379,7 +379,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 1. Departure owns its schedule, configured Meeting Point options, package/itinerary compatibility, and capacity.
 2. The active participant manifest is derived from Booking CONFIRMED and eligible CapacityAllocation records. PENDING_PAYMENT, CANCELLED, EXPIRED, and released allocations are excluded.
 3. Booking confirmation does not create a separate Operations participant or attendance record. Payment verification changes Booking through the Booking use case; Payment never writes Operations-owned data.
-4. Core V1 does not persist physical attendance, check-in, present/absent, or actual-departure status. NUN confirms attendance, sends reminders, handles late arrivals, and coordinates participants personally through its own operational channels.
+4. Core V1 tidak menyimpan kehadiran fisik, check-in, status hadir/tidak hadir, atau status keberangkatan aktual. NUN mengonfirmasi kehadiran, mengirim pengingat, menangani keterlambatan, dan mengoordinasikan peserta secara langsung melalui kanal operasionalnya.
 5. Departure History stores a final snapshot of the Departure, selected Meeting Point/itinerary, Booking references, registered participant references, crew display/role snapshots, and relevant execution facts. It is not an attendance register.
 6. Departure History remains immutable after finalization. V1 does not add an attendance correction or attendance revision workflow.
 7. Participant packing guidance remains CMS editorial content. Operations does not persist PRE_TRIP readiness. The Departure crew roster is a simple administrative record; crew confirmation and availability remain offline. TripExecution start performs no crew handoff.
