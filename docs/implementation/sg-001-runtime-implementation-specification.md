@@ -44,7 +44,7 @@ Gunakan arsitektur NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipi
 | PublicCheckout | Pembuatan context, pengikatan cookie checkout, lifecycle slot, expiry context | Identitas/akun pelanggan; akses Booking setelah checkout |
 | Booking | Pembuatan Open Trip, konversi Private Trip Offer, snapshot Booking, persistence peserta, lifecycle Booking, `PublicBookingAccessGrant` | Detail internal provider pembayaran, tabel Operations |
 | ParticipantIntake | Validasi field, normalisasi, kelayakan usia, versi intake | Perubahan policy dokumen identitas |
-| RestrictedEvidence | Temporary upload intent, verifikasi objek tepat, status scan, claim evidence, pembacaan terbatas | CMS MediaAsset |
+| Data identitas peserta | Validasi NIK 16 digit, enkripsi, masking, dan pembacaan terbatas sesuai permission PII | CMS MediaAsset |
 | Payment | Obligation, instruksi, submission, verifikasi, transaksi yang diakui | Mutasi langsung status Booking melalui API publik |
 | Operations manifest read | Pembacaan manifest dari Booking dan CapacityAllocation | Penulisan attendance atau registrasi peserta saat konfirmasi |
 | Audit/Outbox | Fakta audit append-only dan pekerjaan asinkron durable | Keputusan otorisasi bisnis |
@@ -142,7 +142,7 @@ Checkout hanya dapat dilanjutkan jika seluruh field peserta wajib valid, termasu
 
 ### 6.3 Claim
 
-Saat pembuatan Booking, setiap temporary upload CLEAN di-claim tepat satu kali menjadi RestrictedEvidenceRecord yang sesuai dalam transaksi yang sama dengan pembuatan peserta dan Booking. Verifikasi context, slot, evidence type, object version, checksum, expiry, scan provenance, dan state belum di-claim mengikuti urutan lock pada desain yang telah ditetapkan.
+Saat pembuatan Booking, data peserta disimpan dalam transaksi yang sama dengan Booking. NIK divalidasi sebagai string 16 digit dan dienkripsi. Tidak ada temporary upload, scanner, atau RestrictedEvidenceRecord KTP.
 
 Jika transaksi Booking rollback, tidak boleh ada asosiasi evidence permanen yang tertinggal. Objek sementara yang sudah diverifikasi tetap dapat dicoba ulang selama context/intent masih valid. Cleanup harus memakai protokol reservasi DELETING dan versi objek yang tepat; proses ini tidak boleh berlomba dengan claim sukses atau melewati Legal Hold.
 
@@ -214,7 +214,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Enkripsi NIK, alamat KTP, dan catatan kesehatan/alergi pada application layer sebelum persistence. Gunakan desain managed key/envelope encryption dengan key identifier berversi; provider KMS/HSM dan custody kunci merupakan keputusan infrastruktur, bukan asumsi dokumen ini.
 - Dekripsi hanya boleh dilakukan dalam use case terautentikasi dengan scope sempit. Jangan mengembalikan ciphertext, key identifier, atau nilai identitas lengkap melalui DTO biasa.
 - Masking nilai sensitif secara default. Akses penuh terhadap identitas/evidence memerlukan permission terpisah, resource scope, reason, step-up sesuai ketentuan, dan audit immutable.
-- Jangan menaruh NIK, byte foto KTP, alamat, catatan kesehatan, raw upload URL, cookie, atau secret pada log, analytics, pesan error, atau metadata AuditEvent biasa.
+- Jangan menaruh NIK, alamat, catatan kesehatan, cookie, atau secret pada log, analytics, pesan error, atau metadata AuditEvent biasa.
 - Pisahkan permission pencarian Restricted Evidence, pembacaan metadata, dan pembacaan binary.
 - Terapkan Origin/CSRF, kebijakan cookie Secure/HttpOnly/SameSite sesuai kontrak keamanan API, rate limit, batas ukuran request, dan public error generik yang tidak membocorkan keberadaan peserta/identitas.
 - Tetapkan prosedur operasional retensi, penghapusan, legal hold, enkripsi backup, dan rotasi kunci sebelum penggunaan production.
