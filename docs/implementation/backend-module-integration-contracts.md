@@ -77,7 +77,7 @@ interface PaymentObligationPort {
 
 ## 4. Orkestrasi lintas modul
 
-### 4.1 Public content publication
+### 4.1 Publikasi konten publik
 
 Ownership split:
 - CMS publishes static Page and SiteConfiguration snapshots.
@@ -120,7 +120,7 @@ Urutan internal create Booking vs allocate counter boleh mengikuti implementasi 
 
 > Detailed contract and current design gates: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The context is bound to one typed Departure or PrivateTripOffer target, not merely participant_count.
 
-#### 4.2.2 Booking confirmation and Departure manifest
+#### 4.2.2 Konfirmasi Booking dan manifest Departure
 
 Konfirmasi Booking tidak membuat row attendance dan tidak memanggil Operations attendance port. Setelah Booking menjadi `CONFIRMED`, row peserta menjadi eligible untuk manifest Departure selama CapacityAllocation terkait masih memenuhi syarat. Operations membaca data tersebut melalui manifest query/read interface; Operations tidak menyalin row peserta ke aggregate attendance.
 
@@ -174,7 +174,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan peserta dari Booking CONFIRMED dan CapacityAllocation eligible; Booking PENDING_PAYMENT/CANCELLED/EXPIRED atau allocation RELEASED tidak masuk manifest aktif. Manifest adalah read model dari sumber Booking dan Allocation, bukan salinan attendance. NUN mengonfirmasi kehadiran dan mengoordinasikan peserta secara personal melalui kanal operasional seperti WhatsApp. Departure History menyimpan snapshot referensi peserta terdaftar, bukan status kehadiran fisik.
 
-### 4.7 Finance read and reconciliation
+### 4.7 Pembacaan Finance dan rekonsiliasi
 
 Finance membaca fakta Booking, PaymentTransaction, RefundPayout dan Outbox melalui query contract/read model yang eksplisit. Finance hanya menulis Expense, FinanceAdjustment dan ReconciliationRecord miliknya. Reconciliation mengikat source transaction; tidak boleh mengubah source Payment/Booking.
 
@@ -280,7 +280,7 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 - Test bahwa public API tidak dapat mengakses draft, PII, payment evidence, Finance, Audit atau Restricted Evidence.
 - Test provider outage tidak membatalkan transaksi bisnis yang sudah commit.
 
-## 11. Open decisions
+## 11. Keputusan yang masih terbuka
 
 - Provider gateway dan webhook contract jika dipilih.
 - Provider email/WhatsApp dan template/consent policy.
