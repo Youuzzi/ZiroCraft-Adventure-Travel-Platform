@@ -229,8 +229,8 @@ Retention worker harus:
 
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
-- Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
-- Existing `operations.manifest.read`, `operations.execution.manage`, `operations.checklist.read/manage`, `operations.crew.roster.read/manage`, `finance.*`, `audit.read`, `evidence.restricted.search`, `evidence.restricted.metadata.read`, `evidence.restricted.file.read`, and `evidence.disclose` remain as defined in Authorization Matrix.
+- Audit/evidence/retention: `evidence.intake` (opsional bila Restricted Evidence diaktifkan oleh policy instalasi), `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
+- Permission `evidence.restricted.search`, `evidence.restricted.metadata.read`, `evidence.restricted.file.read`, dan `evidence.disclose` hanya diaktifkan bila policy instalasi mengaktifkan Restricted Evidence; capability ini tidak diaktifkan pada NUN V1. Permission Operations, Finance, dan Audit lainnya mengikuti Authorization Matrix.
 
 Permission code merupakan capability; pemetaan role NUN tetap menjadi konfigurasi setiap instalasi.
 
