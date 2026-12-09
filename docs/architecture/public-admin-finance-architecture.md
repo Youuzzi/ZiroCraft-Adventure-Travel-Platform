@@ -14,7 +14,7 @@ Domain di atas adalah konfigurasi deployment NUN ADVENTURE. Implementasi ZiroCra
 
 ## 2. Website publik
 
-Website publik menjadi kanal informasi dan pemesanan pelanggan. ZiroCraft merancang UI/UX dengan TigaDewa Adventure sebagai referensi; NUN tidak diminta menentukan struktur halaman atau desain sistem.
+Website publik menjadi kanal informasi dan pemesanan pelanggan. ZiroCraft merancang UI/UX dengan Tiga Dewa Adventure sebagai referensi; NUN tidak diminta menentukan struktur halaman atau desain sistem.
 
 Pembagian kepemilikan konten dan data:
 - **CMS:** halaman Home, About, Services, Contact, kebijakan, Header/Footer, navigasi, FAQ, galeri/portofolio, media, dan metadata SEO. CMS menggunakan template/field tetap, bukan page builder.
