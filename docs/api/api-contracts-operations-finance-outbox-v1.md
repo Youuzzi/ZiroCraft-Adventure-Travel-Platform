@@ -36,7 +36,7 @@ Manifest rules:
 
 ### 3.1 TripExecution
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up sesuai kebijakan | `Idempotency-Key`, ringkasan awal opsional; timestamp server | TripExecution IN_PROGRESS; tidak ada gerbang kesiapan PRE_TRIP atau handoff kru terencana |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
@@ -49,7 +49,7 @@ Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecut
 
 ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan peserta PRE_TRIP merupakan konten editorial CMS; V1 tidak memiliki pemilihan template checklist PRE_TRIP atau aggregate DeparturePreparation.
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (ON_TRIP/POST_TRIP only for V1 use) |
 | POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
@@ -59,7 +59,7 @@ ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan pe
 
 ### 3.3 Catatan operasional
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
 | POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
@@ -70,7 +70,7 @@ OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan
 
 ### 4.1 CrewProfile
 
-| Method & path | Permission | Request | Response / invariant |
+| Metode & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
@@ -81,7 +81,7 @@ OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan
 
 Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi, ketersediaan, koordinasi penggantian, dan komunikasi kru tetap dilakukan secara offline melalui WhatsApp/telepon. Roster ini bukan alur penerimaan penugasan kru atau perpindahan planned-to-actual.
 
-| Method & path | Permission | Request | Response / invariant |
+| Metode & path | Permission | Request | Response / invariant |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster read | — | Current Departure roster; public CrewProfile fields only |
 | POST `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster manage | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Roster entry; CrewProfile must be ACTIVE |
@@ -96,7 +96,7 @@ Jika partisipasi kru aktual dicatat selama TripExecution berstatus IN_PROGRESS, 
 
 ## 5. Riwayat Departure
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | — | Immutable history revisions |
 | GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
@@ -112,14 +112,14 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 
 ### 6.1 Ringkasan dan pengeluaran
 
-| Method & path | Permission | Request | Response | Rule |
+| Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
 | PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense with attachment | Intent must be CLEAN, EXPENSE_ATTACHMENT, bound to this Expense, and unclaimed |
 | GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
 
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Booking value, recognized cash, outstanding, successful refund payout, expense totals as separate measures |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
@@ -133,7 +133,7 @@ Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan v
 
 ### 6.2 Penyesuaian dan rekonsiliasi
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filters/pagination | Adjustment list |
 | POST `/admin/finance/adjustments` | `finance.adjustment.create` | `referenceType`, `referenceId`, `amount`, `currency`, `reason` | Append-only FinanceAdjustment |
@@ -144,7 +144,7 @@ FinanceAdjustment dan ReconciliationRecord bersifat append-only. Reconciliation 
 
 ### 6.3 Laporan dan ekspor
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same filters + export format | Export job/reference |
@@ -167,7 +167,7 @@ Semantik pengiriman adalah at-least-once. Timeout provider setelah pengiriman be
 
 ### 7.2 Endpoint pemantauan Admin dan template
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/integrations/outbox` | `outbox.read` | Status/event/date filters | Sanitized queue metadata |
 | GET `/admin/integrations/outbox/{messageId}` | `outbox.read` | — | Event metadata and sanitized error; payload redacted |
@@ -185,7 +185,7 @@ Kosakata channel pada schema/API adalah EMAIL, WHATSAPP, SMS, IN_APP, tetapi all
 
 ### 8.1 AuditEvent
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/audit-events` | `audit.read` | Filter actor/action/entity/outcome/date/requestId; pagination | Sanitized immutable events |
 
@@ -193,7 +193,7 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 
 ### 8.2 Restricted Evidence
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Scoped minimal metadata only; no storage key/binary/NIK search |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
@@ -204,7 +204,7 @@ Binary Restricted Evidence dienkripsi di restricted storage dan tidak pernah dis
 
 ### 8.3 Legal Hold dan kebijakan retensi
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/legal-holds` | `legal_hold.read` | Status/subject filters | Case list |
 | POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `caseReference`, `reason`, `authorityReference?`, `subjects[]` | OPEN LegalHoldCase |
