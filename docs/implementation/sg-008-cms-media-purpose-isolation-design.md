@@ -185,7 +185,7 @@ Each flow creates a quarantined MediaAsset, verifies object/checksum/size/MIME, 
 - Public visitor tidak dapat membaca MediaAsset langsung berdasarkan UUID/storage key. Public delivery hanya melalui MediaDeliveryService yang memeriksa publication snapshot.
 - `RestrictedEvidenceRecord` memakai permission `evidence.restricted.*`, bukan CMS/Media permissions.
 
-Permission names di atas adalah rekomendasi engineering. Role-to-permission assignment tetap ditentukan NUN berdasarkan job responsibility; tidak ada role Admin yang otomatis mendapat semua permission.
+Nama permission dan role-to-permission mapping ditentukan ZiroCraft sebagai desain engineering. NUN menetapkan staf nyata yang memperoleh akses berdasarkan tanggung jawabnya; tidak ada role Admin yang otomatis mendapat semua permission.
 
 ### 5.4 Public delivery gate
 
@@ -432,7 +432,7 @@ Eight association guards:
 - CMS/Catalog use their existing explicit media complete endpoints. Payment/Refund/Finance keep the canonical domain claim/finalization endpoints: those endpoints verify object completion and queue scanning if needed; while scan_status is not CLEAN they return a retryable MEDIA_SCAN_PENDING without creating the source association or claiming the intent. No generic public media-complete endpoint is introduced.
 - MediaAsset.scan_status remains PENDING_SCAN until the authenticated scanner reports CLEAN/REJECTED/QUARANTINED. Upload completion never sets CLEAN.
 - Scanner failure/timeout is fail-closed: keep the object quarantined, record a retryable scan job, and never fall back to public delivery.
-- CMS/Catalog intents stay UPLOADED after attachment; attachment is represented by their association tables and may be reused within the same purpose. Financial intents become CLAIMED exactly once.
+- Intent CMS/Catalog tetap berstatus UPLOADED setelah attachment; attachment direpresentasikan oleh association table dan dapat digunakan ulang dalam purpose yang sama sesuai aturan. Intent keuangan berubah menjadi CLAIMED tepat satu kali.
 - A rejected or abandoned financial upload is revoked and becomes a cleanup candidate; a new submission/attempt requires a new asset and intent.
 
 ### 9.4 File validation and storage adapter contract
