@@ -61,6 +61,10 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | BKG-ACCESS-SCOPE | Cookie valid untuk Booking A dipakai pada Booking B atau tanpa cookie | Ditolak tanpa membocorkan keberadaan/PII Booking B |
 | BKG-ACCESS-REPLAY | Response checkout hilang lalu request idempotent yang sama diulang dengan context cookie yang sama | Booking tidak diduplikasi; grant dirotasi dan cookie baru diterbitkan |
 | BKG-ACCESS-EXPIRY | Grant expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
+| IDENTITY-POLICY-001 | Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit, KTP_FRONT, dan alamat terdaftar; client tidak dapat memilih evidence type sendiri |
+| IDENTITY-POLICY-002 | Policy instalasi lain menggunakan dokumen paspor | Policy dapat mewajibkan PASSPORT + negara penerbit tanpa NIK/alamat KTP; schema Core tidak mengunci kebutuhan NUN |
+| IDENTITY-BACKFILL-001 | Backfill record legacy dengan ciphertext opaque | KTP tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; hanya record yang terbukti berasal dari checkout NUN V1 boleh dipetakan ke policy KTP |
+| IDENTITY-EVIDENCE-001 | Claim evidence identitas | Evidence tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat, tidak dapat dialihkan ke peserta lain atau MediaAsset |
 | BKG-PRIVATE-ACCESS | Request dibuat, Offer diterbitkan, dibaca, diterima/ditolak | Hanya browser context/access grant Request yang valid dapat membaca Offer; `offerCode` saja tidak mengotorisasi; tidak ada akun/OTP/magic link/intake link |
 | PAY-EXCEPTION | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Dana aktual tercatat sebagai exception/unapplied receipt; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
