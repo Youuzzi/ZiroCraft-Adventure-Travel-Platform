@@ -131,7 +131,7 @@ All other combinations are invalid:
 ### 5.1 Registration timing
 
 1. Public checkout creates Booking in PENDING_PAYMENT with participants; no attendance rows are created yet.
-2. Payment verification automatically changes Booking to CONFIRMED when an aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL payment (100%) is recognized.
+2. Payment verification automatically changes Booking to CONFIRMED when an aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or verified FULL payment (100%) is recognized.
 3. Booking confirmation use case reads `departure_id` without locking, locks Departure first, then Booking and revalidates that `Booking.departure_id` still matches the locked Departure. If it changed, rollback and retry with the latest Departure. It then locks payment records as applicable, validates participant set, and invokes `Operations.RegisterDepartureParticipants` in the same transaction context.
 4. Operations creates one ACTIVE/PENDING/PENDING row for every BookingParticipant; unique constraint makes retries idempotent.
 5. Booking status CONFIRMED, confirmed_at, status history, AuditEvent/OutboxMessage, and attendance registration commit together.
