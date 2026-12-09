@@ -136,7 +136,7 @@ Provider settlement dan PaymentObligation tetap agregat per Booking, tetapi kepu
 
 Jangan mengubah satu PaymentObligation agregat menjadi kewajiban provider per peserta. Ledger alokasi internal adalah fakta turunan yang dapat diaudit, bukan transaksi provider individual. Pemetaan dan algoritmenya merupakan pekerjaan engineering ZiroCraft, bukan pertanyaan desain kepada NUN.
 
-Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Partial refund diperlukan untuk aturan 50%. Multiple successful payout untuk satu Refund tidak diaktifkan.
+Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Pada rentang H-13 sampai H-7, refund adalah 50% dari nominal yang telah dibayar peserta terkait. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 ## 7. Batas transaksi, idempotensi, dan konkurensi
 
