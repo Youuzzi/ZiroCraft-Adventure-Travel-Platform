@@ -187,8 +187,8 @@ Tepat satu dari `price_package_id` dan `private_trip_offer_id` wajib terisi pada
 | `refunds` | `id`, `booking_id`, `payment_obligation_id`, `payment_transaction_id`, `booking_cancellation_request_id`, `departure_cancellation_resolution_id`, `requested_by_type`, `requested_by_user_id`, `requested_amount`, `approved_amount`, `currency`, `reason`, `status`, `requested_at`, `decided_by_user_id`, `decided_at`, `decision_reason` | Kewajiban refund/keputusan; FK komposit memastikan booking, obligation, transaction, cancellation request dan currency cocok; cancellation_request nullable; departure_cancellation_resolution nullable untuk refund operator; satu resolution dapat memiliki beberapa Refund (satu per transaksi sumber); keduanya tidak boleh terisi bersamaan; bukan bukti payout |
 | `refund_payouts` | `id`, `refund_id`, `payout_sequence`, `amount`, `currency`, `payout_reference`, `proof_media_asset_id`, `paid_at`, `recorded_by_user_id`, `created_at` | Hanya fakta uang yang benar-benar berhasil dikirim; payout_reference dan proof_media_asset_id wajib; immutable |
 | `refund_payout_attempts` | `id`, `refund_id`, `attempt_number`, `intended_amount`, `currency`, `status`, `attempted_at`, `external_reference`, `failure_code`, `failure_reason`, `initiated_by_user_id`, `payout_id` | Histori percobaan sukses/gagal dan retry; attempt sukses menunjuk satu payout aktual; attempt gagal tidak menjadi payout |
-| `refund_policies` | `id`, `code`, `name`, `version`, `status`, `effective_from`, `effective_until` | Versi kebijakan; aturan belum diaktifkan sampai dikonfirmasi klien |
-| `refund_policy_rules` | `id`, `refund_policy_id`, `min_days_before_departure`, `max_days_before_departure`, `refund_percentage`, `fixed_deduction`, `sort_order` | Constraint rentang tidak tumpang tindih perlu divalidasi; angka final menunggu keputusan bisnis |
+| `refund_policies` | `id`, `code`, `name`, `version`, `status`, `effective_from`, `effective_until` | Versi kebijakan; aturan aktif berdasarkan keputusan Owner 9 Desember 2026 |
+| `refund_policy_rules` | `id`, `refund_policy_id`, `min_days_before_departure`, `max_days_before_departure`, `refund_percentage`, `fixed_deduction`, `sort_order` | Constraint rentang tidak tumpang tindih perlu divalidasi; rentang policy disimpan sebagai snapshot versi yang disetujui |
 
 ### Pembatalan oleh NUN
 
@@ -339,14 +339,11 @@ Dalam satu transaksi, lock mengikuti urutan Booking → PaymentObligation → Pa
 
 Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund merupakan proses berbeda. Pelepasan kapasitas terjadi pada transisi pembatalan yang sah dan idempoten. Refund baru berstatus selesai setelah dana benar-benar dikembalikan dan referensinya dicatat. Persetujuan refund harus mengunci kewajiban/transaksi terkait dan menghitung total refund selesai serta yang sudah disetujui/menunggu payout agar akumulasi tidak melampaui pembayaran bersih yang diterima.
 
-## 15. Keputusan bisnis NUN yang masih terbuka
+## 15. Status keputusan bisnis NUN
 
-- Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule.
-- SLA refund publik (jika NUN ingin menjanjikan tenggat) dan input onboarding yang belum diterima.
-- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
-- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Kebijakan refund peserta, reschedule, H-3/H-0 forfeiture, dan input NIK tanpa foto KTP telah CONFIRMED. Materi yang masih menunggu (kontak resmi, brand asset, dokumen merchant Midtrans) merupakan onboarding. Domain dan hosting dibayar terpisah dari harga pembangunan Rp7.800.000. SLA refund publik tidak dijanjikan sampai NUN menetapkan target.
 
-Data peserta wajib, batas usia, WNI-only, DP 50/60/70, FULL 100%, H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CONFIRMED. Masa berlaku instruksi BALANCE, jendela resubmission, pelepasan kapasitas, hold Private Trip, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
+Masa berlaku instruksi BALANCE, jendela resubmission, atribusi pembayaran agregat per peserta, pelepasan kapasitas, hold Private Trip, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
 
 ## 16. Kriteria konsistensi dan implementasi
 
