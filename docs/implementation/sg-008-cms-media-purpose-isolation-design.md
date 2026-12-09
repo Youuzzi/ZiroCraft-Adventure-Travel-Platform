@@ -99,11 +99,11 @@ Tambahkan trigger terpisah yang menolak UPDATE `media_assets.purpose` dan `stora
 
 Alternatif composite FK dengan discriminator purpose pada setiap association row dapat digunakan bila hasil prototype menunjukkan lebih sederhana, tetapi menambah kolom discriminator berulang dan sinkronisasi Prisma/SQL. Baseline rekomendasi adalah trigger karena tiap association table mempunyai satu expected constant dan FK existing tetap utuh. CHECK biasa tidak dapat membaca row MediaAsset lain, sehingga tidak cukup untuk cross-table purpose enforcement.
 
-Financial proof/attachment assets must not be reused across source records. Add partial UNIQUE indexes for non-null `payment_submissions.proof_media_asset_id` and `expenses.attachment_media_asset_id`, and a UNIQUE constraint/index for required `refund_payouts.proof_media_asset_id`. CMS_CONTENT and CATALOG_CONTENT may be reused by multiple associations within their own purpose because revision snapshots legitimately reuse a common visual asset.
+Asset bukti/lampiran keuangan tidak boleh digunakan ulang pada record sumber yang berbeda. Tambahkan partial UNIQUE index untuk `payment_submissions.proof_media_asset_id` dan `expenses.attachment_media_asset_id` yang tidak null, serta UNIQUE constraint/index untuk `refund_payouts.proof_media_asset_id` yang wajib terisi. CMS_CONTENT dan CATALOG_CONTENT boleh digunakan oleh beberapa asosiasi dalam purpose masing-masing karena snapshot revision dapat menggunakan ulang asset visual yang sama.
 
 ### 4.3 Domain-bound upload intent persistence
 
-At the time this design was authored, Prisma had no durable MediaAsset upload-intent model. For financial evidence, purpose alone is not enough: a PAYMENT_PROOF asset uploaded while viewing Booking A must not be attachable to Booking B. This design therefore proposed a typed `MediaAssetUploadIntent` model as the durable binding between the created MediaAsset, domain purpose, source resource, expiry, and one-time claim. That model and its target-binding enforcement were implemented on `main` through PR #46; see the current Data Dictionary and Prisma schema for the implemented fields.
+`MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe ini beserta penegakan target-binding telah diimplementasikan pada `main` melalui PR #46; lihat Data Dictionary dan Prisma schema terkini untuk field yang sudah diterapkan.
 
 Proposed fields:
 - `id uuid PK`, `media_asset_id uuid UNIQUE NOT NULL`, `purpose varchar(32) NOT NULL`
@@ -114,23 +114,23 @@ Proposed fields:
 
 Required invariants:
 - Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; add UNIQUE `(id, purpose)` on MediaAsset.
-- Target columns are purpose-bound: PAYMENT_PROOF requires exactly booking_id; REFUND_PROOF requires exactly refund_payout_attempt_id; EXPENSE_ATTACHMENT requires exactly expense_id; CMS_CONTENT/CATALOG_CONTENT have no financial target columns.
+- Kolom target terikat pada purpose: PAYMENT_PROOF wajib memiliki tepat satu `booking_id`; REFUND_PROOF wajib memiliki tepat satu `refund_payout_attempt_id`; EXPENSE_ATTACHMENT wajib memiliki tepat satu `expense_id`; CMS_CONTENT/CATALOG_CONTENT tidak memiliki kolom target keuangan.
 - CHECK ensures target XOR/required target according to purpose. No generic polymorphic `resource_type/resource_id` pointer.
-- Financial upload intent is one-time claim. Claim status and source association are changed in the same DB transaction; source association also has unique proof/attachment index.
+- Upload intent keuangan hanya dapat di-claim satu kali. Status claim dan asosiasi sumber diubah dalam transaksi DB yang sama; asosiasi sumber juga memiliki unique index untuk proof/attachment.
 - `MediaAsset.scan_status = CLEAN` is required before claim; upload-intent status alone never implies scanner approval.
-- MediaAssetUploadIntent is a durable upload-workflow record, not a mandatory row for every MediaAsset; legacy/imported CMS/Catalog MediaAsset may exist without an intent. New upload workflows create one intent for each new asset.
-- CHECK `(status = 'CLAIMED') = (claimed_at IS NOT NULL)`; CLAIMED is valid only for PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT. CMS_CONTENT/CATALOG_CONTENT upload intents remain UPLOADED and are never one-time claimed. UPLOADED/CLAIMED require uploaded_at; expires_at only expires the upload authorization, not an already verified upload. Unassociated UPLOADED assets become cleanup candidates after uploaded_at + configured grace if no association/legal hold exists.
+- MediaAssetUploadIntent merupakan record workflow upload yang persisten, bukan row wajib untuk setiap MediaAsset; MediaAsset CMS/Catalog legacy/impor dapat tersedia tanpa intent. Workflow upload baru membuat satu intent untuk setiap asset baru.
+- CHECK `(status = 'CLAIMED') = (claimed_at IS NOT NULL)`; CLAIMED hanya valid untuk PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT. Upload intent CMS_CONTENT/CATALOG_CONTENT tetap UPLOADED dan tidak pernah di-claim satu kali. Status UPLOADED/CLAIMED mewajibkan `uploaded_at`; `expires_at` hanya mengakhiri otorisasi upload, bukan upload yang sudah diverifikasi. Asset UPLOADED yang belum terasosiasi menjadi kandidat cleanup setelah `uploaded_at` + masa tenggang konfigurasi jika tidak memiliki asosiasi/Legal Hold.
 - `media_asset_id`, `purpose`, and typed target references are immutable after intent creation. Only status/claimed_at lifecycle fields may transition under the owning workflow. Allowed status transitions: AUTHORIZED → UPLOADED; AUTHORIZED → EXPIRED setelah expires_at; AUTHORIZED/UPLOADED → REVOKED bila dibatalkan atau ditolak security workflow; UPLOADED → CLAIMED hanya untuk financial purpose. EXPIRED, REVOKED, dan CLAIMED terminal. EXPIRED hanya berlaku sebelum upload terverifikasi; UPLOADED tidak menjadi expired hanya karena expires_at lewat.
-- CMS/Catalog assets may remain unclaimed and be attached to multiple same-purpose revision/source records. Financial evidence is one-to-one with its source record.
+- Asset CMS/Catalog boleh tetap tidak di-claim dan dipasang ke beberapa record revision/sumber dengan purpose yang sama. Evidence keuangan memiliki relasi satu-ke-satu dengan record sumbernya.
 - Expired/revoked/unclaimed assets are cleanup candidates only after object/reference/legal-hold reconciliation.
 
-This model binds Payment proof to Booking before PaymentSubmission exists, Refund proof to a specific RefundPayoutAttempt, and Finance attachment to an Expense. Therefore Finance flow creates Expense first without attachment, then uploads and attaches; failed upload does not corrupt or duplicate the Expense record.
+Model ini mengikat bukti Payment ke Booking sebelum PaymentSubmission tersedia, bukti Refund ke RefundPayoutAttempt tertentu, dan lampiran Finance ke Expense. Karena itu, alur Finance membuat Expense terlebih dahulu tanpa lampiran, kemudian melakukan upload dan attach; kegagalan upload tidak merusak atau menggandakan record Expense.
 
-Target-binding guards on financial associations must validate both purpose and source resource:
-- PaymentSubmission: the upload intent must be PAYMENT_PROOF, UPLOADED, MediaAsset CLEAN + RESTRICTED, and `MediaAssetUploadIntent.booking_id` must equal the Booking reached through `PaymentSubmission.payment_obligation_id`. `expires_at` is not rechecked after status becomes UPLOADED. Claim intent and create PaymentSubmission in the same transaction.
-- RefundPayout: the upload intent must be REFUND_PROOF and target a RefundPayoutAttempt whose `refund_id` equals the payout's `refund_id`; the successful attempt's `payout_id` must point to that RefundPayout. Use a deferred constraint trigger or equivalent transaction-level validation because payout and attempt link are completed in one transaction.
+Target-binding guard pada asosiasi keuangan wajib memvalidasi purpose dan resource sumber:
+- PaymentSubmission: upload intent harus PAYMENT_PROOF, UPLOADED, MediaAsset CLEAN + RESTRICTED, dan `MediaAssetUploadIntent.booking_id` harus sama dengan Booking yang ditelusuri melalui `PaymentSubmission.payment_obligation_id`. `expires_at` tidak diperiksa ulang setelah status menjadi UPLOADED. Claim intent dan pembuatan PaymentSubmission dilakukan dalam transaksi yang sama.
+- RefundPayout: upload intent harus REFUND_PROOF dan menargetkan RefundPayoutAttempt dengan `refund_id` yang sama dengan `refund_id` payout; `payout_id` pada attempt yang berhasil harus menunjuk ke RefundPayout tersebut. Gunakan deferred constraint trigger atau validasi setara pada tingkat transaksi karena relasi payout dan attempt diselesaikan dalam satu transaksi.
 - Expense: upload intent harus EXPENSE_ATTACHMENT, target Expense.id yang sama, berstatus UPLOADED, dan MediaAsset CLEAN + RESTRICTED. expires_at tidak diperiksa ulang setelah status UPLOADED. Attach dan mark CLAIMED secara atomik.
-- A claimed financial upload intent cannot be re-used or moved to another source record. Association UPDATE that changes the proof/attachment must require a new intent and must preserve the old asset's audit/retention lifecycle.
+- Upload intent keuangan yang sudah di-claim tidak dapat digunakan ulang atau dipindahkan ke record sumber lain. UPDATE asosiasi yang mengganti proof/attachment harus menggunakan intent baru dan mempertahankan lifecycle audit/retensi asset lama.
 
 ### 4.4 Purpose guard matrix
 
@@ -163,7 +163,7 @@ Tidak ada generic client-controlled `purpose` parameter. Domain owner memanggil 
 
 ### 5.2 Domain-scoped upload entry points
 
-Every upload intent is created by a domain-scoped API/use case. There is no generic endpoint where a client selects purpose.
+Setiap upload intent dibuat oleh API/use case yang dibatasi pada domain tertentu. Tidak ada endpoint generik yang memungkinkan client memilih purpose.
 
 | Domain | Proposed upload intent boundary | Purpose assigned by server |
 |---|---|---|
@@ -173,7 +173,7 @@ Every upload intent is created by a domain-scoped API/use case. There is no gene
 | Refund | Refund payout-attempt-bound proof upload intent | REFUND_PROOF |
 | Finance | Expense attachment upload intent | EXPENSE_ATTACHMENT |
 
-Each flow creates a quarantined MediaAsset, verifies object/checksum/size/MIME, and waits for authenticated scanner state before the owner domain can attach/use it. Upload intent expiry/orphan cleanup is handled by the media/storage subsystem; attaching an asset to a domain is a separate owner-authorized operation. Public payment proof upload remains inside the existing NUN website Booking/payment journey and is not a payment link or hosted checkout.
+Setiap alur membuat MediaAsset dalam quarantine, memverifikasi object/checksum/ukuran/MIME, dan menunggu status scanner terautentikasi sebelum domain pemilik dapat memasang/menggunakannya. Expiry upload intent/orphan cleanup ditangani subsistem media/storage; pemasangan asset ke domain merupakan operasi terpisah yang diotorisasi owner. Upload bukti pembayaran publik tetap berada dalam alur Booking/pembayaran website NUN yang sama, bukan payment link atau hosted checkout.
 
 ### 5.3 Read and authorization boundaries
 
@@ -213,7 +213,7 @@ Sebelum migration enforcement:
 5. Simpan manifest source asset, reference counts, checksum, storage object version, dan proposed classification.
 6. Migration berhenti bila ada missing object, checksum mismatch, ambiguous provenance, or unresolved cross-purpose asset.
 
-Read-only SQL preflight (run against the exact target database before writing a migration manifest):
+Preflight SQL read-only (jalankan terhadap database target yang tepat sebelum membuat migration manifest):
 
 ```sql
 WITH media_refs AS (
