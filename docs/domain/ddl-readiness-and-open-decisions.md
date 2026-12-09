@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PR #66 hanya menyelaraskan kontrak API pembayaran dan tidak mengubah Prisma schema atau migration. SG-002 attendance remains a documented schema proposal and has not been migrated; its remaining NUN decisions are reviewed after the documentation audit. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PR #66–#73 hanya menyelaraskan dokumentasi API, Schema, Business/Product, Architecture, Backend, Frontend, Security, dan Testing; tidak mengubah Prisma schema atau migration. SG-002 attendance remains a documented schema proposal and has not been migrated; its remaining NUN decisions are reviewed after the documentation audit. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
@@ -114,7 +114,7 @@ Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan pol
 5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
 6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
 
-Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after verified selected DP or FULL payment is CONFIRMED and is no longer an open decision. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL payment (100%) is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
