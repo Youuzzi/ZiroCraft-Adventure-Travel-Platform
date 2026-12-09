@@ -378,11 +378,11 @@ Bagian ini menutup keputusan teknis yang sebelumnya masih berupa rekomendasi. AP
 
 | Purpose | Visibility yang diizinkan | Pemilik upload | Perilaku claim | Delivery publik |
 |---|---|---|---|---|
-| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; may attach to multiple CMS associations | Only current published Page/SiteConfiguration revision |
-| CATALOG_CONTENT | PUBLIC, PRIVATE | Catalog | UPLOADED; may attach to multiple Catalog associations | Only current published TravelProduct revision |
-| PAYMENT_PROOF | RESTRICTED only | Payment | One-time CLAIMED by one PaymentSubmission | Never |
-| REFUND_PROOF | RESTRICTED only | Refund/Payment | One-time CLAIMED by one RefundPayout or one PaymentExceptionResolution | Never |
-| EXPENSE_ATTACHMENT | RESTRICTED only | Finance | One-time CLAIMED by one Expense | Never |
+| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; dapat dipasang pada beberapa asosiasi CMS | Hanya revision Page/SiteConfiguration yang sedang dipublikasikan |
+| CATALOG_CONTENT | PUBLIC, PRIVATE | Catalog | UPLOADED; dapat dipasang pada beberapa asosiasi Catalog | Hanya revision TravelProduct yang sedang dipublikasikan |
+| PAYMENT_PROOF | RESTRICTED saja | Payment | Satu kali CLAIMED oleh satu PaymentSubmission | Tidak pernah |
+| REFUND_PROOF | RESTRICTED saja | Refund/Payment | Satu kali CLAIMED oleh satu RefundPayout atau satu PaymentExceptionResolution | Tidak pernah |
+| EXPENSE_ATTACHMENT | RESTRICTED saja | Finance | Satu kali CLAIMED oleh satu Expense | Tidak pernah |
 
 Database CHECK wajib menolak RESTRICTED untuk asset CMS/Catalog V1 dan menolak PUBLIC/PRIVATE untuk purpose keuangan. Aturan ini menjaga Restricted Evidence identitas tetap di luar MediaAsset; NUN V1 tidak mengunggah KTP. Visibility tetap independen dari purpose; PUBLIC saja tidak pernah memberikan akses pengiriman publik.
 
