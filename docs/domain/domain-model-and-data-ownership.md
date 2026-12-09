@@ -247,7 +247,7 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 Keputusan bisnis yang telah ditetapkan dan pekerjaan engineering yang tersisa:
 1. DP 50%, 60%, atau 70% serta FULL 100% telah dikonfirmasi; backend menghitung nominal dari total Booking.
 2. Refund peserta mengikuti kebijakan Tigadewa; reschedule maksimal satu kali minimal H-7, gratis, harga sama. Forfeiture H-3 dan pembatalan H-0 telah ditetapkan. Pelepasan kapasitas dan ledger alokasi nominal peserta merupakan tanggung jawab engineering.
-3. ZiroCraft menetapkan mekanisme hold Private Trip yang aman sesuai alur Request/Offer dan kapasitas; tidak meminta NUN merancang state teknis.
+3. Private Trip Request tidak menahan kapasitas; alokasi GROUP dibuat saat Offer diterima dan Booking dikonversi atomik. Ini keputusan desain engineering V1.
 4. Rekonsiliasi kas/bank V1 adalah pencatatan Finance-lite yang terhubung ke fakta pembayaran; bukan keputusan akuntansi formal.
 5. Penyesuaian harga Meeting Point default nol; jika kelak NUN mengonfigurasi biaya tertentu, snapshot harga per Booking mempertahankan nilai yang berlaku saat checkout.
 
