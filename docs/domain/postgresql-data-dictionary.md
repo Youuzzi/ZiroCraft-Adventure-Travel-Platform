@@ -140,7 +140,7 @@ Kolom umum:
 | `finance_adjustments` | `id uuid`, `reference_type varchar(40)`, `reference_id uuid`, `amount numeric(14,2)`, `currency char(3)`, `reason text`, `created_by_user_id uuid`, `created_at timestamptz` | actor wajib kecuali sistem | FK actor; append-only; reference_type/reference_id adalah pointer audit non-FK dan harus dinyatakan demikian |
 | `reconciliation_records` | `id uuid`, `payment_transaction_id uuid`, `reconciled_amount numeric(14,2)`, `reconciled_at timestamptz`, `reference_note text`, `reconciled_by_user_id uuid` | note nullable | FK transaction/actor; CHECK amount > 0; batas total rekonsiliasi dijaga transaksi |
 
-## 7. Departure History, Restricted Evidence, and Legal Hold
+## 7. Departure History, Restricted Evidence, dan Legal Hold
 
 | Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
 |---|---|---|---|
@@ -153,7 +153,7 @@ Kolom umum:
 
 Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. Bukti sensitif terenkripsi di private object storage; akses/ekspor/disclosure menghasilkan audit event. Audit tidak menyimpan konten dokumen/NIK penuh/token.
 
-## 7. Operations, notification, audit
+## 8. Operations, Notification, dan Audit
 
 | Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
 |---|---|---|---|
@@ -172,7 +172,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `audit_events` | `id uuid`, `actor_user_id uuid`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `subject_type varchar(40)`, `subject_id uuid`, `request_id varchar(128)`, `outcome varchar(16)`, `reason text`, `legal_basis_reference varchar(240)`, `source_ip inet`, `user_agent text`, `before_data jsonb`, `after_data jsonb`, `metadata jsonb`, `created_at timestamptz` | actor/subject/request/reason/legal basis/IP/user-agent/before/after/metadata nullable; subject_type and subject_id nullable together; outcome required | append-only; SUCCESS/DENIED/FAILED; redact PII and never store secrets or document contents |
 | `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret |
 
-## 8. Keputusan skema dan konfigurasi yang tetap terbuka
+## 9. Keputusan skema dan konfigurasi yang tetap terbuka
 
 ### Keputusan yang sudah ditetapkan
 
@@ -201,7 +201,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/overpayment, locking, parameter PostgreSQL, serta mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft. Pilihan DP 50/60/70, FULL 100%, deadline H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CLOSED.
 
-## Perubahan schema SG-001 pada main
+## 10. Perubahan schema SG-001 pada main
 
 > Bagian ini menjelaskan migration Prisma/SQL SG-001 yang telah digabung ke main melalui PR #40; ini bukan klaim bahwa migration telah diterapkan pada production. Rincian kanonis: [Desain SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md).
 
@@ -224,7 +224,7 @@ Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/over
 
 The SG-001 migration also adds conditional V1 completeness CHECKs, deferred Booking/participant/evidence/context guards, typed FKs, partial unique indexes, and the broad DP range CHECK. Prisma models represent ordinary fields/relations; SQL migration owns partial indexes and cross-row/immutability triggers.
 
-## Baseline purpose MediaAsset SG-008 yang sudah diimplementasikan — digabung ke main
+## 11. Baseline purpose MediaAsset SG-008 yang sudah diimplementasikan — digabung ke main
 
 The SG-008 Prisma model and SQL enforcement are implemented on `main` through migration `20261207150000_sg008_media_asset_purpose_isolation` (PR #46). This is database implementation, not media runtime or production activation.
 
@@ -240,20 +240,20 @@ The SG-008 Prisma model and SQL enforcement are implemented on `main` through mi
 
 Media storage/scanner runtime, populated target DB/storage preflight, provider selection, staging capability proof, and production activation remain open gates.
 
-## Keputusan schema SG-003 / SG-004 saat ini
+## 12. Keputusan schema SG-003 / SG-004 saat ini
 
 SG-003 has no PRE_TRIP operational persistence requirement; do not add DeparturePreparation, DeparturePreparationChecklistRecord, or ChecklistItem.is_active solely for PRE_TRIP.
 
 SG-004 requires a minimal Departure crew roster persistence record. The defined fields and constraints are documented in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md). The persistence migration, exact physical table mapping, indexes, and FK implementation remain to be delivered and reviewed. Do not add DepartureCrewAssignment lifecycle states, CrewRole catalogue, overlap trigger metadata, or planned-to-actual source linkage. Existing execution-bound crew_assignments remains separate.
 
-## Kontrak manifest dan riwayat Departure
+## 13. Kontrak manifest dan riwayat Departure
 
 The active manifest is a read model over confirmed Bookings, their BookingParticipants, and eligible CapacityAllocations. It does not require a separate attendance table. Core V1 does not record check-in, present/absent, or actual-departure outcomes. NUN handles personal attendance confirmation and participant coordination outside Core.
 
 The existing nullable `was_present`, `actually_departed`, and `attendance_recorded_at` columns in `departure_history_participants` remain part of the current physical schema. They are not populated by the V1 manifest or Booking confirmation flows and are not an active attendance contract. Do not add an operational attendance table or new attendance-related migration.
 
 
-## 9. Batas jaminan PostgreSQL dan application layer
+## 14. Batas jaminan PostgreSQL dan lapisan aplikasi
 
 | Invariant | PostgreSQL | Aplikasi/transaksi |
 |---|---|---|
@@ -271,7 +271,7 @@ The existing nullable `was_present`, `actually_departed`, and `attendance_record
 | Snapshot immutable | Trigger/privilege opsional | Domain hanya insert; koreksi melalui adjustment/audit |
 | Status transition valid | Tidak cukup dengan CHECK | State machine domain dan history |
 
-## 10. Kriteria review data dictionary
+## 15. Kriteria review data dictionary
 
 - Semua tabel pada skema logis tercakup; nama dan tipe konsisten.
 - Setiap kolom nullable memiliki alasan bisnis.
