@@ -39,14 +39,14 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
-| SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
+| SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main saat ini masih memiliki PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, dan guard KTP_FRONT dari rancangan lama. Keputusan Owner 9 Desember 2026 menghapus upload foto KTP dari NUN V1; migration additive harus menghapus TemporaryRestrictedUpload dan guard KTP yang tidak lagi diperlukan sebelum runtime checkout. Booker tetap mengisi seluruh peserta; NIK dikirim sebagai teks terenkripsi. Tidak ada akun pelanggan, OTP, atau participant intake link. |
 | SG-003 PRE_TRIP readiness/persistence | Dihapus dari scope V1; migration main membatasi CHECK ke ON_TRIP/POST_TRIP only | Tidak ada DeparturePreparation atau PRE_TRIP checklist template; migration menolak legacy/unknown scope tanpa menghapus data |
 | SG-004 minimal Departure crew roster | Belum dimigrasikan | Kontrak roster sederhana per Departure sudah ditetapkan; persistence migration dan runtime CRUD belum diimplementasikan. Execution-bound CrewAssignment tetap terpisah |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
 | SG-006 MFA challenge expiry index | Selesai/reconciled | Index yang tidak dipakai query dihapus; expiry check tetap berjalan |
 | SG-008 MediaAsset purpose | Schema/migration merged via PR #46; runtime not started | Main now has immutable purpose, MediaAssetUploadIntent, fail-closed backfill, eight association-purpose guards, financial source binding, and purpose-aware publication checks. Target DB/storage preflight and provider/scanner adapter verification remain required before runtime activation; `OPERATIONAL_PRIVATE` stays excluded from V1 |
 
-RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri dengan storage key dan encryption key reference; SG-008 MediaAsset purpose tidak boleh dianggap berlaku pada RestrictedEvidenceRecord.
+RestrictedEvidenceRecord merupakan subsistem terpisah dari MediaAsset. Tidak ada KTP RestrictedEvidence untuk NUN V1 setelah keputusan Owner 9 Desember 2026; jangan mengaktifkan storage/scanner KTP atau membuat data bukti identitas yang tidak diperlukan.
 
 ## 5. Keputusan bisnis bukan nilai bawaan schema
 
