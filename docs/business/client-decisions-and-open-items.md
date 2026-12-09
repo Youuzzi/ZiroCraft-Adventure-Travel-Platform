@@ -100,11 +100,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 
-11. **Late arrival peserta (SOP NUN, bukan keputusan desain Core):** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
-12. **Walk-in (SOP NUN, bukan keputusan desain Core):** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
-13. **Pembatalan setelah check-in (SOP NUN, bukan keputusan desain Core):** jika peserta membatalkan setelah dicatat PRESENT, apakah registration menjadi CANCELLED, atau tetap ACTIVE/PRESENT dan dicatat NOT_DEPARTED?
-14. **Finalisasi Departure tanpa peserta aktif (SOP NUN, bukan keputusan desain Core):** apakah Departure dengan nol peserta aktif boleh difinalisasi, dan siapa yang wajib menyetujui?
-15–21. Pertanyaan PRE_TRIP dan automation crew sebelumnya telah ditutup/dikeluarkan dari V1 melalui controlled amendment PR #60; jangan ajukan kembali sebagai pending NUN decisions. Role vocabulary kru tetap editable text dan bukan blocker.
+11–14. Late arrival, walk-in/on-site sales, cancellation after check-in, and zero-active-participant finalization are NUN operating SOPs, not Core design decisions. Do not treat them as unresolved SG-002 schema/API questions or encode them as shared Core defaults.\n15–21. Pertanyaan PRE_TRIP dan automation crew sebelumnya telah ditutup/dikeluarkan dari V1 melalui controlled amendment PR #60; jangan ajukan kembali sebagai pending NUN decisions. Role vocabulary kru tetap editable text dan bukan blocker.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
