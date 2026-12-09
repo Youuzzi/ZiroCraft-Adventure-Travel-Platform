@@ -197,7 +197,7 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 
 ### Aturan pembayaran V1
 
-- Setiap Booking memiliki satu PaymentObligation untuk total tagihannya.
+- Setiap Booking memiliki satu PaymentObligation untuk total tagihannya; seluruh pembayaran dihitung secara agregat dan tidak dialokasikan ke peserta individual.
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
 - DP `DEPOSIT_AND_BALANCE` minimal 50% dan kurang dari 100% dari grand total; satu pelunasan membayar seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
