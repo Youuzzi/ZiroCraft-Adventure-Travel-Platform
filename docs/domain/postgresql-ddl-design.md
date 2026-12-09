@@ -369,7 +369,7 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 
 ## 8. Urutan pembuatan tabel
 
-Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK komposit/siklik ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama.
+Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat dibuat. FK komposit/siklik ditambahkan setelah tabel terkait ada, melalui ALTER TABLE terpisah dalam migration yang sama. Karena `media_asset_upload_intents` sudah ada sebelum tabel PaymentException, target `payment_exception_id` tidak boleh dipasang sebelum `payment_exceptions` dibuat. Migration additive harus membuat tabel PaymentException terlebih dahulu, lalu `ALTER TABLE media_asset_upload_intents` untuk menambah kolom nullable, FK, dan CHECK target-shape. Association guard kesembilan untuk `payment_exception_resolutions.proof_media_asset_id` dipasang setelah tabel `payment_exception_resolutions` tersedia.
 
 1. **Identity:** users, roles, permissions.
 2. **CMS root:** pages, site_configurations, articles, article_categories, faq_items, navigation_menus, media_assets, media_asset_upload_intents, gallery_albums, slug_redirects.
