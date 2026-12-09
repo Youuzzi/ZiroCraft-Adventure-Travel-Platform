@@ -12,7 +12,7 @@ Narasi, penjelasan, judul bagian, label tabel, dan instruksi menggunakan Bahasa 
 
 ## Hierarki sumber kebenaran
 
-1. **Client Decision Register** menjadi sumber keputusan bisnis NUN yang telah dikonfirmasi dan daftar keputusan yang masih menunggu klien.
+1. **Register Keputusan Bisnis** menjadi sumber keputusan bisnis NUN yang telah dikonfirmasi serta materi onboarding/legal-operasional yang masih menunggu; jangan menganggap materi tersebut sebagai keputusan bisnis wajib yang memblokir desain.
 2. **Product & Business Specification** menetapkan tujuan, ruang lingkup, aktor, dan perjalanan proses. Peta workflow tidak menggantikan aturan domain.
 3. **Domain Specification** menjadi sumber invariant, ownership, aturan domain, dan lifecycle setiap aggregate.
 4. **Database Specification** menetapkan pemetaan persistence dan perlindungan integritas; constraint database tidak boleh diam-diam menciptakan kebijakan bisnis baru.
