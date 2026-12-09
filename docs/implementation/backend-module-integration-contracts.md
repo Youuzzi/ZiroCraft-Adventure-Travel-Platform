@@ -195,6 +195,16 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
 - Kebijakan pembatalan peserta mengikuti policy snapshot: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Refund dibuat per peserta; setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama dan source amount tidak boleh melebihi refundable share alokasi tersebut. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Satu Refund yang disetujui hanya memiliki satu payout sukses; payout attempt gagal dicatat terpisah.
 
+### 4.5.1 Customer-requested reschedule
+
+- Customer menghubungi Admin melalui kanal resmi; tidak ada public reschedule form. Admin menjalankan `POST /admin/bookings/{bookingId}/reschedules` dengan permission `booking.reschedule.manage`, fresh MFA step-up, alasan, target Departure, dan Idempotency-Key.
+- V1 memindahkan seluruh Booking beserta semua peserta; tidak ada reschedule sebagian peserta. Maksimal satu pemindahan per Booking. Permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal.
+- Target harus memiliki TravelProduct/participation type dan capacity unit yang kompatibel, masih bookable, memiliki kapasitas, dan menyediakan Meeting Point yang sama dengan snapshot Booking.
+- Booking Orchestrator mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking; memvalidasi ulang eligibility dan allocation_sequence; mengalokasikan kapasitas tujuan lebih dahulu; memperbarui `Booking.departure_id`; kemudian melepas alokasi asal. Seluruh langkah, counter, AuditEvent, Outbox, dan idempotency result berada dalam satu transaksi.
+- Harga, price/terms/refund-policy snapshot, PaymentObligation, status Booking, dan data peserta tidak berubah. Tidak ada charge, refund selisih, atau repricing. Bila alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap ACTIVE.
+- Riwayat CapacityAllocation mencatat sequence 1 untuk alokasi awal dan sequence 2 untuk satu kali reschedule. Tidak boleh ada alokasi sequence ketiga. BookingStatusHistory tidak dibuat karena status Booking tidak berubah; AuditEvent mencatat aktor, alasan, Departure asal/tujuan, dan waktu.
+- RESCHEDULE dari operator Departure cancellation tetap melalui resolution operator tersendiri; tidak menggunakan endpoint customer-requested reschedule.
+
 ### 4.6 Operations dan Departure History
 
 
@@ -243,7 +253,7 @@ Pengecualian yang telah ditetapkan:
 - Cancellation decision: Departure → Booking → BookingCancellationRequest → PaymentObligation.
 - Refund approval: Departure → Booking → PaymentObligation → source PaymentTransaction → allocation peserta terkait → Refund → refund source rows.
 - Refund payout: Booking → PaymentObligation → Refund → RefundPayoutAttempt → RefundPayout.
-- Reschedule: Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
+- Reschedule customer: IdempotencyRecord → Departure asal/tujuan dalam urutan UUID menaik → Booking.
 
 Semua use case harus memvalidasi ulang foreign relation/status setelah memperoleh lock. Jangan menunggu manusia/provider/network ketika lock ditahan. Deadlock/serialization retry terbatas harus mengulang seluruh use case idempoten, bukan hanya query terakhir.
 
@@ -257,6 +267,7 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `catalog.product.published.v1` | Catalog | Product revision commit |
 | `booking.created.v1` | Booking | Booking + capacity + obligation commit |
 | `booking.cancelled.v1` | Booking | Cancellation decision commit |
+| `booking.rescheduled.v1` | Booking | Departure/CapacityAllocation move commit |
 | `payment.transaction.recognized.v1` | Payment | PaymentTransaction commit |
 | `refund.payout.succeeded.v1` | Payment | Successful payout record commit |
 | `departure.cancelled.v1` | Scheduling | Operator cancellation/resolution commit |
