@@ -203,18 +203,39 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 ### 2.28 PublicBookingAccessGrant
 
-Target additive API-ACCESS-001; model dan migration belum tersedia pada `main`. Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
+Target additive API-ACCESS-001; kontrak model sudah didokumentasikan, tetapi migration dan runtime belum tersedia pada `main`. Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
 - Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
 - Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
 - Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
 - Grant tidak boleh digunakan untuk mengakses Booking lain atau PII lengkap peserta.
 - Masa berlaku mengikuti akhir Departure atau waktu Booking terminal ditambah retensi konfigurasi engineering.
 
+### 2.29 PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution
+
+`PaymentException.status` allowlist: `OPEN`, `UNDER_REVIEW`, `RESOLVED`, `RETURNED`, `CLOSED`.
+- `OPEN` → `UNDER_REVIEW` ketika Admin memulai rekonsiliasi.
+- `UNDER_REVIEW` → `RESOLVED` ketika seluruh nominal receipt telah diperhitungkan melalui aplikasi ke PaymentTransaction dan/atau pengembalian kelebihan dana yang berhasil.
+- `UNDER_REVIEW` → `RETURNED` ketika seluruh nominal receipt dikembalikan; wajib payout reference dan bukti `REFUND_PROOF`.
+- `UNDER_REVIEW` → `CLOSED` untuk receipt duplikat/tidak valid dengan alasan dan bukti yang diwajibkan.
+- `RESOLVED`, `RETURNED`, dan `CLOSED` terminal. Aplikasi receipt dicatat pada `PaymentExceptionApplication`, bukan sebagai resolution code. Aplikasi/pengembalian sebagian tidak menutup exception selama masih ada nominal yang belum diperhitungkan.
+- PaymentException hanya berasal dari provider event dengan signature valid atau rekonsiliasi bank/provider yang diverifikasi Admin. Receipt tidak otomatis menjadi PaymentTransaction, mengonfirmasi Booking, atau mengalokasikan dana peserta.
+- `PaymentExceptionApplication` dan `PaymentExceptionResolution` merupakan ledger append-only tanpa status tersendiri.
+
+### 2.30 PublicPrivateTripRequestAccessGrant
+
+Target additive API-ACCESS-002; kontrak sudah didokumentasikan, tetapi migration dan runtime belum tersedia pada `main`. Grant merupakan capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan.
+- Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
+- Dicabut saat Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking memakai `PublicBookingAccessGrant` terpisah.
+- Expiry diturunkan dari timestamp; tidak memerlukan kolom status.
+- Grant tidak memberi akses ke Booking, PII peserta, Request lain, atau Offer milik Request lain.
+- Kehilangan cookie ditangani melalui bantuan Admin yang diaudit; tidak ada OTP, magic link, akun pelanggan, atau pemulihan lintas perangkat otomatis.
+
 ## 3. Allowlist teknis lain
 
 | Kolom | Allowlist |
 |---|---|
 | payment_stage | FULL, DEPOSIT, BALANCE |
+| payment_exceptions.status | OPEN, UNDER_REVIEW, RESOLVED, RETURNED, CLOSED |
 | payment_plan | FULL, DEPOSIT_AND_BALANCE |
 | private_trip_offer_lines.line_category | TRIP_SERVICE, TRANSPORT, LODGING |
 | price_packages.code | A, B, C |
@@ -226,18 +247,16 @@ Target additive API-ACCESS-001; model dan migration belum tersedia pada `main`. 
 | audit_events.outcome | SUCCESS, DENIED, FAILED |
 | data_retention_policies.retention_action | DELETE, ANONYMIZE, ARCHIVE |
 
-## 4. Kebijakan NUN yang masih memerlukan keputusan
+## 4. Input NUN yang masih diperlukan saat onboarding atau bila kebutuhan bisnis berubah
 
-Tidak ada status teknis tambahan yang boleh dibuat untuk menutupi keputusan bisnis yang belum ditetapkan. Hal yang masih memerlukan keputusan atau konfirmasi NUN:
-- Kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, dan kemungkinan penggantian peserta/reschedule untuk pembatalan yang diminta peserta.
-- Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
-- Isi dan versi kebijakan refund resmi yang akan ditampilkan sebelum checkout berbayar.
-- SLA refund yang boleh dijanjikan kepada pelanggan, termasuk titik awal penghitungan.
-- Nilai dan dasar penyesuaian harga Meeting Point hanya jika NUN memang menggunakan penyesuaian non-nol; bila tidak, gunakan nilai nol.
-- Durasi retensi per kategori serta dasar hukum/operasional khusus yang harus dipenuhi NUN.
-- Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya bila ada ketentuan resmi spesifik.
+Keputusan bisnis wajib untuk desain V1 telah ditetapkan. Tidak ada butir berikut yang menghalangi pematangan dokumentasi atau implementasi dasar:
+- SLA refund hanya perlu ditetapkan bila NUN ingin menjanjikan target waktu tertentu kepada pelanggan; saat ini tidak ada SLA publik yang dijanjikan.
+- Penyesuaian harga Meeting Point tetap nol secara default; nilai non-nol hanya diaktifkan bila NUN kelak menetapkan nilai komersialnya.
+- Durasi retensi per kategori dan dasar hukum/operasional spesifik disampaikan saat onboarding/legal review; tidak ada auto-delete sebelum policy disetujui dan aktif.
+- Dokumen/data peserta tambahan hanya ditambahkan bila ada persyaratan resmi spesifik dari tujuan atau otoritas terkait.
+- Kontak resmi, brand asset, dan konten kebijakan yang akan ditampilkan merupakan materi onboarding/CMS, bukan keputusan arsitektur.
 
-Pelepasan kapasitas setelah pembatalan yang sah, pemodelan exception pembayaran, gerbang publikasi/persetujuan/snapshot kebijakan refund, pemilihan provider, konfigurasi kanal notifikasi, permission, dan mekanisme audit merupakan tanggung jawab engineering ZiroCraft. Koordinasi kehadiran peserta/kru tetap proses operasional offline NUN.
+Pelepasan kapasitas setelah pembatalan yang sah, implementasi persistence/runtime PaymentException dan proof upload, gerbang publikasi serta snapshot kebijakan refund, integrasi provider, konfigurasi kanal notifikasi, permission, dan mekanisme audit merupakan tanggung jawab engineering ZiroCraft. Koordinasi kehadiran peserta/kru tetap proses operasional offline NUN.
 
 ## 5. Aturan transisi implementasi
 
