@@ -76,17 +76,22 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP 50%, 60%, atau 70% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [x] SG-001 main migration (PR #40) replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and service-level boundary integration tests remain to be implemented; PostgreSQL CHECK boundary validation passed in CI.
+- [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100%; kalkulasi payment service serta integration test batas pada level service masih harus diimplementasikan; validasi batas CHECK PostgreSQL lulus di CI.
 - [x] Nominal tahap divalidasi server-side; DP 50%, 60%, atau 70%, balance adalah seluruh sisa kewajiban.
-- [ ] Under/overpayment atau nominal/tahap yang tidak cocok harus masuk exception/review dan tidak otomatis dianggap lunas. Audit menemukan schema belum memiliki aggregate untuk dana aktual yang belum dapat diakui sebagai PaymentTransaction; desain persistence dan rekonsiliasi menjadi pekerjaan engineering (PAY-EXCEPTION-001).
+- [Engineering gap PAY-EXCEPTION-001] Under/overpayment atau nominal/tahap yang tidak cocok harus masuk exception/review dan tidak otomatis dianggap lunas. Schema belum memiliki aggregate untuk dana aktual yang belum dapat diakui sebagai PaymentTransaction; desain persistence dan rekonsiliasi merupakan pekerjaan engineering.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
 - [x] Payout sebagian/multiple payout dinonaktifkan pada baseline V1. Satu Refund yang disetujui memiliki satu payout sukses; percobaan gagal tetap dicatat.
 - [ ] Kebijakan pembatalan peserta: kelayakan, nominal refund/DP, alasan, tenggat, dan pengecualian.
 - Mekanisme pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering ZiroCraft; tidak perlu meminta NUN menentukan urutan lock atau mekanisme database.
 - [x] Pembatalan oleh NUN dipisahkan dari pembatalan peserta. Pilihan pelanggan adalah refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan.
 - [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dicatat manual dengan bukti transfer dan reference.
-- [ ] Kategori alasan pembatalan operasional, aktor yang boleh memutus, dan SLA 7 hari (termasuk titik mulai perhitungan) ditetapkan NUN bila ingin menjadi kebijakan formal.
-- [ ] Keputusan go-live apakah paid checkout wajib diblokir sampai refund policy resmi tersedia, ditampilkan, disetujui, dan disimpan sebagai snapshot. Rekomendasi engineering: block paid checkout production tanpa policy resmi.
+- [ ] NUN menetapkan alasan pembatalan peserta yang diterima, perlakuan DP, nominal/potongan, tenggat, pengecualian, penggantian peserta, dan reschedule.
+- [ ] NUN menetapkan konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+- [ ] NUN menetapkan isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan.
+- [ ] NUN menetapkan SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
+- [ ] NUN menetapkan durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi.
+- [x] Gerbang paid checkout adalah tanggung jawab engineering: checkout berbayar production wajib diblokir sampai kebijakan refund resmi tersedia, dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Isi kebijakan tetap disediakan dan disetujui NUN.
+- Aktor/permission untuk menyetujui pembatalan dan refund ditetapkan melalui desain RBAC dan separation of duties oleh ZiroCraft; tidak menjadi pertanyaan desain untuk NUN.
 - Aturan uang dan aturan kapasitas tetap terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
 
 ## 5. Verifikasi teknis setelah baseline migration
