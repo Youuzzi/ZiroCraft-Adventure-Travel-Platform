@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **Baseline checkout NUN V1 sudah tersedia pada schema; audit silang API menemukan kebutuhan persistence tambahan untuk akses Booker setelah checkout.** Generalisasi dokumen identitas Core dan `PublicBookingAccessGrant` merupakan koreksi desain additive yang belum dimigrasikan. Migration SG-001 yang ada tetap menjadi baseline kompatibilitas kebijakan KTP NUN; tidak ada klaim runtime atau deployment production.
+> Status: **Baseline checkout NUN V1 sudah tersedia pada schema; audit silang API menemukan kebutuhan persistence tambahan untuk akses Booker setelah checkout.** Generalisasi dokumen identitas Core (`IDENTITY-001`, lihat [Rekonsiliasi Desain Schema Identity dan Roster](./schema-design-reconciliation-identity-and-roster.md)) dan `PublicBookingAccessGrant` merupakan koreksi desain additive yang belum dimigrasikan. Migration SG-001 yang ada tetap menjadi baseline kompatibilitas kebijakan KTP NUN; tidak ada klaim runtime atau deployment production.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
