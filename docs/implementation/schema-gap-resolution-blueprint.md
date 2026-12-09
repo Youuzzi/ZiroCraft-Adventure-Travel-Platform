@@ -21,7 +21,7 @@
 | SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implementasikan DepartureCrewRosterEntry sederhana sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai melalui PR #29; pengujian PostgreSQL multi-client lulus |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; expiry challenge tetap diverifikasi melalui pencarian unique session token | Selesai melalui PR #29; catalog assertion lulus |
-| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, eight association guards, publication/claim protections; RestrictedEvidence tetap terpisah | Database diimplementasikan melalui PR #46; gerbang runtime dan lingkungan target masih harus dipenuhi |
+| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, delapan association-purpose guard pada baseline `main` dan target guard kesembilan untuk bukti RETURN_FUNDS pada PaymentException, publication/claim protections; RestrictedEvidence tetap terpisah | Database diimplementasikan melalui PR #46; gerbang runtime dan lingkungan target masih harus dipenuhi |
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, strategi rollback, dan ownership tetap jelas.
 
