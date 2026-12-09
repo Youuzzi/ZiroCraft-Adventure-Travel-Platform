@@ -69,7 +69,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-EXCEPTION | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Dana aktual tercatat sebagai exception/unapplied receipt; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
-| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat pada pilihan 50%, 60%, atau 70% diverifikasi | Satu kewajiban dan total diterima/saldo dihitung per Booking; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID`; tidak ada payment allocation/status per peserta |
+| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat pada pilihan 50%, 60%, atau 70% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
 | PAY-STATUS | Zero payment, recognized DP, recognized FULL, and final BALANCE | PaymentObligation derives `UNPAID` / `PARTIALLY_PAID` / `PAID`; Booking lifecycle remains independent; balance is the entire remainder and is due by H-3 |
 | PAY-MINIMUM | Unsupported `depositPercentage` values (including values below 50%, above 70%, or non-50/60/70 values) under DEPOSIT_AND_BALANCE | Underpayment/invalid stage follows exception review and cannot confirm Booking; FULL remains the separate 100% plan |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
@@ -205,7 +205,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
 - FULL 100% atau satu DP agregat per Booking pada pilihan 50%, 60%, atau 70% + satu pelunasan seluruh sisa; nominal divalidasi server-side.
-- Satu Booking memiliki satu PaymentObligation; recognized payments, amountPaid, balanceDue, dan payment status dihitung secara agregat. Tidak ada payment allocation/status per peserta.
+- Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat. Setiap transaksi terverifikasi dialokasikan ke peserta melalui ledger internal; total alokasi harus sama dengan transaksi sumber. Sisa kewajiban, paid-share, refund ceiling, dan forfeiture dihitung per peserta.
 - Submission, verification, PaymentTransaction, PaymentObligation status (`UNPAID`/`PARTIALLY_PAID`/`PAID`), dan Booking state (`PENDING_PAYMENT`/`CONFIRMED`/...) tidak disatukan. Booking `CONFIRMED` dapat bersamaan dengan PaymentObligation `PARTIALLY_PAID`.
 - Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
 - Underpayment/overpayment masuk exception review yang dirancang engineering dan ditinjau Admin; tidak boleh otomatis menandai pembayaran lunas atau mengubah kapasitas.
@@ -285,6 +285,9 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Batas policy: H-14 atau lebih awal = 100%; H-13 sampai H-7 = 50%; di bawah H-7 sampai H-0 = 0%.
 - Uji nominal DP 50%, 60%, 70%, dan FULL untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat.
 - Refund 50% harus menghasilkan partial refund yang valid, tidak melebihi paid-share peserta, dan hanya satu payout sukses untuk satu Refund.
+- Uji alokasi transaksi agregat ke peserta dengan pembulatan largest-remainder, tie-breaker stabil, replay idempoten, dan invariant jumlah alokasi = nominal transaksi sumber.
+- Uji under/overpayment: dana exception tidak boleh dialokasikan sebagai pembayaran yang diakui sebelum rekonsiliasi Admin yang diaudit.
+- Uji koreksi alokasi append-only, tidak dapat mengubah ledger lama, dan tidak boleh menyebabkan total alokasi melampaui transaksi sumber.
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
 ### 15.2 Forfeiture H-3 dan pembatalan H-0
