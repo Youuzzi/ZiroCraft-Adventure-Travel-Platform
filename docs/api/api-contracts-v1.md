@@ -139,8 +139,6 @@ Request:
   "participantCount": 2,
   "bookerAttestation": true,
   "participants": [
-    { "fullName": "Nama peserta 1", "checkoutParticipantSlotId": "slot-uuid-1", "ktpUploadIntents": [{ "evidenceType": "KTP_FRONT", "uploadIntentId": "upload-intent-uuid-1" }] },
-    { "fullName": "Nama peserta 2", "checkoutParticipantSlotId": "slot-uuid-2", "ktpUploadIntents": [{ "evidenceType": "KTP_FRONT", "uploadIntentId": "upload-intent-uuid-2" }] }
   ],
   "paymentPlan": "DEPOSIT_AND_BALANCE",
   "depositPercentage": 50
