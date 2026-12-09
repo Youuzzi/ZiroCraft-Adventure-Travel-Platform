@@ -1,6 +1,6 @@
 # Audit Identity, Access Control, Audit Trail, dan Perlindungan Data
 
-> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Durasi retensi khusus masih menunggu persyaratan bisnis/hukum NUN. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. PR #66–#71 hanya mengubah dokumentasi dan tidak mengubah runtime/schema Identity/Security.
+> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Durasi retensi khusus merupakan materi legal/operasional yang perlu ditetapkan sebelum go-live, bukan keputusan yang memblokir desain arsitektur. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. PR #66–#71 hanya mengubah dokumentasi dan tidak mengubah runtime/schema Identity/Security.
 
 ## 1. Ringkasan hasil
 
@@ -100,7 +100,7 @@ Tiga lapisan data tetap dipisahkan:
 | Legal Hold/retention | Siap secara struktur | Retention worker, legal review, deletion propagation |
 | Redaction audit data | Sanitizer dasar tersedia | Allowlist per event, request context, leak tests, dan runtime DB grants |
 
-## 10. Keputusan bisnis dan operasional yang masih memerlukan NUN
+## 10. Materi onboarding dan legal-operasional yang masih diperlukan dari NUN
 
 - Durasi retensi per kategori serta dasar hukum/operasional khusus yang wajib dipenuhi NUN.
 - Penetapan staf nyata yang memerlukan permission sensitif Restricted Evidence (search metadata, metadata read, atau file read). Ini merupakan konfigurasi onboarding, bukan keputusan desain RBAC.
