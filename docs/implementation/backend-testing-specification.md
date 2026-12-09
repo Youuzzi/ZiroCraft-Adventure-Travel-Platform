@@ -72,9 +72,9 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-EXCEPTION | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Receipt tercatat sebagai PaymentException; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
-| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat pada pilihan 50%, 60%, atau 70% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
+| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat tepat 50% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
 | PAY-STATUS | Belum ada pembayaran, DP terverifikasi, FULL terverifikasi, dan pelunasan BALANCE | PaymentObligation diturunkan menjadi `UNPAID` / `PARTIALLY_PAID` / `PAID`; lifecycle Booking tetap terpisah; saldo adalah seluruh sisa kewajiban dan jatuh tempo H-3 |
-| PAY-MINIMUM | Nilai `depositPercentage` yang tidak didukung pada DEPOSIT_AND_BALANCE, termasuk selain 50/60/70 | Kekurangan pembayaran atau tahap tidak valid masuk pemeriksaan exception dan tidak dapat mengonfirmasi Booking; FULL tetap pilihan terpisah 100% |
+| PAY-MINIMUM | Client mengirim `depositPercentage` atau `depositAmount` pada DEPOSIT_AND_BALANCE, atau paymentPlan tidak valid | Kekurangan pembayaran atau tahap tidak valid masuk pemeriksaan exception dan tidak dapat mengonfirmasi Booking; FULL tetap pilihan terpisah 100% |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
 | PAY-REFUND-017 | Dua payout attempt berbeda untuk Refund yang sama menyelesaikan transfer sukses secara bersamaan atau payout sukses kedua diinsert | Hanya satu RefundPayout dapat tercatat; UNIQUE (`refund_id`) menolak payout kedua dan Refund tetap memiliki amount payout tepat `approved_amount` |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
@@ -208,7 +208,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - PostgreSQL DP CHECK boundary test membaca definisi production `payment_obligations_deposit_amount_ck` dari `pg_constraint` dan menerapkan ekspresi yang sama pada temporary probe: untuk amount_due 100.00, 49.99 ditolak, 50.00 dan 99.99 diterima, 100.00 dan NULL ditolak; FULL memakai 100% tanpa deposit amount. PaymentObligation bersifat agregat per Booking dan tidak terhubung ke pembayaran peserta individual.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
-- FULL 100% atau satu DP agregat per Booking pada pilihan 50%, 60%, atau 70% + satu pelunasan seluruh sisa; nominal divalidasi server-side.
+- FULL 100% atau satu DP agregat tepat 50% per Booking + satu pelunasan seluruh sisa; nominal DP dihitung server-side tanpa input persentase/nominal dari client.
 - Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat. Setiap transaksi terverifikasi dialokasikan ke peserta melalui ledger internal; total alokasi harus sama dengan transaksi sumber. Sisa kewajiban, paid-share, refund ceiling, dan forfeiture dihitung per peserta.
 - Submission, verification, PaymentTransaction, PaymentObligation status (`UNPAID`/`PARTIALLY_PAID`/`PAID`), dan Booking state (`PENDING_PAYMENT`/`CONFIRMED`/...) tidak disatukan. Booking `CONFIRMED` dapat bersamaan dengan PaymentObligation `PARTIALLY_PAID`.
 - Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
@@ -295,7 +295,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Forfeiture H-3 mengubah peserta terkait menjadi FORFEITED tanpa membuat refund; status peserta terminal tidak dapat diaktifkan kembali otomatis.
 - Persentase refund dihitung dari nominal yang telah dibayarkan untuk peserta terkait, bukan dari total harga Booking.
 - Batas policy: H-14 atau lebih awal = 100%; H-13 sampai H-7 = 50%; di bawah H-7 sampai H-0 = 0%.
-- Uji nominal DP 50%, 60%, 70%, dan FULL untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat.
+- Uji DP tepat 50% dan FULL 100% untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat; request client yang menyertakan persentase/nominal DP harus ditolak.
 - Refund 50% harus menghasilkan partial refund yang valid, tidak melebihi paid-share peserta, dan hanya satu payout sukses untuk satu Refund.
 - Payout untuk Refund harus sama persis dengan `approved_amount`; dua completion sukses yang berjalan bersamaan atau payout kedua untuk `refund_id` yang sama hanya boleh menghasilkan satu payout, ditolak oleh constraint UNIQUE (`refund_id`); retry setelah attempt FAILED menggunakan attempt_number baru dan tetap hanya satu payout sukses.
 - Satu Refund peserta dapat merujuk sumber pembayaran DP dan BALANCE melalui join table; setiap sumber wajib memiliki alokasi transaksi untuk peserta yang sama, sumber lintas peserta ditolak, source_amount tidak boleh melebihi refundable share alokasi, dan total sumber harus direkonsiliasi ke approved_amount/paid-share peserta.
