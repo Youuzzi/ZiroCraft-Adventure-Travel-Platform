@@ -1,124 +1,126 @@
-# SG-008 Runtime Implementation Plan
+# Rencana Implementasi Runtime SG-008
 
-> Status: **DATABASE BASELINE MERGED; RUNTIME NOT STARTED.** This is a new, living implementation plan. The frozen SG-008 engineering design remains the source of truth for purpose, schema, API boundaries, security invariants, and acceptance criteria.
+> Status: **baseline database telah digabung; runtime belum dimulai.** Dokumen ini merupakan rencana implementasi yang dapat diperbarui. Desain engineering SG-008 yang telah ditetapkan tetap menjadi sumber kebenaran untuk purpose, schema, batas API, invariant keamanan, dan kriteria penerimaan.
+>
+> Rencana ini hanya boleh dijalankan setelah audit Docs-First seluruh modul ditutup, kontrak lintas dokumen konsisten, dan implementasi runtime mendapat otorisasi.
 
-## 1. Source of truth and document change control
+## 1. Sumber kebenaran dan pengendalian perubahan dokumen
 
-Frozen specifications that govern implementation:
+Spesifikasi kanonis yang mengatur implementasi:
 
-- [SG-008 CMS Media Purpose Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md) — final purpose taxonomy, schema, state machine, target binding, locking, migration, security, cleanup, and acceptance.
-- [CMS Runtime Implementation Specification](./cms-runtime-implementation-specification.md) — CMS publication, revision, media, and public delivery behavior.
-- [CMS/Catalog/Scheduling API Contracts V1](../api/api-contracts-cms-catalog-scheduling-v1.md) — canonical route, DTO, response, permission, and error contracts.
-- [Backend Authorization Matrix](./backend-authorization-matrix.md) — permission and resource-scope enforcement.
-- [Backend Module Integration Contracts](./backend-module-integration-contracts.md) — module ownership, ports, transaction context, outbox, and failure handling.
-- [Backend Testing Specification](./backend-testing-specification.md) — required unit, PostgreSQL, API, security, concurrency, and E2E evidence.
-- [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) — provider-neutral storage/scanner/delivery lifecycle, domain API integration, cleanup, security, and activation evidence.
-- [SG-001 / SG-008 Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) — UI/API behavior for anonymous checkout, KTP upload, payment, CMS/Catalog media, and restricted attachments.
-- [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md) — test scenario IDs, release evidence, and documentation-vs-implementation completion criteria.
+- [Desain Isolasi Purpose Media CMS SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
+- [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md) — perilaku publikasi CMS, revision, media, dan delivery publik.
+- [Kontrak API CMS/Catalog/Scheduling V1](../api/api-contracts-cms-catalog-scheduling-v1.md) — route, DTO, response, permission, dan error kanonis.
+- [Matriks Otorisasi Backend](./backend-authorization-matrix.md) — penegakan permission dan resource scope.
+- [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md) — kepemilikan modul, port, transaction context, Outbox, dan penanganan kegagalan.
+- [Spesifikasi Pengujian Backend](./backend-testing-specification.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
+- [Spesifikasi Implementasi Runtime Media SG-008](./sg-008-media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
+- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./sg-001-sg-008-frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim, unggahan KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
 
-**Do not edit these frozen documents during ordinary runtime implementation.** If code reveals a genuine contradiction or new requirement, stop the affected work and submit a separate change proposal with evidence, impact, and approval. Update this living plan and the implementation status documents instead.
+Selama tahap Docs-First, dokumen kanonis boleh direvisi melalui PR dokumentasi yang ditinjau untuk memperbaiki konflik, keputusan baru, atau bukti yang terverifikasi. Setelah kontrak disetujui sebagai baseline implementasi, PR runtime tidak boleh mengubahnya secara diam-diam. Jika kode menunjukkan kontradiksi/kebutuhan baru, hentikan pekerjaan terkait dan ajukan perubahan terpisah dengan bukti, dampak, dan persetujuan.
 
-Some pre-SG-008 status sentences in the frozen CMS/API/Authorization specifications say the purpose migration is still missing or a blocker. Those statements describe the state when those documents were authored. PR #46 has since merged the purpose schema and DB guards; this plan records the current state without rewriting the frozen baselines.
+Beberapa kalimat status pra-SG-008 pada spesifikasi CMS/API/Authorization lama menyebut migration purpose masih hilang atau menjadi blocker. Kalimat tersebut menggambarkan keadaan saat dokumen dibuat. PR #46 telah menggabungkan schema purpose dan DB guard; rencana ini mencatat keadaan terbaru tanpa menganggap seluruh runtime sudah tersedia.
 
-## 2. Verified repository state
+## 2. Kondisi repository yang telah diverifikasi
 
 ### 2.1 Database
 
-Merged to main:
+Telah digabung ke main:
 
-- PR #44 — SG-008 engineering design closure.
-- PR #46 — Prisma purpose field, MediaAssetUploadIntent, purpose/visibility checks, typed target FKs, source-bound financial claims, eight association guards, publication checks, fail-closed backfill, read-only preflight SQL, and behavior probes.
-- PR CI #47846784125 passed; main push CI #47847232577 passed.
+- PR #44 — penutupan desain engineering SG-008.
+- PR #46 — field purpose Prisma, MediaAssetUploadIntent, pemeriksaan purpose/visibility, typed target FK, financial claim terikat sumber, delapan association guard, publication check, fail-closed backfill, read-only preflight SQL, dan behavior probe.
+- CI PR #46 #47846784125 lulus; CI push main #47847232577 lulus.
 
-Main baseline after PR #61: eight migrations, 100 tables/models, 876 scalar columns, and 198 CHECK constraints.
+Baseline main setelah PR #61: delapan migration, 100 tabel/model, 876 scalar columns, dan 198 CHECK constraints.
 
-- 100 tables/models and 876 scalar columns.
-- 187 foreign keys (33 composite).
-- 122 non-primary unique indexes (25 partial/expression).
-- 48 operational indexes, 198 CHECK constraints, and 53 triggers after the SG-003 execution-checklist scope constraint.
+- 100 tabel/model dan 876 scalar columns.
+- 187 foreign key (33 composite).
+- 122 unique index non-primary (25 partial/expression).
+- 48 operational index, 198 CHECK constraint, dan 53 trigger setelah constraint scope checklist eksekusi SG-003.
 
-No production database was migrated. The migration aborts on ambiguous/orphan/cross-purpose/reused financial assets, invalid purpose/visibility, or invalid storage metadata. It does not guess provenance or copy objects automatically.
+Tidak ada database production yang dimigrasikan. Migration berhenti jika menemukan asset keuangan ambigu/yatim/lintas purpose/dipakai ulang, purpose/visibility tidak valid, atau metadata storage tidak valid. Migration tidak menebak provenance dan tidak menyalin objek secara otomatis.
 
-### 2.2 API application
+### 2.2 Aplikasi API
 
-At the time this plan was authored, apps/api/src/app.module.ts imports only DatabaseModule, HealthModule, and IdentityAccessModule. CMS, Catalog, Media, Payment, Refund, and Finance runtime modules are not present yet. MediaStoragePort, scanner workers, and media delivery adapters are not implemented.
+Pada saat rencana ini disusun, `apps/api/src/app.module.ts` hanya mengimpor DatabaseModule, HealthModule, dan IdentityAccessModule. Modul runtime CMS, Catalog, Media, Payment, Refund, dan Finance belum tersedia. MediaStoragePort, scanner worker, dan media delivery adapter belum diimplementasikan.
 
-The API contracts already define domain-scoped endpoints. Do not create a generic /media upload/attach endpoint.
+Kontrak API sudah menetapkan endpoint yang dibatasi per domain. Jangan membuat endpoint upload/attach generik `/media`.
 
-## 3. Hard gates before runtime activation
+## 3. Gerbang wajib sebelum aktivasi runtime
 
-1. **Target data preflight:** run packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql using a read-only credential against every populated target database. The CI run only validates the script against a clean database; it does not inspect a developer, staging, or production database.
-2. **Storage preflight:** verify every referenced object exists, immutable version/write-once semantics are available, and actual bytes match persisted size/checksum/MIME. Record a versioned manifest. Stop on missing objects, checksum mismatch, unknown provenance, cross-purpose reuse, or same-purpose financial reuse.
-3. **Provider decision:** choose and verify a private quarantine object-storage adapter, scanner, and delivery/CDN strategy before enabling uploads or public media delivery. Vendor choice does not reopen the frozen schema/API baseline.
-4. **Security provisioning:** provision least-privilege application/scanner credentials, secret rotation, worker identity, private bucket policy, cache invalidation, monitoring, and deletion retry.
-5. **Runtime tests:** PostgreSQL claim/concurrency tests, scanner failure/retry tests, negative authorization tests, storage adapter contract tests, and domain E2E tests must pass before activation.
+1. **Preflight data target:** jalankan `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang berisi data. CI hanya memvalidasi script pada database bersih; CI tidak memeriksa database developer, staging, atau production.
+2. **Preflight storage:** verifikasi setiap objek yang direferensikan tersedia, semantik versi immutable/write-once didukung, dan byte aktual cocok dengan size/checksum/MIME yang tersimpan. Catat manifest berversi. Hentikan proses jika ada objek hilang, checksum mismatch, provenance tidak diketahui, penggunaan lintas purpose, atau penggunaan ulang asset keuangan dalam purpose yang sama.
+3. **Keputusan provider:** pilih dan verifikasi adapter object storage private quarantine, scanner, serta strategi delivery/CDN sebelum mengaktifkan upload atau delivery media publik. Pilihan vendor tidak membuka kembali baseline schema/API yang telah ditetapkan.
+4. **Provisioning keamanan:** sediakan credential least-privilege aplikasi/scanner, rotasi secret, worker identity, private bucket policy, cache invalidation, monitoring, dan retry penghapusan.
+5. **Pengujian runtime:** PostgreSQL claim/concurrency test, scanner failure/retry test, negative authorization test, storage adapter contract test, dan domain E2E test harus lulus sebelum aktivasi.
 
-## 4. Runtime architecture
+## 4. Arsitektur runtime
 
-Keep media infrastructure provider-neutral and domain ownership explicit:
+Pertahankan infrastruktur media netral vendor dan kepemilikan domain yang eksplisit:
 
-- **MediaStoragePort:** create one-object private upload target; verify uploaded object; read exact immutable bytes for scanning; return an opaque delivery reference; delete exact object version idempotently.
-- **MediaScanPort / MediaScanWorker:** consume verified upload jobs, scan the same immutable object version, and update scan status only through authenticated scanner identity.
-- **MediaAssetRepository:** metadata and purpose/owner/reference queries; never expose storage credentials or raw storage keys.
-- **MediaDeliveryService:** enforce purpose, visibility, CLEAN status, current published revision, usage role, and resource scope before returning a short-lived delivery reference.
-- Domain services own upload-intent creation, completion, attachment, claim, and read authorization. The shared media layer does not own CMS, Catalog, Payment, Refund, or Finance business decisions.
-- All external storage/scanner calls occur outside PostgreSQL transactions. Use outbox/retry for external side effects.
+- **MediaStoragePort:** membuat target upload privat satu objek; memverifikasi objek terunggah; membaca byte immutable tepat untuk scan; mengembalikan referensi delivery opaque; menghapus versi objek tepat secara idempoten.
+- **MediaScanPort / MediaScanWorker:** memproses upload job terverifikasi, memindai versi objek immutable yang sama, dan memperbarui scan status hanya melalui scanner identity terautentikasi.
+- **MediaAssetRepository:** query metadata dan purpose/owner/reference; tidak mengekspos storage credential atau raw storage key.
+- **MediaDeliveryService:** menegakkan purpose, visibility, status CLEAN, revision publikasi aktif, usage role, dan resource scope sebelum mengembalikan referensi delivery berumur pendek.
+- Domain service memiliki pembuatan upload intent, completion, attachment, claim, dan otorisasi read. Shared media layer tidak memiliki keputusan bisnis CMS, Catalog, Payment, Refund, atau Finance.
+- Seluruh pemanggilan storage/scanner eksternal dilakukan di luar transaksi PostgreSQL. Gunakan Outbox/retry untuk side effect eksternal.
 
-### 4.1 Canonical flow
+### 4.1 Alur kanonis
 
-1. Domain service authenticates actor/resource and derives purpose/visibility server-side.
-2. One DB transaction creates MediaAsset (PENDING_SCAN), MediaAssetUploadIntent (AUTHORIZED), audit, and outbox job.
-3. After commit, MediaStoragePort returns a short-lived, single-object, write-only upload target in private quarantine.
-4. CMS/Catalog use their existing domain-specific complete endpoints. Server verifies actual bytes, checksum, MIME, size, and immutable object version, then transitions the intent to UPLOADED and queues scanning.
-5. Payment/Refund/Finance keep their existing domain claim/finalization endpoints. They verify the uploaded object and queue scanning if needed; while scan status is not CLEAN they return retryable MEDIA_SCAN_PENDING without creating the source association or claiming the intent.
-6. Authenticated scanner worker reads the exact immutable object version and sets CLEAN, REJECTED, or QUARANTINED.
-7. CMS/Catalog may attach CLEAN assets only within their own purpose. Financial proof/attachment claims are one-time and atomic with the exact Booking, RefundPayoutAttempt, or Expense association.
-8. Public delivery is only for CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + currently published revision + allowed usage role. Financial purposes and RestrictedEvidence never enter CMS/Catalog lists or public delivery.
+1. Domain service mengautentikasi actor/resource dan menentukan purpose/visibility di server.
+2. Satu transaksi DB membuat MediaAsset (PENDING_SCAN), MediaAssetUploadIntent (AUTHORIZED), audit, dan Outbox job.
+3. Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine.
+4. CMS/Catalog menggunakan endpoint complete khusus domain yang sudah ada. Server memverifikasi byte aktual, checksum, MIME, ukuran, dan versi objek immutable, lalu mengubah intent menjadi UPLOADED dan mengantrekan scan.
+5. Payment/Refund/Finance mempertahankan endpoint claim/finalization domain yang sudah ada. Endpoint memverifikasi objek terunggah dan mengantrekan scan bila diperlukan; selama scan status belum CLEAN, endpoint mengembalikan MEDIA_SCAN_PENDING yang dapat dicoba ulang tanpa membuat asosiasi sumber atau mengklaim intent.
+6. Authenticated scanner worker membaca versi objek immutable yang tepat dan menetapkan CLEAN, REJECTED, atau QUARANTINED.
+7. CMS/Catalog hanya dapat attach asset CLEAN dalam purpose masing-masing. Claim bukti/lampiran keuangan hanya satu kali dan atomik dengan asosiasi Booking, RefundPayoutAttempt, atau Expense yang tepat.
+8. Delivery publik hanya untuk CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi aktif + usage role yang diizinkan. Purpose keuangan dan RestrictedEvidence tidak pernah masuk daftar CMS/Catalog atau delivery publik.
 
-### 4.2 Domain API boundaries
+### 4.2 Batas API domain
 
-Use the existing API contract paths and permissions:
+Gunakan path dan permission yang sudah ada pada kontrak API:
 
 - CMS: POST /admin/cms/media/upload-intents, POST /admin/cms/media/{mediaAssetId}/complete, GET /admin/cms/media, GET /admin/cms/media/{mediaAssetId}.
 - Catalog: POST /admin/catalog/media/upload-intents, POST /admin/catalog/media/{mediaAssetId}/complete, GET /admin/catalog/media, GET /admin/catalog/media/{mediaAssetId}.
-- Payment: POST /public/bookings/{bookingReference}/payment-proof-upload-intents, then POST /public/bookings/{bookingReference}/payment-submissions.
-- Refund: POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents, then the existing payout-attempt completion route.
-- Finance: POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, then PUT /admin/finance/expenses/{expenseId}/attachment.
+- Payment: POST /public/bookings/{bookingReference}/payment-proof-upload-intents, lalu POST /public/bookings/{bookingReference}/payment-submissions.
+- Refund: POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents, lalu route completion payout-attempt yang sudah ada.
+- Finance: POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, lalu PUT /admin/finance/expenses/{expenseId}/attachment.
 
-Purpose and visibility are never client-selectable. No route accepts a generic resource type/resource ID pair. Binary read is separately permissioned; metadata read does not imply binary access.
+Purpose dan visibility tidak pernah dapat dipilih client. Tidak ada route yang menerima pasangan generic resource type/resource ID. Binary read memiliki permission terpisah; metadata read tidak otomatis memberi akses binary.
 
-## 5. File and storage policy
+## 5. Kebijakan file dan storage
 
-- CMS_CONTENT/CATALOG_CONTENT: JPEG and PNG only.
-- PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT: JPEG, PNG, and PDF.
-- Maximum 10 MiB per object; images max 12,000 px per edge and 40 MP total; PDFs max 20 pages.
-- Reject HEIC, SVG, GIF/animated images, archives, executables, office macro files, unknown MIME, mismatched extension/MIME, malformed/password-protected/active-content PDFs, and scanner threats.
-- Strip image EXIF/location metadata and create delivery-safe variants.
-- Upload capability: 15 minutes, one object, write-only, no list/read/overwrite. Verified UPLOADED assets do not expire merely because the capability TTL later passes.
-- Never expose storage_key, bucket URL, scanner credentials, private signed URLs, proof bytes, or PII in logs, audit metadata, public DTOs, or error messages.
-- RestrictedEvidenceRecord/KTP remains a separate encrypted evidence subsystem, not MediaAsset.
+- CMS_CONTENT/CATALOG_CONTENT: hanya JPEG dan PNG.
+- PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT: JPEG, PNG, dan PDF.
+- Maksimum 10 MiB per objek; gambar maksimum 12.000 px per sisi dan 40 MP total; PDF maksimum 20 halaman.
+- Tolak HEIC, SVG, GIF/gambar animasi, arsip, executable, file office bermacro, MIME tidak dikenal, ekstensi/MIME tidak cocok, PDF rusak/berpassword/active-content, dan ancaman scanner.
+- Hapus metadata EXIF/lokasi gambar dan buat safe variant untuk delivery.
+- Upload capability: 15 menit, satu objek, write-only, tanpa list/read/overwrite. Asset UPLOADED yang sudah diverifikasi tidak kedaluwarsa hanya karena TTL capability kemudian lewat.
+- Jangan pernah mengekspos storage_key, bucket URL, credential scanner, private signed URL, byte bukti, atau PII pada log, metadata audit, DTO publik, atau pesan error.
+- RestrictedEvidenceRecord/KTP tetap menjadi subsystem evidence terenkripsi terpisah, bukan MediaAsset.
 
-## 6. Implementation sequence
+## 6. Urutan implementasi
 
-| Step | Work | Exit evidence |
+| Tahap | Pekerjaan | Bukti keluar |
 |---|---|---|
-| 1 | Run actual target DB/storage preflight and produce versioned manifest | Zero blockers or reviewed split/quarantine manifest; object checksum/version proof |
-| 2 | Define provider-neutral TypeScript ports and adapter contracts | Unit + contract tests with deterministic fake adapter |
-| 3 | Implement storage and scanner adapters | Private quarantine, immutable object version, authenticated scan, fail-closed retry tests |
-| 4 | Implement Media infrastructure services and workers | Intent lifecycle, verification, scan queue, cleanup/outbox, no raw key leakage |
-| 5 | Implement CMS and Catalog domain media routes/services | Scoped list/create/complete/attach/read and publish integration |
-| 6 | Implement Payment, Refund, and Finance proof/attachment routes | Exact target binding, one-time claim, idempotency, audit, binary-read permissions |
-| 7 | Implement public delivery and cache invalidation | Only current published CLEAN/PUBLIC CMS/Catalog media can be delivered |
-| 8 | Run full security, concurrency, migration, adapter, API, and E2E suites | All acceptance criteria in frozen SG-008 design pass |
-| 9 | Activate by environment | Secrets, backup/restore, monitoring, retention, legal hold, rollback runbook verified |
+| 1 | Jalankan preflight DB/storage target aktual dan buat manifest berversi | Tidak ada blocker atau manifest split/quarantine yang ditinjau; bukti checksum/versi objek |
+| 2 | Definisikan TypeScript port netral provider dan adapter contract | Unit + contract test dengan fake adapter deterministik |
+| 3 | Implementasikan storage dan scanner adapter | Private quarantine, versi objek immutable, authenticated scan, fail-closed retry test |
+| 4 | Implementasikan Media infrastructure service dan worker | Lifecycle intent, verifikasi, scan queue, cleanup/outbox, tidak ada kebocoran raw key |
+| 5 | Implementasikan route/service media domain CMS dan Catalog | List/create/complete/attach/read dengan scope serta integrasi publikasi |
+| 6 | Implementasikan route bukti/lampiran Payment, Refund, Finance | Target binding tepat, claim satu kali, idempotency, audit, permission binary-read |
+| 7 | Implementasikan public delivery dan cache invalidation | Hanya media CMS/Catalog CLEAN/PUBLIC pada revision aktif yang dapat di-deliver |
+| 8 | Jalankan seluruh security, concurrency, migration, adapter, API, dan E2E suite | Seluruh kriteria penerimaan pada desain SG-008 lulus |
+| 9 | Aktifkan per environment | Secret, backup/restore, monitoring, retensi, legal hold, dan runbook rollback terverifikasi |
 
-Frontend media-library/upload UI should integrate against the stable domain-specific API contracts after their DTOs and error semantics are implemented. It must not invent client-side purpose values or bypass server-side upload completion/scanning.
+UI media library/unggahan frontend harus terintegrasi terhadap kontrak API khusus domain yang stabil setelah DTO dan error semantics diimplementasikan. UI tidak boleh mengarang nilai purpose sisi client atau melewati completion/scanning server-side.
 
-## 7. Non-goals for this implementation slice
+## 7. Hal yang tidak termasuk pada tahap implementasi ini
 
-- No change to SG-008 purpose taxonomy, schema, API route boundaries, or permissions.
-- No OPERATIONAL_PRIVATE purpose until a real Operations/Crew association is separately designed.
-- No CMS page builder or arbitrary HTML/CSS/JS upload.
-- No direct public bucket delivery or generic cross-domain asset reuse.
-- No production activation before the target preflight and provider/scanner gates pass.
-- No edits to frozen baseline/design documents as part of implementation PRs.
+- Tidak ada perubahan taksonomi purpose SG-008, schema, batas route API, atau permission.
+- Tidak ada purpose OPERATIONAL_PRIVATE sampai asosiasi Operations/Crew nyata dirancang secara terpisah.
+- Tidak ada page builder CMS atau unggahan HTML/CSS/JS bebas.
+- Tidak ada delivery langsung dari public bucket atau penggunaan ulang asset lintas domain secara generik.
+- Tidak ada aktivasi production sebelum preflight target dan gerbang provider/scanner lulus.
+- Tidak ada pengeditan sumber desain/baseline yang telah disetujui melalui PR implementasi biasa.
