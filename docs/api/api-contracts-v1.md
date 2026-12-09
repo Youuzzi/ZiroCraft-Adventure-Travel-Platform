@@ -331,13 +331,13 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Kebijakan NUN yang belum diputuskan tetap menjadi konfigurasi/decision point. Kontrak API tidak boleh mengarang nominal refund, kapasitas release, retensi, atau aturan bisnis lainnya.
 
 
-## Client-confirmed payment and participant requirements
+## Persyaratan pembayaran dan peserta yang telah dikonfirmasi klien
 
-- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with one aggregate Booking-level DP payment of 50%, 60%, or 70% of the total Booking amount, followed by one final payment of the entire remaining balance. All Open Trip and Private Trip products support DP. No participant-level payment allocation/status is tracked; group collection arrangements are outside system scope.
-- Balance deadline: no later than H-3 before Departure.
-- Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
-- Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat tingkat Booking sebesar 50%, 60%, atau 70% dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Semua produk Open Trip dan Private Trip mendukung DP. Tidak ada alokasi/status pembayaran per peserta; cara rombongan mengumpulkan uang berada di luar cakupan sistem.
+- Batas pelunasan: paling lambat H-3 sebelum Departure.
+- Metode yang ditargetkan: QRIS, Virtual Account, dan e-Wallet; integrasi provider tetap menjadi dependensi engineering.
+- Admin dapat merekonsiliasi dana yang benar-benar diterima secara manual setelah memeriksa mutasi rekening/catatan provider; bukti yang diunggah saja bukan transaksi yang diakui.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment selected at 50%, 60%, or 70% of total Booking amount or FULL 100% is verified. The transition is system-owned. Confirmed Booking participants become eligible for the Departure manifest; no attendance record or Operations registration workflow is created.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat tingkat Booking yang dipilih sebesar 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100%, berhasil diverifikasi. Transisi ini dijalankan sistem. Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure; tidak ada attendance record atau workflow registrasi Operations.
 
-See [Client Decision Register](../business/client-decisions-and-open-items.md).
+Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
