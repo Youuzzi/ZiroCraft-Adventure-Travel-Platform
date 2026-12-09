@@ -31,13 +31,14 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi: DP sesuai nominal yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sebesar minimal 50% dan kurang dari 100%, atau pembayaran FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
-- UNPAID → PARTIALLY_PAID setelah DEPOSIT Transaction diakui.
-- UNPAID → PAID setelah FULL Transaction diakui.
-- PARTIALLY_PAID → PAID setelah BALANCE Transaction diakui.
+- Status dihitung dari total PaymentTransaction yang diakui terhadap satu PaymentObligation agregat per Booking; tidak ada status pembayaran per peserta.
+- UNPAID → PARTIALLY_PAID setelah pembayaran DEPOSIT agregat diakui.
+- UNPAID → PAID setelah pembayaran FULL diakui.
+- PARTIALLY_PAID → PAID setelah pembayaran BALANCE untuk seluruh sisa kewajiban diakui.
 - PAID terminal.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
 - Status harus direkonsiliasi dari PaymentTransactions dalam transaksi yang sama.
