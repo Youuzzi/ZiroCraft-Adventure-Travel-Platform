@@ -49,7 +49,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 | Pengunjung publik | Menjelajahi konten dan produk perjalanan serta mengirim pemesanan sebagai tamu |
 | Owner | Pemilik kendali instalasi dan pengelola pengguna serta konfigurasi utama |
 | Admin | Mengelola kegiatan operasional sesuai izin |
-| Content Editor | Mengelola halaman, artikel, media, dan konten publik |
+| Content Editor | Mengelola Page statis, SiteConfiguration, FAQ, navigasi, galeri, media, dan field konten publik sesuai template CMS |
 | Finance | Memeriksa transaksi, pencatatan keuangan, dan laporan sesuai izin |
 | Operations | Menangani jadwal, manifest/attendance, roster kru sederhana, checklist pelaksanaan, dan catatan perjalanan; koordinasi PRE_TRIP tetap offline |
 | Kru lapangan | Menjalankan tugas perjalanan sesuai penugasan; bukan otomatis pengguna aplikasi |
@@ -59,7 +59,7 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 
 ## 5. Area kemampuan produk
 
-1. **Website publik dan konten:** halaman, navigasi, artikel, galeri, tim, FAQ, kontak, SEO, dan media.
+1. **Website publik dan konten:** halaman statis, navigasi, galeri, tim, FAQ, kontak, SEO, dan media. Article bukan bagian CMS V1; konten tim, bila diperlukan, menggunakan field template Page.
 2. **Destinasi:** taksonomi dan katalog destinasi.
 3. **Produk perjalanan:** deskripsi, tipe partisipasi, kategori pengalaman, fasilitas, persyaratan, dan informasi keselamatan.
 4. **Harga:** paket, komponen harga, biaya tambahan, titik kumpul, serta snapshot harga pada transaksi.
