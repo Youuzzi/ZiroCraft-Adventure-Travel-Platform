@@ -5,13 +5,12 @@
 ## 1. Aturan umum
 
 - Mutasi public wajib `Idempotency-Key`; key terikat scope dan hash payload. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan conflict.
-- Booking reference, Offer code, UUID, atau URL token bukan bukti otorisasi. Setiap public read/mutasi memerlukan verified access context.
+- Booking reference, Offer code, UUID, atau URL token bukan bukti otorisasi. Setiap akses ke resource Booking/pembayaran privat memerlukan access context yang diverifikasi; endpoint konten publik tetap dapat dibaca tanpa sesi pelanggan.
 - Booking snapshot membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan master tidak mengubah Booking lama.
 - Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
 - Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
 - PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah entitas terpisah.
-- Customer cancellation/refund policy yang belum disepakati tidak boleh disimpulkan dari endpoint atau status teknis.
-- Tidak ada public refund request form V1. Customer menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
+- Kebijakan pembatalan/refund peserta yang belum disepakati tidak boleh disimpulkan dari endpoint atau status teknis.\n- V1 tidak menyediakan formulir permintaan refund publik. Pelanggan menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
 
 ## 2. Open Trip Booking
 
@@ -32,9 +31,9 @@ Nama route di atas merupakan kontrak kanonis lifecycle checkout context; control
 
 | Method & path | Actor / permission | Request | Response |
 |---|---|---|---|
-| POST `/public/bookings` | Public; rate-limited; matching active checkout context cookie | Header `Idempotency-Key`; body di bawah | Booking reference, status awal, ringkasan snapshot harga/kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` |
+| POST `/public/bookings` | Public; rate-limited; cookie checkout context valid (ACTIVE untuk pembuatan pertama atau COMPLETED hanya untuk replay idempotent identik) | Header `Idempotency-Key`; body di bawah | Booking reference, status awal, ringkasan snapshot harga/kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` |
 
-Request contract:
+Kontrak request:
 
 ```json
 {
@@ -73,7 +72,7 @@ Request contract:
 }
 ```
 
-Rules:
+Aturan:
 - Tidak ada `participantConfirmation` pada setiap peserta. Satu `bookerAttestation` pada level checkout/Booking menyatakan bahwa Booker telah mengumpulkan dan memasukkan data rombongan dengan benar untuk keperluan pemesanan/perizinan. Server membuat timestamp dan menyimpan versi teks; browser hanya mengirim deklarasi boolean, bukan timestamp. Ini bukan bukti bahwa peserta sendiri mengisi/meninjau data atau verifikasi identitas.
 - Checkout V1 menerapkan eligibility WNI-only. Tidak ada `region`/nationality field, nationality selector, passport field, atau WNA flow pada payload V1. Kebijakan ini tidak boleh dijadikan constraint permanen pada identity model; dukungan WNA kelak memerlukan identity-document abstraction dan perubahan API/schema yang additive.
 - Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
@@ -84,10 +83,10 @@ Rules:
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
 - DEPOSIT_AND_BALANCE = satu pembayaran DP dengan `depositPercentage` salah satu dari `50`, `60`, atau `70`, lalu satu kali pelunasan seluruh sisa kewajiban. Backend menghitung `depositAmount` dari trusted grand total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga.
-- Initial checkout transaction mencakup Booking, BookingParticipant rows, RestrictedEvidenceRecord + temporary-upload claim, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, BookingStatusHistory, audit, outbox, idempotency result, dan completion checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
+- Transaksi checkout awal mencakup Booking, row BookingParticipant, RestrictedEvidenceRecord + temporary-upload claim, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
 
-Response example:
+Contoh response:
 
 ```json
 {
@@ -111,7 +110,7 @@ Response example:
 }
 ```
 
-Response tidak mengembalikan full identity reference, internal storage key, Payment proof URL, atau data participant lain yang tidak dibutuhkan.
+Response tidak mengembalikan identity reference lengkap, storage key internal, URL bukti Payment, atau data peserta lain yang tidak dibutuhkan.
 
 Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md#411-publicbookingaccessgrant-kebutuhan-additive-hasil-audit-silang-api).
 
@@ -123,7 +122,7 @@ Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingRe
 | GET `/admin/bookings` | `booking.read` | Query status, Departure, date range, reference, pagination | Booking summaries | PII masked by default |
 | GET `/admin/bookings/{bookingId}` | `booking.read` | — | Booking detail + snapshots | Sensitive fields require separate PII permissions |
 
-Public summary tidak boleh mengembalikan data semua participant. Booker hanya melihat ringkasan Booking dan informasi pembayaran melalui first-party Booking access context yang dibuat oleh website setelah checkout (misalnya secure same-site session/cookie); booking reference saja tidak memberi akses. Tidak ada magic link, payment link, atau OTP pelanggan. Participant PII tidak otomatis ditampilkan kepada Booker; setiap response dibatasi pada kebutuhan dan access scope. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
+Public summary tidak boleh mengembalikan seluruh data peserta. Booker hanya melihat ringkasan Booking dan informasi pembayaran melalui cookie `PublicBookingAccessGrant` yang diterbitkan server setelah checkout berhasil; booking reference saja tidak memberi akses. Tidak ada magic link, payment link, atau OTP pelanggan. PII peserta tidak otomatis ditampilkan kepada Booker; setiap response dibatasi pada kebutuhan dan access scope. Admin melihat PII minimum sesuai permission dan scope Departure/Booking.
 
 ### 2.3 Record peserta dan checkout
 
@@ -133,7 +132,7 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
-> Detailed field/security/transaction contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). This section is a proposed API contract, not implemented runtime.
+> Kontrak detail field/keamanan/transaksi: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
 
 #### Rujukan endpoint checkout context dan unggahan KTP
 
@@ -152,7 +151,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Main baseline lacked several required participant fields and checkout persistence. PR #40 merged the SG-001 Prisma/SQL migration into `main`, adding participant fields, Booking-level Booker attestation, persistent checkout slot binding and temporary context/upload tables; runtime controllers/services remain unimplemented. No participant-intake token table is created.
+- Baseline main sebelumnya belum memiliki beberapa field peserta dan persistence checkout yang diwajibkan. PR #40 menggabungkan migration Prisma/SQL SG-001 ke `main`, menambahkan field peserta, attestation Booker tingkat Booking, binding slot checkout persisten, serta tabel context/upload sementara; controller/service runtime belum diimplementasikan. Tidak ada tabel token participant-intake.
 - Temporary upload harus di-claim menjadi RestrictedEvidenceRecord setelah checkout berhasil. Detail schema/lifecycle/RBAC ada pada [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md) dan [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md).
 
 ## 3. Private Trip Request dan Offer
@@ -214,8 +213,8 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Satu PaymentObligation untuk setiap Booking; pembayaran dinilai terhadap grand total agregat Booking, bukan per BookingParticipant.
 - Untuk `DEPOSIT_AND_BALANCE`, request wajib memuat `depositPercentage` dan hanya menerima `50`, `60`, atau `70`; backend menghitung `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Nilai `depositAmount` dari client bukan sumber kebenaran dan harus ditolak jika dikirim sebagai input. Untuk `FULL`, `depositPercentage` tidak dikirim.
 - Sistem mencatat pembayaran yang diakui secara agregat terhadap kewajiban ini. Sistem tidak mengalokasikan kepemilikan pembayaran, status pembayaran, atau saldo kepada peserta individual; cara rombongan mengumpulkan atau membagi uang berada di luar cakupan sistem.
-- PaymentTransaction unique by (payment_obligation_id, payment_stage).
-- FULL is exclusive with DEPOSIT/BALANCE.
+- PaymentTransaction memiliki keunikan pada pasangan `(payment_obligation_id, payment_stage)`.
+- FULL bersifat eksklusif terhadap DEPOSIT/BALANCE.
 - Tidak ada cicilan tahap ketiga.
 - **Masa berlaku instruksi pembayaran awal checkout publik:** instruksi untuk tahap awal `FULL` atau `DEPOSIT` berlaku selama 15 menit. Penghitungan dimulai hanya setelah transaksi Booking berhasil commit dan instruksi/referensi pembayaran berhasil diterbitkan. Aturan ini berlaku untuk checkout Open Trip dan Private Trip yang ditawarkan secara publik, tanpa membedakan format perjalanan.
 - Server menyimpan tenggat absolut pada `PaymentInstruction.valid_until`; field ini wajib untuk instruksi awal `FULL`/`DEPOSIT` yang aktif dan dihitung dari waktu penerbitan yang dicatat server ditambah 15 menit. Tenggat tidak dapat diubah untuk percobaan checkout tersebut. Penggantian/penerbitan ulang instruksi atau pemilihan metode pembayaran lain tidak boleh mengatur ulang atau memperpanjang tenggat awal.
@@ -225,7 +224,7 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Callback provider yang diterima setelah tenggat dinilai menggunakan timestamp transaksi provider yang terautentikasi, bukan waktu callback diterima. Pembayaran provider yang terbukti selesai sebelum tenggat tidak boleh salah dikategorikan sebagai terlambat hanya karena webhook tertunda; transaksi tersebut masuk rekonsiliasi terhadap status Booking dan kapasitas tersisa. Jika Booking sudah EXPIRED dan kapasitas telah dilepas, pemulihan hanya dapat dilakukan melalui keputusan Admin yang diaudit dan tidak pernah mengambil kapasitas kembali secara otomatis. Pembayaran yang benar-benar terlambat atau ambigu juga masuk rekonsiliasi Admin yang diaudit berdasarkan nominal/mata uang terverifikasi, bukti provider, status Booking, dan kapasitas tersisa. `transferredAt` dari pelanggan atau timestamp browser bukan bukti provider yang tepercaya. Jika kapasitas tidak tersedia, ikuti prosedur refund yang disetujui; jangan pernah menjual melebihi kapasitas.
 - Perlombaan proses expiry dan callback/verifikasi pembayaran harus diserialisasi mengikuti urutan lock transaksi kanonis dan bersifat idempoten. Job expiry atau callback duplikat tidak boleh melepas kapasitas dua kali atau mengonfirmasi Booking yang sudah kedaluwarsa.
 - Timestamp jatuh tempo dan konsekuensi final bagi peserta yang belum melunasi pada H-3 tetapi masih dapat dihubungi merupakan kebijakan NUN yang terpisah; API tidak boleh mengarang tanggal nullable.
-- Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui dan jumlah kewajiban pada tingkat Booking; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah nilai kewajiban; `PAID` berarti agregat dana yang diakui telah memenuhi seluruh kewajiban. Booking status remains a separate lifecycle axis: a Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` and a balance remains due.
+- Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui dan jumlah kewajiban pada tingkat Booking; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah nilai kewajiban; `PAID` berarti agregat dana yang diakui telah memenuhi seluruh kewajiban. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
 
 ### 4.2 Membaca instruksi pembayaran
 
@@ -233,12 +232,12 @@ Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang te
 
 | Method & path | Actor | Response | Rule |
 |---|---|---|---|
-| GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus` plus active instruction(s): `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` is an ISO 8601 UTC timestamp generated by the server. Initial `FULL`/`DEPOSIT` instructions always expose the persisted deadline. If Booking is `EXPIRED`, return `bookingStatus=EXPIRED` and an empty active-instructions array; do not return a stale active instruction. Never expose bank configuration to an unverified caller |
+| GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus` plus active instruction(s): `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` adalah timestamp ISO 8601 UTC yang dibuat server. Instruksi awal `FULL`/`DEPOSIT` selalu menampilkan deadline yang tersimpan. Jika Booking `EXPIRED`, kembalikan `bookingStatus=EXPIRED` dan array active-instructions kosong; jangan mengembalikan instruksi aktif yang sudah kedaluwarsa. Jangan mengekspos konfigurasi rekening kepada pemanggil yang belum terverifikasi |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
 
 Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
 
-Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `activeInstructions[]`; setiap instruksi memiliki `validUntil` yang tidak null. Instruksi `BALANCE` berikutnya dapat mengembalikan `validUntil: null` sampai kebijakan masa berlakunya ditetapkan oleh engineering. Example while awaiting initial payment:
+Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `activeInstructions[]`; setiap instruksi memiliki `validUntil` yang tidak null. Instruksi `BALANCE` berikutnya dapat mengembalikan `validUntil: null` sampai kebijakan masa berlakunya ditetapkan oleh engineering. Contoh saat menunggu pembayaran awal:
 
 ```json
 {
