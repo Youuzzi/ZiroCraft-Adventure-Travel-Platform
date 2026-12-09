@@ -123,7 +123,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
 10. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT; peserta belum masuk manifest sampai Booking menjadi CONFIRMED.
 
-Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan `participantCount`, seluruh field wajib dan satu `bookerAttestation: true`, serta upload intent terikat pada context+slot yang benar. Tidak ada konfirmasi individual, participant intake token/invitation link untuk pelanggan, OTP, atau endpoint intake terpisah. Slot peserta sementara hanya digunakan backend untuk mengikat upload KTP ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
+Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan `participantCount`, seluruh field wajib dan satu `bookerAttestation: true`, serta NIK valid dikirim sebagai teks dan terikat pada record peserta yang benar. Tidak ada konfirmasi individual, participant intake token/invitation link untuk pelanggan, OTP, atau endpoint intake terpisah. Slot peserta sementara digunakan backend untuk menjaga konsistensi urutan dan identitas peserta selama checkout; tidak ada upload KTP. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
 Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
@@ -136,7 +136,7 @@ Konfirmasi Booking tidak membuat row attendance dan tidak memanggil Operations a
 Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordinasi peserta menjadi tanggung jawab NUN melalui kanal operasionalnya (misalnya WhatsApp). Core V1 tidak menyimpan check-in, status hadir/tidak hadir, atau hasil keberangkatan aktual.
 
 
-### 4.2.1 Checkout-bound Restricted Evidence upload
+### 4.2.1 Input NIK dan perlindungan PII checkout
 
 KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Booking tidak boleh dibuat lebih awal hanya untuk memperoleh ID peserta. Gunakan anonymous checkout context, server-issued participant slots, temporary upload intents, private quarantine storage, dan scanner. Browser menerima short-lived write-only upload authorization; ini transport internal website, bukan link intake/payment dan tidak dikirim keluar.
 
@@ -171,7 +171,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul, jangan
 - Customer cancellation: Booking menangani request dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
 - Operator Departure cancellation: Scheduling mencatat cancellation event/resolution per Booking terdampak. Pilihan pelanggan yang disepakati adalah 100% refund dana diterima atau reschedule tanpa biaya. Booking, Payment, dan Scheduling mengorkestrasi hasil sesuai kontrak.
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
-- Kebijakan pembatalan peserta dan SLA refund tetap menunggu keputusan NUN. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering; partial refund/multiple payout dinonaktifkan pada baseline V1; tidak ada tenggat refund yang boleh dijanjikan sebelum NUN menetapkannya.
+- Kebijakan pembatalan peserta telah ditetapkan: H-14+ refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar; reschedule satu kali minimal H-7, gratis, harga sama. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Partial refund didukung; satu payout sukses per Refund.
 
 ### 4.6 Operations dan Departure History
 
