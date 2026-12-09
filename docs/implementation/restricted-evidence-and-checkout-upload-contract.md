@@ -204,8 +204,8 @@ Prisma models and the SG-001 migration are merged to main via PR #40. Further sc
 
 ## 9. Implementation boundaries
 
-1. Finalize contract ini bersama schema-gap blueprint, authorization matrix, API/integration contracts, data traceability, dan test spec.
-2. Reconcile SG-008 terhadap setiap relasi MediaAsset dan CMS blueprint branch.
-3. Siapkan migration dan PR terpisah; jangan gabungkan temporary Restricted Evidence state dengan MediaAsset purpose classification.
+1. SG-001 contract and its API, authorization, data-traceability, schema, and readiness references have been reconciled through PR #40 and the repository documentation audit; future contract changes must update those artifacts together.
+2. SG-008 purpose mapping and database association guards were implemented via PR #46 and reconciled against the current MediaAsset relations. Any new MediaAsset association requires its matching purpose guard and PostgreSQL catalog/integration assertions.
+3. No new migration is required for the current Restricted Evidence/MediaAsset separation. Do not recreate existing schema; keep temporary Restricted Evidence state separate from MediaAsset purpose classification.
 4. Implementasikan storage/scanner adapter setelah schema, provider-neutral port, secrets, lifecycle, dan failure behavior disetujui.
 5. Jangan klaim runtime readiness sampai code, PostgreSQL tests, security tests, storage/scanner integration, dan CI evidence tersedia.
