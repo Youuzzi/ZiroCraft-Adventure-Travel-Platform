@@ -177,11 +177,11 @@ Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Pemb
 
 ### 13.2 Pekerjaan engineering ZiroCraft
 
-- Model exception dan rekonsiliasi underpayment/overpayment serta alur Admin yang dapat diaudit.
+- Implementasi persistence/runtime PaymentException, aplikasi receipt, resolusi underpayment/overpayment, proof RETURN_FUNDS, dan alur Admin yang dapat diaudit; kontrak desainnya telah ditetapkan.
 - Mekanisme pelepasan CapacityAllocation setelah hasil pembatalan yang sah, termasuk locking, idempotency, dan rekonsiliasi.
 - Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
 - Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
-- Partial refund didukung sesuai kebijakan 50%; satu payout sukses per Refund yang disetujui, multiple successful payout tidak diaktifkan. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
+- Refund per peserta dihitung dari persentase kebijakan dan nominal yang telah dibayar peserta terkait; satu payout sukses per Refund yang disetujui, multiple successful payout tidak diaktifkan. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
 - Pemilihan provider pembayaran, webhook, kanal notifikasi, dan konfigurasi integrasi.
 - Finance V1 tetap operational recordkeeping/reconciliation, bukan akuntansi formal, General Ledger, ERP, pajak, atau tutup buku.
 
