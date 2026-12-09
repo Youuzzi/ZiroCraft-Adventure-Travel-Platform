@@ -79,7 +79,7 @@ Butir berikut bukan alasan untuk menunda seluruh fondasi teknis. Namun, sistem t
 - **Pembatalan yang diminta peserta:** kelayakan, jendela waktu, perlakuan DP, jumlah refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule. Kebijakan pembatalan oleh NUN sudah CONFIRMED dan berbeda dari kebijakan ini.
 - **SLA refund:** jangan menjanjikan target tujuh hari atau waktu lain kepada pelanggan sebelum NUN menetapkannya.
 - **Meeting Point:** keputusan NUN hanya diperlukan bila ada penyesuaian harga non-nol; tentukan nilai dan apakah berlaku per peserta atau per Booking. Bila semua titik kumpul berharga sama, gunakan penyesuaian nol.
-- **Konsekuensi H-3 untuk peserta yang masih berkomunikasi:** tetap menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar tidak boleh diperlakukan sebagai kebijakan final.
+- **Konsekuensi H-3:** sudah final; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund. Sisa pekerjaan adalah merancang atribusi pembayaran agregat per peserta secara konsisten.
 - **Retensi data:** NUN menyampaikan kewajiban hukum/operasional spesifik dan dasar yang berlaku. ZiroCraft menentukan mekanisme retensi berbasis kategori, Legal Hold, penghapusan, dan propagasi ke backup.
 - **Penetapan staf:** NUN menentukan orang/staf nyata yang memerlukan akses. ZiroCraft menentukan katalog permission, scope, guard, step-up, dan audit.
 
