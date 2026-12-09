@@ -78,7 +78,7 @@ Kode `error.code` stabil untuk mesin; `message` aman untuk ditampilkan; `details
 
 Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token sesi tidak disimpan pada localStorage. Cookie wajib HttpOnly, Secure pada HTTPS, dan SameSite sesuai konfigurasi deployment. Mutasi cookie-authenticated dilindungi CSRF/Origin sesuai security contract.
 
-| Method & path | Aktor | Permission | Request inti | Response inti | Idempotency |
+| Metode & path | Aktor | Permission | Request inti | Response inti | Idempotency |
 |---|---|---|---|---|---|
 | `POST /auth/login` | Staf | Publik untuk autentikasi | `email`, `password` | Status login atau MFA challenge; jangan mengeluarkan session penuh sebelum MFA selesai jika diwajibkan | Tidak |
 | `POST /auth/mfa/verify` | Staf dengan session `MFA_PENDING` | Challenge-bound cookie session | `code` | Challenge diselesaikan; session menjadi terautentikasi | Wajib aman terhadap replay |
@@ -96,7 +96,7 @@ Endpoint MFA sudah tersedia pada `main` sejak PR #29 (commit `61cb3d6`); CI #181
 
 Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menerapkan rate limit, validasi, anti-abuse, dan idempotency.
 
-| Method & path | Tujuan | Request inti | Response inti | Idempotency |
+| Metode & path | Tujuan | Request inti | Response inti | Idempotency |
 |---|---|---|---|---|
 | `GET /public/site` | Header/footer, navigasi, metadata global published | — | `siteConfiguration` snapshot | — |
 | `GET /public/pages/{slug}` | Halaman published | — | `page`, `revisionId`, metadata | — |
@@ -166,7 +166,7 @@ Skema DP V1 adalah satu pembayaran awal dengan pilihan `depositPercentage` 50, 6
 
 Semua endpoint berikut membutuhkan session Admin dan permission resource-level. Preview/draft tidak pernah tersedia pada API publik.
 
-| Method & path | Permission | Request/response inti | Idempotency |
+| Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | `GET /admin/cms/pages` | `cms.page.read` | Filter status, template, pagination; daftar page | — |
 | `POST /admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, draft content; page + draft revision | Wajib |
@@ -183,7 +183,7 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 
 ## 5. Catalog, Pricing, Scheduling, dan Private Trip
 
-| Method & path | Permission | Request/response inti | Idempotency |
+| Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | `GET /admin/catalog/travel-products` | `catalog.product.read` | Filter/pagination | — |
 | `POST /admin/catalog/travel-products` | `catalog.product.create` | Identitas produk dan draft snapshot | Wajib |
@@ -207,7 +207,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 
 ## 6. Booking, Payment, Pembatalan, dan Refund Admin
 
-| Method & path | Permission | Request/response inti | Idempotency |
+| Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
 | `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
@@ -226,7 +226,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 
 ## 7. Operations dan Kru
 
-| Method & path | Permission | Request/response inti | Idempotency |
+| Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure summary, Booking reference, participant reference, field peserta masked/minimal, jumlah terdaftar, intake completeness | — |
 | POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
@@ -250,7 +250,7 @@ Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang 
 
 ## 8. Finance
 
-| Method & path | Permission | Request/response inti | Idempotency |
+| Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/finance/overview` | `finance.read` | Booking value, cash recognized, outstanding, refund payout, expense sebagai measure terpisah | — |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | Expense categories | — |
@@ -269,7 +269,7 @@ Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengu
 
 ## 9. Identitas, akses, audit, Outbox, dan Restricted Evidence
 
-| Method & path | Permission | Request/response inti | Idempotency |
+| Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/users` | `identity.user.read` | Filter/pagination | — |
 | POST `/admin/users/invitations` | `identity.user.invite` | Email, role/permission assignment yang diizinkan, expiry | Wajib |
