@@ -108,15 +108,17 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
 | `POST /public/checkout/contexts` | Membuat konteks checkout anonim + participant slots untuk sesi website | `participantCount` | Context/slot references + secure same-site cookie; bukan akun pelanggan | Wajib |
 | Tidak ada endpoint upload KTP | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1 |
-| `POST /public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Menyelesaikan transfer dan memulai scan | Completion metadata | Scan status PENDING_SCAN; backend memverifikasi object | Wajib |
-| `GET /public/checkout/contexts/{contextId}/uploads/{uploadId}` | Memeriksa status upload milik context | — | PENDING_SCAN/CLEAN/REJECTED; no storage key/URL | — |
-| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (setiap peserta mengirim field lengkap termasuk NIK sebagai teks; tidak ada file KTP) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
+| `POST /public/bookings` | Membuat Booking tamu Open Trip | Booker mengirim satu object lengkap pada `participants[]` untuk setiap peserta, termasuk NIK sebagai teks; tidak ada file KTP | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
 | `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
 | `GET /public/bookings/{reference}/payment-instructions` | Instruksi pembayaran aktif | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Tahap, nominal, detail tujuan pembayaran, masa berlaku | — |
-| `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
-| `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status | Wajib |
-| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer dan menyelesaikan checkout | Verified recipient context + participant checkout data | Booking/Departure/payment summary; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
-| `POST /public/private-trip-offers/{offerCode}/decline` | Menolak Offer | Verified recipient context | Offer status | Wajib |
+| `POST /public/bookings/{reference}/payment-proof-upload-intents` | Membuat intent unggah bukti pembayaran | Cookie `PublicBookingAccessGrant` valid; metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek; server menetapkan PAYMENT_PROOF + RESTRICTED | — |
+| `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission berstatus PENDING_VERIFICATION | Wajib |
+| `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status; cookie `PublicPrivateTripRequestAccessGrant` melalui `Set-Cookie` | Wajib |
+| `GET /public/private-trip-requests/current` | Membaca Request milik pemegang grant | Cookie `PublicPrivateTripRequestAccessGrant` valid | Ringkasan Request yang aman | — |
+| `GET /public/private-trip-requests/current/offers` | Membaca Offer untuk Request tersebut | Cookie grant valid | Daftar Offer customer-facing | — |
+| `GET /public/private-trip-requests/current/offers/{offerReference}` | Membaca detail Offer terkirim | Cookie grant valid | Detail Offer SENT; tanpa draft/internal notes | — |
+| `POST /public/private-trip-offers/{offerReference}/accept` | Menerima Offer dan menyelesaikan checkout | Cookie grant Request + checkout context terikat Offer + `participants[]` dan Booker attestation | Booking/Departure/payment summary; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
+| `POST /public/private-trip-offers/{offerReference}/decline` | Menolak Offer | Cookie `PublicPrivateTripRequestAccessGrant` valid untuk Request pemilik Offer | Offer status | Wajib |
 
 ### 3.1 Contoh pembuatan Booking Open Trip
 
@@ -195,13 +197,14 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 | `GET /admin/scheduling/departures` | `scheduling.departure.read` | Filter produk/tanggal/status | — |
 | `POST /admin/scheduling/departures` | `scheduling.departure.create` | Produk, jadwal, kapasitas, opsi Meeting Point | Wajib |
 | `PUT /admin/scheduling/departures/{id}` | `scheduling.departure.update` | Perubahan yang diizinkan terhadap state Departure | Wajib |
-| `GET /admin/private-trip/requests` | `booking.private_trip.read` | Filter status/tanggal | — |
-| `POST /admin/private-trip/requests/{id}/offers` | `booking.private_trip.offer` | Jadwal usulan, Meeting Point, itinerary, line items, peserta, valid_until | Wajib |
-| `POST /admin/private-trip/offers/{id}/send` | `booking.private_trip.offer` | Konfirmasi revision | Wajib |
-| `POST /public/private-trip-requests` | Publik | Produk, tanggal, peserta, kontak, kebutuhan awal | Wajib |
-| `POST /public/private-trip-offers/{id}/accept` | Token penerima/verification context | Konfirmasi acceptance; bukan menerima nominal dari browser | Wajib |
+| `GET /admin/private-trip-requests` | `booking.private_trip.read` | Filter status/tanggal | — |
+| `GET /admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | — | Request dan seluruh revision Offer | — |
+| `POST /admin/private-trip-requests/{requestId}/offers` | `booking.private_trip.offer` | Jadwal usulan, Meeting Point, itinerary, line items, peserta, valid_until | Wajib |
+| `PUT /admin/private-trip-offers/{offerId}` | `booking.private_trip.offer` | Perubahan field DRAFT | Wajib |
+| `POST /admin/private-trip-offers/{offerId}/send` | `booking.private_trip.offer` | `expectedUpdatedAt` | Wajib |
+| `POST /admin/private-trip-offers/{offerId}/withdraw` | `booking.private_trip.offer` | Alasan penarikan | Wajib |
 
-Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment obligation, dan GROUP capacity allocation secara atomik. Offer SENT/ACCEPTED immutable; perubahan material membuat revision baru. Endpoint publik acceptance harus menggunakan mekanisme verifikasi penerima yang aman, bukan ID Offer saja.
+Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObligation, dan GROUP CapacityAllocation secara atomik. Offer SENT/ACCEPTED immutable; perubahan material membuat revision baru. Public read/accept/decline wajib menggunakan cookie `PublicPrivateTripRequestAccessGrant` hash-only yang scope-nya satu Request; `offerReference` hanya locator. Penerimaan juga memerlukan checkout context yang terikat pada Offer dan Booker-level participant data.
 
 ## 6. Booking, Payment, Pembatalan, dan Refund Admin
 
@@ -214,6 +217,14 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
 | `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | Wajib |
 | `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, stages | — |
+| `GET /admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | — | Atribusi nominal, paid-share, remaining, refund ceiling, forfeiture per peserta | — |
+| `POST /admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | Peserta, delta, alasan, referensi sumber | Adjustment append-only | Wajib |
+| `GET /admin/payment-exceptions` | `payment.exception.read` | Filter status/provider/tanggal/Booking | Exception receipt yang belum diakui | — |
+| `GET /admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | — | Detail receipt, bukti sumber, resolusi | — |
+| `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents` | `payment.exception.resolve` + fresh MFA step-up | Metadata file | Intent `REFUND_PROOF` + RESTRICTED yang terikat pada exception | — |
+| `GET /admin/payment-exceptions/{exceptionId}/proof` | `payment.exception.proof.read` + fresh MFA step-up | Reason | Binary bukti pengembalian dana; scope exception + audit | — |
+| `POST /admin/payment-exceptions/applications` | `payment.exception.resolve` + fresh MFA step-up | Obligation, stage, exception references, reason | PaymentTransaction dan aplikasi receipt | Wajib |
+| `POST /admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, alasan, bukti sesuai resolusi | PaymentExceptionResolution | Wajib |
 | `GET /admin/refunds` | `payment.refund.read` | Filter status | — |
 | `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Sumber PaymentTransaction, requested amount, reason | Wajib |
 | `POST /admin/refunds/{id}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount dan decision reason | Wajib |
@@ -312,7 +323,7 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 - CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`.
-- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
+- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Finance: `finance.read`, `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/Evidence/Retention: `audit.read`, `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
@@ -331,7 +342,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 
 ## Persyaratan pembayaran dan peserta yang telah dikonfirmasi klien
 
-- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat tingkat Booking sebesar 50%, 60%, atau 70% dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Semua produk Open Trip dan Private Trip mendukung DP. Tidak ada alokasi/status pembayaran per peserta; cara rombongan mengumpulkan uang berada di luar cakupan sistem.
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat tingkat Booking sebesar 50%, 60%, atau 70% dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Semua produk Open Trip dan Private Trip mendukung DP. Tidak ada PaymentObligation atau transaksi provider individual per peserta. Namun setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta; paid-share, remaining, refund ceiling, dan forfeiture dihitung dari ledger. Ledger tidak mencatat atau menebak siapa yang mengirim dana.
 - Batas pelunasan: paling lambat H-3 sebelum Departure.
 - Metode yang ditargetkan: QRIS, Virtual Account, dan e-Wallet; integrasi provider tetap menjadi dependensi engineering.
 - Admin dapat merekonsiliasi dana yang benar-benar diterima secara manual setelah memeriksa mutasi rekening/catatan provider; bukti yang diunggah saja bukan transaksi yang diakui.
