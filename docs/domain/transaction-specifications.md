@@ -375,25 +375,27 @@ Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuot
 
 ## 9. Reschedule Booking
 
-Reschedule adalah pemindahan alokasi, bukan pembatalan lalu booking baru.
+Reschedule adalah pemindahan seluruh Booking beserta semua peserta terdaftar ke Departure lain, bukan pembatalan lalu booking baru. V1 tidak mendukung pemindahan sebagian peserta dari satu Booking; kebutuhan tersebut memerlukan proses pemisahan Booking yang terpisah dan bukan bagian dari kontrak saat ini.
 
 Baseline V1:
-- Hanya Booking pada status dan rentang waktu yang diizinkan kebijakan yang dapat dipindah.
-- Reschedule hanya dapat dilakukan maksimal satu kali dan diajukan paling lambat H-7 sebelum Departure awal; harus memiliki persetujuan aktor dan alasan.
-- Reschedule tanpa biaya tambahan, mengikuti ketersediaan Departure tujuan, dan mempertahankan harga serta snapshot harga awal. Tidak ada charge, refund selisih, atau repricing akibat perpindahan jadwal.
+- Admin mencatat dan mengeksekusi permintaan yang diterima melalui kanal resmi NUN; tidak ada public reschedule form.
+- Maksimal satu reschedule per Booking. Reschedule atas permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal; hasil pembatalan Departure oleh NUN tetap melalui resolution operator tersendiri.
+- Departure tujuan harus untuk TravelProduct dan participation type yang sama, memiliki capacity unit yang kompatibel, masih bookable, tersedia, dan mendukung Meeting Point yang tersimpan pada Booking.
+- Reschedule tanpa biaya tambahan, mempertahankan harga serta seluruh snapshot harga/terms/refund policy awal dan PaymentObligation. Tidak ada charge, refund selisih, atau repricing akibat perpindahan jadwal.
+- Penggunaan satu kali dibuktikan oleh riwayat `capacity_allocations.allocation_sequence`: alokasi awal sequence 1, satu reschedule menghasilkan sequence 2. Tidak boleh ada sequence reschedule ketiga. AuditEvent menyimpan aktor, alasan, Departure asal/tujuan, dan waktu.
 
 Dalam satu transaksi:
-1. Baca Departure asal Booking.
-2. Kunci Departure asal dan tujuan dengan urutan UUID menaik.
-3. Kunci Booking dan validasi ulang Departure asal serta status.
-4. Validasi Departure tujuan, produk/tipe partisipasi, tanggal, booking window, kapasitas, dan syarat.
-5. Alokasikan kapasitas tujuan terlebih dahulu.
-6. Perbarui referensi Departure Booking dan buat CapacityAllocation baru dengan allocation_sequence berikutnya.
-7. Lepaskan alokasi asal dan kurangi counter asal.
-8. Buat snapshot perubahan/adjustment bila ada, status history, audit, dan outbox.
-9. Commit.
+1. Klaim IdempotencyRecord.
+2. Baca Departure asal Booking tanpa lock, lalu kunci Departure asal dan tujuan dengan urutan UUID menaik.
+3. Kunci Booking dan validasi ulang Departure asal serta status; pastikan Booking belum pernah di-reschedule dan masih memenuhi batas H-7.
+4. Validasi Departure tujuan, produk/participation type, capacity unit, tanggal, booking window, Meeting Point, dan kapasitas.
+5. Alokasikan kapasitas tujuan terlebih dahulu dengan allocation_sequence berikutnya (maksimal 2).
+6. Perbarui `bookings.departure_id` ke Departure tujuan tanpa mengubah status Booking, participant_count, harga, PaymentObligation, atau snapshot.
+7. Lepaskan alokasi asal dan kurangi counter asal hanya setelah alokasi tujuan berhasil.
+8. Simpan AuditEvent dan OutboxMessage `booking.rescheduled.v1`; tidak membuat BookingStatusHistory karena status Booking tidak berubah.
+9. Simpan hasil idempotency dan commit.
 
-Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap aktif. Satu Booking hanya boleh memiliki satu alokasi ACTIVE setelah commit.
+Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap ACTIVE. Setelah commit hanya satu CapacityAllocation yang boleh ACTIVE untuk Booking tersebut. Retry dengan Idempotency-Key dan payload yang sama mengembalikan hasil pertama; key sama dengan payload berbeda menghasilkan konflik.
 
 ## 10. Eksekusi Departure, manifest peserta, dan riwayat perjalanan
 
