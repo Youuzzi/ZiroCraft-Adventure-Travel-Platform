@@ -235,8 +235,8 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 
 Rules:
 - Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
-- `fullPriceOverride` maps to `package_meeting_point_prices.amount`; when NULL, use `price_packages.base_amount`. It is a full-price override, not a surcharge.
-- Currency must equal package currency.
+- `fullPriceOverride` dipetakan ke `package_meeting_point_prices.amount`; jika NULL, gunakan `price_packages.base_amount`. Nilai ini menggantikan harga penuh, bukan biaya tambahan.
+- Mata uang harus sama dengan mata uang paket.
 - `DepartureMeetingPoint.price_adjustment` merupakan penyesuaian terpisah pada tingkat jadwal. Tanda nilai dan dasar penerapannya secara bisnis (per peserta atau per Booking) tetap menjadi keputusan NUN. Sampai keputusan tersebut dinyatakan secara eksplisit, quote calculator tidak boleh menafsirkan nilai non-nol secara diam-diam.
 - Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure tersebut. Private Trip menggunakan snapshot Meeting Point dari Offer yang diterima dan tidak membuat pemetaan package publik palsu.
 
@@ -276,7 +276,7 @@ Varian itinerary dibatasi pada satu TravelProduct dan satu PricePackage. Mapping
 
 Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Setiap Booking terdampak menerima satu resolution. FULL_REFUND membuat Refund yang terhubung ke transaksi sumber sebesar 100% dana diterima; RESCHEDULE memindahkan allocation ke Departure tujuan tanpa biaya tambahan dan mempertahankan snapshot harga awal. Endpoint tidak boleh menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
 
-Capacity allowlist follows the status/lifecycle contract: Open Trip uses PARTICIPANT; Private Trip uses GROUP. Public endpoints never expose internal allocation rows or participant identities.
+Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
 
 ## 8. Penambahan katalog permission
 
@@ -309,7 +309,7 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 
 ## 10. Daftar periksa kelengkapan kontrak
 
-Before CMS/Catalog/Scheduling implementation is marked Ready:
+Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 
 - [ ] Template registry and JSON schema versions are defined for all V1 Page templates.
 - [ ] TravelProduct content snapshot field registry is versioned and mapped to public renderer.
