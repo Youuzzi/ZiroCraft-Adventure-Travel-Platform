@@ -57,7 +57,6 @@ Kontrak request:
       "ktpAddress": "Alamat sesuai KTP",
       "hikingBookingCode": "MRB-2026-001234",
       "checkoutParticipantSlotId": "uuid",
-      ],
       "healthNotes": null,
       "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" }
     }
@@ -128,7 +127,7 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 **Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server. Booker mengirim satu deklarasi `bookerAttestation` pada level request/checkout. Tidak ada pemeriksaan upload file identitas atau pembuatan RestrictedEvidenceRecord. NIK divalidasi dan dienkripsi sesuai kebijakan PII.
 
-Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
+Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan slot peserta hanya state teknis sementara untuk mengikat satu sesi checkout ke target dan jumlah peserta; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Tidak ada upload authorization untuk dokumen identitas pada V1. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
 > Kontrak detail field/keamanan/transaksi: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
 
@@ -149,7 +148,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Baseline main sebelumnya belum memiliki beberapa field peserta dan persistence checkout yang diwajibkan. PR #40 menggabungkan migration Prisma/SQL SG-001 ke `main`, menambahkan field peserta, attestation Booker tingkat Booking, binding slot checkout persisten, serta tabel context/upload sementara; controller/service runtime belum diimplementasikan. Tidak ada tabel token participant-intake.
+- Baseline main sebelumnya belum memiliki beberapa field peserta dan persistence checkout yang diwajibkan. PR #40 menggabungkan migration Prisma/SQL SG-001 ke `main`, menambahkan field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Migration tersebut juga meninggalkan tabel upload KTP legacy yang tidak boleh dipakai NUN V1 dan harus dihapus melalui migration additive sebelum runtime checkout diaktifkan. Controller/service runtime belum diimplementasikan. Tidak ada tabel token participant-intake.
 - Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
 ## 3. Private Trip Request dan Offer
