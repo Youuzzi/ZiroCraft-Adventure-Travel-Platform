@@ -20,7 +20,7 @@
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
 - Delapan migration menjadi baseline CI pada main. Main CI #47932644722 berhasil pada baseline schema; PR #62–#68 kemudian kembali menjalankan clean PostgreSQL migration/catalog assertions, Prisma validation, lint, typecheck, tests, dan build dengan hasil sukses; CI PR #66 #48249622594, PR #67 #48251404074, dan PR #68 #48252201934 juga lulus. Clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
-## 2. Migration and CI scope
+## 2. Cakupan migration dan CI
 
 CI memvalidasi Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, lint, typecheck, tests, dan build. CI green berarti artefak yang diperiksa lolos pada pipeline tersebut. CI tidak membuktikan:
 - semua use case domain sudah tersedia;
@@ -29,13 +29,13 @@ CI memvalidasi Prisma schema/client generation, clean PostgreSQL migration deplo
 - production secret provisioning, object storage/scanning, backup/restore, monitoring, dan incident response siap;
 - kebijakan bisnis NUN telah diputuskan.
 
-## 3. Runtime implementation status
+## 3. Status implementasi runtime
 
 Main memiliki NestJS API bootstrap, Health module, shared request context, dan fondasi Identity/Access. Identity/Access mencakup login/logout/me, server-side sessions, password hashing, authorization guards, audit, MFA/TOTP, replay protection, recovery codes, step-up, dan durable rate limiting sesuai implementasi yang merged.
 
 Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund, Operations, Crew, Finance, Notification, dan Outbox belum tersedia sebagai runtime use case lengkap hanya karena model/schema/API design sudah ada. Kontrak endpoint tetap Rancangan sampai controller, DTO, authorization, OpenAPI, integration tests, dan runtime evidence tersedia pada main.
 
-## 4. Known schema gaps
+## 4. Kesenjangan schema yang diketahui
 
 | Gap | Status pada main | Consequence |
 |---|---|---|
@@ -48,7 +48,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 
 RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri dengan storage key dan encryption key reference; SG-008 MediaAsset purpose tidak boleh dianggap berlaku pada RestrictedEvidenceRecord.
 
-## 5. Business decisions are not schema defaults
+## 5. Keputusan bisnis bukan nilai bawaan schema
 
 Keputusan berikut tidak boleh disimpulkan dari schema:
 - Booking menjadi CONFIRMED otomatis setelah pembayaran DP agregat pada tingkat Booking diverifikasi sebesar 50%, 60%, atau 70%, atau pembayaran FULL 100%;
@@ -62,7 +62,7 @@ Keputusan yang sudah dikonfirmasi — DP 50%, 60%, atau 70%, FULL 100%, DP terve
 
 **SG-001 main schema delta 7 Desember 2026 (PR #40):** migration `20261207100000_sg001_booking_public_checkout` retains a database-level guard of minimum 50% and below 100%; the V1 application/API contract further restricts customer selection to 50%, 60%, or 70%; adds versioned participant fields, Booking-level Booker attestation, three checkout/upload tables, typed/composite FKs, indexes, conditional checks and deferred completeness triggers. This is merged to main and is not yet deployed to production. Payment service calculation and runtime checkout remain separate implementation work.
 
-## 6. Production readiness gates
+## 6. Gerbang kesiapan production
 
 Masih diperlukan Owner provisioning/invitation/password reset, DB runtime grants, full PII/restricted evidence encryption and authorization review, audit redaction/sensitive-read review, integration/concurrency/security tests, object storage and scanning, backup/restore, deployment/monitoring, and rollback drills.
 
