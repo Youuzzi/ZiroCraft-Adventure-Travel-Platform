@@ -179,7 +179,7 @@ Delivery semantics are at-least-once. Provider timeout after a successful send m
 
 Replay does not edit payload, event identity, aggregate reference, or deduplication key. Replay is audited and only allowed for DEAD_LETTER. Do not expose raw PII payload, credentials, evidence, or provider secrets to Admin queue views.
 
-Channels: EMAIL, WHATSAPP, SMS, IN_APP. Provider selection, sender identities, template policy and consent remain deployment/client configuration decisions.
+The schema/API channel vocabulary is EMAIL, WHATSAPP, SMS, IN_APP, but this allowlist does not mean every channel is enabled in V1. Email/in-app are the initial automated channels; WhatsApp coordination is manual for NUN and WhatsApp/SMS provider delivery requires a separately approved implementation and configuration.
 
 ## 8. Audit, Restricted Evidence, Legal Hold, and Retention
 
