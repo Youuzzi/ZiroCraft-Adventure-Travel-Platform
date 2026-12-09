@@ -59,7 +59,7 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 ## 5. Pembayaran melalui website NUN
 
 1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50%, 60%, atau 70% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
-2. Sistem membuat satu PaymentObligation agregat untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend memvalidasi nominal DP 50%, 60%, atau 70% dan kurang dari 100% total tagihan; satu kali pelunasan membayar seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran kepada peserta individual.
+2. Sistem membuat satu PaymentObligation agregat untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend memvalidasi nominal DP 50%, 60%, atau 70%; satu kali pelunasan membayar seluruh sisa kewajiban. Transaksi provider tetap agregat, tetapi nominal transaksi terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran. Alokasi ini digunakan untuk menghitung saldo, refund, dan forfeiture per peserta; bukan transaksi provider individual.
 3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran. Jika metode yang digunakan memerlukan transfer manual, pemesan melakukan transfer melalui aplikasi bank/e-wallet miliknya, lalu kembali ke halaman pembayaran website yang sama untuk memasukkan referensi dan mengunggah bukti. Perpindahan ke aplikasi bank milik pelanggan bukan payment redirect dari website NUN.
 4. Jika provider mendukung konfirmasi melalui API/webhook, sistem memperbarui status dari konfirmasi provider yang tervalidasi tanpa mengharuskan pelanggan membuka payment link terpisah. Provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
 5. Backend memvalidasi format, ukuran, keterkaitan Booking, tahap pembayaran, dan status yang masih dapat menerima bukti.
@@ -127,7 +127,7 @@ Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/
 
 ## 11. Ringkasan status domain
 
-Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/status-lifecycle-catalog.md). Dokumen ini hanya ringkasan alur; kebijakan bisnis yang belum diputuskan tidak boleh disimpulkan dari status teknis.
+Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/status-lifecycle-catalog.md). Dokumen ini hanya ringkasan alur; keputusan bisnis yang telah dikonfirmasi harus mengikuti [Register Keputusan Bisnis](./client-decisions-and-open-items.md), sedangkan detail atribusi pembayaran per peserta mengikuti spesifikasi transaksi dan Data Dictionary.
 
 ### Pemesanan
 - PENDING_PAYMENT — menunggu pembayaran sesuai skema yang dipilih.
