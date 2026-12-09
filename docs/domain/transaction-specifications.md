@@ -49,18 +49,21 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 5. Booking rows, urut berdasarkan UUID menaik.
 6. BookingCancellationRequest bila use case memutuskan cancellation.
 7. PaymentObligation.
-8. PaymentSubmission.
-9. PaymentTransaction.
-10. Refund.
-11. TripExecution (existing row, atau insert di dalam transaksi start).
-12. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+8. PaymentException rows, urut UUID menaik bila lebih dari satu.
+9. PaymentSubmission.
+10. PaymentTransaction.
+11. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+12. PaymentAllocationAdjustment rows.
+13. Refund dan refund source rows.
+14. TripExecution (existing row, atau insert di dalam transaksi start).
+15. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+16. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
+- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → PaymentTransactionParticipantAllocation rows dalam urutan peserta yang stabil. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
 - Konfirmasi Booking, penulisan roster kru Departure, pembaruan jadwal Departure, dan finalisasi history mengunci Departure sebelum row turunan yang berada dalam scope-nya. Konfirmasi Booking tidak mengunci Booking sebelum Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for SG-004 V1.
 - Awal TripExecution mengunci Departure dan membuat TripExecution; proses ini tidak mengunci atau memvalidasi Preparation PRE_TRIP dan tidak menyalin row roster kru.
@@ -344,11 +347,12 @@ Untuk pembatalan peserta yang disetujui, peserta terkait menjadi `CANCELLED`; pa
 Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCESSING → PAID atau CANCELLED sesuai kebijakan final. Kegagalan transfer adalah status attempt, bukan kegagalan terminal kewajiban Refund.
 
 Saat menyetujui:
-1. Kunci Booking, lalu PaymentObligation, kemudian PaymentTransaction sumber, lalu Refund sesuai urutan lock kanonis.
-2. Hitung jumlah refund yang sudah selesai dan jumlah yang sudah disetujui/berkomitmen tetapi belum selesai.
-3. Pastikan total komitmen refund pada PaymentObligation tidak melebihi total pembayaran bersih yang diterima dan akumulasi refund pada PaymentTransaction sumber tidak melebihi nominal transaksi tersebut.
-4. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
-5. Simpan aktor, alasan, nominal, dan status persetujuan.
+1. Kunci Booking, PaymentObligation, seluruh PaymentTransaction sumber, lalu row PaymentTransactionParticipantAllocation untuk `booking_participant_id` milik Refund, kemudian Refund dan refund source rows sesuai urutan lock kanonis.
+2. Setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama; transaksi milik peserta lain tidak boleh menjadi sumber Refund.
+3. Hitung jumlah refund yang sudah selesai dan jumlah yang sudah disetujui/berkomitmen tetapi belum selesai.
+4. Pastikan total komitmen refund pada PaymentObligation tidak melebihi total pembayaran bersih yang diterima; `source_amount` setiap row tidak melebihi sisa refundable share dari alokasi peserta pada transaksi tersebut; dan agregat sumber tidak melebihi paid-share peserta.
+5. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
+6. Simpan aktor, alasan, nominal, dan status persetujuan.
 
 Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan setiap payout sukses memiliki payout_reference serta proof_media_asset_id. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
 
