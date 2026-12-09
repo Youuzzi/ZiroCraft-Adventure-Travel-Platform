@@ -199,8 +199,8 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 2. Kebijakan pembatalan/refund yang diminta peserta, termasuk kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan, penggantian peserta, dan reschedule. Pembatalan oleh NUN (refund 100% dana diterima atau reschedule tanpa biaya) sudah CONFIRMED.
 3. Konsekuensi H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
 4. Penyesuaian harga Meeting Point hanya jika ada nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
-5. SLA refund yang akan dijanjikan kepada pelanggan, bila proses tersebut akan diotomatisasi atau dipublikasikan.
-5. SLA refund yang dijanjikan kepada pelanggan, jika NUN ingin mengotomatisasi atau mempublikasikannya.
+5. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan sebelum checkout berbayar diaktifkan.
+6. SLA refund yang akan dijanjikan kepada pelanggan, bila proses tersebut akan diotomatisasi atau dipublikasikan.
 
 Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/overpayment, locking, parameter PostgreSQL, serta mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft. Pilihan DP 50/60/70, FULL 100%, deadline H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CLOSED.
 
@@ -210,7 +210,7 @@ Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/over
 
 ### Perluasan tabel yang sudah ada
 
-| Table | SG-001 main fields/delta | Notes |
+| Tabel | Field/perubahan SG-001 pada main | Catatan |
 |---|---|---|
 | `bookers` | Existing `email` and `phone` remain physically nullable for legacy compatibility | V1 checkout deferred guard requires both values to be non-empty; do not fabricate legacy contact data |
 | `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Legacy version 0; V1 version 1 requires one Booker-level attestation. Actor is `booker_id`; timestamp and text version are server-generated |
