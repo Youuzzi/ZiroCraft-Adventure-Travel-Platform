@@ -116,7 +116,7 @@ Mengikuti kebijakan Tigadewa Adventure. Persentase dihitung dari nominal yang te
 
 - Jika satu peserta dari Booking rombongan membatalkan, hanya porsi peserta tersebut yang diproses. Slot peserta yang membatalkan hangus dan tidak dialihkan otomatis.
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum keberangkatan awal, tanpa biaya tambahan, sesuai ketersediaan, dan harga jadwal pengganti sama.
-- Pembatalan H-0 tidak mendapat refund dan slot peserta hangus.
+- Pembatalan peserta mengikuti tabel yang sama pada semua tanggal: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang sudah dibayar peserta terkait. Karena H-0 berada di bawah H-7, refund-nya 0% dan slot peserta hangus.
 
 ### 6.2 Pembatalan oleh NUN
 
@@ -124,14 +124,17 @@ Pelanggan memilih refund 100% dari dana yang diterima tanpa potongan atau resche
 
 ### 6.3 Desain perhitungan tingkat peserta — pekerjaan engineering
 
-Provider settlement dan PaymentObligation tetap agregat per Booking, tetapi keputusan refund/forfeiture berlaku per peserta. Karena itu ZiroCraft harus merancang atribusi nominal secara deterministik dari price snapshot per peserta dan payment plan yang dipilih. Perhitungan harus:
+Provider settlement dan PaymentObligation tetap agregat per Booking, tetapi keputusan refund/forfeiture berlaku per peserta. Setiap transaksi provider yang terverifikasi harus menghasilkan ledger alokasi nominal internal per peserta secara deterministik dari price snapshot per peserta dan tahap pembayaran. Perhitungan harus:
 - dapat menjelaskan porsi nominal yang telah dibayar untuk setiap peserta;
 - menangani pembulatan mata uang secara konsisten;
 - mencegah refund melebihi nominal yang telah dibayar/eligible untuk peserta;
+- memakai satuan minor mata uang dan metode largest-remainder dengan tie-breaker stabil agar jumlah alokasi sama persis dengan transaksi agregat;
+- menyimpan referensi transaksi sumber, peserta, tahap, nominal, algoritme/versi, dan timestamp;
+- menolak alokasi untuk dana under/overpayment yang masih berstatus exception sampai direkonsiliasi;
 - mempertahankan rekonsiliasi antara total atribusi peserta dan jumlah pembayaran agregat Booking;
 - tidak membuat seolah-olah setiap peserta melakukan transfer/provider transaction tersendiri.
 
-Jangan mengubah satu PaymentObligation agregat menjadi kewajiban pembayaran per peserta tanpa audit desain dan perubahan kontrak terpisah. Pemetaan ini adalah pekerjaan engineering ZiroCraft, bukan pertanyaan desain kepada NUN.
+Jangan mengubah satu PaymentObligation agregat menjadi kewajiban provider per peserta. Ledger alokasi internal adalah fakta turunan yang dapat diaudit, bukan transaksi provider individual. Pemetaan dan algoritmenya merupakan pekerjaan engineering ZiroCraft, bukan pertanyaan desain kepada NUN.
 
 Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Partial refund diperlukan untuk aturan 50%. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
