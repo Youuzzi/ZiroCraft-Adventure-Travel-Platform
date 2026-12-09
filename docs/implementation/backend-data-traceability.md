@@ -87,47 +87,49 @@ Setiap modul yang masuk sprint harus mengganti row agregat/range dengan traceabi
 
 ## 5. Kontrak akses data
 
-- Repository method must be named by domain intent (e.g. `findPublishedBySlug`, `allocateCapacity`, `consumeRecoveryCode`), not generic table passthrough.
-- Read model may join multiple owned sources only through an explicitly defined query contract. Write use case may coordinate multiple modules, but each module retains write ownership.
-- No direct cross-module Prisma update. If a workflow spans modules, define orchestrator and transactional consistency contract before implementation.
-- Every field classified as PII, credential, evidence, payment proof, financial record, or public content must have an explicit read/write policy.
-- Traceability row cannot be marked implemented until code, test, permission and main-branch CI evidence exist.
+- Nama repository method harus mengikuti tujuan domain (misalnya `findPublishedBySlug`, `allocateCapacity`, `consumeRecoveryCode`), bukan passthrough tabel generik.
+- Read model boleh menggabungkan beberapa sumber yang dimiliki domain berbeda hanya melalui query contract yang didefinisikan secara eksplisit. Write use case boleh mengoordinasikan beberapa modul, tetapi setiap modul tetap memiliki hak tulis atas datanya.
+- Tidak boleh ada Prisma update langsung lintas modul. Jika workflow melibatkan beberapa modul, definisikan orchestrator dan kontrak konsistensi transaksi sebelum implementasi.
+- Setiap field yang diklasifikasikan sebagai PII, credential, evidence, bukti pembayaran, record keuangan, atau konten publik wajib memiliki kebijakan read/write eksplisit.
+- Baris traceability tidak boleh ditandai implemented sebelum tersedia bukti code, test, permission, dan CI pada branch main.
 
 ## 6. Kesenjangan kontrak yang masih terbuka
 
-Before affected modules become Ready, expand these missing endpoint/worker contracts in API/Integration Contract:
+Sebelum modul terkait dinyatakan Ready, lengkapi kontrak endpoint/worker berikut pada API/Integration Contract:
 
 - Kontrak internal alokasi/pelepasan kapasitas Scheduling dan rekonsiliasi.
 - Administrasi itinerary Catalog serta inclusion/add-on paket.
 - Pembatalan Departure oleh operator dan reschedule.
 - Alur pencatatan permintaan pembatalan oleh Admin setelah pelanggan menghubungi kanal resmi NUN, serta kontrak akses Booking aman/verifikasi untuk kebutuhan checkout.
-- Direct checkout participant persistence and one Booker-level attestation; no participant self-confirmation, customer account, intake token, participant delivery link, or OTP. Temporary private KTP upload is bound to anonymous checkout context and participant slot, scanned, and claimed into RestrictedEvidenceRecord atomically.
-- SG-003 has no PRE_TRIP persistence or readiness dependency; participant packing guidance uses existing CMS editorial content. SG-004 requires only a simple Departure crew roster record; see controlled amendment and minimal roster specification.
+- Persistence peserta checkout langsung dan satu attestation tingkat Booker; tidak ada konfirmasi mandiri peserta, akun pelanggan, intake token, link pengiriman peserta, atau OTP. Upload KTP privat sementara terikat pada anonymous checkout context dan slot peserta, dipindai, lalu di-claim menjadi RestrictedEvidenceRecord secara atomik.
+- SG-003 tidak memiliki persistence atau dependensi readiness PRE_TRIP; panduan perlengkapan peserta menggunakan konten editorial CMS yang sudah ada. SG-004 hanya memerlukan record roster kru Departure sederhana; lihat amendemen dan spesifikasi roster minimal.
 - Entry point worker untuk expiry Booking dan reschedule.
 - Pembuatan PaymentObligation dan webhook provider (jika gateway dipilih).
 - Kontrak pembacaan rekonsiliasi pembayaran/refund.
+- API-ACCESS-002: request-scoped context/access grant dan endpoint public untuk membaca Request/Offer Private Trip serta menerima/menolak Offer.
+- PAY-EXCEPTION-001: persistence dana aktual yang belum dapat diakui sebagai PaymentTransaction dan kontrak rekonsiliasi exception.
 - Finalisasi/koreksi Departure History.
 - Lease/claim/dead-letter worker Outbox dan pengelolaan template Notification.
 - Kontrak endpoint/proses akses Restricted Evidence, Legal Hold, dan worker retensi.
 - Provisioning/invitation Owner awal, reset password, dan lifecycle MFA lengkap.
 
-Do not invent endpoints solely to fill the matrix; resolve contract shape and actor first.
+Jangan mengarang endpoint hanya untuk mengisi matriks; tetapkan bentuk kontrak dan aktor terlebih dahulu.
 
 
 ## Kesenjangan schema yang diketahui sebelum implementasi
 
 | Gap | Target model/decision | Status |
 |---|---|---|
-| SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Merged to main via PR #40; Prisma/SQL migration and runtime design present. Runtime remains unimplemented; no participant intake token/account |
-| SG-003 | No PRE_TRIP operational persistence; existing CMS content only; execution checklist templates ON_TRIP/POST_TRIP only | Main migration CHECK restricts checklist templates to ON_TRIP/POST_TRIP; no preparation/readiness tables |
+| SG-001 | Field peserta checkout langsung + lifecycle upload/claim Restricted Evidence sementara yang terikat checkout | Sudah digabung ke main melalui PR #40; migration Prisma/SQL dan desain runtime tersedia. Runtime belum diimplementasikan; tidak ada participant intake token/account |
+| SG-003 | Tidak ada persistence operasional PRE_TRIP; hanya menggunakan konten CMS yang sudah ada; template checklist eksekusi hanya ON_TRIP/POST_TRIP | CHECK pada migration main membatasi template checklist ke ON_TRIP/POST_TRIP; tidak ada tabel persiapan/readiness |
 | SG-004 | Minimal DepartureCrewRosterEntry | Minimal roster contract defined; persistence migration required before runtime CRUD |
-| SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
-| SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
+| SG-005 | Rate-limit bucket/adapter persisten | Sudah diimplementasikan pada main melalui PR #29; pengujian PostgreSQL multi-instance lulus pada CI #181/#182 |
+| SG-006 | Penggunaan/penghapusan index expiry MFA challenge | Selesai: index yang tidak digunakan dihapus; expiry challenge ditegakkan melalui pencarian row dan TTL challenge yang dibatasi |
 > SG-008 canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT and CATALOG_CONTENT are separate purposes; financial proof purposes are isolated and RestrictedEvidence remains separate.
 
-| SG-008 | MediaAsset purpose classification and association guards; RestrictedEvidence remains separate | Prisma purpose + MediaAssetUploadIntent migration and all eight DB association guards are merged via PR #46; read-only target DB/storage preflight and provider/scanner runtime remain required before CMS/Media activation |
+| SG-008 | Klasifikasi purpose MediaAsset dan association guard; RestrictedEvidence tetap terpisah | Migration purpose Prisma + MediaAssetUploadIntent dan seluruh delapan DB association guard sudah digabung melalui PR #46; preflight read-only DB/storage target serta runtime provider/scanner masih wajib sebelum aktivasi CMS/Media |
 
-These gaps are mapped to use cases and API contracts. See [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
+Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi Schema Gaps](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](./restricted-evidence-and-checkout-upload-contract.md).
 
 ### Perubahan traceability keamanan identitas
 
