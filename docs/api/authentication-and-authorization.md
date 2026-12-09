@@ -82,7 +82,7 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 
 ## 7. Batas keputusan bisnis
 
-Role mapping Owner/Admin/Content Editor/Finance, siapa yang memperoleh permission sensitif, dan prosedur pemulihan akun adalah konfigurasi/operasional NUN. Permission codes, session enforcement, audit integrity, dan MFA mechanisms merupakan tanggung jawab engineering ZiroCraft.
+ZiroCraft menetapkan katalog role, role-to-permission mapping, permission code, session enforcement, audit integrity, dan mekanisme MFA. NUN menetapkan staf nyata yang menerima akses sesuai tanggung jawabnya serta menjalankan prosedur operasional pemulihan akun.
 
 
 ## 8. Spesifikasi implementasi security
