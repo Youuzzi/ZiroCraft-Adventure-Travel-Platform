@@ -113,7 +113,7 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
 - PAID hanya ketika aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersimpan.
 - Failed payout attempt tidak mengubah Refund dari PROCESSING.
-- PARTIALLY_PAID tidak diaktifkan V1 sampai NUN menyetujui partial payout. Refund eligibility/amount participant-side tetap kebijakan NUN.
+- V1 tidak mengaktifkan partial refund atau multiple payout. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Kebijakan kelayakan/nominal refund pembatalan peserta tetap merupakan keputusan bisnis NUN.
 
 ### 2.15 RefundPayoutAttempt
 Allowlist: PENDING, SUCCEEDED, FAILED.
@@ -231,11 +231,13 @@ Grant akses Booker merupakan capability browser yang terikat pada satu Booking, 
 Tidak ada status teknis tambahan yang boleh dibuat untuk menutupi keputusan bisnis yang belum ditetapkan. Hal yang masih memerlukan keputusan atau konfirmasi NUN:
 - Kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, dan kemungkinan penggantian peserta/reschedule untuk pembatalan yang diminta peserta.
 - Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+- Isi dan versi kebijakan refund resmi yang akan ditampilkan sebelum checkout berbayar.
 - SLA refund yang boleh dijanjikan kepada pelanggan, termasuk titik awal penghitungan.
 - Nilai dan dasar penyesuaian harga Meeting Point hanya jika NUN memang menggunakan penyesuaian non-nol; bila tidak, gunakan nilai nol.
 - Durasi retensi per kategori serta dasar hukum/operasional khusus yang harus dipenuhi NUN.
+- Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya bila ada ketentuan resmi spesifik.
 
-Pelepasan kapasitas setelah pembatalan yang sah, pemodelan exception pembayaran, pemilihan provider, konfigurasi kanal notifikasi, permission, dan mekanisme audit merupakan tanggung jawab engineering ZiroCraft. Koordinasi kehadiran peserta/kru tetap proses operasional offline NUN.
+Pelepasan kapasitas setelah pembatalan yang sah, pemodelan exception pembayaran, gerbang publikasi/persetujuan/snapshot kebijakan refund, pemilihan provider, konfigurasi kanal notifikasi, permission, dan mekanisme audit merupakan tanggung jawab engineering ZiroCraft. Koordinasi kehadiran peserta/kru tetap proses operasional offline NUN.
 
 ## 5. Aturan transisi implementasi
 
