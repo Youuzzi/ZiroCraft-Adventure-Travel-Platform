@@ -45,7 +45,7 @@ Tidak ada perubahan tabel yang wajib untuk menutup audit arsitektur ini. Risiko 
 - `departure_history_participants` menyimpan snapshot participant_reference/booking_reference; tidak menyimpan nama, NIK, dokumen identitas, atau status kehadiran fisik.
 - `participant_id` pada historical participant record boleh NULL setelah erasure/anonymization yang sah; snapshot operasional tidak boleh menjadi salinan identitas permanen.
 - `special_notes` tidak boleh menjadi tempat bebas untuk data kesehatan atau informasi sensitif yang tidak diperlukan. Field tambahan hanya boleh dibuat bila tujuan, dasar pemrosesan, permission, dan retensinya jelas.
-- Bukti identitas/dokumen sensitif disimpan di Restricted Evidence Archive, bukan MediaAsset publik atau AuditEvent.
+- Dokumen identitas yang memang diwajibkan oleh policy suatu instalasi disimpan di Restricted Evidence Archive, bukan MediaAsset publik atau AuditEvent. NUN V1 hanya mengumpulkan NIK yang diketik sebagai teks; tidak ada foto/scan KTP atau RestrictedEvidenceRecord KTP.
 
 ## 6. Restricted Evidence Archive
 
