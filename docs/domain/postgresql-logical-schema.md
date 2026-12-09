@@ -49,7 +49,7 @@ Status Booking, status kewajiban pembayaran, status bukti pembayaran, status ref
 | `users` | `id`, `email`, `normalized_email`, `display_name`, `password_hash`, `status`, `email_verified_at`, `last_login_at`, timestamps | `normalized_email` menyimpan bentuk normalisasi untuk UNIQUE; akun staf instalasi, bukan pelanggan booking |
 | `roles` | `id`, `code`, `name`, `description`, `is_system` | `code` unik; contoh Owner, Admin, Finance, Content Editor, Operations |
 | `permissions` | `id`, `code`, `description` | `code` unik |
-| `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; FK ke users dan roles |
+| `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; tabel assignment legacy, tidak digunakan oleh runtime CMS V1; FK ke users dan roles |
 | `role_permissions` | `role_id`, `permission_id` | PK gabungan |
 | `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `challenge_expires_at`, `revoked_at`, `device_metadata`, `created_at` | Token mentah tidak disimpan; indeks `user_id`, `expires_at`; metadata perangkat dibatasi |
 | `mfa_credentials` | `id`, `user_id`, `type`, `secret_ciphertext`, `last_accepted_counter`, `verified_at`, `revoked_at` | Secret dienkripsi; jangan pernah dicatat di log |
@@ -69,8 +69,8 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 | `page_revision_media` | `id`, `page_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK ke PageRevision dan MediaAsset; referensi media immutable untuk setiap page revision |
 | `travel_product_revision_media` | `id`, `travel_product_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK ke TravelProductRevision dan MediaAsset; referensi cover/galeri immutable untuk setiap product revision |
 | `site_configuration_revision_media` | `id`, `site_configuration_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to SiteConfigurationRevision and MediaAsset; immutable header/footer brand media references |
-| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | Masa depan/tidak tersedia untuk publik pada V1 sampai lifecycle revision artikel disetujui |
-| `article_categories` | `id`, `name`, `slug` | `slug` unik |
+| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | Model fisik legacy yang dipertahankan; tidak termasuk runtime CMS V1, tidak ada endpoint publik/Admin, dan tidak boleh diaktifkan sebagai fitur Article/blog |
+| `article_categories` | `id`, `name`, `slug` | `slug` unik; tabel kategori legacy, tidak digunakan oleh runtime CMS V1 |
 | `article_category_assignments` | `article_id`, `category_id` | PK gabungan |
 | `faq_items` | `id`, `question`, `answer`, `category`, `sort_order`, `is_published` | Sumber draft; FAQ publik disalin ke snapshot SiteConfigurationRevision |
 | `navigation_menus` | `id`, `code`, `name` | Sumber draft; navigasi publik disalin ke snapshot SiteConfigurationRevision; code unik |
