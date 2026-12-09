@@ -1,0 +1,151 @@
+# Register Audit dan Kematangan Dokumentasi
+
+> Status: baseline audit Docs-First per 9 Desember 2026. Register ini adalah alat kendali audit, bukan pernyataan bahwa seluruh dokumen telah selesai atau siap implementasi.
+
+## Tujuan
+
+Register ini melacak seluruh dokumen isi di bawah `docs/` (59 berkas), di luar `docs/README.md` yang berfungsi sebagai indeks. Setiap dokumen harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
+
+## Standar bahasa
+
+Narasi, penjelasan, judul bagian, label tabel, dan instruksi menggunakan Bahasa Indonesia. Istilah teknis yang mapan, nama produk/domain/model/field/enum, identifier, endpoint, HTTP header, permission code, standar, nama teknologi, payload, serta source code dipertahankan dalam English bila penerjemahan berisiko mengubah arti.
+
+## Hierarki sumber kebenaran
+
+1. **Client Decision Register** menjadi sumber keputusan bisnis NUN yang telah dikonfirmasi dan daftar keputusan yang masih menunggu klien.
+2. **Product & Business Specification** menetapkan tujuan, ruang lingkup, aktor, dan perjalanan proses. Peta workflow tidak menggantikan aturan domain.
+3. **Domain Specification** menjadi sumber invariant, ownership, aturan domain, dan lifecycle setiap aggregate.
+4. **Database Specification** menetapkan pemetaan persistence dan perlindungan integritas; constraint database tidak boleh diam-diam menciptakan kebijakan bisnis baru.
+5. **Transaction Specification** menjadi sumber batas atomisitas, urutan operasi, locking, concurrency, idempotency, rollback, dan side effect.
+6. **API Specification** menjadi sumber kontrak transport eksternal: endpoint, DTO, auth, permission, validation, response, error, dan OpenAPI.
+7. **Application & Integration Specification** menetapkan use case, port antarmodul, orchestration, event, Outbox, dan adapter provider.
+8. **Security Specification** menetapkan kontrol lintas lapisan, threat model, perlindungan data, audit, dan security acceptance criteria.
+9. **Testing & Acceptance Specification** menetapkan bukti minimum dan release gate untuk setiap kontrak.
+
+Jika dua dokumen bertentangan, hierarki ini membantu menentukan pemilik keputusan, tetapi tidak membenarkan mengabaikan konflik. Buat rekonsiliasi eksplisit dan perbarui semua dokumen turunan yang terdampak sebelum implementasi.
+
+## Klarifikasi otoritas business workflow
+
+`business-workflows.md` adalah **peta perjalanan proses end-to-end**, bukan spesifikasi bisnis awal yang menunggu domain selesai dan bukan sumber otoritatif untuk semua detail. Dokumen tersebut merangkum aktor, urutan proses, dan hasil lintas domain. Keputusan NUN mengikuti Client Decision Register; invariant/lifecycle mengikuti spesifikasi domain; transaksi mengikuti Transaction Specifications; bentuk HTTP mengikuti API contracts. Perubahan alur wajib direkonsiliasi dengan seluruh sumber tersebut.
+
+## Daftar dokumen dan status audit
+
+Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau satu perbaikan lokal tidak otomatis menandakan dokumen matang.
+
+### Product
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `product/product-vision-and-requirements.md` | Tujuan produk, pengguna, kebutuhan, batas produk, kriteria keberhasilan | Belum diaudit penuh |
+| `product/v1-feature-scope.md` | In-scope/out-of-scope V1, prioritas, dependensi, acceptance | Belum diaudit penuh |
+
+### Business
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `business/business-workflows.md` | Peta proses end-to-end dan rujukan sumber aturan | Status/otoritas diperjelas; audit isi lanjut |
+| `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Belum diaudit penuh |
+| `business/nun-schema-gap-decision-brief.md` | Keputusan gap schema dan konsistensi dengan register utama | Belum diaudit penuh |
+
+### Architecture
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Belum diaudit penuh |
+| `architecture/deployment-and-data-isolation.md` | Database-per-client, konfigurasi, deployment, backup/recovery | Belum diaudit penuh |
+| `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Belum diaudit penuh |
+| `architecture/prisma-schema-implementation-status.md` | Akurasi status schema/migration terhadap branch main | Belum diaudit penuh |
+| `architecture/public-admin-finance-architecture.md` | Boundary website publik, Admin, Finance, session/origin | Belum diaudit penuh |
+| `architecture/technology-selection.md` | Stack, versi, alasan pemilihan, batas dan konsekuensi | Belum diaudit penuh |
+
+### Domain
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `domain/domain-model-and-data-ownership.md` | Aggregate, entity, ownership, relasi, data sensitivity | Belum diaudit penuh |
+| `domain/postgresql-logical-schema.md` | Logical model dan relasi lintas domain | Belum diaudit penuh |
+| `domain/postgresql-data-dictionary.md` | Field, tipe, nullability, default, semantics | Belum diaudit penuh |
+| `domain/postgresql-ddl-design.md` | DDL, constraint, index, trigger, migration strategy | Belum diaudit penuh |
+| `domain/schema-ddl-audit.md` | Bukti keselarasan schema, DDL, migration, catalog | Belum diaudit penuh |
+| `domain/ddl-readiness-and-open-decisions.md` | Readiness, preflight, keputusan terbuka sebelum DDL | Belum diaudit penuh |
+| `domain/status-lifecycle-catalog.md` | Status allowlist, transition, actor, precondition | Belum diaudit penuh |
+| `domain/transaction-and-state-boundaries.md` | Batas aggregate, state, atomic operation | Belum diaudit penuh |
+| `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Belum diaudit penuh |
+| `domain/README.md` | Indeks, urutan baca, otoritas dokumen domain | Belum diaudit penuh |
+
+### API
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Belum diaudit penuh |
+| `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Belum diaudit penuh |
+| `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Belum diaudit penuh |
+| `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Belum diaudit penuh |
+| `api/api-contracts-operations-finance-outbox-v1.md` | Operations, Crew, Finance, Outbox API | Belum diaudit penuh |
+| `api/authentication-and-authorization.md` | Auth/session/MFA API dan access contract | Belum diaudit penuh |
+
+### Implementation, application, integration, security, dan testing
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD | Belum diaudit penuh |
+| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure | Belum diaudit penuh |
+| `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Belum diaudit penuh |
+| `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Belum diaudit penuh |
+| `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Belum diaudit penuh |
+| `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Belum diaudit penuh |
+| `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Belum diaudit penuh |
+| `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Belum diaudit penuh |
+| `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
+| `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read | Belum diaudit penuh |
+| `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
+| `implementation/restricted-evidence-and-checkout-upload-contract.md` | KTP/private evidence upload, claim, access, retention | Belum diaudit penuh |
+| `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Belum diaudit penuh |
+| `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
+| `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Belum diaudit penuh |
+| `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Belum diaudit penuh |
+| `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Belum diaudit penuh |
+| `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Belum diaudit penuh |
+| `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Belum diaudit penuh |
+| `implementation/sg-008-runtime-implementation-plan.md` | Tahapan runtime, dependency, acceptance evidence | Belum diaudit penuh |
+| `implementation/schema-design-reconciliation-identity-and-roster.md` | Identity abstraction, roster persistence, migration | Belum diaudit penuh |
+| `implementation/schema-gap-resolution-blueprint.md` | Schema gaps, safe migration, dependencies | Belum diaudit penuh |
+| `implementation/v1-implementation-workplan.md` | Urutan modul, dependencies, gates, scope | Belum diaudit penuh |
+| `implementation/README.md` | Indeks dan urutan baca spesifikasi implementasi | Belum diaudit penuh |
+
+### Audit dan referensi
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `audits/README.md` | Indeks audit dan status tindak lanjut | Belum diaudit penuh |
+| `audits/cms-publication-versioning-media-audit.md` | CMS revision, publication, media, public delivery | Belum diaudit penuh |
+| `audits/departure-trip-execution-lifecycle-audit.md` | Departure, execution, roster, history lifecycle | Belum diaudit penuh |
+| `audits/finance-outbox-reconciliation-audit.md` | Finance facts, Outbox, reconciliation | Belum diaudit penuh |
+| `audits/identity-access-audit-trail.md` | Identity/access, auditability, sensitive actions | Belum diaudit penuh |
+| `audits/private-trip-request-offer-lifecycle-audit.md` | PrivateTripRequest/Offer lifecycle dan conversion | Belum diaudit penuh |
+| `reference-research/tiga-dewa-adventure-analysis.md` | Referensi eksternal, fakta vs asumsi, relevansi | Belum diaudit penuh |
+| `website/public-website-information-architecture.md` | Sitemap, page ownership, route, public content | Belum diaudit penuh |
+
+## Kriteria penutupan audit per dokumen
+
+Sebuah dokumen baru dapat dinyatakan matang bila:
+- Bahasa naratif konsisten Bahasa Indonesia dan istilah teknis dipertahankan dengan tepat.
+- Tujuan, ruang lingkup, status rancangan/implementasi, dan otoritas dokumen dinyatakan jelas.
+- Tidak bertentangan dengan keputusan klien yang terkonfirmasi.
+- Semua keputusan terbuka memiliki status, dampak, dan pihak yang harus memutuskan.
+- Entity, field, lifecycle, API, permission, transaksi, integrasi, serta test references konsisten dengan dokumen terkait.
+- Contoh dan payload sesuai kontrak yang dinyatakan.
+- Tidak ada placeholder, asumsi tersembunyi, atau klaim implementasi tanpa bukti.
+- Link internal valid dan dokumen tercantum pada indeks.
+- Ada acceptance criteria dan traceability yang dapat diperiksa.
+
+## Status program Docs-First
+
+- Audit inventaris: daftar 59 dokumen isi telah dibuat; pemeriksaan semantik per dokumen masih berjalan.
+- Perapihan bahasa: belum selesai.
+- Rekonsiliasi Product/Business/Domain/Database: belum selesai.
+- API contract dan OpenAPI: belum final.
+- Application/Integration/Security/Testing: belum final.
+- Audit silang dan readiness sign-off: belum selesai.
+
+Jangan memulai implementasi modul bisnis hanya karena satu kelompok dokumen atau CI sudah hijau. Perubahan implementasi nantinya harus merujuk versi kontrak yang sudah disetujui.
