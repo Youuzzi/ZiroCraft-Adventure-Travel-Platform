@@ -158,7 +158,7 @@ One row per upload attempt:
 - `evidence_type varchar(40) NOT NULL`
 - `storage_key varchar(500) UNIQUE NOT NULL`
 - `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`
-- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(240)`, `encryption_key_reference varchar(240)`
+- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(240)`
 - `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
 - `scan_completed_at timestamptz`, `scanner_engine varchar(80)`, `scanner_version varchar(80)`, `scan_result_code varchar(80)` — terminal scan outcomes require server-generated provenance; PENDING requires all four null.
@@ -175,7 +175,7 @@ Invariants:
 - Partial unique index mengizinkan paling banyak satu upload attempt yang belum kedaluwarsa dan belum terminal untuk setiap `(participant_slot_id, evidence_type)`; attempt rejected/expired tetap disimpan sebagai riwayat operasional terbatas.
 - Referensi evidence yang telah di-claim bersifat unik dan terikat FK ke RestrictedEvidenceRecord. Upload sementara hanya dapat di-claim satu kali; satu upload claimed diizinkan untuk setiap slot peserta/evidence type. Upload claimed bersifat immutable; versi intake tidak dapat diturunkan.
 - Hanya backend tepercaya/scanner worker yang boleh mengubah state upload/scan. Callback completion dari browser hanya boleh meminta verifikasi dan tidak dapat menetapkan `UPLOADED` atau `CLEAN` secara langsung.
-- `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
+- Status `CLEAN` mensyaratkan keberadaan object, ukuran, checksum, file signature aktual, validasi decoder, dan hasil scanner tepercaya yang berhasil.
 - KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
 
 ### 4.4 Restricted Evidence association
@@ -183,7 +183,7 @@ Invariants:
 On claim:
 - Buat satu `RestrictedEvidenceRecord` untuk KTP setiap peserta, dengan `participant_id` dan `booking_id` terisi, private storage object key yang sama, checksum terverifikasi, referensi encryption key, dan retention policy aktif yang telah disetujui.
 - Tambahkan composite unique target `BookingParticipant(id, booking_id)` dan composite FK `RestrictedEvidenceRecord(participant_id, booking_id)` → `BookingParticipant(id, booking_id)` agar evidence tidak dapat dipasang ke peserta dari Booking lain.
-- `TemporaryRestrictedUpload.claimed_evidence_record_id` is set in the same PostgreSQL transaction as the evidence row and Booking.
+- `TemporaryRestrictedUpload.claimed_evidence_record_id` ditetapkan dalam transaksi PostgreSQL yang sama dengan row evidence dan Booking.
 - Claim tidak memerlukan penyalinan/pemindahan object. Object key tetap privat dan stabil. Jika provider di masa depan mensyaratkan copy/move, perlakukan sebagai operasi bertahap terpisah dengan rekonsiliasi; jangan memasukkannya ke dalam klaim atomicity SQL.
 
 ## 5. Upload, scanning, and storage security
