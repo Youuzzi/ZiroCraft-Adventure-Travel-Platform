@@ -132,16 +132,14 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 - Security hardening Identity/Access dan integration test PostgreSQL.
 - Deployment, backup/restore, observability, dan operational runbook.
 
-## Keputusan bisnis yang masih terbuka
+## Keputusan bisnis NUN yang masih terbuka
 
-- Masa berlaku instruksi `BALANCE`, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, serta penanganan pembayaran kurang/lebih. Initial `FULL`/`DEPOSIT` instruction expiry 15 menit dan late-payment reconciliation sudah diputuskan dan bukan lagi open decision.
-- Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
-- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-- Strategi locking final setelah implementasi dan pengujian kapasitas.
-- Apakah shared kernel diperlukan atau cukup tipe kontrak.
-- Strategi penyimpanan media.
-- Strategi job/queue dan scheduler.
-- Durasi retensi per kategori dan observability operasional; mekanisme audit/retention/Legal Hold telah dimodelkan.
+- Kebijakan pembatalan yang diminta peserta: kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule.
+- Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+
+Masa berlaku instruksi BALANCE, penanganan under/overpayment, pelepasan kapasitas setelah pembatalan yang sah, hold kapasitas Private Trip, locking, shared kernel, storage, job/queue, scheduler, dan observability merupakan keputusan engineering ZiroCraft. Jangan menanyakannya kepada NUN sebagai keputusan desain.
 
 
 ## Implementation readiness
