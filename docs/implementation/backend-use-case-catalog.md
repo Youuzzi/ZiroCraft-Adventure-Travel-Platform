@@ -23,7 +23,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | CORE-004 | Apply schema migration | Deployment identity | Migration runner menerapkan perubahan schema | Migration terurut; tidak ada drift Prisma/DDL/catalog | Clean deploy, upgrade dari baseline, catalog assertion |
 | CORE-005 | Close database connection | System; shutdown | Menutup Prisma pool dengan graceful shutdown | Tidak menerima pekerjaan baru saat shutdown | Shutdown menutup koneksi dan tidak meninggalkan worker aktif |
 
-## 3. Identity and Access
+## 3. Identitas dan Akses
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -43,7 +43,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | IAM-014 | Manage roles/permissions | Admin; role-management + step-up | Assign role/permission melalui katalog terkontrol | Tidak ada privilege escalation; system role dilindungi; seluruh perubahan diaudit | Self-escalation denied, system role protected, audit |
 | IAM-015 | Authorize resource action | Admin; session valid | Guard/application policy mengevaluasi permission dan scope resource | Deny-by-default; UI visibility bukan kontrol keamanan | Negative permission, cross-resource, cross-domain access denied |
 
-## 4. CMS and Media
+## 4. CMS dan Media
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -61,7 +61,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | CMS-012 | Manage gallery source records | Admin; cms.gallery.manage | Kelola GalleryAlbum/GalleryItem source records | Gallery bukan standalone public owner; media harus di-attach ke published revision | Cross-owner attach denied, no standalone public gallery |
 | CMS-013 | Rename static Page slug | Admin; cms.page.update | Update slug dan buat SlugRedirect atomik | Reject collision/cycle; edit content tidak otomatis rename | Redirect old slug, cycle prevention, concurrent rename |
 
-## 5. Destination Catalog and Pricing
+## 5. Katalog Destinasi dan Pricing
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | CAT-009 | Manage itinerary variants | Admin; catalog permission | Buat itinerary variant, days, items dan compatibility mapping | Explicit product/package/Meeting Point compatibility; tidak ada implicit wildcard | Incompatible mapping rejected, snapshot stability |
 | CAT-010 | Read public catalog | Public | Return published destinations/products/packages/itinerary | Tidak membaca draft relations atau unpublished package | Public isolation, package visibility, media access |
 
-## 6. Scheduling, Departure, and Capacity
+## 6. Scheduling, Departure, dan Capacity
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -89,7 +89,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | SCH-007 | Reconcile capacity | System/Admin with operational permission | Bandingkan counter dan allocation ledger | Repair hanya lewat controlled reconciliation dengan audit | Drift detection, concurrent mutation |
 | SCH-008 | Cancel Departure by operator | Admin; scheduling cancellation permission | Catat operator cancellation dan resolution | Pilihan NUN yang disepakati: 100% refund dana diterima atau reschedule tanpa biaya | Both resolutions, no customer-cancel policy leakage |
 
-## 7. Booking and Private Trip
+## 7. Booking dan Private Trip
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -106,7 +106,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | BKG-011 | Reschedule Booking | Admin/customer flow only when policy enabled | Move allocation and snapshots to target Departure | Source allocation retained if target fails; policy fee/limits not invented | Target last-seat race, rollback |
 | BKG-012 | Finalize Booking snapshot | Booking application service | Persist price, terms, itinerary, meeting point and policy snapshots | Master edits do not mutate existing Booking | Snapshot immutability |
 
-## 8. Payment and Refund
+## 8. Pembayaran dan Refund
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -120,7 +120,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | PAY-008 | Execute/record refund payout | Admin; payout permission + step-up | Record payout attempt and successful payout evidence/reference | Only successful payout counts; partial payout disabled until approved by NUN | Failed attempt not counted, proof required, ceiling |
 | PAY-009 | Reconcile payment/refund facts | Admin/System; reconciliation permission | Produce discrepancies and source-linked facts | Payment remains source of truth; no silent mutation | Duplicate reconciliation, source mismatch |
 
-## 9. Operations and Crew
+## 9. Operations dan Kru
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -143,7 +143,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | FIN-006 | Generate/export report | Admin; report read/export | Return filtered report/export | PII minimization, permission and audit | Date filter, export access, data leak |
 | FIN-007 | Read source facts | Finance service | Read-only Booking/Payment/Refund interfaces | Finance cannot mutate source domains | Mutation denied, cross-domain contract |
 
-## 11. Outbox, Notification, and Audit
+## 11. Outbox, Notifikasi, dan Audit
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
@@ -155,7 +155,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | INT-006 | Read AuditEvent | Admin; audit read | Query filtered event metadata | Restricted access; no secret/PII payload | Permission deny, pagination, redaction |
 | INT-007 | Sensitive read/disclosure | Admin; explicit sensitive permission and verified legal basis where applicable | Record purpose, scope, actor, recipient/outcome | No automatic authority disclosure; audit before/with action | Unauthorized disclosure, missing basis, audit failure |
 
-## 12. Cross-domain orchestration
+## 12. Orkestrasi lintas domain
 
 1. **Open Trip Booking**: Booking application service validates published Catalog/Pricing and Departure availability, then coordinates Capacity allocation, Booking/participant/snapshot creation, Payment obligation, AuditEvent and Outbox in the transaction boundaries specified by Transaction Specifications.
 2. **Private Trip acceptance**: one orchestrated transaction converts the accepted Offer into Departure, Booking, GROUP allocation, snapshots and Payment obligation. No partial success.
@@ -164,7 +164,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 5. **Operator cancellation**: NUN cancellation is distinct from customer cancellation and offers 100% refund of received funds or no-cost reschedule, as already agreed.
 6. **Outbox**: external email/provider work is enqueued atomically with source state and delivered only after commit.
 
-## 13. Explicitly unresolved decisions
+## 13. Keputusan yang secara eksplisit belum ditetapkan
 
 The following are not implementation defaults and must remain policy/configuration blockers only for affected use cases:
 
@@ -181,7 +181,7 @@ The following are not implementation defaults and must remain policy/configurati
 - Provider/payment gateway and notification provider selection.
 - Finance formal accounting definitions, cash/accrual, tax and closing periods.
 
-## 14. Completion rule
+## 14. Aturan penyelesaian
 
 Use case implementation is not complete merely because its endpoint returns success. It must satisfy the linked permission, resource scope, transaction, state transition, audit, privacy, idempotency, failure and PostgreSQL integration tests. Update this catalog and the traceability matrix in the same PR as material behavior changes.
 
