@@ -60,12 +60,14 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | BKG-ACCESS | Booking berhasil dibuat atau Private Trip Offer diterima | Response menerbitkan cookie `PublicBookingAccessGrant`; cookie terikat pada satu Booking dan tidak muncul di body/URL/log |
 | BKG-ACCESS-SCOPE | Cookie valid untuk Booking A dipakai pada Booking B atau tanpa cookie | Ditolak tanpa membocorkan keberadaan/PII Booking B |
 | BKG-ACCESS-REPLAY | Response checkout hilang lalu request idempotent yang sama diulang dengan context cookie yang sama | Booking tidak diduplikasi; grant dirotasi dan cookie baru diterbitkan |
-| BKG-ACCESS-EXPIRY | Grant expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
+| BKG-ACCESS-EXPIRY | Grant Booking expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
+| BKG-PRIVATE-ACCESS-EXPIRY | Grant Request Private Trip melewati 180 hari, dicabut, atau Request CLOSED/CONVERTED | Akses ditolak; grant tidak memberi akses ke Booking; setelah konversi hanya `PublicBookingAccessGrant` yang berlaku |
+| BKG-PRIVATE-ACCESS-SCOPE | Cookie Request A dipakai untuk Request/Offer B atau locator Offer lain | Ditolak tanpa membocorkan keberadaan Request/Offer B; tidak ada enumeration |
 | IDENTITY-POLICY-001 | Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit dan alamat terdaftar; tidak ada file KTP atau evidence type yang diunggah |
 | IDENTITY-POLICY-002 | Policy instalasi lain menggunakan dokumen paspor | Policy dapat mewajibkan PASSPORT + negara penerbit tanpa NIK/alamat KTP; schema Core tidak mengunci kebutuhan NUN |
 | IDENTITY-BACKFILL-001 | Backfill record legacy dengan ciphertext opaque | Jenis dokumen tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; backfill hanya boleh memakai provenance yang dapat dibuktikan dan policy instalasi yang berlaku |
 | IDENTITY-EVIDENCE-001 | Claim evidence identitas pada instalasi yang memang mensyaratkannya | Evidence generik tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat; tidak aktif pada checkout NUN V1 dan tidak dapat dialihkan ke MediaAsset |
-| BKG-PRIVATE-ACCESS | Request dibuat, Offer diterbitkan, dibaca, diterima/ditolak | Hanya browser context/access grant Request yang valid dapat membaca Offer; `offerCode` saja tidak mengotorisasi; tidak ada akun/OTP/magic link/intake link |
+| BKG-PRIVATE-ACCESS | Request dibuat, Offer diterbitkan, dibaca, diterima/ditolak | Cookie `PublicPrivateTripRequestAccessGrant` yang valid dapat membaca Offer SENT milik Request tersebut; locator saja tidak mengotorisasi; grant hash-only, scope satu Request, expiry/revocation ditegakkan; tidak ada akun/OTP/magic link/intake link |
 | PAY-EXCEPTION | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Dana aktual tercatat sebagai exception/unapplied receipt; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
