@@ -242,7 +242,7 @@ Media storage/scanner runtime, populated target DB/storage preflight, provider s
 
 SG-003 has no PRE_TRIP operational persistence requirement; do not add DeparturePreparation, DeparturePreparationChecklistRecord, or ChecklistItem.is_active solely for PRE_TRIP.
 
-SG-004 requires a minimal Departure crew roster persistence record. Proposed fields and constraints are documented in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md). The exact migration-level naming/index/FK details remain subject to schema review. Do not add DepartureCrewAssignment lifecycle states, CrewRole catalogue, overlap trigger metadata, or planned-to-actual source linkage. Existing execution-bound crew_assignments remains separate.
+SG-004 requires a minimal Departure crew roster persistence record. The defined fields and constraints are documented in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md). The persistence migration, exact physical table mapping, indexes, and FK implementation remain to be delivered and reviewed. Do not add DepartureCrewAssignment lifecycle states, CrewRole catalogue, overlap trigger metadata, or planned-to-actual source linkage. Existing execution-bound crew_assignments remains separate.
 
 ## Departure manifest and history contract
 
