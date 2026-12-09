@@ -42,14 +42,14 @@ Purpose V1 yang diizinkan hanya:
 - `REFUND_PROOF`
 - `EXPENSE_ATTACHMENT`
 
-`OPERATIONAL_PRIVATE` dikecualikan sampai ada asosiasi Operations/Crew nyata. `PUBLIC_CONTENT` bukan purpose MediaAsset yang diizinkan. KTP/RestrictedEvidence tetap merupakan subsystem terenkripsi yang terpisah.
+`OPERATIONAL_PRIVATE` dikecualikan sampai ada asosiasi Operations/Crew nyata. `PUBLIC_CONTENT` bukan purpose MediaAsset yang diizinkan. RestrictedEvidenceRecord untuk dokumen identitas/evidence peserta tetap merupakan subsistem terenkripsi terpisah; NUN V1 tidak mengumpulkan foto KTP.
 
 | Purpose | Domain pemilik | Visibility bawaan | Delivery publik |
 |---|---|---|---|
 | CMS_CONTENT | CMS | PUBLIC hanya saat sengaja dipublikasikan; selain itu PRIVATE | Hanya CLEAN + PUBLIC + direferensikan revision publikasi aktif + usage yang diizinkan |
 | CATALOG_CONTENT | Catalog | PUBLIC hanya saat sengaja dipublikasikan; selain itu PRIVATE | Hanya CLEAN + PUBLIC + direferensikan revision publikasi aktif + usage yang diizinkan |
 | PAYMENT_PROOF | Payment | RESTRICTED | Tidak pernah |
-| REFUND_PROOF | Refund | RESTRICTED | Tidak pernah |
+| REFUND_PROOF | Refund/Payment | RESTRICTED | Tidak pernah |
 | EXPENSE_ATTACHMENT | Finance | RESTRICTED | Tidak pernah |
 
 Server menentukan purpose dan visibility dari domain use case serta target resource yang terautentikasi. Browser tidak dapat memilih atau menimpanya. Purpose immutable setelah dibuat. Perubahan visibility memerlukan otorisasi domain pemilik dan harus menjaga invariant publikasi.
@@ -148,7 +148,7 @@ Authenticated scanner worker membaca versi objek immutable tepat yang telah dipi
 - Payment/Refund/Finance hanya dapat claim purpose dan target domain tepat; claim satu kali harus atomik dengan asosiasi sumber.
 - Claim bukti/lampiran keuangan tetap diblokir dengan retryable `MEDIA_SCAN_PENDING` sampai CLEAN. Jangan membuat asosiasi sumber atau menandai intent CLAIMED sebelum scan tepercaya.
 - Purpose tidak dapat diubah agar asset cocok dengan domain lain. Unggah asset baru dengan purpose yang benar.
-- Integritas asosiasi dan target ditegakkan oleh database constraint/trigger yang sudah digabung; application service tetap harus memvalidasi dan mengembalikan domain error stabil.
+- Integritas asosiasi dan target baseline ditegakkan oleh database constraint/trigger yang sudah digabung; target `payment_exception_id` untuk bukti RETURN_FUNDS memerlukan migration additive sebelum runtime diaktifkan. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
 
 ## 9. Integrasi API domain
 
@@ -160,6 +160,7 @@ Pertahankan route dan DTO tepat seperti pada [Kontrak API CMS/Catalog](../api/ap
 | Catalog | `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CATALOG_CONTENT | Ditentukan server |
 | Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, lalu alur payment submission | PAYMENT_PROOF | RESTRICTED |
 | Refund | Refund payout-attempt proof upload intent dan alur completion payout-attempt | REFUND_PROOF | RESTRICTED |
+| PaymentException | `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents`, lalu resolution RETURN_FUNDS | REFUND_PROOF, target `payment_exception_id` (migration additive) | RESTRICTED |
 | Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, lalu route asosiasi attachment | EXPENSE_ATTACHMENT | RESTRICTED |
 
 Bentuk request/response/error tepat tetap dimiliki dokumen API kanonis. Field yang hilang atau konflik semantik harus diajukan sebagai discrepancy kontrak, bukan dikarang pada frontend/runtime.
@@ -180,11 +181,11 @@ Asset draft, preview, unpublished, superseded, pending-scan, rejected, quarantin
 
 ### 10.2 Asset keuangan terbatas
 
-PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT tidak pernah publik. Binary read terpisah dari metadata read, memerlukan permission domain dan resource scope khusus, serta diaudit. Kembalikan akses baca berumur pendek hanya setelah otorisasi; jangan menyimpan atau mencatat signed read URL.
+PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT tidak pernah publik. REFUND_PROOF dapat terikat ke RefundPayoutAttempt atau PaymentExceptionResolution RETURN_FUNDS; target PaymentException belum tersedia pada main dan memerlukan migration additive. Binary read terpisah dari metadata read, memerlukan permission domain dan resource scope khusus, serta diaudit. Kembalikan akses baca berumur pendek hanya setelah otorisasi; jangan menyimpan atau mencatat signed read URL.
 
 ### 10.3 Restricted Evidence
 
-RestrictedEvidenceRecord dan temporary KTP upload bukan MediaAsset dan tidak dapat di-list, attach, search, atau deliver melalui subsystem ini. Tidak ada generic media query bersama yang boleh mengembalikannya.
+RestrictedEvidenceRecord bukan MediaAsset dan tidak dapat di-list, attach, search, atau deliver melalui subsistem ini. Tidak ada generic media query bersama yang boleh mengembalikannya. NUN V1 tidak memiliki upload foto KTP; artefak temporary KTP lama pada main harus dihapus melalui migration checkout terpisah.
 
 ## 11. Cleanup, retensi, dan pemulihan
 
@@ -239,7 +240,7 @@ Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan 
 - Public delivery test untuk asset draft/stale/private/unscanned/rejected dan cache invalidation.
 - Restricted financial read test dengan permission metadata/binary terpisah dan audit.
 - Frontend test untuk progress upload, retry, expiry, pending scan, rejection, dan tidak ada purpose/status yang dikendalikan client.
-- E2E test lintas workflow sumber CMS, Catalog, Payment, Refund, dan Finance.
+- E2E test lintas workflow sumber CMS, Catalog, Payment, PaymentException, Refund, dan Finance.
 - Runbook diuji untuk storage/scanner outage, scan macet, delete gagal, orphan object, cache leak, rotasi credential, dan pembatasan insiden.
 
 ## 15. Keputusan infrastruktur/operasional yang belum ditutup
