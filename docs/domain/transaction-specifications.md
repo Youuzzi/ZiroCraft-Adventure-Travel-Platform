@@ -456,7 +456,8 @@ Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. T
 1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
 2. Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
 3. SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
-4. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.\n5. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
+4. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+5. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
 
 ### 15.2 Pekerjaan desain dan implementasi ZiroCraft
 
