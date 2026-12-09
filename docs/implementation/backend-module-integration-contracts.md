@@ -1,6 +1,6 @@
 # Kontrak Integrasi Antar Modul Backend V1
 
-> Operational Model V1: PRE_TRIP preparation and attendance coordination are handled by NUN outside Core. Operations retains only the simple Departure crew roster and the existing TripExecution facts.
+> Model Operasional V1: persiapan PRE_TRIP dan koordinasi kehadiran ditangani NUN di luar Core. Operations hanya mempertahankan roster kru Departure sederhana dan fakta TripExecution yang memang sudah ada.
 
 
 > Status: kontrak arsitektur integrasi untuk modular monolith. Dokumen ini menetapkan batas komunikasi, orkestrasi lintas domain, transaction context, event/outbox, dan failure handling. Kontrak ini tidak mengklaim bahwa application interface atau event worker sudah diimplementasikan.
@@ -122,9 +122,9 @@ Urutan internal create Booking vs allocate counter boleh mengikuti implementasi 
 
 #### 4.2.2 Booking confirmation and Departure manifest
 
-Booking confirmation does not create attendance rows and does not invoke an Operations attendance port. Once Booking becomes `CONFIRMED`, its participant rows become eligible for the Departure manifest when the related CapacityAllocation remains eligible. Operations reads this data through a manifest query/read interface; it does not copy participant rows into an attendance aggregate.
+Konfirmasi Booking tidak membuat row attendance dan tidak memanggil Operations attendance port. Setelah Booking menjadi `CONFIRMED`, row peserta menjadi eligible untuk manifest Departure selama CapacityAllocation terkait masih memenuhi syarat. Operations membaca data tersebut melalui manifest query/read interface; Operations tidak menyalin row peserta ke aggregate attendance.
 
-NUN owns personal attendance confirmation, reminders, late-arrival handling, and participant coordination through its operational channels (for example WhatsApp). Core V1 does not persist check-in, present/absent, or actual-departure outcomes.
+Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordinasi peserta menjadi tanggung jawab NUN melalui kanal operasionalnya (misalnya WhatsApp). Core V1 tidak menyimpan check-in, status hadir/tidak hadir, atau hasil keberangkatan aktual.
 
 
 ### 4.2.1 Checkout-bound Restricted Evidence upload
@@ -170,7 +170,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
  > SG-004 current contract: Operations owns the simple Departure-scoped crew roster described in [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). No Scheduling overlap port, CrewRole catalogue, planned lifecycle, or TripExecution handoff is required. CrewProfile remains separate from User identity; no direct cross-module table writes are allowed.
 
- > SG-003 current contract: no PRE_TRIP operational persistence or readiness gate. Participant guidance is existing CMS editorial content; offline coordination remains NUN's process.
+ > Kontrak SG-003 saat ini: tidak ada persistence operasional PRE_TRIP atau gerbang readiness. Panduan peserta merupakan konten editorial CMS yang sudah tersedia; koordinasi offline tetap menjadi proses NUN.
 
 Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan peserta dari Booking CONFIRMED dan CapacityAllocation eligible; Booking PENDING_PAYMENT/CANCELLED/EXPIRED atau allocation RELEASED tidak masuk manifest aktif. Manifest adalah read model dari sumber Booking dan Allocation, bukan salinan attendance. NUN mengonfirmasi kehadiran dan mengoordinasikan peserta secara personal melalui kanal operasional seperti WhatsApp. Departure History menyimpan snapshot referensi peserta terdaftar, bukan status kehadiran fisik.
 
