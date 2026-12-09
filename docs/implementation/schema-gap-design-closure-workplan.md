@@ -38,15 +38,19 @@ Every gap must be traceable across business rules and ownership; lifecycle; data
 
 ## 4. SG-002 — Departure Participant Attendance
 
-The SG-002 design package and known NUN decision gates are recorded in the linked design and Client Decision Register. This workplan describes the existing design boundary and does not make the remaining business decisions.
+SG-002 is a technical proposal, not an implementation authorization. The remaining review is a ZiroCraft Core contract review, not a set of NUN business-policy questions.
 
-Remaining NUN decisions are:
-1. Late-arrival handling.
-2. Whether walk-ins are supported (current V1 recommendation: no walk-in without an official Booking).
-3. Correction/history behavior is an engineering contract; NUN's cancellation-after-check-in SOP remains outside Core.
-4. Whether a Departure with zero active participants can be finalized and who approves it.
+Core contract review:
+1. Confirm the minimal attendance record and whether one row per BookingParticipant/Departure is sufficient.
+2. Reconcile whether registration, attendance, and actual-departure state axes are all required or whether a smaller generic attendance mechanism is more appropriate.
+3. Define timestamp/actor capture, correction reason/version, audit semantics, and authorization scope.
+4. Define immutable Departure History mapping and post-finalization correction behavior.
+5. Verify composite ownership FKs, uniqueness, idempotency, transaction/lock order, and Booking confirmation integration.
+6. Align API, authorization, traceability, data dictionary, DDL, tests, and readiness documents.
 
-Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after an aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL (100%) is verified. No participant-level payment allocation/status is tracked. Attendance registration is specified to be atomic with that transition, never during initial PENDING_PAYMENT checkout.
+Late arrival, walk-in/on-site sales, cancellation after check-in, and zero-participant finalization are NUN operating SOPs. They are explicitly outside the Core design contract and must not be encoded as tenant-neutral policy defaults.
+
+Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after an aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or FULL (100%), is verified. No participant-level payment allocation/status is tracked. Attendance registration is specified to be atomic with that transition, never during initial PENDING_PAYMENT checkout.
 
 ## 5. Cross-workstream invariants
 
