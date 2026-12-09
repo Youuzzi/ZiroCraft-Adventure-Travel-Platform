@@ -291,6 +291,19 @@ Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submissi
 
 Status PaymentObligation diturunkan dari amount_due dan total PaymentTransaction yang diakui. Refund adalah lifecycle terpisah dan tidak mengurangi status pembayaran yang sudah diakui; jangan menjumlahkan submission yang belum diverifikasi.
 
+### 7.5 Dana aktual yang belum dapat diakui (Payment Exception)
+
+Setiap dana yang benar-benar diterima tetapi belum dapat diakui sebagai PaymentTransaction harus dicatat sebagai PaymentException, terpisah dari kewajiban dan transaksi pembayaran yang sah. Contoh: nominal kurang/lebih, tahap tidak cocok, referensi tidak cocok, pembayaran setelah expiry, atau dana diterima untuk Booking yang sudah EXPIRED/CANCELLED.
+
+- PaymentException hanya dibuat dari webhook provider yang signature-nya valid atau rekonsiliasi bank/provider yang diverifikasi Admin. Timestamp/nominal yang dikirim browser atau pelanggan tidak menjadi bukti penerimaan dana.
+- Event provider yang sama hanya menghasilkan satu fakta exception; provider event/reference memiliki unique constraint dan idempotency. Callback dengan signature tidak valid ditolak dan dicatat sebagai security/audit event, bukan sebagai dana diterima.
+- PaymentException tidak membuat PaymentTransaction, tidak mengubah PaymentObligation menjadi PAID, tidak mengonfirmasi Booking, tidak mengalokasikan dana ke peserta, dan tidak menahan/mengambil kapasitas.
+- Dana exception dapat diselesaikan dengan: (a) APPLY_TO_STAGE setelah total receipt yang dipilih tepat memenuhi nominal tahap yang sah dan seluruh kondisi Booking/kapasitas terpenuhi; (b) RETURN_FUNDS dengan payout reference dan bukti; atau (c) CLOSE_DUPLICATE/CLOSE_INVALID bila tidak ada dana baru yang harus diakui. Semua resolusi memerlukan Admin berizin, step-up, alasan, sumber bukti, dan audit.
+- Jika beberapa receipt exception digabung untuk memenuhi satu tahap, satu PaymentTransaction dibuat untuk nilai tahap yang tepat dan setiap receipt dihubungkan melalui PaymentExceptionApplication. Jumlah aplikasi tidak boleh melebihi nilai receipt; jumlah aplikasi untuk PaymentTransaction harus sama persis dengan nominal transaksi.
+- Untuk Booking EXPIRED/CANCELLED atau kapasitas yang telah dilepas, APPLY_TO_STAGE ditolak secara default. Pemulihan hanya melalui use case Admin terpisah yang mengunci Departure/Booking, memeriksa ketersediaan, mengalokasikan kapasitas secara atomik, dan mencatat alasan; tidak ada reaktivasi otomatis.
+- Underpayment yang belum dilengkapi tetap menjadi exception dan tidak dapat memenuhi tahap DP/BALANCE. Overpayment hanya dapat menerapkan nominal tahap yang sah; kelebihan harus dikembalikan atau tetap menjadi dana unapplied yang tercatat.
+- PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution merupakan ledger append-only. Koreksi dilakukan melalui resolusi baru; jangan menimpa fakta receipt atau resolusi sebelumnya.
+
 ## 8. Pembatalan dan refund
 
 ### 8.1 Pembatalan Booking
