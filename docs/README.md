@@ -28,7 +28,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 
 ## Kendali kematangan dokumentasi
 
-- [Register Audit dan Kematangan Dokumentasi](./documentation-audit-register.md) — inventaris 59 dokumen isi, hierarki sumber kebenaran, kriteria audit, dan status program Docs-First.
+- [Register Audit dan Kematangan Dokumentasi](./documentation-audit-register.md) — inventaris 60 dokumen isi, hierarki sumber kebenaran, kriteria audit, dan status program Docs-First.
 
 ## Acuan utama
 
