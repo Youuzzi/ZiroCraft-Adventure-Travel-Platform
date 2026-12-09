@@ -326,7 +326,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Implementasi endpoint harus menambahkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, serta audit/idempotency sesuai matriks.
 - Nama endpoint dan field hanya dapat diubah melalui perubahan kontrak terdokumentasi; frontend tidak boleh menebak dari nama tabel Prisma.
 - OpenAPI machine-readable harus dihasilkan sebelum integrasi frontend dianggap contract-complete.
-- Kebijakan NUN yang belum diputuskan tetap menjadi konfigurasi/decision point. Kontrak API tidak boleh mengarang nominal refund, kapasitas release, retensi, atau aturan bisnis lainnya.
+- Tidak ada keputusan bisnis wajib tambahan yang menghalangi desain V1. SLA refund publik hanya menjadi keputusan tambahan jika NUN ingin menjanjikan target waktu; kontak resmi, brand asset, dan dokumen merchant merupakan materi onboarding. Kapasitas peserta yang hangus tidak dilepas otomatis; penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit.
 
 
 ## Persyaratan pembayaran dan peserta yang telah dikonfirmasi klien
