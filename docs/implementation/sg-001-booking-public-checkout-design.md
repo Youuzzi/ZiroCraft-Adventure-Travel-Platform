@@ -194,10 +194,10 @@ Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict
 - Satu gambar `KTP_FRONT` per participant slot; tidak ada upload sisi belakang KTP pada V1.
 - Maximum 10 MiB per image.
 - Allowlist hanya JPEG dan PNG. HEIC dinonaktifkan pada V1; tolak HEIC, SVG, PDF, format animasi, executable, archive, dan file polyglot/tidak didukung.
-- Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
-- Signed upload authorization TTL: 5 minutes, write-only for one object.
+- Batas dimensi gambar maksimum 12.000 pixel pada setiap sisi dan total 40 megapixel; tegakkan batas decompression/pixel-count.
+- Signed upload authorization TTL: 15 menit, write-only untuk satu object.
 - Checkout context: 30 minutes idle timeout, 2 hours absolute lifetime; activity extends idle expiry but never absolute expiry.
-- Upload intent expires at the earlier of context expiry or 30 minutes after creation.
+- Upload intent kedaluwarsa pada waktu yang lebih awal antara expiry context atau 15 menit setelah intent dibuat.
 - Expired unclaimed objects enter cleanup after a 24-hour grace period; cleanup first rechecks claim state and legal hold.
 - Seluruh batas merupakan konfigurasi server dengan batas minimum/maksimum terdokumentasi; UI, API, kebijakan object storage, scanner, dan test menggunakan sumber konfigurasi yang sama.
 
@@ -373,7 +373,7 @@ No schema change is authorized by this document. Before implementation:
 Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout dan memberikan satu attestation; tidak ada konfirmasi individual. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi. Keputusan WNI-only sudah CONFIRMED dan tidak memerlukan sign-off ulang. Yang masih harus disediakan NUN adalah kebijakan pembatalan/refund pelanggan yang resmi sebelum checkout berbayar production diaktifkan; mekanisme publikasi, persetujuan, dan penyimpanan snapshot merupakan tanggung jawab engineering ZiroCraft.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
-- Satu file image per peserta; 10 MiB; JPEG/PNG only; HEIC disabled; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
+- Satu file image per peserta; maksimum 10 MiB; JPEG/PNG saja; HEIC dinonaktifkan pada V1; batas 12.000 pixel per sisi/40 megapixel total; otorisasi upload 15 menit; context idle 30 menit/absolute 2 jam; upload intent 15 menit atau sampai context kedaluwarsa (mana yang lebih dahulu); cleanup grace 24 jam. Seluruhnya menggunakan satu sumber konfigurasi.
 - Use opaque high-entropy context token in HttpOnly cookie; store keyed digest only.
 - Bind context to checkout kind + typed Departure or PrivateTripOffer target; no polymorphic FK.
 - Kunci row context dan upload hanya setelah lock Departure/Offer kanonis; cleanup worker tidak boleh mengambil parent lock tersebut dalam urutan terbalik.
