@@ -1,6 +1,6 @@
-# Spesifikasi Operational Readiness dan Deployment V1
+# Spesifikasi Kesiapan Operasional Teknis dan Deployment V1
 
-> **V1 operating boundary:** PRE_TRIP participant guidance is published through CMS and participant/internal-crew coordination is handled by NUN outside the Core. Do not require PRE_TRIP readiness checklists, evidence collection, approvals, or mandatory readiness gates. Crew assignment is a simple Admin-maintained Departure roster; confirmation, availability, replacement, and communication remain offline. Physical attendance/check-in is not a Core V1 workflow.
+> **Batas operasional V1:** panduan peserta PRE_TRIP diterbitkan melalui CMS. Koordinasi peserta dan kru internal ditangani NUN di luar Core. Jangan mewajibkan checklist kesiapan PRE_TRIP, pengumpulan bukti, approval, atau gerbang kesiapan. Penugasan kru hanya berupa roster Departure sederhana yang dikelola Admin; konfirmasi, ketersediaan, penggantian, dan komunikasi tetap dilakukan secara offline. Kehadiran/check-in fisik bukan workflow Core V1.
 
 
 > Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
@@ -18,7 +18,7 @@ Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung
 
 Setiap klien ZiroCraft memperoleh backend/database/credentials/secrets/domain/integrations/backup sendiri. Tidak ada shared operational database atau cross-client tenant_id untuk menyatukan data klien. Core codebase tetap brand-neutral; perbedaan NUN berada pada konfigurasi dan data instalasi.
 
-## 2. Environment separation
+## 2. Pemisahan lingkungan
 
 Wajib dipisahkan:
 - Local development.
@@ -30,9 +30,9 @@ Database, object storage, secrets, provider credentials, callback URLs, cookie s
 
 Production data tidak boleh disalin ke development tanpa anonymization dan legal approval. Test fixtures menggunakan synthetic data.
 
-## 3. Configuration and secrets contract
+## 3. Kontrak konfigurasi dan secret
 
-### 3.1 Configuration groups
+### 3.1 Kelompok konfigurasi
 
 | Group | Configuration | Rule |
 |---|---|---|
@@ -50,7 +50,7 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 
 Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah.
 
-### 3.2 Secret handling
+### 3.2 Penanganan secret
 
 - Real secrets hanya disimpan pada secret manager/platform secret store.
 - Tidak ada production secret di Git, Docker image layer, build logs, CI artifacts, support tickets, atau documentation.
@@ -60,7 +60,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 - Secret rotation memiliki owner, procedure, audit, overlap period, dan rollback/restore plan.
 - Provider keys dipisahkan per environment dan per installation.
 
-### 3.3 Database credentials
+### 3.3 Kredensial database
 
 - Pisahkan migration/schema-owner credential dari application runtime credential.
 - Runtime role tidak superuser dan tidak memiliki privilege DDL.
@@ -69,9 +69,9 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 - Connection pool size, statement timeout, lock timeout, idle transaction timeout dan connection limit ditetapkan sesuai provider capacity.
 - Production database wajib TLS dan network allowlist/private networking sesuai kemampuan provider.
 
-## 4. Database migration and release
+## 4. Migration database dan rilis
 
-### 4.1 Release sequence
+### 4.1 Urutan rilis
 
 1. Pull request CI hijau: Prisma validate/client generation, PostgreSQL migration/catalog assertions, lint, typecheck, tests, build.
 2. Build immutable artifact dan catat commit SHA/image digest.
@@ -84,7 +84,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 9. Verifikasi readiness, logs, metrics, dan critical workflow smoke tests.
 10. Catat deployment version, migration version, operator, waktu, dan outcome.
 
-### 4.2 Migration safety
+### 4.2 Keamanan migration
 
 - Migration harus terurut dan immutable setelah merged.
 - Clean database deploy dan supported upgrade path diuji di CI.
@@ -95,13 +95,13 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 - Jangan mengasumsikan semua instalasi klien berada pada schema version sama.
 - Rollback aplikasi tidak otomatis berarti rollback database. Prefer roll-forward migration; destructive change memerlukan prosedur pemulihan eksplisit.
 
-### 4.3 Current CI baseline
+### 4.3 Baseline CI saat ini
 
 Workflow main saat ini menjalankan dependency install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, lint, typecheck, tests, dan build. Workflow belum memiliki separate formatting step; jangan melaporkan formatting check aktif sampai workflow benar-benar menambahkannya.
 
 CI green adalah syarat merge, bukan bukti deployment production siap.
 
-## 5. Health and runtime behavior
+## 5. Health dan perilaku runtime
 
 - Liveness hanya memeriksa proses hidup dan tidak bergantung pada seluruh dependency.
 - Readiness memeriksa dependency kritis yang diperlukan untuk menerima traffic, minimal database.
@@ -111,7 +111,7 @@ CI green adalah syarat merge, bukan bukti deployment production siap.
 
 Endpoint health dan detail status mengikuti API contract; monitoring internal boleh memiliki detail lebih lengkap tetapi tetap terautentikasi.
 
-## 6. Background workers and scheduled jobs
+## 6. Background worker dan job terjadwal
 
 Worker workload identity terpisah dari Admin user session. Job minimum:
 - Outbox dispatcher dan Notification delivery.
@@ -133,7 +133,7 @@ Setiap worker memiliki:
 
 Jadwal dan worker tidak boleh mengimplementasikan kebijakan bisnis yang masih open, seperti masa berlaku instruksi `BALANCE`, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, atau pelepasan kapasitas setelah pembatalan peserta. Initial `FULL`/`DEPOSIT` instruction expiry 15 menit dan late-payment reconciliation sudah diputuskan; jangan menandainya sebagai open policy.
 
-## 7. Object storage and media security
+## 7. Object storage dan keamanan media
 
 Storage class terpisah:
 - PUBLIC: media yang sudah lolos scan dan dipublikasikan.
@@ -153,9 +153,9 @@ Requirements:
 
 Provider storage dan malware scanner belum dipilih.
 
-## 8. Observability and logging
+## 8. Observability dan logging
 
-### 8.1 Structured logs
+### 8.1 Log terstruktur
 
 Setiap request/job/event minimal membawa:
 - timestamp, severity, service/module, environment, version/commit;
@@ -174,7 +174,7 @@ Jangan log:
 
 Application logs, AuditEvent, metrics, and traces memiliki tujuan/retention/access berbeda. AuditEvent bukan pengganti application log dan sebaliknya.
 
-### 8.2 Metrics and alert categories
+### 8.2 Metrik dan kategori peringatan
 
 Minimum metrics/alerts:
 - API availability, latency percentiles, 4xx/5xx rate.
@@ -190,7 +190,7 @@ Minimum metrics/alerts:
 
 Alert thresholds, paging hours, escalation contacts, SLO and uptime target remain deployment decisions. Do not invent production SLOs before budget/provider/client support commitments are known.
 
-## 9. Backup, restore, and disaster recovery
+## 9. Backup, restore, dan pemulihan bencana
 
 - Backup per installation dan encrypted.
 - Restore satu instalasi tidak boleh memengaruhi klien lain.
@@ -202,7 +202,7 @@ Alert thresholds, paging hours, escalation contacts, SLO and uptime target remai
 - Deletion/anonymization harus memiliki kebijakan propagation ke backup sesuai legal basis; jangan menjanjikan pemulihan data yang telah dihapus permanen.
 - Recovery procedure mencakup database, object storage, secret/key versions, API, workers, DNS dan notification/provider integrations.
 
-## 10. Security and incident response
+## 10. Keamanan dan penanganan insiden
 
 Incident runbook minimum:
 - Suspected staff account compromise: disable/suspend account, revoke all sessions, rotate credentials/MFA according to recovery process, preserve relevant audit evidence.
@@ -216,7 +216,7 @@ Incident runbook minimum:
 
 Every incident has severity, incident commander/owner, timeline, affected installation, scope, decisions, evidence, communications, recovery verification and post-incident actions.
 
-## 11. Operational runbooks
+## 11. Runbook operasional
 
 Runbooks must exist before production:
 1. First installation provisioning and Owner activation.
@@ -235,7 +235,7 @@ Runbooks must exist before production:
 
 Each runbook states prerequisites, permission/identity, commands/actions, expected output, rollback/recovery, audit requirements, escalation owner, and verification.
 
-## 12. Production readiness checklist
+## 12. Daftar periksa kesiapan production
 
 Production launch is blocked until:
 - [ ] Production/staging infrastructure and network boundaries are selected and documented.
@@ -255,7 +255,7 @@ Production launch is blocked until:
 - [ ] Support/incident escalation contacts and client communication process documented.
 - [ ] Cost estimate and operational ownership accepted.
 
-## 13. Open deployment decisions
+## 13. Keputusan deployment yang masih terbuka
 
 - Hosting/container runtime provider and deployment model.
 - Managed PostgreSQL provider, version/region, pooler and backup/PITR capability.
@@ -268,7 +268,7 @@ Production launch is blocked until:
 - RPO, RTO, SLO, support hours, alert escalation and operational budget.
 
 
-## Security environment variables — Identity V1
+## Variabel lingkungan keamanan — Identity V1
 
 The deployment environment must provision these values outside Git and outside container image layers:
 
