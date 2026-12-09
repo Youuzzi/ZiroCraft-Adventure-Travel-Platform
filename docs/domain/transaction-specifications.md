@@ -375,7 +375,7 @@ Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, kare
 5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan hanya jika Booking belum pernah dipindahkan sebelumnya. Jika batas satu kali sudah digunakan, pilihan RESCHEDULE ditolak dan resolution harus menggunakan FULL_REFUND. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
 6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
 
-Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi). Ini tidak menetapkan kelayakan/nominal refund untuk pembatalan yang diminta peserta.
+Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi), dengan pilihan FULL_REFUND 100% dana yang telah diterima atau RESCHEDULE tanpa biaya tambahan. Pembatalan yang diminta peserta menggunakan `BookingCancellationRequest` dan policy snapshot peserta pada §8.2; jangan menerapkan pilihan operator ini sebagai pengganti kebijakan peserta.
 
 ## 9. Reschedule Booking
 
