@@ -196,7 +196,7 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 - FULL = satu tahap 100%.
 - Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan; tidak ada alokasi pembayaran atau status pembayaran per peserta.
 - DEPOSIT_AND_BALANCE = satu DP agregat dengan pilihan 50%, 60%, atau 70% dari grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
-- Backend menghitung grand total dari trusted pricing snapshot, menerima hanya `depositPercentage` 50/60/70, dan menghitung `depositAmount` dari pilihan tersebut. Nominal bebas dan persentase lain ditolak. Database CHECK rentang 50% ≤ DP < 100% tetap menjadi guard integritas tambahan. boleh diasumsikan. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
+- Backend menghitung grand total dari trusted pricing snapshot, menerima hanya `depositPercentage` 50/60/70, dan menghitung `depositAmount` dari pilihan tersebut. Nominal bebas dan persentase lain ditolak. Database CHECK rentang 50% ≤ DP < 100% tetap menjadi guard integritas tambahan; validasi allowlist 50/60/70 tetap wajib pada application layer. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
 - Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
 - Under/overpayment menjadi exception review, bukan auto-PAID.
@@ -204,12 +204,12 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 - Refund approval bukan bukti uang dikirim. Hanya successful payout dihitung sebagai uang keluar.
 - Refund PAID hanya setelah successful payout aggregate memenuhi approved amount dan bukti/reference tersedia.
 - Refund ceiling diperiksa dalam transaksi dengan canonical source-payment locks.
-- Partial refund diperlukan untuk refund 50% sesuai kebijakan Tigadewa; satu Refund yang disetujui memiliki satu payout sukses. Multiple successful payout tidak diaktifkan.
+- Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; satu Refund yang disetujui memiliki satu payout sukses. Multiple successful payout tidak diaktifkan.
 - Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
 
 ### Acceptance tests
 
-Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`, tidak adanya alokasi pembayaran per peserta, submission duplikat, verifikasi bersamaan, keunikan transaksi, under/overpayment, signature/replay provider jika gateway digunakan, race batas refund, retry payout gagal, bukti payout, agregat PAID, dan isolasi pembacaan Finance.
+Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`, alokasi ledger internal per peserta yang jumlahnya sama dengan transaksi agregat tanpa membuat transaksi provider atau status pembayaran publik individual, batch adjustment zero-sum, submission duplikat, verifikasi bersamaan, keunikan transaksi, under/overpayment, signature/replay Midtrans, race batas refund, retry payout gagal, bukti payout, agregat PAID, dan isolasi pembacaan Finance.
 
 ## 11. Operations dan Kru
 
