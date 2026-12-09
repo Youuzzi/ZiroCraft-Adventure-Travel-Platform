@@ -139,7 +139,7 @@ Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang pe
 - Departure PRIVATE_TRIP dapat menggunakan `capacity_unit = GROUP`. Satu Booking rombongan mengalokasikan satu unit, sementara `participant_count` menyimpan jumlah orang aktual. Kapasitas dapat disesuaikan dengan kebutuhan operasional produk.
 - Unit kapasitas ditentukan pada Departure, bukan disimpulkan dari jumlah peserta saat query.
 - `capacity_allocated` adalah penghitung/cache operasional, bukan sumber kebenaran independen. Perubahan penghitung dan baris `capacity_allocations` wajib berada dalam transaksi yang sama. Sediakan rekonsiliasi berkala yang membandingkan penghitung dengan SUM alokasi ACTIVE; mismatch harus terdeteksi dan diperbaiki melalui operasi terkontrol.
-- Permintaan Private Trip belum mengalokasikan kapasitas. Slot dialokasikan saat penawaran diterima dan Booking resmi dibuat, kecuali kelak ada kebijakan hold sementara.
+- Permintaan Private Trip tidak mengalokasikan atau menahan kapasitas. Slot GROUP dialokasikan saat Offer diterima dan Booking resmi dibuat secara atomik; tidak ada temporary capacity hold pada V1.
 - Pengalokasian dan pelepasan harus idempoten serta berada dalam transaksi yang sama dengan perubahan Booking.
 
 ## 8. Booking
@@ -347,7 +347,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Kebijakan refund peserta, reschedule, H-3/H-0 forfeiture, dan input NIK tanpa foto KTP telah CONFIRMED. Materi yang masih menunggu (kontak resmi, brand asset, dokumen merchant Midtrans) merupakan onboarding. Domain dan hosting dibayar terpisah dari harga pembangunan Rp7.800.000. SLA refund publik tidak dijanjikan sampai NUN menetapkan target.
 
-Masa berlaku instruksi BALANCE, jendela resubmission, atribusi pembayaran agregat per peserta, pelepasan kapasitas, hold Private Trip, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
+Masa berlaku instruksi BALANCE, jendela resubmission, atribusi pembayaran agregat per peserta, pelepasan kapasitas, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
 
 ## 16. Kriteria konsistensi dan implementasi
 
