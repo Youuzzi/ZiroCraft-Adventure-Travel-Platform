@@ -205,7 +205,7 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 
 Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment obligation, dan GROUP capacity allocation secara atomik. Offer SENT/ACCEPTED immutable; perubahan material membuat revision baru. Endpoint publik acceptance harus menggunakan mekanisme verifikasi penerima yang aman, bukan ID Offer saja.
 
-## 6. Booking, Payment, Cancellation, dan Refund Admin
+## 6. Booking, Payment, Pembatalan, dan Refund Admin
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
@@ -267,7 +267,7 @@ Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang 
 
 Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan.
 
-## 9. Identity, access, audit, Outbox, dan Restricted Evidence
+## 9. Identitas, akses, audit, Outbox, dan Restricted Evidence
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
@@ -306,7 +306,7 @@ Server menyimpan scope operasi/pemanggil, key, hash payload kanonis, status/hasi
 
 Idempotency tidak menggantikan constraint database. Unique business key, conditional update/row lock, canonical lock order, dan transaksi PostgreSQL tetap wajib untuk kapasitas, penerimaan Offer, payment stage, refund ceiling, reconciliation ceiling, dan Outbox claim.
 
-## 11. Permission catalog minimum
+## 11. Katalog permission minimum
 
 Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-permission assignment adalah konfigurasi instalasi dan tidak ditetapkan oleh nama role di frontend.
 
