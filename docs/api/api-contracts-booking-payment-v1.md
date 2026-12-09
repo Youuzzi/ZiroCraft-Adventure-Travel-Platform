@@ -391,21 +391,21 @@ Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke pes
 Rules:
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim.
 - Hanya RefundPayout yang berhasil dihitung sebagai uang keluar; RefundPayoutAttempt yang gagal tidak dihitung.
-- Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` sukses dengan amount sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. Target schema menegakkan UNIQUE (`refund_id`); payout sukses kedua ditolak. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
+- Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` berhasil dengan nominal yang sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. Target schema menegakkan UNIQUE (`refund_id`); payout sukses kedua ditolak. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
 - Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Nilai Refund boleh parsial terhadap paid-share peserta sesuai persentase kebijakan, tetapi payout untuk Refund tersebut harus dibayar sekaligus sebesar approved_amount. Payout parsial terhadap approved_amount dan payout sukses kedua untuk Refund yang sama tidak diaktifkan; payout attempt gagal tetap dicatat terpisah.
-- Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
-- Resolution pembatalan oleh operator `FULL_REFUND` berarti 100% paid-share yang telah diterima untuk setiap peserta terdampak; backend membuat satu Refund per peserta dan menghubungkannya ke seluruh transaksi sumber yang memiliki alokasi untuk peserta yang sama. Request tidak boleh menerima nominal bebas dari client.
+- Batas maksimum Refund divalidasi secara atomik terhadap PaymentTransaction dan PaymentObligation sumber; total pengembalian tidak boleh melebihi dana bersih yang benar-benar diterima.
+- Keputusan pembatalan operator `FULL_REFUND` berarti pengembalian 100% dari paid-share yang telah diterima untuk setiap peserta terdampak; backend membuat satu Refund per peserta dan menghubungkannya ke seluruh transaksi sumber yang memiliki alokasi untuk peserta yang sama. Request tidak boleh menerima nominal bebas dari client.
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
 - Kebijakan pembatalan peserta mengikuti Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 termasuk H-0 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan.
 
 ## 9. Izin dan akses data sensitif
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
-- Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
+- Pembacaan Booking Admin: `booking.read`; PII peserta: `participant.pii.read`; identitas lengkap: `participant.identity.read_full` dengan step-up, tujuan akses, dan audit.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`.
 - Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Petugas verifikasi pembayaran tidak otomatis memperoleh izin persetujuan atau payout Refund.
-- Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
+- Media bukti pembayaran memakai purpose PAYMENT_PROOF + visibility RESTRICTED; bukti payout Refund memakai REFUND_PROOF + RESTRICTED. Pembacaan binary memerlukan permission khusus untuk masing-masing jenis bukti. Dokumen identitas terbatas mengikuti kontrak Restricted Evidence yang terpisah.
 - Seluruh verifikasi pembayaran, keputusan refund, percobaan/hasil payout, dan pembacaan evidence sensitif harus diaudit. Full NIK, token, binary bukti, atau kredensial bank tidak boleh dimasukkan ke metadata AuditEvent.
 
 ## 10. Kode kesalahan domain
