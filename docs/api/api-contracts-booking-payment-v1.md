@@ -303,9 +303,9 @@ Upload intent merupakan bagian dari alur pembayaran website NUN yang sama, bukan
 Rules:
 - Submission is a claim, not recognized money.
 - Media bukti harus dibuat melalui alur upload Payment dengan purpose PAYMENT_PROOF dan visibility RESTRICTED yang ditetapkan server, dipindai malware, dan tidak dapat diakses publik. Asset CMS_CONTENT/CATALOG_CONTENT tidak dapat dipasang sebagai bukti pembayaran.
-- `submittedAmount` records what customer claims to have transferred; it does not override server-calculated expected stage amount.
+- `submittedAmount` mencatat nominal yang diklaim telah ditransfer pelanggan; nilai ini tidak menggantikan nominal tahap yang dihitung server.
 - Submission yang ditolak dapat dikirim ulang sebagai klaim baru untuk tahap tersebut. Tahap yang sudah diterima tidak dapat dikirim ulang sebagai transaksi yang diakui lainnya.
-- Same idempotency key/payload does not create duplicate submission.
+- Idempotency key dan payload yang sama tidak membuat submission duplikat.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
 
 ### 4.6 Membaca bukti pembayaran
@@ -366,9 +366,9 @@ Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke pes
 | GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Akses baca REFUND_PROOF berumur pendek; wajib scope subject dan AuditEvent |
 
 Rules:
-- Refund approval is not proof that money was sent.
+- Persetujuan Refund bukan bukti bahwa dana telah dikirim.
 - Hanya RefundPayout yang berhasil dihitung sebagai uang keluar; RefundPayoutAttempt yang gagal tidak dihitung.
-- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference. Payout proof is server-assigned REFUND_PROOF, not CMS media; binary read requires `payment.refund.payout.proof.read`, fresh step-up, reason, and audit.
+- Status `PAID` hanya diberikan ketika agregat payout sukses memenuhi nominal yang disetujui dan setiap payout sukses memiliki bukti/referensi. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
 - Partial refund didukung sesuai policy 50%; satu Refund dapat bernilai kurang dari total pembayaran peserta. Setiap Refund yang disetujui hanya memiliki satu payout sukses. Multiple successful payout untuk satu Refund tidak diaktifkan; payout attempt yang gagal tetap dicatat terpisah.
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Resolution pembatalan oleh operator `FULL_REFUND` berarti 100% dana yang telah diterima; backend menghitung refund yang terhubung ke transaksi sumber. Request tidak boleh menerima nominal bebas dari client.
@@ -381,7 +381,7 @@ Rules:
 - Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`.
 - Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
-- Payment verifier does not automatically gain refund approval/payout permission.
+- Petugas verifikasi pembayaran tidak otomatis memperoleh izin persetujuan atau payout Refund.
 - Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
 - Seluruh verifikasi pembayaran, keputusan refund, percobaan/hasil payout, dan pembacaan evidence sensitif harus diaudit. Full NIK, token, binary bukti, atau kredensial bank tidak boleh dimasukkan ke metadata AuditEvent.
 
