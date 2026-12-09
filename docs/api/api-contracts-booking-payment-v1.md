@@ -28,7 +28,7 @@ The checkout context is temporary anonymous session state, not a customer accoun
 
 The route names above are the canonical API contract for the checkout-context lifecycle; runtime controllers/services are not yet implemented. Upload completion only asks the server to verify the object; scanner status remains server-controlled. KTP remains Restricted Evidence and never uses MediaAsset.
 
-### 2.1 Create Booking
+### 2.1 Membuat Booking
 
 | Method & path | Actor / permission | Request | Response |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Response example:
 
 Response tidak mengembalikan full identity reference, internal storage key, Payment proof URL, atau data participant lain yang tidak dibutuhkan.
 
-### 2.2 Read Booking
+### 2.2 Membaca Booking
 
 | Method & path | Actor / permission | Request | Response | Rule |
 |---|---|---|---|---|
@@ -123,7 +123,7 @@ Response tidak mengembalikan full identity reference, internal storage key, Paym
 
 Public summary tidak boleh mengembalikan data semua participant. Booker hanya melihat ringkasan Booking dan informasi pembayaran melalui first-party Booking access context yang dibuat oleh website setelah checkout (misalnya secure same-site session/cookie); booking reference saja tidak memberi akses. Tidak ada magic link, payment link, atau OTP pelanggan. Participant PII tidak otomatis ditampilkan kepada Booker; setiap response dibatasi pada kebutuhan dan access scope. Admin melihat PII minimum sesuai permission dan Departure/Booking scope.
 
-### 2.3 Participant records and checkout
+### 2.3 Record peserta dan checkout
 
 BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
 
@@ -133,7 +133,7 @@ Tidak ada alur participant intake terpisah: jangan membuat token undangan pesert
 
 > Detailed field/security/transaction contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). This section is a proposed API contract, not implemented runtime.
 
-#### Checkout context dan KTP upload endpoints (proposed contract)
+#### Endpoint checkout context dan unggahan KTP (kontrak rancangan)
 
 | Method & path | Access context | Request | Response / invariant |
 |---|---|---|---|
