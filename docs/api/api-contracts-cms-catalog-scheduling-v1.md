@@ -64,7 +64,7 @@ Create/update request example:
 }
 ```
 
-Example is illustrative of a fixed template schema. Allowed template keys, templateVersion, section/field definitions and media roles come from the code-owned CmsTemplateRegistry; the API rejects unknown keys/fields. PageRevisionMedia is the canonical media association store; contentSnapshot never contains storage URLs or storage_key. Admin may edit values and reorder explicitly repeatable items supported by the template, but cannot define new component types or arbitrary layout. These endpoints create static CMS Pages only; Open Trip/Private Trip detail pages are Catalog TravelProduct records.
+Contoh ini menggambarkan schema template tetap. Template key, templateVersion, definisi section/field, dan media role yang diizinkan berasal dari CmsTemplateRegistry yang dimiliki kode; API menolak key/field yang tidak dikenal. PageRevisionMedia merupakan penyimpanan asosiasi media kanonis; contentSnapshot tidak pernah berisi storage URL atau storage_key. Admin dapat mengubah nilai dan mengurutkan ulang item yang secara eksplisit dapat diulang oleh template, tetapi tidak dapat mendefinisikan tipe komponen baru atau layout bebas. Endpoint ini hanya membuat CMS Page statis; halaman detail Open Trip/Private Trip merupakan record TravelProduct milik Catalog.
 
 ### 2.2 Site configuration endpoints
 
@@ -161,7 +161,7 @@ Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it d
 | POST `/admin/catalog/experience-categories` | `catalog.experience_category.manage` | `slug`, `name`, `description?` | Category | Slug unique |
 | PUT `/admin/catalog/experience-categories/{categoryId}` | `catalog.experience_category.manage` | Mutable fields | Category | Archive/deactivate if referenced |
 
-One Day Trip and Tektok are labels for one experience format, not two independent business rules. Open Trip/Private Trip are participation models and must not be encoded as experience categories.
+One Day Trip dan Tektok merupakan dua label untuk satu format pengalaman, bukan dua aturan bisnis terpisah. Open Trip/Private Trip merupakan model partisipasi dan tidak boleh dikodekan sebagai kategori pengalaman.
 
 ### 4.2 Endpoint revisi TravelProduct
 
@@ -175,7 +175,7 @@ One Day Trip and Tektok are labels for one experience format, not two independen
 | POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Validates all relations/media and immutable snapshot |
 | POST `/admin/catalog/travel-products/{productId}/unpublish` | `catalog.product.publish` | `reason` | Status UNPUBLISHED | Last published revision retained |
 
-The TravelProduct owner stores stable identity/routing and current_draft_revision_id/published_revision_id pointers. The revision snapshot is the public source of truth. Product detail pages are Catalog-owned, never duplicate CMS Page rows. TravelProductRevision.content_snapshot must include schemaVersion and templateVersion. It contains the complete validated product presentation required by public renderer: product title/name and descriptions, destination/experience references, facilities, requirements, safety notices, package definitions/inclusions, eligible Meeting Points and price configuration, itinerary variants, and public media references. The exact field registry is versioned by `contentSnapshot.schemaVersion`; changing it requires a compatibility/migration decision and updated OpenAPI schema.
+TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_revision_id/published_revision_id. Snapshot revision merupakan sumber kebenaran untuk tampilan publik. Halaman detail produk dimiliki Catalog dan tidak boleh diduplikasi sebagai row CMS Page. TravelProductRevision.content_snapshot wajib memuat schemaVersion dan templateVersion. Isinya merupakan presentasi produk tervalidasi yang diperlukan public renderer: judul/nama dan deskripsi produk, referensi destinasi/pengalaman, fasilitas, persyaratan, safety notice, definisi/inclusions paket, Meeting Point yang memenuhi syarat beserta konfigurasi harga, variasi itinerary, dan referensi media publik. Registry field yang tepat diberi versi melalui `contentSnapshot.schemaVersion`; perubahan memerlukan keputusan kompatibilitas/migration dan pembaruan schema OpenAPI.
 
 The snapshot must not contain private participant data, Payment evidence, Finance data, staff notes, or Restricted Evidence. Published revisions are immutable.
 
@@ -237,8 +237,8 @@ Rules:
 - A row in `PackageMeetingPointPrice` is required to make a Meeting Point eligible for a package.
 - `fullPriceOverride` maps to `package_meeting_point_prices.amount`; when NULL, use `price_packages.base_amount`. It is a full-price override, not a surcharge.
 - Currency must equal package currency.
-- `DepartureMeetingPoint.price_adjustment` is a separate schedule-level adjustment. Its sign and business unit/application basis (per participant or per Booking) remain a NUN decision. Until that decision is explicit, non-zero adjustment must not be silently interpreted by the quote calculator.
-- Open Trip Booking can select only a Meeting Point mapped to its Departure. Private Trip uses the accepted Offer Meeting Point snapshot and does not create a dummy public package mapping.
+- `DepartureMeetingPoint.price_adjustment` merupakan penyesuaian terpisah pada tingkat jadwal. Tanda nilai dan dasar penerapannya secara bisnis (per peserta atau per Booking) tetap menjadi keputusan NUN. Sampai keputusan tersebut dinyatakan secara eksplisit, quote calculator tidak boleh menafsirkan nilai non-nol secara diam-diam.
+- Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure tersebut. Private Trip menggunakan snapshot Meeting Point dari Offer yang diterima dan tidak membuat pemetaan package publik palsu.
 
 ### 5.4 Endpoint add-on
 
@@ -287,7 +287,7 @@ The following codes extend the base permission catalog. They must be seeded/regi
 - Pricing: `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling: `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`.
 
-These are permission capabilities, not role names. NUN role mapping remains a separate installation configuration.
+Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menjadi konfigurasi instalasi yang terpisah.
 
 ## 9. Kesalahan kontrak API
 
@@ -320,7 +320,7 @@ Before CMS/Catalog/Scheduling implementation is marked Ready:
 - [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
 - [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.
 - [ ] Package A/B/C and package inclusion semantics match the V1 decisions.
-- [ ] Meeting Point override formula and unresolved adjustment basis are explicit.
+- [ ] Formula override Meeting Point serta dasar penyesuaian yang belum diputuskan dijelaskan secara eksplisit.
 - [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
 - [ ] Public endpoints only query immutable published snapshots.
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
