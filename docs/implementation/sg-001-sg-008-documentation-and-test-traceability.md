@@ -199,3 +199,20 @@ PR runtime di masa depan wajib:
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](./sg-001-sg-008-frontend-integration-specification.md)
 - [Rencana Implementasi Runtime SG-008](./sg-008-runtime-implementation-plan.md)
 - [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
+
+
+## 11. Traceability keputusan Owner — 9 Desember 2026
+
+| ID uji | Domain | Skenario wajib | Bukti penerimaan |
+|---|---|---|---|
+| BKG-CANCEL-PARTICIPANT-001 | Booking | Pembatalan satu peserta dari lima peserta | Hanya peserta target menjadi CANCELLED; peserta lain tetap aktif; slot tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis |
+| BKG-FORFEIT-H3-001 | Booking/Payment | Peserta tidak melunasi sampai H-3 | Peserta menjadi FORFEITED; slot dan seluruh paid-share peserta hangus; peserta lain tidak ikut hangus |
+| BKG-CANCEL-H0-001 | Booking/Refund | Pembatalan pada H-0 | Refund 0%; peserta CANCELLED; slot hangus |
+| REFUND-TIGADEWA-001 | Refund | H-14+, H-13..H-7, dan di bawah H-7 | Refund 100%/50%/0% dari nominal yang telah dibayar peserta terkait |
+| REFUND-PARTIAL-001 | Refund | Refund 50% pada paid-share peserta | Nominal tidak melebihi paid-share; satu payout sukses per Refund; attempt gagal tidak dihitung |
+| RESCHEDULE-ONCE-001 | Booking/Scheduling | Reschedule pertama dan percobaan kedua | Maksimal satu kali; paling lambat H-7; harga sama; tanpa biaya tambahan; availability tujuan wajib |
+| PII-NIK-NO-UPLOAD-001 | Identity/Booking | Checkout peserta tanpa file KTP | NIK 16 digit sebagai string; terenkripsi/masked; tidak ada endpoint/UI/upload intent/scanner KTP |
+| MIDTRANS-WEBHOOK-001 | Payment/Integration | Webhook valid, invalid signature, replay, duplikat, out-of-order, nominal berbeda, callback terlambat | Hanya callback tervalidasi yang dapat mengubah fakta pembayaran; seluruh anomali masuk exception/audit |
+| MIDTRANS-REFUND-001 | Refund/Integration | Metode yang mendukung dan tidak mendukung refund API | Refund otomatis hanya bila didukung; jalur manual memiliki payout reference dan bukti |
+
+Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
