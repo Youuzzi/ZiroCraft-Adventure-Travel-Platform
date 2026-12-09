@@ -130,7 +130,7 @@ Use case Catalog: create/edit product draft, manage destination/category/format,
 - Public catalog tidak membaca mutable draft relations.
 - Itinerary variant harus kompatibel secara eksplisit dengan product/package/Meeting Point.
 - Harga dihitung backend menggunakan decimal/currency; payload frontend bukan sumber total.
-- Meeting Point adjustment disimpan fleksibel; tanda dan semantik per peserta/per Booking tetap keputusan NUN.
+- Penyesuaian harga Meeting Point disimpan fleksibel. Default V1 nol; bila NUN kelak mengaktifkan nilai non-nol, nilai dan cakupan per peserta/per Booking dicatat pada konfigurasi serta snapshot harga. Ini bukan keputusan yang menghambat desain saat ini.
 - Tidak ada merchandise, equipment rental, fleet rental, atau standalone lodging inventory pada V1.
 
 ### Acceptance tests
