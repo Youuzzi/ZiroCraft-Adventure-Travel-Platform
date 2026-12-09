@@ -4,7 +4,7 @@
 
 ## 1. Tujuan dan otoritas
 
-Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pengisian data peserta, penanganan bukti KTP, pembuatan Booking, inisialisasi tahap pembayaran, dan konfirmasi Booking.
+Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pengisian data peserta dan perlindungan NIK sebagai PII, pembuatan Booking, inisialisasi tahap pembayaran, dan konfirmasi Booking.
 
 Urutan otoritas:
 1. [Desain Booking dan Checkout Publik SG-001](./sg-001-booking-public-checkout-design.md) yang telah ditetapkan.
@@ -149,7 +149,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Wajibkan akses penerima Offer terverifikasi dan checkout context yang terikat pada Offer tersebut.
 - Jumlah peserta wajib sama dengan jumlah immutable pada Offer.
-- Gunakan validasi peserta, claim KTP CLEAN, attestation, pricing/payment-plan, dan jaminan idempotency yang sama seperti Open Trip.
+- Gunakan validasi peserta, enkripsi/masking NIK, attestation Booker, pricing/payment-plan, dan jaminan idempotency yang sama seperti Open Trip. Tidak ada claim KTP CLEAN atau Restricted Evidence pada checkout NUN V1.
 - Validasi Offer/Request/recipient/expiry, buat atau tetapkan Departure, buat Booking/peserta/snapshot/alokasi kapasitas GROUP/PaymentObligation, claim evidence, dan transisikan Offer/Request secara atomik.
 - Satu Request hanya boleh memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Transaksi gagal tidak boleh meninggalkan konversi parsial.
 
