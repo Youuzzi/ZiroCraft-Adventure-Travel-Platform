@@ -22,7 +22,7 @@ Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration i
 
 - Migration awal `20261205080000_initial_schema` membuat field kontak dan identitas Booker/peserta yang nullable serta belum memiliki tabel checkout SG-001. Rangkaian migration main saat ini menambahkan tabel/field SG-001 dan conditional V1 completeness constraint dengan tetap mempertahankan row legacy; `RestrictedEvidenceRecord` tetap menjadi arsip evidence privat permanen.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
-- The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
+- Migration integritas sebelum SG-001 hanya memiliki FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking. PR #40 menambahkan composite FK yang membuktikan bahwa participant dan Booking merupakan pasangan yang benar.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
 The current main migration chain includes `20261207100000_sg001_booking_public_checkout`. Its KTP-specific evidence constraints are a NUN V1 compatibility baseline, not the final reusable Core identity model. The corrective target, compatibility rules, and safe additive migration sequence are defined in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md). Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
@@ -92,7 +92,7 @@ Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data
 
 ## 4. Data model and persisted contract
 
-Prisma models and SQL tables below are merged to main via PR #40. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
+Model Prisma dan tabel SQL di bawah telah digabung ke main melalui PR #40. Aturan integritas partial/conditional tetap dikelola migration dan divalidasi melalui PostgreSQL catalog/integration test.
 
 ### 4.1 `PublicCheckoutContext`
 
@@ -113,9 +113,9 @@ Invariants:
 - Exactly one target is set according to checkout_kind; typed FK, not polymorphic entity_type/entity_id.
 - `participant_count > 0`; context count immutable after creation.
 - `context_token_hash` never returned to browser or logs.
-- Context ID is a locator, not a credential. Every operation requires the matching HttpOnly context cookie.
-- One context may be finalized once. COMPLETED/EXPIRED/REVOKED contexts cannot issue upload intents or create Booking.
-- If participant count or target changes, revoke context and create a new context/slots. Do not mutate slot identity in place.
+- Context ID hanya locator, bukan credential. Setiap operasi memerlukan cookie context HttpOnly yang sesuai.
+- Satu context hanya dapat difinalisasi satu kali. Context COMPLETED/EXPIRED/REVOKED tidak boleh menerbitkan upload intent atau membuat Booking baru. Pengecualian hanya replay idempotent identik untuk mengembalikan Booking yang sama dan merotasi cookie `PublicBookingAccessGrant`.
+- Jika jumlah peserta atau target berubah, cabut context dan buat context/slot baru. Jangan mengubah identitas slot yang sudah ada.
 
 ### 4.1.1 `PublicBookingAccessGrant` — kebutuhan additive hasil audit silang API
 
@@ -147,7 +147,7 @@ One server-created slot per participant, persisted back to the matching BookingP
 - `created_at timestamptz NOT NULL`
 - UNIQUE `(checkout_context_id, slot_number)`; UNIQUE target `(id, checkout_context_id)` for composite FK enforcement.
 
-Slots contain no participant name, NIK, phone, address, or other PII. Slot ID is opaque and stable when frontend reorders form cards. Server validates slot belongs to the context and that exactly one submitted participant references each slot. Client-supplied array index is not an identity.
+Slot tidak memuat nama peserta, NIK, nomor telepon, alamat, atau PII lainnya. Slot ID bersifat opaque dan tetap sama ketika frontend mengubah urutan kartu form. Server memvalidasi bahwa slot berasal dari context terkait dan tepat satu peserta yang dikirim merujuk setiap slot. Client-supplied array index is not an identity.
 
 ### 4.3 `TemporaryRestrictedUpload`
 
@@ -172,19 +172,19 @@ One row per upload attempt:
 Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
 - `PublicCheckoutContext.booking_id` is unique and references one Booking; checkout context is completed once. Deferred Booking completeness guards require the linked context to be `COMPLETED` with a server-generated `completed_at`, not merely associated by ID. After completion, status, Booking binding and completion timestamp are immutable.
-- A partial unique index permits at most one unexpired, nonterminal upload attempt per `(participant_slot_id, evidence_type)`; rejected/expired attempts remain as bounded operational history.
+- Partial unique index mengizinkan paling banyak satu upload attempt yang belum kedaluwarsa dan belum terminal untuk setiap `(participant_slot_id, evidence_type)`; attempt rejected/expired tetap disimpan sebagai riwayat operasional terbatas.
 - A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once; one claimed upload is allowed per participant slot/evidence type. Claimed uploads are immutable; intake versions cannot be downgraded.
-- Only trusted backend/scanner worker may transition upload/scan states. Browser completion callback can request verification but cannot set `UPLOADED` or `CLEAN` directly.
+- Hanya backend tepercaya/scanner worker yang boleh mengubah state upload/scan. Callback completion dari browser hanya boleh meminta verifikasi dan tidak dapat menetapkan `UPLOADED` atau `CLEAN` secara langsung.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
 - KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
 
 ### 4.4 Restricted Evidence association
 
 On claim:
-- Create one `RestrictedEvidenceRecord` per participant KTP, with both `participant_id` and `booking_id` populated, the same private storage object key, verified checksum, encryption key reference, and an active approved retention policy.
-- Add a composite unique target `BookingParticipant(id, booking_id)` and composite FK `RestrictedEvidenceRecord(participant_id, booking_id)` → `BookingParticipant(id, booking_id)` so evidence cannot be attached to a participant from another Booking.
+- Buat satu `RestrictedEvidenceRecord` untuk KTP setiap peserta, dengan `participant_id` dan `booking_id` terisi, private storage object key yang sama, checksum terverifikasi, referensi encryption key, dan retention policy aktif yang telah disetujui.
+- Tambahkan composite unique target `BookingParticipant(id, booking_id)` dan composite FK `RestrictedEvidenceRecord(participant_id, booking_id)` → `BookingParticipant(id, booking_id)` agar evidence tidak dapat dipasang ke peserta dari Booking lain.
 - `TemporaryRestrictedUpload.claimed_evidence_record_id` is set in the same PostgreSQL transaction as the evidence row and Booking.
-- No object copy/move is required for claim. The object key remains private and stable. If a future provider requires copy/move, treat it as a separate staged operation with reconciliation, never as part of the SQL atomicity claim.
+- Claim tidak memerlukan penyalinan/pemindahan object. Object key tetap privat dan stabil. Jika provider di masa depan mensyaratkan copy/move, perlakukan sebagai operasi bertahap terpisah dengan rekonsiliasi; jangan memasukkannya ke dalam klaim atomicity SQL.
 
 ## 5. Upload, scanning, and storage security
 
@@ -193,22 +193,22 @@ On claim:
 Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict:
 - Satu gambar `KTP_FRONT` per participant slot; tidak ada upload sisi belakang KTP pada V1.
 - Maximum 10 MiB per image.
-- Allowlist JPEG and PNG only. HEIC is disabled in V1; reject HEIC, SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
+- Allowlist hanya JPEG dan PNG. HEIC dinonaktifkan pada V1; tolak HEIC, SVG, PDF, format animasi, executable, archive, dan file polyglot/tidak didukung.
 - Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
 - Signed upload authorization TTL: 5 minutes, write-only for one object.
 - Checkout context: 30 minutes idle timeout, 2 hours absolute lifetime; activity extends idle expiry but never absolute expiry.
 - Upload intent expires at the earlier of context expiry or 30 minutes after creation.
 - Expired unclaimed objects enter cleanup after a 24-hour grace period; cleanup first rechecks claim state and legal hold.
-- All limits are server configuration with documented lower/upper bounds; UI, API, object storage policy, scanner, and tests consume the same configuration source.
+- Seluruh batas merupakan konfigurasi server dengan batas minimum/maksimum terdokumentasi; UI, API, kebijakan object storage, scanner, dan test menggunakan sumber konfigurasi yang sama.
 
-Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled in V1 and must be rejected; runtime must use one shared limit source.
+Alasan: 10 MiB merupakan baseline engineering tunggal untuk menghapus konflik lama 5MB/20MB. Nilai ini adalah default engineering, bukan kebijakan bisnis NUN. HEIC dinonaktifkan pada V1 dan harus ditolak; runtime wajib menggunakan satu sumber batas yang sama.
 
 ### 5.2 Upload sequence
 
-1. Browser creates a checkout context after selecting the target trip/Offer and participant count.
+1. Browser membuat checkout context setelah memilih target perjalanan/Offer dan jumlah peserta.
 2. Backend issues opaque context ID, HttpOnly Secure cookie containing random high-entropy credential, and server-generated slot IDs.
-3. Browser requests an upload intent for a slot. Backend validates context, slot, rate limits, MIME/size allowlist, and active-attempt uniqueness.
-4. Backend generates random object key in private quarantine storage and short-lived write-only authorization for exactly one object.
+3. Browser meminta upload intent untuk suatu slot. Backend memvalidasi context, slot, rate limit, allowlist MIME/ukuran, dan keunikan attempt aktif.
+4. Backend membuat object key acak pada private quarantine storage dan otorisasi write-only berumur pendek untuk tepat satu object.
 5. Browser uploads directly to private object storage. No public ACL/CDN, read/list permissions, or storage credentials are exposed.
 6. Backend independently verifies object existence and metadata/checksum; trusted scanner worker validates file content. Browser callback is never trusted as proof of CLEAN.
 7. Scanner errors/timeouts remain blocked in ERROR/PENDING; only trusted positive scan result may set CLEAN.
