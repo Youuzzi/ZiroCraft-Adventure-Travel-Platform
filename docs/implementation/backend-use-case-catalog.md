@@ -113,7 +113,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| PAY-001 | Membuat kewajiban pembayaran | Booking/konversi Private Trip | Membuat satu PaymentObligation agregat untuk total Booking dan payment plan | FULL 100%; DEPOSIT_AND_BALANCE satu pembayaran DP agregat dengan pilihan tetap 50%, 60%, atau 70%, lalu satu pelunasan seluruh sisa; transaksi provider tetap agregat; alokasi nominal internal per peserta dibuat dari snapshot harga dan tahap pembayaran | Nominal setiap tahap, pembulatan, obligation duplikat, total agregat, derivasi status agregat, pemisahan status Booking/Payment, konsistensi ledger alokasi per peserta |
+| PAY-001 | Membuat kewajiban pembayaran | Booking/konversi Private Trip | Membuat satu PaymentObligation agregat untuk total Booking dan payment plan | FULL 100%; DEPOSIT_AND_BALANCE satu pembayaran DP agregat tepat 50%, lalu satu pelunasan seluruh sisa; transaksi provider tetap agregat; alokasi nominal internal per peserta dibuat dari snapshot harga dan tahap pembayaran | Nominal setiap tahap, pembulatan, obligation duplikat, total agregat, derivasi status agregat, pemisahan status Booking/Payment, konsistensi ledger alokasi per peserta |
 | PAY-002 | Menerbitkan instruksi pembayaran | Sistem/Admin | Menyediakan instruksi metode pembayaran yang terintegrasi/tersedia (QRIS, Virtual Account, e-Wallet) | Instruksi tidak membuktikan dana telah diterima | Instruksi kedaluwarsa, duplikasi |
 | PAY-003 | Mengirim bukti pembayaran | Publik; cookie akses Booking valid | Membuat submission dan memasang evidence privat | Submission ≠ verification ≠ transaksi yang diakui; keunikan tahap ditegakkan saat pengakuan pembayaran | File tidak valid, klaim tahap duplikat, retry setelah penolakan |
 | PAY-004 | Memverifikasi/menolak submission pembayaran | Admin; permission verifikasi Payment + step-up sesuai policy | Mencatat keputusan dan PaymentTransaction jika diterima | Lock sumber atomik; under/overpayment tidak boleh otomatis lunas; persistence exception PAY-EXCEPTION-001 belum tersedia | Verifikasi bersamaan, pengakuan duplikat, nominal salah, dana tidak teralokasi |
@@ -190,7 +190,7 @@ Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Pemb
 
 - Data wajib peserta dan Booker, satu Booker-level attestation, WNI-only, usia minimum 17 tahun, NIK diketik manual; tidak ada upload foto KTP.
 - Tidak ada customer account, OTP, participant intake link/token, atau konfirmasi individual peserta.
-- Pilihan DP 50%, 60%, 70%, atau FULL 100%; satu PaymentObligation agregat per Booking; pelunasan H-3.
+- Pilihan pembayaran FULL 100% atau DP tepat 50% + satu pelunasan; satu PaymentObligation agregat per Booking; pelunasan H-3.
 - Expiry instruksi pembayaran awal 15 menit dan rekonsiliasi pembayaran terlambat tanpa reaktivasi otomatis.
 - Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya tambahan.
 - Tidak ada attendance/check-in, PRE_TRIP readiness workflow, atau konfirmasi kru digital di Core V1.
