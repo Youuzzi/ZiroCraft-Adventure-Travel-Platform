@@ -126,4 +126,4 @@ Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main
 - Koordinasi PRE_TRIP dan kehadiran peserta/kru dilakukan NUN di luar Core.
 - Manifest peserta berasal dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat; bukan daftar attendance.
 
-Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai sumber keputusan bisnis yang terkonfirmasi dan keputusan yang masih menunggu.
+Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai sumber keputusan bisnis terkonfirmasi dan materi onboarding/legal-operasional yang masih menunggu.
