@@ -13,6 +13,6 @@ Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunak
 Audit ini adalah kontrak engineering dan daftar kontrol implementasi. Audit tidak menggantikan keputusan bisnis, persetujuan kebijakan NUN, kontrak API, integration/concurrency tests, atau production security review.
 
 
-## Canonical client decisions
+## Keputusan bisnis klien yang kanonis
 
 Keputusan bisnis yang telah CONFIRMED dan kebijakan yang masih menunggu NUN diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Dokumen audit tidak boleh membuka kembali keputusan CONFIRMED sebagai pertanyaan klien; desain teknis tetap menjadi tanggung jawab ZiroCraft.
