@@ -93,7 +93,7 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - customer_choice: FULL_REFUND atau RESCHEDULE.
 - FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Refund payout 100% yang disetujui berhasil.
 - RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan.
-- Ini hanya operator cancellation policy yang sudah disepakati. Tidak menetapkan kebijakan participant-side cancellation.
+- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta ditetapkan terpisah: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 sampai H-0 refund 0% dari nominal yang telah dibayar peserta terkait; lihat Register Keputusan Bisnis.
 
 ### 2.12 BookingParticipant
 Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui (termasuk pembatalan H-0 tanpa refund); `ACTIVE` → `FORFEITED` ketika peserta tidak melunasi sampai H-3. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking tetap berlaku bagi peserta lain yang masih ACTIVE; jika tidak ada peserta ACTIVE, Booking masuk proses penutupan/rekonsiliasi oleh Booking lifecycle. Transisi ini membutuhkan migration additive karena schema main saat ini hanya mengizinkan ACTIVE.
