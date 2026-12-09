@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). Physical attendance tracking is not part of V1; the participant manifest is derived from confirmed Booking and eligible CapacityAllocation. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migration, termasuk persistence checkout SG-001 (PR #40), isolasi purpose media SG-008 (PR #46), serta penutupan scope checklist SG-003 (PR #61). Pelacakan kehadiran fisik bukan bagian V1; manifest peserta diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang eligible. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, lint, typecheck, test, dan build lulus pada main CI #47932644722. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
@@ -118,7 +118,7 @@ Butir berikut hanya memerlukan keputusan NUN bila policy/fitur terkait benar-ben
 3. **SLA refund:** titik awal penghitungan dan tenggat yang boleh dijanjikan kepada pelanggan. Jangan menampilkan target tujuh hari atau tenggat lain sebelum ditetapkan.
 4. **Konsekuensi pelunasan H-3 bagi peserta yang masih dapat dihubungi:** masih menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final.
 5. **Retensi data:** durasi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN. ZiroCraft menentukan mekanisme retensi, Legal Hold, penghapusan, dan propagasi ke backup.
-6. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
+6. **Isi dan versi kebijakan refund resmi:** konten yang akan ditampilkan kepada pelanggan sebelum checkout berbayar production diaktifkan.\n7. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
 
 Pelepasan CapacityAllocation setelah pembatalan yang sah, urutan transaksi/locking, model exception under/overpayment, penonaktifan partial/multiple payout pada baseline, kategori audit teknis, dan integrasi provider merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
 
@@ -164,6 +164,6 @@ Pilihan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED. Expiry
 - Data Pemesan dan data peserta dipisahkan; satu Booker dapat mengisi seluruh data peserta dalam satu sesi checkout, tanpa konfirmasi individual peserta. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
 - Satu bootstrap Owner nyata per instalasi; tidak ada dummy accounts.
 - Pembatalan oleh NUN: 100% refund dana yang telah diterima tanpa potongan atau reschedule tanpa biaya tambahan.
-- Sisanya yang belum diputuskan tetap PENDING NUN; jangan mengubahnya menjadi default aktif.
+- Status keputusan yang belum selesai hanya mengikuti daftar pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Jangan menganggap item engineering sebagai PENDING NUN atau mengubah keputusan CONFIRMED menjadi default baru.
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai indeks keputusan canonical.
