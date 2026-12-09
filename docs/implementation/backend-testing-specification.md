@@ -121,7 +121,7 @@ Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki Departur
 | SG003-OPS-001 — no PRE_TRIP readiness dependency | API + integration | TripExecution start is not rejected because a PRE_TRIP Preparation/READY record is absent |
 | SG003-OPS-002 — no PRE_TRIP preparation routes | API/security | No Preparation create/read/update/ready/reopen route is exposed |
 | SG003-OPS-003 — checklist scope | API + PostgreSQL | Execution ChecklistRecord use is limited to ON_TRIP/POST_TRIP; PRE_TRIP packing guidance remains CMS editorial content |
-| SG003-OPS-004 — Restricted Evidence boundary | Security/API | KTP/health evidence remains in Restricted Evidence and cannot be attached through CMS Media or WhatsApp workflows |
+| SG003-OPS-004 — batas Restricted Evidence generik | Security/API | Jika diaktifkan oleh policy instalasi, Restricted Evidence menggunakan storage dan permission terpisah; tidak ada unggahan KTP atau evidence identitas pada checkout NUN V1, dan evidence tidak dapat diakses melalui CMS Media |
 
 ## SG-004 — roster kru Departure sederhana
 
