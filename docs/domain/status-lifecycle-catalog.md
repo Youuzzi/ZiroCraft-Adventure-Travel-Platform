@@ -99,10 +99,11 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui (termasuk pembatalan H-0 tanpa refund); `ACTIVE` → `FORFEITED` ketika peserta tidak melunasi sampai H-3. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking tetap berlaku bagi peserta lain yang masih ACTIVE; jika tidak ada peserta ACTIVE, Booking masuk proses penutupan/rekonsiliasi oleh Booking lifecycle. Transisi ini membutuhkan migration additive karena schema main saat ini hanya mengizinkan ACTIVE.
 
 ### 2.13 BookingCancellationRequest
-Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope PARTICIPANT wajib membawa participant_id yang terikat pada Booking. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik.
+Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope BOOKING wajib memiliki `participant_id = NULL`, sedangkan scope PARTICIPANT wajib membawa `participant_id` yang terikat pada Booking melalui composite FK. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik. Main saat ini belum memiliki field scope/participant tersebut dan masih membatasi satu request aktif per Booking; migration additive diperlukan.
 - SUBMITTED → UNDER_REVIEW, APPROVED, REJECTED, atau WITHDRAWN.
 - UNDER_REVIEW → APPROVED atau REJECTED.
 - APPROVED, REJECTED, WITHDRAWN terminal.
+- Satu request BOOKING aktif diperbolehkan per Booking; satu request PARTICIPANT aktif diperbolehkan per peserta. Peserta berbeda boleh memiliki request aktif bersamaan. Scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan pada Booking yang sama; transaksi mengunci Booking sebelum memeriksa konflik scope.
 - Approval tidak otomatis menentukan payout, refund amount, atau capacity release; keputusan tersebut tetap workflow terpisah.
 
 ### 2.13.1 BookingReschedule
