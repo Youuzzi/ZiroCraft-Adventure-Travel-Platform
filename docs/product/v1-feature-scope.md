@@ -113,14 +113,14 @@ Keputusan yang sudah disepakati untuk V1:
 - Pembayaran berupa FULL 100% atau satu DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
 
 Hal yang masih menunggu keputusan NUN:
-1. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
-2. Konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi/berkomunikasi; asumsi no-response/no-show tetap sementara dan wajib dikonfirmasi sebelum menjadi policy final.
-3. Kapan capacity allocation dilepas setelah participant-side cancellation.
-4. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan. Gerbang publikasi, persetujuan, dan penyimpanan snapshot sebelum checkout berbayar production merupakan tanggung jawab engineering.
-5. SLA refund yang akan dijanjikan kepada pelanggan, termasuk apakah target tujuh hari digunakan dan kapan hitungan dimulai.
-6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
-7. Retention durations per category bila tidak sudah ditentukan hukum.
-8. Durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, biaya, alasan yang diterima, pengecualian, penggantian peserta, dan reschedule.
+2. Konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final.
+3. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan.
+4. SLA refund yang akan dijanjikan kepada pelanggan, termasuk apakah target tujuh hari digunakan, titik awal penghitungan, dan pengecualiannya.
+5. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+6. Durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+
+Pelepasan kapasitas setelah pembatalan yang sah, gerbang publikasi/persetujuan/snapshot policy sebelum checkout berbayar, model exception pembayaran, partial/multiple payout (dinonaktifkan pada baseline V1), masa berlaku instruksi BALANCE, serta provider pembayaran merupakan tanggung jawab engineering ZiroCraft, bukan pertanyaan desain untuk NUN.
 
 Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
 
