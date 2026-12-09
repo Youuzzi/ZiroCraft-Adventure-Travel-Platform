@@ -66,7 +66,7 @@ Readiness gagal saat PostgreSQL tidak tersedia; liveness tidak bergantung pada d
 
 Memiliki staff users, credentials, sessions, roles, permissions, user-role assignment, MFA credentials/recovery, step-up, serta authorization decisions. Bookers, booking participants, dan crew profiles adalah identitas domain berbeda.
 
-Use case minimum: login/logout/me, session revoke/revoke-all, initial Owner provisioning/invitation, password reset/rotation, MFA enrollment/verify/challenge/recovery/rotation/revoke, step-up, user lifecycle, role/permission assignment, permission evaluation, dan resource-scope checks.
+Kasus penggunaan minimum: login/logout/me, session revoke/revoke-all, initial Owner provisioning/invitation, password reset/rotation, MFA enrollment/verify/challenge/recovery/rotation/revoke, step-up, user lifecycle, role/permission assignment, permission evaluation, dan resource-scope checks.
 
 ### Invariant keamanan
 
@@ -111,7 +111,7 @@ Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-imp
 
 ### Pengujian penerimaan
 
-Template allowlist/schema version validation; draft/public separation; optimistic concurrency; owner/revision pointer integrity; publish/unpublish atomicity; audit/outbox rollback; SiteConfiguration navigation/FAQ snapshot; slug redirect; media quarantine and scanner trust; CLEAN/PUBLIC/published-association delivery gates; private evidence non-disclosure; historical media reference retention; Catalog ownership isolation; cache invalidation/outbox retry.
+Validasi allowlist dan schema version template; pemisahan draft/public; optimistic concurrency; integritas pointer owner/revision; atomicity publish/unpublish; rollback audit/outbox; snapshot navigasi/FAQ SiteConfiguration; slug redirect; karantina media dan kepercayaan scanner; gerbang delivery CLEAN/PUBLIC/published-association; larangan pengungkapan evidence privat; retensi referensi media historis; isolasi kepemilikan Catalog; invalidasi cache dan retry outbox.
 
 
 ## 7. Katalog Destinasi dan Pricing
@@ -143,7 +143,7 @@ Package uniqueness/limit, inactive package rejection, snapshot setelah master ed
 
 Scheduling memiliki Departure, schedule/status, Meeting Point availability mapping, capacity unit/total, allocations, releases, dan reconciliation. Booking meminta alokasi melalui interface Scheduling; tidak mengubah counter langsung.
 
-Use case: create/update Departure, assign Meeting Points, query availability, allocate/release capacity, reconcile allocations, operator cancellation/reschedule, dan bagian scheduling dari Private Trip conversion.
+Kasus penggunaan: create/update Departure, assign Meeting Points, query availability, allocate/release capacity, reconcile allocations, operator cancellation/reschedule, dan bagian scheduling dari Private Trip conversion.
 
 ### Invariants
 
@@ -164,7 +164,7 @@ Concurrent last-seat allocation, duplicate idempotency key, rollback saat Bookin
 
 Booking memiliki booker/booking references, participant records, selected product/departure/package/Meeting Point, price/terms/itinerary snapshots, lifecycle, cancellation request/decision. Private Trip Request/Offer/revision berada pada domain Booking sesuai schema.
 
-Use case: create Open Trip Booking, capture data per participant, snapshot transaction, create Private Trip Request, issue/revise/send Offer, accept/reject/expire, atomic Offer conversion, cancellation request/decision, expiry, dan reschedule.
+Kasus penggunaan: membuat Open Trip Booking, mengumpulkan data tiap peserta, membuat snapshot transaksi, membuat Private Trip Request, menerbitkan/merevisi/mengirim Offer, menerima/menolak/kedaluwarsa, mengonversi Offer secara atomik, mencatat/memutuskan cancellation request, menangani expiry, dan reschedule.
 
 ### Invariants
 
@@ -249,20 +249,20 @@ Finance permission isolation, expense void audit, append-only adjustment, concur
 
 Outbox menyimpan pekerjaan eksternal secara atomik dengan transaksi sumber. Worker mengirim setelah commit. Notification memiliki delivery state/attempt dan provider adapters.
 
-Invariants: tidak ada external side effect sebelum commit; worker claim/lease aman untuk multi-instance; retry memakai backoff; consumer idempoten; exactly-once delivery tidak diasumsikan; poison event menghasilkan dead-letter/alert; delivery state tidak mengubah Booking/Payment source truth. Payload minimal dan tidak mengandung secret, token, full NIK, evidence, atau PII tidak perlu.
+Invariant: tidak ada efek samping eksternal sebelum commit; worker claim/lease aman untuk multi-instance; retry memakai backoff; consumer idempoten; exactly-once delivery tidak diasumsikan; poison event menghasilkan dead-letter/alert; delivery state tidak mengubah source of truth Booking/Payment. Payload minimal dan tidak mengandung secret, token, full NIK, evidence, atau PII tidak perlu.
 
 Acceptance tests: atomic enqueue, double-claim prevention, retry/backoff, poison event, duplicate delivery, no send before commit, consumer idempotency, dan payload redaction.
 
 ### Audit
 
-AuditEvent menjawab siapa melakukan apa, pada objek mana, kapan, request mana, dan hasilnya. AuditEvent berbeda dari operational history, Departure History, dan Restricted Evidence Archive. Sensitive read/disclosure, permission changes, payment verification, refund decision, publication, finance adjustment, evidence access, dan security actions harus diaudit. Redaction menggunakan allowlist; append-only diperkuat database grants; operasi yang wajib fail-closed dibatalkan jika audit gagal.
+AuditEvent menjawab siapa melakukan apa, pada objek mana, kapan, request mana, dan hasilnya. AuditEvent berbeda dari operational history, Departure History, dan Restricted Evidence Archive. Pembacaan/pengungkapan sensitif, perubahan permission, verifikasi pembayaran, keputusan Refund, publikasi, penyesuaian Finance, akses evidence, dan tindakan keamanan harus diaudit. Redaction menggunakan allowlist; append-only diperkuat database grants; operasi yang wajib fail-closed dibatalkan jika audit gagal.
 
 Acceptance tests: event coverage, redaction/leak tests, append-only/tamper denial, sensitive-read authorization, audit failure behavior, dan correlation ID.
 
 ## 14. Aturan transaksi dan dependensi lintas domain
 
 - Booking orchestration meminta capacity allocation ke Scheduling dan payment obligation ke Payment melalui kontrak aplikasi.
-- Private Trip acceptance mengikuti urutan lock dan transaction flow pada Transaction Specifications; Request/Offer/Departure/Booking/Capacity/Payment tidak boleh dipecah menjadi partial success.
+- Acceptance Private Trip mengikuti urutan lock dan alur transaksi pada Transaction Specifications; Request/Offer/Departure/Booking/Capacity/Payment tidak boleh dipecah menjadi keberhasilan parsial.
 - Payment verification membuat recognized PaymentTransaction dan memicu Booking transition melalui use case terorkestrasi, bukan direct table update dari Finance.
 - Keputusan pembatalan, pelepasan kapasitas, dan payout Refund merupakan keputusan/fakta yang terpisah.
 - Finance hanya membaca fakta uang otoritatif dan mencatat fakta Finance sendiri.
