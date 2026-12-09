@@ -214,6 +214,6 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 Masa berlaku instruksi BALANCE, penanganan under/overpayment, kebijakan pembayaran terlambat, pelepasan kapasitas, hold Private Trip, locking/isolation, retensi idempotency/Outbox, serta parameter PostgreSQL connection/pool merupakan pekerjaan engineering ZiroCraft.
 
 
-## Client decision alignment
+## Penyelarasan keputusan klien
 
 DP agregat tingkat Booking sebesar 50%, 60%, atau 70%, FULL 100%, dukungan DP untuk seluruh Open Trip/Private Trip, dan pelunasan H-3 adalah keputusan CONFIRMED. Underpayment/overpayment tidak otomatis diakui; Admin hanya merekonsiliasi dana yang benar-benar diterima setelah memeriksa sumber eksternal. Pembatalan oleh NUN memberikan pilihan refund 100% dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Yang masih menunggu keputusan NUN adalah kebijakan pembatalan/refund peserta, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, serta kebijakan bisnis retensi. Checkout refund-policy gate merupakan mekanisme engineering yang mensyaratkan NUN menyediakan policy resmi. Partial/multiple payout tidak aktif pada baseline V1. Expiry instruksi pembayaran awal dan rekonsiliasi pembayaran terlambat sudah CONFIRMED dan CLOSED. Booking menjadi CONFIRMED setelah DP agregat atau FULL terverifikasi. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
