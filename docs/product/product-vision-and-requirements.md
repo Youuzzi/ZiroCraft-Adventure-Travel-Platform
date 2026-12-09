@@ -72,7 +72,7 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 4. **Harga:** paket, komponen harga, biaya tambahan, titik kumpul, serta snapshot harga pada transaksi.
 5. **Jadwal dan kapasitas:** keberangkatan, kuota, ketersediaan, dan status jadwal.
 6. **Pemesanan:** data pemesan, peserta, referensi pemesanan, status, pembatalan, dan kedaluwarsa.
-7. **Pembayaran:** tagihan, instruksi, bukti transfer, verifikasi, pengembalian dana, dan integrasi penyedia pembayaran bila diaktifkan.
+7. **Pembayaran:** tagihan, instruksi, bukti transfer bila metode manual digunakan, verifikasi, pengembalian dana, rekonsiliasi, dan integrasi otomatis Midtrans untuk metode yang diaktifkan pada akun merchant NUN.
 8. **Operasional perjalanan:** daftar peserta dan manifest dari Booking CONFIRMED dengan CapacityAllocation yang memenuhi syarat, checklist ON_TRIP/POST_TRIP, roster kru sederhana per Departure, dan catatan pelaksanaan. Panduan peserta adalah konten paket CMS; koordinasi PRE_TRIP dilakukan offline.
 9. **Tim dan kru:** CrewProfile dan pencatatan roster per Departure dengan role label bebas; konfirmasi/availability offline. Tidak ada role catalogue, multi-role/overlap automation, atau planned-to-actual handoff V1.
 10. **Keuangan:** pencatatan fakta keuangan, biaya, rekonsiliasi, dan laporan.
