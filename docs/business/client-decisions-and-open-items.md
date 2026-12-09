@@ -108,15 +108,15 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - OTP bukan kebutuhan customer checkout. MFA/TOTP untuk akun staf/Admin dan tindakan internal yang sensitif adalah kontrol keamanan terpisah; jangan menerapkannya sebagai hambatan pendaftaran pelanggan.
 
 - Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
-- Reconcile KTP/NIK-specific SG-001 physical constraints into an installation-policy-driven identity-document abstraction before reusing Core for another client. NUN V1 must continue to require NIK, KTP_FRONT, and registered address through its own checkout policy.
-- Implement the separately specified DepartureCrewRosterEntry persistence; do not repurpose execution-bound CrewAssignment. Add the Booker non-blank name database guard after legacy-data preflight.
-- Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.
-- Checkout/API must expose `depositPercentage` as the fixed allowlist `50 | 60 | 70` when `paymentPlan=DEPOSIT_AND_BALANCE`; backend calculates `depositAmount` from the trusted Booking total. Reject other percentages and arbitrary client-supplied DP amounts. `FULL` remains a separate 100% plan.
-- Admin UI must not rely on hidden buttons as authorization. Backend enforces every request.
+- Rekonsiliasi constraint fisik SG-001 yang khusus KTP/NIK menjadi abstraksi dokumen identitas berbasis policy instalasi sebelum Core digunakan ulang oleh klien lain. NUN V1 tetap wajib meminta NIK, KTP_FRONT, dan alamat terdaftar melalui checkout policy miliknya.
+- Implementasikan persistensi DepartureCrewRosterEntry sesuai spesifikasi terpisah; jangan mengalihfungsikan CrewAssignment yang terikat pada eksekusi. Tambahkan database guard nama Booker non-blank setelah preflight data legacy.
+- Allowlist status teknis dapat ditetapkan oleh engineering; transisi yang bergantung pada policy harus menggunakan parameter/guard dan tidak boleh menyimpulkan hasil bisnis sendiri.
+- Checkout/API harus mengekspos `depositPercentage` sebagai allowlist tetap `50 | 60 | 70` ketika `paymentPlan=DEPOSIT_AND_BALANCE`; backend menghitung `depositAmount` dari total Booking yang tepercaya. Tolak persentase lain dan nominal DP bebas yang dikirim client. `FULL` tetap menjadi plan 100% yang terpisah.
+- Admin UI tidak boleh mengandalkan tombol yang disembunyikan sebagai mekanisme otorisasi. Backend menegakkan otorisasi pada setiap request.
 - Public surfaces must never expose participant PII, drafts, payment/refund proof, Finance records, crew private data, or internal notes.
-- Participant manifest lists registered participants from confirmed Booking and eligible CapacityAllocation. Physical attendance confirmation and participant coordination remain NUN operational responsibilities outside Core. Historical Departure records and Restricted Evidence Archive remain separate from operational data and ordinary audit logs.
+- Manifest peserta menampilkan peserta terdaftar dari Booking yang telah dikonfirmasi dan CapacityAllocation yang eligible. Konfirmasi kehadiran fisik serta koordinasi peserta tetap menjadi tanggung jawab operasional NUN di luar Core. Record historis Departure dan Restricted Evidence Archive tetap terpisah dari data operasional serta audit log biasa.
 - Stable IDs are opaque UUIDs; NIK is never a key.
-- Retention execution, legal hold, backup expiry/deletion propagation, and erasure workflows are engineering mechanisms; NUN supplies only business/legal retention requirements that are not already prescribed.
+- Pelaksanaan retensi, legal hold, propagasi masa berlaku/penghapusan backup, dan workflow penghapusan data merupakan mekanisme engineering; NUN hanya memasok kebutuhan retensi bisnis/hukum yang belum ditentukan oleh ketentuan yang berlaku.
 
 ## 5. Related canonical documents
 
