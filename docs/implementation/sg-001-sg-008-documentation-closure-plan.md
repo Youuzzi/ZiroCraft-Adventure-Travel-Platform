@@ -35,8 +35,8 @@ A gate may be fully documented while its business approval, engineering selectio
 - Anonymous customer checkout; no customer account, login, OTP, participant intake link, or individual participant confirmation.
 - Booker enters every participant's required data in one checkout and gives one versioned Booker-level attestation.
 - WNI-only V1, minimum age 17 at checkout, KTP front only; NIK/KTP alone is not proof of nationality.
-- Open Trip and Private Trip both support FULL (100%) or one DP payment (at least 50% and below 100%) followed by one final balance payment.
-- Balance due H-3; verified selected DP/FULL stage confirms Booking and atomically registers SG-002 attendance.
+- Open Trip and Private Trip both support FULL (100%) or one aggregate Booking-level DP payment (at least 50% and below 100%) followed by one final payment of the entire remaining balance. No participant-level payment allocation/status exists.
+- Balance due H-3; a verified aggregate Booking-level DP payment (at least 50% and below 100%) or FULL 100% confirms Booking and atomically invokes the documented SG-002 Operations port. PaymentObligation may remain `PARTIALLY_PAID` while Booking is `CONFIRMED`.
 - QRIS, Virtual Account, and e-Wallet are required method categories in the product baseline; manual proof submission/reconciliation remains supported.
 - Operator cancellation outcome already defined in the client register. Do not confuse it with participant-requested cancellation.
 
