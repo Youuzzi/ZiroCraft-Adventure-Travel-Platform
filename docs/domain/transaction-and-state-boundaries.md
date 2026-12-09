@@ -142,7 +142,7 @@ Urutan lock rinci, termasuk urutan khusus konversi PrivateTripOffer, mengacu tun
 - EXPIRED
 - COMPLETED
 
-Allowlist teknis dan baseline state machine ditetapkan pada [Status Lifecycle Catalog](./status-lifecycle-catalog.md). Transisi PENDING_PAYMENT ke CONFIRMED telah diputuskan: pembayaran DP agregat pada pilihan 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100%, setelah diverifikasi. Expiry instruksi awal FULL/DEPOSIT selama 15 menit dan late-payment reconciliation tanpa auto-reactivation juga telah dikonfirmasi; kebijakan pembatalan/refund peserta, konsekuensi H-3 bagi peserta yang masih berkomunikasi, serta pelepasan kapasitas setelah pembatalan peserta tetap menunggu NUN.
+Allowlist teknis dan baseline state machine ditetapkan pada [Katalog Status dan Lifecycle](./status-lifecycle-catalog.md). Transisi PENDING_PAYMENT ke CONFIRMED telah diputuskan: pembayaran DP agregat pada pilihan 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100%, setelah diverifikasi. Expiry instruksi awal FULL/DEPOSIT selama 15 menit dan rekonsiliasi pembayaran terlambat tanpa auto-reactivation juga telah dikonfirmasi. Kebijakan pembatalan/refund peserta dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi tetap menunggu NUN. Pelepasan kapasitas setelah pembatalan yang sah merupakan mekanisme engineering.
 
 V1 memiliki satu PaymentObligation agregat per Booking. Pilihan pembayaran adalah FULL atau DEPOSIT_AND_BALANCE; cicilan bertahap tidak didukung. Skema DP memiliki satu tahap DEPOSIT dan satu tahap BALANCE. Sistem tidak menyimpan pembayar atau status pembayaran individual peserta. DP dipilih pada 50%, 60%, atau 70%; backend menghitung nominal dari kewajiban dan balance adalah seluruh sisa kewajiban. Database tetap memiliki CHECK rentang umum >=50% dan <100% sebagai guard integritas tambahan. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Pelunasan paling lambat H-3 sebelum keberangkatan. Instruksi pembayaran awal FULL/DEPOSIT memiliki expiry 15 menit sejak berhasil diterbitkan; pembayaran terlambat/ambigu masuk rekonsiliasi Admin dan tidak mengaktifkan Booking atau mengambil kapasitas secara otomatis. Aturan ini tidak menentukan validitas instruksi BALANCE atau konsekuensi H-3 bagi peserta yang masih berkomunikasi.
 
@@ -204,17 +204,16 @@ Status Departure perlu membedakan draft/publikasi, penerimaan booking, penutupan
 11. Harga katalog berubah setelah Booking dibuat; PriceSnapshot historis tetap sama.
 12. Finance membuat koreksi; transaksi sumber Payment dan Booking tidak berubah.
 
-## Keputusan yang masih terbuka
+## Keputusan bisnis NUN yang masih terbuka
 
-- Tenggat DP/pelunasan, penanganan pembayaran kurang/lebih, dan kebijakan pembayaran terlambat.
-- Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
-- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-- Strategi isolation/locking final setelah skema kapasitas dibuat.
-- Retensi idempotency record dan outbox.
-- Retensi per kategori dan konfigurasi policy; durasi belum ditetapkan.
-- Versi PostgreSQL telah dipatok pada major 18, patch awal 18.7; parameter koneksi/pool masih perlu diuji.
+- Kebijakan pembatalan yang diminta peserta: kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule.
+- Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+
+Masa berlaku instruksi BALANCE, penanganan under/overpayment, kebijakan pembayaran terlambat, pelepasan kapasitas, hold Private Trip, locking/isolation, retensi idempotency/Outbox, serta parameter PostgreSQL connection/pool merupakan pekerjaan engineering ZiroCraft.
 
 
 ## Client decision alignment
 
-DP agregat pada tingkat Booking 50%, 60%, atau 70%, FULL 100%, semua Open Trip/Private Trip mendukung DP, dan pelunasan H-3 adalah keputusan CONFIRMED. Under/overpayment tidak otomatis diakui; Admin dapat manual reconcile dana yang benar-benar diterima setelah memeriksa sumber eksternal. Pembatalan oleh NUN memberikan pilihan refund 100% dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Participant-side cancellation/refund, final H-3 consequence for reachable participants, checkout refund-policy gate, dan partial/multiple payout tetap pending. Initial payment-instruction expiry and late-payment reconciliation are confirmed and closed. Booking confirmation after verified aggregate DP or FULL payment is CONFIRMED and no longer an open decision. See [Client Decision Register](../business/client-decisions-and-open-items.md).
+DP agregat tingkat Booking sebesar 50%, 60%, atau 70%, FULL 100%, dukungan DP untuk seluruh Open Trip/Private Trip, dan pelunasan H-3 adalah keputusan CONFIRMED. Underpayment/overpayment tidak otomatis diakui; Admin hanya merekonsiliasi dana yang benar-benar diterima setelah memeriksa sumber eksternal. Pembatalan oleh NUN memberikan pilihan refund 100% dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Yang masih menunggu keputusan NUN adalah kebijakan pembatalan/refund peserta, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, serta kebijakan bisnis retensi. Checkout refund-policy gate merupakan mekanisme engineering yang mensyaratkan NUN menyediakan policy resmi. Partial/multiple payout tidak aktif pada baseline V1. Expiry instruksi pembayaran awal dan rekonsiliasi pembayaran terlambat sudah CONFIRMED dan CLOSED. Booking menjadi CONFIRMED setelah DP agregat atau FULL terverifikasi. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
