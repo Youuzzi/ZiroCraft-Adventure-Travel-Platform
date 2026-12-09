@@ -34,7 +34,7 @@ No NUN business-policy decision is currently required for the purpose-isolation 
 
 
 ### 3.1 Booking confirmation after payment — decided by product owner
-- **V1 rule:** Once the selected payment stage is successfully verified, Booking automatically becomes `CONFIRMED`: a verified DP meeting the selected DP amount (minimum 50%, below 100%) is sufficient, and a verified FULL payment (100%) is sufficient.
+- **V1 rule:** One Booking has one aggregate PaymentObligation. Once the initial aggregate Booking payment is successfully verified at DP minimum 50% and below 100%, or FULL 100%, Booking automatically becomes `CONFIRMED`. Payment amounts/statuses are not allocated to individual participants; group collection arrangements are outside system scope.
 - **System responsibility:** Payment verification invokes the Booking confirmation use case. Booking status/history/audit/outbox and Operations attendance registration commit atomically. Payment module does not write Operations tables directly.
 - **After DP:** Remaining balance is due no later than H-3 before Departure.
 - **Impact:** This rule governs Booking eligibility and attendance registration; it is no longer a pending NUN business question.
@@ -88,4 +88,4 @@ ZiroCraft decides and documents:
 - RBAC/permission enforcement, audit redaction, encryption, data minimization, and operational observability.
 - Test strategy, migration preflight, deployment gates, and rollback procedures.
 
-NUN decides the business meaning, operational policies, required participant information, staffing rules, and the people who should receive each permission. The answers must be recorded before the relevant schema gap leaves DESIGN HOLD.
+NUN decides the business meaning, operational policies, required participant information, staffing rules, and the people who should receive each permission. The answers must be recorded before the relevant schema/runtime contract is finalized and implementation begins.
