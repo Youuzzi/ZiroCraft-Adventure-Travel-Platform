@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Per 8 Desember 2026, Logical Schema, Data Dictionary, DDL, dan Prisma selaras pada 100 model/tabel, 876 scalar columns, dan delapan migrations (termasuk SG-001 checkout, SG-008 media-purpose isolation, serta SG-003 checklist-scope constraint). Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime masih terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
+> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Per 9 Desember 2026, Logical Schema, Data Dictionary, DDL, dan Prisma selaras pada 100 model/tabel, 876 scalar columns, dan delapan migrations (termasuk SG-001 checkout, SG-008 media-purpose isolation, serta SG-003 checklist-scope constraint). PR #66–#68 hanya memperbarui dokumentasi API, Schema, dan Business/Product; tidak mengubah Prisma schema atau migration. Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime masih terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
 
 ## Gaya arsitektur
 
@@ -50,7 +50,8 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - PaymentSubmission (bukti/klaim) berbeda dari PaymentTransaction (pembayaran yang diakui).
 - Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
-- Satu Booking memiliki satu kewajiban pembayaran dengan skema FULL atau DEPOSIT_AND_BALANCE; DP minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa; cicilan bertahap tidak didukung.
+- Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan dengan skema FULL atau DEPOSIT_AND_BALANCE; DP agregat minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa; tidak ada alokasi pembayaran/status per peserta atau cicilan tahap ketiga.
+- Booking menjadi CONFIRMED setelah DP agregat Booking minimal 50% atau FULL 100% berhasil diverifikasi; PaymentObligation dapat tetap PARTIALLY_PAID sampai saldo H-3 dilunasi.
 - Refund diproses terpisah dari keputusan pembatalan. Pembatalan oleh NUN memberi pilihan refund 100% dana diterima atau reschedule tanpa biaya; kebijakan pembatalan/refund peserta tetap menunggu NUN.
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Finance adalah modul domain tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1; permission Finance tidak otomatis diberikan oleh akses CMS.
