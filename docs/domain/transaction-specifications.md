@@ -250,13 +250,13 @@ Mismatch menghasilkan temuan audit/alert. Koreksi dilakukan melalui use case adm
 
 ### 7.1 Kewajiban dan pilihan pembayaran
 
-Satu Booking memiliki satu PaymentObligation untuk total tagihan. Semua nilai pembayaran dan status kewajiban dihitung secara agregat pada tingkat Booking; sistem tidak mengalokasikan pembayaran kepada BookingParticipant atau mencatat siapa yang menyetor dana. Pilihan V1:
+Satu Booking memiliki satu PaymentObligation untuk total tagihan dan transaksi provider tetap agregat pada tingkat Booking. Sistem juga membuat alokasi internal setiap transaksi terverifikasi kepada BookingParticipant berdasarkan snapshot harga dan tahap pembayaran. Alokasi internal tidak membuat transaksi provider per peserta dan tidak menyatakan siapa yang mengirim dana. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
 - `DEPOSIT_AND_BALANCE`: satu transaksi DP agregat pada pilihan 50%, 60%, atau 70%, lalu satu transaksi pelunasan seluruh sisa kewajiban.
 
 Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak instruksi berhasil diterbitkan; expiry dan rekonsiliasi dana terlambat sudah diputuskan pada Booking/Payment API §4.1–4.2. Aturan 15 menit tersebut tidak berlaku untuk instruksi `BALANCE`; masa berlaku instruksi BALANCE tetap merupakan parameter engineering; konsekuensi H-3 sudah ditetapkan dan tidak bergantung pada komunikasi peserta.
 
-Untuk rencana DP, batas minimum dihitung dengan `ROUND(amount_due * 0.50, 2)`; `deposit_amount` aktual dapat lebih besar dari batas minimum tetapi harus kurang dari `amount_due`. BALANCE adalah sisa `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama.
+Untuk rencana DP, batas minimum dihitung dengan `ROUND(amount_due * 0.50, 2)`; `deposit_amount` aktual dapat lebih besar dari batas minimum tetapi harus kurang dari `amount_due`. BALANCE adalah sisa `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama. Alokasi peserta menggunakan satuan minor mata uang. Untuk setiap transaksi agregat yang diakui, sistem menghitung porsi setiap peserta dari komponen harga peserta dan tahap pembayaran terkait; sisa pembulatan dibagikan dengan metode largest-remainder dan tie-breaker berdasarkan urutan stabil `BookingParticipant.id`. Jumlah alokasi wajib sama persis dengan nominal transaksi agregat. Setiap alokasi menyimpan referensi transaksi sumber, peserta, tahap, nominal, mata uang, algoritme/versi, dan waktu pencatatan. Koreksi alokasi hanya melalui adjustment append-only yang memerlukan alasan, permission, step-up, dan audit.
 
 ### 7.2 Pengiriman bukti
 
