@@ -4,6 +4,9 @@
 
 ## 1. Konvensi domain
 
+- Semua mutasi yang pada [Kontrak API V1](./api-contracts-v1.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- `expectedRevisionId`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
+
 - Public read hanya mengambil published revision/snapshot. Admin read dapat melihat draft sesuai permission.
 - `expectedRevisionId` wajib untuk update/publish revision agar stale editor tidak menimpa perubahan terbaru.
 - `contentSnapshot` adalah JSON terstruktur yang divalidasi terhadap `templateKey`/`schemaVersion` allowlist. Ini bukan arbitrary page layout.
