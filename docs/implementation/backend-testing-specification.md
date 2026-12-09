@@ -213,7 +213,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Underpayment/overpayment masuk exception review yang dirancang engineering dan ditinjau Admin; tidak boleh otomatis menandai pembayaran lunas atau mengubah kapasitas.
 - Cancellation request tidak otomatis cancel/release/refund.
 - Operator cancellation menyediakan pilihan 100% refund dana diterima atau no-cost reschedule.
-- Refund PAID hanya setelah successful payout aggregate dan proof/reference terpenuhi.
+- Refund PAID hanya setelah satu RefundPayout sukses dengan amount tepat sama dengan approved_amount serta proof/reference terpenuhi; payout kedua untuk Refund yang sama ditolak.
 - Failed payout tidak dihitung sebagai uang keluar.
 - Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
