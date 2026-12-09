@@ -81,7 +81,7 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 |---|---|---|---|
 | SG008-PUR-001 | Taksonomi purpose dan penetapan dari server | Unit + API + PostgreSQL | Hanya lima purpose kanonis; client tidak dapat memilih purpose |
 | SG008-PUR-002 | Purpose tidak dapat diubah setelah dibuat | PostgreSQL | Update langsung ditolak oleh penegakan database |
-| SG008-ASSOC-001 | Seluruh guard asosiasi purpose | PostgreSQL behavior probes | Asosiasi purpose yang salah ditolak pada seluruh delapan kelompok asosiasi yang dijaga |
+| SG008-ASSOC-001 | Seluruh guard asosiasi purpose | PostgreSQL behavior probes | Asosiasi purpose yang salah ditolak pada seluruh sembilan kelompok asosiasi target; delapan guard baseline sudah ada di main dan guard PaymentException memerlukan migration additive |
 | SG008-INT-001 | Pembuatan intent dan idempotency | API + PostgreSQL | Domain target, purpose, visibility, intent, audit/outbox sesuai |
 | SG008-UP-001 | Capability tulis satu objek saja dan expiry | Kontrak adapter storage | Tidak dapat list/read/overwrite; capability kedaluwarsa ditolak |
 | SG008-UP-002 | Verifikasi byte, ukuran, MIME, checksum, versi | Adapter storage + API | Ketidakcocokan ditolak; versi immutable yang tepat dikunci |
