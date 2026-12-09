@@ -1,6 +1,6 @@
 # SG-004 — Minimal Departure Crew Roster Specification V1
 
-> Status: SG-004 logical/API contract is defined; persistence migration, runtime API, and Admin UI are still pending. The canonical table/constraint design is reconciled in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md).
+> Status: SG-004 logical/API contract and Prisma/SQL persistence migration are implemented on the schema-completion branch. Runtime API, locked ACTIVE CrewProfile assignment transaction, Departure History snapshot integration, and Admin UI remain pending. The canonical table/constraint design is reconciled in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md).
 
 ## 1. Goal
 
