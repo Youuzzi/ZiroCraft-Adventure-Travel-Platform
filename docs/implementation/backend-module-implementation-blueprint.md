@@ -88,26 +88,26 @@ Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race,
 
 ### Ownership dan use case
 
-CMS owns static Page/PageRevision, SiteConfiguration and its revision, Navigation, FAQ, Gallery source records, MediaAsset metadata, revision-media associations, template registry, publication lifecycle, and public CMS read projection.
+CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, metadata MediaAsset, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik.
 
-Catalog owns TravelProduct/TravelProductRevision and all product/pricing/scheduling relations. A public Open Trip/Private Trip detail page is a Catalog TravelProduct page, not a second CMS Page. CMS may consume CatalogPublishedReadPort for home-page product cards but cannot write Catalog tables.
+Catalog memiliki TravelProduct/TravelProductRevision serta seluruh relasi produk/harga/jadwal. Halaman detail Open Trip/Private Trip publik merupakan halaman TravelProduct milik Catalog, bukan Page CMS kedua. CMS boleh menggunakan CatalogPublishedReadPort untuk kartu produk homepage, tetapi tidak boleh menulis tabel Catalog.
 
-CMS V1 is structured content with fixed code-owned templates. Admin fills allowed fields and supported repeatable lists only; cannot create components, rearrange sections, or build arbitrary layouts. No Article runtime/page builder in V1.
+CMS V1 merupakan konten terstruktur dengan template tetap yang dimiliki kode. Admin hanya mengisi field yang diizinkan dan daftar berulang yang didukung; Admin tidak dapat membuat komponen, mengubah urutan section, atau membangun layout bebas. Tidak ada runtime Article/page builder pada V1.
 
 Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-implementation-specification.md) as the detailed implementation source of truth.
 
 ### Invariants
 
-- Page, TravelProduct, and SiteConfiguration use current_draft_revision_id and published_revision_id; owner/revision composite FKs, deferred pointer triggers, and one-draft partial unique indexes are already in schema.
-- PageRevision.content_snapshot stores schemaVersion/templateVersion and template-defined structured fields. Template registry is code-owned.
-- Navigation/FAQ/header/footer public state is frozen in SiteConfigurationRevision; mutable source rows are never read directly by public API.
+- Page, TravelProduct, dan SiteConfiguration menggunakan `current_draft_revision_id` dan `published_revision_id`; composite FK owner/revision, deferred pointer trigger, dan partial unique index satu draft sudah tersedia pada schema.
+- `PageRevision.content_snapshot` menyimpan schemaVersion/templateVersion dan field terstruktur yang ditetapkan template. Template registry dimiliki kode.
+- State publik Navigation/FAQ/header/footer dibekukan pada SiteConfigurationRevision; API publik tidak pernah membaca row sumber yang masih dapat diubah secara langsung.
 - TravelProduct public presentation is owned by Catalog and frozen in TravelProductRevision.
-- Draft edits do not change public response until publish. Published/SUPERSEDED revisions remain immutable.
-- Publish is atomic with owner pointer update, AuditEvent and OutboxMessage.
-- MediaAsset storage_key is opaque; public delivery requires purpose CMS_CONTENT or CATALOG_CONTENT + CLEAN + PUBLIC + association to the currently published revision owned by the matching domain. PRIVATE/RESTRICTED/evidence media never receive public delivery.
-- MediaAsset purpose and MediaAssetUploadIntent schema plus association/publication guards are merged via SG-008 PR #46; runtime remains gated by target preflight and provider/scanner adapters.
-- GalleryAlbum/GalleryItem are source records, not standalone public publication owners.
-- Media storage uses a provider-neutral port; direct object storage SDK calls stay outside CMS application/domain services.
+- Pengeditan draft tidak mengubah response publik sebelum publish. Revision PUBLISHED/SUPERSEDED tetap immutable.
+- Publish berlangsung atomik bersama pembaruan pointer owner, AuditEvent, dan OutboxMessage.
+- `MediaAsset.storage_key` bersifat opaque; pengiriman publik mensyaratkan purpose CMS_CONTENT atau CATALOG_CONTENT + CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan oleh domain terkait. Media PRIVATE/RESTRICTED/evidence tidak pernah dikirim ke publik.
+- Schema purpose MediaAsset dan MediaAssetUploadIntent beserta guard asosiasi/publikasi sudah digabung melalui SG-008 PR #46; runtime masih menunggu preflight target serta adapter provider/scanner.
+- GalleryAlbum/GalleryItem merupakan record sumber, bukan pemilik publikasi publik mandiri.
+- Penyimpanan media menggunakan port yang netral provider; pemanggilan langsung SDK object storage tidak boleh berada di dalam application/domain service CMS.
 
 ### Pengujian penerimaan
 
