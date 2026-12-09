@@ -199,7 +199,7 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 
 ### Aturan pembayaran V1
 
-- Setiap Booking memiliki satu PaymentObligation untuk total tagihannya; seluruh pembayaran dihitung secara agregat dan tidak dialokasikan ke peserta individual.
+- Setiap Booking memiliki satu PaymentObligation untuk total tagihannya; transaksi provider tetap agregat. Setiap transaksi terverifikasi dialokasikan secara internal ke peserta melalui ledger immutable agar paid-share, saldo, refund, dan forfeiture dapat dihitung per peserta.
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
 - DP `DEPOSIT_AND_BALANCE` menggunakan `depositPercentage` 50, 60, atau 70 dari grand total; satu pelunasan membayar seluruh sisa kewajiban. Tidak ada nominal bebas atau cicilan tahap ketiga.
@@ -208,7 +208,7 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
 - Constraint unik parsial memastikan maksimal satu PaymentTransaction yang diakui untuk masing-masing tahap FULL/DEPOSIT/BALANCE per kewajiban. UNIQUE pada `payment_submission_id` mencegah satu bukti menghasilkan dua transaksi. Percobaan bukti yang ditolak tetap dapat berulang.
-- Status kewajiban dihitung dari amount_due, transaksi yang diakui, dan refund yang benar-benar selesai; jangan mempercayai angka yang dikirim frontend.
+- Status PaymentObligation dihitung dari amount_due dan PaymentTransaction yang diakui; Refund adalah lifecycle terpisah dan tidak mengurangi status pembayaran yang telah diakui. Jangan mempercayai angka yang dikirim frontend.
 - Booking dikonfirmasi sesuai kebijakan setelah pembayaran penuh atau DP yang sah diverifikasi. Pelunasan tetap memiliki deadline dan status tersendiri.
 - Kebijakan refund yang berlaku saat Booking dibuat dibekukan pada `booking_refund_policy_snapshots`; perubahan kebijakan baru tidak mengubah transaksi lama.
 - Pembayaran terlambat atau melebihi tagihan masuk proses review; tidak otomatis menghidupkan Booking yang sudah kedaluwarsa/dibatalkan.
@@ -217,7 +217,7 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 
 Kebijakan pembatalan peserta telah ditetapkan Owner pada 9 Desember 2026 dan mengikuti acuan Tigadewa: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, dan di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule maksimal satu kali, diajukan minimal H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga sama. Pembatalan satu peserta dari satu Booking hanya memengaruhi peserta tersebut; slotnya hangus dan tidak dialihkan otomatis. Pelunasan yang tidak selesai sampai H-3 menyebabkan peserta, slot, dan seluruh dana yang telah dibayarkan hangus tanpa refund. Pembatalan oleh NUN tetap terpisah: refund 100% dana yang diterima atau reschedule tanpa biaya tambahan.
 
-Partial refund wajib didukung untuk aturan 50%; satu Refund memiliki satu payout sukses, sedangkan multiple successful payout tidak diaktifkan. Kebijakan yang berlaku saat Booking dibuat dibekukan pada `booking_refund_policy_snapshots`; perubahan policy baru tidak mengubah transaksi lama. Checkout berbayar production hanya dapat diaktifkan jika policy yang disetujui sudah dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot. Target SLA refund publik belum dijanjikan dan tidak menghambat pencatatan refund/payout internal. Pelepasan kapasitas dan atribusi nominal pembayaran agregat ke peserta merupakan tanggung jawab desain engineering ZiroCraft.
+Partial refund wajib didukung untuk aturan 50%; satu Refund memiliki satu payout sukses, sedangkan multiple successful payout tidak diaktifkan. Kebijakan yang berlaku saat Booking dibuat dibekukan pada `booking_refund_policy_snapshots`; perubahan policy baru tidak mengubah transaksi lama. Checkout berbayar production hanya dapat diaktifkan jika policy yang disetujui sudah dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot. Target SLA refund publik belum dijanjikan dan tidak menghambat pencatatan refund/payout internal. Pelepasan kapasitas, atribusi nominal pembayaran agregat ke peserta, dan rekonsiliasi ledger merupakan tanggung jawab engineering ZiroCraft; desain ledger internal peserta telah disetujui.
 
 ## 10. Operations dan Kru
 
