@@ -195,8 +195,8 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 
 - FULL = satu tahap 100%.
 - Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan; tidak ada alokasi pembayaran atau status pembayaran per peserta.
-- DEPOSIT_AND_BALANCE = satu DP agregat minimal 50% dan kurang dari 100% grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
-- Backend menghitung grand total dari trusted pricing snapshot dan memvalidasi nominal DP aktual terhadap batas 50% ≤ DP < 100%; cara memilih/memasukkan nominal DP aktual di atas 50% belum ditetapkan dan tidak boleh diasumsikan. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
+- DEPOSIT_AND_BALANCE = satu DP agregat dengan pilihan 50%, 60%, atau 70% dari grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
+- Backend menghitung grand total dari trusted pricing snapshot, menerima hanya `depositPercentage` 50/60/70, dan menghitung `depositAmount` dari pilihan tersebut. Nominal bebas dan persentase lain ditolak. Database CHECK rentang 50% ≤ DP < 100% tetap menjadi guard integritas tambahan. boleh diasumsikan. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
 - Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
 - Under/overpayment menjadi exception review, bukan auto-PAID.
