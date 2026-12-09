@@ -21,7 +21,7 @@ Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan p
 ### Termasuk
 - Lifecycle anonymous checkout context untuk Open Trip dan penerimaan Private Trip Offer.
 - Pengumpulan data Booker dan peserta dalam satu sesi checkout website NUN.
-- Unggahan KTP_FRONT yang terikat participant slot dan claim Restricted Evidence.
+- Input NIK sebagai teks yang terikat pada BookingParticipant; tidak ada unggahan foto KTP.
 - Validasi server, kelayakan usia, enkripsi, masking, audit, idempotency, dan kontrol penyalahgunaan.
 - Pembuatan Booking awal, PaymentObligation, dan `PublicBookingAccessGrant` secara atomik.
 - Batas instruksi/submission pembayaran dan konfirmasi setelah pembayaran terverifikasi.
@@ -96,7 +96,7 @@ Field wajib V1:
 - Nomor WhatsApp peserta yang dinormalisasi dan divalidasi sebagai kanal kontak peserta.
 - Alamat KTP yang diwajibkan untuk SIMAKSI.
 - Kode booking pendakian/izin resmi.
-- Satu unggahan evidence KTP_FRONT.
+- Tidak ada unggahan evidence identitas pada V1.
 - Nama, hubungan, dan nomor telepon kontak darurat.
 - Catatan kesehatan/alergi bila kontrak menandainya opsional.
 
@@ -121,10 +121,10 @@ Evidence KTP merupakan subsystem Restricted Evidence yang terpisah. Evidence ini
 
 ### 6.1 Pembuatan intent
 
-Endpoint kanonis: `POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents`.
+Tidak ada endpoint upload KTP pada V1. Checkout mengumpulkan NIK sebagai field teks pada participant payload.
 
 - Wajibkan cookie context aktif yang cocok, Origin/CSRF tepat, rate limit, dan kepemilikan slot.
-- V1 hanya menerima `KTP_FRONT`.
+- V1 tidak menerima file foto/scan KTP.
 - Tegakkan allowlist JPEG/PNG dan batas engineering tunggal 10 MiB. HEIC dinonaktifkan pada V1 dan harus ditolak.
 - Server membuat object key dan intent opaque; client tidak memilih bucket, key, visibility, evidence owner, atau scan status.
 - Kembalikan hanya intent ID, target upload write-only berumur pendek, expiry, dan header transport wajib.
@@ -138,7 +138,7 @@ Endpoint kanonis:
 
 Completion merupakan permintaan verifikasi server, bukan bukti bahwa upload sudah valid. Backend memverifikasi versi objek immutable yang tepat, byte aktual, ukuran, MIME, checksum, dan binding objek di luar transaksi database. Setelah itu backend mencatat UPLOADED dan memasukkan pekerjaan scan ke antrean. Hanya identitas scanner tepercaya yang boleh mencatat hasil scan final beserta provenance. Input browser tidak dapat menetapkan CLEAN.
 
-Scanner timeout, provider tidak tersedia, file rusak, MIME mismatch, checksum mismatch, atau scanner error tetap memblokir checkout; gunakan fail closed. Checkout hanya dapat dilanjutkan jika intent KTP_FRONT setiap peserta berstatus CLEAN, belum expired, belum di-claim, dan terikat pada participant slot peserta tersebut.
+Checkout hanya dapat dilanjutkan jika seluruh field peserta wajib valid, termasuk NIK 16 digit. Tidak ada scanner atau upload intent identitas.
 
 ### 6.3 Claim
 
@@ -268,8 +268,8 @@ PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permissi
 |---|---|---|
 | Policy WNI-only | NUN V1 hanya menerima WNI; schema Core tetap nationality-neutral dan tidak boleh menyimpulkan kewarganegaraan dari NIK/KTP | Terapkan policy instalasi; pemeriksaan manual tambahan, bila ada, merupakan prosedur operasional sebelum go-live |
 | Publikasi refund policy | Kebijakan pembatalan/refund peserta masih terbuka; hasil pembatalan oleh NUN sudah ditetapkan | NUN menyediakan policy pelanggan yang disetujui dan versinya sebelum checkout berbayar production |
-| Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; perlakuan peserta yang tidak memberi kabar pada H-3 masih asumsi sementara | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider; kebijakan akhir H-3 tetap kewenangan NUN |
-| Pelunasan DP H-3 | H-3 telah dikonfirmasi. Asumsi sementara: tidak lunas + tidak ada kabar = no-show/tidak refund; konsekuensi untuk peserta yang masih dapat dihubungi menunggu NUN | Jadikan policy dapat dikonfigurasi; jangan hard-code konsekuensi bagi peserta yang masih dapat dihubungi sebelum persetujuan NUN |
+| Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; peserta yang tidak melunasi sampai H-3 hangus beserta slot dan dana yang telah dibayarkan | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider; kebijakan akhir H-3 tetap kewenangan NUN |
+| Pelunasan DP H-3 | H-3 telah diputuskan: tidak lunas sampai tenggat menyebabkan peserta, slot, dan seluruh dana yang dibayarkan hangus tanpa refund | Jadikan policy dapat dikonfigurasi; jangan hard-code konsekuensi bagi peserta yang masih dapat dihubungi sebelum persetujuan NUN |
 | Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
 | Retensi data sensitif | Kontrol teknis sudah ditentukan; jadwal retensi bisnis/hukum belum difinalkan | NUN menetapkan durasi retensi, pemicu penghapusan, dan pemilik Legal Hold yang menjadi tanggung jawabnya |
 | Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
@@ -281,7 +281,7 @@ Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membu
 - Validasi jumlah peserta dan field wajib secara tepat, termasuk batas usia dan pelestarian angka nol NIK di depan.
 - Timestamp/versi Booker attestation dari server dan penolakan manipulasi.
 - Pengujian cookie context, Origin/CSRF, rate limit, expiry, slot binding, dan kasus negatif lintas context.
-- Claim evidence objek tepat yang hanya menerima CLEAN, provenance scanner, verifikasi MIME/checksum/ukuran, dan aturan KTP_FRONT saja.
+- Validasi dan enkripsi NIK; tidak ada claim evidence KTP.
 - Bukti enkripsi/dekripsi, masking, pemisahan permission, reason/step-up, redaksi audit, rotasi dan pemulihan kunci.
 - Pengujian PostgreSQL untuk rollback transaksi, race kapasitas, idempotency, request duplikat, race claim/cleanup evidence, dan urutan lock.
 - Pengujian end-to-end penerimaan Open Trip dan Private Trip Offer.
