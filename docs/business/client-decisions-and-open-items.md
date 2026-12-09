@@ -1,6 +1,6 @@
 # Register Keputusan Bisnis NUN ADVENTURE V1
 
-> Status: living decision register. Keputusan berlabel **CONFIRMED** adalah baseline yang sudah disampaikan user dan tidak boleh ditanyakan ulang kepada NUN. **PENDING NUN** berarti keputusan bisnis belum diberikan. **ENGINEERING** berarti tanggung jawab desain/implementasi ZiroCraft, bukan pertanyaan untuk NUN.
+> Status: register keputusan aktif per 9 Desember 2026. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir yang belum final tidak otomatis menjadi pertanyaan meeting. **ENGINEERING** adalah tanggung jawab ZiroCraft.
 
 ## 1. Tujuan dan otoritas
 
@@ -86,20 +86,29 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
-## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
+## 3. KEPUTUSAN YANG MASIH MEMERLUKAN PENETAPAN NUN
 
-1. **Pembatalan oleh peserta:** kelayakan, jendela waktu, persentase/nominal refund, perlakuan DP, biaya administrasi/potongan, alasan yang diterima, sakit/kecelakaan, cuaca/force majeure, penggantian peserta, dan reschedule.
-2. **Pelepasan kapasitas:** kapan CapacityAllocation dilepas setelah pembatalan peserta/operator, terpisah dari status DP hangus/refund.
-3. **Partial refund vs multiple payout:** partial refund berarti jumlah refund yang disetujui lebih kecil dari dana yang dibayar/eligible. Multiple payout berarti satu Refund yang disetujui dibayarkan melalui beberapa transfer. Keduanya berbeda. Model dapat merekam beberapa payout, tetapi operasional partial/multiple payout tetap disabled sampai NUN menyetujuinya. Rekomendasi baseline V1 adalah satu payout sukses per Refund yang disetujui.
-4. **Refund policy pada checkout:** rekomendasi engineering adalah paid public checkout hanya dibuka bila policy resmi yang berlaku sudah dipublikasikan, ditampilkan, dan disetujui customer; simpan immutable policy version/snapshot pada Booking. Jika belum ada policy, block paid checkout production. Ini belum dinyatakan sebagai keputusan final user/NUN.
-5. **SLA refund:** apakah target tujuh hari digunakan, kapan hitungan dimulai (permintaan, persetujuan, atau dokumen lengkap), dan pengecualiannya.
-6. **Kategori alasan cancellation dan aktor operasional:** finalisasi kategori bisnis dan kewenangan pengambil keputusan bila dibutuhkan.
-7. **Penyesuaian harga Meeting Point:** arti nilai positif/nol/negatif dan apakah diterapkan per peserta atau per Booking.
-8. **Booking/payment expiry:** CLOSED untuk payment-instruction expiry 15 menit dan prinsip late-payment reconciliation sesuai keputusan product owner 7 Desember 2026. Konsekuensi H-3 untuk peserta yang tidak memberi kabar adalah asumsi sementara; konsekuensi bagi peserta yang masih berkomunikasi tetap PENDING NUN.
-9. **Retensi data per kategori:** durasi operasional, peserta, bukti identitas, transaksi, finance, audit, dan dasar hukum/operasional jika tidak ditentukan kewajiban hukum.
-10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
+Bagian ini bukan daftar pertanyaan meeting secara otomatis. Setiap butir harus dinilai berdasarkan kebutuhan V1, dampak terhadap perilaku sistem, dan apakah keputusan memang menjadi kewenangan NUN. Jangan menanyakan ulang hal yang sudah berstatus CONFIRMED.
 
+### 3.1 Kebijakan bisnis yang memang perlu ditetapkan
 
+1. **Pembatalan yang diminta peserta.** Kebijakan ini berbeda dari pembatalan oleh NUN yang sudah CONFIRMED. Jika fitur pembatalan peserta akan diaktifkan pada V1, NUN perlu menetapkan kelayakan, batas waktu, perlakuan DP, besaran refund/potongan, alasan yang diterima, penggantian peserta, dan kemungkinan reschedule. Sampai ada keputusan, jangan mengarang kebijakan atau mengaktifkan janji refund otomatis.
+2. **SLA refund kepada pelanggan.** Belum ada janji waktu refund yang disahkan. Jangan menampilkan target tujuh hari atau tenggat lain sebagai komitmen publik sebelum NUN menetapkannya. Jika V1 hanya mencatat proses refund secara internal, SLA dapat tetap menjadi prosedur operasional di luar otomasi.
+3. **Penyesuaian harga Meeting Point.** Mekanisme konfigurasi harga merupakan tanggung jawab ZiroCraft. NUN hanya perlu menetapkan aturan komersial jika memang ada Meeting Point yang menambah atau mengurangi harga: nilai penyesuaian dan apakah dihitung per peserta atau per Booking. Jika semua Meeting Point berharga sama, tidak diperlukan keputusan tambahan dan konfigurasi harga dapat tetap nol.
+4. **Persyaratan retensi data dari sisi bisnis/hukum.** ZiroCraft merancang mekanisme retensi, penghapusan, legal hold, dan propagasi penghapusan. NUN perlu menyampaikan kewajiban hukum/operasional khusus yang mereka ketahui dan tidak tercakup kewajiban hukum yang berlaku. Jangan meminta NUN menentukan desain teknis retensi atau menebak durasi tanpa dasar.
+
+### 3.2 Kebijakan yang belum final, tetapi bukan otomatis fitur atau pertanyaan meeting
+
+1. **Kapasitas setelah pembatalan.** Pelepasan CapacityAllocation adalah aturan konsistensi sistem yang harus diturunkan dari hasil pembatalan dan status Booking. Untuk pembatalan oleh NUN, keputusan refund 100% atau reschedule tanpa biaya tambahan sudah CONFIRMED. ZiroCraft harus merancang pelepasan/penahanan kapasitas secara konsisten; jangan mengangkat detail locking atau timing transaksi sebagai pertanyaan NUN.
+2. **Partial refund dan multiple payout.** Keduanya konsep berbeda. Partial refund adalah jumlah refund yang disetujui lebih kecil dari dana yang eligible; multiple payout adalah satu refund dibayar melalui beberapa transfer. Baseline V1 tetap menonaktifkan keduanya sampai ada kebutuhan dan keputusan bisnis. Rekomendasi engineering: satu payout sukses untuk setiap refund yang disetujui. Ini bukan pertanyaan meeting kecuali NUN memang meminta skenario tersebut.
+3. **Policy refund pada checkout.** NUN harus memiliki kebijakan resmi yang berlaku dan disampaikan kepada pelanggan sebelum checkout berbayar diaktifkan. ZiroCraft bertanggung jawab atas mekanisme publikasi, persetujuan, dan penyimpanan snapshot versi policy. Ini bukan pilihan desain teknis untuk diserahkan kepada NUN.
+4. **Kategori alasan pembatalan dan aktor operasional.** Jangan membangun katalog kategori atau workflow persetujuan hanya untuk mengakomodasi proses internal yang belum terbukti dibutuhkan. V1 dapat mencatat alasan dan aktor sebagai informasi audit yang relevan. Struktur yang lebih ketat hanya diperlukan jika ada kebutuhan pelaporan atau kontrol bisnis nyata.
+5. **Konsekuensi pelunasan H-3 untuk peserta yang masih berkomunikasi.** Payment instruction expiry 15 menit dan prinsip rekonsiliasi late payment sudah CLOSED sesuai keputusan 7 Desember 2026; jangan mencantumkannya kembali sebagai PENDING. Yang belum diputuskan hanya konsekuensi untuk peserta yang belum melunasi H-3 tetapi masih dapat dihubungi atau memberi kabar. Jangan hard-code pembatalan, no-show, atau hangusnya pembayaran untuk kasus ini sebelum ada kebijakan. Perlakuan sementara bagi peserta yang tidak memberi kabar tetap harus ditandai sebagai asumsi, bukan kebijakan final.
+6. **Dokumen tambahan untuk gunung/izin tertentu.** Tidak perlu menambah field atau dokumen generik. Persyaratan tambahan hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik untuk tujuan/izin tertentu dan menjelaskan kapan persyaratan itu berlaku.
+
+### 3.3 Penyaringan untuk pertemuan dengan NUN
+
+Jangan membawa seluruh daftar di atas sebagai kuesioner. Pertanyaan hanya diajukan jika keputusan dibutuhkan untuk V1 atau janji publik dan memang hanya NUN yang dapat menetapkannya. Proses operasional internal yang tetap dilakukan melalui WhatsApp/offline tidak perlu diubah menjadi workflow sistem.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
