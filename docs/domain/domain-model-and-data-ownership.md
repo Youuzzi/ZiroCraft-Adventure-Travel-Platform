@@ -167,7 +167,7 @@ Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak 
 | CrewAssignment | Fakta kru aktual yang terikat pada TripExecution; independen dari roster Departure dan tanpa source link ke roster |
 | OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
 
-Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant immutable yang membedakan peserta terdaftar, hadir, dan benar-benar berangkat. Snapshot tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
+Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant immutable yang menyimpan referensi peserta terdaftar saja. Snapshot tidak membedakan hadir/tidak hadir atau benar-benar berangkat, dan tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
 
 ### Finance
 
