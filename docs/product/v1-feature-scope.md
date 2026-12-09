@@ -28,7 +28,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Kru | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
 | Audit | Jejak tindakan sensitif | V1 | Aktor, waktu, tindakan, objek |
 | Keamanan | Owner bootstrap, RBAC, sesi, MFA sensitif | V1 | Kebijakan rinci di perancangan keamanan |
-| Integrasi provider pembayaran | Integrasi QRIS, Virtual Account, dan e-Wallet | Target V1; runtime bergantung implementasi provider | Pemilihan provider dan konfigurasi merupakan pekerjaan engineering; metode tidak boleh diklaim tersedia sebelum integrasi teruji |
+| Integrasi provider pembayaran | Integrasi Midtrans untuk QRIS, Virtual Account, dan e-Wallet | Termasuk pembangunan V1; runtime bergantung onboarding merchant, konfigurasi, webhook, dan pengujian | Midtrans telah dipilih. Akun merchant didaftarkan Owner dengan rekening settlement atas nama Owner; metode tidak boleh diklaim aktif sebelum integrasi teruji |
 | Akun pelanggan | Registrasi dan riwayat mandiri | Ditunda | Guest booking cukup |
 | Aplikasi native | Android/iOS | Ditunda | Website responsif dahulu |
 | Marketplace | Banyak operator dalam satu instalasi | Ditunda | Tidak sesuai model instalasi |
