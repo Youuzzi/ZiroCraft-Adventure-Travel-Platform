@@ -308,6 +308,8 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 | `CURRENCY_MISMATCH` | 422 | package, override, adjustment or add-on currency mismatch |
 | `PRICE_CONFIGURATION_INCOMPLETE` | 422 | required pricing basis is unresolved or invalid |
 | `DEPARTURE_NOT_BOOKABLE` | 409 | Departure status atau booking window tidak lagi mengizinkan Booking; konflik terhadap state Departure saat ini |
+| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking telah menggunakan satu kali pemindahan Departure yang diizinkan |
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Target Departure tidak kompatibel dengan Booking/Meeting Point snapshot |
 | `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made |
 
 ## 10. Daftar periksa kelengkapan kontrak
