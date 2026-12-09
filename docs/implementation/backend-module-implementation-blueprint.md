@@ -204,8 +204,8 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 - Refund approval bukan bukti uang dikirim. Hanya successful payout dihitung sebagai uang keluar.
 - Refund PAID hanya setelah successful payout aggregate memenuhi approved amount dan bukti/reference tersedia.
 - Refund ceiling diperiksa dalam transaksi dengan canonical source-payment locks.
-- Partial refund dan multiple payout dinonaktifkan pada baseline V1; satu Refund yang disetujui memiliki satu payout sukses. Tidak diperlukan persetujuan tambahan NUN untuk baseline ini.
-- NUN cancellation memberikan pilihan 100% refund dana diterima atau reschedule tanpa biaya; customer cancellation policy tetap belum final.
+- Partial refund diperlukan untuk refund 50% sesuai kebijakan Tigadewa; satu Refund yang disetujui memiliki satu payout sukses. Multiple successful payout tidak diaktifkan.
+- Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
 
 ### Acceptance tests
 
