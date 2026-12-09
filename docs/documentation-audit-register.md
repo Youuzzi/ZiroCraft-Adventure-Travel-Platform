@@ -196,7 +196,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 ## Catatan kemajuan revisi — 9 Desember 2026
 
-PR audit putaran pertama saat ini mengubah 30 berkas: 28 dokumen isi, indeks `docs/README.md`, dan register audit ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
+PR audit putaran pertama saat ini mengubah 33 berkas: 31 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
 
 ### Dokumen yang sudah disentuh pada putaran pertama
 
@@ -213,10 +213,13 @@ PR audit putaran pertama saat ini mengubah 30 berkas: 28 dokumen isi, indeks `do
 - `domain/postgresql-ddl-design.md`
 - `domain/status-lifecycle-catalog.md`
 - `domain/transaction-specifications.md`
+- `implementation/backend-authorization-matrix.md`
+- `implementation/backend-data-traceability.md`
 - `implementation/backend-module-implementation-blueprint.md`
 - `implementation/backend-module-integration-contracts.md`
 - `implementation/backend-testing-specification.md`
 - `implementation/backend-use-case-catalog.md`
+- `implementation/identity-security-implementation-specification.md`
 - `implementation/implementation-readiness-matrix.md`
 - `implementation/operational-readiness-specification.md`
 - `implementation/schema-design-reconciliation-identity-and-roster.md`
@@ -226,6 +229,7 @@ PR audit putaran pertama saat ini mengubah 30 berkas: 28 dokumen isi, indeks `do
 - `implementation/sg-001-sg-008-documentation-and-test-traceability.md`
 - `implementation/sg-001-sg-008-frontend-integration-specification.md`
 - `implementation/sg-004-minimal-departure-crew-roster-specification.md`
+- `implementation/backend-use-case-catalog.md`
 - `implementation/sg-008-media-runtime-implementation-specification.md`
 - `implementation/sg-008-runtime-implementation-plan.md`
 
