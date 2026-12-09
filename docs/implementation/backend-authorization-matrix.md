@@ -23,14 +23,29 @@
 
 | Actor | Identitas | Batas akses |
 |---|---|---|
-| Public visitor | Anonymous | Published site/catalog, availability read, public request/booking flow yang terverifikasi |
+| Pengunjung publik | Anonim | Site/Catalog yang telah dipublikasikan, pembacaan ketersediaan, pembuatan Request/Booking publik; akses privat mengikuti capability terpisah |
 | Booker | Cookie `PublicBookingAccessGrant` yang valid untuk satu Booking | Ringkasan aman Booking, instruksi pembayaran, upload bukti, dan PaymentSubmission; tidak otomatis melihat PII peserta |
 | Admin staff | User + session + effective permissions | Hanya resource/action yang diizinkan; scope berdasarkan modul dan konteks resource |
 | System worker | Workload identity | Hanya job/action yang diberikan service permission; tidak menggunakan akun Admin manusia |
 | Payment provider | Verified provider identity/signature | Hanya callback/event yang sesuai integrasi aktif; tidak dapat memilih status internal |
 | Authorized authority recipient | Bukan actor aplikasi | Penerima disclosure; identitas, legal basis, scope dan keputusan dicatat oleh Admin berwenang |
 
-## Akses publik Booking tanpa akun pelanggan\n\n- `bookingReference` hanya locator, bukan credential. Public Booking read/mutation setelah checkout memerlukan cookie capability `PublicBookingAccessGrant` yang hash-nya cocok dengan Booking tujuan.\n- Cookie diterbitkan setelah Booking/Offer acceptance commit, host-only, Secure, HttpOnly, SameSite=Lax, dan path-scoped ke resource Booking terkait. Cookie tidak pernah dikirim melalui JSON/URL atau dicatat pada log.\n- Grant hanya mengizinkan ringkasan aman, instruksi pembayaran, upload bukti, dan submission pembayaran. Grant tidak memberi akses ke full participant PII, KTP, bukti pembayaran binary, Finance, atau Booking lain.\n- `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.\n- Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.\n\n## 3. Permission catalog dan resource scope
+## Akses publik Booking tanpa akun pelanggan
+
+- `bookingReference` hanya locator, bukan credential. Public Booking read/mutation setelah checkout memerlukan cookie capability `PublicBookingAccessGrant` yang hash-nya cocok dengan Booking tujuan.
+- Cookie diterbitkan setelah Booking/Offer acceptance commit, host-only, Secure, HttpOnly, SameSite=Lax, dan path-scoped ke resource Booking terkait. Cookie tidak pernah dikirim melalui JSON/URL atau dicatat pada log.
+- Grant hanya mengizinkan ringkasan aman, instruksi pembayaran, upload bukti, dan submission pembayaran. Grant tidak memberi akses ke full participant PII, KTP, bukti pembayaran binary, Finance, atau Booking lain.
+- `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.
+- Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
+
+## Akses Private Trip Request/Offer melalui website
+
+- Workflow bisnis mengharuskan pelanggan membaca Offer dan menerima/menolaknya melalui website. Namun API-ACCESS-002 belum memiliki public read endpoint atau mekanisme verifikasi penerima yang terdefinisi.
+- `offerCode` hanya locator dan tidak boleh dianggap credential. Jangan memberi akses Request/Offer hanya berdasarkan URL atau kode Offer.
+- Target desain adalah request-scoped browser context/access grant yang dibuat melalui alur website, dibatasi pada satu PrivateTripRequest, dan dapat membaca Request/Offer serta menerima/menolak Offer untuk Request tersebut.
+- Target ini tidak boleh memperkenalkan akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie/context hilang, belum ada public recovery flow; mekanisme final harus ditetapkan dalam kontrak API sebelum implementasi.
+- Sampai desain dan migration API-ACCESS-002 selesai, endpoint public read/accept/decline Private Trip belum boleh dinyatakan siap atau diimplementasikan berdasarkan asumsi.
+## 3. Permission catalog dan resource scope
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
 |---|---|---|
@@ -102,7 +117,7 @@
 | `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
 | `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/deactivate POST requires Idempotency-Key; PUT requires expectedVersion; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
-| `operations.crew.roster.read` | Read current crew roster for a Departure | Departure scope; display/public CrewProfile fields only; never exposes private phone |
+| `operations.crew.roster.read` | Membaca roster kru aktif untuk Departure | Scope Departure; hanya field tampilan/CrewProfile publik; tidak pernah mengekspos nomor telepon privat |
 | `operations.crew.roster.manage` | Add, edit, and remove current Departure crew roster entries | Departure scope; ACTIVE CrewProfile for new/changed assignments; non-empty role label; administrative AuditEvent |
 | `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start (if this separate execution-only workflow is retained) | Execution scope; reason for ad-hoc add/remove; soft removal + audit; no overlap/buffer automation |
 | `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
@@ -132,7 +147,7 @@
 | `legal_hold.manage` | Membuat/menutup Legal Hold | Fresh step-up, reason/authority, audit |
 | `retention_policy.read` | Membaca retention policies | Policy metadata only |
 | `retention_policy.manage` | Membuat/approve/retire retention policy | Fresh step-up; approver/basis/effective period wajib |
-| `participant.pii.read` | Read allowed participant PII | Purpose-bound and Departure/Booking scope; default mask |
+| `participant.pii.read` | Membaca PII peserta yang diizinkan | Terikat purpose dan scope Departure/Booking; default masked |
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
 | `evidence.restricted.search` | Cari metadata Restricted Evidence | Wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing |
 | `evidence.restricted.metadata.read` | Membaca metadata satu evidence | Subject/Booking scope; data minimum; PII permission terpisah |
