@@ -45,7 +45,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Setelah `POST /public/bookings` atau penerimaan Private Trip Offer berhasil, server menerbitkan cookie `PublicBookingAccessGrant` melalui `Set-Cookie`. Browser mengirim cookie otomatis pada request dengan credentials yang diizinkan.
 - Cookie bersifat host-only, Secure, HttpOnly, SameSite=Lax, dan dibatasi path untuk satu Booking. JavaScript tidak membaca, menyimpan, menyalin, atau mengirim nilai cookie secara manual.
 - `bookingReference` hanya locator; frontend tidak boleh menganggap reference sebagai credential.
-- Halaman ringkasan Booking, instruksi pembayaran, upload bukti, dan submission pembayaran hanya dapat diakses dengan cookie grant yang valid. Jangan menampilkan PII lengkap peserta atau file KTP kepada Booker.
+- Halaman ringkasan Booking, instruksi pembayaran, upload bukti, dan submission pembayaran hanya dapat diakses dengan cookie grant yang valid. Jangan menampilkan PII lengkap peserta kepada Booker.
 - Jika response checkout hilang, frontend boleh mengulang request dengan Idempotency-Key dan payload yang sama selama checkout context cookie masih valid; backend dapat menerbitkan ulang cookie tanpa membuat Booking kedua.
 - Jika cookie hilang/kedaluwarsa, tampilkan instruksi untuk menghubungi kanal resmi NUN. Jangan membuat OTP, magic link, password, atau public recovery flow.
 ### 3.2 Form Booker
