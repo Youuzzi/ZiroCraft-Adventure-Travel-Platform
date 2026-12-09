@@ -182,7 +182,7 @@ Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Pemb
 - Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
 - Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
 - Refund per peserta dihitung dari persentase kebijakan dan nominal yang telah dibayar peserta terkait; satu payout sukses per Refund yang disetujui, multiple successful payout tidak diaktifkan. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
-- Pemilihan provider pembayaran, webhook, kanal notifikasi, dan konfigurasi integrasi.
+- Integrasi Midtrans yang telah dipilih untuk pembayaran V1, konfigurasi webhook, kanal notifikasi, dan konfigurasi credential/merchant.
 - Finance V1 tetap operational recordkeeping/reconciliation, bukan akuntansi formal, General Ledger, ERP, pajak, atau tutup buku.
 
 ### 13.3 Keputusan yang sudah CONFIRMED dan tidak boleh dibuka kembali
