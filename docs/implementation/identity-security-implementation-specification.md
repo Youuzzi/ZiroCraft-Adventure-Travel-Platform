@@ -1,4 +1,4 @@
-# Spesifikasi Implementasi Identity dan Security V1
+# Spesifikasi Implementasi Identitas dan Keamanan V1
 
 > Status: kontrak keamanan untuk implementasi Identity & Access. Dokumen ini memisahkan perilaku yang sudah ada pada main, pekerjaan pada replacement security branch, dan persyaratan yang belum dipenuhi. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
 
@@ -16,7 +16,7 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 - PostgreSQL integration suite membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use/rollback, dan shared rate limit lintas dua Prisma clients. Origin middleware policy dan Express middleware juga memiliki unit tests.
 - Full browser/E2E route verification, session revocation lifecycle tambahan, deployment secret runbook, dan restore/key rotation drill tetap production hardening gates.
 
-## 3. Kontrak session dan cookie
+## 3. Kontrak sesi dan cookie
 
 ### 3.1 Session token
 
