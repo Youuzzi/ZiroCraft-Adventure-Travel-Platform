@@ -105,14 +105,14 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/travel-products` | Katalog perjalanan published | Filter partisipasi/format/destinasi, pagination | Kartu produk dan harga mulai bila tersedia | — |
 | `GET /public/travel-products/{slug}` | Detail produk | — | Snapshot produk, paket aktif, fasilitas, itinerary, syarat, media publik | — |
 | `GET /public/departures` | Jadwal dan ketersediaan | `travelProductId`, rentang tanggal | Departure, Meeting Point yang tersedia, indikator kapasitas | — |
-| `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
+| `GET /public/departures/{departureId}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
 | `POST /public/checkout/contexts` | Membuat konteks checkout anonim + participant slots untuk sesi website | `participantCount` | Context/slot references + secure same-site cookie; bukan akun pelanggan | Wajib |
 | Tidak ada endpoint upload KTP | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1 |
 | `POST /public/bookings` | Membuat Booking tamu Open Trip | Booker mengirim satu object lengkap pada `participants[]` untuk setiap peserta, termasuk NIK sebagai teks; tidak ada file KTP | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
 | `GET /public/bookings/{bookingReference}/summary` | Ringkasan Booking setelah verifikasi aman | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
 | `GET /public/bookings/{bookingReference}/payment-instructions` | Instruksi pembayaran aktif | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Tahap, nominal, detail tujuan pembayaran, masa berlaku | — |
-| `POST /public/bookings/{reference}/payment-proof-upload-intents` | Membuat intent unggah bukti pembayaran | Cookie `PublicBookingAccessGrant` valid; metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek; server menetapkan PAYMENT_PROOF + RESTRICTED | — |
-| `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission berstatus PENDING_VERIFICATION | Wajib |
+| `POST /public/bookings/{bookingReference}/payment-proof-upload-intents` | Membuat intent unggah bukti pembayaran | Cookie `PublicBookingAccessGrant` valid; metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek; server menetapkan PAYMENT_PROOF + RESTRICTED | — |
+| `POST /public/bookings/{bookingReference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission berstatus PENDING_VERIFICATION | Wajib |
 | `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status; cookie `PublicPrivateTripRequestAccessGrant` melalui `Set-Cookie` | Wajib |
 | `GET /public/private-trip-requests/current` | Membaca Request milik pemegang grant | Cookie `PublicPrivateTripRequestAccessGrant` valid | Ringkasan Request yang aman | — |
 | `GET /public/private-trip-requests/current/offers` | Membaca Offer untuk Request tersebut | Cookie grant valid | Daftar Offer customer-facing | — |
@@ -186,13 +186,13 @@ Semua endpoint berikut membutuhkan session Admin dan permission resource-level. 
 |---|---|---|---|
 | `GET /admin/cms/pages` | `cms.page.read` | Filter status, template, pagination; daftar page | — |
 | `POST /admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, draft content; page + draft revision | Wajib |
-| `GET /admin/cms/pages/{id}` | `cms.page.read` | Owner dan pointer revision | — |
-| `PUT /admin/cms/pages/{id}/draft` | `cms.page.update` | `expectedRevisionId`, `content`; draft revision baru/terbarui | Wajib |
-| `POST /admin/cms/pages/{id}/preview` | `cms.page.preview` | Draft revision ID | — |
-| `POST /admin/cms/pages/{id}/publish` | `cms.page.publish` + step-up bila ditetapkan | `expectedRevisionId`; published revision | Wajib |
-| `POST /admin/cms/pages/{id}/unpublish` | `cms.page.publish` | Alasan opsional; status UNPUBLISHED, revision tetap | Wajib |
+| `GET /admin/cms/pages/{pageId}` | `cms.page.read` | Owner dan pointer revision | — |
+| `PUT /admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `content`; draft revision baru/terbarui | Wajib |
+| `POST /admin/cms/pages/{pageId}/preview` | `cms.page.preview` | Draft revision ID | — |
+| `POST /admin/cms/pages/{pageId}/publish` | `cms.page.publish` + step-up bila ditetapkan | `expectedRevisionId`; published revision | Wajib |
+| `POST /admin/cms/pages/{pageId}/unpublish` | `cms.page.publish` | Alasan opsional; status UNPUBLISHED, revision tetap | Wajib |
 | `POST /admin/cms/media/upload-intents` | `cms.media.upload` | Nama, content type, size, checksum | Wajib |
-| `POST /admin/cms/media/{id}/complete` | `cms.media.upload` | Upload reference; status scan PENDING_SCAN | Wajib |
+| `POST /admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload reference; status scan PENDING_SCAN | Wajib |
 | `GET /admin/cms/media` | `cms.media.read` | Filter/pagination | — |
 
 Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi field yang disediakan; tidak dapat membuat arbitrary layout/page builder. SiteConfiguration, navigasi, FAQ, galeri, dan media mengikuti batas snapshot publikasi pada audit CMS.
@@ -203,13 +203,13 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 |---|---|---|---|
 | `GET /admin/catalog/travel-products` | `catalog.product.read` | Filter/pagination | — |
 | `POST /admin/catalog/travel-products` | `catalog.product.create` | Identitas produk dan draft snapshot | Wajib |
-| `PUT /admin/catalog/travel-products/{id}/draft` | `catalog.product.update` | `expectedRevisionId`, konten dan relasi draft | Wajib |
-| `POST /admin/catalog/travel-products/{id}/publish` | `catalog.product.publish` | `expectedRevisionId` | Wajib |
+| `PUT /admin/catalog/travel-products/{productId}/draft` | `catalog.product.update` | `expectedRevisionId`, konten dan relasi draft | Wajib |
+| `POST /admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Wajib |
 | `GET /admin/catalog/destinations` | `catalog.destination.read` | Filter/pagination | — |
 | `POST /admin/catalog/destinations` | `catalog.destination.manage` | Nama, slug, deskripsi, media | Wajib |
 | `GET /admin/pricing/packages` | `pricing.package.read` | Filter produk/status | — |
 | `POST /admin/pricing/packages` | `pricing.package.manage` | Kode slot A/B/C, konten dan nominal paket | Wajib |
-| `PUT /admin/pricing/packages/{id}` | `pricing.package.manage` | Field yang dapat diedit; tidak mengubah snapshot transaksi | Wajib |
+| `PUT /admin/pricing/packages/{packageId}` | `pricing.package.manage` | Field yang dapat diedit; tidak mengubah snapshot transaksi | Wajib |
 | `GET /admin/scheduling/departures` | `scheduling.departure.read` | Filter produk/tanggal/status | — |
 | `POST /admin/scheduling/departures` | `scheduling.departure.create` | Produk, jadwal, kapasitas, opsi Meeting Point | Wajib |
 | `PUT /admin/scheduling/departures/{id}` | `scheduling.departure.update` | Perubahan yang diizinkan terhadap state Departure | Wajib |
@@ -235,7 +235,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | `GET /admin/payments/submissions/{submissionId}` | `payment.submission.read` | Metadata submission dalam scope Booking; binary proof terpisah | — |
 | `GET /admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason; akses baca PAYMENT_PROOF berumur pendek dan diaudit | — |
 | `POST /admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` bernilai ACCEPTED atau REJECTED, `verifiedAmount?`, `reason`; ACCEPTED membuat PaymentTransaction agregat dan alokasi peserta atomik | Wajib |
-| `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, dan tahap pembayaran | — |
+| `GET /admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Due, recognized, outstanding, dan tahap pembayaran | — |
 | `GET /admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | Ringkasan alokasi, paid-share, remaining, refund ceiling, dan forfeiture per peserta; tanpa NIK | — |
 | `POST /admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `paymentTransactionReference`, `sourceReference`, `reason`, minimal dua peserta berbeda dan `amountDelta` bertanda; response batch append-only zero-sum | Wajib |
 | `GET /admin/payment-exceptions` | `payment.exception.read` | Filter status/provider/tanggal/Booking; daftar receipt yang belum diakui | — |
