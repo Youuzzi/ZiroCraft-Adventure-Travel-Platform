@@ -340,19 +340,19 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
 - add-on dipilih hanya jika tersedia untuk travel product terkait;
 - tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;
-- public CMS API reads only owner.published_revision_id while status=PUBLISHED; Admin preview reads current_draft_revision_id only; Booking pricing resolves the published TravelProduct snapshot, never mutable draft tables.
+- API CMS publik hanya membaca `owner.published_revision_id` saat status PUBLISHED; preview Admin hanya membaca `current_draft_revision_id`; kalkulasi harga Booking menggunakan snapshot TravelProduct yang telah dipublikasikan, bukan tabel draft yang masih dapat berubah.
 
 Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak menjamin integritas lintas baris dengan pola tersebut.
 
 ## 7. Strategi immutable dan audit
 
-- Published Page/TravelProduct/SiteConfiguration revision content is immutable. The only permitted revision-state update after publish is PUBLISHED → SUPERSEDED; published media associations cannot be inserted, changed, or deleted.
-- PrivateTripOffer content and offer lines become immutable at SENT. Only the Offer lifecycle status and accepted_at may transition once from SENT to a terminal outcome.
+- Konten revision Page/TravelProduct/SiteConfiguration yang telah dipublikasikan bersifat immutable. Satu-satunya perubahan state revision yang diizinkan setelah publish adalah PUBLISHED → SUPERSEDED; asosiasi media revision yang telah dipublikasikan tidak dapat ditambah, diubah, atau dihapus.
+- Konten PrivateTripOffer dan offer line menjadi immutable saat SENT. Hanya status lifecycle Offer dan `accepted_at` yang boleh berubah satu kali dari SENT ke hasil terminal.
 - PaymentTransaction, PaymentVerification, RefundPayout, BookingStatusHistory, BookingPriceSnapshot, BookingRefundPolicySnapshot, DepartureHistory, FinanceAdjustment, ReconciliationRecord, and AuditEvent are append-only.
-- RefundPayoutAttempt and NotificationDeliveryAttempt allow exactly one result finalization (PENDING/STARTED → SUCCEEDED/FAILED); attempt identity and amount are immutable and attempts cannot be deleted.
-- Outbox event identity and payload are immutable; only worker delivery metadata/status/lease/retry fields may change. Outbox rows cannot be deleted.
-- Enforce append-only tables with runtime database roles that lack UPDATE/DELETE and with defensive triggers. Corrections use a new adjustment/reversal/event, never overwrite historical facts.
-- Audit payload is sanitized: never store password hashes, tokens, MFA secrets, recovery codes, payment evidence bytes, full NIK, or excessive participant PII. Record actor, target entity, optional data subject, action/outcome/time, request correlation, and reason/legal basis for sensitive access/disclosure.
+- RefundPayoutAttempt dan NotificationDeliveryAttempt hanya mengizinkan satu finalisasi hasil (PENDING/STARTED → SUCCEEDED/FAILED); identitas dan nominal attempt bersifat immutable serta attempt tidak dapat dihapus.
+- Identitas event dan payload Outbox bersifat immutable; hanya metadata/status/lease/retry pengiriman worker yang boleh berubah. Row Outbox tidak dapat dihapus.
+- Tegakkan tabel append-only melalui role database runtime tanpa hak UPDATE/DELETE dan defensive trigger. Koreksi harus membuat adjustment/reversal/event baru, bukan menimpa fakta historis.
+- Payload audit harus disanitasi: jangan menyimpan password hash, token, MFA secret, recovery code, byte evidence pembayaran, NIK lengkap, atau PII peserta berlebihan. Catat aktor, entity target, data subject opsional, aksi/hasil/waktu, korelasi request, serta alasan/dasar hukum untuk akses atau disclosure sensitif.
 - `finance_adjustments.reference_type/reference_id` dan `audit_events.entity_type/entity_id` adalah pointer audit non-FK yang dinyatakan secara eksplisit, bukan relasi yang dijamin database.
 - `idempotency_records.response_reference` juga pointer non-FK agar dapat dipakai lintas use case; hasil harus diotorisasi ulang saat replay.
 
