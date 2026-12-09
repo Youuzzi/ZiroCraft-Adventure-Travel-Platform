@@ -110,12 +110,12 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Membuat temporary KTP upload intent | File metadata, size, MIME, checksum | Upload ID + short-lived write-only authorization ke private quarantine | Wajib |
 | `POST /public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Menyelesaikan transfer dan memulai scan | Completion metadata | Scan status PENDING_SCAN; backend memverifikasi object | Wajib |
 | `GET /public/checkout/contexts/{contextId}/uploads/{uploadId}` | Memeriksa status upload milik context | — | PENDING_SCAN/CLEAN/REJECTED; no storage key/URL | — |
-| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (setiap peserta mengirim field lengkap + ktpUploadIntentId) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran | Wajib |
-| `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Verified Booker access context/session | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
-| `GET /public/bookings/{reference}/payment-instructions` | Instruksi transfer aktif | Verified Booking access | Stage, expected amount, destination details, validity | — |
+| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (setiap peserta mengirim field lengkap + upload intent KTP) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
+| `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
+| `GET /public/bookings/{reference}/payment-instructions` | Instruksi pembayaran aktif | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Tahap, nominal, detail tujuan pembayaran, masa berlaku | — |
 | `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
 | `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status | Wajib |
-| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer dan menyelesaikan checkout | Verified recipient context + participant checkout data | Booking/Departure/payment summary | Wajib |
+| `POST /public/private-trip-offers/{offerCode}/accept` | Menerima Private Trip Offer dan menyelesaikan checkout | Verified recipient context + participant checkout data | Booking/Departure/payment summary; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
 | `POST /public/private-trip-offers/{offerCode}/decline` | Menolak Offer | Verified recipient context | Offer status | Wajib |
 
 ### 3.1 Contoh pembuatan Booking Open Trip
@@ -151,7 +151,7 @@ Header wajib: `Idempotency-Key: <random-unique-value>`.
 
 Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta, `checkoutParticipantSlotId`, dan `ktpUploadIntents[]` yang terikat pada slot yang benar; satu `bookerAttestation: true` mencakup seluruh pengajuan. Backend memvalidasi upload CLEAN dan meng-claim-nya menjadi RestrictedEvidenceRecord saat membuat BookingParticipant dalam transaksi yang sama. Booker dapat mengisi seluruh form peserta dalam satu sesi; tidak ada konfirmasi individual, akun pelanggan, token/link intake terpisah, atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
 
-Response sukses memuat:
+Response sukses memuat (selain header `Set-Cookie` untuk akses Booking):
 
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
@@ -224,7 +224,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, payment ob
 
 Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tidak ada public refund form V1. Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial payout tetap disabled sampai kebijakan disetujui.
 
-## 7. Operations dan Crew
+## 7. Operations dan Kru
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
@@ -265,7 +265,7 @@ Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang 
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range dan filter allowlist | — |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` | Parameter laporan | Wajib |
 
-Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan.
+Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan. Lampiran Expense dibuat melalui endpoint upload/attach terpisah setelah Expense dibuat; endpoint create Expense tidak menerima binary attachment.
 
 ## 9. Identitas, akses, audit, Outbox, dan Restricted Evidence
 
@@ -294,7 +294,7 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | Category, basis, duration/action, effective period | Wajib |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Wajib |
 
-Outbox worker memakai workload identity, bukan Admin session. Delivery bersifat at-least-once dan external side effect dilakukan setelah commit. AuditEvent append-only; Restricted Evidence encrypted/private, case-scoped, purpose-bound, dan tidak pernah memiliki public URL. Admin search hanya dari Booking/participant/Departure scope; tidak ada global KTP listing, NIK search, atau bulk export V1. Search, metadata read, dan file read adalah permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Jabatan Admin tidak otomatis memberi akses KTP. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan mengabaikan subject yang masih di-hold.
+Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunakan semantik at-least-once dan efek eksternal dilakukan setelah commit. AuditEvent bersifat append-only; Restricted Evidence dienkripsi, privat, dibatasi pada kasus/subject, terikat purpose, dan tidak pernah memiliki public URL. Admin search hanya dari Booking/participant/Departure scope; tidak ada global KTP listing, NIK search, atau bulk export V1. Search, metadata read, dan file read adalah permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Jabatan Admin tidak otomatis memberi akses KTP. Legal Hold menahan hanya subject yang tertaut; retention worker mengikuti policy aktif dan melewati subject yang masih berada dalam Legal Hold.
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
