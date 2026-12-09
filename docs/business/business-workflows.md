@@ -2,8 +2,6 @@
 
 > Status: Spesifikasi bisnis awal. State machine dan rincian domain final diselesaikan pada perancangan domain.
 >
-> **SG-002 hold:** Booking tetap berubah menjadi `CONFIRMED` setelah pembayaran DP/FULL terpilih berhasil diverifikasi. Live attendance/check-in/actual-departure dan registrasi Operations yang terkait SG-002 bukan delivery aktif saat ini; jangan menganggap manifest attendance atau port integrasinya tersedia sampai SG-002 secara eksplisit dibuka kembali.
-
 ## 1. Prinsip alur
 - Setiap proses memiliki aktor, prasyarat, hasil, dan kondisi gagal.
 - Status pemesanan berbeda dari status pembayaran.
@@ -82,7 +80,7 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber pembayaran dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
 7. Payout dicatat sebagai fakta tersendiri setelah transfer benar-benar dilakukan. Status Refund selesai hanya setelah jumlah payout sukses memenuhi jumlah yang disetujui.
 8. Pelepasan CapacityAllocation diputuskan terpisah dari DP hangus/refund dan dilakukan secara idempoten sesuai kebijakan operasional.
-9. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah Booking dibuat. Jika tidak ada pembayaran tepat waktu, Booking menjadi EXPIRED, CapacityAllocation dilepas tepat satu kali, dan instruksi aktif direvoke secara atomik. Aturan ini bukan masa berlaku instruksi BALANCE H-3.
+9. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah transaksi Booking commit. Jika tidak ada pembayaran tepat waktu, Booking menjadi EXPIRED, CapacityAllocation dilepas tepat satu kali, dan instruksi aktif direvoke secara atomik. Aturan ini bukan masa berlaku instruksi BALANCE H-3.
 10. Pembayaran yang dilaporkan setelah deadline dinilai memakai timestamp transaksi provider yang terautentikasi, bukan waktu webhook diterima atau timestamp dari browser/customer. Pembayaran yang terbukti selesai sebelum deadline tetapi callback-nya terlambat masuk rekonsiliasi terhadap status Booking dan kapasitas saat ini; dana yang benar-benar terlambat/ambigu juga masuk rekonsiliasi Admin. Tidak ada auto-reactivation atau reacquisition kapasitas.
 
 Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan oleh peserta (eligibility, time window, nominal refund/DP, biaya, sakit/kecelakaan, force majeure, penggantian peserta), konsekuensi H-3 bagi peserta yang masih berkomunikasi, dan kapan kapasitas dilepas tetap menunggu keputusan NUN. Partial/multiple payout dinonaktifkan sampai disetujui; rekomendasi V1 adalah satu payout sukses per Refund. Paid checkout production direkomendasikan diblokir bila belum ada refund policy resmi yang dipublikasikan, ditampilkan, disetujui, dan disimpan sebagai snapshot; status keputusan ini masih pending.
@@ -98,13 +96,13 @@ Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan 
 8. Penyelesaian perjalanan tidak mengubah fakta pembayaran secara implisit.
 
 ## 8. Pengelolaan konten
-1. Content Editor membuat atau mengubah halaman, artikel, FAQ, galeri, profil tim, atau media.
-2. Backend memvalidasi format, slug, relasi, dan izin.
-3. Konten disimpan sebagai draf.
-4. Pengguna dengan izin publikasi menerbitkan konten.
-5. API publik hanya menampilkan versi terbit.
-6. Perubahan slug mengikuti kebijakan pengalihan.
-7. Publikasi, penghapusan, dan perubahan penting dicatat pada audit.
+1. Content Editor membuat atau mengubah Page statis dan SiteConfiguration melalui template/field yang diizinkan; mengelola FAQ, navigasi, galeri, dan media sesuai kontrak.
+2. Konten profil/tim, bila dipakai, menjadi field pada template Page yang sesuai; Article bukan bagian CMS V1.
+3. Package, inclusion, itinerary, dan informasi produk perjalanan dikelola melalui capability Catalog/Pricing yang tersedia pada Admin content workspace; CMS Page tidak menjadi pemilik data produk.
+4. Backend memvalidasi schema, revision, relasi, media purpose, dan izin.
+5. Konten disimpan sebagai draf dan diterbitkan melalui revision lifecycle.
+6. API publik hanya menampilkan published snapshots; perubahan slug mengikuti kebijakan redirect.
+7. Publikasi dan perubahan penting dicatat pada audit.
 
 ## 9. Finance
 
