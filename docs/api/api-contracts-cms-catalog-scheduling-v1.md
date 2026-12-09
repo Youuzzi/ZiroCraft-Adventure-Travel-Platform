@@ -304,7 +304,7 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 | `ITINERARY_INCOMPATIBLE` | 422 | variant does not match product/package/Meeting Point mapping |
 | `CURRENCY_MISMATCH` | 422 | package, override, adjustment or add-on currency mismatch |
 | `PRICE_CONFIGURATION_INCOMPLETE` | 422 | required pricing basis is unresolved or invalid |
-| `DEPARTURE_NOT_BOOKABLE` | 422 | status/window/product/package not bookable |
+| `DEPARTURE_NOT_BOOKABLE` | 409 | Departure status atau booking window tidak lagi mengizinkan Booking; konflik terhadap state Departure saat ini |
 | `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made |
 
 ## 10. Daftar periksa kelengkapan kontrak
