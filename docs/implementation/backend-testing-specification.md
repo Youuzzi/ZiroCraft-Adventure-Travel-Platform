@@ -287,7 +287,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Batas policy: H-14 atau lebih awal = 100%; H-13 sampai H-7 = 50%; di bawah H-7 sampai H-0 = 0%.
 - Uji nominal DP 50%, 60%, 70%, dan FULL untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat.
 - Refund 50% harus menghasilkan partial refund yang valid, tidak melebihi paid-share peserta, dan hanya satu payout sukses untuk satu Refund.
-- Satu Refund peserta dapat merujuk sumber pembayaran DP dan BALANCE melalui join table; total source amount harus sama dengan basis perhitungan yang disetujui dan tidak melebihi paid-share peserta.
+- Satu Refund peserta dapat merujuk sumber pembayaran DP dan BALANCE melalui join table; setiap sumber wajib memiliki alokasi transaksi untuk peserta yang sama, sumber lintas peserta ditolak, source_amount tidak boleh melebihi refundable share alokasi, dan total sumber harus direkonsiliasi ke approved_amount/paid-share peserta.
 - Uji pembatalan peserta sebelum BALANCE dan setelah BALANCE: sumber transaksi refund hanya mencakup nominal yang benar-benar diterima untuk peserta tersebut.
 - Uji alokasi transaksi agregat ke peserta dengan pembulatan largest-remainder, tie-breaker stabil, replay idempoten, dan invariant jumlah alokasi = nominal transaksi sumber.
 - Uji under/overpayment: dana exception tidak boleh dialokasikan sebagai pembayaran yang diakui sebelum rekonsiliasi Admin yang diaudit.
