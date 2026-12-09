@@ -1,6 +1,8 @@
 # Spesifikasi Alur Bisnis
 
-> Status: Spesifikasi bisnis awal. State machine dan rincian domain final diselesaikan pada perancangan domain.
+> Status: Peta alur bisnis V1. Dokumen ini menjelaskan perjalanan pengguna dan urutan proses secara lintas domain; dokumen ini bukan sumber tunggal untuk invariant, lifecycle, aturan transaksi, atau kontrak API.
+>
+> **Urutan sumber kebenaran:** keputusan bisnis yang telah dikonfirmasi berada pada [Register Keputusan Bisnis NUN ADVENTURE V1](./client-decisions-and-open-items.md). Aturan perilaku tiap domain mengikuti spesifikasi domain dan lifecycle terkait. Batas atomisitas, locking, idempotency, dan rollback mengikuti [Spesifikasi Transaksi dan Konsistensi](../domain/transaction-specifications.md). Kontrak transport mengikuti dokumen pada direktori `docs/api/`. Dokumen ini merangkum alur end-to-end dan harus selaras dengan sumber-sumber tersebut; jika ditemukan konflik, jangan menafsirkan dokumen ini sebagai pengganti keputusan atau spesifikasi yang lebih otoritatif—rekonsiliasi seluruh dokumen terkait sebelum implementasi.
 >
 ## 1. Prinsip alur
 - Setiap proses memiliki aktor, prasyarat, hasil, dan kondisi gagal.
