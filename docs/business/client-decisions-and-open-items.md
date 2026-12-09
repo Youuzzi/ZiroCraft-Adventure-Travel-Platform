@@ -127,7 +127,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - [Refund and cancellation contracts](../domain/transaction-specifications.md)
 - [Implementation readiness](../implementation/implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/sg-001-booking-public-checkout-design.md)
-- [SG-003/SG-004 Controlled Operational Simplification](../implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority.
+- [Operational Model V1](../implementation/operational-model-v1.md) — aturan operasional V1 untuk PRE_TRIP, manifest, dan roster kru.
 - [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) — current roster proposal.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/sg-008-cms-media-purpose-isolation-design.md)
 
