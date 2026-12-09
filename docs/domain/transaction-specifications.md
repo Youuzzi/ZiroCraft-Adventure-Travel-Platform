@@ -505,5 +505,5 @@ Tidak boleh diisi dengan asumsi implementasi:
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
 - Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang; satu Booker-level attestation mencakup seluruh pengajuan. Tidak ada konfirmasi individual peserta, customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk mengikat temporary KTP upload ke peserta yang tepat. NIK/KTP tetap memakai restricted encrypted handling.
-- Booking confirmation trigger telah diputuskan product owner: verified selected DP stage (minimum 50%, below 100%) or verified FULL (100%) automatically changes Booking to CONFIRMED.
+- Booking confirmation trigger telah diputuskan product owner: verified aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL (100%) automatically changes Booking to CONFIRMED. Payment is not allocated to individual participants.
 
