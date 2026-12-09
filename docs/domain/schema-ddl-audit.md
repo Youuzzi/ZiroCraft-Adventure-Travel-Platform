@@ -31,7 +31,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 - BookingParticipant bukan akun User.
 - Record context/slot checkout SG-001 saat ini merupakan state intake sementara. NUN V1 hanya mengirim NIK sebagai teks; tidak ada upload KTP, KTP_FRONT, claim RestrictedEvidenceRecord, atau prasyarat scanner pada checkout.
-- Constraint KTP/NIK/ktp_address saat ini merupakan perilaku fisik khusus NUN V1 dan tetap menjadi discrepancy reuse Core sampai migration dokumen identitas berbasis policy diterapkan.
+- Baseline Prisma/main masih memiliki guard legacy NIK/KTP_FRONT/ktp_address dari desain sebelumnya. Ini bukan kontrak NUN V1 setelah keputusan 9 Desember: NUN hanya mengetik NIK dan alamat terdaftar, tanpa foto KTP. Guard KTP_FRONT harus dihapus dan field alamat diubah ke abstraksi generik melalui migration additive sebelum runtime checkout serta sebelum Core digunakan ulang.
 - Desain target Core menggunakan jenis dokumen identitas generik, konteks penerbit bila diwajibkan, referensi identitas terenkripsi, alamat terdaftar generik, serta kebutuhan Restricted Evidence yang ditentukan policy.
 - Restricted Evidence tetap terenkripsi/privat dan tidak pernah menjadi MediaAsset.
 
