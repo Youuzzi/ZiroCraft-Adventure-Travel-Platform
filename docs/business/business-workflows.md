@@ -79,8 +79,8 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 3. Sistem menilai snapshot kebijakan Booking, kategori pembatalan, waktu terhadap Departure, pembayaran yang benar-benar diakui, serta pengecualian yang disetujui.
 4. Petugas berwenang menerima/menolak permintaan atau mencatat keputusan pembatalan operator/keselamatan sesuai kewenangan.
 5. Hanya keputusan pembatalan yang diterima yang mentransisikan Booking ke CANCELLED. Keputusan dan alasan dicatat secara audit.
-6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber pembayaran dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
-7. Payout dicatat sebagai fakta tersendiri setelah transfer benar-benar dilakukan. Status Refund selesai hanya setelah jumlah payout sukses memenuhi jumlah yang disetujui.
+6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber transaksi pembayaran peserta dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
+7. Setiap Refund diselesaikan melalui tepat satu payout sukses dengan nominal sama persis dengan approved_amount. Payout attempt yang gagal dicatat terpisah dan bukan fakta uang keluar; payout sukses kedua untuk Refund yang sama tidak diperbolehkan.
 8. Pelepasan CapacityAllocation diputuskan terpisah dari DP hangus/refund dan dilakukan secara idempoten sesuai kebijakan operasional.
 9. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah transaksi Booking commit. Jika tidak ada pembayaran tepat waktu, Booking menjadi EXPIRED, CapacityAllocation dilepas tepat satu kali, dan instruksi aktif direvoke secara atomik. Aturan ini bukan masa berlaku instruksi BALANCE H-3.
 10. Pembayaran yang dilaporkan setelah deadline dinilai memakai timestamp transaksi provider yang terautentikasi, bukan waktu webhook diterima atau timestamp dari browser/customer. Pembayaran yang terbukti selesai sebelum deadline tetapi callback-nya terlambat masuk rekonsiliasi terhadap status Booking dan kapasitas saat ini; dana yang benar-benar terlambat/ambigu juga masuk rekonsiliasi Admin. Tidak ada auto-reactivation atau reacquisition kapasitas.
@@ -91,7 +91,7 @@ Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan 
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
 2. Admin meninjau manifest peserta serta total pembayaran, saldo, dan status pembayaran pada tingkat Booking; sistem tidak menampilkan status pembayaran individual peserta.
 3. Panduan packing/perlengkapan peserta ditulis sebagai konten editorial pada paket di CMS yang sudah ada; tidak ada checklist kesiapan internal atau evidence center.
-4. Admin mengoordinasikan peserta dan kru internal melalui WhatsApp/telepon sesuai SOP NUN. KTP, data kesehatan, dan identitas sensitif tidak dikirim ke grup; KTP tetap melalui Restricted Evidence pada checkout.
+4. Admin mengoordinasikan peserta dan kru internal melalui WhatsApp/telepon sesuai SOP NUN. NIK, alamat, data kesehatan, dan identitas sensitif tidak dikirim ke grup. NIK dikumpulkan sebagai teks pada form checkout dan dilindungi sebagai PII; foto/scan KTP tidak diunggah, tidak disimpan, dan tidak menggunakan Restricted Evidence pada NUN V1.
 5. Admin dapat mencatat CrewProfile yang ditugaskan pada roster Departure dengan role label bebas dan catatan opsional. Konfirmasi, availability, dan penggantian kru tetap offline.
 6. TripExecution mencatat pelaksanaan aktual. Checklist yang tersedia hanya ON_TRIP/POST_TRIP dan terikat pada TripExecution.
 7. Setelah perjalanan, petugas mencatat penyelesaian dan catatan operasional relevan.
