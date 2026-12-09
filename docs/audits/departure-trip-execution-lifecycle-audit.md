@@ -1,6 +1,6 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
-> Current authority: SG-001 and SG-008 schema migrations are merged. V1 PRE_TRIP preparation is handled through CMS participant guidance and offline NUN coordination; no readiness subsystem is required. The Departure manifest is derived from confirmed Booking and eligible CapacityAllocation, with no physical attendance/check-in workflow. The simple Departure crew roster is separate from execution-bound CrewAssignment. Current operating rules are defined in [Operational Model V1](../implementation/operational-model-v1.md).
+> Otoritas saat ini: migration schema SG-001 dan SG-008 telah digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../implementation/operational-model-v1.md).
 
 ## Cakupan
 
