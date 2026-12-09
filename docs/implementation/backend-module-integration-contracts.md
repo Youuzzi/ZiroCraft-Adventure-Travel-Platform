@@ -203,7 +203,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 - Booking Orchestrator mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking; memvalidasi ulang eligibility dan allocation_sequence; mengalokasikan kapasitas tujuan lebih dahulu; memperbarui `Booking.departure_id`; kemudian melepas alokasi asal. Seluruh langkah, counter, AuditEvent, Outbox, dan idempotency result berada dalam satu transaksi.
 - Harga, price/terms/refund-policy snapshot, PaymentObligation, status Booking, dan data peserta tidak berubah. Tidak ada charge, refund selisih, atau repricing. Bila alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap ACTIVE.
 - Riwayat CapacityAllocation mencatat sequence 1 untuk alokasi awal dan sequence 2 untuk satu kali reschedule. Tidak boleh ada alokasi sequence ketiga. BookingStatusHistory tidak dibuat karena status Booking tidak berubah; AuditEvent mencatat aktor, alasan, Departure asal/tujuan, dan waktu.
-- RESCHEDULE dari operator Departure cancellation tetap melalui resolution operator tersendiri; tidak menggunakan endpoint customer-requested reschedule.
+- RESCHEDULE dari operator Departure cancellation tetap melalui resolution operator tersendiri dan tidak memakai batas H-7 untuk permintaan pelanggan, tetapi mengonsumsi batas satu pemindahan total per Booking yang sama. Jika batas telah digunakan, resolution operator hanya dapat memilih FULL_REFUND.
 
 ### 4.6 Operations dan Departure History
 
