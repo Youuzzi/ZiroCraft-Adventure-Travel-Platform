@@ -45,7 +45,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 1. IdempotencyRecord (unique claim) untuk operasi idempoten.
 2. Departure yang terlibat, urut berdasarkan UUID menaik bila lebih dari satu.
 3. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
-4. TemporaryRestrictedUpload rows (khusus checkout finalization), urut berdasarkan UUID menaik.
+4. Checkout context dan participant slots yang relevan, setelah lock Departure/Offer sesuai urutan kanonis.
 5. Booking rows, urut berdasarkan UUID menaik.
 6. BookingCancellationRequest bila use case memutuskan cancellation.
 7. PaymentObligation.
@@ -56,7 +56,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 12. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
 14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
-Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. Checkout context/upload locks hanya digunakan pada finalization; upload-intent creation mengunci context → upload tanpa mengunci Departure/Booking, sedangkan cleanup hanya mengunci upload row dan tidak pernah mengambil lock parent.
+Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. Checkout context/upload locks hanya digunakan pada finalization; upload-intent creation mengunci context → upload tanpa mengunci Departure/Booking, sedangkan cleanup hanya mengunci upload row dan tidak pernah mengambil lock parent.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
@@ -124,19 +124,19 @@ Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan
 Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkripsi saat BookingParticipant disimpan.
 
 1. Website membuat PublicCheckoutContext dengan expiry terbatas dan CheckoutParticipantSlot yang dibuat server.
-2. Browser meminta TemporaryRestrictedUpload intent untuk slot yang benar; backend memberi write-only short-lived authorization untuk satu object di private quarantine storage.
+2. Browser tidak meminta upload KTP. Booker mengirim data peserta sebagai teks, termasuk NIK.
 3. Browser mengirim data peserta termasuk NIK sebagai string; backend memvalidasi format dan menerapkan enkripsi sebelum penyimpanan.
-4. Checkout hanya dapat difinalisasi setelah setiap KTP wajib berstatus CLEAN. TemporaryRestrictedUpload harus terikat pada PublicCheckoutContext + CheckoutParticipantSlot, belum expired, dan belum claimed.
+4. Checkout hanya dapat difinalisasi setelah seluruh field wajib peserta valid, termasuk NIK 16 digit.
 5. Upload authorization bukan akun pelanggan, login, OTP, invitation link, atau payment link. Tidak dikirim keluar dari sesi website.
 6. File tetap private dan tidak menjadi MediaAsset. Detail lifecycle, retry, cleanup, RBAC, dan audit ada di [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
-> Detailed checkout session, upload security, data field, migration, and acceptance contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Context and upload rows are temporary intake state; they do not replace Booking or RestrictedEvidenceRecord.
+> Detail checkout, data peserta, akses Booker, transaksi, dan kriteria penerimaan: [Desain SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md). Checkout context dan slot peserta adalah state intake sementara; tidak ada upload foto KTP.
 
 ### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim IdempotencyRecord.
 2. Untuk Open Trip, kunci Departure. Untuk Private Trip, gunakan urutan khusus PrivateTripRequest → PrivateTripOffer → Departure.
-3. Kunci PublicCheckoutContext, lalu TemporaryRestrictedUpload rows berdasarkan UUID menaik. Validasi cookie credential/context target, status/expiry/count, slot membership, exact object version/checksum, scan CLEAN, belum expired, dan belum claimed. Lock context/upload setelah Departure/Offer sesuai urutan kanonis; jangan melakukan storage/scanner call saat lock ditahan.
+3. Kunci PublicCheckoutContext dan validasi cookie credential, target, status/expiry/count, serta membership seluruh slot peserta. Tidak ada row upload KTP atau pemanggilan storage/scanner.
 4. Revalidasi status Departure/Offer, booking window, package, Meeting Point, participant count, refund-policy snapshot requirement, dan kapasitas.
 5. Hitung ulang harga dari data server yang konsisten.
 6. Buat Booker sesuai aturan no-PII-dedup; buat Booking berstatus awal `PENDING_PAYMENT`.
@@ -254,7 +254,7 @@ Satu Booking memiliki satu PaymentObligation untuk total tagihan. Semua nilai pe
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
 - `DEPOSIT_AND_BALANCE`: satu transaksi DP agregat pada pilihan 50%, 60%, atau 70%, lalu satu transaksi pelunasan seluruh sisa kewajiban.
 
-Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak instruksi berhasil diterbitkan; expiry dan rekonsiliasi dana terlambat sudah diputuskan pada Booking/Payment API §4.1–4.2. Aturan 15 menit tersebut tidak berlaku untuk instruksi `BALANCE`; masa berlaku instruksi BALANCE dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi tetap terbuka.
+Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak instruksi berhasil diterbitkan; expiry dan rekonsiliasi dana terlambat sudah diputuskan pada Booking/Payment API §4.1–4.2. Aturan 15 menit tersebut tidak berlaku untuk instruksi `BALANCE`; masa berlaku instruksi BALANCE tetap merupakan parameter engineering; konsekuensi H-3 sudah ditetapkan dan tidak bergantung pada komunikasi peserta.
 
 Untuk rencana DP, batas minimum dihitung dengan `ROUND(amount_due * 0.50, 2)`; `deposit_amount` aktual dapat lebih besar dari batas minimum tetapi harus kurang dari `amount_due`. BALANCE adalah sisa `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama.
 
