@@ -7,7 +7,7 @@
 
 This document is the navigation and completion index for SG-001 and SG-008. It is maintained as implementation planning evolves.
 
-Frozen documents remain authoritative and must not be edited during ordinary implementation. If a genuine contradiction or new requirement is found, stop the affected work and submit a separate change proposal with evidence, impact, and approval. Update this living tracker and living implementation plans only.
+Canonical specifications are changed only through a reviewed documentation/code change when verified implementation evidence or an approved business decision requires correction. Keep linked contracts, tests, and implementation status synchronized in the same change.
 
 ## 2. Canonical document map
 
@@ -140,7 +140,7 @@ No production database migration, provider provisioning, populated target prefli
 - [x] NUN V1 WNI-only policy recorded as tenant-level business policy; shared Core schema neutrality remains an engineering requirement.
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
-- [x] Controlled API contract change proposal for the §4.1 expiry discrepancy is documented and indexed.
+- [x] The canonical Booking/Payment API contract records the confirmed §4.1 initial payment-instruction expiry and reconciliation behavior.
 - [x] Booking/Payment API Contract §4.1–4.2 records the confirmed initial 15-minute expiry, `validUntil` response, server authority, existing state transitions, late-payment reconciliation, and explicit exclusion of later H-3 BALANCE instruction validity.
 - [x] Runtime, frontend, API, and scenario traceability reconciled against the amended contract; unresolved NUN operational decisions remain explicitly gated and are not hard-coded.
 - [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
