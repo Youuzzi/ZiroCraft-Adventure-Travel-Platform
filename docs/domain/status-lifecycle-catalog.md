@@ -274,7 +274,7 @@ Pelepasan kapasitas setelah pembatalan yang sah, implementasi persistence/runtim
 - Pilihan DP V1 adalah 50%, 60%, atau 70%; tidak ada nominal bebas atau pilihan persentase lain. FULL 100% tetap tersedia.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Kebijakan konfirmasi Booking telah diputuskan: pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70%, atau pembayaran FULL 100% yang terverifikasi, mengubah Booking menjadi CONFIRMED. Verifikasi pembayaran memanggil use case konfirmasi Booking; peserta pada Booking terkonfirmasi menjadi eligible untuk manifest. Tidak ada pencatatan kehadiran dan tidak ada alokasi/status pembayaran per peserta.
+- Kebijakan konfirmasi Booking telah diputuskan: pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70%, atau pembayaran FULL 100% yang terverifikasi, mengubah Booking menjadi CONFIRMED. Verifikasi pembayaran memanggil use case konfirmasi Booking; peserta pada Booking terkonfirmasi menjadi eligible untuk manifest. PaymentObligation dan transaksi provider tetap agregat, tetapi setiap transaksi terverifikasi memiliki ledger alokasi nominal internal per peserta untuk paid-share, remaining, refund ceiling, dan forfeiture; tidak ada transaksi provider individual atau identitas pengirim pada tingkat peserta. Tidak ada pencatatan kehadiran.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
