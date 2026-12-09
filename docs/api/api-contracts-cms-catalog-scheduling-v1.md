@@ -146,7 +146,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
 | PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Gallery items are CMS source records only; CMS_CONTENT media can be copied into Page/SiteConfiguration revisions. If the same binary is needed by a TravelProduct, Catalog must create a separate CATALOG_CONTENT asset copy before attaching it to a product revision. |
 
-Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint. Public Gallery is embedded in a published Page, SiteConfiguration or TravelProduct snapshot; no public /gallery source-table endpoint exists.
+Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem; belum tersedia pemilik revision immutable yang berdiri sendiri. Karena itu, output galeri publik harus ditanamkan/dirujuk melalui snapshot Page, SiteConfiguration, atau TravelProduct yang telah dipublikasikan. Tidak ada endpoint publikasi galeri tersendiri maupun endpoint publik yang membaca tabel sumber `/gallery` secara langsung.
 
 ## 4. Katalog Destinasi dan TravelProduct
 
@@ -192,7 +192,7 @@ Record sumber berikut dikelola melalui endpoint Admin yang dibatasi pada produk 
 | Safety notices | PUT `/admin/catalog/travel-products/{id}/safety-notices` | `catalog.product.update` | `title`, `content`, `severity`, `sortOrder` |
 | Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.media.manage` | `mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption` |
 
-Every referenced media asset must belong to the installation and have purpose CATALOG_CONTENT. Public use additionally requires CLEAN/PUBLIC and a published TravelProductRevision association. Relations are validated against product owner and cannot be attached across products without explicit permission.
+Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memiliki purpose CATALOG_CONTENT. Penggunaan publik juga mensyaratkan CLEAN/PUBLIC dan asosiasi ke TravelProductRevision yang dipublikasikan. Relasi divalidasi terhadap pemilik produk dan tidak dapat dipasang lintas produk tanpa permission eksplisit.
 
 ### 4.4 Endpoint Catalog publik
 
