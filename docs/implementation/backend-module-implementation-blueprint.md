@@ -179,9 +179,9 @@ Use case: create Open Trip Booking, capture data per participant, snapshot trans
 
 ### Acceptance tests
 
-Idempotent booking creation, participant/snapshot integrity, product/package/Meeting Point/itinerary compatibility, cancellation transitions, concurrent Offer acceptance, one Booking per Offer, Request/Offer mismatch, expiry replay, reschedule capacity transfer, dan PII access control.
+Pembuatan Booking idempoten, integritas peserta/snapshot, kompatibilitas product/package/Meeting Point/itinerary, transisi pembatalan, penerimaan Offer bersamaan, satu Booking per Offer, ketidakcocokan Request/Offer, replay setelah expiry, pemindahan kapasitas saat reschedule, dan kontrol akses PII.
 
-Kebijakan refund peserta, capacity release pasca pembatalan peserta, detail force majeure, dan prosedur under/overpayment tetap menunggu keputusan NUN.
+Kebijakan pembatalan peserta (termasuk alasan sakit/kecelakaan/force majeure, kelayakan, tenggat, dan perlakuan DP) serta SLA refund tetap menunggu keputusan NUN. Pelepasan kapasitas dan pemodelan exception under/overpayment merupakan pekerjaan engineering ZiroCraft, bukan pertanyaan kebijakan untuk NUN.
 
 ## 10. Pembayaran dan Refund
 
@@ -204,12 +204,12 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 - Refund approval bukan bukti uang dikirim. Hanya successful payout dihitung sebagai uang keluar.
 - Refund PAID hanya setelah successful payout aggregate memenuhi approved amount dan bukti/reference tersedia.
 - Refund ceiling diperiksa dalam transaksi dengan canonical source-payment locks.
-- Partial payout tidak diaktifkan sebelum persetujuan NUN.
+- Partial refund dan multiple payout dinonaktifkan pada baseline V1; satu Refund yang disetujui memiliki satu payout sukses. Tidak diperlukan persetujuan tambahan NUN untuk baseline ini.
 - NUN cancellation memberikan pilihan 100% refund dana diterima atau reschedule tanpa biaya; customer cancellation policy tetap belum final.
 
 ### Acceptance tests
 
-Payment stage amount, aggregate amount/status derivation (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`, absence of participant-level payment allocation, duplicate submission, concurrent verification, transaction uniqueness, under/overpayment, provider signature/replay jika gateway dipakai, refund ceiling race, failed payout retry, payout proof, PAID aggregate, dan Finance read isolation.
+Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`, tidak adanya alokasi pembayaran per peserta, submission duplikat, verifikasi bersamaan, keunikan transaksi, under/overpayment, signature/replay provider jika gateway digunakan, race batas refund, retry payout gagal, bukti payout, agregat PAID, dan isolasi pembacaan Finance.
 
 ## 11. Operations dan Kru
 
