@@ -285,3 +285,36 @@ PR audit putaran pertama saat ini mengubah 55 berkas: 53 dokumen isi dari baseli
 - **Indeks/tautan:** verifikasi seluruh relative link, rujukan dokumen, judul, nomor bagian, dan otoritas sumber.
 
 Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah juga belum boleh diberi status matang sebelum pemeriksaan isi lengkap dan rekonsiliasi silang selesai.
+
+## Catatan kemajuan audit silang API, Domain, Database, dan Integrasi — 9 Desember 2026
+
+### Pemeriksaan kontrak API
+
+- Empat dokumen kontrak API diperiksa sebagai satu kumpulan: kontrak ringkasan V1, Booking/Payment, CMS/Catalog/Scheduling, serta Operations/Finance/Outbox.
+- Pemindaian menemukan 220 baris endpoint dan 175 route unik setelah normalisasi parameter path. Sebanyak 45 baris berulang berada antara dokumen ringkasan lintas domain dan dokumen detail Operations/Finance; tidak ditemukan duplikasi route di dalam satu dokumen.
+- `api-contracts-v1.md` sekarang secara eksplisit menjadi ringkasan lintas domain; kontrak detail tiap domain menjadi sumber kebenaran untuk request/response, validasi, error, transaksi, dan keamanan.
+- Nama parameter path pada route ringkasan dan detail diselaraskan. Pemeriksaan ulang tidak menemukan perbedaan nama placeholder untuk route yang sama.
+- Seluruh tabel endpoint diperiksa jumlah kolomnya; ketidaksesuaian kolom pada tabel Restricted Evidence dan Refund payout proof diperbaiki.
+- Definisi route checkout context/unggahan KTP yang sebelumnya terulang pada dua bagian kontrak Booking digabung menjadi satu rujukan kanonis.
+- Konflik ringkasan API Expense attachment, Crew creation, step-up void, dan Outbox replay diselaraskan dengan kontrak detail.
+
+### Temuan lintas domain baru yang sudah dicatat
+
+1. **API-ACCESS-001 — akses Booker setelah checkout:** `PublicCheckoutContext` hanya berlaku 30 menit idle/2 jam absolute dan menjadi COMPLETED. Ia tidak dapat menjadi credential pembayaran sampai H-3. Desain additive `PublicBookingAccessGrant` telah ditambahkan pada SG-001, logical schema, Data Dictionary, API, authorization, integration, use case, testing, traceability, dan readiness. Migration belum dibuat dan API Booking belum boleh dinyatakan final.
+2. **API-ACCESS-002 — akses Private Trip Request/Offer:** workflow bisnis menetapkan pelanggan meninjau serta menerima/menolak Offer di website, tetapi kontrak belum memiliki endpoint public untuk membaca Request/Offer atau mekanisme verifikasi penerima. `offerCode` adalah locator, bukan credential. Desain request-scoped browser context/access grant masih menjadi pekerjaan engineering; jangan membuat akun pelanggan, OTP, magic link, atau participant-intake link.
+3. **PAY-EXCEPTION-001 — under/overpayment:** kontrak menyebut exception review, tetapi schema saat ini tidak memiliki aggregate untuk mencatat dana aktual yang diterima namun belum dapat diakui sebagai PaymentTransaction. Persistence unapplied receipt/payment exception dan alur rekonsiliasi harus dirancang sebelum kontrak Payment dinyatakan final.
+
+### Perbaikan lintas dokumen pada putaran ini
+
+- `transaction-and-state-boundaries.md` diringkas menjadi peta batas transaksi dan merujuk spesifikasi transaksi/lifecycle kanonis; daftar keputusan yang sebelumnya berulang tidak lagi menjadi sumber kedua.
+- Register keputusan bisnis, Data Dictionary, dan Spesifikasi Transaksi diselaraskan untuk pembatalan peserta, konsekuensi H-3, SLA refund, isi kebijakan refund, penyesuaian Meeting Point, dan retensi khusus.
+- Narasi teknis pada beberapa kontrak API, transaksi, schema, authorization, dan integrasi diterjemahkan ke Bahasa Indonesia. Identifier, enum, field, route, permission, dan istilah teknis tetap dipertahankan.
+- Seluruh perubahan tetap berupa dokumentasi. Tidak ada Prisma schema, migration, database, atau runtime yang diubah.
+
+### Gerbang yang belum ditutup
+
+- API belum matang: API-ACCESS-001, API-ACCESS-002, PAY-EXCEPTION-001, serta review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI masih harus diselesaikan.
+- Database belum matang: target additive baru belum boleh dianggap tersedia pada `main`; identity abstraction generik dan roster SG-004 tetap memiliki gerbang terpisah.
+- Application/Integration/Security/Testing belum boleh dinyatakan lengkap sebelum seluruh use case kritis memiliki kontrak dan acceptance evidence yang konsisten.
+- Audit bahasa seluruh 59 dokumen masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
+- PR #81 tetap Draft dan belum digabung ke `main`; CI perlu diperiksa ulang pada head terbaru sebelum status PR dilaporkan.
