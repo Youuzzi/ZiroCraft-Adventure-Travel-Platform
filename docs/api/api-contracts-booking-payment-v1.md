@@ -379,7 +379,7 @@ Rules:
 
 Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum ditetapkan. Daftar ini bukan daftar pertanyaan meeting NUN.
 
-1. **Runtime SG-001:** field peserta, Booker-level attestation, checkout context/participant slots, dan persistence unggahan KTP sementara sudah ada pada baseline Prisma/SQL di `main`. Runtime checkout, enkripsi/validasi usia, Restricted Evidence storage/scanner adapter, dan integrasi provider belum boleh diklaim tersedia sebelum dibuktikan pada source dan pengujian.
+1. **Runtime SG-001:** field peserta, Booker-level attestation, checkout context/participant slots, dan artefak persistence upload KTP lama masih ada pada baseline Prisma/SQL di `main`. Artefak KTP tersebut tidak boleh digunakan dan perlu dibersihkan melalui migration additive sebelum runtime checkout. Runtime checkout, enkripsi NIK, validasi usia, dan integrasi provider belum boleh diklaim tersedia sebelum dibuktikan pada source dan pengujian.
 2. **Dokumen tambahan per tujuan:** jangan menambah field/dokumen generik. Persyaratan tambahan hanya diproses jika ada ketentuan resmi spesifik untuk tujuan/izin yang ditunjukkan NUN.
 3. **Akses Booking setelah checkout:** kontrak `PublicBookingAccessGrant` sudah dirancang pada SG-001 dan dokumen lintas domain. Persistence migration serta runtime cookie belum tersedia; kehilangan cookie tidak memiliki pemulihan mandiri V1 dan ditangani melalui kanal resmi NUN.
 4. **Akses Request/Offer Private Trip:** API-ACCESS-002 masih terbuka. Website membutuhkan public read Request/Offer dan verifikasi penerima melalui request-scoped browser context/access grant. ZiroCraft menyelesaikan desain ini tanpa akun pelanggan, password, OTP, magic link, atau participant-intake link.
@@ -391,7 +391,7 @@ Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum dit
 10. **Provider pembayaran:** pemilihan provider, konfigurasi webhook, QRIS, Virtual Account, e-Wallet, dan rekonsiliasi manual adalah pekerjaan integrasi ZiroCraft. Ketersediaan metode tidak boleh diklaim sebelum provider benar-benar terintegrasi dan diuji.
 11. **Pemisahan aktor persetujuan dan payout:** merupakan keputusan kontrol internal yang dinilai melalui threat/risk dan matriks permission oleh ZiroCraft. Jangan menjadikannya pertanyaan NUN tanpa kebutuhan bisnis yang terbukti.
 
-Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan seluruh data peserta langsung dalam satu sesi checkout yang diisi Booker. Checkout context dan participant slot hanya identifier teknis sementara untuk mengikat unggahan KTP ke peserta yang tepat; keduanya bukan tautan undangan, akun pelanggan, atau alur intake terpisah. Jangan menghidupkan kembali desain invitation link atau OTP.
+Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan seluruh data peserta langsung dalam satu sesi checkout yang diisi Booker. Checkout context dan participant slot hanya identifier teknis sementara untuk mengikat sesi checkout dan urutan peserta; keduanya bukan tautan undangan, akun pelanggan, atau alur intake terpisah. Jangan menghidupkan kembali desain invitation link atau OTP.
 
 
 ## 11. Persyaratan peserta dan pembayaran yang sudah dikonfirmasi klien
