@@ -130,17 +130,33 @@ Request:
   "departureId": "uuid",
   "pricePackageId": "uuid",
   "meetingPointId": "uuid",
-  "addOns": [
-    { "addOnId": "uuid", "quantity": 1 }
-  ],
   "booker": {
     "fullName": "Nama Pemesan",
     "email": "pemesan@example.com",
-    "phone": "+62..."
+    "phone": "081234567890"
   },
-  "participantCount": 2,
-  "bookerAttestation": true,
+  "participantCount": 1,
   "participants": [
+    {
+      "checkoutParticipantSlotId": "uuid",
+      "fullName": "Nama Peserta",
+      "dateOfBirth": "1998-05-12",
+      "nik": "0123456789012345",
+      "gender": "FEMALE",
+      "phone": "081234567891",
+      "ktpAddress": "Alamat sesuai KTP",
+      "hikingBookingCode": "MRB-2026-001234",
+      "healthNotes": null,
+      "emergencyContact": {
+        "name": "Kontak Darurat",
+        "relationship": "Orang Tua",
+        "phone": "081234567892"
+      }
+    }
+  ],
+  "bookerAttestation": true,
+  "addOns": [
+    { "addOnId": "uuid", "quantity": 1 }
   ],
   "paymentPlan": "DEPOSIT_AND_BALANCE",
   "depositPercentage": 50
@@ -156,7 +172,7 @@ Response sukses memuat (selain header `Set-Cookie` untuk akses Booking):
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (50, 60, or 70 for DEPOSIT_AND_BALANCE), `depositAmount` (server-calculated from the total Booking amount), `nextPaymentStage`. These are Booking-level aggregate amounts; no participant-level payment allocation or status is returned.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (50, 60, atau 70 untuk DEPOSIT_AND_BALANCE), `depositAmount` (dihitung server dari total Booking), dan `nextPaymentStage`. Nilai ini merupakan ringkasan agregat Booking; respons publik checkout tidak mengembalikan ledger alokasi atau status pembayaran peserta. Pembacaan alokasi internal hanya tersedia melalui endpoint Admin `GET /admin/bookings/{bookingId}/payment-allocations` dengan permission khusus.
 - `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
@@ -210,28 +226,33 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 
 | Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
-| `GET /admin/bookings` | `booking.read` | Filter/pagination | — |
-| `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, payment summary | — |
+| `GET /admin/bookings` | `booking.read` | Filter/pagination; daftar Booking | — |
+| `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, ringkasan pembayaran | — |
 | `POST /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.create` | `scopeType=BOOKING|PARTICIPANT`, `participantReference` wajib untuk PARTICIPANT, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
-| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` | Keputusan, alasan, policy snapshot | Wajib |
-| `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination | — |
-| `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | Wajib |
-| `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, stages | — |
-| `GET /admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | — | Atribusi nominal, paid-share, remaining, refund ceiling, forfeiture per peserta | — |
-| `POST /admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | Peserta, delta, alasan, referensi sumber | Adjustment append-only | Wajib |
-| `GET /admin/payment-exceptions` | `payment.exception.read` | Filter status/provider/tanggal/Booking | Exception receipt yang belum diakui | — |
-| `GET /admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | — | Detail receipt, bukti sumber, resolusi | — |
-| `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents` | `payment.exception.resolve` + fresh MFA step-up | Metadata file | Intent `REFUND_PROOF` + RESTRICTED yang terikat pada exception | — |
-| `GET /admin/payment-exceptions/{exceptionId}/proof` | `payment.exception.proof.read` + fresh MFA step-up | Reason | Binary bukti pengembalian dana; scope exception + audit | — |
-| `POST /admin/payment-exceptions/applications` | `payment.exception.resolve` + fresh MFA step-up | Obligation, stage, exception references, reason | PaymentTransaction dan aplikasi receipt | Wajib |
-| `POST /admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, alasan, bukti sesuai resolusi | PaymentExceptionResolution | Wajib |
-| `GET /admin/refunds` | `payment.refund.read` | Filter status | — |
-| `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Sumber PaymentTransaction, requested amount, reason | Wajib |
-| `POST /admin/refunds/{id}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount dan decision reason | Wajib |
-| `POST /admin/refunds/{id}/payout-attempts` | `payment.refund.payout` + step-up | Payout attempt reference dan nominal yang diotorisasi | Wajib |
-| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Successful payout proof/reference/amount or failed attempt details | Wajib |
+| `GET /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.review` | Riwayat permintaan dalam scope Booking; filter scope/peserta opsional | — |
+| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh MFA step-up | Keputusan, alasan, dan policy evaluation snapshot | Wajib |
+| `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination; metadata klaim pembayaran | — |
+| `GET /admin/payments/submissions/{submissionId}` | `payment.submission.read` | Metadata submission dalam scope Booking; binary proof terpisah | — |
+| `GET /admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason; akses baca PAYMENT_PROOF berumur pendek dan diaudit | — |
+| `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision=ACCEPTED|REJECTED`, `verifiedAmount?`, `reason`; ACCEPTED membuat PaymentTransaction agregat dan alokasi peserta atomik | Wajib |
+| `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, dan tahap pembayaran | — |
+| `GET /admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | Ringkasan alokasi, paid-share, remaining, refund ceiling, dan forfeiture per peserta; tanpa NIK | — |
+| `POST /admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `paymentTransactionReference`, `sourceReference`, `reason`, minimal dua peserta berbeda dan `amountDelta` bertanda; response batch append-only zero-sum | Wajib |
+| `GET /admin/payment-exceptions` | `payment.exception.read` | Filter status/provider/tanggal/Booking; daftar receipt yang belum diakui | — |
+| `GET /admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | Detail receipt, sumber bukti, dan resolusi; raw payload tidak diekspos | — |
+| `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents` | `payment.exception.resolve` + fresh MFA step-up | Metadata file; intent REFUND_PROOF + RESTRICTED terikat pada exception | — |
+| `GET /admin/payment-exceptions/{exceptionId}/proof` | `payment.exception.proof.read` + fresh MFA step-up | Reason; akses binary bukti RETURN_FUNDS dalam scope exception dan diaudit | — |
+| `POST /admin/payment-exceptions/applications` | `payment.exception.resolve` + fresh MFA step-up | Obligation, stage, exception references, reason; membuat PaymentTransaction dan aplikasi receipt secara atomik jika nominal tahap tepat | Wajib |
+| `POST /admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, alasan, dan bukti sesuai resolusi | Wajib |
+| `GET /admin/refunds` | `payment.refund.read` | Filter status/Booking/tanggal; ringkasan Refund | — |
+| `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Peserta, transaksi sumber yang memiliki alokasi untuk peserta sama, dan alasan; nominal eligible dihitung server | Wajib |
+| `POST /admin/refunds/{id}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount, dan decision reason | Wajib |
+| `POST /admin/refunds/{id}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference`; membuat payout attempt PENDING | Wajib |
+| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file; intent REFUND_PROOF + RESTRICTED terikat ke payout attempt | — |
+| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Data sukses (amount/reference/proof intent/paidAt) atau kegagalan (code/reason); RefundPayout hanya untuk payout sukses | Wajib |
+| `GET /admin/refunds/{id}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason; akses baca REFUND_PROOF berumur pendek dan diaudit | — |
 
-Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tidak ada public refund form V1. Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Partial refund didukung sesuai policy 50%; satu payout sukses per Refund, multiple successful payout tidak diaktifkan.
+Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tidak ada public refund form V1. Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Kebijakan refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu payout sukses per Refund; multiple successful payout tidak diaktifkan.
 
 ## 7. Operations dan Kru
 
@@ -344,7 +365,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 
 - Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat tingkat Booking sebesar 50%, 60%, atau 70% dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Semua produk Open Trip dan Private Trip mendukung DP. Tidak ada PaymentObligation atau transaksi provider individual per peserta. Namun setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta; paid-share, remaining, refund ceiling, dan forfeiture dihitung dari ledger. Ledger tidak mencatat atau menebak siapa yang mengirim dana.
 - Batas pelunasan: paling lambat H-3 sebelum Departure.
-- Metode yang ditargetkan: QRIS, Virtual Account, dan e-Wallet; integrasi provider tetap menjadi dependensi engineering.
+- Provider pembayaran V1 yang dipilih adalah Midtrans untuk metode QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, konfigurasi webhook, serta pengujian settlement/reconciliation tetap menjadi dependensi engineering; metode tidak boleh dinyatakan aktif sebelum integrasi diverifikasi.
 - Admin dapat merekonsiliasi dana yang benar-benar diterima secara manual setelah memeriksa mutasi rekening/catatan provider; bukti yang diunggah saja bukan transaksi yang diakui.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
 - Booking menjadi CONFIRMED setelah pembayaran awal agregat tingkat Booking yang dipilih sebesar 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100%, berhasil diverifikasi. Transisi ini dijalankan sistem. Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure; tidak ada attendance record atau workflow registrasi Operations.
