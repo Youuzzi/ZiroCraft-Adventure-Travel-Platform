@@ -307,9 +307,10 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 ### Perbaikan lintas dokumen pada putaran ini
 
 - `transaction-and-state-boundaries.md` diringkas menjadi peta batas transaksi dan merujuk spesifikasi transaksi/lifecycle kanonis; daftar keputusan yang sebelumnya berulang tidak lagi menjadi sumber kedua.
-- Register keputusan bisnis, Data Dictionary, dan Spesifikasi Transaksi diselaraskan untuk refund Tigadewa, pembatalan/reschedule per peserta, H-3/H-0 forfeiture, input NIK tanpa upload KTP, Midtrans, harga pembangunan, dan onboarding. SLA refund publik opsional tidak menjadi penghambat desain.
+- Register keputusan bisnis, Data Dictionary, dan Spesifikasi Transaksi diselaraskan untuk refund Tigadewa, pembatalan/reschedule per peserta, H-3/H-0 forfeiture, input NIK tanpa upload KTP, Midtrans, harga pembangunan, dan onboarding. Ledger alokasi peserta, refund multi-sumber DP/BALANCE, dan adjustment append-only ditambahkan pada Domain/Database/API/Testing. SLA refund publik tidak dijanjikan pada V1.
 - Narasi teknis pada beberapa kontrak API, transaksi, schema, authorization, dan integrasi diterjemahkan ke Bahasa Indonesia. Identifier, enum, field, route, permission, dan istilah teknis tetap dipertahankan.
 - Register onboarding NUN dipisahkan dari keputusan desain: hanya identitas brand final, kontak resmi, dan domain bila sudah ada yang perlu dikumpulkan; UI/UX menjadi tanggung jawab ZiroCraft dengan referensi Tiga Dewa Adventure; konten bisnis diisi NUN melalui CMS/Catalog.
+- Kontrak akses Private Trip Request/Offer melalui `PublicPrivateTripRequestAccessGrant` hash-only dan endpoint public read/accept/decline telah ditetapkan pada API, schema, otorisasi, traceability, readiness, dan testing; migration/runtime belum dibuat.
 - Seluruh perubahan tetap berupa dokumentasi. Tidak ada Prisma schema, migration, database, atau runtime yang diubah.
 
 ### Gerbang yang belum ditutup
