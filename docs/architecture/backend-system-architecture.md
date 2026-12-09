@@ -132,14 +132,13 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 - Security hardening Identity/Access dan integration test PostgreSQL.
 - Deployment, backup/restore, observability, dan operational runbook.
 
-## Keputusan bisnis NUN yang masih terbuka
+## Keputusan bisnis terkonfirmasi dan dependensi onboarding
 
-- Kebijakan pembatalan yang diminta peserta: kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule.
-- Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
-- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
-- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+Tidak ada keputusan bisnis wajib tambahan dari NUN yang saat ini menghalangi desain V1. Keputusan refund/cancellation peserta, forfeiture H-3, reschedule, DP/FULL, Meeting Point default nol, batas usia, NIK tanpa unggahan KTP, serta batas operasional PRE_TRIP/attendance telah ditetapkan dan dirujuk ke [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Dokumen arsitektur tidak boleh membuka kembali keputusan tersebut sebagai pertanyaan klien.
 
-Masa berlaku instruksi BALANCE, penanganan under/overpayment, pelepasan kapasitas setelah pembatalan yang sah, hold kapasitas Private Trip, locking, shared kernel, storage, job/queue, scheduler, dan observability merupakan keputusan engineering ZiroCraft. Jangan menanyakannya kepada NUN sebagai keputusan desain.
+Materi yang masih dapat menyusul adalah redaksi final kebijakan refund untuk CMS, kontak resmi, identitas visual/logo, onboarding merchant Midtrans, serta bukti/dasar legal-operasional retensi atau dokumen khusus bila memang diwajibkan otoritas. Materi ini dicatat sebagai dependensi onboarding/compliance, bukan keputusan desain bisnis yang memblokir dokumentasi.
+
+Masa berlaku teknis instruksi BALANCE mengikuti konfigurasi/provider contract dengan jatuh tempo pelunasan H-3; penanganan under/overpayment, pelepasan kapasitas, hold kapasitas Private Trip, locking, shared kernel, storage, job/queue, scheduler, dan observability merupakan tanggung jawab engineering ZiroCraft. Jangan meminta NUN menentukan detail arsitektur atau implementasi.
 
 
 ## Implementation readiness
