@@ -40,6 +40,7 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 | Gap | Status pada main | Consequence |
 |---|---|---|
 | SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main saat ini masih memiliki PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, dan guard KTP_FRONT dari rancangan lama. Keputusan Owner 9 Desember 2026 menghapus upload foto KTP dari NUN V1; migration additive harus menghapus TemporaryRestrictedUpload dan guard KTP yang tidak lagi diperlukan sebelum runtime checkout. Booker tetap mengisi seluruh peserta; NIK dikirim sebagai teks terenkripsi. Tidak ada akun pelanggan, OTP, atau participant intake link. |
+| REFUND-PAYOUT-001 one successful payout per Refund | Main hanya memiliki UNIQUE (refund_id, payout_sequence), belum membatasi satu payout sukses per Refund | Target DDL menambah UNIQUE (refund_id); retry/failure tetap dicatat pada RefundPayoutAttempt. Migration additive dan constraint/concurrency test belum dibuat |
 | SG-003 PRE_TRIP readiness/persistence | Dihapus dari scope V1; migration main membatasi CHECK ke ON_TRIP/POST_TRIP only | Tidak ada DeparturePreparation atau PRE_TRIP checklist template; migration menolak legacy/unknown scope tanpa menghapus data |
 | SG-004 minimal Departure crew roster | Belum dimigrasikan | Kontrak roster sederhana per Departure sudah ditetapkan; persistence migration dan runtime CRUD belum diimplementasikan. Execution-bound CrewAssignment tetap terpisah |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |
@@ -54,7 +55,7 @@ Keputusan berikut tidak boleh disimpulkan dari schema:
 - Booking menjadi CONFIRMED otomatis setelah pembayaran DP agregat pada tingkat Booking diverifikasi sebesar 50%, 60%, atau 70%, atau pembayaran FULL 100%;
 - kebijakan refund/cancellation peserta, reschedule, dan forfeiture per peserta telah dikonfirmasi pada register keputusan; schema tidak boleh menjadi sumber tunggal policy atau mengubah aturan tersebut;
 - aktivasi paid checkout production tetap mensyaratkan policy/refund terms yang telah disetujui dipublikasikan, ditampilkan kepada Booker, dan disimpan sebagai snapshot Booking;
-- aktivasi partial/multiple payout;
+- Refund parsial diperbolehkan sesuai policy snapshot, tetapi satu Refund hanya memiliki satu payout sukses; percobaan gagal dicatat terpisah dan tidak menjadi fakta uang keluar;
 - masa berlaku instruksi BALANCE merupakan keputusan engineering; expiry 15 menit untuk instruksi awal FULL/DEPOSIT, tenggat H-3, dan rekonsiliasi pembayaran terlambat telah ditetapkan;
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
