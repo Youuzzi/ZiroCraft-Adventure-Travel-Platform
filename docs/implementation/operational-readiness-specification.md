@@ -209,7 +209,7 @@ Incident runbook minimum:
 - Session/token compromise: revoke affected sessions, investigate source, rotate dependent secrets bila diperlukan.
 - MFA encryption key compromise/loss: follow versioned rotation/recovery runbook; no plaintext bypass.
 - Payment incident: freeze affected verification/payout workflow, reconcile source transactions, preserve proof and AuditEvent.
-- Restricted Evidence disclosure incident: restrict access, preserve legal hold if appropriate, document recipient/scope/basis and notify according to legal policy.
+- Insiden pengungkapan Restricted Evidence: batasi akses, pertahankan legal hold bila sesuai, dokumentasikan penerima/scope/dasar akses, dan lakukan pemberitahuan mengikuti kebijakan hukum yang berlaku.
 - Data leak: isolate affected surface/storage, preserve sanitized logs, assess subjects/data category/legal basis, invoke response/legal process.
 - Provider outage: keep source transaction state durable, retry via Outbox, avoid duplicate business effects.
 - Database/storage failure: stop unsafe writes, restore only through approved recovery plan.
