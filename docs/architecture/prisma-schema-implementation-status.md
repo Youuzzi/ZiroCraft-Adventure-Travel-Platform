@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 9 Desember 2026 setelah PR #66 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#66 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 9 Desember 2026 setelah PR #68 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#68 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -18,7 +18,7 @@
 
 - Migration SG-003 membatasi scope checklist ke ON_TRIP/POST_TRIP dan fail-closed bila menemukan scope legacy/tidak dikenal.
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
-- Delapan migration menjadi baseline CI pada main. Main CI #47932644722 berhasil pada baseline schema; PR #62–#64 CI #48238102958, #48238600676, dan #48238938738 kemudian kembali menjalankan clean PostgreSQL migration/catalog assertions, Prisma validation, lint, typecheck, tests, dan build dengan hasil sukses. Clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
+- Delapan migration menjadi baseline CI pada main. Main CI #47932644722 berhasil pada baseline schema; PR #62–#68 kemudian kembali menjalankan clean PostgreSQL migration/catalog assertions, Prisma validation, lint, typecheck, tests, dan build dengan hasil sukses; CI PR #66 #48249622594, PR #67 #48251404074, dan PR #68 #48252201934 juga lulus. Clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
 
 ## 2. Migration and CI scope
 
