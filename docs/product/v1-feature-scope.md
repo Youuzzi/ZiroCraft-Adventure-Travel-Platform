@@ -28,7 +28,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Kru | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
 | Audit | Jejak tindakan sensitif | V1 | Aktor, waktu, tindakan, objek |
 | Keamanan | Owner bootstrap, RBAC, sesi, MFA sensitif | V1 | Kebijakan rinci di perancangan keamanan |
-| Gateway pembayaran | Pembayaran otomatis | Ditunda/opsional | Setelah penyedia dan biaya disepakati |
+| Integrasi provider pembayaran | Integrasi QRIS, Virtual Account, dan e-Wallet | Target V1; runtime bergantung implementasi provider | Pemilihan provider dan konfigurasi merupakan pekerjaan engineering; metode tidak boleh diklaim tersedia sebelum integrasi teruji |
 | Akun pelanggan | Registrasi dan riwayat mandiri | Ditunda | Guest booking cukup |
 | Aplikasi native | Android/iOS | Ditunda | Website responsif dahulu |
 | Marketplace | Banyak operator dalam satu instalasi | Ditunda | Tidak sesuai model instalasi |
@@ -40,7 +40,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 ## 3. Rincian batas V1
 
 ### 3.1 CMS dan publikasi
-- Halaman perusahaan/kebijakan, FAQ, galeri, profil tim sebagai konten template, navigasi, header/footer, media, dan metadata SEO.
+- Halaman Home/About/Services/Contact, kebijakan, FAQ, galeri/portofolio, navigasi, Header/Footer, media, dan metadata SEO.
 - Artikel tidak termasuk CMS V1; model Article pada schema tidak menjadi endpoint publik/admin sampai revisioning dan scope-nya disetujui.
 - Konten memiliki status draf dan terbit.
 - API publik hanya mengembalikan konten terbit.
@@ -116,19 +116,19 @@ Hal yang masih menunggu keputusan NUN:
 1. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
 2. Konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi/berkomunikasi; asumsi no-response/no-show tetap sementara dan wajib dikonfirmasi sebelum menjadi policy final.
 3. Kapan capacity allocation dilepas setelah participant-side cancellation.
-4. Keputusan go-live refund policy gate untuk paid checkout; rekomendasi engineering adalah block production checkout tanpa published, displayed, accepted policy snapshot.
-5. Apakah partial/multiple payout diaktifkan; rekomendasi V1 satu payout sukses per Refund.
+4. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan. Gerbang publikasi, persetujuan, dan penyimpanan snapshot sebelum checkout berbayar production merupakan tanggung jawab engineering.
+5. SLA refund yang akan dijanjikan kepada pelanggan, termasuk apakah target tujuh hari digunakan dan kapan hitungan dimulai.
 6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
 7. Retention durations per category bila tidak sudah ditentukan hukum.
-8. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
+8. Durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
 
 Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
 
-Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Pilihan DP sudah ditetapkan pada 50%, 60%, atau 70%; backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas.
+Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, state machine, pelepasan kapasitas setelah pembatalan yang sah, model exception pembayaran, partial/multiple payout (dinonaktifkan pada baseline V1), serta provider pembayaran adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Pilihan DP sudah ditetapkan pada 50%, 60%, atau 70%; backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas.
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
-Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
+Konsekuensi H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar juga tetap menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final. Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
 
 ## 7. Rekonsiliasi keputusan klien
 
