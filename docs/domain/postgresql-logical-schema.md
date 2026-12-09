@@ -19,7 +19,7 @@ Prinsip penting:
 - Private Trip memakai konfigurasi kapasitas tersendiri; satu booking Private Trip dapat mengalokasikan satu unit rombongan, sementara jumlah peserta aktual tetap dicatat.
 - Private Trip dapat menggunakan harga standar yang ditampilkan publik atau penawaran khusus yang dibuat admin untuk kebutuhan di luar paket publik.
 - Satu Booking memiliki satu kewajiban pembayaran total. Pelanggan memilih bayar penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak termasuk V1.
-- Refund peserta mengikuti kebijakan yang dapat dikonfigurasi. Kelayakan, jendela, perlakuan DP, nominal/potongan, alasan, dan reschedule masih menunggu penetapan NUN; kebijakan pembatalan oleh NUN sudah ditetapkan terpisah.
+- Refund peserta mengikuti kebijakan Tigadewa yang telah dikonfirmasi: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 termasuk H-0 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
 - Satu produk perjalanan utama dapat memiliki beberapa add-on. Pembelian beberapa produk perjalanan utama dalam satu Booking tidak termasuk V1.
 
 ## 2. Konvensi skema
@@ -229,7 +229,7 @@ Kebijakan pembatalan yang diminta peserta (kelayakan, nominal, potongan, tenggat
 | `departure_history_records` | Existing: `id`, `departure_id`, `trip_execution_id`, `revision_number`, `snapshot_data`, `captured_at`, `captured_by_user_id`, `created_at`; V1 does not add attendance revision semantics | Snapshot final jadwal, produk/format, Meeting Point, itinerary, kru, dan fakta operasional; UNIQUE (`departure_id`, `revision_number`); append-only; revision > 1 memerlukan reason |
 | `departure_history_participants` | Field existing: `id`, `departure_history_record_id`, `participant_id`, `participant_reference_snapshot`, `booking_reference_snapshot`, `was_present`, `actually_departed`, `attendance_recorded_at`; kolom nullable yang sudah ada tetap dipertahankan pada schema fisik tetapi tidak diisi oleh V1; snapshot peserta hanya merepresentasikan referensi pendaftaran | Snapshot referensi peserta terdaftar yang immutable; tidak mencatat kehadiran fisik atau keberangkatan aktual; tidak menyimpan nama/NIK/binary evidence |
 | `data_retention_policies` | `id`, `data_category`, `policy_version`, `retention_basis`, `retention_days`, `retention_action`, `effective_from`, `effective_until`, `status`, `approved_by_user_id`, `created_at` | Policy versioned per kategori; retention_days nullable sampai disetujui; tidak ada auto-delete sebelum policy ACTIVE dan tervalidasi |
-| `restricted_evidence_records` | `id`, `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, `retention_policy_id`, `retention_basis`, `retained_until`, `created_at`, `created_by_user_id` | SG-001 adds composite FK `(participant_id, booking_id)` to BookingParticipant and one KTP_FRONT per participant/Booking; bukti sensitif di encrypted private object storage; FK peserta/Booking ON DELETE RESTRICT sampai bukti dihapus/anonymized secara sah; akses sangat terbatas; bukan media CMS publik; retensi harus punya dasar terdokumentasi |
+| `restricted_evidence_records` | `id`, `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, `retention_policy_id`, `retention_basis`, `retained_until`, `created_at`, `created_by_user_id` | RestrictedEvidenceRecord tidak digunakan untuk foto KTP pada NUN V1; tidak ada satu KTP_FRONT per peserta/Booking. Jika Core mempertahankan evidence generik untuk tenant lain, asosiasi harus mengikuti policy tenant dan tidak aktif pada checkout NUN. FK peserta/Booking ON DELETE RESTRICT sampai bukti dihapus/anonymized secara sah; akses sangat terbatas; bukan media CMS publik; retensi harus punya dasar terdokumentasi |
 | `legal_hold_cases` | `id`, `case_reference`, `reason`, `authority_reference`, `status`, `opened_at`, `opened_by_user_id`, `closed_at`, `closed_by_user_id` | Legal Hold menangguhkan penghapusan hanya untuk data yang tercakup; alasan/dasar, aktor, dan penutupan tercatat |
 | `legal_hold_subjects` | `id`, `legal_hold_case_id`, `subject_type`, `subject_id`, `created_at` | Subject pointer divalidasi aplikasi; hanya record tertaut yang ditahan; setiap perubahan diaudit |
 
@@ -340,7 +340,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 ## 15. Keputusan bisnis NUN yang masih terbuka
 
 - Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule.
-- Konsekuensi pelunasan H-3 bagi peserta yang belum lunas tetapi masih dapat dihubungi atau memberi kabar.
+- SLA refund publik (jika NUN ingin menjanjikan tenggat) dan input onboarding yang belum diterima.
 - Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
 - Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
 
