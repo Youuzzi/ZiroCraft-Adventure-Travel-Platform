@@ -99,11 +99,11 @@ Untuk Prisma ORM 7, gunakan provider PostgreSQL dan driver adapter `@prisma/adap
 
 ### Versi PostgreSQL target
 
-**Baseline V1: PostgreSQL 18, mulai dari patch 18.7.** PostgreSQL 19.0 telah dirilis pada 19 November 2026 dan didukung, tetapi masih merupakan major release yang sangat baru. Untuk V1 yang belum memiliki migration produksi, pilih PostgreSQL 18 sebagai baseline konservatif: patch 18.7 tersedia dan didukung, serta masa dukung major 18 dijadwalkan sampai November 2030. Jangan menggunakan PostgreSQL 19 hanya karena merupakan versi terbaru; evaluasi major upgrade setelah CI, Prisma adapter, backup/restore, migration, dan provider hosting terbukti kompatibel.
+**Baseline V1: PostgreSQL 18, mulai dari patch 18.7.** PostgreSQL 19.0 dirilis pada 19 November 2026 dan dukungannya dijadwalkan sampai 19 November 2031; PostgreSQL 18.7 dirilis pada 12 November 2026 dan dukungan major 18 berakhir 14 November 2030. Walaupun PostgreSQL 19 sudah didukung, versi tersebut masih sangat baru. Karena V1 belum memiliki migration produksi, PostgreSQL 18.7 dipilih sebagai baseline konservatif. Jangan menggunakan PostgreSQL 19 hanya karena merupakan versi terbaru; evaluasi major upgrade setelah CI, Prisma adapter, backup/restore, migration, dan provider hosting terbukti kompatibel.
 
 Semua lingkungan harus menggunakan major 18. Patch minor boleh dinaikkan secara terkontrol setelah regression test; jangan memakai tag `latest` untuk database. CI dan development harus menguji image PostgreSQL 18.7 atau patch 18 terbaru yang secara eksplisit disetujui.
 
-Sumber resmi: [kebijakan versi PostgreSQL](https://www.postgresql.org/support/versioning/) dan [rilis PostgreSQL 18.7](https://www.postgresql.org/docs/18/release-18-7.html).
+Sumber resmi: [kebijakan versi PostgreSQL](https://www.postgresql.org/support/versioning/), [rilis PostgreSQL 19.0](https://www.postgresql.org/docs/release/19.0/), dan [rilis PostgreSQL 18.7](https://www.postgresql.org/docs/18/release-18-7.html).
 
 ## Pengelolaan database dalam repository
 
