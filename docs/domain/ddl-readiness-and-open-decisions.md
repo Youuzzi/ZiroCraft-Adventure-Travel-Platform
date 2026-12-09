@@ -104,24 +104,27 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Query/index | Partial/functional dan operational indexes sudah dibuat | Jalankan EXPLAIN ANALYZE pada query kritis dengan data representatif |
 | Deployment | Belum ada production deployment | Seed/reference data, backup/restore, rollout, monitoring, rollback, dan incident runbook |
 
-## 6. Keputusan bisnis yang tetap perlu sebelum go-live atau aktivasi policy
+## 6. Keputusan bisnis yang masih memerlukan NUN
 
-Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan policy terkait, tetapi tidak memblokir baseline Prisma:
-1. Makna bisnis penyesuaian harga Meeting Point dan cakupan per peserta/per Booking; database menerima numeric bertanda.
-2. Field peserta wajib, emergency contact, dan dokumen khusus perjalanan.
-3. Kelayakan/nominal refund peserta, deadline, force majeure, serta pelepasan kapasitas setelah pembatalan peserta.
-4. Apakah payout sebagian diaktifkan; sampai disetujui, fitur partial payout tetap disabled.
-5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
-6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
+Butir berikut hanya memerlukan keputusan NUN bila policy/fitur terkait benar-benar akan digunakan pada V1. Tidak semuanya merupakan pertanyaan meeting dan tidak ada yang boleh membuka kembali keputusan yang sudah CONFIRMED.
 
-Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CONFIRMED; instruksi awal FULL/DP memiliki batas 15 menit sejak berhasil diterbitkan, sedangkan pelunasan H-3 mengikuti aturan terpisah. Booking confirmation after a verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or FULL payment (100%), is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+1. **Penyesuaian harga Meeting Point:** hanya jika NUN menggunakan nilai penyesuaian non-nol. NUN menetapkan nilai komersial dan apakah berlaku per peserta atau per Booking. Jika seluruh Meeting Point berharga sama, gunakan nilai nol dan tidak perlu keputusan tambahan.
+2. **Pembatalan yang diminta peserta:** kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule. Ini berbeda dari pembatalan oleh NUN yang sudah CONFIRMED.
+3. **SLA refund:** titik awal penghitungan dan tenggat yang boleh dijanjikan kepada pelanggan. Jangan menampilkan target tujuh hari atau tenggat lain sebelum ditetapkan.
+4. **Konsekuensi pelunasan H-3 bagi peserta yang masih dapat dihubungi:** masih menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final.
+5. **Retensi data:** durasi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN. ZiroCraft menentukan mekanisme retensi, Legal Hold, penghapusan, dan propagasi ke backup.
+6. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
+
+Pelepasan CapacityAllocation setelah pembatalan yang sah, urutan transaksi/locking, model exception under/overpayment, penonaktifan partial/multiple payout pada baseline, kategori audit teknis, dan integrasi provider merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
+
+Pilihan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED. Expiry instruksi pembayaran awal 15 menit dan rekonsiliasi pembayaran terlambat juga CONFIRMED; aturan tersebut tidak berlaku untuk instruksi BALANCE. Konfirmasi Booking setelah pembayaran awal agregat tingkat Booking sebesar 50%, 60%, atau 70% yang terverifikasi, atau pembayaran FULL 100% yang terverifikasi, sudah CONFIRMED. Pembayaran tidak dialokasikan per peserta. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema, Data Dictionary, DDL, and Prisma are aligned: 100 tables / 876 columns and eight migrations on main, including the SG-003 scope CHECK.
-- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-004 roster persistence remains a separate implementation capability; physical attendance tracking is not part of V1.
+- [x] Logical Schema, Data Dictionary, DDL, dan Prisma selaras: 100 tabel / 876 kolom dan delapan migration pada main, termasuk CHECK scope SG-003.
+- [x] Seluruh 100 tabel Data Dictionary yang diimplementasikan tercakup dalam DDL Design dan Prisma Schema pada main; persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
