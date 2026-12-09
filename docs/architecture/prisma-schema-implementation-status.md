@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
- > Status diperbarui 9 Desember 2026 setelah PR #64 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#64 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+ > Status diperbarui 9 Desember 2026 setelah PR #66 merged. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#66 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -52,7 +52,7 @@ RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri deng
 ## 5. Business decisions are not schema defaults
 
 Keputusan berikut tidak boleh disimpulkan dari schema:
-- Booking menjadi CONFIRMED otomatis setelah tahap pembayaran terpilih diverifikasi: DP sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%;
+- Booking menjadi CONFIRMED otomatis setelah pembayaran DP agregat pada tingkat Booking diverifikasi minimal 50% dan kurang dari 100%, atau pembayaran FULL 100%;
 - refund/cancellation policy oleh peserta, perlakuan DP, dan capacity release;
 - paid checkout production sebelum refund policy resmi tersedia;
 - aktivasi partial/multiple payout;

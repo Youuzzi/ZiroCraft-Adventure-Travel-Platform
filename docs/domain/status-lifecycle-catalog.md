@@ -31,13 +31,14 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi: DP sesuai nominal yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sebesar minimal 50% dan kurang dari 100%, atau pembayaran FULL 100%. Sistem memiliki transisi; Payment memanggil Booking confirmation use case dan Operations attendance registration berjalan atomik.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
-- UNPAID → PARTIALLY_PAID setelah DEPOSIT Transaction diakui.
-- UNPAID → PAID setelah FULL Transaction diakui.
-- PARTIALLY_PAID → PAID setelah BALANCE Transaction diakui.
+- Status dihitung dari total PaymentTransaction yang diakui terhadap satu PaymentObligation agregat per Booking; tidak ada status pembayaran per peserta.
+- UNPAID → PARTIALLY_PAID setelah pembayaran DEPOSIT agregat diakui.
+- UNPAID → PAID setelah pembayaran FULL diakui.
+- PARTIALLY_PAID → PAID setelah pembayaran BALANCE untuk seluruh sisa kewajiban diakui.
 - PAID terminal.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
 - Status harus direkonsiliasi dari PaymentTransactions dalam transaksi yang sama.
@@ -249,7 +250,7 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - DP minimal 50%, bukan harus tepat 50%. FULL 100% tetap tersedia.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Booking confirmation policy telah diputuskan: verified selected DP stage (minimum 50%, below 100%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; Operations attendance registration commits in the same transaction.
+- Booking confirmation policy telah diputuskan: verified aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; Operations attendance registration commits in the same transaction. No participant-level payment allocation/status is tracked.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).

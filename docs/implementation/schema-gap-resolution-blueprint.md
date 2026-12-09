@@ -126,7 +126,7 @@ DepartureHistoryParticipant stores only immutable finalized booleans/timestamps.
 
 ### 3.4 Open gates
 
-Booking confirmation timing is decided: verified selected DP stage (minimum 50%, below 100%) or verified FULL (100%) changes Booking to CONFIRMED. Remaining NUN decisions are late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
+Booking confirmation timing is decided: a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL (100%) changes Booking to CONFIRMED. No participant-level payment allocation/status is tracked. Remaining NUN decisions are late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
 
 ## 4. SG-003 — simplified PRE_TRIP operating model
 
