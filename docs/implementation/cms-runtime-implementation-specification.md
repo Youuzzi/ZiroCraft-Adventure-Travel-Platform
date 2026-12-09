@@ -407,12 +407,12 @@ These are ZiroCraft implementation/deployment choices, not unresolved NUN busine
 6. Define orphan-media cleanup schedule and retention window; never delete referenced historical/financial/evidence assets.
 7. Confirm final fixed template keys/versions with the frontend implementation before the first runtime PR.
 
-NUN owns content values, copy, images, package/product details, and which content is published. ZiroCraft owns the template schema, revision engine, validation, media security, storage abstraction, and publication consistency.
+NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalog, dan menentukan konten yang dipublikasikan. ZiroCraft memiliki template schema, revision engine, validasi, keamanan media, abstraksi storage, dan konsistensi publikasi.
 
 ## 11. Definition of Ready for CMS implementation
 
 CMS runtime coding may start only when:
-1. This specification and aligned API contracts are merged to main (this document must be merged to main before CMS runtime implementation begins).
+1. Audit Docs-First seluruh modul telah ditutup dan seluruh spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling terkait telah disetujui serta digabung ke `main`; spesifikasi CMS dan kontrak API terkait termasuk di dalamnya.
 2. CMS template registry keys and versioning envelope are agreed with the frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
 4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are already merged via PR #46. Before CMS media list/read/attach runtime, run populated-target DB/storage preflight and verify provider/scanner adapters. **Do not recreate the migration; runtime remains blocked until environment gates pass.**
