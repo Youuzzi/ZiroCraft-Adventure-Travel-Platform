@@ -228,7 +228,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + PII permission sesuai field | Registered roster, participant reference, Booking reference, intake completeness | — |
+| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure summary, Booking reference, participant reference, field peserta masked/minimal, jumlah terdaftar, intake completeness | — |
 | POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | TripExecution state | — |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
@@ -238,9 +238,9 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | Execution-bound ChecklistRecord snapshots | — |
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and optional notes | Wajib |
 | GET `/admin/crew` | `crew.read` | CrewProfile metadata | — |
-| POST `/admin/crew` | `crew.manage` | CrewProfile metadata | Wajib |
+| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; tidak membuat User |
 | GET `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.read` | Current Departure crew roster; phone_private excluded | — |
-| POST `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.manage` | crewProfileId, roleLabel, notes? | Wajib |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.manage` | `Idempotency-Key`, `crewProfileId`, `roleLabel`, `notes?` | Wajib |
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Optional crewProfileId, roleLabel, notes, expectedVersion | Wajib |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Remove current roster entry; AuditEvent | Wajib |
 | GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
@@ -257,7 +257,7 @@ Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang 
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | Expense category | Wajib |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
 | POST `/admin/finance/expenses` | `finance.expense.create` | Kategori, nominal, currency, occurredAt, description, private attachment opsional | Wajib |
-| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` | Reason void | Wajib |
+| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up sesuai policy | `reason` | VOIDED expense + AuditEvent |
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filter dan pagination | — |
 | POST `/admin/finance/adjustments` | `finance.adjustment.create` | Referensi sumber, nominal, currency, reason | Wajib |
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Filter sumber/tanggal | — |
