@@ -158,12 +158,12 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 ## 12. Orkestrasi lintas domain
 
-1. **Open Trip Booking**: Booking application service validates published Catalog/Pricing and Departure availability, then coordinates Capacity allocation, Booking/participant/snapshot creation, Payment obligation, AuditEvent and Outbox in the transaction boundaries specified by Transaction Specifications.
-2. **Private Trip acceptance**: one orchestrated transaction converts the accepted Offer into Departure, Booking, GROUP allocation, snapshots and Payment obligation. No partial success.
-3. **Payment verification**: Payment owns submission, verification and recognized transaction. Booking status changes only through the agreed application contract; Finance consumes the resulting facts read-only.
-4. **Cancellation/refund**: cancellation request, decision, capacity release and refund payout are distinct use cases and independently audited.
-5. **Operator cancellation**: NUN cancellation is distinct from customer cancellation and offers 100% refund of received funds or no-cost reschedule, as already agreed.
-6. **Outbox**: external email/provider work is enqueued atomically with source state and delivered only after commit.
+1. **Open Trip Booking**: Booking application service memvalidasi Catalog/Pricing yang telah dipublikasikan dan ketersediaan Departure, lalu mengoordinasikan alokasi Capacity, pembuatan Booking/peserta/snapshot, Payment obligation, AuditEvent, dan Outbox sesuai batas transaksi pada Spesifikasi Transaksi.
+2. **Penerimaan Private Trip**: satu transaksi terorkestrasi mengubah Offer yang diterima menjadi Departure, Booking, allocation GROUP, snapshot, dan Payment obligation. Tidak boleh ada keberhasilan parsial.
+3. **Verifikasi Payment**: Payment memiliki submission, verification, dan transaksi yang diakui. Status Booking hanya berubah melalui application contract yang disepakati; Finance membaca fakta hasilnya secara read-only.
+4. **Pembatalan/refund**: cancellation request, keputusan, pelepasan kapasitas, dan payout refund merupakan use case terpisah serta diaudit secara independen.
+5. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
+6. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
 
 ## 13. Keputusan dan pekerjaan yang masih terbuka
 
