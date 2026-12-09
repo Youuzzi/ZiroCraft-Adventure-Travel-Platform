@@ -154,7 +154,7 @@ Schema decision:
 
 ## 3. Private Trip Request dan Offer
 
-### 3.1 Create Request
+### 3.1 Membuat Request
 
 | Metode & path | Aktor | Request | Response | Invariant |
 |---|---|---|---|---|
@@ -179,7 +179,7 @@ Request fields:
 
 Cookie request-scoped tidak memberi akses ke Booking atau PII peserta. Setiap mutasi memvalidasi Origin/CSRF, rate limit, status Request/Offer, dan idempotency. Offer revision yang sudah SENT immutable. Tidak ada endpoint publik yang dapat mencari Request berdasarkan email/nomor telepon atau melakukan enumeration.
 
-### 3.3 Admin Request and Offer management
+### 3.3 Pengelolaan Request dan Offer oleh Admin
 
 | Metode & path | Permission | Request | Response |
 |---|---|---|---|
@@ -201,7 +201,7 @@ Offer payload:
 - Currency, product, schedule, participant count, Meeting Point, itinerary, line items, total dan terms dibekukan ketika Offer SENT.
 - Perubahan material setelah SENT membuat revision baru; SENT revision tidak diedit.
 
-### 3.4 Accept/decline Offer
+### 3.4 Menerima/menolak Offer
 
 | Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
