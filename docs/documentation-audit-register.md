@@ -4,7 +4,7 @@
 
 ## Tujuan
 
-Register ini melacak seluruh dokumen isi di bawah `docs/` (59 berkas), di luar `docs/README.md` yang berfungsi sebagai indeks. Setiap dokumen harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
+Register ini melacak seluruh dokumen isi di bawah `docs/` (60 berkas), di luar `docs/README.md` yang berfungsi sebagai indeks. Setiap dokumen harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
 
 ## Standar bahasa
 
@@ -141,7 +141,7 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 
 ## Status program Docs-First
 
-- Audit inventaris: daftar 59 dokumen isi telah dibuat; pemeriksaan semantik per dokumen masih berjalan.
+- Audit inventaris: daftar 60 dokumen isi telah dibuat; pemeriksaan semantik per dokumen masih berjalan.
 - Perapihan bahasa: belum selesai.
 - Rekonsiliasi Product/Business/Domain/Database: belum selesai.
 - API contract dan OpenAPI: belum final.
@@ -152,7 +152,7 @@ Jangan memulai implementasi modul bisnis hanya karena satu kelompok dokumen atau
 
 ## Temuan audit menyeluruh — putaran awal 9 Desember 2026
 
-Inventaris diverifikasi langsung terhadap Git tree `main`: terdapat **60 berkas Markdown di bawah `docs/`**, terdiri dari **59 dokumen isi dan 1 indeks utama**. Tidak ada dasar untuk menyebut audit semantik seluruh dokumen telah selesai hanya karena inventaris tersedia.
+Pada baseline `main` sebelum PR #81, inventaris berisi **60 berkas Markdown di bawah `docs/`**, terdiri dari **59 dokumen isi dan 1 indeks utama**. PR #81 menambahkan register audit sebagai dokumen isi ke-60; pada head PR, jumlahnya menjadi **61 berkas Markdown**, terdiri dari **60 dokumen isi dan 1 indeks utama**. Tidak ada dasar untuk menyebut audit semantik seluruh dokumen telah selesai hanya karena inventaris tersedia.
 
 ### Temuan lintas kelompok
 
@@ -196,7 +196,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 ## Catatan kemajuan revisi — 9 Desember 2026
 
-PR audit putaran pertama saat ini mengubah 56 berkas: 54 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Lima dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
+PR audit putaran pertama saat ini mengubah 56 berkas: 54 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Lima dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen isi dari baseline `main` telah selesai**.
 
 ### Dokumen yang sudah disentuh pada putaran pertama dan rekonsiliasi keputusan Owner
 
@@ -318,7 +318,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - API belum matang: API-ACCESS-001 masih membutuhkan review final; API-ACCESS-002 dan PAY-EXCEPTION-001 telah memiliki kontrak desain, tetapi migration/runtime belum tersedia. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan.
 - Database belum matang: target additive baru belum boleh dianggap tersedia pada `main`; identity abstraction generik dan roster SG-004 tetap memiliki gerbang terpisah.
 - Application/Integration/Security/Testing belum boleh dinyatakan lengkap sebelum seluruh use case kritis memiliki kontrak dan acceptance evidence yang konsisten.
-- Audit bahasa seluruh 59 dokumen masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
+- Audit bahasa seluruh 60 dokumen isi pada head PR #81 masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
 - PR #81 tetap Draft dan belum digabung ke `main`; CI perlu diperiksa ulang pada head terbaru sebelum status PR dilaporkan.
 
 
