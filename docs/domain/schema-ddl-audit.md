@@ -1,20 +1,20 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 9 Desember 2026. Main memiliki 100 Prisma models/tables, 876 scalar columns, delapan migrations, dan SG-003 scope CHECK. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
+> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 9 Desember 2026. Baseline sebelum SG-004 persistence update memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; cabang implementasi ini menambahkan roster table dan Booker integrity guard sebagai migration kesembilan. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
 
 ## 1. Hasil cakupan
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Prisma models / application tables | 100 |
-| Scalar columns in Prisma schema | 876 |
-| Foreign keys | 187 (33 composite) |
-| Non-primary unique indexes | 122 (25 partial/expression) |
-| Operational indexes | 48 |
-| CHECK constraints | 198 (197 main baseline + 1 SG-003 execution-scope constraint) |
+| Prisma models / application tables | 101 (after SG-004 persistence migration) |
+| Scalar columns in Prisma schema | 885 |
+| Foreign keys | 191 (33 composite) |
+| Non-primary unique indexes | 123 (26 partial/expression) |
+| Operational indexes | 49 |
+| CHECK constraints | 200 (includes SG-003, Booker name, and roster role guards) |
 | User-defined triggers | 53 |
 | SG-003 PRE_TRIP template scope | Rejected by CHECK; only ON_TRIP/POST_TRIP |
-| SG-004 Departure roster table | Not migrated; minimal roster contract is defined, persistence migration remains pending |
+| SG-004 Departure roster table | Implemented in schema/migration; runtime API and Admin UI remain pending |
 
 The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. The new [Schema Design Reconciliation](../implementation/schema-design-reconciliation-identity-and-roster.md) documents known discrepancies and target migrations; it does not change the current physical schema. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
 
@@ -23,7 +23,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - SG-001 checkout persistence is merged via PR #40: participant field extensions, Booker attestation, checkout contexts, participant slots, and temporary Restricted Evidence uploads.
 - SG-008 media purpose isolation is merged via PR #46: MediaAsset purpose, MediaAssetUploadIntent, five-purpose allowlist, typed financial targets, association-purpose guards, publication guards, and one-time financial claims.
 - SG-003 scope closure migration `20261208100000_sg003_execution_checklist_scopes` adds `operational_checklists_scope_v1_ck`. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
-- SG-004 DepartureCrewRosterEntry remains a separately defined schema capability whose persistence migration is not yet created; the V1 participant manifest is derived from confirmed Booking and eligible CapacityAllocation.
+- SG-004 DepartureCrewRosterEntry persistence is implemented as a separate administrative roster table; execution-bound CrewAssignment remains unchanged. Booker full_name now has a non-blank CHECK with a fail-closed migration preflight.
 
 ## 3. Key schema boundaries
 
@@ -53,9 +53,9 @@ Not yet verified:
 - populated target DB/storage preflight and object inventory;
 - provider/scanner/CDN/KMS staging capability;
 - runtime API/controller/frontend behavior;
-- Departure crew roster migration;
+- Departure crew roster API/UI and locked ACTIVE CrewProfile assignment transaction;
 - Generic identity-document policy migration and NUN KTP compatibility behavior;
-- Booker non-blank full_name CHECK migration and populated-data preflight;
+- Generic identity-document policy migration and NUN KTP compatibility behavior;
 - concurrency/security/E2E tests for domain runtime;
 - production backup/restore, monitoring, incident response, rollout, or rollback.
 
