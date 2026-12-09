@@ -3,7 +3,7 @@
 
  > Status: kontrak tipe data dan nullability pada main per 8 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. Data Dictionary, Logical Schema, Prisma, dan migration chain telah direkonsiliasi setelah PR #61. Perubahan berikutnya wajib menjaga keselarasan keempat artefak tersebut. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
-**Policy/schema terkini:** pilihan pelanggan hanya FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dari total Booking, diikuti satu pelunasan seluruh sisa. Client hanya mengirim `paymentPlan`; backend menghitung `deposit_amount` otomatis. Migration `20261207100000_sg001_booking_public_checkout` pada `main` masih memiliki CHECK legacy >=50% dan <100% dari kebijakan lama; migration additive berikutnya wajib menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE sebelum runtime checkout diaktifkan.
+**Policy/schema terkini:** pilihan pelanggan hanya FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dari total Booking, diikuti satu pelunasan seluruh sisa. Client hanya mengirim `paymentPlan`; backend menghitung `deposit_amount` otomatis. Migration `20261207100000_sg001_booking_public_checkout` pada `main` masih memiliki CHECK legacy >=50% dan <100% dari kebijakan lama; migration additive berikutnya wajib menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE setelah preflight kewajiban legacy; jika ditemukan nominal DP bukan 50%, migration harus berhenti dan meminta rekonsiliasi eksplisit tanpa mengubah riwayat uang.
 
 ## 1. Konvensi umum
 
