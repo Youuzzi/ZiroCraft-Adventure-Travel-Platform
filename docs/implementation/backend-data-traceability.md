@@ -129,7 +129,7 @@ Jangan mengarang endpoint hanya untuk mengisi matriks; tetapkan bentuk kontrak d
 | SG-004 | Minimal DepartureCrewRosterEntry | Minimal roster contract defined; persistence migration required before runtime CRUD |
 | SG-005 | Rate-limit bucket/adapter persisten | Sudah diimplementasikan pada main melalui PR #29; pengujian PostgreSQL multi-instance lulus pada CI #181/#182 |
 | SG-006 | Penggunaan/penghapusan index expiry MFA challenge | Selesai: index yang tidak digunakan dihapus; expiry challenge ditegakkan melalui pencarian row dan TTL challenge yang dibatasi |
-> SG-008 canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT and CATALOG_CONTENT are separate purposes; financial proof purposes are isolated and RestrictedEvidence remains separate.
+> Desain kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT dan CATALOG_CONTENT merupakan purpose terpisah; purpose bukti keuangan diisolasi dan RestrictedEvidence tetap berada pada subsistem tersendiri.
 
 | SG-008 | Klasifikasi purpose MediaAsset dan association guard; RestrictedEvidence tetap terpisah | Migration purpose Prisma + MediaAssetUploadIntent dan seluruh delapan DB association guard sudah digabung melalui PR #46; preflight read-only DB/storage target serta runtime provider/scanner masih wajib sebelum aktivasi CMS/Media |
 
