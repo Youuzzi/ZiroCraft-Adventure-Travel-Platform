@@ -1,6 +1,6 @@
 # SG-002 — Departure Participant Attendance Design V1
 
-> Status: **DESIGN PACKAGE RETAINED — ON HOLD AT PRODUCT OWNER REQUEST.** Four operational-policy gates remain recorded for future resumption. Do not extend this design, create Prisma/SQL migrations, API runtime, or attendance workers until the product owner explicitly resumes SG-002. Current main stores participant presence/departure only in finalized DepartureHistoryParticipant snapshots.
+> Status: Design proposal retained; live attendance is not present in the current Prisma schema or runtime. Four operational-policy decisions remain open and are listed in §9. Review those decisions after the repository-wide documentation audit; do not begin SG-002 implementation until the decisions and contracts are sufficiently mature and the product owner directs implementation. Current main stores participant presence/departure only in finalized DepartureHistoryParticipant snapshots.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -96,7 +96,7 @@ History contains references and operational booleans/timestamps only; never copy
 | ACTIVE | Booking rescheduled before check-in | RESCHEDULED | Old row retained; create new ACTIVE row for target Departure |
 | CANCELLED/RESCHEDULED | Any attendance mutation | unchanged | Terminal for this Departure |
 
-Booking confirmation policy is decided: a successfully verified selected DP stage (minimum 50%, below 100%) or FULL payment (100%) changes Booking to CONFIRMED. SG-002 consumes the CONFIRMED lifecycle event and does not duplicate payment-policy logic.
+Booking confirmation policy is decided: a successfully verified aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL payment (100%) changes Booking to CONFIRMED. Payment is not allocated to individual participants. SG-002 consumes the CONFIRMED lifecycle event and does not duplicate payment-policy logic.
 
 ### 4.2 Two independent operational axes
 
@@ -131,7 +131,7 @@ All other combinations are invalid:
 ### 5.1 Registration timing
 
 1. Public checkout creates Booking in PENDING_PAYMENT with participants; no attendance rows are created yet.
-2. Payment verification automatically changes Booking to CONFIRMED when the selected payment stage is satisfied: verified DP (minimum 50%, below 100%) or verified FULL (100%).
+2. Payment verification automatically changes Booking to CONFIRMED when an aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL payment (100%) is recognized.
 3. Booking confirmation use case reads `departure_id` without locking, locks Departure first, then Booking and revalidates that `Booking.departure_id` still matches the locked Departure. If it changed, rollback and retry with the latest Departure. It then locks payment records as applicable, validates participant set, and invokes `Operations.RegisterDepartureParticipants` in the same transaction context.
 4. Operations creates one ACTIVE/PENDING/PENDING row for every BookingParticipant; unique constraint makes retries idempotent.
 5. Booking status CONFIRMED, confirmed_at, status history, AuditEvent/OutboxMessage, and attendance registration commit together.
@@ -226,7 +226,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 11. Design closure verdict
 
-The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified. SG-002 remains **DESIGN HOLD** until four NUN decisions in §9 are resolved and API/authorization/traceability/transaction/data dictionary/DDL/readiness documents are reconciled. SG-002 consumes the settled SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. This document does not authorize implementation.
+The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified as a proposal. Four NUN decisions in §9 remain open and must be reviewed after the repository-wide documentation audit, together with API/authorization/traceability/transaction/data dictionary/DDL/readiness consistency. SG-002 consumes the settled SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. Implementation has not started.
 
 ## 12. Related documents
 
