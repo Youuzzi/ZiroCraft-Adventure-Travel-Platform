@@ -103,7 +103,7 @@ A slot may have rejected/expired historical attempts, but only one active or CLE
 
 ## 3. SG-003 — simplified PRE_TRIP operating model
 
-SG-003 no longer creates an internal PRE_TRIP checklist/readiness subsystem. NUN publishes participant packing/equipment guidance through the existing CMS package-content capability and coordinates participants/crew offline. No DeparturePreparation tables, checklist snapshots, readiness state, evidence workflow, or TripExecution READY gate are required. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+SG-003 no longer creates an internal PRE_TRIP checklist/readiness subsystem. NUN publishes participant packing/equipment guidance through the existing CMS package-content capability and coordinates participants/crew offline. No DeparturePreparation tables, checklist snapshots, readiness state, evidence workflow, or TripExecution READY gate are required. See [Operational Model V1](./operational-model-v1.md).
 
 ## 4. SG-004 — minimal Departure crew roster
 
