@@ -198,15 +198,11 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 ### Hal yang masih terbuka
 
-1. Durasi retensi per kategori PII/evidence serta dasar hukum dan kewenangan Legal Hold yang wajib dipenuhi NUN. Field peserta wajib dan kontak darurat sudah CONFIRMED pada Register Keputusan Bisnis.
-2. Kebijakan pembatalan/refund yang diminta peserta, termasuk kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan, penggantian peserta, dan reschedule. Pembatalan oleh NUN (refund 100% dana diterima atau reschedule tanpa biaya) sudah CONFIRMED.
-3. Konsekuensi H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
-4. Penyesuaian harga Meeting Point hanya jika ada nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
-5. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan sebelum checkout berbayar diaktifkan.
-6. SLA refund yang akan dijanjikan kepada pelanggan, bila proses tersebut akan diotomatisasi atau dipublikasikan.
-7. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika ada ketentuan resmi spesifik.
+1. Durasi retensi per kategori PII/evidence serta dasar hukum dan kewenangan Legal Hold yang wajib dipenuhi NUN sebelum policy retensi production diaktifkan.
+2. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika NUN menunjukkan ketentuan resmi spesifik dari otoritas terkait.
+3. Materi onboarding yang bukan keputusan schema: redaksi final kebijakan refund untuk CMS, kontak resmi, identitas visual/logo, dan dokumen merchant Midtrans.
 
-Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/overpayment, locking, parameter PostgreSQL, serta mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft. Pilihan DP 50/60/70, FULL 100%, deadline H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CLOSED.
+Keputusan DP 50/60/70, FULL 100%, refund Tigadewa, reschedule, forfeiture H-3/H-0, input NIK tanpa upload KTP, serta ledger alokasi nominal internal per peserta telah ditetapkan. Penyesuaian Meeting Point default nol. Masa berlaku BALANCE, exception under/overpayment, algoritme alokasi, locking, parameter PostgreSQL, dan mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft.
 
 ## 10. Perubahan schema SG-001 pada main
 
