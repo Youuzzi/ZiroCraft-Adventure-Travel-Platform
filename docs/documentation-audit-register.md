@@ -334,9 +334,10 @@ Keputusan berikut menjadi baseline terbaru dan mengesampingkan uraian lama yang 
 - Domain dan hosting di luar harga pembangunan. Kontak resmi dan brand asset menyusul sebagai materi onboarding.
 
 ### Dampak desain yang wajib ditutup ZiroCraft
-1. PaymentObligation/provider settlement tetap agregat per Booking, sedangkan refund/forfeiture berlaku per peserta. Rancang atribusi nominal per peserta dari price snapshot dan pembayaran agregat, termasuk pembulatan dan ceiling refund.
+1. PaymentObligation/provider settlement tetap agregat per Booking, sedangkan refund/forfeiture berlaku per peserta. Pengguna menyetujui desain ledger alokasi nominal internal per peserta dari price snapshot dan setiap transaksi agregat terverifikasi. Ledger bukan transaksi provider individual; algoritme, pembulatan, ceiling refund, locking, idempotency, koreksi append-only, dan rekonsiliasi wajib dimatangkan lintas Domain/Database/API/Testing.
 2. Tambahkan lifecycle target BookingParticipant: ACTIVE, CANCELLED, FORFEITED; main saat ini belum memuat transisi tersebut.
 3. Cancellation request harus mendukung scope BOOKING dan PARTICIPANT dengan FK peserta ke Booking yang sama.
 4. Slot peserta yang hangus tidak dialihkan otomatis dan CapacityAllocation tidak dilepas otomatis; NUN menentukan penjualan kembali kapasitas tersisa, Admin melakukan penyesuaian terotorisasi bila diperlukan.
 5. Schema main masih memiliki TemporaryRestrictedUpload dan guard KTP_FRONT dari desain lama. Migration additive cleanup harus dibuat sebelum runtime checkout; PR dokumentasi ini tidak mengubah schema/migration.
+6. Satu transaksi provider agregat menghasilkan ledger alokasi internal per peserta. Dana under/overpayment yang belum diakui tidak dialokasikan; koreksi hanya melalui adjustment append-only dengan otorisasi dan audit. Endpoint baca/koreksi alokasi, permission, model data, dan acceptance test telah ditambahkan sebagai rancangan, belum diimplementasikan.
 
