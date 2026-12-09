@@ -95,7 +95,7 @@ Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001
 - Satu object version/checksum CLEAN terikat pada satu slot; MIME spoofing, HEIC yang tidak didukung, file terlalu besar, decompression bomb, gambar tidak valid, checksum mismatch, object overwrite, timeout/error/rejection scanner harus memblokir claim.
 - Dua upload attempt bersamaan untuk satu slot; partial unique index hanya mengizinkan satu intent aktif.
 - Race claim-vs-cleanup diuji dengan kedua urutan pengambilan lock; row DELETING/DELETED tidak dapat di-claim, sedangkan object CLAIMED/Legal Hold tidak dapat dihapus cleanup.
-- Dua submission Booking bersamaan untuk context/key yang sama; hanya satu Booking, satu peserta per slot, satu evidence claim, dan satu allocation yang dibuat; retry mengembalikan response yang sama.
+- Dua submission Booking bersamaan untuk context/key yang sama; hanya satu Booking, satu peserta per slot, satu capacity allocation yang dibuat; tidak ada upload atau evidence claim identitas; retry mengembalikan response yang sama.
 - Idempotency key yang sama dengan payload normalisasi berbeda mengembalikan conflict; key berbeda tidak dapat memfinalisasi context yang sudah selesai.
 - Penerimaan Private Trip Offer menggunakan context yang terikat pada Offer yang tepat, memerlukan cookie context yang sesuai, dan satu upload CLEAN terikat slot untuk setiap peserta; dua penerimaan bersamaan hanya membuat satu Booking dan satu allocation GROUP.
 - Rollback SQL checkout awal setelah penulisan row evidence, allocation, payment obligation, BookingStatusHistory, audit/Outbox, atau idempotency tidak meninggalkan state DB parsial dan tidak membuat data attendance; object CLEAN yang telah diunggah tetap dapat di-retry jika context valid.
@@ -157,9 +157,9 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
 - Field allowlist diuji dengan seeded sensitive values untuk mendeteksi kebocoran.
 - Default participant response masked/minimal; full identity membutuhkan explicit permission, purpose, step-up dan audit.
-- Evidence object hanya private storage; tidak ada public URL atau unsigned permanent URL. Temporary KTP upload hanya melalui checkout context + participant slot dan write-only short-lived authorization.
+- Restricted Evidence dan bukti pembayaran/refund/lampiran keuangan hanya disimpan pada private storage; tidak ada public URL atau unsigned permanent URL. Upload bukti memakai authorization singkat yang terikat pada purpose dan resource. Tidak ada upload KTP atau upload authorization identitas pada checkout NUN V1.
 - Scanner unavailable/error tidak fail-open; hanya CLEAN evidence yang dapat di-claim.
-- SQL rollback tidak meninggalkan BookingParticipant, Booking, PaymentObligation, CapacityAllocation, access grant, atau Outbox parsial. Tidak ada temporary KTP upload pada checkout.
+- SQL rollback tidak meninggalkan BookingParticipant, Booking, PaymentObligation, CapacityAllocation, access grant, atau Outbox parsial. Checkout identitas tidak membuat upload intent atau evidence claim.
 - Cleanup menghapus expired unclaimed objects secara idempotent dan tidak pernah menghapus CLAIMED/Legal Hold evidence.
 - Restricted Evidence search, metadata read, dan file read diuji sebagai permission terpisah; role tanpa grant ditolak.
 - Evidence search selalu subject-scoped; global search, NIK search, dan bulk export tidak tersedia secara default.
