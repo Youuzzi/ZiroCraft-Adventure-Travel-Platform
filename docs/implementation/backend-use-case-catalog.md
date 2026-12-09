@@ -125,7 +125,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| OPS-001 | Build Departure manifest | Admin; manifest read + applicable PII permissions | Read confirmed Booking participants for the Departure with eligible CapacityAllocation | Manifest is a registered-participant list only; no attendance/check-in facts are collected | Multiple bookings aggregation, only confirmed/eligible allocations, no cross-departure leak, PII masking |
+| OPS-001 | Menyusun manifest Departure | Admin; permission baca manifest + PII sesuai kebutuhan | Membaca peserta Booking terkonfirmasi untuk Departure dengan CapacityAllocation eligible | Manifest hanya daftar peserta terdaftar; tidak mengumpulkan fakta attendance/check-in | Agregasi beberapa Booking, hanya allocation terkonfirmasi/eligible, tidak ada kebocoran lintas Departure, masking PII |
 | OPS-004 | Manage TripExecution | Admin; execution manage | Start/update/complete operational execution | Valid lifecycle; snapshot facts preserved | Invalid transition, concurrent completion |
 | OPS-005 | Manage execution checklist | Admin; checklist permission | ON_TRIP/POST_TRIP templates and records tied to TripExecution; no PRE_TRIP template or preparation aggregate | Checklist scope/status allowlist; execution-bound only | Invalid item, duplicate completion, invalid transition |
 | OPS-006 | Record incident/operational note | Admin; scoped permission | Record operational event/note | No unnecessary health/PII; access restricted | Scope, redaction, audit |
