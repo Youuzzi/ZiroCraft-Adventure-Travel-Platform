@@ -358,7 +358,7 @@ Saat menyetujui:
 5. Pastikan approved_amount tidak melebihi requested_amount dan mata uang cocok.
 6. Simpan aktor, alasan, nominal, dan status persetujuan.
 
-Refund baru PAID setelah agregat payout sukses memenuhi approved_amount dan setiap payout sukses memiliki payout_reference serta proof_media_asset_id. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
+Refund baru PAID setelah tepat satu `RefundPayout` sukses dengan amount sama persis dengan `approved_amount`, `payout_reference`, dan `proof_media_asset_id` tercatat. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`; kegagalan/retry tetap dicatat sebagai `RefundPayoutAttempt` dan tidak dihitung sebagai uang keluar. Finance mengakui fakta refund selesai; perubahan status Booking tidak menulis ulang transaksi pembayaran.
 
 ### 8.4 Pembatalan Departure oleh NUN
 
