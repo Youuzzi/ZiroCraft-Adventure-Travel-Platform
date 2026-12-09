@@ -89,19 +89,19 @@ Contoh response:
 {
   "bookingReference": "BK-2027-000001",
   "status": "PENDING_PAYMENT",
-  "participantCount": 2,
+  "participantCount": 1,
   "participantSummary": {
-    "requiredCount": 2,
-    "completedCount": 2
+    "requiredCount": 1,
+    "completedCount": 1
   },
   "currency": "IDR",
-  "grandTotal": "2000000.00",
+  "grandTotal": "1000000.00",
   "paymentObligation": {
     "paymentPlan": "DEPOSIT_AND_BALANCE",
-    "amountDue": "2000000.00",
+    "amountDue": "1000000.00",
     "depositPercentage": 50,
-    "depositAmount": "1000000.00",
-    "balanceAmount": "1000000.00",
+    "depositAmount": "500000.00",
+    "balanceAmount": "500000.00",
     "status": "UNPAID"
   }
 }
