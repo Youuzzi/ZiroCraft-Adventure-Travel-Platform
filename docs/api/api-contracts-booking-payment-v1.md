@@ -273,7 +273,7 @@ Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `acti
 
 Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. API tidak menambahkan status `EXPIRED` baru pada PaymentInstruction: status instruksi tersimpan menjadi `REVOKED`, Booking menjadi `EXPIRED`, dan alokasi kapasitas menjadi `RELEASED`. Aturan 15 menit untuk instruksi awal tidak menentukan masa berlaku instruksi `BALANCE` berikutnya.
 
-### 4.4.1 Intent unggahan bukti pembayaran
+### 4.4 Intent unggahan bukti pembayaran
 
 | Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
