@@ -9,6 +9,8 @@ Tiga Dewa Adventure digunakan sebagai referensi kematangan struktur informasi, k
 
 NUN ADVENTURE tidak menyalin identitas merek, desain, foto, teks, atau fitur yang tidak dibutuhkan. Yang diambil adalah pola produk dan pelajaran arsitektur.
 
+**Batas penggunaan referensi:** Tiga Dewa Adventure merupakan acuan UI/UX, kualitas struktur informasi, pola navigasi, dan presentasi katalog/detail perjalanan. ZiroCraft bertanggung jawab merancang tampilan dan pengalaman pengguna NUN berdasarkan acuan tersebut serta identitas merek NUN. NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem. Fitur yang terlihat pada situs referensi (misalnya rental, merchandise, atau layanan lain) bukan otomatis bagian produk NUN; cakupan V1 tetap mengikuti [Cakupan Fitur V1](../product/v1-feature-scope.md) dan keputusan bisnis yang sudah ditetapkan.
+
 ## 2. Peta navigasi publik yang ditemukan
 Navigasi utama yang terlihat:
 - Trip — /trip
