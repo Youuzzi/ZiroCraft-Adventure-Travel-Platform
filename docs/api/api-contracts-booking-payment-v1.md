@@ -379,7 +379,7 @@ Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke pes
 | Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/refunds` | `payment.refund.read` | Filters by Booking, status, date | Refund summaries |
-| POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `participantReference`, `paymentTransactionReferences[]`, `reason`, optional cancellation/resolution reference; requested/eligible amount dihitung server dari policy snapshot dan paid-share peserta | REQUESTED Refund |
+| POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `participantReference`, `paymentTransactionReferences[]`, `reason`, optional cancellation/resolution reference; setiap transaksi sumber harus memiliki alokasi untuk peserta yang sama dan masih memiliki refundable share; requested/eligible amount dihitung server dari policy snapshot dan paid-share peserta | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
 | POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek, `uploadExpiresAt`; server menetapkan REFUND_PROOF + RESTRICTED dan mengikat upload intent ke payout attempt yang tepat |
