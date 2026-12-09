@@ -235,7 +235,7 @@ Urutan lock kanonis dari Transaction Specifications:
 18. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Pengecualian yang telah ditetapkan:
-- Private Trip conversion: PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation.
+- Private Trip conversion: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.
 - Payment verification manual: Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → PaymentTransactionParticipantAllocation.
 - PaymentException application: Departure → Booking → PaymentObligation → PaymentException rows → PaymentTransaction → participant allocation rows; PaymentExceptionApplication dibuat atomik setelah transaksi/alokasi tervalidasi.
 - PaymentException resolution: PaymentException row → append-only PaymentExceptionResolution; proof RETURN_FUNDS harus terikat pada exception yang sama.
