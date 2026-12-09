@@ -312,11 +312,11 @@ On REJECTED:
 - Do not create PaymentTransaction.
 - Submission remains historical and terminal; customer may submit a new claim for that stage.
 
-Under/overpayment is an exception for Admin review and must never automatically mark a stage/obligation paid. Exact operational resolution (reject/resubmit, recognize partial amount, return excess, or other handling) remains open; do not add a silent automatic rule. The schema currently supports ACCEPTED/REJECTED decisions, so any new exception state requires explicit lifecycle/schema review.
+Underpayment/overpayment masuk penanganan exception untuk ditinjau Admin dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. ZiroCraft menetapkan model teknis, status penahanan, audit, dan mekanisme rekonsiliasi yang sesuai dengan schema; Admin memeriksa dana aktual dan memutuskan rekonsiliasi. Jika diperlukan status exception baru, lakukan review lifecycle/schema secara eksplisit. Jangan membuat aturan otomatis tanpa dasar.
 
 ## 6. Permintaan pembatalan oleh pelanggan
 
-No public cancellation/refund form is assumed. Customer contacts official Admin phone/WhatsApp; Admin records the request.
+V1 tidak menyediakan formulir pembatalan/refund publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan tersebut di Dashboard.
 
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
@@ -324,13 +324,13 @@ No public cancellation/refund form is assumed. Customer contacts official Admin 
 | GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | — | Request history | One active request per Booking |
 | POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh step-up | `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Final request decision | Approval does not automatically release capacity or create payout |
 
-Cancellation request and cancellation decision are distinct. Capacity release, Booking state change and Refund are separate operations. Participant-side eligibility, refund amount/DP forfeiture, timing and capacity release policy remain unresolved until NUN confirms.
+Permintaan pembatalan dan keputusan pembatalan merupakan dua fakta yang berbeda. Pelepasan kapasitas, perubahan state Booking, dan Refund adalah operasi terpisah. Kebijakan yang masih memerlukan keputusan NUN adalah kelayakan pembatalan oleh peserta, nominal refund/perlakuan DP, batas waktu, alasan yang diterima, serta reschedule. ZiroCraft menetapkan mekanisme teknis pelepasan kapasitas secara konsisten dan idempoten setelah hasil pembatalan sah.
 
 ## 7. Refund dan pencairan dana
 
-Refund payout proof upload intent is scoped to a specific payout attempt and creates purpose REFUND_PROOF + visibility RESTRICTED. The upload intent is bound to that RefundPayoutAttempt and can be claimed once; the asset cannot be reused for another RefundPayout or other purpose. Binary read uses `payment.refund.payout.proof.read` with fresh step-up, reason, and audit.
+Refund payout proof upload intent dibatasi pada payout attempt tertentu dan membuat purpose REFUND_PROOF + visibility RESTRICTED. Upload intent terikat pada RefundPayoutAttempt tersebut dan hanya dapat di-claim satu kali; asset tidak dapat digunakan ulang untuk RefundPayout atau purpose lain. Binary read menggunakan `payment.refund.payout.proof.read` dengan step-up baru, reason, dan audit.
 
-Refund is managed by Admin; no public refund form. Refund is linked to a specific source PaymentTransaction. A Booking with DP and balance may therefore have separate Refund records per source transaction.
+Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke PaymentTransaction sumber tertentu. Booking dengan DP dan saldo dapat memiliki record Refund terpisah untuk setiap transaksi sumber.
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
@@ -346,11 +346,11 @@ Rules:
 - Refund approval is not proof that money was sent.
 - Only successful RefundPayout counts as money out; failed RefundPayoutAttempt does not count.
 - `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference. Payout proof is server-assigned REFUND_PROOF, not CMS media; binary read requires `payment.refund.payout.proof.read`, fresh step-up, reason, and audit.
-- Partial payout/multiple successful transfers remain disabled pending an explicit NUN decision. Do not infer a multi-payout workflow; failed payout attempts remain separately recorded.
+- Partial payout dan multiple successful transfer dinonaktifkan pada baseline V1. Rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Jangan membuat workflow multi-payout; payout attempt yang gagal tetap dicatat secara terpisah.
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Operator cancellation resolution `FULL_REFUND` means 100% of received funds; backend calculates source-linked refunds. It must not accept arbitrary client-supplied amount.
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
-- Customer-requested cancellation policy remains unresolved; no automated eligibility/amount rule may be invented.
+- Kebijakan pembatalan yang diminta peserta masih menunggu keputusan NUN; jangan mengarang aturan eligibility atau nominal otomatis.
 
 ## 8. Izin dan akses data sensitif
 
