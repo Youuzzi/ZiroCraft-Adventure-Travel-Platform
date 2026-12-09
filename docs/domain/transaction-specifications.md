@@ -17,7 +17,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. DP V1 adalah satu pembayaran agregat per Booking dengan pilihan `depositPercentage` 50, 60, atau 70; FULL 100%. Backend menghitung nominal DP dari total Booking; database CHECK tetap merupakan guard umum >=50% dan <100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Pembayaran DP agregat yang terverifikasi minimal 50% atau FULL 100% otomatis mengubah Booking menjadi CONFIRMED. Sistem tidak melacak pembayar atau pembagian pembayaran per peserta. Kebijakan refund peserta tetap menunggu NUN.
+10. DP V1 adalah satu pembayaran agregat per Booking dengan pilihan `depositPercentage` 50, 60, atau 70; FULL 100%. Backend menghitung nominal DP dari total Booking; database CHECK tetap merupakan guard umum >=50% dan <100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Pembayaran DP agregat yang terverifikasi minimal 50% atau FULL 100% otomatis mengubah Booking menjadi CONFIRMED. Sistem menerima pembayaran secara agregat pada Booking; engineering harus menghitung porsi pembayaran/refund peserta secara deterministik dari komponen harga dan pilihan DP tanpa mengubah provider settlement menjadi pembayaran individual. Kebijakan refund peserta mengikuti acuan Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 termasuk H-0 0%, dihitung dari jumlah yang telah dibayar untuk peserta yang membatalkan. Reschedule satu kali paling lambat H-7 sebelum jadwal awal, gratis, ketersediaan mengikuti Departure, dan harga sama.
 
 ### Identifier dan pencarian lintas transaksi
 
@@ -121,11 +121,11 @@ Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan
 
 ### 4.2 Upload evidence sebelum transaksi Booking
 
-Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak boleh dipaksakan ke dalam SQL transaction Booking.
+Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkripsi saat BookingParticipant disimpan.
 
 1. Website membuat PublicCheckoutContext dengan expiry terbatas dan CheckoutParticipantSlot yang dibuat server.
 2. Browser meminta TemporaryRestrictedUpload intent untuk slot yang benar; backend memberi write-only short-lived authorization untuk satu object di private quarantine storage.
-3. Browser mengunggah KTP; backend memverifikasi object/checksum/size dan scanner memprosesnya di luar transaksi Booking.
+3. Browser mengirim data peserta termasuk NIK sebagai string; backend memvalidasi format dan menerapkan enkripsi sebelum penyimpanan.
 4. Checkout hanya dapat difinalisasi setelah setiap KTP wajib berstatus CLEAN. TemporaryRestrictedUpload harus terikat pada PublicCheckoutContext + CheckoutParticipantSlot, belum expired, dan belum claimed.
 5. Upload authorization bukan akun pelanggan, login, OTP, invitation link, atau payment link. Tidak dikirim keluar dari sesi website.
 6. File tetap private dan tidak menjadi MediaAsset. Detail lifecycle, retry, cleanup, RBAC, dan audit ada di [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
