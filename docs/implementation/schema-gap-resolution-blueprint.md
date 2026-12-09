@@ -1,23 +1,25 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the Operational Model V1](./operational-model-v1.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
+> **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
 > Status per 9 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan kesenjangan schema
 
-| ID | Domain | Gap saat ini | Target proposal | Blocking |
+| ID | Domain | Kesenjangan saat ini | Target desain | Penghambat |
 |---|---|---|---|---|
-| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload tersedia di main | Gunakan baseline SG-001 yang sudah dimigrasikan; WNI-only tetap eligibility policy, bukan field nationality | Schema checkout dasar selesai via PR #40; runtime checkout, storage, scanner, dan akses Booker pasca-checkout masih memerlukan implementasi |
-| API-ACCESS-001 | Booking | Kontrak API membutuhkan akses Booker setelah checkout, tetapi schema main belum memiliki persistence grant terpisah | Tambahkan `PublicBookingAccessGrant` hash-only, satu per Booking, cookie capability terbatas, expiry/revocation, dan rotasi idempotent | Blocker untuk finalisasi API Booking dan runtime checkout/payment publik |\n| API-ACCESS-002 | Private Trip | Website harus menampilkan Offer dan menerima keputusan pelanggan, tetapi belum ada public GET Offer/Request atau mekanisme verifikasi penerima tanpa akun/OTP | Rancang request-scoped browser context dan access grant untuk membaca/menerima/menolak Offer; `offerCode` tetap locator, bukan credential | Blocker untuk finalisasi Private Trip API dan frontend acceptance flow |\n| PAY-EXCEPTION-001 | Payment | Under/overpayment disebut masuk exception review, tetapi schema tidak memiliki aggregate untuk mencatat dana diterima yang belum menjadi PaymentTransaction | Rancang persistence unapplied receipt/payment exception yang terhubung ke PaymentSubmission/PaymentObligation, audit, dan resolusi manual; jangan mengakui dana otomatis | Blocker untuk finalisasi verifikasi pembayaran dan rekonsiliasi Finance |
-| SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta adalah CMS editorial content | Existing CMS content only | Tidak |
-| SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implement Minimal DepartureCrewRosterEntry sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
-| SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
-| SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
-| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, eight association guards, publication/claim protections; RestrictedEvidence tetap terpisah | Database implemented via PR #46; runtime and target-environment gates remain |
+| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan unggahan KTP sementara tersedia pada main | Gunakan baseline SG-001 yang sudah dimigrasikan; WNI-only tetap eligibility policy, bukan field nationality | Schema checkout dasar selesai melalui PR #40; runtime checkout, storage, scanner, dan akses Booker pasca-checkout masih memerlukan implementasi |
+| API-ACCESS-001 | Booking | Kontrak API membutuhkan akses Booker setelah checkout, tetapi schema main belum memiliki persistence grant terpisah | Tambahkan `PublicBookingAccessGrant` hash-only, satu per Booking, cookie capability terbatas, expiry/revocation, dan rotasi idempotent | Blocker untuk finalisasi API Booking dan runtime checkout/payment publik |
+| API-ACCESS-002 | Private Trip | Website harus menampilkan Offer dan menerima keputusan pelanggan, tetapi belum ada public GET Offer/Request atau mekanisme verifikasi penerima tanpa akun/OTP | Rancang request-scoped browser context dan access grant untuk membaca/menerima/menolak Offer; `offerCode` tetap locator, bukan credential | Blocker untuk finalisasi Private Trip API dan frontend acceptance flow |
+| PAY-EXCEPTION-001 | Payment | Under/overpayment disebut masuk exception review, tetapi schema tidak memiliki aggregate untuk mencatat dana diterima yang belum menjadi PaymentTransaction | Rancang persistence unapplied receipt/payment exception yang terhubung ke PaymentSubmission/PaymentObligation, audit, dan resolusi manual; jangan mengakui dana otomatis | Blocker untuk finalisasi verifikasi pembayaran dan rekonsiliasi Finance |
+| SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta merupakan konten editorial CMS | Gunakan konten CMS yang sudah ada | Tidak |
+| SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implementasikan DepartureCrewRosterEntry sederhana sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
+| SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai melalui PR #29; pengujian PostgreSQL multi-client lulus |
+| SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; expiry challenge tetap diverifikasi melalui pencarian unique session token | Selesai melalui PR #29; catalog assertion lulus |
+| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, eight association guards, publication/claim protections; RestrictedEvidence tetap terpisah | Database diimplementasikan melalui PR #46; gerbang runtime dan lingkungan target masih harus dipenuhi |
 
-Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
+Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, strategi rollback, dan ownership tetap jelas.
 
 ## 2. SG-001 — Data peserta pada checkout publik (penyesuaian cakupan)
 
@@ -208,7 +210,7 @@ Urutan pekerjaan setelah Docs-First ditutup dan implementasi diotorisasi:
 3. Tambahkan PostgreSQL integration test, concurrency test, authorization test, dan pengujian jalur kegagalan.
 4. Ajukan setiap perubahan migration/runtime berikutnya melalui PR implementasi terpisah yang ditinjau.
 
-Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of the current Identity/Security baseline.
+Rate limiting PostgreSQL yang persisten dan perilaku expiry MFA challenge merupakan bagian dari baseline Identity/Security saat ini.
 
 ## 9. Invariant lintas modul
 
@@ -224,7 +226,9 @@ Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of t
 ## 10. Item review schema yang masih tersisa
 
 1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.
-2. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.\n3. API-ACCESS-002: desain akses aman Request/Offer Private Trip untuk alur penerimaan website, tanpa akun pelanggan, OTP, atau tautan intake peserta.\n4. PAY-EXCEPTION-001: desain record dana aktual yang belum dapat diakui sebagai PaymentTransaction karena nominal/tahap tidak cocok.
+2. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
+3. API-ACCESS-002: desain akses aman Request/Offer Private Trip untuk alur penerimaan website, tanpa akun pelanggan, OTP, atau tautan intake peserta.
+4. PAY-EXCEPTION-001: desain record dana aktual yang belum dapat diakui sebagai PaymentTransaction karena nominal/tahap tidak cocok.
 
 Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
 
