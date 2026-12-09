@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 8 Desember 2026. Main memiliki 100 Prisma models/tables, 876 scalar columns, delapan migrations, dan SG-003 scope CHECK. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
+> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 9 Desember 2026. Main memiliki 100 Prisma models/tables, 876 scalar columns, delapan migrations, dan SG-003 scope CHECK. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
 
 ## 1. Hasil cakupan
 
@@ -46,7 +46,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 
 ## 4. CI verification boundary
 
-The current main CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, SG-003 checklist-scope assertion/probe, lint, typecheck, tests, and build. Main push CI #47930574976 passed; the later full successful schema-baseline validation is CI #47932644722. Documentation-only changes after that baseline are validated by their own subsequent CI runs.
+The current main CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, SG-003 checklist-scope assertion/probe, lint, typecheck, tests, and build. Main push CI #47930574976 passed; the later full successful schema-baseline validation is CI #47932644722. PR #62 CI #48238102958 also passed the full PostgreSQL migration/catalog, Prisma, lint, typecheck, test, and build pipeline after the API documentation reconciliation; PR #62 did not change Prisma or migration files.
 
 Not yet verified:
 - populated target DB/storage preflight and object inventory;
@@ -58,4 +58,4 @@ Not yet verified:
 
 ## 5. Decision
 
-The database baseline is structurally aligned for SG-001 and SG-008. SG-003 removes the obsolete PRE_TRIP template scope at the database boundary. SG-004 and SG-002 remain future schema proposals and must not be confused with implemented tables. This audit is not a production readiness sign-off.
+The database baseline is structurally aligned for SG-001 and SG-008. SG-003 removes the obsolete PRE_TRIP template scope at the database boundary. SG-004 DepartureCrewRosterEntry and SG-002 DepartureParticipantAttendance are documented schema proposals, not implemented Prisma models/tables. This audit is not a production readiness sign-off.

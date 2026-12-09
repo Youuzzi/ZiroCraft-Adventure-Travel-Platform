@@ -3,13 +3,13 @@
 > **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 8 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. SG-002 attendance design is explicitly ON HOLD at the product owner's request; do not start its next audit or implementation until resumed. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status per 9 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari schema proposal yang belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
 | ID | Domain | Gap saat ini | Target proposal | Blocking |
 |---|---|---|---|---|
-| SG-001 | Booking | Main baseline BookingParticipant belum menyimpan tanggal lahir, gender, alamat KTP, kode booking pendakian, hubungan kontak darurat, dan checkout slot; Booking belum memiliki Booker-level attestation. Identity ciphertext, phone, emergency name/phone, special_notes, serta relasi RestrictedEvidenceRecord sudah ada | Perluasan BookingParticipant + Booker-level attestation + checkout context/slot/upload models; WNI-only eligibility V1 tanpa region/nationality field; tanpa token-intake model | Migration Prisma/SQL merged to main via PR #40; runtime still requires implementation |
+| SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload sudah tersedia di main | Tidak ada schema extension tambahan; gunakan BookingParticipant dan checkout/upload models yang sudah dimigrasikan. WNI-only tetap eligibility policy, bukan field nationality | Schema selesai via PR #40; runtime checkout, storage, dan scanner masih memerlukan implementasi terpisah |
 | SG-002 | Operations | Attendance hanya tersimpan pada DepartureHistoryParticipant snapshot | DepartureParticipantAttendance | Ya, sebelum live manifest/attendance |
 | SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta adalah CMS editorial content | Existing CMS content only | Tidak |
 | SG-004 | Crew | Belum ada pencatatan roster sederhana per Departure | Minimal DepartureCrewRosterEntry | Ya, sebelum Admin crew roster runtime |
@@ -102,7 +102,7 @@ A slot may have rejected/expired historical attempts, but only one active or CLE
 
 ## 3. SG-002 — DepartureParticipantAttendance
 
-> Detailed model, registration timing, two-axis state machine, history revision behavior, composite FK, correction permissions, migration, and tests: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). The detailed design supersedes older shorthand in this section; SG-002 remains DESIGN HOLD.
+> Detailed model, registration timing, two-axis state machine, history revision behavior, composite FK, correction permissions, migration, and tests: [SG-002 — Departure Participant Attendance Design V1](./sg-002-departure-participant-attendance-design.md). The detailed design supersedes older shorthand in this section and is the reference for the proposed attendance schema delta.
 
 ### 3.1 Verified gap
 
@@ -212,15 +212,15 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 
 See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
 
-## 9. Design closure gate — SG-001 schema/API closed; other gaps remain gated
+## 9. Schema implementation status and consistency sequence
 
-**SG-001 and SG-008 database/schema baselines are merged to main; SG-003/SG-004 documentation closure was merged via PR #60 and the SG-003 checklist-scope CHECK was merged via PR #61. SG-003 has no PRE_TRIP persistence; main restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster proposal but no roster migration. SG-002 is intentionally ON HOLD at the product owner's request. Runtime implementation remains separately gated and is not authorized by this workplan.**
+SG-001 and SG-008 database/schema baselines are merged to main. SG-003/SG-004 documentation closure was merged via PR #60, and the SG-003 checklist-scope CHECK was merged via PR #61. SG-003 has no PRE_TRIP persistence; main restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster schema proposal but no roster migration. SG-002 attendance remains a separate schema proposal and is not represented in the current Prisma schema. Runtime implementation and new migrations require their own reviewed sequence; this blueprint is not implementation authorization.
 
-Next sequence:
-1. Finish the repository-wide documentation/schema consistency audit.
-2. Do not start SG-002 until the product owner explicitly resumes it.
-3. Run a final cross-workstream consistency/readiness review after the remaining docs audit.
-4. Only then derive a separately authorized runtime implementation sequence.
+Review sequence:
+1. Complete the repository-wide documentation audit by document group.
+2. Reconcile each schema proposal against the current Prisma models, migration chain, API contracts, and approved V1 decisions.
+3. Run a final cross-workstream consistency/readiness review after the documentation audit.
+4. Derive any later runtime or migration work as a separately reviewed and authorized sequence.
 
 SG-005/SG-006 remain resolved on main via PR #29.
 
@@ -235,18 +235,13 @@ SG-005/SG-006 remain resolved on main via PR #29.
 - Legal Hold/retention rules govern erasure; backups are not indefinite archives.
 - Every schema change needs PostgreSQL integration tests, concurrency tests where relevant, catalog assertions, and docs update.
 
-## 11. Decisions still required before schema implementation
+## 11. Remaining schema review items
 
-1. Engineering audit: exact field/constraint mapping for participant requirements and current NIK ciphertext semantics.
-2. Engineering design: one-vs-two ephemeral persistence models for checkout context and temporary upload intents; TTL, object-size limit, retry/grace period, and provider-neutral scanner/storage adapter.
-3. Engineering audit: full MediaAsset relation inventory, purpose enum, and safe backfill mapping.
-4. Attendance correction authority and whether a second approver is needed.
-5. Whether crew may hold multiple assignment roles on one Departure.
-6. Whether pre-trip checklist skipped items require one or two approvals.
-7. Rate-limit HMAC dual-key rotation is a future engineering hardening item; current single-key operational limits are documented in the Identity Security Specification.
+1. SG-004: derive the exact Departure crew roster migration (field names, foreign keys, uniqueness, indexes, and optional version handling) from the approved minimal roster specification. Do not add CrewRole catalogue, confirmation state, overlap/buffer automation, or TripExecution handoff.
+2. SG-002: the proposed operational attendance table and related history snapshot extensions are not present in the current Prisma schema. The existing SG-002 design document remains the reference for its schema shape and integrity rules; this blueprint does not introduce additional attendance policy.
 
 No customer OTP, customer account, participant invitation link, or participant intake delivery decision is open for V1.
 
 ## Sequencing dependency
 
-Setiap implementasi SG-001/SG-008/SG-002/SG-003/SG-004 tetap ditahan sampai desain dan seluruh kontrak lintas dokumen selesai direkonsiliasi. Setelah itu, urutan implementasi harus diturunkan dari dependency graph dan [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md); blueprint ini bukan izin implementasi.
+Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masih tersisa; dokumen ini bukan izin untuk membuat migration atau runtime. Setiap perubahan schema harus direview terhadap domain ownership, API contracts, Prisma schema, migration chain, DDL constraints/indexes/triggers, dan PostgreSQL integration/concurrency tests sebelum diusulkan ke main.
