@@ -5,19 +5,15 @@ DO $booker_name_guard$
 DECLARE
   v_rejected boolean := false;
 BEGIN
-  CREATE TEMP TABLE booker_name_probe (
-    full_name varchar(180) NOT NULL,
-    CONSTRAINT booker_name_probe_nonblank_ck CHECK (length(btrim(full_name)) > 0)
-  ) ON COMMIT DROP;
+  INSERT INTO bookers (full_name) VALUES ('__sg004_valid_booker_probe__');
 
-  INSERT INTO booker_name_probe VALUES ('Valid Booker');
   BEGIN
-    INSERT INTO booker_name_probe VALUES ('   ');
+    INSERT INTO bookers (full_name) VALUES ('   ');
   EXCEPTION WHEN check_violation THEN
     v_rejected := true;
   END;
   IF NOT v_rejected THEN
-    RAISE EXCEPTION 'Blank Booker names must be rejected';
+    RAISE EXCEPTION 'The actual bookers_full_name_nonblank_ck must reject blank names';
   END IF;
 END;
 $booker_name_guard$;
