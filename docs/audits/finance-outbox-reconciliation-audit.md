@@ -147,7 +147,7 @@ Tabel dan laporan Finance membutuhkan permission Finance di backend. API publik 
 | Notification attempts | Siap | Finalisasi satu kali dan PII-redaction tests |
 | Semantik akuntansi formal | Kebijakan NUN/akuntansi menunggu | Tetap di luar laporan V1 sampai didefinisikan |
 | Setup provider dan Notification | Konfigurasi deployment menunggu | Pilihan provider, secret, dan limit ditetapkan oleh engineering saat deployment |
-| Kebijakan pembatalan/refund peserta | Menunggu NUN | Jangan implementasikan hasil kebijakan sebelum keputusan bisnis ditetapkan |
+| Kebijakan pembatalan/refund peserta | CONFIRMED | H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; implementasi wajib mengikuti snapshot policy dan ledger alokasi peserta |
 
 ## 12. Kesimpulan
 
