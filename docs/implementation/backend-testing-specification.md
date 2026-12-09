@@ -61,7 +61,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | BKG-ACCESS-SCOPE | Cookie valid untuk Booking A dipakai pada Booking B atau tanpa cookie | Ditolak tanpa membocorkan keberadaan/PII Booking B |
 | BKG-ACCESS-REPLAY | Response checkout hilang lalu request idempotent yang sama diulang dengan context cookie yang sama | Booking tidak diduplikasi; grant dirotasi dan cookie baru diterbitkan |
 | BKG-ACCESS-EXPIRY | Grant expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
-| IDENTITY-POLICY-001 | Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit, KTP_FRONT, dan alamat terdaftar; client tidak dapat memilih evidence type sendiri |
+| IDENTITY-POLICY-001 | Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit dan alamat terdaftar; tidak ada file KTP atau evidence type yang diunggah |
 | IDENTITY-POLICY-002 | Policy instalasi lain menggunakan dokumen paspor | Policy dapat mewajibkan PASSPORT + negara penerbit tanpa NIK/alamat KTP; schema Core tidak mengunci kebutuhan NUN |
 | IDENTITY-BACKFILL-001 | Backfill record legacy dengan ciphertext opaque | KTP tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; hanya record yang terbukti berasal dari checkout NUN V1 boleh dipetakan ke policy KTP |
 | IDENTITY-EVIDENCE-001 | Claim evidence identitas | Evidence tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat, tidak dapat dialihkan ke peserta lain atau MediaAsset |
@@ -99,7 +99,7 @@ Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001
 - Rollback SQL checkout awal setelah penulisan row evidence, allocation, payment obligation, BookingStatusHistory, audit/Outbox, atau idempotency tidak meninggalkan state DB parsial dan tidak membuat data attendance; object CLEAN yang telah diunggah tetap dapat di-retry jika context valid.
 - Rollback transaksi konfirmasi Booking tidak boleh meninggalkan Booking terkonfirmasi atau state Payment/Booking parsial.
 - Cleanup worker berkompetisi dengan claim melalui reservation DELETING yang dimediasi DB: jika claim menang, object tidak dihapus; jika reservation menang, claim ditolak. Retry penghapusan versi tepat, rekonsiliasi object yang sudah hilang, dan pemeriksaan Legal Hold harus idempoten.
-- Row Booking/BookingParticipant legacy tetap menggunakan intake version 0, dapat dibaca, dan tidak boleh diisi/backfill dengan PII rekaan. Commit Booking V1 mewajibkan satu attestation Booker, record lengkap sebanyak `participant_count`, dan satu evidence KTP_FRONT per peserta.
+- Row Booking/BookingParticipant legacy tetap menggunakan intake version 0, dapat dibaca, dan tidak boleh diisi/backfill dengan PII rekaan. Commit Booking V1 mewajibkan satu attestation Booker dan record lengkap sebanyak `participant_count`; tidak ada evidence foto KTP.
 
 
 - Kegagalan pembacaan manifest tidak membatalkan konfirmasi Booking; konfirmasi duplikat tetap idempoten.
@@ -200,7 +200,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
 - Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
-- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; KTP_FRONT CLEAN upload, participant, Booking dan slot harus tetap cocok pada commit.
+- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; NIK peserta harus tervalidasi, terenkripsi, dan tidak terekspos pada log/telemetry; tidak ada upload KTP.
 - PostgreSQL DP CHECK boundary test membaca definisi production `payment_obligations_deposit_amount_ck` dari `pg_constraint` dan menerapkan ekspresi yang sama pada temporary probe: untuk amount_due 100.00, 49.99 ditolak, 50.00 dan 99.99 diterima, 100.00 dan NULL ditolak; FULL memakai 100% tanpa deposit amount. PaymentObligation bersifat agregat per Booking dan tidak terhubung ke pembayaran peserta individual.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
