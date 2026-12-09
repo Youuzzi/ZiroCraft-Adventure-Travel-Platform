@@ -124,6 +124,10 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (10
 | `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan; `revoked_at` menandai rotation |
 | `rate_limit_buckets` | — | UNIQUE (`action`, `scope_hash`, `window_started_at`); CHECK `attempt_count >= 0`; tidak menyimpan raw identifier |
 
+### Batas runtime Article legacy
+
+Model fisik `articles`, `article_categories`, dan `article_category_assignments` tetap tercatat pada schema yang ada, tetapi bukan bagian runtime CMS V1. Jangan membuat endpoint, permission, lifecycle publikasi, atau halaman Blog/Article untuk model tersebut. Penghapusan schema legacy memerlukan audit dependensi dan migration terpisah; tidak termasuk pekerjaan Docs-First ini.
+
 ### 4.2 CMS dan media
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
