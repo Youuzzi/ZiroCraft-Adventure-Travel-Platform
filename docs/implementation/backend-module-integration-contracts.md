@@ -293,6 +293,8 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 - Pemilihan provider pembayaran dan kontrak webhook sesuai metode target QRIS, Virtual Account, dan e-Wallet.
 - Persistence `PublicBookingAccessGrant` dan cookie capability harus ditambahkan secara additive sebelum API Booking dinyatakan final; context checkout yang COMPLETED tidak boleh dipakai sebagai akses pasca-checkout.
+- API-ACCESS-002: rancang request-scoped browser context/access grant dan public read Request/Offer Private Trip. `offerCode` bukan credential; alur harus mendukung peninjauan dan penerimaan/penolakan Offer di website tanpa akun pelanggan, OTP, magic link, atau participant-intake link.
+- PAY-EXCEPTION-001: rancang persistence unapplied receipt/payment exception untuk dana aktual yang belum dapat diakui sebagai PaymentTransaction, termasuk status penahanan, audit, resolusi Admin, dan rekonsiliasi Finance.
 - Pemilihan provider email, template, konfigurasi consent, dan delivery policy. Koordinasi WhatsApp operasional NUN tetap manual pada V1.
 - Penentuan kanal notifikasi otomatis yang benar-benar diperlukan pada V1 berdasarkan kontrak produk dan biaya operasional.
 - Durasi retensi Outbox, NotificationDelivery, NotificationDeliveryAttempt, dan idempotency record sebagai keputusan teknis dengan mempertimbangkan kebutuhan audit/retensi yang berlaku.
