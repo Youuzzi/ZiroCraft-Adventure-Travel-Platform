@@ -10,7 +10,7 @@ Keputusan CONFIRMED yang menjadi invariant:
 - Tidak ada akun pelanggan, login/registrasi pelanggan, OTP pelanggan, participant intake link/token, atau halaman intake peserta terpisah.
 - Satu checkout website memuat Data Pemesan dan satu form individual untuk setiap peserta. Satu Booker boleh mengisi seluruh form peserta berdasarkan data yang dikumpulkan dari rombongan; peserta tidak perlu hadir, membuka website, login, atau mengonfirmasi sendiri. Setiap peserta tetap wajib memiliki record dan seluruh field wajib yang lengkap. Satu persetujuan Booker pada checkout mencakup data seluruh peserta.
 - Booker wajib mengisi nama sesuai KTP, WhatsApp, dan email.
-- Kebijakan identitas V1 adalah **WNI-only** dan peserta wajib sudah berusia minimal **17 tahun pada saat checkout** serta memiliki KTP untuk diunggah. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA/minor pada V1. Usia dihitung server-side dari tanggal lahir dan waktu checkout; jangan menerima boolean usia dari browser. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. KTP yang diminta hanya sisi depan (`KTP_FRONT`). Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
+- Kebijakan identitas V1 adalah **WNI-only** dan peserta wajib sudah berusia minimal **17 tahun pada saat checkout** serta memiliki KTP untuk diunggah. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA/minor pada V1. Usia dihitung server-side dari tanggal lahir dan waktu checkout; jangan menerima boolean usia dari browser. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. KTP yang diminta hanya sisi depan (`KTP_FRONT`). Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, nomor WhatsApp peserta, alamat KTP, kode booking pendakian/SIMAKSI, nama kontak darurat, hubungan, dan nomor kontak darurat. Nomor WhatsApp/email Booker juga wajib. Catatan kesehatan/alergi opsional.
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
 - Open Trip dan Private Trip sama-sama menggunakan inline participant checkout. Private Trip tetap harus menerima peserta aktual sesuai jumlah Offer yang disetujui.
 - FULL = 100%. DP = satu pembayaran dengan pilihan 50%, 60%, atau 70%, diikuti satu pelunasan seluruh sisa. Backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
@@ -20,7 +20,7 @@ Keputusan CONFIRMED yang menjadi invariant:
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- The original `20261205080000_initial_schema` migration created nullable Booker/participant contact and identity fields and no SG-001 checkout tables. PR #40 adds the SG-001 tables/fields and conditional V1 completeness constraints to the current main migration chain while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
+- The original `20261205080000_initial_schema` migration created nullable Booker/participant contact and identity fields and no SG-001 checkout tables. The current main migration chain adds the SG-001 tables/fields and conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
@@ -90,7 +90,7 @@ Catatan:
 
 Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data seluruh peserta yang dimasukkan benar dan diserahkan untuk keperluan pemesanan serta administrasi/perizinan perjalanan. Booker dapat mengisi seluruh form peserta; tidak ada checkbox, tanda tangan, login, OTP, tautan, atau konfirmasi individual dari peserta pada V1. Server mencatat aktor Booker, timestamp server-side, dan versi teks persetujuan pada Booking/checkout record. Persetujuan Booker tidak boleh ditampilkan atau ditafsirkan sebagai bukti bahwa setiap peserta sendiri meninjau, memasukkan, atau mengonfirmasi datanya. Tidak ada parent/guardian flow; peserta tetap wajib berusia minimal 17 tahun pada saat checkout.
 
-## 4. Data model proposal
+## 4. Data model and persisted contract
 
 Prisma models and SQL tables below are merged to main via PR #40. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
 
@@ -173,7 +173,7 @@ On claim:
 Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict:
 - Satu gambar `KTP_FRONT` per participant slot; tidak ada upload sisi belakang KTP pada V1.
 - Maximum 10 MiB per image.
-- Allowlist JPEG and PNG. HEIC may be enabled only after the selected decoder/scanner is verified; reject SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
+- Allowlist JPEG and PNG only. HEIC is disabled in V1; reject HEIC, SVG, PDF, animated formats, executables, archives, and unsupported/polyglot files.
 - Maximum decoded dimension 8,000 × 8,000 pixels and enforce decompression/pixel-count limits.
 - Signed upload authorization TTL: 5 minutes, write-only for one object.
 - Checkout context: 30 minutes idle timeout, 2 hours absolute lifetime; activity extends idle expiry but never absolute expiry.
@@ -181,7 +181,7 @@ Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict
 - Expired unclaimed objects enter cleanup after a 24-hour grace period; cleanup first rechecks claim state and legal hold.
 - All limits are server configuration with documented lower/upper bounds; UI, API, object storage policy, scanner, and tests consume the same configuration source.
 
-Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled unless decoder/scanner support is proven and configured; runtime must use one shared limit source.
+Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled in V1 and must be rejected; runtime must use one shared limit source.
 
 ### 5.2 Upload sequence
 
@@ -352,7 +352,7 @@ No schema change is authorized by this document. Before implementation:
 Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout dan memberikan satu attestation; tidak ada konfirmasi individual. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`. Referensi panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Kebutuhan destinasi lain diverifikasi saat onboarding destinasi. Yang tetap terbuka bukan semantic gate checkout, melainkan NUN operational sign-off untuk prosedur verifikasi eligibility WNI-only serta kebijakan refund sebelum paid checkout production.
 
 ### 10.2 ENGINEERING — keputusan desain baseline
-- Satu file image per peserta; 10 MiB; JPEG/PNG/HEIC; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
+- Satu file image per peserta; 10 MiB; JPEG/PNG only; HEIC disabled; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
 - Use opaque high-entropy context token in HttpOnly cookie; store keyed digest only.
 - Bind context to checkout kind + typed Departure or PrivateTripOffer target; no polymorphic FK.
 - Lock context and upload rows only after canonical Departure/Offer locks; cleanup workers never acquire those parent locks in reverse order.
@@ -415,4 +415,4 @@ Remaining readiness gates are not design blockers: application-layer NIK/address
 - [Backend Data Traceability](./backend-data-traceability.md)
 - [Backend Testing Specification](./backend-testing-specification.md)
 - [Backend Module Integration Contracts](./backend-module-integration-contracts.md)
-- [Schema Gap Design Closure Workplan](./schema-gap-design-closure-workplan.md)
+- [Schema Gap Design Closure Workplan](./v1-implementation-workplan.md)

@@ -21,7 +21,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Jadwal | Keberangkatan, status, kapasitas | V1 | Alokasi kuota aman dan atomik |
 | Pemesanan | Pemesan tamu, peserta, referensi, status | V1 | Tidak mewajibkan akun pelanggan |
 | Pembayaran | Tagihan, transfer manual, bukti, verifikasi | V1 | Status terpisah dari pemesanan |
-| Notifikasi | Portal dan email | V1 terbatas | WhatsApp ditunda |
+| Notifikasi | Portal dan email | V1 terbatas | Integrasi/notifikasi otomatis WhatsApp ditunda; koordinasi NUN melalui WhatsApp dilakukan manual/offline |
 | Portal admin | Login, dashboard, menu berbasis izin | V1 | Otorisasi backend |
 | Finance | Pemasukan, biaya dasar, rekap | V1 terbatas | Bukan akuntansi penuh |
 | Operasional | Daftar peserta/manifest dari Booking terkonfirmasi, TripExecution, checklist ON_TRIP/POST_TRIP, catatan pelaksanaan | V1 (bounded) | Tidak ada PRE_TRIP readiness/checklist/evidence workflow; panduan peserta ada di konten paket CMS |
@@ -124,7 +124,7 @@ Hal yang masih menunggu keputusan NUN:
 
 Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
 
-Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Cara memilih atau memasukkan nominal DP aktual di atas 50% masih menjadi keputusan desain product owner dan tidak boleh diasumsikan.
+Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Pilihan DP sudah ditetapkan pada 50%, 60%, atau 70%; backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas.
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 

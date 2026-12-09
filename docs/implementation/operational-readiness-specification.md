@@ -1,6 +1,6 @@
 # Spesifikasi Operational Readiness dan Deployment V1
 
-> **SG-003/SG-004 amendment notice:** Apply the [controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md). PRE_TRIP readiness/checklist workflow and automated crew assignment/overlap/handoff are out of V1. Crew assignment is a simple Admin-maintained Departure roster; coordination remains offline. Reconcile any older readiness gates below accordingly.
+> **V1 operating boundary:** PRE_TRIP participant guidance is published through CMS and participant/internal-crew coordination is handled by NUN outside the Core. Do not require PRE_TRIP readiness checklists, evidence collection, approvals, or mandatory readiness gates. Crew assignment is a simple Admin-maintained Departure roster; confirmation, availability, replacement, and communication remain offline. Physical attendance/check-in is not a Core V1 workflow.
 
 
 > Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
@@ -46,7 +46,7 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | Rate limiting | RATE_LIMIT_* | Durable shared backend; thresholds configurable |
 | Workers | OUTBOX_WORKER_*, MEDIA_SCAN_WORKER_*, RETENTION_WORKER_* | Lease, concurrency, retry dan shutdown bounded |
 | Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
-| Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas |
+| Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas. Email is the V1 automated notification target; WhatsApp coordination is manual and provider delivery is not enabled by default. |
 
 Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah.
 

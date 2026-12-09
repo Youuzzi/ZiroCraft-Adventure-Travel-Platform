@@ -37,7 +37,7 @@ NUN is responsible for confirming participant attendance, sending reminders, han
 
 ## 4. PRE_TRIP operating model
 
-The controlled SG-003/SG-004 amendment (PR #60) confirms the simplified operating model:
+The confirmed V1 operating model is:
 - Participant packing/equipment guidance is ordinary content in the existing CMS package-content capability.
 - NUN coordinates participants and internal crew offline through its existing WhatsApp/phone process.
 - V1 has no DeparturePreparation, PRE_TRIP checklist templates/records, readiness state, evidence center, approval workflow, or TripExecution READY gate.

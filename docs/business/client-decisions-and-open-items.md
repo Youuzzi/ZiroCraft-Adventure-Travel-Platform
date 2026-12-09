@@ -36,13 +36,13 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 ### 2.4 Booking dan peserta
 - Setiap peserta adalah record individual dengan stable opaque participant reference; peserta tidak digabung berdasarkan nama/NIK. Booker dan peserta adalah peran yang dapat berbeda.
 - Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp (format 08/62/+62 dinormalisasi), dan email.
-- Data per peserta wajib: nama lengkap sesuai KTP, tanggal lahir, NIK 16 digit (untuk kebijakan WNI-only V1), gender, nomor WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI resmi, foto KTP, nama kontak darurat, hubungan, dan nomor kontak darurat.
+- Data per peserta wajib: nama lengkap sesuai KTP, tanggal lahir, NIK 16 digit (untuk kebijakan WNI-only V1), gender, nomor WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI resmi, foto KTP sisi depan, nama kontak darurat, hubungan, dan nomor kontak darurat. Nomor WhatsApp/email pemesan juga wajib.
 - Catatan kesehatan/alergi bersifat opsional.
 - Satu Booker dapat mengisi seluruh form Data Peserta dalam satu sesi checkout, termasuk untuk anggota rombongan yang tidak hadir. Website menampilkan satu bagian/formulir dan membuat satu record individual untuk setiap peserta; seluruh field wajib tetap harus lengkap. Peserta tidak perlu mengisi sendiri, membuka website, login, atau melakukan konfirmasi individual. Tidak ada participant intake link, token undangan, pengiriman ulang link, atau OTP. Booker dapat memakai prefill/copy dari Data Pemesan sebagai kemudahan; lookup ID pihak ketiga hanya tersedia bila integrasi benar-benar dibangun.
 - V1 tidak menyediakan akun pelanggan, login/registrasi pelanggan, OTP, atau konfirmasi individual peserta. Booker mengisi seluruh data rombongan dalam satu checkout. TigaDewa ID/integrasi lookup bukan fitur yang dianggap tersedia; integrasi hanya jika kelak benar-benar dibangun.
 - Peserta wajib membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
 - NIK dan KTP adalah data identitas sensitif: enkripsi, restricted evidence archive, akses sangat terbatas, access logging, masking, dan redaksi audit/log wajib. Jangan memakai NIK sebagai primary key atau menaruh full NIK/KTP pada audit biasa. Foto KTP diunggah melalui temporary private storage yang terikat pada checkout context dan slot peserta, lalu di-claim menjadi RestrictedEvidenceRecord setelah Booking berhasil. Admin/staf hanya dapat mencari metadata atau membuka file jika memperoleh permission RBAC terpisah sesuai tugas, scope Booking/participant/Departure, step-up, reason, dan audit.
-- Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Engineering baseline upload KTP V1 adalah maksimum 10 MiB per image (JPEG/PNG; HEIC hanya setelah decoder/scanner diverifikasi), dari satu konfigurasi backend.
+- Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Engineering baseline upload KTP V1 adalah maksimum 10 MiB per image (JPEG/PNG; HEIC tidak didukung V1), dari satu konfigurasi backend.
 - Semua field peserta yang berstatus wajib dikumpulkan langsung pada checkout sebelum Booking dibuat. Setiap peserta memiliki bagian form dan record sendiri; satu persetujuan Booker pada checkout mencakup kebenaran dan tujuan penggunaan data seluruh peserta.
 - **Kebijakan identitas V1: WNI-only.** Checkout NUN V1 hanya menerima peserta WNI; kebutuhan bisnis V1 menggunakan NIK 16 digit dan KTP. Ini adalah policy/configuration pada level tenant dan alur checkout, bukan constraint permanen pada shared Core atau database yang mengunci semua tenant sebagai WNI. NIK/KTP tidak otomatis membuktikan kewarganegaraan.
 - **Extensibility Core:** model identitas peserta harus tetap nationality-neutral dan tidak menjadikan NIK sebagai satu-satunya identitas yang secara struktural wajib untuk semua tenant. Jalur evolusi identity-document abstraction (misalnya paspor + negara penerbit) dipertahankan sebagai perubahan additive; WNA flow tidak perlu dibangun pada V1. Jika constraint schema yang sudah ada ternyata memaksa semua tenant memakai NIK, itu menjadi discrepancy yang harus diaudit terpisah sebelum runtime, bukan diatasi dengan mengubah frozen schema secara diam-diam.
@@ -84,7 +84,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 ### 2.9 Operasional PRE_TRIP dan roster kru — keputusan scope terkonfirmasi
 - SG-003 V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
 - SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
-- Kedua arah ini sudah direkonsiliasi melalui controlled amendment PR #60. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
+- Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
 ## 3. PENDING NUN — jangan diasumsikan atau di-hardcode
 
@@ -100,7 +100,6 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 
-15–21. Pertanyaan PRE_TRIP dan automation crew sebelumnya telah ditutup/dikeluarkan dari V1 melalui controlled amendment PR #60; jangan ajukan kembali sebagai pending NUN decisions. Role vocabulary kru tetap editable text dan bukan blocker.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
 
@@ -127,7 +126,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - [Refund and cancellation contracts](../domain/transaction-specifications.md)
 - [Implementation readiness](../implementation/implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/sg-001-booking-public-checkout-design.md)
-- [SG-003/SG-004 Controlled Operational Simplification](../implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority.
-- [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) — current roster proposal.
+- [Operational Model V1](../implementation/operational-model-v1.md) — aturan operasional V1 untuk PRE_TRIP, manifest, dan roster kru.
+- [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) — kontrak roster sederhana yang sudah ditetapkan; persistence migration dan runtime masih belum diimplementasikan.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/sg-008-cms-media-purpose-isolation-design.md)
 

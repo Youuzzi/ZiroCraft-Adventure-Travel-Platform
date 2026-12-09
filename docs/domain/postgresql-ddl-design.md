@@ -422,5 +422,5 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [Audit Finance, Outbox, dan integritas lintas domain](../audits/finance-outbox-reconciliation-audit.md)
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md)
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
-- [Review integritas skema PostgreSQL](./schema-integrity-review.md)
+- [Review integritas skema PostgreSQL](./schema-ddl-audit.md)
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md)

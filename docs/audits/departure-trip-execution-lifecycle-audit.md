@@ -1,6 +1,6 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
-> Current authority: SG-001 and SG-008 schema migrations are merged. SG-003/SG-004 operational scope was simplified and cross-document closure merged via PR #60. SG-003 has no PRE_TRIP readiness subsystem; SG-004 uses a minimal Departure roster while execution-bound CrewAssignment remains separate. This audit retains historical lifecycle findings below where still applicable; current SG-003/SG-004 scope is governed by the [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
+> Current authority: SG-001 and SG-008 schema migrations are merged. V1 PRE_TRIP preparation is handled through CMS participant guidance and offline NUN coordination; no readiness subsystem is required. The Departure manifest is derived from confirmed Booking and eligible CapacityAllocation, with no physical attendance/check-in workflow. The simple Departure crew roster is separate from execution-bound CrewAssignment. Current operating rules are defined in [Operational Model V1](../implementation/operational-model-v1.md).
 
 ## Cakupan
 

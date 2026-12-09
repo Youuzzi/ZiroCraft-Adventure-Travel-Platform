@@ -1,6 +1,6 @@
 # Data Traceability Backend V1
 
- > **SG-003/SG-004 current authority:** Traceability rows below reflect the simplified scope in [the controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md). No PRE_TRIP readiness persistence; simple Departure crew roster only, with no lifecycle automation or handoff.
+ > **Operational V1 authority:** Traceability rows follow [Operational Model V1](./operational-model-v1.md) and [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). PRE_TRIP readiness is coordinated offline; only the simple current Departure crew roster is represented in the Core.
 
 
 > Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
@@ -27,7 +27,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 Design package references:
 - [SG-001 — Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
 - [SG-008 — CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
-- [SG-003 — Controlled operational simplification](./sg-003-sg-004-operational-simplification-amendment.md)
+- [Operational Model V1](./operational-model-v1.md)
 - [SG-004 — Minimal Departure Crew Roster](./sg-004-minimal-departure-crew-roster-specification.md)
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
@@ -119,7 +119,7 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 |---|---|---|
 | SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Merged to main via PR #40; Prisma/SQL migration and runtime design present. Runtime remains unimplemented; no participant intake token/account |
 | SG-003 | No PRE_TRIP operational persistence; existing CMS content only; execution checklist templates ON_TRIP/POST_TRIP only | Main migration CHECK restricts checklist templates to ON_TRIP/POST_TRIP; no preparation/readiness tables |
-| SG-004 | Minimal DepartureCrewRosterEntry | Proposed; migration required after contract review |
+| SG-004 | Minimal DepartureCrewRosterEntry | Minimal roster contract defined; persistence migration required before runtime CRUD |
 | SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
 | SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
 > SG-008 canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT and CATALOG_CONTENT are separate purposes; financial proof purposes are isolated and RestrictedEvidence remains separate.

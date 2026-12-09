@@ -23,7 +23,7 @@
 - [Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) — manifest peserta, TripExecution, checklist, crew, finance-lite, outbox, notification, audit, Legal Hold dan retention.
 - [Spesifikasi Implementasi Identity dan Security V1](./identity-security-implementation-specification.md) — session, MFA_PENDING, TOTP replay, recovery rotation, step-up, Origin/CSRF, durable rate limit, key management dan security test gates.
 - [Spesifikasi Operational Readiness dan Deployment V1](./operational-readiness-specification.md) — topology, configuration/secrets, database roles, migrations, workers, storage, observability, backup/restore, incident response dan production gates.
-- [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) — schema gap audit untuk checkout persistence, minimal Departure crew roster (SG-004), media-purpose isolation, durable rate limit, dan MFA challenge-index decision; historical PRE_TRIP/planned-crew proposals are superseded.
+- [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) — ringkasan gap schema dan keputusan desain aktif untuk checkout persistence, minimal Departure crew roster, media-purpose isolation, durable rate limit, dan MFA challenge-index.
 - [Restricted Evidence dan Checkout Upload Contract V1](./restricted-evidence-and-checkout-upload-contract.md) — temporary private KTP upload, participant-slot binding, scanner/claim lifecycle, failure handling, granular RBAC, Admin search, file access, audit, dan security tests.
 - [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md) — baseline runtime, kesiapan tiap modul, blocker, urutan implementasi, Definition of Ready dan V1 exclusions.
 

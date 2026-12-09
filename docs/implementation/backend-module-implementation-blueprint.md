@@ -299,7 +299,7 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 
 API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan dengan workaround di service:
 
-| Gap | Proposal | Modul terdampak |
+| Gap / work item | Defined change or required work | Modul terdampak |
 |---|---|---|
 | SG-001 | BookingParticipant direct-checkout persistence audit | Booking / public checkout participant forms |
 | SG-003 | No PRE_TRIP persistence; execution checklist scope limited to ON_TRIP/POST_TRIP | Operations / execution checklist templates |
@@ -307,7 +307,7 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 | SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |
 | SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
 
-Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). Proposal belum diterapkan pada Prisma atau migration.
+Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). SG-004 roster persistence has a defined target contract but has not yet been added to Prisma or a migration; other entries describe explicit exclusions or completed schema work.
 
 
 ## Implementation sequencing
