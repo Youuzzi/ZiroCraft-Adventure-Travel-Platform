@@ -16,7 +16,7 @@
 - [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) — provider-neutral storage/scanner/delivery runtime, domain-scoped media flows, cleanup, security, and release evidence.
 - [SG-001 / SG-008 Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) — public checkout/payment UI, KTP upload, CMS/Catalog media UI, restricted attachments, accessibility, and privacy.
 - [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md) — canonical document map, current baseline, scenario IDs, test layers, and separate documentation/implementation completion gates.
-- [SG-003/SG-004 Controlled Operational Simplification](./sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority.
+- [Operational Model V1](./operational-model-v1.md) — current V1 authority.
 - [SG-004 Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md) — current proposed roster persistence/API/UI contract.
 - [Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) — request/response, permission, error dan aturan publication/pricing untuk domain awal.
 - [Kontrak API Detail V1 — Booking, Payment, Cancellation, dan Refund](../api/api-contracts-booking-payment-v1.md) — booking composition, Private Trip offer, direct participant checkout, temporary KTP upload, payment stage, verification, cancellation, dan refund.

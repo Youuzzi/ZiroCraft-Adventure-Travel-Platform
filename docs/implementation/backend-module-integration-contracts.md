@@ -1,6 +1,6 @@
 # Kontrak Integrasi Antar Modul Backend V1
 
-> **SG-003/SG-004 amendment notice:** Operations no longer owns PRE_TRIP DeparturePreparation or its Scheduling invalidation/TripExecution readiness integration. Crew roster remains an Operations-owned Departure-scoped record, but Scheduling overlap ports and TripExecution planned-to-actual handoff are removed from V1. Existing actual execution records remain separate. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
+> Operational Model V1: PRE_TRIP preparation and attendance coordination are handled by NUN outside Core. Operations retains only the simple Departure crew roster and the existing TripExecution facts.
 
 
 > Status: kontrak arsitektur integrasi untuk modular monolith. Dokumen ini menetapkan batas komunikasi, orkestrasi lintas domain, transaction context, event/outbox, dan failure handling. Kontrak ini tidak mengklaim bahwa application interface atau event worker sudah diimplementasikan.

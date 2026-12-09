@@ -64,7 +64,7 @@ Urutan dapat berubah hanya jika dependency teknis atau keputusan bisnis yang nya
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
 - [Implementation Readiness Matrix](./implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
-- [Operational Model V1](./sg-003-sg-004-operational-simplification-amendment.md)
+- [Operational Model V1](./operational-model-v1.md)
 - [SG-004 Minimal Departure Crew Roster](./sg-004-minimal-departure-crew-roster-specification.md)
 - [SG-008 CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
