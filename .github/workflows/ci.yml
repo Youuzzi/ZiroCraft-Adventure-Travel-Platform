@@ -65,6 +65,9 @@ jobs:
       - name: Run SG-008 read-only media data preflight
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql
 
+      - name: Assert SG-004 roster and Booker integrity behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg004_roster_and_booker_behavior.sql
+
       - name: Assert SG-008 media purpose behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg008_media_purpose_behavior.sql
 
