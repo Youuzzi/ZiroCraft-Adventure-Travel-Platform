@@ -59,6 +59,8 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 - Mengirim bukti pembayaran.
 - Memeriksa bukti dan mencatat keputusan verifikasi.
 - Mencatat pembayaran sebagian, pelunasan, penolakan, dan refund sesuai kebijakan.
+- Mencatat receipt underpayment, overpayment, late payment, atau nominal tidak cocok sebagai PaymentException sampai rekonsiliasi yang sah; receipt tidak otomatis menjadi PaymentTransaction atau mengonfirmasi Booking.
+- Mengalokasikan setiap PaymentTransaction agregat terverifikasi ke peserta melalui ledger internal immutable untuk menghitung paid-share, saldo, refund, dan forfeiture tanpa mengidentifikasi pengirim dana.
 - Menyediakan fakta pembayaran untuk dikonsumsi Finance.
 
 ### Operasional dan kru
