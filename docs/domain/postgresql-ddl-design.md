@@ -332,7 +332,7 @@ Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yan
 - Offer/snapshot total aritmetis valid sesuai model; gunakan CHECK untuk rumus dalam satu row saja.
 - Booking: tepat satu sumber harga, participant_count > 0, grand_total >= 0.
 - Payment: FULL = 100% amount_due; DEPOSIT_AND_BALANCE deposit_amount minimal ROUND(amount_due * 0.50, 2) dan kurang dari amount_due; balance adalah seluruh sisanya.
-- Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika agregat payout sukses sama dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal).
+- Refund: requested_amount > 0; approved_amount NULL atau 0..requested_amount; status PAID hanya jika tepat satu RefundPayout sukses memiliki amount sama persis dengan approved_amount (validasi lintas baris dengan lock, bukan CHECK lokal); UNIQUE (refund_id) mencegah payout sukses kedua.
 - Outbox: event_version > 0; attempt_count >= 0; deduplication_key UNIQUE; lease_owner dan lease_until harus hadir bersama atau sama-sama NULL; event payload immutable.
 - Pages, TravelProducts, SiteConfiguration: status DRAFT/PUBLISHED/UNPUBLISHED; PUBLISHED/UNPUBLISHED require published_revision_id. Revisions: DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; one active DRAFT per owner.
 - Media: size_bytes >= 0; visibility PUBLIC/PRIVATE/RESTRICTED; scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED. Public revision media requires CLEAN + PUBLIC.
@@ -402,7 +402,7 @@ Relasi dan aturan domain awal diwujudkan pada Prisma baseline migration 0001 dan
 4. **Capacity allocation:** alokasi harus cocok dengan pasangan Booking–Departure; satu alokasi aktif per Booking dijaga oleh partial unique index.
 5. **Payment/refund:** PaymentTransaction cocok dengan PaymentSubmission, PaymentObligation, stage, dan currency. Refund/Payout mengacu pada sumber pembayaran yang benar dan bukti payout.
 6. **Notification recipient:** recipient yang dinormalisasi dan delivery deduplication dijaga pada level database; normalisasi channel tetap tanggung jawab aplikasi.
-7. **Refund payout evidence:** payout sukses wajib memiliki payout reference dan proof media; Refund PAID mengikuti agregat payout sukses, bukan approval.
+7. **Refund payout evidence:** payout sukses wajib memiliki payout reference dan proof media; Refund PAID hanya setelah satu RefundPayout sukses dengan amount tepat sama dengan approved_amount; approval atau attempt tidak menjadi fakta uang keluar.
 8. **Payment transactions:** transaksi yang diakui unik per PaymentObligation/payment stage; tidak ada status VOID/IGNORED pada fakta uang.
 9. **Reconciliation:** catatan rekonsiliasi tidak mengubah fakta Booking/Payment sumber; penyesuaian dibuat sebagai record terpisah.
 10. **Departure Private Trip:** satu Departure dapat melayani satu atau beberapa Booking GROUP sesuai capacity_total; tidak ada kardinalitas satu Departure per Booking yang di-hardcode.
