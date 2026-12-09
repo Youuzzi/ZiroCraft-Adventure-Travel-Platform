@@ -336,16 +336,14 @@ Dalam satu transaksi, lock mengikuti urutan Booking → PaymentObligation → Pa
 
 Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund merupakan proses berbeda. Pelepasan kapasitas terjadi pada transisi pembatalan yang sah dan idempoten. Refund baru berstatus selesai setelah dana benar-benar dikembalikan dan referensinya dicatat. Persetujuan refund harus mengunci kewajiban/transaksi terkait dan menghitung total refund selesai serta yang sudah disetujui/menunggu payout agar akumulasi tidak melampaui pembayaran bersih yang diterima.
 
-## 15. Hal yang tetap terbuka
+## 15. Keputusan bisnis NUN yang masih terbuka
 
-- Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi. Expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan; pilihan DP V1 telah dikunci ke 50%, 60%, atau 70%; nominal dihitung backend. Database CHECK tetap menjadi guard rentang minimum 50% dan kurang dari 100%.
-- Kebijakan refund peserta, biaya pembatalan peserta, dan pelepasan kapasitas setelah pembatalan peserta.
-- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-- Data peserta wajib dan informasi keselamatan yang benar-benar diperlukan.
-- Apakah penyesuaian harga titik kumpul berlaku per peserta atau per booking untuk semua produk.
-- Apakah rekonsiliasi kas/bank rinci masuk V1.
-- Versi PostgreSQL final, collation, connection pooling, serta strategi migration.
-- Durasi retensi per kategori data/PII/evidence dan mekanisme pemenuhan hak subjek data.
+- Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule.
+- Konsekuensi pelunasan H-3 bagi peserta yang belum lunas tetapi masih dapat dihubungi atau memberi kabar.
+- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+
+Data peserta wajib, batas usia, WNI-only, DP 50/60/70, FULL 100%, H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CONFIRMED. Masa berlaku instruksi BALANCE, jendela resubmission, pelepasan kapasitas, hold Private Trip, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
 
 ## 16. Kriteria konsistensi dan implementasi
 
