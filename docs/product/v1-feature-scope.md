@@ -64,7 +64,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
 - FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan satu PaymentObligation agregat per Booking, satu pembayaran DP dengan pilihan tetap 50%, 60%, atau 70% dari grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran ke peserta individual. Tidak ada cicilan tahap ketiga. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; Booking menjadi EXPIRED, kapasitas dilepas tepat satu kali, dan instruksi direvoke secara atomik bila deadline terlewati. Late payment/callback terlambat masuk rekonsiliasi Admin dengan timestamp transaksi provider terautentikasi; tidak ada auto-reactivation atau reacquisition kapasitas. Aturan ini tidak menetapkan validitas instruksi BALANCE atau konsekuensi H-3 bagi peserta yang masih berkomunikasi.
 - Metode pembayaran target adalah QRIS, Virtual Account, dan e-Wallet melalui integrasi provider. Pengiriman bukti dapat mendukung proses rekonsiliasi, tetapi bukti unggahan pelanggan tidak otomatis menjadi pembayaran yang diakui; Admin wajib memverifikasi penerimaan dana secara independen melalui bank/provider sebelum mencatat hasil verifikasi.
-- Kebijakan refund disiapkan agar dapat dikonfigurasi; angka dan kondisi refund belum menjadi aturan resmi sebelum dikonfirmasi klien.
+- Kebijakan pembatalan peserta mengikuti acuan Tigadewa: refund 100% dari nominal yang sudah dibayar pada H-14 atau lebih awal; 50% pada H-13 sampai H-7; dan 0% di bawah H-7 termasuk H-0. Reschedule maksimal satu kali, minimal H-7 sebelum keberangkatan awal, tanpa biaya tambahan, sesuai ketersediaan, dan harga sama. Slot peserta yang membatalkan hangus.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
 
 ### 3.4 Operasional dan Finance
@@ -113,8 +113,8 @@ Keputusan yang sudah disepakati untuk V1:
 - Pembayaran berupa FULL 100% atau satu DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
 
 Hal yang masih menunggu keputusan NUN:
-1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, biaya, alasan yang diterima, pengecualian, penggantian peserta, dan reschedule.
-2. Konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final.
+1. SLA pengembalian dana setelah refund disetujui, jika NUN ingin menjanjikan tenggat publik.
+2. Konsekuensi H-3 telah diputuskan: peserta yang belum melunasi sampai H-3 hangus, slotnya hangus, dan seluruh dana yang sudah dibayar hangus tanpa refund.
 3. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan.
 4. SLA refund yang akan dijanjikan kepada pelanggan, termasuk apakah target tujuh hari digunakan, titik awal penghitungan, dan pengecualiannya.
 5. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
@@ -129,7 +129,7 @@ Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, templat
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
-Konsekuensi H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar juga tetap menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final. Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
+Konsekuensi H-3 telah ditetapkan: tidak melunasi sampai H-3 menyebabkan peserta/slot dan seluruh dana yang sudah dibayarkan hangus. Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
 
 ## 7. Rekonsiliasi keputusan klien
 
