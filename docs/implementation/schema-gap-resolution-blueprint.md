@@ -187,7 +187,6 @@ See SG-008 Runtime Implementation Specification for provider-neutral adapter and
 
 ## 8. Schema implementation status and consistency sequence
 
-SG-001 and SG-008 database/schema baselines are merged to main. SG-003/SG-004 documentation closure was merged via PR #60, and the SG-003 checklist-scope CHECK was merged via PR #61. SG-003 has no PRE_TRIP persistence; main restricts operational checklist templates to ON_TRIP/POST_TRIP. SG-004 has a minimal roster schema proposal but no roster migration. SG-002 attendance remains a separate schema proposal and is not represented in the current Prisma schema. Runtime implementation and new migrations require their own reviewed sequence; this blueprint is not implementation authorization.
 
 Review sequence:
 1. Complete the repository-wide documentation audit by document group.
@@ -211,7 +210,6 @@ SG-005/SG-006 remain resolved on main via PR #29.
 ## 10. Remaining schema review items
 
 1. SG-004: derive the exact Departure crew roster migration (field names, foreign keys, uniqueness, indexes, and optional version handling) from the approved minimal roster specification. Do not add CrewRole catalogue, confirmation state, overlap/buffer automation, or TripExecution handoff.
-2. SG-002: the proposed operational attendance table and related history snapshot extensions are not present in the current Prisma schema. The existing SG-002 design document remains the reference for its schema shape and integrity rules; this blueprint does not introduce additional attendance policy.
 
 No customer OTP, customer account, participant invitation link, or participant intake delivery decision is open for V1.
 

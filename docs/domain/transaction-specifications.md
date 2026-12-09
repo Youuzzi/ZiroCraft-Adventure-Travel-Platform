@@ -60,7 +60,7 @@ Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: I
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
+- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
 - Booking confirmation, Departure crew roster writes, Departure schedule update, and history finalization lock Departure before their scoped child rows. Booking confirmation does not lock Booking before Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for SG-004 V1.
 - TripExecution start locks Departure and inserts TripExecution; it does not lock or validate a PRE_TRIP Preparation and does not copy crew roster rows.
@@ -146,7 +146,7 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 10. Buat BookingStatusHistory (bukan DepartureHistory), AuditEvent, OutboxMessage, dan selesaikan PublicCheckoutContext menjadi COMPLETED.
 11. Simpan hasil idempotensi dan commit.
 
-**Attendance tidak termasuk transaksi checkout:** Booking tetap `PENDING_PAYMENT`; tidak ada `DepartureParticipantAttendance` yang dibuat. Saat Booking kemudian berubah menjadi `CONFIRMED`, gunakan transaksi konfirmasi terpisah yang mengunci Departure → Booking → PaymentObligation/Submission/Transaction → attendance rows, lalu panggil Operations registration port. Booking status CONFIRMED dan seluruh attendance registration harus commit atau rollback bersama.
+Booking tetap `PENDING_PAYMENT` sampai pembayaran awal terverifikasi. Saat Booking berubah menjadi `CONFIRMED`, peserta menjadi eligible untuk manifest melalui Booking dan CapacityAllocation. Tidak ada attendance row, attendance port, atau transaksi Operations tambahan.
 
 Private Trip Offer acceptance uses the same inline participant/evidence contract: the checkout context is bound to the exact Offer, the submitted participant count equals the immutable Offer participant_count, each participant slot has one CLEAN KTP upload intent, and the Offer can be accepted/converted only once. The upload context does not replace Offer-recipient verification; the existing verified recipient access contract remains required.
 
@@ -273,7 +273,7 @@ Dalam satu transaksi:
 7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
 8. Hitung ulang jumlah terbayar dan saldo kewajiban dari transaksi yang diakui.
 9. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-10. Jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED.
+10. Jika transisi Booking menjadi CONFIRMED, simpan perubahan Booking dan PaymentVerification dalam transaksi yang sama. Manifest membaca peserta confirmed melalui Booking dan CapacityAllocation; tidak ada attendance write atau Operations registration port.
 11. Buat audit dan outbox; commit.
 
 Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.

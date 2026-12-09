@@ -96,7 +96,6 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Composite FKs reject participant/Booking/Departure mismatches.
 - CANCELLED/RESCHEDULED registration is terminal and excluded from active manifest; it remains available in history/audit.
 - Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
-- Finalization snapshots registration status, attendance/departure booleans/timestamps without PII.
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
 
 ## SG-003 — simplified PRE_TRIP scope
