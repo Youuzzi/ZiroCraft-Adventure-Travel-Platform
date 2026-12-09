@@ -110,22 +110,21 @@ Bagian ini bukan daftar pertanyaan meeting secara otomatis. Setiap butir harus d
 
 Jangan membawa seluruh daftar di atas sebagai kuesioner. Pertanyaan hanya diajukan jika keputusan dibutuhkan untuk V1 atau janji publik dan memang hanya NUN yang dapat menetapkannya. Proses operasional internal yang tetap dilakukan melalui WhatsApp/offline tidak perlu diubah menjadi workflow sistem.
 
-## 4. ENGINEERING — tanggung jawab ZiroCraft
+## 4. Tanggung jawab engineering ZiroCraft
 
-- Membangun satu alur website publik dari detail trip → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat alur payment link atau participant intake link terpisah.
-- Formulir peserta ditampilkan per orang di checkout dan boleh seluruhnya diisi oleh Booker. Setiap peserta mendapat record sendiri; satu attestation Booker mencakup seluruh data yang dikirim. Tidak ada konfirmasi individual peserta.
-- OTP bukan kebutuhan customer checkout. MFA/TOTP untuk akun staf/Admin dan tindakan internal yang sensitif adalah kontrol keamanan terpisah; jangan menerapkannya sebagai hambatan pendaftaran pelanggan.
-
-- Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
-- Reconcile KTP/NIK-specific SG-001 physical constraints into an installation-policy-driven identity-document abstraction before reusing Core for another client. NUN V1 must continue to require NIK, KTP_FRONT, and registered address through its own checkout policy.
-- Implement the separately specified DepartureCrewRosterEntry persistence; do not repurpose execution-bound CrewAssignment. Add the Booker non-blank name database guard after legacy-data preflight.
-- Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.
-- Checkout/API must expose `depositPercentage` as the fixed allowlist `50 | 60 | 70` when `paymentPlan=DEPOSIT_AND_BALANCE`; backend calculates `depositAmount` from the trusted Booking total. Reject other percentages and arbitrary client-supplied DP amounts. `FULL` remains a separate 100% plan.
-- Admin UI must not rely on hidden buttons as authorization. Backend enforces every request.
-- Public surfaces must never expose participant PII, drafts, payment/refund proof, Finance records, crew private data, or internal notes.
-- Participant manifest lists registered participants from confirmed Booking and eligible CapacityAllocation. Physical attendance confirmation and participant coordination remain NUN operational responsibilities outside Core. Historical Departure records and Restricted Evidence Archive remain separate from operational data and ordinary audit logs.
-- Stable IDs are opaque UUIDs; NIK is never a key.
-- Retention execution, legal hold, backup expiry/deletion propagation, and erasure workflows are engineering mechanisms; NUN supplies only business/legal retention requirements that are not already prescribed.
+- Membangun satu alur website publik dari detail perjalanan → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat payment link atau participant intake link terpisah.
+- Menampilkan formulir setiap peserta secara terpisah pada checkout; seluruh formulir boleh diisi Booker. Setiap peserta memperoleh record sendiri dan satu attestation Booker mencakup seluruh data yang dikirim. Tidak ada konfirmasi individual peserta.
+- OTP bukan kebutuhan checkout pelanggan. MFA/TOTP untuk akun staf/Admin dan tindakan internal sensitif merupakan kontrol keamanan terpisah; jangan menjadikannya hambatan pendaftaran pelanggan.
+- Menentukan model data, migration, kontrak API, transaction boundary, locking, idempotency, Outbox, implementasi transisi state, katalog RBAC/permission, authorization guard, MFA/step-up, enkripsi, masking, redaksi audit, isolasi storage, malware scanning, backup/restore, monitoring, CI, pengujian, deployment, dan rollback.
+- Mere konsiliasi constraint fisik SG-001 yang spesifik NIK/KTP menjadi abstraksi dokumen identitas berbasis policy instalasi sebelum Core digunakan ulang oleh klien lain. NUN V1 tetap mewajibkan NIK, KTP_FRONT, dan alamat terdaftar melalui checkout policy instalasinya.
+- Mengimplementasikan persistence `DepartureCrewRosterEntry` sesuai spesifikasi terpisah; jangan menggunakan ulang `CrewAssignment` yang terikat pada eksekusi. Tambahkan database guard nama Booker tidak kosong setelah preflight data legacy.
+- Menetapkan allowlist status teknis. Transisi yang bergantung pada policy harus diberi parameter/guard dan tidak boleh menyimpulkan hasil bisnis yang belum diputuskan.
+- Checkout/API harus menerima `depositPercentage` hanya dari allowlist tetap `50 | 60 | 70` saat `paymentPlan=DEPOSIT_AND_BALANCE`; backend menghitung `depositAmount` dari total Booking tepercaya. Tolak persentase lain dan nominal DP bebas dari client. `FULL` tetap menjadi pilihan terpisah sebesar 100%.
+- Admin UI tidak boleh mengandalkan tombol tersembunyi sebagai otorisasi. Backend menegakkan permission pada setiap request.
+- Permukaan publik tidak boleh mengekspos PII peserta, draft, bukti pembayaran/refund, record Finance, data privat kru, atau catatan internal.
+- Manifest peserta menampilkan peserta terdaftar dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Konfirmasi kehadiran fisik dan koordinasi peserta tetap menjadi tanggung jawab operasional NUN di luar Core. Departure History dan Restricted Evidence Archive tetap terpisah dari data operasional dan audit biasa.
+- ID stabil bersifat opaque UUID; NIK tidak pernah menjadi key.
+- Eksekusi retensi, Legal Hold, propagasi expiry/penghapusan backup, dan workflow erasure merupakan mekanisme engineering. NUN hanya memasok persyaratan retensi bisnis/hukum yang belum ditentukan oleh kewajiban yang berlaku.
 
 ## 5. Related canonical documents
 
