@@ -72,9 +72,9 @@ Setiap PR implementasi wajib:
 - Lulus CI dan memperbarui dokumentasi sumber pada PR yang sama.
 - Memisahkan fitur yang benar-benar tersedia dari kontrak desain atau endpoint yang belum memiliki runtime.
 
-## 5. Keputusan bisnis yang masih terbuka
+## 5. Kebijakan terkonfirmasi dan dependensi onboarding
 
-Butir berikut bukan alasan untuk menunda seluruh fondasi teknis. Namun, sistem tidak boleh mengarang hasil kebijakan yang belum diputuskan.
+Tidak ada keputusan bisnis wajib tambahan dari NUN yang saat ini menghalangi desain V1. Butir berikut adalah batas komitmen publik, materi onboarding/compliance, atau konfigurasi yang dapat diselesaikan saat penyiapan instalasi; bukan blocker dokumentasi atau alasan untuk membuka kembali keputusan yang sudah CONFIRMED.
 
 - **Pembatalan yang diminta peserta:** kebijakan telah CONFIRMED mengikuti refund policy Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Pembatalan satu peserta hanya memengaruhi peserta tersebut; slot hangus dan tidak dialihkan. Reschedule maksimal satu kali, minimal H-7 sebelum jadwal awal, gratis, harga sama, dan mengikuti ketersediaan.
 - **SLA refund:** jangan menjanjikan target tujuh hari atau waktu lain kepada pelanggan sebelum NUN menetapkannya.
