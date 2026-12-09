@@ -64,7 +64,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-001 — 15-Minute Payment Expiry API Amendment Record](implementation/sg-001-15-minute-payment-expiry-contract-change-proposal.md) — controlled amendment record; canonical semantics are in the Booking/Payment API contract.
 - [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md) — HISTORICAL/SUPERSEDED; PRE_TRIP readiness subsystem is excluded from V1.
 - [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md) — HISTORICAL/SUPERSEDED; use the minimal Departure roster specification.
-- [SG-002 — Departure Participant Attendance Design V1](implementation/sg-002-departure-participant-attendance-design.md) — ON HOLD at product owner's request; do not continue until explicitly resumed.
+- [SG-002 — Departure Participant Attendance Design V1](implementation/sg-002-departure-participant-attendance-design.md) — design reference for the participant attendance and Operations registration contract.
 - [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
