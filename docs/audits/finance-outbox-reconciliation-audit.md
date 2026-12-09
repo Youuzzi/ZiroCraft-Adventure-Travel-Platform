@@ -103,7 +103,7 @@ Setiap transaksi sumber yang membutuhkan side effect pasca-commit memasukkan Out
 - NotificationDelivery adalah status pengiriman per penerima/channel yang diturunkan dari Outbox event.
 - NotificationDeliveryAttempt mencatat satu percobaan pengiriman. Identitas attempt immutable; STARTED hanya dapat difinalisasi sekali menjadi SUCCEEDED/FAILED. Row attempt tidak boleh dihapus.
 - Nilai penerima dan referensi provider adalah PII/data operasional terbatas. Detail error harus disanitasi; jangan log credential, token, identitas peserta lengkap, atau secret provider.
-- Allowlist channel adalah EMAIL, WHATSAPP, SMS, IN_APP. Provider, credential, rate limit, isi template, dan kebijakan delivery menjadi konfigurasi deployment.
+- Schema/API channel vocabulary adalah EMAIL, WHATSAPP, SMS, IN_APP; vocabulary ini bukan berarti seluruh channel aktif pada V1. Email/in-app menjadi kanal otomatis awal. Koordinasi WhatsApp NUN berlangsung manual; pengiriman WhatsApp/SMS otomatis memerlukan implementasi dan konfigurasi yang disetujui terpisah.
 - Pengiriman event duplikat tidak boleh menyebabkan side effect bisnis ganda. Kegagalan Notification tidak membatalkan transaksi Booking/Payment yang sudah commit.
 
 ## 9. Invariant locking dan konkurensi
