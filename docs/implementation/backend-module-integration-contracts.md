@@ -123,9 +123,9 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
 10. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT; peserta belum masuk manifest sampai Booking menjadi CONFIRMED.
 
-Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan participantCount, seluruh required fields dan satu `bookerAttestation: true`, serta upload intent terikat pada context+slot yang benar. Tidak ada konfirmasi individual, customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
+Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan `participantCount`, seluruh field wajib dan satu `bookerAttestation: true`, serta upload intent terikat pada context+slot yang benar. Tidak ada konfirmasi individual, participant intake token/invitation link untuk pelanggan, OTP, atau endpoint intake terpisah. Slot peserta sementara hanya digunakan backend untuk mengikat upload KTP ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
-Urutan internal create Booking vs allocate counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/participant, PaymentObligation, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
+Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, dan evidence claim harus rollback. Jangan memanggil email/payment provider sebelum commit.
 
 > Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
@@ -156,28 +156,28 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 
 ### 4.4 Payment verification dan Booking transition
 
-1. Payment membaca `departure_id` tanpa lock, lalu mengunci Departure terlebih dahulu; setelah itu Booking dan memvalidasi ulang bahwa `Booking.departure_id` masih cocok. Jika berubah, rollback/retry dengan Departure terbaru; kemudian PaymentObligation → PaymentSubmission sesuai transaction specification.
-2. Payment memverifikasi claim dan membuat PaymentVerification.
-3. Jika accepted, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
+1. Payment membaca `departure_id` tanpa lock, lalu mengunci Departure terlebih dahulu; setelah itu Booking dan memvalidasi ulang bahwa `Booking.departure_id` masih cocok. Jika berubah, rollback dan ulangi dengan Departure terbaru; kemudian kunci PaymentObligation → PaymentSubmission sesuai spesifikasi transaksi.
+2. Payment memverifikasi submission dan membuat PaymentVerification.
+3. Jika diterima, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
 4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
 5. Jika transisi membuat Booking `CONFIRMED`, peserta menjadi eligible untuk manifest melalui Booking dan CapacityAllocation. Tidak ada Operations registration port atau penulisan attendance; kegagalan transaksi Booking/Payment tetap me-rollback perubahan konfirmasi dan pembayaran.
 6. Payment, Booking history, AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
-7. Finance hanya membaca PaymentTransaction dan Booking facts; tidak ikut memutuskan atau mengubah status.
+7. Finance hanya membaca PaymentTransaction dan fakta Booking; tidak ikut memutuskan atau mengubah status.
 
-Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, jangan mengubahnya diam-diam menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
+Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul, jangan diam-diam mengubahnya menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
 
 ### 4.5 Customer cancellation, operator cancellation, refund
 
 - Customer cancellation: Booking menangani request dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
 - Operator Departure cancellation: Scheduling mencatat cancellation event/resolution per Booking terdampak. Pilihan pelanggan yang disepakati adalah 100% refund dana diterima atau reschedule tanpa biaya. Booking, Payment, dan Scheduling mengorkestrasi hasil sesuai kontrak.
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
-- Kebijakan participant-side cancellation, capacity release timing, partial payout, dan deadline refund tetap unresolved; jangan menulis branching policy berdasarkan asumsi.
+- Kebijakan pembatalan peserta dan SLA refund tetap menunggu keputusan NUN. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering; partial refund/multiple payout dinonaktifkan pada baseline V1; tidak ada tenggat refund yang boleh dijanjikan sebelum NUN menetapkannya.
 
 ### 4.6 Operations dan Departure History
 
 
 
- > SG-004 current contract: Operations owns the simple Departure-scoped crew roster described in [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). No Scheduling overlap port, CrewRole catalogue, planned lifecycle, or TripExecution handoff is required. CrewProfile remains separate from User identity; no direct cross-module table writes are allowed.
+ > Kontrak SG-004 saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
 
  > Kontrak SG-003 saat ini: tidak ada persistence operasional PRE_TRIP atau gerbang readiness. Panduan peserta merupakan konten editorial CMS yang sudah tersedia; koordinasi offline tetap menjadi proses NUN.
 
