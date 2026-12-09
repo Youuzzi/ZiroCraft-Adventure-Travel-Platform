@@ -361,7 +361,7 @@ Keputusan berikut menjadi baseline terbaru dan mengesampingkan uraian lama yang 
 
 Putaran ini menelusuri kontradiksi yang tersisa pada Security, Testing, API, Domain/Database, dan Application/Integration. Perbaikan berikut telah diterapkan pada branch PR #81:
 
-Rekonsiliasi keputusan pembayaran terbaru: pilihan pelanggan hanya FULL 100% atau DP tepat 50%. Keputusan ini menggantikan opsi 60%/70% yang sebelumnya tercatat pada dokumen lama. Client hanya mengirim payment plan; backend menghitung DP. CHECK database `main` masih merupakan guard legacy >=50% dan <100%, sehingga target migration additive harus memperketatnya menjadi tepat 50%.
+Rekonsiliasi keputusan pembayaran terbaru: pilihan pelanggan hanya FULL 100% atau DP tepat 50%. Keputusan ini menggantikan opsi 60%/70% yang sebelumnya tercatat pada dokumen lama. Client hanya mengirim payment plan; backend menghitung DP. CHECK database `main` masih merupakan guard legacy >=50% dan <100%, sehingga target migration additive harus memperketatnya menjadi tepat 50%. Preflight migration wajib berhenti bila menemukan kewajiban legacy dengan nominal DP selain 50%; riwayat uang tidak boleh diubah otomatis.
 
 - Kontrak API umum tidak lagi menggambarkan Restricted Evidence sebagai pencarian KTP atau kebutuhan checkout NUN. Restricted Evidence dijelaskan sebagai subsistem generik opsional untuk instalasi yang memang membutuhkannya.
 - Kontrak integrasi tidak lagi merujuk unggahan Restricted Evidence yang terikat checkout sebagai schema gap SG-001.
