@@ -367,7 +367,7 @@ Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, kare
 1. Admin berwenang mencatat alasan dan membatalkan Departure melalui transisi yang sah.
 2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
 3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
-4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Karena satu Booking dapat memiliki transaksi DP dan BALANCE terpisah, sistem membuat satu Refund per PaymentTransaction sumber yang perlu dikembalikan; seluruh Refund ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan payout_reference serta proof_media_asset_id tercatat.
+4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Sistem membuat satu Refund untuk setiap BookingParticipant yang berhak menerima pengembalian; satu Refund dapat merujuk beberapa PaymentTransaction sumber (misalnya DP dan BALANCE) melalui refund source rows, dan setiap sumber wajib memiliki alokasi untuk peserta yang sama. Seluruh Refund peserta ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan payout_reference serta proof_media_asset_id tercatat.
 5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
 6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
 
@@ -379,9 +379,8 @@ Reschedule adalah pemindahan alokasi, bukan pembatalan lalu booking baru.
 
 Baseline V1:
 - Hanya Booking pada status dan rentang waktu yang diizinkan kebijakan yang dapat dipindah.
-- Reschedule harus memiliki persetujuan aktor dan alasan.
-- Harga awal tetap menjadi snapshot historis. Selisih harga, biaya perubahan, atau pengembalian selisih dibuat sebagai adjustment/charge/refund yang terpisah dan dapat diaudit.
-- Repricing otomatis belum ditetapkan; aturan final harus disepakati sebelum implementasi.
+- Reschedule hanya dapat dilakukan maksimal satu kali dan diajukan paling lambat H-7 sebelum Departure awal; harus memiliki persetujuan aktor dan alasan.
+- Reschedule tanpa biaya tambahan, mengikuti ketersediaan Departure tujuan, dan mempertahankan harga serta snapshot harga awal. Tidak ada charge, refund selisih, atau repricing akibat perpindahan jadwal.
 
 Dalam satu transaksi:
 1. Baca Departure asal Booking.
