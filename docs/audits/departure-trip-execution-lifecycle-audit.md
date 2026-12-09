@@ -64,5 +64,5 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 ## Item bisnis tersisa (bukan blocker desain)
 
-- Kebijakan pembatalan/refund yang diminta peserta masih menunggu keputusan NUN; kebijakan pembatalan oleh NUN sudah CONFIRMED (refund 100% dana diterima atau reschedule tanpa biaya tambahan). Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta adalah SOP NUN melalui komunikasi personal; Core hanya menyediakan manifest peserta terdaftar. Tidak ada attendance/check-in contract di Core V1.
+- Kebijakan pembatalan peserta sudah CONFIRMED: H-14+ refund 100%, H-13 sampai H-7 50%, di bawah H-7 termasuk H-0 0% dari nominal yang telah dibayar; reschedule satu kali minimal H-7, gratis, harga sama. Pembatalan oleh NUN terpisah: refund 100% dana diterima atau reschedule tanpa biaya tambahan. Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta adalah SOP NUN melalui komunikasi personal; Core hanya menyediakan manifest peserta terdaftar. Tidak ada attendance/check-in contract di Core V1.
 - Label peran kru berupa teks bebas yang dapat diedit Admin; tidak ada katalog role tetap dan tidak ada keputusan NUN yang menghambat kontrak roster sederhana. Scope checklist hanya ON_TRIP/POST_TRIP.
