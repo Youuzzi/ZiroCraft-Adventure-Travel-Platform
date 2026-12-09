@@ -74,7 +74,7 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 
 ## 6. Pembatalan dan kedaluwarsa
 
-1. Customer atau petugas berwenang mengajukan pembatalan dengan pihak pengaju, alasan, dan waktu yang tercatat.
+1. Pelanggan menyampaikan permintaan melalui kanal resmi NUN. Admin mencatat permintaan tersebut di Dashboard beserta pihak pengaju, alasan, dan waktu penerimaan. V1 tidak menyediakan formulir pengajuan refund publik.
 2. Sistem membuat cancellation request/case; pengajuan belum otomatis mengubah Booking menjadi CANCELLED.
 3. Sistem menilai snapshot kebijakan Booking, kategori pembatalan, waktu terhadap Departure, pembayaran yang benar-benar diakui, serta pengecualian yang disetujui.
 4. Petugas berwenang menerima/menolak permintaan atau mencatat keputusan pembatalan operator/keselamatan sesuai kewenangan.
@@ -149,7 +149,7 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 - REJECTED — ditolak dengan alasan.
 - WITHDRAWN — ditarik sesuai aturan.
 
-Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada status pembayaran per peserta. Pembatalan tidak otomatis berarti refund selesai; participant-side cancellation/refund policy dan final H-3 consequence for reachable participants remain pending.
+Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada status pembayaran per peserta. Pembatalan tidak otomatis berarti refund selesai. Kebijakan pembatalan yang diminta peserta dan konsekuensi pelunasan H-3 bagi peserta yang masih dapat dihubungi tetap menunggu keputusan NUN.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
