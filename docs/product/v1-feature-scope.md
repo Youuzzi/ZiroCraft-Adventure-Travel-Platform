@@ -112,20 +112,16 @@ Keputusan yang sudah disepakati untuk V1:
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 - Pembayaran berupa FULL 100% atau satu DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
 
-Hal yang masih menunggu keputusan NUN:
-1. SLA pengembalian dana setelah refund disetujui, jika NUN ingin menjanjikan tenggat publik.
-2. Konsekuensi H-3 telah diputuskan: peserta yang belum melunasi sampai H-3 hangus, slotnya hangus, dan seluruh dana yang sudah dibayar hangus tanpa refund.
-3. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan.
-4. SLA refund yang akan dijanjikan kepada pelanggan, termasuk apakah target tujuh hari digunakan, titik awal penghitungan, dan pengecualiannya.
-5. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
-6. Durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
-7. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika ada ketentuan resmi spesifik.
+Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Item yang masih menunggu adalah materi onboarding dan komitmen opsional:
+- Kontak resmi, identitas brand final, logo, dan brand asset dari Owner.
+- Dokumen legalitas untuk pendaftaran akun merchant Midtrans; akun belum tersedia dan rekening settlement atas nama Owner.
+- Domain dan hosting tahun pertama dibeli/dibayar terpisah oleh NUN, di luar harga pembangunan Rp7.800.000.
+- SLA refund publik hanya ditetapkan jika NUN ingin menjanjikan tenggat tertentu; Finance tetap mencatat refund dan payout aktual.
+- Nilai penyesuaian harga Meeting Point diisi saat konfigurasi jika NUN menetapkan biaya non-nol; default nol.
 
-Pelepasan kapasitas setelah pembatalan yang sah, gerbang publikasi/persetujuan/snapshot policy sebelum checkout berbayar, model exception pembayaran, partial/multiple payout (dinonaktifkan pada baseline V1), masa berlaku instruksi BALANCE, serta provider pembayaran merupakan tanggung jawab engineering ZiroCraft, bukan pertanyaan desain untuk NUN.
+Pekerjaan engineering ZiroCraft: gerbang publikasi/snapshot kebijakan refund, partial refund per peserta dengan satu payout sukses per Refund, model exception pembayaran, masa berlaku instruksi BALANCE, atribusi pembayaran agregat ke peserta, pelepasan kapasitas, provider/webhook, dan keamanan.
 
-Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
-
-Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, state machine, pelepasan kapasitas setelah pembatalan yang sah, model exception pembayaran, partial/multiple payout (dinonaktifkan pada baseline V1), serta provider pembayaran adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Pilihan DP sudah ditetapkan pada 50%, 60%, atau 70%; backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas.
+Keputusan yang sudah ditutup: DP 50%, 60%, 70%, FULL 100%; Booking CONFIRMED setelah pembayaran awal diverifikasi; instruksi awal FULL/DEPOSIT expiry 15 menit dan late-payment reconciliation; pelunasan H-3 menyebabkan peserta, slot, dan dana hangus; refund Tigadewa dan reschedule; tidak ada upload foto KTP, hanya input NIK; pembatalan satu peserta tidak otomatis membatalkan peserta lain dalam Booking yang sama.
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
