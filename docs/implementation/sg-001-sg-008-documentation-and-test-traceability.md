@@ -29,7 +29,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 - Desain engineering telah ditetapkan sebagai baseline.
 - Migration Prisma/SQL/API telah digabung ke `main` melalui PR #40.
 - Schema saat ini mencakup Booker-level attestation, field/versi intake peserta, `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload` sebagai artefak legacy upload KTP. Artefak tersebut tidak boleh digunakan pada NUN V1 dan wajib dihapus melalui migration additive sebelum runtime checkout diaktifkan.
-- Aturan DP API/application hanya mengizinkan satu pilihan DP agregat tingkat Booking: 50%, 60%, atau 70%. Database mempertahankan CHECK integritas umum >=50% dan <100%; FULL tetap 100%. Satu Booking memiliki satu PaymentObligation dan tidak ada alokasi/status pembayaran per peserta.
+- Aturan DP API/application hanya mengizinkan satu pilihan DP agregat tingkat Booking: 50%, 60%, atau 70%; FULL tetap 100%. Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat. Ledger alokasi immutable internal per peserta tetap wajib untuk attribution, saldo, refund, dan forfeiture; tidak ada PaymentObligation/transaksi provider individual per peserta.
 - Bukti CI yang dicatat pada dokumen desain/kesiapan memvalidasi Prisma, migration PostgreSQL bersih dan pemeriksaan katalog, lint, typecheck, test, serta build.
 - Runtime checkout publik, enkripsi application layer/perhitungan usia, adapter storage/scanner Restricted Evidence, frontend, dan pembacaan kelayakan peserta untuk manifest Booking terkonfirmasi belum diimplementasikan.
 
@@ -62,9 +62,9 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 | SG001-BKG-004 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
 | SG001-PRI-001 | Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
 | SG001-PRI-002 | Penerimaan Offer secara bersamaan | Konkurensi PostgreSQL | Satu Booking dan satu alokasi GROUP sesuai invariant Offer/Request |
-| SG001-PAY-001 | Batas nominal FULL dan DP agregat Booking pada kedua jenis perjalanan | Unit + API + PostgreSQL | FULL=100%; satu DP agregat 50%, 60%, atau 70%; satu pelunasan sisa; tanpa alokasi/status per peserta |
+| SG001-PAY-001 | Batas nominal FULL dan DP agregat Booking pada kedua jenis perjalanan | Unit + API + PostgreSQL | FULL=100%; satu DP agregat 50%, 60%, atau 70%; satu pelunasan sisa; tanpa PaymentObligation/transaksi provider per peserta; ledger alokasi internal tetap tersedia |
 | SG001-PAY-002 | Bukti dikirim vs pembayaran diverifikasi vs transaksi diakui dan status agregat | Integrasi API | Submission saja tidak pernah menandai lunas/confirmed; UNPAID/PARTIALLY_PAID/PAID diturunkan dari kewajiban agregat Booking dan terpisah dari status Booking |
-| SG001-PAY-003 | Booking rombongan dengan banyak peserta dan satu pembayaran DP agregat | API + PostgreSQL | Satu PaymentObligation per Booking; jumlah diterima/saldo agregat; Booking CONFIRMED dapat bersamaan dengan PaymentObligation PARTIALLY_PAID; tidak ada baris/status pembayaran peserta |
+| SG001-PAY-003 | Booking rombongan dengan banyak peserta dan satu pembayaran DP agregat | API + PostgreSQL | Satu PaymentObligation dan transaksi provider agregat per Booking; Booking CONFIRMED dapat bersamaan dengan PaymentObligation PARTIALLY_PAID; ledger alokasi immutable memetakan nominal ke peserta tanpa membuat transaksi provider/status kewajiban individual |
 | SG001-EXP-001 | Expiry instruksi pembayaran 15 menit untuk Open Trip dan Private Trip publik | API + PostgreSQL + worker | Deadline server tersimpan; percobaan belum dibayar kedaluwarsa dan melepas kapasitas satu kali; timer browser tidak dapat memperpanjangnya |
 | SG001-EXP-002 | Callback provider setelah tenggat, tetapi pembayaran berhasil sebelum tenggat | Adapter provider + rekonsiliasi API/Admin | Timestamp provider terautentikasi mencegah klasifikasi terlambat yang salah; jika kapasitas sudah dilepas, pemulihan hanya melalui keputusan Admin yang diaudit setelah pemeriksaan kapasitas; tidak ada pengambilan kapasitas otomatis |
 | SG001-EXP-003 | Pembayaran benar-benar berhasil setelah expiry atau timestamp ambigu | API + alur Admin | Tidak ada reaktivasi otomatis; pembayaran masuk rekonsiliasi; tidak ada oversell; jalur refund bila kapasitas tidak tersedia |
@@ -73,7 +73,7 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 | SG001-OPS-001 | Booking terkonfirmasi menjadi sumber peserta manifest Departure | Integrasi PostgreSQL | Manifest hanya mengembalikan peserta Booking terkonfirmasi dengan CapacityAllocation eligible |
 | SG001-OPS-002 | Manifest tidak tersedia atau gagal dibaca | Integrasi API | Kegagalan read manifest tidak membuat/mengubah attendance dan tidak membatalkan transaksi konfirmasi Booking |
 | SG001-PRIV-001 | Enkripsi, masking, pencarian terbatas, permission metadata/file, redaksi audit | Keamanan + integrasi | Least privilege; tidak ada kebocoran PII/evidence |
-| SG001-FE-001 | Checkout browser, state upload, retry setelah respons hilang, status pembayaran | Browser E2E | Perjalanan first-party berjalan; tidak ada Booking duplikat atau konfirmasi palsu |
+| SG001-FE-001 | Checkout browser, upload bukti pembayaran, retry setelah respons hilang, status pembayaran | Browser E2E | Perjalanan first-party berjalan; upload hanya untuk bukti pembayaran setelah Booking terbentuk; tidak ada upload identitas, Booking duplikat, atau konfirmasi palsu |
 
 ## 5. Matriks traceability pengujian SG-008
 
@@ -138,11 +138,11 @@ Centang di bawah ini hanya menyatakan artefak terkait sudah tersedia. **Centang 
 - [x] Kontrak integrasi frontend tersedia.
 - [x] Traceability pengujian khusus SG tersedia.
 - [x] Policy WNI-only NUN V1 tercatat sebagai kebijakan instalasi; netralitas schema Core tetap menjadi kebutuhan engineering.
-- [ ] Kebijakan pembatalan/refund peserta yang disetujui NUN dan versi policy publik.
-- [x] Baseline expiry instruksi pembayaran awal Booking (15 menit), pelepasan kapasitas, dan rekonsiliasi pembayaran terlambat tercatat; konsekuensi H-3 bagi peserta yang masih dapat dihubungi tetap menunggu keputusan NUN.
+- [x] Kebijakan pembatalan/refund peserta telah dikonfirmasi Owner 9 Desember 2026 dan tercatat pada register keputusan serta snapshot policy; SLA refund publik tidak dijanjikan.
+- [x] Baseline expiry instruksi pembayaran awal Booking (15 menit), pelepasan kapasitas, dan rekonsiliasi pembayaran terlambat tercatat; forfeiture peserta, slot, dan dana yang sudah dibayar pada H-3 telah dikonfirmasi Owner.
 - [x] Kontrak API Booking/Payment mencatat expiry instruksi pembayaran awal dan perilaku rekonsiliasi pada §4.1.
 - [x] API Booking/Payment §4.1–4.2 mencatat expiry awal 15 menit, response `validUntil`, otoritas server, transisi state yang sudah ada, rekonsiliasi pembayaran terlambat, serta pengecualian masa berlaku instruksi BALANCE H-3.
-- [x] Spesifikasi runtime, frontend, API, dan traceability skenario telah direkonsiliasi terhadap kontrak yang diamendemen; keputusan operasional NUN yang belum final tetap menjadi gerbang eksplisit dan tidak di-hard-code.
+- [x] Spesifikasi runtime, frontend, API, dan traceability skenario telah direkonsiliasi terhadap kontrak yang diamendemen; tidak ada keputusan bisnis wajib tambahan yang menunggu NUN. Materi onboarding dan aktivasi provider tetap menjadi gerbang operasional.
 - [x] Kebutuhan dan kepemilikan enkripsi/storage/scanner/provider dari sisi ZiroCraft terdokumentasi; pemilihan vendor tetap menjadi gerbang engineering/provider.
 
 ### SG-008
