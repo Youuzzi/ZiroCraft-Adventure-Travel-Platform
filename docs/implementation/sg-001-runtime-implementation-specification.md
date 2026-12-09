@@ -23,10 +23,10 @@ Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan p
 - Pengumpulan data Booker dan peserta dalam satu sesi checkout website NUN.
 - Unggahan KTP_FRONT yang terikat participant slot dan claim Restricted Evidence.
 - Validasi server, kelayakan usia, enkripsi, masking, audit, idempotency, dan kontrol penyalahgunaan.
-- Pembuatan Booking awal dan PaymentObligation secara atomik.
+- Pembuatan Booking awal, PaymentObligation, dan `PublicBookingAccessGrant` secara atomik.
 - Batas instruksi/submission pembayaran dan konfirmasi setelah pembayaran terverifikasi.
 - Kelayakan peserta untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada attendance registration port.
-- Perilaku expiry, cleanup, retry, dan rekonsiliasi.
+- Penerbitan/rotasi cookie akses Booker pasca-checkout, expiry/revocation grant, cleanup, retry, dan rekonsiliasi.
 
 ### Secara eksplisit tidak termasuk
 - Akun pelanggan, password, OTP, konfirmasi mandiri peserta, participant intake token, pengiriman undangan/link, alur wali/minor, checkout WNA, KTP_BACK, formulir refund publik, hosted payment redirect, dan penulisan langsung Booking ke tabel Operations.
@@ -41,8 +41,8 @@ Gunakan arsitektur NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipi
 
 | Batas logis | Memiliki tanggung jawab | Tidak boleh memiliki |
 |---|---|---|
-| PublicCheckout | Pembuatan context, pengikatan cookie, lifecycle slot, expiry context | Identitas/akun pelanggan |
-| Booking | Pembuatan Open Trip, konversi Private Trip Offer, snapshot Booking, persistence peserta, lifecycle Booking | Detail internal provider pembayaran, tabel Operations |
+| PublicCheckout | Pembuatan context, pengikatan cookie checkout, lifecycle slot, expiry context | Identitas/akun pelanggan; akses Booking setelah checkout |
+| Booking | Pembuatan Open Trip, konversi Private Trip Offer, snapshot Booking, persistence peserta, lifecycle Booking, `PublicBookingAccessGrant` | Detail internal provider pembayaran, tabel Operations |
 | ParticipantIntake | Validasi field, normalisasi, kelayakan usia, versi intake | Perubahan policy dokumen identitas |
 | RestrictedEvidence | Temporary upload intent, verifikasi objek tepat, status scan, claim evidence, pembacaan terbatas | CMS MediaAsset |
 | Payment | Obligation, instruksi, submission, verifikasi, transaksi yang diakui | Mutasi langsung status Booking melalui API publik |
@@ -51,6 +51,9 @@ Gunakan arsitektur NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipi
 
 Controller tetap tipis: membaca DTO, menjalankan guard tingkat request, memanggil application use case, dan memetakan domain error ke API error yang stabil. Domain/application service memiliki invariant dan transaksi. Repository memiliki query persistence. Provider adapter mengimplementasikan port yang eksplisit.
 
+## 3.1 Akses Booker setelah checkout
+
+`PublicCheckoutContext` selesai saat Booking commit dan tidak digunakan untuk membaca instruksi pembayaran. Booking membuat `PublicBookingAccessGrant` satu per Booking dalam transaksi yang sama. Backend mengirim token hanya melalui cookie host-only Secure/HttpOnly yang path-scoped pada Booking reference. Semua request ringkasan/pembayaran mengirim cookie otomatis melalui browser; JavaScript tidak membaca nilainya. Replay idempotent identik dengan checkout context cookie yang masih valid merotasi grant dan mengirim ulang cookie tanpa membuat Booking baru. Tidak ada akun pelanggan, password, OTP, magic link, atau pemulihan publik. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN.
 ## 4. Lifecycle anonymous checkout context
 
 ### 4.1 Membuat context
