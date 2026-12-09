@@ -245,14 +245,14 @@ Ledger alokasi adalah proyeksi internal dari transaksi provider agregat. Endpoin
 | Metode & path | Permission | Response | Aturan |
 |---|---|---|---|
 | GET `/admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | Ringkasan per peserta: `participantReference`, `amountDue`, `paidAmount`, `remainingAmount`, `refundableCeiling`, `forfeitedAmount`, dan rincian alokasi per tahap/transaksi sumber | Scope wajib pada Booking; tidak mengembalikan NIK; total alokasi harus dapat direkonsiliasi ke PaymentTransaction dan PaymentObligation |
-| POST `/admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | Adjustment ID dan saldo alokasi hasil | Hanya untuk menyelesaikan exception rekonsiliasi; request berisi peserta, nilai delta, alasan, dan referensi sumber; append-only, idempoten, tidak mengubah allocation lama, wajib audit |
+| POST `/admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `paymentTransactionReference`, `sourceReference`, `reason`, `adjustments[]` berisi minimal dua `participantReference` berbeda dan `amountDelta` bertanda | Hanya untuk menyelesaikan exception rekonsiliasi; server membuat `adjustmentBatchId`; total delta dalam satu batch wajib nol, seluruh peserta harus berasal dari transaksi/Booking yang sama, saldo net tidak negatif; append-only, atomik, idempoten, wajib audit |
 
 Aturan ledger:
 - Satu transaksi provider terverifikasi menghasilkan satu set alokasi internal peserta yang jumlahnya sama persis dengan nominal transaksi sumber.
 - Komponen harga yang melekat pada peserta dialokasikan langsung. Komponen bersama tingkat Booking dibagi proporsional berdasarkan subtotal peserta sebelum pembulatan.
 - Perhitungan memakai satuan minor mata uang dan largest-remainder; tie-breaker stabil menggunakan `BookingParticipant.id`.
 - Underpayment/overpayment yang belum diakui tidak menghasilkan alokasi. Dana dicatat sebagai exception/unapplied receipt sampai Admin menyelesaikan rekonsiliasi.
-- Koreksi hanya melalui adjustment append-only dengan aktor, alasan, permission, step-up, dan audit; tidak boleh membuat total alokasi melampaui transaksi sumber atau paid-share peserta.
+- Koreksi hanya melalui batch adjustment append-only yang memindahkan nominal antar peserta pada transaksi yang sama; jumlah delta satu batch wajib nol sehingga total alokasi tetap sama dengan transaksi sumber. Batch memerlukan aktor, alasan, source reference, permission, step-up, idempotency, dan audit; saldo net peserta tidak boleh negatif.
 - Ledger ini tidak berarti provider menerima pembayaran terpisah dari setiap peserta dan tidak mengidentifikasi siapa yang mengirim dana.
 
 ### 4.3 Membaca instruksi pembayaran
