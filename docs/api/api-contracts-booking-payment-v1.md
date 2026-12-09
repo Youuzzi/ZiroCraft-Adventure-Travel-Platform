@@ -359,9 +359,9 @@ Aturan:
 - Callback signature tidak valid tidak menjadi receipt exception; hanya dicatat sebagai security event.
 - Setiap resolusi memerlukan aktor, alasan, step-up, sumber bukti, idempotency, dan AuditEvent.
 
-## 7. Permintaan pembatalan oleh pelanggan
+## 7. Permintaan pembatalan dan reschedule oleh pelanggan
 
-V1 tidak menyediakan formulir pembatalan/refund publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan tersebut di Dashboard.
+V1 tidak menyediakan formulir pembatalan/refund/reschedule publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan pembatalan atau reschedule dan menjalankan aksi yang diizinkan melalui Dashboard.
 
 | Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
