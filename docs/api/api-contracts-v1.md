@@ -183,6 +183,8 @@ Semua endpoint berikut membutuhkan session Admin dan permission resource-level. 
 
 | Metode & path | Permission | Permintaan/respons inti | Idempotency |
 |---|---|---|---|
+
+Endpoint Restricted Evidence pada tabel berikut hanya tersedia bila policy instalasi mengaktifkan subsistem generik tersebut. Endpoint ini tidak diaktifkan untuk NUN V1; tidak ada RestrictedEvidenceRecord identitas, upload KTP, atau pencarian evidence identitas pada checkout.
 | `GET /admin/cms/pages` | `cms.page.read` | Filter status, template, pagination; daftar page | — |
 | `POST /admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, draft content; page + draft revision | Wajib |
 | `GET /admin/cms/pages/{pageId}` | `cms.page.read` | Owner dan pointer revision | — |
@@ -297,7 +299,7 @@ Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang 
 
 Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan. Lampiran Expense dibuat melalui endpoint upload/attach terpisah setelah Expense dibuat; endpoint create Expense tidak menerima binary attachment.
 
-## 9. Identitas, akses, audit, Outbox, dan Restricted Evidence
+## 9. Identitas, akses, audit, Outbox, dan Restricted Evidence opsional (tidak diaktifkan pada NUN V1)
 
 | Metode & path | Permission | Permintaan/respons inti | Idempotency |
 |---|---|---|---|
