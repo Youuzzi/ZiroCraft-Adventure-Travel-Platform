@@ -17,7 +17,7 @@
 
 ### 2.0 Konteks checkout anonim dan unggahan KTP
 
-| Method & path | Actor | Request | Response | Rule |
+| Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
 | POST `/public/checkout/contexts` | Public; rate-limited | `checkoutKind`, typed target (`departureId` or `privateTripOfferId`), `participantCount` | Opaque context ID, server-created participant slot IDs, expiry; response sets host-only Secure/HttpOnly context cookie | Exactly one typed target; participant count/slots immutable; context ID is not a credential |
 | POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Matching context cookie; rate-limited | `evidenceType`, `mimeType`, `sizeBytes`, optional checksum | Upload intent ID, short-lived write-only upload target, expiry and required headers | Slot must belong to context; server chooses object key and allowed evidence type |
@@ -30,7 +30,7 @@ Nama route di atas merupakan kontrak kanonis lifecycle checkout context; control
 
 ### 2.1 Membuat Booking
 
-| Method & path | Actor / permission | Request | Response |
+| Metode & path | Actor / permission | Request | Response |
 |---|---|---|---|
 | POST `/public/bookings` | Public; rate-limited; cookie checkout context valid (ACTIVE untuk pembuatan pertama atau COMPLETED hanya untuk replay idempotent identik) | Header `Idempotency-Key`; body di bawah | Booking reference, status awal, ringkasan snapshot harga/kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` |
 
@@ -117,7 +117,7 @@ Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingRe
 
 ### 2.2 Membaca Booking
 
-| Method & path | Actor / permission | Request | Response | Rule |
+| Metode & path | Actor / permission | Request | Response | Aturan |
 |---|---|---|---|---|
 | GET `/public/bookings/{bookingReference}/summary` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | — | Ringkasan aman Booking, snapshot itinerary/Meeting Point, ringkasan tahap pembayaran | Reference saja tidak cukup |
 | GET `/admin/bookings` | `booking.read` | Query status, Departure, date range, reference, pagination | Booking summaries | PII masked by default |
@@ -159,7 +159,7 @@ Schema decision:
 
 ### 3.1 Create Request
 
-| Method & path | Actor | Request | Response | Invariant |
+| Metode & path | Aktor | Request | Response | Invariant |
 |---|---|---|---|---|
 | POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status | Tidak membuat Booking, Departure allocation final, atau PaymentObligation; mekanisme akses pelanggan setelah submit belum ditetapkan |
 
@@ -171,7 +171,7 @@ Request fields:
 
 ### 3.2 Admin Request and Offer management
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/private-trip-requests` | `booking.private_trip.read` | Filters/status/pagination | Request summaries |
 | GET `/admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | — | Request + Offer revisions |
@@ -193,7 +193,7 @@ Offer payload:
 
 ### 3.3 Accept/decline Offer
 
-| Method & path | Actor | Request | Response | Rule |
+| Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
 | POST `/public/private-trip-offers/{offerCode}/accept` | Request-scoped Offer access yang terverifikasi + matching active checkout context cookie; Idempotency-Key | Acceptance, `participants[]` dengan slot/upload refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Konversi atomik |
 | POST `/public/private-trip-offers/{offerCode}/decline` | Request-scoped Offer access yang terverifikasi; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
@@ -233,7 +233,7 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 
 Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang terikat pada Booking (misalnya route pembayaran milik website NUN). API memasok instruksi untuk halaman tersebut; API tidak membuat atau mengembalikan hosted payment URL/link terpisah. Alur pelanggan V1 tidak mengarahkan browser ke halaman pembayaran eksternal.
 
-| Method & path | Actor | Response | Rule |
+| Metode & path | Aktor | Response | Aturan |
 |---|---|---|---|
 | GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus` plus active instruction(s): `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` adalah timestamp ISO 8601 UTC yang dibuat server. Instruksi awal `FULL`/`DEPOSIT` selalu menampilkan deadline yang tersimpan. Jika Booking `EXPIRED`, kembalikan `bookingStatus=EXPIRED` dan array active-instructions kosong; jangan mengembalikan instruksi aktif yang sudah kedaluwarsa. Jangan mengekspos konfigurasi rekening kepada pemanggil yang belum terverifikasi |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
@@ -261,7 +261,7 @@ Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstruct
 
 ### 4.3.1 Intent unggahan bukti pembayaran
 
-| Method & path | Actor | Request | Response | Rule |
+| Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
 | POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Cookie `PublicBookingAccessGrant` valid; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
 
@@ -269,7 +269,7 @@ Upload intent merupakan bagian dari alur pembayaran website NUN yang sama, bukan
 
 ### 4.3 Mengirim bukti pembayaran
 
-| Method & path | Actor | Request | Response |
+| Metode & path | Aktor | Request | Response |
 |---|---|---|---|
 | POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission ID/status, submitted amount, stage |
 
@@ -283,13 +283,13 @@ Rules:
 
 ### 4.4 Membaca bukti pembayaran
 
-| Method & path | Permission | Request | Response | Rule |
+| Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
 | GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Short-lived read-only access to PAYMENT_PROOF | Binary read is separate from submission metadata and verification |
 
 ## 5. Verifikasi pembayaran dan transaksi yang diakui
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/payments/submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
 | GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission metadata; binary proof requires separate `payment.submission.proof.read` with Booking scope and audit |
@@ -314,7 +314,7 @@ Underpayment/overpayment masuk penanganan exception untuk ditinjau Admin dan tid
 
 V1 tidak menyediakan formulir pembatalan/refund publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan tersebut di Dashboard.
 
-| Method & path | Permission | Request | Response | Rule |
+| Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
 | POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?`, request time | SUBMITTED cancellation request | Admin records customer contact; does not cancel Booking |
 | GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | — | Request history | One active request per Booking |
@@ -328,7 +328,7 @@ Refund payout proof upload intent dibatasi pada payout attempt tertentu dan memb
 
 Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke PaymentTransaction sumber tertentu. Booking dengan DP dan saldo dapat memiliki record Refund terpisah untuk setiap transaksi sumber.
 
-| Method & path | Permission | Request | Response |
+| Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/refunds` | `payment.refund.read` | Filters by Booking, status, date | Refund summaries |
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
