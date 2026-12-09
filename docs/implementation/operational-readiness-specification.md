@@ -116,7 +116,7 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 Worker workload identity terpisah dari Admin user session. Job minimum:
 - Outbox dispatcher dan Notification delivery.
 - Media malware scan/quarantine/re-scan.
-- Apply the confirmed 15-minute expiry to initial `FULL`/`DEPOSIT` payment instructions and reconcile late funds without automatic reactivation. Do not infer a validity window for later `BALANCE` instructions; any additional BALANCE expiry/resubmission policy requires explicit approval. Private Trip Offer expiry follows its immutable `valid_until`.
+- Terapkan expiry 15 menit yang telah dikonfirmasi untuk instruksi pembayaran awal `FULL`/`DEPOSIT` dan rekonsiliasi dana terlambat tanpa aktivasi ulang otomatis. Jangan menyimpulkan masa berlaku untuk instruksi `BALANCE`; kebijakan expiry/resubmission BALANCE tambahan memerlukan persetujuan eksplisit. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
 - Data retention/deletion/anonymization.
 - Backup verification/maintenance bila provider mendukung.
@@ -188,7 +188,7 @@ Minimum metrics/alerts:
 - Backup freshness, backup failures, restore test result.
 - MFA encryption/decryption failure and key version distribution.
 
-Alert thresholds, paging hours, escalation contacts, SLO and uptime target remain deployment decisions. Do not invent production SLOs before budget/provider/client support commitments are known.
+Ambang alert, jam paging, kontak eskalasi, SLO, dan target uptime tetap menjadi keputusan deployment. Jangan mengarang SLO production sebelum komitmen anggaran/provider/dukungan klien diketahui.
 
 ## 9. Backup, restore, dan pemulihan bencana
 
@@ -270,7 +270,7 @@ Production launch is blocked until:
 
 ## Variabel lingkungan keamanan — Identity V1
 
-The deployment environment must provision these values outside Git and outside container image layers:
+Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar lapisan container image:
 
 | Variable | Contract | Notes |
 |---|---|---|
@@ -283,6 +283,6 @@ The deployment environment must provision these values outside Git and outside c
 | `RATE_LIMIT_BLOCK_SECONDS` | 60–3600; default 300 | Block duration |
 | `TRUST_PROXY` | Exact trusted hop count or trusted proxy CIDRs; default `0` | Never set to `true`; `request.ip` is used for rate-limit IP scope |
 
-Generate secret material with a cryptographically secure generator (for example, `openssl rand -base64 32`) and store it in the selected secret manager. The rate-limit HMAC key is not versioned for dual-read rotation in this V1 implementation; rotate only after the maximum active block window has elapsed, or implement dual-key transition before rotation. MFA V1→V2 encryption rotation requires a re-encryption job and restore drill before V1 retirement.
+Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
 
-Do not mark production readiness complete until secret provisioning, trusted proxy topology, key access control, key backup/restore, and rotation ownership have been exercised in the deployment environment.
+Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
