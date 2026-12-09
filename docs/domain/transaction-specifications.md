@@ -143,12 +143,13 @@ Upload KTP terjadi sebelum Booking/BookingParticipant permanen ada dan tidak bol
 7. Buat satu BookingParticipant per peserta dengan `checkout_participant_slot_id` yang sesuai, dan RestrictedEvidenceRecord untuk setiap KTP wajib; ubah TemporaryRestrictedUpload terkait menjadi CLAIMED dengan exact object version dan encryption key reference yang telah diverifikasi. Composite participant+booking FK dan deferred slot/evidence guard mencegah cross-booking atau cross-slot association.
 8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
-10. Buat BookingStatusHistory (bukan DepartureHistory), AuditEvent, OutboxMessage, dan selesaikan PublicCheckoutContext menjadi COMPLETED.
-11. Simpan hasil idempotensi dan commit.
+10. Buat `PublicBookingAccessGrant` dan simpan hash token capability dalam transaksi yang sama; token mentah hanya diterbitkan melalui `Set-Cookie` setelah commit.
+11. Buat BookingStatusHistory (bukan DepartureHistory), AuditEvent, OutboxMessage, dan selesaikan PublicCheckoutContext menjadi COMPLETED.
+12. Simpan hasil idempotensi dan commit.
 
 Booking tetap `PENDING_PAYMENT` sampai pembayaran awal terverifikasi. Saat Booking berubah menjadi `CONFIRMED`, peserta menjadi eligible untuk manifest melalui Booking dan CapacityAllocation. Tidak ada attendance row, attendance port, atau transaksi Operations tambahan.
 
-Private Trip Offer acceptance uses the same inline participant/evidence contract: the checkout context is bound to the exact Offer, the submitted participant count equals the immutable Offer participant_count, each participant slot has one CLEAN KTP upload intent, and the Offer can be accepted/converted only once. The upload context does not replace Offer-recipient verification; the existing verified recipient access contract remains required.
+Penerimaan Private Trip Offer menggunakan kontrak peserta/evidence inline yang sama: checkout context terikat pada Offer yang tepat, jumlah peserta yang dikirim sama dengan `participant_count` Offer yang immutable, setiap slot peserta memiliki satu KTP upload intent berstatus CLEAN, dan Offer hanya dapat diterima/dikonversi satu kali. Upload context tidak menggantikan verifikasi penerima Offer; kontrak akses penerima yang sudah diverifikasi tetap wajib. Konversi Booking juga membuat `PublicBookingAccessGrant` dan menerbitkan cookie akses setelah commit.
 
 **Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]`; satu Booker dapat mengisi seluruhnya dan mengirim satu Booker-level attestation. Backend membuat satu BookingParticipant per orang dalam transaksi Booking dan menyimpan slot ID yang sesuai. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend menggunakan anonymous checkout context + participant slots untuk mengikat temporary KTP upload ke orang yang benar; mekanisme ini bukan alur login atau intake terpisah. `BookingParticipant.full_name` NOT NULL memastikan Booking tidak dibuat dengan placeholder kosong. SG-001 Prisma/SQL migration dan API contract telah merged ke main melalui PR #40; RestrictedEvidenceRecord permanen dibuat dan dihubungkan ke participant saat Booking berhasil. Kontrak payload/alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
@@ -382,7 +383,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 4. Core V1 tidak menyimpan kehadiran fisik, check-in, status hadir/tidak hadir, atau status keberangkatan aktual. NUN mengonfirmasi kehadiran, mengirim pengingat, menangani keterlambatan, dan mengoordinasikan peserta secara langsung melalui kanal operasionalnya.
 5. Departure History menyimpan snapshot akhir Departure, Meeting Point/itinerary terpilih, referensi Booking, referensi peserta terdaftar, snapshot nama/tugas kru, dan fakta eksekusi yang relevan. Dokumen ini bukan daftar kehadiran.
 6. Departure History tetap immutable setelah finalisasi. V1 tidak menambahkan alur koreksi kehadiran atau revisi attendance.
-7. Participant packing guidance remains CMS editorial content. Operations does not persist PRE_TRIP readiness. The Departure crew roster is a simple administrative record; crew confirmation and availability remain offline. TripExecution start performs no crew handoff.
+7. Panduan perlengkapan peserta tetap menjadi konten editorial CMS. Operations tidak menyimpan kesiapan PRE_TRIP. Roster kru Departure adalah catatan administrasi sederhana; konfirmasi dan ketersediaan kru tetap offline. Awal TripExecution tidak melakukan handoff kru.
 
 
 ## 11. Booking expiry dan worker
