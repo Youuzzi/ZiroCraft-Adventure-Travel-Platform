@@ -96,10 +96,10 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - Ini hanya operator cancellation policy yang sudah disepakati. Tidak menetapkan kebijakan participant-side cancellation.
 
 ### 2.12 BookingParticipant
-Allowlist: ACTIVE saja untuk V1. Satu row adalah satu peserta/slot identitas yang terpisah. Status Booking mengatur apakah pemesanan aktif; status participant tidak dipakai untuk mengimplementasikan kebijakan pembatalan peserta yang belum diputuskan. Data readiness divalidasi berdasarkan field wajib saat submit/confirm.
+Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui (termasuk pembatalan H-0 tanpa refund); `ACTIVE` → `FORFEITED` ketika peserta tidak melunasi sampai H-3. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking tetap berlaku bagi peserta lain yang masih ACTIVE; jika tidak ada peserta ACTIVE, Booking masuk proses penutupan/rekonsiliasi oleh Booking lifecycle. Transisi ini membutuhkan migration additive karena schema main saat ini hanya mengizinkan ACTIVE.
 
 ### 2.13 BookingCancellationRequest
-Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN.
+Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope PARTICIPANT wajib membawa participant_id yang terikat pada Booking. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik.
 - SUBMITTED → UNDER_REVIEW, APPROVED, REJECTED, atau WITHDRAWN.
 - UNDER_REVIEW → APPROVED atau REJECTED.
 - APPROVED, REJECTED, WITHDRAWN terminal.
