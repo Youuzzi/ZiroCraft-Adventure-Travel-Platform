@@ -62,7 +62,7 @@ Gunakan [Katalog Status dan Lifecycle](./status-lifecycle-catalog.md) untuk allo
 
 ## 6. Keputusan bisnis dan pekerjaan engineering
 
-Register keputusan bisnis adalah satu-satunya indeks status CONFIRMED/PENDING/ENGINEERING. Keputusan DP 50/60/70, FULL 100%, pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah DP/FULL terverifikasi, dan pembatalan oleh NUN sudah CONFIRMED.
+Register keputusan bisnis adalah satu-satunya indeks status CONFIRMED/PENDING/ENGINEERING. Keputusan DP tepat 50%, FULL 100%, pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah DP/FULL terverifikasi, dan pembatalan oleh NUN sudah CONFIRMED.
 
 Kebijakan pembatalan peserta mengikuti Tigadewa dan telah dikonfirmasi: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 sampai H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan. Forfeiture H-3 juga telah dikonfirmasi: peserta, slot, dan paid-share peserta yang belum melunasi hangus tanpa refund; tidak ada toleransi otomatis karena masih berkomunikasi. Penyesuaian harga Meeting Point default nol. SLA refund pelanggan tidak dijanjikan. Detail locking, pelepasan kapasitas, masa berlaku BALANCE, ledger alokasi peserta, model exception pembayaran, provider, dan retensi teknis merupakan tanggung jawab engineering ZiroCraft.
 
