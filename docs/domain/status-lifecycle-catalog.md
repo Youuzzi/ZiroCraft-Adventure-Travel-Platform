@@ -29,7 +29,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi pada pilihan DP 50%, 60%, atau 70%, atau pembayaran FULL 100%. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi pada DP 50% atau pembayaran FULL 100%. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
 ### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
@@ -59,7 +59,7 @@ Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN.
 Decision allowlist: ACCEPTED, REJECTED. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 ### 2.7 PaymentTransaction
-Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu DP pada pilihan 50%, 60%, atau 70% dan satu balance sebesar seluruh sisa kewajiban. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Deadline pelunasan adalah H-3 sebelum keberangkatan. Tidak ada cicilan tahap ketiga.
+Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu DP tepat 50% dan satu balance sebesar seluruh sisa kewajiban. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Deadline pelunasan adalah H-3 sebelum keberangkatan. Tidak ada cicilan tahap ketiga.
 
 ### 2.8 PrivateTripRequest
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
@@ -276,10 +276,10 @@ Pelepasan kapasitas setelah pembatalan yang sah, implementasi persistence/runtim
 
 ## 6. Keputusan pembayaran terkonfirmasi dan batas policy
 
-- Pilihan DP V1 adalah 50%, 60%, atau 70%; tidak ada nominal bebas atau pilihan persentase lain. FULL 100% tetap tersedia.
+- Pilihan pembayaran V1 hanya FULL 100% atau DP tepat 50%; tidak ada persentase atau nominal DP lain.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Kebijakan konfirmasi Booking telah diputuskan: pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70%, atau pembayaran FULL 100% yang terverifikasi, mengubah Booking menjadi CONFIRMED. Verifikasi pembayaran memanggil use case konfirmasi Booking; peserta pada Booking terkonfirmasi menjadi eligible untuk manifest. PaymentObligation dan transaksi provider tetap agregat, tetapi setiap transaksi terverifikasi memiliki ledger alokasi nominal internal per peserta untuk paid-share, remaining, refund ceiling, dan forfeiture; tidak ada transaksi provider individual atau identitas pengirim pada tingkat peserta. Tidak ada pencatatan kehadiran.
+- Kebijakan konfirmasi Booking telah diputuskan: pembayaran DP agregat tingkat Booking yang terverifikasi sebesar 50%, atau pembayaran FULL 100% yang terverifikasi, mengubah Booking menjadi CONFIRMED. Verifikasi pembayaran memanggil use case konfirmasi Booking; peserta pada Booking terkonfirmasi menjadi eligible untuk manifest. PaymentObligation dan transaksi provider tetap agregat, tetapi setiap transaksi terverifikasi memiliki ledger alokasi nominal internal per peserta untuk paid-share, remaining, refund ceiling, dan forfeiture; tidak ada transaksi provider individual atau identitas pengirim pada tingkat peserta. Tidak ada pencatatan kehadiran.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
