@@ -3,7 +3,7 @@
 > **SG-003/SG-004 current scope:** SG-003 requires no PRE_TRIP operational persistence. SG-004 requires only the minimal Departure crew roster defined in [the Operational Model V1](./operational-model-v1.md) and [roster specification](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 9 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari schema proposal yang belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status per 9 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan schema gaps
 
@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | SG-001 | Booking | Persistence peserta, Booker-level attestation, checkout context/slot, dan temporary KTP upload sudah tersedia di main | Tidak ada schema extension tambahan; gunakan BookingParticipant dan checkout/upload models yang sudah dimigrasikan. WNI-only tetap eligibility policy, bukan field nationality | Schema selesai via PR #40; runtime checkout, storage, dan scanner masih memerlukan implementasi terpisah |
 | SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta adalah CMS editorial content | Existing CMS content only | Tidak |
-| SG-004 | Crew | Belum ada pencatatan roster sederhana per Departure | Minimal DepartureCrewRosterEntry | Ya, sebelum Admin crew roster runtime |
+| SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implement Minimal DepartureCrewRosterEntry sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai pada PR #29; PostgreSQL multi-client test passed |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; challenge expiry tetap diverifikasi melalui unique session token lookup | Selesai pada PR #29; catalog assertions passed |
 | SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, eight association guards, publication/claim protections; RestrictedEvidence tetap terpisah | Database implemented via PR #46; runtime and target-environment gates remain |
@@ -116,7 +116,7 @@ SG-004 retains a simple Admin-maintained crew roster per Departure. The proposed
 Model: RateLimitBucket  
 Table: rate_limit_buckets
 
-| Field | Type proposal | Rule |
+| Field | Defined target type | Rule |
 |---|---|---|
 | id | UUID PK | Internal |
 | action | VARCHAR(64) | LOGIN, MFA_TOTP, MFA_RECOVERY, MFA_STEP_UP, etc. |
