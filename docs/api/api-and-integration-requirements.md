@@ -35,7 +35,7 @@ Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nun
 Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 
 ### Publik dan CMS
-- Membaca navigasi, halaman, artikel, FAQ, galeri, tim, dan metadata SEO yang telah terbit.
+- Membaca navigasi, halaman statis, FAQ, galeri, dan metadata SEO yang telah terbit. Konten profil/tim, bila diperlukan, dikelola melalui field pada template Page; Article bukan bagian CMS V1.
 - Membaca daftar/detail destinasi dan perjalanan berdasarkan slug.
 - Membaca kategori pengalaman dan jadwal tersedia.
 - Mengirim formulir kontak bila diaktifkan.
@@ -62,8 +62,8 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 - Menyediakan fakta pembayaran untuk dikonsumsi Finance.
 
 ### Operasional dan kru
-- Membaca keberangkatan dan manifest sesuai izin.
-- Mengelola checklist, kesiapan, pelaksanaan, kru, dan penugasan.
+- Membaca keberangkatan dan manifest sesuai izin; mencatat attendance/actual departure melalui kontrak Operations.
+- Mengelola TripExecution, checklist ON_TRIP/POST_TRIP, catatan operasional, CrewProfile, dan roster kru sederhana per Departure. Panduan packing peserta tetap konten editorial CMS; tidak ada PRE_TRIP readiness workflow atau planned-crew confirmation/handoff.
 
 ### Finance
 - Membaca ringkasan transaksi/pembayaran yang diakui.
@@ -94,30 +94,7 @@ Setiap endpoint harus mendokumentasikan:
 - Idempotensi dan perilaku konkurensi.
 - Keamanan, data pribadi, dan audit.
 
-Contoh konseptual:
-
-    POST /api/v1/bookings
-    Idempotency-Key: nilai-unik-per-operasi
-    Content-Type: application/json
-
-    {
-      "scheduleId": "id-jadwal",
-      "packageId": "id-paket",
-      "meetingPointId": "id-titik-kumpul",
-      "participantCount": 3,
-      "booker": {
-        "name": "Nama Pemesan",
-        "email": "pemesan@example.com",
-        "phone": "+62..."
-      },
-      "participants": [
-        { "fullName": "Peserta Satu" },
-        { "fullName": "Peserta Dua" },
-        { "fullName": "Peserta Tiga" }
-      ]
-    }
-
-Respons konseptual memuat referensi pemesanan, ringkasan harga yang dibekukan, status pemesanan, kewajiban pembayaran, tenggat jika berlaku, dan langkah berikutnya. Field final mengikuti kebijakan data peserta.
+Contoh request dan response Booking yang bersifat otoritatif berada pada [Kontrak API Detail Booking, Private Trip, Payment, Cancellation, dan Refund](./api-contracts-booking-payment-v1.md). Gunakan nama resource dan field dari kontrak tersebut; jangan mempertahankan contoh konseptual lama sebagai kontrak alternatif.
 
 ## 6. Standar kesalahan
 Kategori minimum:

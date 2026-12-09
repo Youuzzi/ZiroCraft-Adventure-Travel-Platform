@@ -1,7 +1,5 @@
 # Katalog Use Case Backend V1
 
-> **SG-002 hold:** OPS-001 manifest-with-live-attendance, OPS-002 attendance recording, and OPS-003 actual-departure recording are future use cases only and must not be implemented or expanded while SG-002 is ON HOLD. OPS-008 history finalization must not assume live attendance persistence is available; any dependency on SG-002 remains blocked until explicit resumption. Booking's verified DP/FULL `CONFIRMED` trigger remains approved and separate from the held Operations delivery.
-
 > Status: spesifikasi use case rancangan untuk implementasi. ID pada dokumen ini menjadi referensi stabil lintas API, authorization, traceability, dan test. Nama application service adalah tanggung jawab target, bukan klaim bahwa class/runtime tersebut sudah ada. Keputusan bisnis NUN yang belum final tetap ditandai terbuka.
 
 ## 1. Cara membaca

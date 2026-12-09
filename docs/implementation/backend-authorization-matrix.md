@@ -1,7 +1,5 @@
 # Matriks Authorization Backend V1
 
-> **SG-002 hold:** `operations.attendance.*` permissions and live attendance/history-finalization access paths are future design only. SG-002 is ON HOLD; do not implement guards, role grants, or endpoints that depend on `DepartureParticipantAttendance` until explicitly resumed. Keep these permission definitions inactive/unmapped meanwhile.
-
 
 
 
