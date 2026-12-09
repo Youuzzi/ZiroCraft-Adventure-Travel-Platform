@@ -152,7 +152,7 @@ Centang di bawah ini hanya menyatakan artefak terkait sudah tersedia. **Centang 
 - [x] Spesifikasi implementasi runtime media tersedia.
 - [x] Kontrak integrasi frontend tersedia.
 - [x] Traceability pengujian khusus SG tersedia.
-- [x] Retensi configurable berbasis kategori/purpose, Legal Hold, penghapusan teraudit, dan mekanisme masa berlaku backup diterima sebagai baseline engineering; durasi final dan kewenangan legal masih menunggu NUN.
+- [x] Retensi terkonfigurasi berbasis kategori/purpose, Legal Hold, penghapusan teraudit, dan masa berlaku backup diterima sebagai baseline engineering. Tidak ada keputusan retensi tambahan yang memblokir desain; ZiroCraft menetapkan mekanisme teknis dan mengikuti kewajiban hukum yang berlaku. NUN hanya menyampaikan ketentuan khusus bila memang ada dasar hukum/operasional spesifik.
 - [x] Kebutuhan dan kepemilikan storage/scanner/delivery/KMS/monitoring dari sisi ZiroCraft terdokumentasi; pemilihan vendor tetap menjadi gerbang engineering/provider.
 
 ### Gerbang environment/aktivasi SG-008 — bukan checklist kelengkapan dokumentasi
