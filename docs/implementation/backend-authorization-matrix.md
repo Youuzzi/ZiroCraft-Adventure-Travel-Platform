@@ -156,8 +156,8 @@
 | `retention_policy.manage` | Membuat/approve/retire retention policy | Fresh step-up; approver/basis/effective period wajib |
 | `participant.pii.read` | Membaca PII peserta yang diizinkan | Terikat purpose dan scope Departure/Booking; default masked |
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
-| `evidence.restricted.search` | Cari metadata Restricted Evidence | Wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing |
-| `evidence.restricted.metadata.read` | Membaca metadata satu evidence | Subject/Booking scope; data minimum; PII permission terpisah |
+| `evidence.restricted.search` | Cari metadata Restricted Evidence bila diaktifkan oleh policy instalasi | Opsional; wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing; tidak diaktifkan pada NUN V1 |
+| `evidence.restricted.metadata.read` | Membaca metadata satu evidence bila diaktifkan | Opsional; subject/Booking scope; data minimum; PII permission terpisah; tidak diaktifkan pada NUN V1 |
 | `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence | Explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access |
 | `evidence.disclose` | Disclose evidence to authorized recipient | Verify authority/legal basis, subject scope, recipient; audit before/with disclosure |
 
