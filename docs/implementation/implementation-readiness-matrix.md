@@ -1,6 +1,6 @@
 # Implementation Readiness Matrix V1
 
-> **Current V1 scope:** PRE_TRIP participant guidance is CMS content; participant and crew coordination remains an NUN offline operating procedure. No PRE_TRIP readiness persistence, evidence checklist, approval gate, attendance, or check-in workflow is required. Departure manifest is derived from confirmed Booking and eligible CapacityAllocation. The only planned crew capability is a simple Admin-maintained Departure roster; confirmation, availability, replacement, and communication remain offline. See [Operational Model V1](./operational-model-v1.md).
+> **Current V1 scope:** PRE_TRIP participant guidance is CMS content; participant and crew coordination remains an NUN offline operating procedure. No PRE_TRIP readiness persistence, evidence checklist, approval gate, attendance, or check-in workflow is required. Departure manifest is derived from confirmed Booking and eligible CapacityAllocation. The defined crew capability is a simple Admin-maintained Departure roster; confirmation, availability, replacement, and communication remain offline. See [Operational Model V1](./operational-model-v1.md).
 
 
 > Status: blueprint/readiness assessment against main per 9 Desember 2026. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Migration SG-003 scope constraint sudah merged melalui PR #61; PR #62–#73 hanya menyelaraskan dokumentasi dan tidak mengubah schema/runtime.
