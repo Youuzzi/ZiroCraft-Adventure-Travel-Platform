@@ -273,7 +273,7 @@ Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `acti
 
 Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. API tidak menambahkan status `EXPIRED` baru pada PaymentInstruction: status instruksi tersimpan menjadi `REVOKED`, Booking menjadi `EXPIRED`, dan alokasi kapasitas menjadi `RELEASED`. Aturan 15 menit untuk instruksi awal tidak menentukan masa berlaku instruksi `BALANCE` berikutnya.
 
-### 4.3.1 Intent unggahan bukti pembayaran
+### 4.4.1 Intent unggahan bukti pembayaran
 
 | Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
@@ -281,7 +281,7 @@ Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstruct
 
 Upload intent merupakan bagian dari alur pembayaran website NUN yang sama, bukan hosted checkout atau payment link terpisah. Asset bukti yang kedaluwarsa/tidak terpasang direkonsiliasi oleh proses pembersihan media; asset bukti tidak dapat dipasang ke Booking lain atau purpose lain.
 
-### 4.3 Mengirim bukti pembayaran
+### 4.5 Mengirim bukti pembayaran
 
 | Metode & path | Aktor | Request | Response |
 |---|---|---|---|
@@ -295,7 +295,7 @@ Rules:
 - Same idempotency key/payload does not create duplicate submission.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
 
-### 4.4 Membaca bukti pembayaran
+### 4.6 Membaca bukti pembayaran
 
 | Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
