@@ -137,7 +137,7 @@ Minimal operations requiring step-up:
 - Payment verification.
 - Refund approval dan payout.
 - Sensitive participant full identity access.
-- Restricted Evidence access/disclosure.
+- Restricted Evidence access/disclosure hanya bila capability generik tersebut diaktifkan oleh policy instalasi; tidak menjadi kebutuhan checkout NUN V1.
 - Legal Hold open/close dan retention policy approval.
 - Outbox dead-letter replay.
 - High-impact publication/export bila policy mengharuskan.
