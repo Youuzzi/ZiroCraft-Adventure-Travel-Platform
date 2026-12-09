@@ -227,9 +227,10 @@ Rate limiting PostgreSQL yang persisten dan perilaku expiry MFA challenge merupa
 ## 10. Item review schema yang masih tersisa
 
 1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.
-2. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
-3. API-ACCESS-002: desain akses aman Request/Offer Private Trip untuk alur penerimaan website, tanpa akun pelanggan, OTP, atau tautan intake peserta.
-4. PAY-EXCEPTION-001: desain record dana aktual yang belum dapat diakui sebagai PaymentTransaction karena nominal/tahap tidak cocok.
+2. IDENTITY-001: matangkan policy dokumen identitas generik, model/version persistence, migration kompatibilitas, dan acceptance tests sesuai [Rekonsiliasi Desain Schema Identity dan Roster](./schema-design-reconciliation-identity-and-roster.md).
+3. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
+4. API-ACCESS-002: desain akses aman Request/Offer Private Trip untuk alur penerimaan website, tanpa akun pelanggan, OTP, atau tautan intake peserta.
+5. PAY-EXCEPTION-001: desain record dana aktual yang belum dapat diakui sebagai PaymentTransaction karena nominal/tahap tidak cocok.
 
 Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
 
