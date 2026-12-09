@@ -234,7 +234,7 @@ Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, 
 
 Tiga lapisan: Operational Database, Departure Historical Records, dan Restricted Evidence Archive. Audit log terpisah dan bukan salinan data peserta. Setelah tujuan/kewajiban berakhir, data pribadi dihapus atau dianonimkan secara terkontrol. Backup memiliki siklus retensi terbatas dan bukan arsip permanen. Legal Hold hanya berlaku pada subject dan periode yang tercatat.
 
-## 12. Finance
+## 11. Finance
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
