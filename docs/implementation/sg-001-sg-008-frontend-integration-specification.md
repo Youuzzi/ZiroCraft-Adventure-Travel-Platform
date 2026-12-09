@@ -22,7 +22,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Branding website publik NUN dan perjalanan pelanggan tetap first-party. Jangan mengarahkan pelanggan ke payment link terpisah atau participant intake link.
 - Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
 - Jangan menyimpan PII peserta, NIK, byte foto KTP, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
-- Simpan credential anonymous checkout context hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
+- Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
 - Semua request mutasi mengikuti kebijakan Origin/CSRF dan credentials yang diwajibkan. Origin frontend dan API harus dikonfigurasi secara konsisten.
 - Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
 - Pertahankan ID slot/resource stabil dari server ketika kartu atau baris diurutkan ulang.
@@ -40,6 +40,14 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 5. Frontend menyimpan ID slot hanya pada state checkout dalam memori dan menghubungkan setiap kartu formulir ke slot tersebut. Pengurutan ulang kartu tidak boleh mengubah binding.
 6. Jika target atau jumlah peserta berubah, buang context lama melalui lifecycle yang didokumentasikan dan buat context baru. Jangan mengubah target/jumlah context lama hanya di sisi client.
 
+### 3.1.1 Akses Booking setelah checkout
+
+- Setelah `POST /public/bookings` atau penerimaan Private Trip Offer berhasil, server menerbitkan cookie `PublicBookingAccessGrant` melalui `Set-Cookie`. Browser mengirim cookie otomatis pada request dengan credentials yang diizinkan.
+- Cookie bersifat host-only, Secure, HttpOnly, SameSite=Lax, dan dibatasi path untuk satu Booking. JavaScript tidak membaca, menyimpan, menyalin, atau mengirim nilai cookie secara manual.
+- `bookingReference` hanya locator; frontend tidak boleh menganggap reference sebagai credential.
+- Halaman ringkasan Booking, instruksi pembayaran, upload bukti, dan submission pembayaran hanya dapat diakses dengan cookie grant yang valid. Jangan menampilkan PII lengkap peserta atau file KTP kepada Booker.
+- Jika response checkout hilang, frontend boleh mengulang request dengan Idempotency-Key dan payload yang sama selama checkout context cookie masih valid; backend dapat menerbitkan ulang cookie tanpa membuat Booking kedua.
+- Jika cookie hilang/kedaluwarsa, tampilkan instruksi untuk menghubungi kanal resmi NUN. Jangan membuat OTP, magic link, password, atau public recovery flow.
 ### 3.2 Form Booker
 
 Kumpulkan nama lengkap sesuai KTP, nomor WhatsApp, dan email. Tampilkan panduan format serta validasi langsung, tetapi kirim nilai kanonis sesuai kontrak API. Booker adalah orang yang melakukan pemesanan; jangan menggabungkan field Booker ke record peserta.
