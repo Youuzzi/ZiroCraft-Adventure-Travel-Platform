@@ -119,6 +119,7 @@ Hal yang masih menunggu keputusan NUN:
 4. SLA refund yang akan dijanjikan kepada pelanggan, termasuk apakah target tujuh hari digunakan, titik awal penghitungan, dan pengecualiannya.
 5. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
 6. Durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+7. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika ada ketentuan resmi spesifik.
 
 Pelepasan kapasitas setelah pembatalan yang sah, gerbang publikasi/persetujuan/snapshot policy sebelum checkout berbayar, model exception pembayaran, partial/multiple payout (dinonaktifkan pada baseline V1), masa berlaku instruksi BALANCE, serta provider pembayaran merupakan tanggung jawab engineering ZiroCraft, bukan pertanyaan desain untuk NUN.
 
