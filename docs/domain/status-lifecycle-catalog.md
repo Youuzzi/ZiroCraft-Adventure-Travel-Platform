@@ -92,7 +92,7 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - Resolution allowlist: PENDING, PROCESSING, COMPLETED, CANCELLED.
 - customer_choice: FULL_REFUND atau RESCHEDULE.
 - FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Refund payout 100% yang disetujui berhasil.
-- RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan.
+- RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan; hanya dapat dilakukan jika Booking belum pernah memakai satu kali pemindahan yang diizinkan.
 - Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta ditetapkan terpisah: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 sampai H-0 refund 0% dari nominal yang telah dibayar peserta terkait; lihat Register Keputusan Bisnis.
 
 ### 2.12 BookingParticipant
@@ -104,6 +104,10 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 - UNDER_REVIEW → APPROVED atau REJECTED.
 - APPROVED, REJECTED, WITHDRAWN terminal.
 - Approval tidak otomatis menentukan payout, refund amount, atau capacity release; keputusan tersebut tetap workflow terpisah.
+
+### 2.13.1 BookingReschedule
+
+Booking tidak memperoleh status baru saat reschedule. Reschedule merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule, paling lambat H-7 sebelum Departure awal. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan harga, snapshot, PaymentObligation, dan status Booking; tidak ada biaya tambahan atau repricing. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
 
 ### 2.14 Refund
 Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
