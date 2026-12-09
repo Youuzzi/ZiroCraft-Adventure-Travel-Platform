@@ -84,7 +84,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] Kebijakan pembatalan peserta mengikuti Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
 - Mekanisme pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering ZiroCraft; tidak perlu meminta NUN menentukan urutan lock atau mekanisme database.
 - [x] Pembatalan oleh NUN dipisahkan dari pembatalan peserta. Pilihan pelanggan adalah refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan.
-- [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dicatat manual dengan bukti transfer dan reference.
+- [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dilakukan melalui API Midtrans hanya bila metode mendukung; jika tidak, Admin mencatat pengembalian manual dengan bukti transfer dan reference.
 - [x] Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, harga sama, mengikuti ketersediaan.
 - [x] Forfeiture H-3: peserta yang tidak melunasi sampai tenggat, slot, dan seluruh paid-share peserta hangus tanpa refund; tidak ada toleransi otomatis karena masih berkomunikasi.
 - [x] Pembatalan H-0 termasuk rentang di bawah H-7 dan menghasilkan refund 0% serta slot peserta hangus.
@@ -109,21 +109,20 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Query/index | Partial/functional dan operational indexes sudah dibuat | Jalankan EXPLAIN ANALYZE pada query kritis dengan data representatif |
 | Deployment | Belum ada production deployment | Seed/reference data, backup/restore, rollout, monitoring, rollback, dan incident runbook |
 
-## 6. Keputusan bisnis yang masih memerlukan NUN
+## 6. Informasi NUN yang masih diperlukan sebelum aktivasi tertentu
 
-Butir berikut hanya memerlukan keputusan NUN bila policy/fitur terkait benar-benar akan digunakan pada V1. Tidak semuanya merupakan pertanyaan meeting dan tidak ada yang boleh membuka kembali keputusan yang sudah CONFIRMED.
+Tidak ada keputusan bisnis tambahan yang wajib ditanyakan kepada Owner untuk mematangkan desain V1 berdasarkan pembahasan 9 Desember 2026. Hal-hal berikut merupakan materi onboarding atau gerbang operasional sebelum aktivasi, bukan alasan untuk mengulang discovery:
 
-1. **Penyesuaian harga Meeting Point:** hanya jika NUN menggunakan nilai penyesuaian non-nol. NUN menetapkan nilai komersial dan apakah berlaku per peserta atau per Booking. Jika seluruh Meeting Point berharga sama, gunakan nilai nol dan tidak perlu keputusan tambahan.
-2. **Pembatalan yang diminta peserta:** kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule. Ini berbeda dari pembatalan oleh NUN yang sudah CONFIRMED.
-3. **SLA refund:** titik awal penghitungan dan tenggat yang boleh dijanjikan kepada pelanggan. Jangan menampilkan target tujuh hari atau tenggat lain sebelum ditetapkan.
-4. **Konsekuensi pelunasan H-3:** sudah CONFIRMED; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund.
-5. **Retensi data:** durasi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN. ZiroCraft menentukan mekanisme retensi, Legal Hold, penghapusan, dan propagasi ke backup.
-6. **Isi dan versi kebijakan refund resmi:** konten yang akan ditampilkan kepada pelanggan sebelum checkout berbayar production diaktifkan.
-7. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
+1. **Retensi data:** NUN perlu memasok durasi dan dasar hukum/operasional per kategori sebelum production retention policy diaktifkan. ZiroCraft tetap menentukan mekanisme konfigurasi, Legal Hold, penghapusan, dan propagasi ke backup.
+2. **Persyaratan dokumen per tujuan/izin:** hanya ditambahkan bila NUN menunjukkan ketentuan resmi spesifik dari otoritas tujuan. Tidak ada upload foto KTP pada NUN V1; checkout cukup meminta NIK.
+3. **Kebijakan refund yang ditampilkan:** aturan bisnis sudah ditetapkan mengikuti Tigadewa dan disimpan sebagai snapshot saat Booking. NUN menyediakan/menyetujui redaksi konten final untuk ditampilkan melalui CMS; ini bukan keputusan ulang atas persentase refund.
+4. **Materi onboarding:** kontak resmi, identitas visual/logo final, dan dokumen pendaftaran merchant Midtrans. Domain dan hosting dibeli terpisah oleh NUN.
 
-Pelepasan CapacityAllocation setelah pembatalan yang sah, urutan transaksi/locking, model exception under/overpayment, penonaktifan partial/multiple payout pada baseline, kategori audit teknis, dan integrasi provider merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
+SLA refund publik tidak dijanjikan pada V1. Penyesuaian harga Meeting Point default nol; bila kelak NUN mengonfigurasi nilai non-nol, perubahan dilakukan melalui konfigurasi dan snapshot harga, bukan pertanyaan yang menghalangi rancangan saat ini.
 
-Pilihan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED. Expiry instruksi pembayaran awal 15 menit dan rekonsiliasi pembayaran terlambat juga CONFIRMED; aturan tersebut tidak berlaku untuk instruksi BALANCE. Konfirmasi Booking setelah pembayaran awal agregat tingkat Booking sebesar 50%, 60%, atau 70% yang terverifikasi, atau pembayaran FULL 100% yang terverifikasi, sudah CONFIRMED. Pembayaran tidak dialokasikan per peserta. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
+Pelepasan CapacityAllocation, urutan transaksi/locking, model exception under/overpayment, alokasi pembayaran internal per peserta, provider integration, serta kontrol audit merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
+
+Pilihan DP 50%, 60%, atau 70%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
