@@ -58,6 +58,9 @@ Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime men
    - Abstraksi dokumen identitas yang netral terhadap jenis dokumen dan policy instalasi.
    - Persistence DepartureCrewRosterEntry.
    - Booker full-name integrity guard.
+   - Persistence `PublicBookingAccessGrant` untuk akses Booker setelah checkout.
+   - Request-scoped context/access grant Private Trip untuk pembacaan dan keputusan Offer melalui website.
+   - Persistence exception/unapplied receipt untuk dana yang diterima tetapi belum dapat diakui sebagai PaymentTransaction.
    - Preflight data legacy, migration, katalog schema, dan pengujian PostgreSQL.
 2. **Core Foundation**
    - Identity/Access dan provisioning.
@@ -71,7 +74,7 @@ Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime men
 5. **Scheduling**
    - Departure, availability, CapacityAllocation, locking, dan expiry/reconciliation yang terkait.
 6. **Transaction**
-   - Booking, public checkout, Private Trip Offer acceptance, PaymentObligation, payment submission/verification, provider webhook, refund, dan idempotency.
+   - Booking, public checkout, akses Booker/Private Trip Request/Offer, PaymentObligation, payment submission/verification, exception/unapplied receipt, provider webhook, refund, dan idempotency.
 7. **Operations**
    - Private Trip request/quotation, TripExecution, checklist ON_TRIP/POST_TRIP, manifest read model, Departure History, dan roster kru sederhana.
 8. **Finance & Supporting Services**
