@@ -52,15 +52,15 @@ RestrictedEvidenceRecord merupakan subsistem terpisah dari MediaAsset. Tidak ada
 
 Keputusan berikut tidak boleh disimpulkan dari schema:
 - Booking menjadi CONFIRMED otomatis setelah pembayaran DP agregat pada tingkat Booking diverifikasi sebesar 50%, 60%, atau 70%, atau pembayaran FULL 100%;
-- refund/cancellation policy oleh peserta, perlakuan DP, dan capacity release;
-- paid checkout production sebelum refund policy resmi tersedia;
+- kebijakan refund/cancellation peserta, reschedule, dan forfeiture per peserta telah dikonfirmasi pada register keputusan; schema tidak boleh menjadi sumber tunggal policy atau mengubah aturan tersebut;
+- aktivasi paid checkout production tetap mensyaratkan policy/refund terms yang telah disetujui dipublikasikan, ditampilkan kepada Booker, dan disimpan sebagai snapshot Booking;
 - aktivasi partial/multiple payout;
-- konsekuensi H-3 bagi peserta yang masih berkomunikasi, validitas instruksi BALANCE, dan jendela resubmission pembayaran (expiry 15 menit instruksi awal FULL/DEPOSIT serta late-payment reconciliation sudah dikonfirmasi);
+- masa berlaku instruksi BALANCE merupakan keputusan engineering; expiry 15 menit untuk instruksi awal FULL/DEPOSIT, tenggat H-3, dan rekonsiliasi pembayaran terlambat telah ditetapkan;
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
-Keputusan yang sudah dikonfirmasi — DP 50%, 60%, atau 70%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, KTP sisi depan saja, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
+Keputusan yang sudah dikonfirmasi — DP 50%, 60%, atau 70%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, NIK 16 digit diketik tanpa unggah foto/scan KTP dan dilindungi sebagai PII, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
 
-**Perubahan schema SG-001 pada main, 7 Desember 2026 (PR #40):** migration `20261207100000_sg001_booking_public_checkout` mempertahankan guard database minimal 50% dan di bawah 100%; kontrak application/API V1 membatasi pilihan pelanggan menjadi 50%, 60%, atau 70%; serta menambahkan field peserta berversi, attestation Booker tingkat Booking, tiga tabel checkout/upload, FK bertipe/komposit, indeks, conditional check, dan deferred completeness trigger. Perubahan ini sudah digabung ke main tetapi belum diterapkan ke production. Kalkulasi Payment service dan runtime checkout merupakan pekerjaan implementasi terpisah.
+**Perubahan schema SG-001 pada main, 7 Desember 2026 (PR #40):** migration `20261207100000_sg001_booking_public_checkout` mempertahankan guard database minimal 50% dan di bawah 100%; kontrak application/API V1 membatasi pilihan pelanggan menjadi 50%, 60%, atau 70%; serta menambahkan field peserta berversi, attestation Booker tingkat Booking, tabel checkout/slot peserta, dan TemporaryRestrictedUpload legacy beserta guard KTP yang harus dibersihkan melalui migration additive; migration juga menambahkan FK bertipe/komposit, indeks, conditional check, dan deferred completeness trigger. Perubahan ini sudah digabung ke main tetapi belum diterapkan ke production. Kalkulasi Payment service dan runtime checkout merupakan pekerjaan implementasi terpisah.
 
 ## 6. Gerbang kesiapan production
 
