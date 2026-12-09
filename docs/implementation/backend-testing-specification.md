@@ -275,3 +275,43 @@ Dependensi pengujian tingkat schema untuk SG-001 sampai SG-008 dijelaskan pada [
 ## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
 
 CI integration suite `identity-security.postgres.integration.spec.ts` menggunakan dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi oleh satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite ini berjalan ketika `DATABASE_URL` tersedia (CI menyediakan PostgreSQL 18.7). CI #181/#182 membuktikan suite lulus. Recovery-code single-use/rotation rollback dan Origin middleware behavior sudah tercakup; full NestJS/browser route E2E, session revocation lifecycle tambahan, dan encryption restore drill tetap production hardening.
+
+
+## 15. Uji penerimaan keputusan Owner — 9 Desember 2026
+
+### 15.1 Refund peserta dan pembatalan sebagian rombongan
+- Booking berisi lima peserta dengan pembayaran agregat harus dapat membatalkan satu peserta tanpa mengubah status empat peserta lain.
+- Persentase refund dihitung dari nominal yang telah dibayarkan untuk peserta terkait, bukan dari total harga Booking.
+- Batas policy: H-14 atau lebih awal = 100%; H-13 sampai H-7 = 50%; di bawah H-7 sampai H-0 = 0%.
+- Uji nominal DP 50%, 60%, 70%, dan FULL untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat.
+- Refund 50% harus menghasilkan partial refund yang valid, tidak melebihi paid-share peserta, dan hanya satu payout sukses untuk satu Refund.
+- Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
+
+### 15.2 Forfeiture H-3 dan pembatalan H-0
+- Peserta yang tidak melunasi sisa kewajibannya sampai H-3 berubah menjadi FORFEITED; slot dan seluruh nominal yang telah dibayar untuk peserta tersebut hangus tanpa refund.
+- Peserta lain dalam Booking yang sama tetap aktif bila kewajibannya terpenuhi.
+- H-0 cancellation menghasilkan refund 0%, status peserta terminal, dan slot hangus.
+- Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
+- Callback/payment yang terlambat tidak boleh mengaktifkan kembali peserta atau Booking secara otomatis.
+- Pastikan atribusi paid-share, rounding, forfeiture, dan rekonsiliasi agregat tidak membuat total alokasi peserta melebihi PaymentTransaction/PaymentObligation.
+
+### 15.3 Reschedule
+- Maksimal satu reschedule per peserta/Booking sesuai scope yang disepakati.
+- Request yang masuk setelah batas H-7 sebelum jadwal awal ditolak.
+- Jadwal tujuan harus memiliki ketersediaan; harga tetap sama, tidak ada charge/refund selisih harga.
+- Reschedule gagal tidak boleh menghapus alokasi asal atau menghasilkan dua alokasi aktif.
+- Reschedule kedua ditolak dan dicatat sebagai hasil yang dapat diaudit.
+
+### 15.4 Input NIK tanpa unggahan KTP
+- Checkout berhasil tanpa file identitas.
+- NIK divalidasi sebagai string 16 digit; angka nol di depan tidak hilang.
+- NIK disimpan terenkripsi, dimasking pada response/tampilan, dan tidak muncul di log, analytics, tracing, atau error telemetry.
+- API/UI tidak menyediakan endpoint, tombol, upload intent, scanner status, atau penyimpanan foto KTP.
+- Legacy upload KTP schema guard telah dihapus melalui migration additive sebelum runtime checkout diaktifkan.
+
+### 15.5 Integrasi Midtrans
+- Sandbox menguji instruksi FULL, DEPOSIT, BALANCE, webhook signature, duplicate/replay, out-of-order, amount/currency mismatch, expiry, dan callback terlambat.
+- Browser redirect atau response frontend tidak dapat mengubah status pembayaran.
+- Merchant secret tidak pernah muncul di frontend, repository, atau log.
+- Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
+- Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
