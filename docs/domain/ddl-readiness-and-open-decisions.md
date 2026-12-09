@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). SG-002 attendance schema proposal remains explicitly ON HOLD at the product owner's request. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 8 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). SG-002 attendance remains a documented schema proposal and has not been migrated; its remaining NUN decisions are reviewed after the documentation audit. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
@@ -36,7 +36,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
-| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50% dan balance sisa; nominal DP dihitung backend | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
+| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking minimal 50% dan kurang dari 100%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
 | Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap menunggu NUN |
 | Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
 | Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
@@ -66,8 +66,8 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - Arti nilai dan apakah penyesuaian berlaku per peserta atau per Booking ditetapkan NUN; tidak menjadi CHECK sign di database.
 
 ### 4.4 Peserta dan PII
-- [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, region/WNI, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, foto KTP, emergency contact name/relationship/phone. Health/allergy notes optional.
-- [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Form seluruh peserta berada langsung di checkout website; tidak ada participant intake link, delivery channel, atau OTP.
+- [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, foto KTP, emergency contact name/relationship/phone. WNI-only adalah eligibility policy V1 dan tidak dikirim sebagai field nationality/region. Health/allergy notes optional.
+- [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Satu Booker dapat mengisi seluruh form peserta dalam satu sesi checkout website; tidak ada konfirmasi individual, participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
 - [x] Retention policy versioned dan Legal Hold sudah dimodelkan; durasi per kategori tetap menunggu dasar hukum/operasional.
@@ -136,9 +136,9 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 ## 8. Urutan kerja berikutnya
 
 1. Selesaikan audit semantik seluruh dokumentasi dan rekonsiliasi dokumen yang masih stale terhadap `main`.
-2. Setelah audit dokumentasi ditutup, laporkan hasil audit dan tunggu instruksi eksplisit product owner. **SG-002 tetap ON HOLD; penutupan audit dokumentasi tidak otomatis melanjutkan, membuka, atau mengotorisasi SG-002.**
-3. Jangan melakukan audit lanjutan, memperluas desain/kontrak, menyiapkan migration, atau mengimplementasikan SG-002 sebelum product owner secara eksplisit mencabut hold.
-4. Workstream non-SG-002 hanya dapat dijadwalkan melalui urutan implementasi terpisah setelah otorisasi; setiap dependensi ke Operations attendance port harus tetap dinyatakan sebagai dependency yang belum tersedia, bukan diisi dengan implementasi SG-002 terselubung.
+2. Setelah audit dokumentasi ditutup, review SG-002 bersama NUN dengan membahas keputusan bisnis yang masih terbuka satu per satu.
+3. Jangan menyiapkan migration atau memulai implementasi SG-002 sebelum keputusan NUN dan kontrak API/schema cukup matang serta product owner memberi instruksi implementasi.
+4. Workstream lain mengikuti urutan implementasi yang ditetapkan setelah audit; setiap dependensi ke Operations attendance port harus tetap dinyatakan sebagai dependency yang belum tersedia.
 5. Uji runtime database roles, audit redaction, Legal Hold/retention worker, Restricted Evidence authorization, seed/reference data, upgrade path, query plans, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
 6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
 
@@ -148,7 +148,7 @@ Keputusan DP minimal 50% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan la
 
 ## Schema gaps discovered during implementation blueprinting
 
-Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted Evidence upload binding) serta SG-008 (MediaAsset purpose/upload-intent isolation); SG-003 tidak memiliki PRE_TRIP persistence dan checklist scope sudah dibatasi ke ON_TRIP/POST_TRIP melalui PR #61. Gap schema yang masih berupa proposal V1 adalah live attendance terpisah dari Departure History (SG-002, **ON HOLD**) dan minimal Departure-scoped crew roster (SG-004). SG-005 durable rate limiting dan SG-006 MFA challenge-expiry decision telah diselesaikan di main. Proposal SG-002/SG-004 tidak boleh dianggap sebagai tabel yang sudah dimigrasikan. Rujuk [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), [SG-002 Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md), dan [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) untuk status dan batas masing-masing.
+Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted Evidence upload binding) serta SG-008 (MediaAsset purpose/upload-intent isolation); SG-003 tidak memiliki PRE_TRIP persistence dan checklist scope sudah dibatasi ke ON_TRIP/POST_TRIP melalui PR #61. Gap schema yang masih berupa proposal V1 adalah live attendance terpisah dari Departure History (SG-002; belum dimigrasikan) dan minimal Departure-scoped crew roster (SG-004; belum dimigrasikan). SG-005 durable rate limiting dan SG-006 MFA challenge-expiry decision telah diselesaikan di main. Proposal SG-002/SG-004 tidak boleh dianggap sebagai tabel yang sudah dimigrasikan. Rujuk [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), [SG-002 Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md), dan [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) untuk status dan batas masing-masing.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
