@@ -239,8 +239,6 @@ Rollback must preserve database consistency and allow safe retries. Do not delet
 
 | Decision | Current status | Closure required |
 |---|---|---|
-| Decision | Current status | Closure required |
-|---|---|---|
 | Object storage provider | Vendor not selected; engineering direction accepted | Compare private/versioned storage and prove exact-version operations, scoped upload, restore, deletion |
 | Malware scanner/provider | Vendor not selected; engineering direction accepted | Prove authenticated exact-version scan, provenance, fail-closed timeout/retry |
 | Public delivery/CDN | Vendor not selected; engineering direction accepted | Prove private origin, approved public variants, purge/invalidation, no private-file exposure |
