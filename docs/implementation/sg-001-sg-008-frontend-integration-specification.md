@@ -68,15 +68,11 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 ### 3.4 Input NIK tanpa unggahan KTP
 
-- Tampilkan hanya kontrol unggahan KTP sisi depan.
-- Terima JPEG/PNG sampai batas 10 MiB yang ditentukan oleh satu konfigurasi. HEIC tidak boleh ditawarkan selama masih dinonaktifkan.
-- Buat upload intent untuk context dan participant slot yang tepat. Unggah langsung hanya ke target write-only berumur pendek yang dikembalikan server, dengan header yang diwajibkan.
-- Panggil endpoint completion setelah transfer; baca/poll status aman sesuai kontrak API.
-- Tampilkan state: memilih file, mengunggah, memverifikasi, memindai, bersih/siap, ditolak, error yang dapat dicoba ulang, dan kedaluwarsa.
-- Booker mengetik NIK 16 digit untuk setiap peserta. Tidak ada upload intent atau file foto KTP yang dibutuhkan untuk melanjutkan checkout.
-- Jangan menampilkan preview atau URL file privat permanen. Preview lokal hanya boleh sementara dan harus dicabut saat tidak lagi dibutuhkan.
-- Jika ditolak/error/kedaluwarsa, jelaskan tindakan aman berikutnya dan buat intent baru hanya melalui alur API yang terdokumentasi. Jangan gunakan ulang intent untuk peserta lain.
-- Transfer browser yang berhasil bukan berarti scan berhasil atau Booking selesai dibuat.
+- Sediakan input NIK sebagai teks untuk setiap peserta; jangan gunakan input numerik yang mengubah angka nol di depan atau notasi ilmiah.
+- Validasi format 16 digit di frontend untuk umpan balik awal dan ulangi validasi otoritatif di backend.
+- Tidak ada kontrol unggah, preview, upload intent, temporary object, scanner, status CLEAN, atau pemanggilan Restricted Evidence untuk KTP.
+- Masking NIK pada tampilan setelah disimpan; jangan menampilkan nilai penuh kecuali melalui alur permission PII yang memang diperlukan.
+- Unggahan bukti pembayaran manual menggunakan endpoint Payment dan purpose PAYMENT_PROOF yang ditetapkan server; alur tersebut terpisah dari input NIK.
 
 ### 3.5 Booker attestation dan pemeriksaan akhir
 
