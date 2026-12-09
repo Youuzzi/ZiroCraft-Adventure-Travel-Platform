@@ -61,9 +61,9 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | EVD-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu participant per slot, satu evidence claim per participant |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
-| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat 50%–<100% diverifikasi | Satu kewajiban dan total diterima/saldo dihitung per Booking; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID`; tidak ada payment allocation/status per peserta |
+| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat pada pilihan 50%, 60%, atau 70% diverifikasi | Satu kewajiban dan total diterima/saldo dihitung per Booking; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID`; tidak ada payment allocation/status per peserta |
 | PAY-STATUS | Zero payment, recognized DP, recognized FULL, and final BALANCE | PaymentObligation derives `UNPAID` / `PARTIALLY_PAID` / `PAID`; Booking lifecycle remains independent; balance is the entire remainder and is due by H-3 |
-| PAY-MINIMUM | Recognized initial DP below 50% or at/above 100% under DEPOSIT_AND_BALANCE | Underpayment/invalid stage follows exception review and cannot confirm Booking; FULL remains the separate 100% plan |
+| PAY-MINIMUM | Unsupported `depositPercentage` values (including values below 50%, above 70%, or non-50/60/70 values) under DEPOSIT_AND_BALANCE | Underpayment/invalid stage follows exception review and cannot confirm Booking; FULL remains the separate 100% plan |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
 | OPS-ATTENDANCE | Dua admin memperbarui attendance peserta sama; PENDING vs ABSENT; DEPARTED tanpa PRESENT; participant/Departure mismatch; Booking cancelled/expired | State konsisten; composite scope enforced; stale version ditolak; cancelled roster excluded; correction auditable; invalid transition ditolak |
@@ -207,7 +207,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - PostgreSQL DP CHECK boundary test membaca definisi production `payment_obligations_deposit_amount_ck` dari `pg_constraint` dan menerapkan ekspresi yang sama pada temporary probe: untuk amount_due 100.00, 49.99 ditolak, 50.00 dan 99.99 diterima, 100.00 dan NULL ditolak; FULL memakai 100% tanpa deposit amount. PaymentObligation bersifat agregat per Booking dan tidak terhubung ke pembayaran peserta individual.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
-- FULL 100% atau satu DP agregat per Booking minimal 50% dan kurang dari 100% + satu pelunasan seluruh sisa; nominal divalidasi server-side.
+- FULL 100% atau satu DP agregat per Booking pada pilihan 50%, 60%, atau 70% + satu pelunasan seluruh sisa; nominal divalidasi server-side.
 - Satu Booking memiliki satu PaymentObligation; recognized payments, amountPaid, balanceDue, dan payment status dihitung secara agregat. Tidak ada payment allocation/status per peserta.
 - Submission, verification, PaymentTransaction, PaymentObligation status (`UNPAID`/`PARTIALLY_PAID`/`PAID`), dan Booking state (`PENDING_PAYMENT`/`CONFIRMED`/...) tidak disatukan. Booking `CONFIRMED` dapat bersamaan dengan PaymentObligation `PARTIALLY_PAID`.
 - Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
