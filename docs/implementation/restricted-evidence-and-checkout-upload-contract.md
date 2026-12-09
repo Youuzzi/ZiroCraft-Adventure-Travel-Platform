@@ -22,7 +22,7 @@
 - RestrictedEvidenceRecord adalah metadata permanen bukti privat setelah Booking berhasil dan file di-claim ke peserta yang tepat.
 - MediaAsset hanya untuk media milik domain Media/CMS/Catalog/Payment/Finance sesuai purpose classification SG-008. KTP tidak boleh direferensikan oleh relasi MediaAsset.
 
-SG-001 participant fields, Booker-level attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, and RestrictedEvidenceRecord binding were merged into the current Prisma schema/migration via PR #40. Use current Prisma schema, PostgreSQL Data Dictionary, and SG-001 runtime specification as the source of truth; the earlier pre-PR #40 field-gap description is historical and no participant-field migration should be recreated.
+Field peserta SG-001, attestation tingkat Booker, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload, dan binding RestrictedEvidenceRecord telah digabung ke Prisma schema/migration saat ini melalui PR #40. Gunakan Prisma schema terkini, Data Dictionary PostgreSQL, dan spesifikasi runtime SG-001 sebagai sumber kebenaran; uraian kesenjangan field sebelum PR #40 sudah tidak berlaku dan migration field peserta tidak boleh dibuat ulang.
 
 ### 2.2 Ephemeral checkout state
 
