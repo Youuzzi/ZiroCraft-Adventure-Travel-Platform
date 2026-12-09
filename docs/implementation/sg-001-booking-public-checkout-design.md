@@ -158,7 +158,7 @@ One row per upload attempt:
 - `evidence_type varchar(40) NOT NULL`
 - `storage_key varchar(500) UNIQUE NOT NULL`
 - `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`
-- `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(240)`
+- `size_bytes bigint`, `checksum varchar(128)`
 - `upload_status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`, `DELETING`, `DELETED`.
 - `scan_status varchar(24) NOT NULL`: `PENDING`, `CLEAN`, `REJECTED`, `ERROR`.
 - `scan_completed_at timestamptz`, `scanner_engine varchar(80)`, `scanner_version varchar(80)`, `scan_result_code varchar(80)` — terminal scan outcomes require server-generated provenance; PENDING requires all four null.
