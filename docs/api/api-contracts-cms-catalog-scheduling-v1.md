@@ -138,7 +138,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - CLEAN + PUBLIC saja tidak cukup: media juga harus terasosiasi dengan revision Page/SiteConfiguration/TravelProduct yang sedang dipublikasikan dan usage role yang diizinkan.
 - DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
 - Revision media associations retain `usageRole`, `sortOrder`, `altText`, and `caption`.
-- Payment proof, refund payout proof, expense evidence and Restricted Evidence never enter CMS/Catalog public media list, attach, or public delivery. CMS media queries are always CMS_CONTENT; Catalog media queries are always CATALOG_CONTENT.
+- Bukti pembayaran, bukti payout Refund, bukti biaya, dan Restricted Evidence tidak pernah masuk ke daftar media publik CMS/Catalog, proses attach, atau delivery publik. Query media CMS selalu memakai CMS_CONTENT; query media Catalog selalu memakai CATALOG_CONTENT.
 - Melepas asosiasi media tidak menghapus object yang masih dirujuk revision historis atau transaksi.
 
 ### 3.3 Gallery endpoints
