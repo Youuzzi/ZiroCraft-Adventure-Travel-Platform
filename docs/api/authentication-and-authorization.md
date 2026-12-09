@@ -76,7 +76,7 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 
 - TOTP enrollment/verification, MFA_PENDING challenge, recovery-code single-use/rotation, step-up, matched-counter replay prevention, dan durable PostgreSQL rate limiting sudah tersedia pada main melalui PR #29; jangan membuat ulang endpoint/fondasi tersebut.
 - Strict Origin/Referer mutation enforcement juga sudah tersedia. CSRF/anti-CSRF protection untuk cookie-authenticated mutation tetap harus diverifikasi dan ditutup sebelum production; Origin validation saja tidak boleh diasumsikan sebagai seluruh CSRF defense.
-- Remaining production gates: initial Owner provisioning/invitation tanpa akun default, password reset/credential rotation, session revoke-all dan lifecycle lengkap, trusted-proxy/rate-limit deployment configuration, key rotation/restore drills, runtime DB grants, sensitive-read authorization/audit coverage, PII/Restricted Evidence encryption dan storage authorization, permission negative/leak tests, serta browser E2E.
+- Gerbang production yang tersisa: provisioning/invitation Owner awal tanpa akun default, reset password/rotasi credential, revoke-all session dan lifecycle lengkap, konfigurasi trusted-proxy/rate-limit deployment, latihan rotasi/pemulihan key, runtime DB grants, cakupan otorisasi/audit untuk pembacaan sensitif, enkripsi PII/Restricted Evidence dan otorisasi storage, pengujian permission negatif/kebocoran, serta browser E2E.
 - Audit redaction baseline tersedia, tetapi allowlist per event, request context, leak tests, dan runtime DB grants harus dibuktikan sebelum production.
 - Enkripsi PII dan Restricted Evidence harus menggunakan key manager/KMS; jangan memakai key material dari repository. Tidak ada plaintext fallback.
 
@@ -85,11 +85,11 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 ZiroCraft menetapkan katalog role, role-to-permission mapping, permission code, session enforcement, audit integrity, dan mekanisme MFA. NUN menetapkan staf nyata yang menerima akses sesuai tanggung jawabnya serta menjalankan prosedur operasional pemulihan akun.
 
 
-## 8. Spesifikasi implementasi security
+## 8. Spesifikasi implementasi keamanan
 
-Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 ditutup sebagai superseded; PR #29 sudah merged ke main dan CI #181/#182 lulus.
+Persyaratan implementasi terperinci untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, rotasi encryption key, dan pengujian keamanan PostgreSQL berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 ditutup sebagai superseded; PR #29 sudah merged ke main dan CI #181/#182 lulus.
 
 
-## 9. Security implementation status
+## 9. Status implementasi keamanan
 
-Main (PR #29, commit `61cb3d6`) includes matched-counter replay prevention, MFA_PENDING challenge expiry, recovery-code rotation, durable PostgreSQL rate limiting, strict Origin/Referer enforcement, and versioned AES-GCM key envelopes. PostgreSQL lifecycle/concurrency tests pass; operational key-rotation/restore exercises and full browser E2E remain production gates.
+Main (PR #29, commit `61cb3d6`) sudah mencakup pencegahan replay berdasarkan matched counter, expiry challenge MFA_PENDING, rotasi recovery code, durable rate limiting PostgreSQL, penegakan Origin/Referer yang ketat, dan key envelope AES-GCM berversi. Pengujian lifecycle/konkurensi PostgreSQL telah lulus; latihan operasional rotasi/pemulihan key dan browser E2E penuh masih menjadi gerbang production.
