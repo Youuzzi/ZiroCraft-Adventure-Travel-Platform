@@ -1,63 +1,67 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 9 Desember 2026. Main memiliki 100 Prisma models/tables, 876 scalar columns, delapan migrations, dan SG-003 scope CHECK. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
+> Status: audit statis dan PostgreSQL migration/catalog CI terhadap `main` per 9 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada klaim database production telah dimigrasikan.
 
 ## 1. Hasil cakupan
 
 | Pemeriksaan | Hasil |
 |---|---:|
-| Prisma models / application tables | 100 |
-| Scalar columns in Prisma schema | 876 |
-| Foreign keys | 187 (33 composite) |
-| Non-primary unique indexes | 122 (25 partial/expression) |
-| Operational indexes | 48 |
-| CHECK constraints | 198 (197 main baseline + 1 SG-003 execution-scope constraint) |
-| User-defined triggers | 53 |
-| SG-003 PRE_TRIP template scope | Rejected by CHECK; only ON_TRIP/POST_TRIP |
-| SG-004 Departure roster table | Not migrated; minimal roster contract is defined, persistence migration remains pending |
+| Prisma model / tabel aplikasi | 100 |
+| Scalar columns pada Prisma schema | 876 |
+| Foreign key | 187 (33 composite) |
+| Unique index non-primary | 122 (25 partial/expression) |
+| Operational index | 48 |
+| CHECK constraint | 198 (197 baseline main + 1 constraint scope eksekusi SG-003) |
+| Trigger buatan pengguna | 53 |
+| Scope template PRE_TRIP SG-003 | Ditolak oleh CHECK; hanya ON_TRIP/POST_TRIP |
+| Tabel roster Departure SG-004 | Belum dimigrasikan; kontrak roster sederhana sudah ditetapkan, migration persistence masih menunggu implementasi |
 
-The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. The new [Schema Design Reconciliation](../implementation/schema-design-reconciliation-identity-and-roster.md) documents known discrepancies and target migrations; it does not change the current physical schema. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
+Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain merupakan kumpulan sumber untuk audit ini. [Rekonsiliasi Desain Schema](../implementation/schema-design-reconciliation-identity-and-roster.md) mencatat discrepancy yang diketahui dan migration target; dokumen tersebut tidak mengubah schema fisik saat ini. CI migration/catalog membuktikan database PostgreSQL 18.7 yang kosong dapat dimigrasikan dan constraint/index/trigger yang diperiksa tersedia. CI tidak membuktikan keamanan data production yang sudah terisi atau perilaku runtime.
 
-## 2. Implemented schema milestones
+## 2. Milestone schema yang sudah diimplementasikan
 
-- SG-001 checkout persistence is merged via PR #40: participant field extensions, Booker attestation, checkout contexts, participant slots, and temporary Restricted Evidence uploads.
-- SG-008 media purpose isolation is merged via PR #46: MediaAsset purpose, MediaAssetUploadIntent, five-purpose allowlist, typed financial targets, association-purpose guards, publication guards, and one-time financial claims.
-- SG-003 scope closure migration `20261208100000_sg003_execution_checklist_scopes` adds `operational_checklists_scope_v1_ck`. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
-- SG-004 DepartureCrewRosterEntry remains a separately defined schema capability whose persistence migration is not yet created; the V1 participant manifest is derived from confirmed Booking and eligible CapacityAllocation.
+- Persistence checkout SG-001 telah digabung melalui PR #40: perluasan field peserta, Booker attestation, checkout context, participant slot, dan unggahan sementara Restricted Evidence.
+- Isolasi purpose media SG-008 telah digabung melalui PR #46: purpose MediaAsset, MediaAssetUploadIntent, allowlist lima purpose, target finansial bertipe, association-purpose guard, publication guard, dan financial claim satu kali.
+- Migration penutupan scope SG-003 `20261208100000_sg003_execution_checklist_scopes` menambahkan `operational_checklists_scope_v1_ck`. Migration gagal secara tertutup jika terdapat nilai scope legacy/tidak dikenal; migration tidak menghapus atau mengklasifikasikan ulang row secara diam-diam.
+- DepartureCrewRosterEntry SG-004 tetap menjadi kemampuan schema yang didefinisikan secara terpisah, tetapi migration persistence belum dibuat. Manifest peserta V1 diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat.
 
-## 3. Key schema boundaries
+## 3. Batas schema utama
 
-### Booking and Restricted Evidence
-- BookingParticipant identity is not a User account.
-- Current SG-001 checkout upload context/slot records are ephemeral intake state; NUN V1 KTP_FRONT is claimed into RestrictedEvidenceRecord.
-- Current KTP/NIK/ktp_address constraints are NUN V1-specific physical behavior and remain a known Core-reuse discrepancy until the policy-driven identity-document migration is implemented.
-- Target Core design uses a generic identity document type, issuer context where required, encrypted identity reference, generic registered address, and policy-defined restricted evidence requirements.
-- Restricted Evidence remains encrypted/private and is never MediaAsset.
+### Booking dan Restricted Evidence
 
-### CMS, Catalog, and financial media
-- MediaAsset purpose allowlist: CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT.
-- CMS and Catalog assets are separate purpose domains. Financial evidence is private/restricted.
-- OPERATIONAL_PRIVATE is excluded until a real Operations/Crew association exists.
+- BookingParticipant bukan akun User.
+- Record context/slot unggahan checkout SG-001 saat ini merupakan state intake sementara; KTP_FRONT NUN V1 di-claim menjadi RestrictedEvidenceRecord.
+- Constraint KTP/NIK/ktp_address saat ini merupakan perilaku fisik khusus NUN V1 dan tetap menjadi discrepancy reuse Core sampai migration dokumen identitas berbasis policy diterapkan.
+- Desain target Core menggunakan jenis dokumen identitas generik, konteks penerbit bila diwajibkan, referensi identitas terenkripsi, alamat terdaftar generik, serta kebutuhan Restricted Evidence yang ditentukan policy.
+- Restricted Evidence tetap terenkripsi/privat dan tidak pernah menjadi MediaAsset.
 
-### Operations and Crew
-- operational_checklists.scope is ON_TRIP or POST_TRIP only; no PRE_TRIP preparation/readiness model exists.
-- ChecklistRecord remains execution-bound to TripExecution.
-- CrewProfile and CrewAssignment are existing models; CrewAssignment remains execution-bound.
-- The minimal Departure crew roster is a separately defined record contract, not an extension of CrewAssignment; its persistence migration is not yet implemented. Target table/constraints and history snapshot behavior are now defined in the schema reconciliation design.
+### CMS, Catalog, dan media keuangan
 
-## 4. CI verification boundary
+- Allowlist purpose MediaAsset: CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT.
+- Asset CMS dan Catalog berada pada domain purpose terpisah. Bukti keuangan bersifat privat/terbatas.
+- OPERATIONAL_PRIVATE dikecualikan sampai terdapat asosiasi Operations/Crew yang nyata.
 
-The current main CI path validates Prisma schema/client generation, clean PostgreSQL migration deployment, catalog assertions, SG-008 media-purpose behavior probes, SG-003 checklist-scope assertion/probe, lint, typecheck, tests, and build. Main push CI #47930574976 passed; the later full successful schema-baseline validation is CI #47932644722. PR #62, #63, and #64 CI runs #48238102958, #48238600676, and #48238938738 each passed the full PostgreSQL migration/catalog, Prisma, lint, typecheck, test, and build pipeline after API, schema, and business/product documentation alignment; none of those PRs changed Prisma or migration files.
+### Operations dan Crew
 
-Not yet verified:
-- populated target DB/storage preflight and object inventory;
-- provider/scanner/CDN/KMS staging capability;
-- runtime API/controller/frontend behavior;
-- Departure crew roster migration;
-- Generic identity-document policy migration and NUN KTP compatibility behavior;
-- Booker non-blank full_name CHECK migration and populated-data preflight;
-- concurrency/security/E2E tests for domain runtime;
-- production backup/restore, monitoring, incident response, rollout, or rollback.
+- `operational_checklists.scope` hanya ON_TRIP atau POST_TRIP; tidak ada model persiapan/readiness PRE_TRIP.
+- ChecklistRecord tetap terikat pada TripExecution.
+- CrewProfile dan CrewAssignment merupakan model yang sudah ada; CrewAssignment tetap terikat pada eksekusi.
+- Roster kru Departure sederhana merupakan kontrak record terpisah, bukan perluasan CrewAssignment. Migration persistence-nya belum diimplementasikan. Target tabel/constraint dan perilaku snapshot history telah ditetapkan pada desain rekonsiliasi schema.
 
-## 5. Decision
+## 4. Batas verifikasi CI
 
+Jalur CI `main` saat ini memvalidasi Prisma schema/client generation, penerapan migration pada PostgreSQL kosong, catalog assertion, behavior probe purpose media SG-008, assertion/probe scope checklist SG-003, lint, typecheck, test, dan build. Main push CI #47930574976 lulus; validasi baseline schema lengkap berikutnya CI #47932644722 juga lulus. CI PR #62, #63, dan #64 dengan run #48238102958, #48238600676, dan #48238938738 masing-masing lulus pipeline PostgreSQL migration/catalog, Prisma, lint, typecheck, test, dan build setelah penyelarasan dokumentasi API, schema, serta business/product; tidak satu pun PR tersebut mengubah Prisma atau file migration.
+
+Belum diverifikasi:
+- preflight database target yang sudah berisi data dan inventaris object storage;
+- kemampuan staging provider/scanner/CDN/KMS;
+- perilaku runtime API/controller/frontend;
+- migration roster kru Departure;
+- migration policy dokumen identitas generik dan kompatibilitas KTP NUN;
+- migration CHECK nama Booker tidak kosong dan preflight data yang sudah terisi;
+- pengujian concurrency/keamanan/E2E untuk runtime domain;
+- backup/restore production, monitoring, incident response, rollout, atau rollback.
+
+## 5. Keputusan
+
+Schema pada `main` telah melewati validasi migration/catalog CI untuk baseline yang dinyatakan di atas. Hal tersebut **bukan** persetujuan untuk production atau bukti bahwa runtime domain telah tersedia. Schema gap yang tersisa, audit dokumen, migration target berisi data, adapter provider, dan bukti runtime harus ditutup secara terpisah sebelum setiap modul dinyatakan siap.
