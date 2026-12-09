@@ -32,7 +32,7 @@ Manifest rules:
 - Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
 
 
-## 3. TripExecution and execution checklists
+## 3. TripExecution dan checklist eksekusi
 
 ### 3.1 TripExecution
 
@@ -43,15 +43,15 @@ Manifest rules:
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
 
-TripExecution lifecycle: IN_PROGRESS → COMPLETED or ABORTED. One TripExecution per Departure. Start/complete/abort are idempotent; terminal state cannot return to active. No client timestamp is accepted. Starting execution is not blocked by the absence of PRE_TRIP checklist/readiness or an empty/unconfirmed crew roster.
+Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Start/complete/abort bersifat idempotent; state terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh tidak adanya checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi.
 
 ### 3.2 Execution checklist templates and records
 
-ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing guidance is editorial CMS content; there is no PRE_TRIP checklist template selection or DeparturePreparation aggregate in V1.
+ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan packing peserta PRE_TRIP merupakan konten editorial CMS; V1 tidak memiliki pemilihan template checklist PRE_TRIP atau aggregate DeparturePreparation.
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (ON_TRIP/POST_TRIP only for V1 use) |
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (hanya ON_TRIP/POST_TRIP untuk penggunaan V1) |
 | POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
 | PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
@@ -64,7 +64,7 @@ ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing
 | GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
 | POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
 
-OperationalNote must be tied to TripExecution, category allowlist, and must not be used to store excessive health/PII or evidence documents.
+OperationalNote harus terikat pada TripExecution, menggunakan category allowlist, dan tidak boleh digunakan untuk menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
 
 ## 4. Crew
 
@@ -77,9 +77,9 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
 | POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED, subject to existing execution-assignment integrity |
 
-### 4.2 Departure crew roster — SG-004
+### 4.2 Roster kru Departure — SG-004
 
-The Admin Dashboard records the current roster for each Departure. Crew confirmation, availability, replacement coordination, and communication remain offline through WhatsApp/phone. This roster is not a crew acceptance or planned-to-actual workflow.
+Admin Dashboard mencatat roster saat ini untuk setiap Departure. Konfirmasi kru, ketersediaan, koordinasi pengganti, dan komunikasi tetap dilakukan di luar sistem melalui WhatsApp/telepon. Roster ini bukan workflow penerimaan penugasan kru atau perubahan dari rencana menjadi penugasan aktual.
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
@@ -88,11 +88,11 @@ The Admin Dashboard records the current roster for each Departure. Crew confirma
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Updated current roster entry |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Removes current roster entry; AuditEvent required |
 
-Role labels are editable text pending confirmation of NUN's actual vocabulary. No fixed CrewRole catalogue, crew confirmation status, multi-role validation, cross-Departure overlap/buffer engine, or TripExecution handoff is required. See [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+Label peran berupa teks yang dapat diedit sambil menunggu konfirmasi kosakata operasional NUN. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-role, overlap/buffer engine lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Minimal](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
 ### 4.3 Actual crew during execution
 
-If actual crew participation is recorded during an IN_PROGRESS TripExecution, it remains a separate execution fact and is not copied automatically from the Departure roster. Existing actual-crew permissions and lifecycle apply only where separately retained and implemented. No planned source link or ACTUALIZED transition is introduced by SG-004 V1.
+Jika partisipasi kru aktual dicatat selama TripExecution berstatus IN_PROGRESS, record tersebut tetap menjadi fakta eksekusi terpisah dan tidak disalin otomatis dari roster Departure. Permission dan lifecycle kru aktual yang sudah ada hanya berlaku pada bagian yang memang dipertahankan dan diimplementasikan secara terpisah. SG-004 V1 tidak memperkenalkan planned source link atau transisi ACTUALIZED.
 
 ## 5. Departure History
 
@@ -102,21 +102,21 @@ If actual crew participation is recorded during an IN_PROGRESS TripExecution, it
 | GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
 | POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt`, reason | New immutable DepartureHistoryRecord revision |
 
-History snapshot includes relevant product/mountain, schedule, Departure, Meeting Point, itinerary, crew, Booking references, and registered participant references. It does not represent physical attendance or actual-departure verification. Do not copy full NIK, payment evidence, Restricted Evidence, or unnecessary PII.
+History snapshot mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan referensi peserta terdaftar. Snapshot ini bukan catatan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
 
-History is immutable after finalization. Correction creates a new revision with actor/reason and preserves previous revision. Participant identity link may later be nulled/anonymized while participant reference snapshot remains for historical traceability.
+History bersifat immutable setelah finalisasi. Koreksi membuat revision baru beserta aktor/alasan dan mempertahankan revision sebelumnya. Tautan identitas peserta dapat di-null-kan/dianonimkan di kemudian hari, sementara snapshot referensi peserta tetap dipertahankan untuk keterlacakan historis.
 
 ## 6. Finance
 
-Finance is operational finance-lite, not full General Ledger/ERP. It does not define formal revenue recognition, accrual/cash accounting, tax filing, chart of accounts, or closing periods.
+Finance merupakan pencatatan keuangan operasional sederhana (finance-lite), bukan General Ledger/ERP penuh. Modul ini tidak mendefinisikan pengakuan pendapatan formal, akuntansi akrual/kas, pelaporan pajak, chart of accounts, atau penutupan periode.
 
 ### 6.1 Overview and expenses
 
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
-| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense with attachment | Intent must be CLEAN, EXPENSE_ATTACHMENT, bound to this Expense, and unclaimed |
-| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
+| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense dengan lampiran | Intent harus CLEAN, memiliki purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/alasan | Akses baca saja berumur singkat | Cakupan Expense + AuditEvent; hak baca metadata tidak berarti akses binary |
 
 
 | Method & path | Permission | Request | Response |
@@ -129,7 +129,7 @@ Finance is operational finance-lite, not full General Ledger/ERP. It does not de
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up per policy | `reason` | VOIDED expense + AuditEvent |
 
-Expense attachment must be MediaAsset purpose EXPENSE_ATTACHMENT with visibility RESTRICTED, assigned by the Finance upload workflow and bound to the Expense through MediaAssetUploadIntent; create the Expense first, then upload/attach. It cannot reuse CMS/Catalog/payment/refund assets. Metadata read does not imply binary access: use `finance.expense.attachment.read` with Expense scope and audit. Amount must be positive, currency explicit, category active. VOIDED requires reason and audit; no hard delete.
+Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur unggah Finance serta diikat ke Expense melalui MediaAssetUploadIntent; buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Hak baca metadata tidak berarti akses binary: gunakan `finance.expense.attachment.read` dengan cakupan Expense dan audit. Nominal harus positif, currency harus eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete.
 
 ### 6.2 Adjustments and reconciliation
 
@@ -140,7 +140,7 @@ Expense attachment must be MediaAsset purpose EXPENSE_ATTACHMENT with visibility
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Payment transaction/date filters | Reconciliation list |
 | POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `paymentTransactionId`, `reconciledAmount`, `reconciledAt`, `referenceNote?` | ReconciliationRecord |
 
-FinanceAdjustment and ReconciliationRecord are append-only. Reconciliation is tied to source PaymentTransaction and cumulative reconciled amount cannot exceed source amount. Finance never updates PaymentTransaction/Booking/Refund source rows.
+FinanceAdjustment dan ReconciliationRecord bersifat append-only. Reconciliation terikat pada PaymentTransaction sumber dan total nominal yang direkonsiliasi tidak boleh melebihi nominal sumber. Finance tidak pernah mengubah baris sumber PaymentTransaction/Booking/Refund.
 
 ### 6.3 Reports and exports
 
@@ -149,13 +149,13 @@ FinanceAdjustment and ReconciliationRecord are append-only. Reconciliation is ti
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same filters + export format | Export job/reference |
 
-Reports are derived read models. Every metric needs a written definition; do not label Booking value as revenue or payment submission as cash received. Export access and download are audited; PII minimized.
+Report merupakan read model turunan. Setiap metrik harus memiliki definisi tertulis; jangan menyebut nilai Booking sebagai revenue atau payment submission sebagai uang diterima. Akses dan unduhan export diaudit; PII diminimalkan.
 
 ## 7. Outbox dan Notification
 
 ### 7.1 Worker boundary
 
-Outbox workers are workload identities, not Admin sessions. They:
+Outbox worker menggunakan workload identity, bukan session Admin. Worker melakukan hal berikut:
 1. Claim eligible OutboxMessage rows using lease/locking (e.g. `FOR UPDATE SKIP LOCKED`).
 2. Process outside source transaction.
 3. Call provider adapter with event/delivery idempotency.
@@ -163,7 +163,7 @@ Outbox workers are workload identities, not Admin sessions. They:
 5. Set Outbox status PROCESSED, RETRY_WAIT, or DEAD_LETTER according to result.
 6. Alert on poison/dead-letter and lease starvation.
 
-Delivery semantics are at-least-once. Provider timeout after a successful send may cause retry; deduplication/idempotency must prevent duplicate effects where provider supports it.
+Semantik pengiriman adalah at-least-once. Timeout provider setelah pengiriman berhasil dapat memicu retry; deduplication/idempotency harus mencegah efek duplikat jika provider mendukungnya.
 
 ### 7.2 Admin monitoring and template endpoints
 
@@ -177,9 +177,9 @@ Delivery semantics are at-least-once. Provider timeout after a successful send m
 | POST `/admin/notifications/templates` | `notification.template.manage` | `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template |
 | PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | Template content/active state | Updated template |
 
-Replay does not edit payload, event identity, aggregate reference, or deduplication key. Replay is audited and only allowed for DEAD_LETTER. Do not expose raw PII payload, credentials, evidence, or provider secrets to Admin queue views.
+Replay tidak mengubah payload, identitas event, referensi aggregate, atau deduplication key. Replay diaudit dan hanya diizinkan untuk DEAD_LETTER. Jangan mengekspos payload PII mentah, kredensial, bukti, atau rahasia provider pada tampilan antrean Admin.
 
-The schema/API channel vocabulary is EMAIL, WHATSAPP, SMS, IN_APP, but this allowlist does not mean every channel is enabled in V1. Email/in-app are the initial automated channels; WhatsApp coordination is manual for NUN and WhatsApp/SMS provider delivery requires a separately approved implementation and configuration.
+Kosakata channel pada schema/API adalah EMAIL, WHATSAPP, SMS, IN_APP, tetapi allowlist ini tidak berarti semua channel aktif pada V1. Email/in-app merupakan channel otomatis awal; koordinasi WhatsApp untuk NUN dilakukan manual. Pengiriman melalui provider WhatsApp/SMS memerlukan implementasi dan konfigurasi terpisah yang disetujui.
 
 ## 8. Audit, Restricted Evidence, Legal Hold, and Retention
 
@@ -189,18 +189,18 @@ The schema/API channel vocabulary is EMAIL, WHATSAPP, SMS, IN_APP, but this allo
 |---|---|---|---|
 | GET `/admin/audit-events` | `audit.read` | Filter actor/action/entity/outcome/date/requestId; pagination | Sanitized immutable events |
 
-AuditEvent is append-only. No create/update/delete endpoint is exposed to Admin; application writes through AuditRecordPort. Audit failure on sensitive fail-closed operations rolls back the business action. Read access to AuditEvent itself is logged through separate security telemetry where supported.
+AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang diekspos kepada Admin; aplikasi menulis melalui AuditRecordPort. Kegagalan audit pada operasi sensitif yang menerapkan fail-closed membatalkan aksi bisnis. Akses baca AuditEvent sendiri dicatat melalui security telemetry terpisah jika didukung.
 
 ### 8.2 Restricted Evidence
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Scoped minimal metadata only; no storage key/binary/NIK search |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` juga diperlukan untuk filter nama/telepon | Cakupan Booking/peserta/Departure + jenis bukti; nama/telepon peserta opsional hanya dalam cakupan yang diizinkan | Metadata minimum sesuai cakupan; tanpa storage key/binary/pencarian NIK |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | Purpose/reason, subject scope | Short-lived authorized file access | Access is re-authorized and audited; no permanent URL |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
 
-Restricted Evidence binary is encrypted in restricted storage, never public MediaAsset URL. Access is case/subject scoped and purpose-bound. Do not expose storage key or permanent URL. Verify legal authority and legal basis before disclosure; disclosure is never automatic. Admin search must be initiated from a Booking, participant, or Departure context; V1 does not provide global KTP listing, NIK search, or bulk export. Search, metadata read, and file access are separate grants. File access requires fresh step-up, explicit reason/purpose, subject scope, and an AuditEvent. Public checkout KTP uploads use the checkout-context endpoints in the Booking & Payment API contract and are claimed into RestrictedEvidenceRecord only after Booking succeeds.
+Binary Restricted Evidence dienkripsi di restricted storage dan tidak pernah disajikan melalui URL MediaAsset publik. Akses dibatasi berdasarkan case/subject dan purpose. Jangan mengekspos storage key atau URL permanen. Verifikasi kewenangan dan dasar hukum sebelum disclosure; disclosure tidak pernah dilakukan otomatis. Pencarian Admin harus dimulai dari konteks Booking, peserta, atau Departure; V1 tidak menyediakan daftar KTP global, pencarian NIK, atau bulk export. Search, pembacaan metadata, dan akses file merupakan grant yang terpisah. Akses file memerlukan step-up terbaru, alasan/purpose eksplisit, cakupan subject, dan AuditEvent. Unggahan KTP checkout publik menggunakan endpoint checkout-context pada kontrak API Booking & Payment dan baru di-claim menjadi RestrictedEvidenceRecord setelah Booking berhasil.
 
 ### 8.3 Legal Hold and retention policy
 
@@ -241,8 +241,8 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Duplicate current Departure/CrewProfile/role-label roster entry |
-| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry is not within the authorized Departure scope |
-| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile is not ACTIVE for a new/changed roster assignment |
+| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Baris roster tidak berada dalam cakupan Departure yang diizinkan |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak berstatus ACTIVE untuk penugasan roster baru/perubahan |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Same key used with different request payload |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
@@ -253,7 +253,7 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 ## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
 
 1. Implementasikan read-only participant manifest dari Booking CONFIRMED dan CapacityAllocation yang eligible; tidak ada attendance subsystem.
-2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
+2. Persistensi roster kru Departure minimal ditambahkan melalui migration SG-004 pada branch kandidat PR #80; API/runtime Operations tetap menunggu tahap implementasi yang diotorisasi.
 3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
 4. Implementasikan retention/Legal Hold worker dan deletion propagation.
 5. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
@@ -261,4 +261,4 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 has no PRE_TRIP persistence; checklist templates are ON_TRIP/POST_TRIP only. SG-004's simple Departure roster contract is documented, but its roster persistence migration remains pending. See [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
+SG-003 tidak memiliki persistensi PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 telah didokumentasikan. Migration persistensinya tersedia pada branch kandidat PR #80, tetapi belum menjadi bagian dari `main`. Lihat [Blueprint Penyelesaian Schema Gap](../implementation/schema-gap-resolution-blueprint.md).

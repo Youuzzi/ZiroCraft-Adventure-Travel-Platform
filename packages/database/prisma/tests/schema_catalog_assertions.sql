@@ -101,29 +101,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 100 THEN
-    RAISE EXCEPTION 'expected 100 application tables, found %', table_count;
+  IF table_count <> 101 THEN
+    RAISE EXCEPTION 'expected 101 application tables, found %', table_count;
   END IF;
-  IF primary_key_count <> 100 THEN
-    RAISE EXCEPTION 'expected 100 primary keys, found %', primary_key_count;
+  IF primary_key_count <> 101 THEN
+    RAISE EXCEPTION 'expected 101 primary keys, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 187 THEN
-    RAISE EXCEPTION 'expected 187 foreign keys, found %', foreign_key_count;
+  IF foreign_key_count <> 191 THEN
+    RAISE EXCEPTION 'expected 191 foreign keys, found %', foreign_key_count;
   END IF;
   IF composite_foreign_key_count <> 33 THEN
     RAISE EXCEPTION 'expected 33 composite foreign keys, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 122 THEN
-    RAISE EXCEPTION 'expected 122 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 123 THEN
+    RAISE EXCEPTION 'expected 123 non-primary unique indexes, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 25 THEN
-    RAISE EXCEPTION 'expected 25 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 26 THEN
+    RAISE EXCEPTION 'expected 26 partial/expression unique indexes, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 48 THEN
-    RAISE EXCEPTION 'expected 48 operational indexes, found %', operational_index_count;
+  IF operational_index_count <> 49 THEN
+    RAISE EXCEPTION 'expected 49 operational indexes, found %', operational_index_count;
   END IF;
-  IF check_count <> 198 THEN
-    RAISE EXCEPTION 'expected 198 CHECK constraints, found %', check_count;
+  IF check_count <> 200 THEN
+    RAISE EXCEPTION 'expected 200 CHECK constraints, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
@@ -179,6 +179,20 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'recovery_codes' AND column_name = 'revoked_at'
   ) THEN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
+  END IF;
+
+  IF to_regclass('public.departure_crew_roster_entries_departure_crew_role_uq') IS NULL
+     OR to_regclass('public.departure_crew_roster_entries_crew_profile_id_idx') IS NULL THEN
+    RAISE EXCEPTION 'SG-004 Departure crew roster indexes are missing';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bookers_full_name_nonblank_ck' AND contype = 'c')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'departure_crew_roster_entries_role_label_nonblank_ck' AND contype = 'c')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'departure_crew_roster_entries_departure_id_fkey' AND contype = 'f')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'departure_crew_roster_entries_crew_profile_id_fkey' AND contype = 'f')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'departure_crew_roster_entries_created_by_user_id_fkey' AND contype = 'f')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'departure_crew_roster_entries_updated_by_user_id_fkey' AND contype = 'f') THEN
+    RAISE EXCEPTION 'Booker integrity or SG-004 roster constraints are missing';
   END IF;
 
   IF trigger_count <> 53 THEN

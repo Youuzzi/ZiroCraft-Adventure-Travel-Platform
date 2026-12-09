@@ -15,18 +15,18 @@
 
 ## 2. Open Trip Booking
 
-### 2.0 Anonymous checkout context and KTP upload
+### 2.0 Checkout context anonim dan unggah KTP
 
 | Method & path | Actor | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/public/checkout/contexts` | Public; rate-limited | `checkoutKind`, typed target (`departureId` or `privateTripOfferId`), `participantCount` | Opaque context ID, server-created participant slot IDs, expiry; response sets host-only Secure/HttpOnly context cookie | Exactly one typed target; participant count/slots immutable; context ID is not a credential |
-| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Matching context cookie; rate-limited | `evidenceType`, `mimeType`, `sizeBytes`, optional checksum | Upload intent ID, short-lived write-only upload target, expiry and required headers | Slot must belong to context; server chooses object key and allowed evidence type |
+| POST `/public/checkout/contexts` | Publik; rate limited | `checkoutKind`, target bertipe (`departureId` atau `privateTripOfferId`), `participantCount` | Context ID opaque, ID participant slot yang dibuat server, masa berlaku; response menetapkan context cookie host-only Secure/HttpOnly | Tepat satu target bertipe; jumlah peserta/slot immutable; context ID bukan kredensial |
+| POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Context cookie yang cocok; rate limited | `evidenceType`, `mimeType`, `sizeBytes`, checksum opsional | Upload intent ID, target unggah write-only berumur singkat, masa berlaku, dan header wajib | Slot harus menjadi bagian dari context; server menentukan object key dan jenis bukti yang diizinkan |
 | POST `/public/checkout/contexts/{contextId}/uploads/{uploadIntentId}/complete` | Matching context cookie | No trusted scan result supplied by client | Current verification/scan state | Backend independently verifies object/version/checksum and queues trusted scanning; browser cannot set UPLOADED/CLEAN |
 | GET `/public/checkout/contexts/{contextId}/uploads/{uploadIntentId}` | Matching context cookie | — | Safe upload/scan state and expiry | No object key, signed URL, or evidence metadata disclosure |
 
-The checkout context is temporary anonymous session state, not a customer account, login, participant invitation, or proof of identity. A context is bound to one checkout target and immutable participant count; changing either requires revocation and a new context. The cookie credential is never returned in JSON or placed in a URL. All state-changing API requests validate exact Origin and CSRF protection. Private Trip acceptance additionally requires the existing verified Offer-recipient access; the context cookie alone does not authorize Offer acceptance.
+Checkout context merupakan state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang immutable; perubahan salah satunya mengharuskan pencabutan context lama dan pembuatan context baru. Kredensial cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Semua API request yang mengubah data harus memvalidasi Origin secara tepat dan menerapkan perlindungan CSRF. Penerimaan Private Trip juga memerlukan akses penerima Offer yang sudah diverifikasi; cookie context saja tidak memberikan otorisasi untuk menerima Offer.
 
-The route names above are the canonical API contract for the checkout-context lifecycle; runtime controllers/services are not yet implemented. Upload completion only asks the server to verify the object; scanner status remains server-controlled. KTP remains Restricted Evidence and never uses MediaAsset.
+Nama route di atas merupakan kontrak API kanonis untuk lifecycle checkout context; controller/service runtime belum diimplementasikan. Penyelesaian unggahan hanya meminta server memverifikasi object; status scanner tetap dikendalikan server. KTP tetap berada pada Restricted Evidence dan tidak pernah menggunakan MediaAsset.
 
 ### 2.1 Create Booking
 
@@ -131,19 +131,19 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan upload authorization hanya state teknis sementara untuk mengamankan upload file di dalam website; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
-> Detailed field/security/transaction contract: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). This section is a proposed API contract, not implemented runtime.
+> Kontrak detail field/security/transaksi: [Rancangan SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md). Bagian ini merupakan rancangan kontrak API, bukan runtime yang sudah diimplementasikan.
 
 #### Checkout context dan KTP upload endpoints (proposed contract)
 
 | Method & path | Access context | Request | Response / invariant |
 |---|---|---|---|
-| POST `/public/checkout/contexts` | Anonymous public checkout; abuse/rate limit | `checkoutKind`, `participantCount`, and exactly one typed target: `departureId` for OPEN_TRIP_BOOKING or `privateTripOfferId` for PRIVATE_TRIP_OFFER_ACCEPTANCE | Opaque context + participant slot references; Secure/HttpOnly context cookie set by server; target/count become immutable |
+| POST `/public/checkout/contexts` | Checkout publik anonim; pembatasan penyalahgunaan/rate limit | `checkoutKind`, `participantCount`, dan tepat satu target bertipe: `departureId` untuk OPEN_TRIP_BOOKING atau `privateTripOfferId` untuk PRIVATE_TRIP_OFFER_ACCEPTANCE | Context opaque + referensi participant slot; context cookie Secure/HttpOnly ditetapkan server; target/jumlah peserta menjadi immutable |
 | POST `/public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Active checkout context cookie | `evidenceType` + file metadata, size, MIME, checksum bila tersedia | Upload intent ID + short-lived write-only upload authorization; one object/slot/evidence type |
 | POST `/public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Same checkout context | Upload completion metadata | Server verifies object/checksum; scan state starts PENDING |
 | GET `/public/checkout/contexts/{contextId}/uploads/{uploadId}` | Same checkout context | — | PENDING/CLEAN/REJECTED/ERROR; no storage key or download URL |
-| POST `/public/bookings` | Same checkout context + Idempotency-Key | `participants[]` with `ktpUploadIntents[]` per participant | Booking created only when every required evidence-type upload is CLEAN and bound to the matching participant slot |
+| POST `/public/bookings` | Checkout context yang sama + Idempotency-Key | `participants[]` dengan `ktpUploadIntents[]` untuk setiap peserta | Booking hanya dibuat jika setiap unggahan bukti wajib berstatus CLEAN dan terikat pada participant slot yang sesuai |
 
-These are proposed route contracts to be finalized in the API implementation contract. The upload authorization is an internal browser-to-private-storage transport, not a customer-facing link. It is write-only, one object, short-lived, and never sent by email/WhatsApp. The backend verifies object existence and scanner result; browser completion callback is not trusted.
+Route tersebut merupakan rancangan kontrak yang harus diselaraskan dengan kontrak implementasi API. Otorisasi unggah merupakan mekanisme transport internal dari browser ke private storage, bukan tautan untuk pelanggan. Otorisasi hanya mengizinkan penulisan satu object, berlaku singkat, dan tidak pernah dikirim melalui email/WhatsApp. Backend memverifikasi keberadaan object dan hasil scanner; callback penyelesaian dari browser tidak dipercaya sebagai bukti.
 
 Aturan implementasi:
 - Data Pemesan dan Data Peserta adalah bagian berbeda pada checkout; Booker tetap dicatat sebagai pemesan.
@@ -151,14 +151,14 @@ Aturan implementasi:
 - Backend memvalidasi kelengkapan dan jumlah data peserta sebelum membuat Booking. Jangan membuat placeholder BookingParticipant dengan `full_name` kosong.
 - Setiap peserta memiliki stable opaque reference. NIK tidak pernah menjadi primary key.
 - KTP/NIK ditangani sebagai data identitas sensitif: encryption at rest, restricted evidence storage, masking, permission scope sempit, access logging, dan redaksi audit/log.
-- Upload KTP V1 maksimum 10 MiB per image; one backend configuration is the source of truth for UI, upload authorization, storage policy, scanner, and tests. MIME allowlist is JPEG/PNG. HEIC is disabled in V1 and must be rejected.
+- Batas unggah KTP V1 maksimal 10 MiB per gambar. Satu konfigurasi backend menjadi sumber kebenaran untuk UI, otorisasi unggah, kebijakan storage, scanner, dan tests. MIME allowlist adalah JPEG/PNG. HEIC tidak didukung pada V1 dan wajib ditolak.
 - Additional mountain/permit-specific documents hanya ditambahkan bila ada persyaratan resmi yang terverifikasi.
 
-**Identity eligibility policy:** V1 checkout is intended for WNI participants only. The checkout must communicate this eligibility clearly; the payload does not collect `region`, nationality, country, or passport fields. NIK/KTP collection alone must not be represented as proof that nationality has been verified. Any operational verification procedure required by NUN must be closed as a pre-launch engineering/operational gate. This is not a permanent database-level restriction: future WNA support must introduce an additive identity-document model/contract (including document type and issuing country) rather than redefining NIK as a universal identity key. Booker-level checkout attestation timestamp/version is generated by server; the client sends only the declaration and does not supply a timestamp. NIK is a string (never JSON number) so leading zeroes are preserved; the server validates exactly 16 decimal digits before encryption. The V1 `gender` vocabulary is controlled by DB CHECK: `MALE`/`FEMALE`, displayed as `Laki-laki`/`Perempuan`; destination-specific permit mapping is checked during destination onboarding. `POST /public/bookings` requires `bookerAttestation: true`; server persists `data_attested_by_booker=true`, `data_attested_at`, and `attestation_text_version='booker-group-data-v1'` on Booking.
+**Kebijakan kelayakan identitas:** checkout V1 hanya ditujukan bagi peserta WNI. Informasi kelayakan ini harus disampaikan dengan jelas pada checkout; payload tidak mengumpulkan field `region`, nationality, country, atau passport. Pengumpulan NIK/KTP saja tidak boleh dinyatakan sebagai bukti bahwa kewarganegaraan telah diverifikasi. Prosedur verifikasi operasional yang diwajibkan NUN harus diselesaikan sebagai gate engineering/operasional sebelum peluncuran. Ini bukan pembatasan permanen pada tingkat database: dukungan WNA di masa depan harus menambahkan model/kontrak identity-document secara additive (termasuk jenis dokumen dan negara penerbit), bukan mendefinisikan ulang NIK sebagai kunci identitas universal. Timestamp/version attestation checkout pada tingkat Booker dibuat oleh server; client hanya mengirim deklarasi dan tidak memasok timestamp. NIK harus berupa string (bukan JSON number) agar angka nol di depan tetap terjaga; server memvalidasi tepat 16 digit sebelum enkripsi. Kosakata `gender` V1 dikendalikan oleh DB CHECK: `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`; pemetaan izin khusus destinasi diperiksa saat onboarding destinasi. `POST /public/bookings` mewajibkan `bookerAttestation: true`; server menyimpan `data_attested_by_booker=true`, `data_attested_at`, dan `attestation_text_version='booker-group-data-v1'` pada Booking.
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Main baseline lacked several required participant fields and checkout persistence. PR #40 merged the SG-001 Prisma/SQL migration into `main`, adding participant fields, Booking-level Booker attestation, persistent checkout slot binding and temporary context/upload tables; runtime controllers/services remain unimplemented. No participant-intake token table is created.
+- Baseline `main` sebelumnya belum memiliki beberapa field peserta dan persistensi checkout yang diwajibkan. PR #40 telah menggabungkan migration Prisma/SQL SG-001 ke `main`, menambahkan field peserta, Booker attestation pada tingkat Booking, pengikatan checkout slot persisten, serta tabel context/unggahan sementara; controller/service runtime masih belum diimplementasikan. Tidak ada tabel token participant-intake.
 - Temporary upload harus di-claim menjadi RestrictedEvidenceRecord setelah checkout berhasil. Detail schema/lifecycle/RBAC ada pada [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md) dan [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md).
 
 ## 3. Private Trip Request dan Offer
@@ -204,34 +204,34 @@ Offer payload:
 | POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient + matching active checkout context cookie; Idempotency-Key | Acceptance, `participants[]` with slot/upload refs, payment plan, one Booker-level checkout attestation | Booking reference, Departure reference, payment obligation summary, internal website payment route | Atomic conversion |
 | POST `/public/private-trip-offers/{offerCode}/decline` | Verified Offer recipient; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
 
-Acceptance is completed through the NUN website checkout/offer-acceptance page. The customer reviews the agreed Offer, completes Data Pemesan and one inline form per participant, selects FULL or DP, and submits the complete participant data under one Booker-level checkout attestation. Acceptance atomically validates Request/Offer/recipient/expiry, creates or assigns Departure, creates Booking and one BookingParticipant per submitted participant, snapshots, GROUP capacity allocation and PaymentObligation, then sets Offer ACCEPTED and Request CONVERTED. The acceptance page first creates a checkout context bound to this exact `privateTripOfferId`; each participant slot and KTP upload intent is bound to that context. The accept request requires the matching HttpOnly context cookie and includes each participant's slot/upload references. The submitted participant count must equal the immutable Offer participant_count; the same Restricted Evidence claim, scan CLEAN, and idempotency rules as Open Trip apply. The customer remains on the NUN website for payment instructions and evidence submission; no separate payment link or participant intake link is issued. One accepted Offer per Request and one Booking per Offer. Capacity unit GROUP is one unit per private group; participant_count remains separate for manifest.
+Penerimaan Offer dilakukan melalui halaman checkout/penerimaan Offer pada website NUN. Pelanggan meninjau Offer yang disepakati, melengkapi Data Pemesan dan satu form untuk setiap peserta, memilih FULL atau DP, lalu mengirim seluruh data peserta dengan satu Booker attestation pada tingkat checkout. Proses penerimaan secara atomik memvalidasi Request/Offer/penerima/masa berlaku, membuat atau menetapkan Departure, membuat Booking dan satu BookingParticipant untuk setiap peserta, membuat snapshot, alokasi kapasitas GROUP, serta PaymentObligation, kemudian mengubah Offer menjadi ACCEPTED dan Request menjadi CONVERTED. Halaman penerimaan terlebih dahulu membuat checkout context yang terikat pada `privateTripOfferId` tersebut; setiap participant slot dan KTP upload intent terikat pada context itu. Request penerimaan mewajibkan cookie context HttpOnly yang cocok dan menyertakan referensi slot/unggahan setiap peserta. Jumlah peserta yang dikirim harus sama dengan `participant_count` Offer yang immutable; aturan claim Restricted Evidence, status scan CLEAN, dan idempotency sama dengan Open Trip. Pelanggan tetap berada di website NUN untuk instruksi pembayaran dan pengiriman bukti; tidak ada payment link atau tautan participant intake terpisah. Satu Request hanya dapat memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Unit kapasitas GROUP berarti satu unit untuk satu rombongan Private Trip; `participant_count` tetap disimpan terpisah untuk manifest.
 
 ## 4. Payment obligation, instructions, and submission
 
 ### 4.1 Payment obligation contract
 
-PaymentObligation is created by Booking orchestration; clients cannot create or edit it directly.
+PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat atau mengubahnya secara langsung.
 
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment at exactly 50%, 60%, or 70% of the Booking grand total, selected by `depositPercentage`; BALANCE is the entire remaining amount |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT lalu BALANCE | Satu pembayaran DEPOSIT agregat sebesar tepat 50%, 60%, atau 70% dari grand total Booking sesuai pilihan `depositPercentage`; BALANCE merupakan seluruh sisa tagihan |
 
-- One PaymentObligation per Booking; payment is assessed against the Booking's aggregate grand total, not per BookingParticipant.
-- For `DEPOSIT_AND_BALANCE`, request `depositPercentage` is required and accepts only `50`, `60`, or `70`; backend computes `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Client-supplied `depositAmount` is not authoritative and must be rejected if supplied as an input. For `FULL`, `depositPercentage` is omitted.
-- The system records aggregate recognized payments against this obligation. It does not allocate payment ownership, payment status, or outstanding balances to individual participants; how the group collects or splits the money is outside system scope.
+- Satu PaymentObligation untuk setiap Booking; pembayaran dihitung terhadap grand total agregat Booking, bukan per BookingParticipant.
+- Untuk `DEPOSIT_AND_BALANCE`, request wajib menyertakan `depositPercentage` dan hanya menerima `50`, `60`, atau `70`; backend menghitung `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. `depositAmount` yang dikirim client bukan nilai otoritatif dan harus ditolak jika diberikan sebagai input. Untuk `FULL`, `depositPercentage` tidak dikirim.
+- Sistem mencatat pembayaran yang diakui secara agregat terhadap kewajiban ini. Sistem tidak mengalokasikan kepemilikan pembayaran, status pembayaran, atau saldo terutang kepada masing-masing peserta; cara rombongan mengumpulkan atau membagi uang berada di luar cakupan sistem.
 - PaymentTransaction unique by (payment_obligation_id, payment_stage).
 - FULL is exclusive with DEPOSIT/BALANCE.
 - No third installment.
-- **Initial public-checkout instruction validity:** an instruction issued for the initial `FULL` or `DEPOSIT` stage is valid for 15 minutes. The timer starts only after the Booking transaction commits and the payment instruction/reference is successfully issued. This applies to Open Trip and publicly offered Private Trip checkout, independent of trip format.
-- The server persists the absolute deadline in `PaymentInstruction.valid_until`; it is mandatory for an active initial `FULL`/`DEPOSIT` instruction and is calculated as server-recorded issuance time + 15 minutes. The deadline is immutable for that checkout attempt. Replacing/reissuing an instruction or selecting another supported payment method must not reset or extend the original deadline.
-- This 15-minute rule is for the initial checkout payment only. It does **not** define the later `BALANCE` instruction validity; the balance amount remains due H-3 under the separate DP schedule. Do not apply the initial 15-minute window to the H-3 balance without a separate approved rule.
-- The browser countdown is display-only. The backend clock and persisted `valid_until` are authoritative; client timestamps or countdown state are never accepted as proof of timely payment.
-- At the deadline, if no timely recognized payment exists, the Booking transitions `PENDING_PAYMENT` → `EXPIRED`, its active `CapacityAllocation` transitions `ACTIVE` → `RELEASED` exactly once, and active initial payment instructions transition `ACTIVE` → `REVOKED`. The `PaymentObligation` remains derived from recognized transactions (normally `UNPAID`); do not invent an `EXPIRED` PaymentInstruction/PaymentObligation status. These transitions use existing schema values and do not require a new status or column.
-- A provider callback delivered after the deadline is evaluated using an authenticated provider transaction timestamp, not callback-delivery time. A proven provider payment completed before the deadline is not misclassified as late solely because webhook delivery was delayed; it enters reconciliation against Booking state and remaining capacity. If the Booking has already expired and capacity has been released, any recovery remains an audited Admin decision and never automatically reacquires capacity. A genuinely late or ambiguous payment also enters audited Admin reconciliation against verified amount/currency, provider evidence, Booking state, and remaining capacity. Customer-submitted `transferredAt` or browser timestamps are not trusted provider evidence. If capacity is unavailable, follow the applicable approved refund procedure; never oversell.
-- Expiry and payment callback/verification races must be serialized under the canonical transaction lock order and be idempotent. Duplicate expiry jobs/callbacks cannot release capacity twice or confirm an expired Booking.
-- Due timestamps and the final consequence for an H-3 overdue participant who remains reachable are separate NUN policy matters; nullable dates are not invented by the API.
-- PaymentObligation status is derived from the aggregate of recognized PaymentTransactions and the Booking-level obligation amount; client cannot set it. `UNPAID` means no recognized amount has been received; `PARTIALLY_PAID` means the aggregate recognized amount is greater than zero but below the obligation amount; `PAID` means the aggregate recognized amount satisfies the full obligation. Booking status remains a separate lifecycle axis: a Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` and a balance remains due.
+- **Masa berlaku instruksi pembayaran awal pada public checkout:** instruksi untuk tahap awal `FULL` atau `DEPOSIT` berlaku selama 15 menit. Penghitungan dimulai hanya setelah transaksi Booking berhasil commit dan payment instruction/reference berhasil diterbitkan. Aturan ini berlaku untuk checkout Open Trip maupun Private Trip yang ditawarkan secara publik, terlepas dari format perjalanan.
+- Server menyimpan tenggat absolut pada `PaymentInstruction.valid_until`; field ini wajib untuk instruksi awal `FULL`/`DEPOSIT` yang aktif dan dihitung dari waktu penerbitan yang dicatat server + 15 menit. Tenggat bersifat immutable untuk percobaan checkout tersebut. Mengganti/menerbitkan ulang instruksi atau memilih metode pembayaran lain yang didukung tidak boleh mengatur ulang atau memperpanjang tenggat awal.
+- Aturan 15 menit ini hanya berlaku untuk pembayaran awal checkout. Aturan tersebut **tidak** menentukan masa berlaku instruksi `BALANCE` berikutnya; sisa pembayaran tetap jatuh tempo H-3 sesuai jadwal DP yang terpisah. Jangan menerapkan jendela 15 menit awal pada pembayaran H-3 tanpa aturan terpisah yang telah disetujui.
+- Hitung mundur pada browser hanya untuk tampilan. Jam backend dan `valid_until` yang tersimpan merupakan sumber kebenaran; timestamp atau state hitung mundur dari client tidak pernah diterima sebagai bukti pembayaran tepat waktu.
+- Pada saat tenggat tercapai, jika belum ada pembayaran tepat waktu yang diakui, Booking berpindah dari `PENDING_PAYMENT` ke `EXPIRED`, `CapacityAllocation` aktif berpindah dari `ACTIVE` ke `RELEASED` tepat satu kali, dan instruksi pembayaran awal yang aktif berpindah dari `ACTIVE` ke `REVOKED`. `PaymentObligation` tetap diturunkan dari transaksi yang diakui (umumnya `UNPAID`); jangan membuat status `EXPIRED` baru untuk PaymentInstruction/PaymentObligation. Transisi ini menggunakan nilai schema yang sudah ada dan tidak memerlukan status atau kolom baru.
+- Provider callback yang diterima setelah tenggat dievaluasi menggunakan timestamp transaksi provider yang terautentikasi, bukan waktu callback diterima. Pembayaran provider yang terbukti selesai sebelum tenggat tidak boleh salah diklasifikasikan sebagai terlambat hanya karena webhook tertunda; pembayaran tersebut masuk proses rekonsiliasi terhadap status Booking dan sisa kapasitas. Jika Booking sudah EXPIRED dan kapasitas telah dilepas, pemulihan hanya boleh dilakukan melalui keputusan Admin yang diaudit dan tidak pernah mengambil kembali kapasitas secara otomatis. Pembayaran yang benar-benar terlambat atau ambigu juga masuk rekonsiliasi Admin yang diaudit berdasarkan nominal/mata uang terverifikasi, bukti provider, status Booking, dan sisa kapasitas. `transferredAt` dari pelanggan atau timestamp browser bukan bukti provider yang tepercaya. Jika kapasitas tidak tersedia, ikuti prosedur refund yang telah disetujui; jangan menjual melebihi kapasitas.
+- Persaingan antara proses expiry dan callback/verifikasi pembayaran harus diserialisasi mengikuti urutan transaction lock kanonis dan bersifat idempotent. Expiry job/callback duplikat tidak boleh melepas kapasitas dua kali atau mengonfirmasi Booking yang sudah expired.
+- Timestamp jatuh tempo dan konsekuensi akhir bagi peserta yang melewati H-3 tetapi masih dapat dihubungi merupakan kebijakan NUN yang terpisah; API tidak boleh mengarang tanggal atau konsekuensinya.
+- Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui dan nominal kewajiban pada tingkat Booking; client tidak dapat menetapkannya. `UNPAID` berarti belum ada nominal yang diakui; `PARTIALLY_PAID` berarti total pembayaran yang diakui lebih besar dari nol tetapi masih di bawah kewajiban; `PAID` berarti total pembayaran yang diakui telah memenuhi seluruh kewajiban. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan masih memiliki sisa tagihan.
 
 ### 4.2 Read payment instructions
 
@@ -239,12 +239,12 @@ Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang te
 
 | Method & path | Actor | Response | Rule |
 |---|---|---|---|
-| GET `/public/bookings/{bookingReference}/payment-instructions` | Verified Booking access | `bookingStatus` plus active instruction(s): `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` is an ISO 8601 UTC timestamp generated by the server. Initial `FULL`/`DEPOSIT` instructions always expose the persisted deadline. If Booking is `EXPIRED`, return `bookingStatus=EXPIRED` and an empty active-instructions array; do not return a stale active instruction. Never expose bank configuration to an unverified caller |
+| GET `/public/bookings/{bookingReference}/payment-instructions` | Akses Booking terverifikasi | `bookingStatus` dan instruction aktif: `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` adalah timestamp ISO 8601 UTC yang dibuat server. Instruction awal `FULL`/`DEPOSIT` selalu menampilkan tenggat yang tersimpan. Jika Booking `EXPIRED`, kembalikan `bookingStatus=EXPIRED` dan array instruction aktif kosong; jangan kembalikan instruction aktif yang sudah kedaluwarsa. Jangan pernah mengekspos konfigurasi bank kepada pemanggil yang belum terverifikasi |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
 
 Manual transfer/evidence verification adalah baseline yang didukung. QRIS, Virtual Account, dan e-Wallet merupakan metode target yang bergantung pada integrasi provider. Integrasi provider harus mempertahankan perjalanan pelanggan di website NUN; jangan mengasumsikan atau menerapkan hosted checkout redirect maupun payment link terpisah.
 
-For the initial `FULL`/`DEPOSIT` instruction, the response includes `bookingStatus` and `activeInstructions[]`; each instruction includes a non-null `validUntil`. A later `BALANCE` instruction may return `validUntil: null` until its separate validity policy is defined. Example while awaiting initial payment:
+Untuk instruction awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `activeInstructions[]`; setiap instruction memiliki `validUntil` yang tidak null. Instruction `BALANCE` berikutnya dapat mengembalikan `validUntil: null` sampai policy masa berlakunya ditetapkan secara terpisah. Contoh ketika menunggu pembayaran awal:
 
 ```json
 {
@@ -261,7 +261,7 @@ For the initial `FULL`/`DEPOSIT` instruction, the response includes `bookingStat
 }
 ```
 
-After expiry the response is `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. The API does not introduce a new `EXPIRED` PaymentInstruction status: persisted instruction status is `REVOKED`, Booking status is `EXPIRED`, and the capacity allocation is `RELEASED`. The initial 15-minute rule does not determine validity for a later `BALANCE` instruction.
+Setelah expiry, response adalah `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. API tidak memperkenalkan status PaymentInstruction baru bernama `EXPIRED`: status instruction yang tersimpan adalah `REVOKED`, status Booking adalah `EXPIRED`, dan alokasi kapasitas menjadi `RELEASED`. Aturan awal 15 menit tidak menentukan masa berlaku instruction `BALANCE` berikutnya.
 
 ### 4.3.1 Payment proof upload intent
 
@@ -269,7 +269,7 @@ After expiry the response is `{"bookingStatus":"EXPIRED","activeInstructions":[]
 |---|---|---|---|---|
 | POST `/public/bookings/{bookingReference}/payment-proof-upload-intents` | Verified Booking access; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
 
-The upload intent is part of the existing NUN website payment journey, not a hosted checkout or separate payment link. Expired/unattached proof assets are reconciled by media cleanup; a proof asset cannot be attached to a different Booking or another purpose.
+Upload intent merupakan bagian dari alur pembayaran pada website NUN yang sudah ada, bukan hosted checkout atau payment link terpisah. Proof asset yang kedaluwarsa/tidak terpasang direkonsiliasi melalui proses pembersihan media; proof asset tidak dapat dipasang pada Booking lain atau purpose lain.
 
 ### 4.3 Submit payment evidence
 
@@ -278,18 +278,18 @@ The upload intent is part of the existing NUN website payment journey, not a hos
 | POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission ID/status, submitted amount, stage |
 
 Rules:
-- Submission is a claim, not recognized money.
-- Proof media must be created by the Payment upload workflow with server-assigned purpose PAYMENT_PROOF and visibility RESTRICTED, malware-scanned, and never publicly addressable. A CMS_CONTENT/CATALOG_CONTENT asset cannot be attached.
-- `submittedAmount` records what customer claims to have transferred; it does not override server-calculated expected stage amount.
-- Rejected submission may be resubmitted as a new claim for that stage. Accepted stage cannot be resubmitted as another recognized transaction.
-- Same idempotency key/payload does not create duplicate submission.
+- Submission merupakan klaim pembayaran, bukan uang yang sudah diakui.
+- Proof media harus dibuat melalui alur unggah Payment dengan purpose PAYMENT_PROOF dan visibility RESTRICTED yang ditetapkan server, diperiksa malware, dan tidak pernah dapat diakses secara publik. Asset CMS_CONTENT/CATALOG_CONTENT tidak dapat dipasang sebagai bukti pembayaran.
+- `submittedAmount` mencatat nominal yang diklaim telah ditransfer pelanggan; field ini tidak menggantikan nominal tahap pembayaran yang dihitung server.
+- Submission yang ditolak dapat dikirim ulang sebagai klaim baru untuk tahap tersebut. Tahap yang telah diterima tidak dapat dikirim ulang sebagai transaksi yang diakui lainnya.
+- Idempotency key/payload yang sama tidak membuat submission duplikat.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
 
 ### 4.4 Read payment proof
 
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
-| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Short-lived read-only access to PAYMENT_PROOF | Binary read is separate from submission metadata and verification |
+| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + cakupan Booking | Purpose/alasan | Akses baca saja berumur singkat ke PAYMENT_PROOF | Pembacaan binary terpisah dari metadata submission dan proses verifikasi |
 
 ## 5. Payment verification and recognized transaction
 
@@ -300,37 +300,37 @@ Rules:
 | POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
 
 On ACCEPTED:
-1. Read Booking `departure_id` without lock, lock Departure first, then Booking and revalidate that `Booking.departure_id` still matches the locked Departure; if not, rollback/retry with the latest Departure. Then lock PaymentObligation → PaymentSubmission according to transaction contract.
-2. Validate stage is allowed and not already recognized.
+1. Baca `departure_id` Booking tanpa lock, kunci Departure terlebih dahulu, lalu kunci Booking dan validasi ulang bahwa `Booking.departure_id` masih cocok dengan Departure yang dikunci; jika tidak, rollback/retry menggunakan Departure terbaru. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai kontrak transaksi.
+2. Validasi bahwa tahap pembayaran diizinkan dan belum pernah diakui.
 3. Verify actual received funds and expected stage amount.
 4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
-5. Recalculate the obligation and apply the allowed Booking transition. When Booking becomes `CONFIRMED`, participant rows become eligible for the Departure manifest through Booking and eligible CapacityAllocation reads. Do not create attendance/check-in records or call an attendance port.
+5. Hitung ulang kewajiban pembayaran dan terapkan transisi Booking yang diizinkan. Ketika Booking menjadi `CONFIRMED`, baris peserta menjadi eligible untuk manifest Departure melalui pembacaan Booking dan CapacityAllocation yang eligible. Jangan membuat record attendance/check-in atau memanggil attendance port.
 6. Write AuditEvent and OutboxMessage.
 
 On REJECTED:
 - Record reason/actor/time.
 - Do not create PaymentTransaction.
-- Submission remains historical and terminal; customer may submit a new claim for that stage.
+- Submission tetap menjadi record historis dan terminal; pelanggan dapat mengirim klaim baru untuk tahap tersebut.
 
-Under/overpayment is an exception for Admin review and must never automatically mark a stage/obligation paid. Exact operational resolution (reject/resubmit, recognize partial amount, return excess, or other handling) remains open; do not add a silent automatic rule. The schema currently supports ACCEPTED/REJECTED decisions, so any new exception state requires explicit lifecycle/schema review.
+Pembayaran kurang/lebih merupakan pengecualian yang harus ditinjau Admin dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. Penyelesaian operasional yang tepat (tolak/kirim ulang, akui sebagian, kembalikan kelebihan, atau penanganan lain) masih menjadi keputusan terbuka; jangan menambahkan aturan otomatis secara diam-diam. Schema saat ini mendukung keputusan ACCEPTED/REJECTED, sehingga state pengecualian baru memerlukan tinjauan lifecycle/schema secara eksplisit.
 
 ## 6. Customer cancellation request
 
-No public cancellation/refund form is assumed. Customer contacts official Admin phone/WhatsApp; Admin records the request.
+Tidak ada asumsi form pembatalan/refund publik. Pelanggan menghubungi telepon/WhatsApp Admin resmi; Admin mencatat permintaan tersebut.
 
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
 | POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?`, request time | SUBMITTED cancellation request | Admin records customer contact; does not cancel Booking |
 | GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | — | Request history | One active request per Booking |
-| POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh step-up | `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Final request decision | Approval does not automatically release capacity or create payout |
+| POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + step-up terbaru | `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Keputusan akhir atas request | Persetujuan tidak otomatis melepas kapasitas atau membuat payout |
 
-Cancellation request and cancellation decision are distinct. Capacity release, Booking state change and Refund are separate operations. Participant-side eligibility, refund amount/DP forfeiture, timing and capacity release policy remain unresolved until NUN confirms.
+Cancellation request dan keputusan pembatalan merupakan hal berbeda. Pelepasan kapasitas, perubahan status Booking, dan Refund adalah operasi terpisah. Kelayakan dari sisi peserta, nominal refund/potongan DP, waktu, serta kebijakan pelepasan kapasitas masih belum diputuskan sampai NUN mengonfirmasinya.
 
 ## 7. Refund and payout
 
-Refund payout proof upload intent is scoped to a specific payout attempt and creates purpose REFUND_PROOF + visibility RESTRICTED. The upload intent is bound to that RefundPayoutAttempt and can be claimed once; the asset cannot be reused for another RefundPayout or other purpose. Binary read uses `payment.refund.payout.proof.read` with fresh step-up, reason, and audit.
+Refund payout proof upload intent dibatasi pada satu payout attempt tertentu dan membuat asset dengan purpose REFUND_PROOF serta visibility RESTRICTED. Upload intent terikat pada RefundPayoutAttempt tersebut dan hanya dapat di-claim satu kali; asset tidak dapat digunakan ulang untuk RefundPayout lain atau purpose lain. Pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
 
-Refund is managed by Admin; no public refund form. Refund is linked to a specific source PaymentTransaction. A Booking with DP and balance may therefore have separate Refund records per source transaction.
+Refund dikelola Admin; tidak ada form refund publik. Refund terhubung ke PaymentTransaction sumber tertentu. Karena itu, Booking dengan DP dan pelunasan dapat memiliki record Refund terpisah untuk setiap transaksi sumber.
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
@@ -338,44 +338,44 @@ Refund is managed by Admin; no public refund form. Refund is linked to a specifi
 | POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
-| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns REFUND_PROOF + RESTRICTED and binds upload intent to the specific payout attempt |
-| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount`, `payoutReference`, `proofUploadIntentId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; RefundPayout only on success; proof must be REFUND_PROOF + RESTRICTED |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + MFA step-up terbaru | Metadata berkas | `mediaAssetId`, `uploadIntentId`, target unggah berumur singkat, `uploadExpiresAt` | Server menetapkan REFUND_PROOF + RESTRICTED dan mengikat upload intent pada payout attempt tertentu |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + MFA step-up terbaru | Berhasil: `amount`, `payoutReference`, `proofUploadIntentId`, `paidAt`; gagal: `failureCode`, `failureReason` | Hasil attempt; RefundPayout hanya dibuat saat berhasil; bukti harus REFUND_PROOF + RESTRICTED |
 | GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Short-lived read-only REFUND_PROOF access | Subject scope and AuditEvent required |
 
 Rules:
-- Refund approval is not proof that money was sent.
-- Only successful RefundPayout counts as money out; failed RefundPayoutAttempt does not count.
-- `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference. Payout proof is server-assigned REFUND_PROOF, not CMS media; binary read requires `payment.refund.payout.proof.read`, fresh step-up, reason, and audit.
-- Partial payout/multiple successful transfers remain disabled pending an explicit NUN decision. Do not infer a multi-payout workflow; failed payout attempts remain separately recorded.
-- Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
-- Operator cancellation resolution `FULL_REFUND` means 100% of received funds; backend calculates source-linked refunds. It must not accept arbitrary client-supplied amount.
-- Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
-- Customer-requested cancellation policy remains unresolved; no automated eligibility/amount rule may be invented.
+- Persetujuan Refund bukan bukti bahwa uang telah dikirim.
+- Hanya RefundPayout yang berhasil dihitung sebagai uang keluar; RefundPayoutAttempt yang gagal tidak dihitung.
+- Status `PAID` hanya diberikan ketika agregat payout berhasil memenuhi nominal yang disetujui dan setiap payout berhasil memiliki bukti/referensi. Payout proof menggunakan REFUND_PROOF yang ditetapkan server, bukan CMS media; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
+- Payout sebagian/beberapa transfer berhasil tetap dinonaktifkan sampai ada keputusan eksplisit dari NUN. Jangan menyimpulkan adanya workflow multi-payout; payout attempt yang gagal tetap dicatat secara terpisah.
+- Batas maksimal Refund diperiksa dalam transaksi terhadap PaymentTransaction sumber dan PaymentObligation; tidak boleh terjadi over-refund.
+- Resolusi pembatalan oleh operator `FULL_REFUND` berarti 100% dana yang telah diterima; backend menghitung refund yang terhubung ke transaksi sumber. Backend tidak boleh menerima nominal bebas dari client.
+- Pembatalan oleh operator dengan pilihan `RESCHEDULE` memindahkan kapasitas ke Departure lain tanpa biaya tambahan dan mempertahankan snapshot harga awal.
+- Kebijakan pembatalan yang diminta pelanggan masih belum diputuskan; jangan mengarang aturan otomatis mengenai kelayakan atau nominal.
 
 ## 8. Permission and sensitive access
 
-- Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
+- Route Booking/Offer/Payment publik mewajibkan access context terverifikasi dan rate limit; identifier saja tidak cukup.
 - Admin Booking read: `booking.read`; participant PII: `participant.pii.read`; full identity: `participant.identity.read_full` with step-up/purpose/audit.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`.
 - Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
-- Payment verifier does not automatically gain refund approval/payout permission.
-- Payment proof media is purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof is REFUND_PROOF + RESTRICTED. Binary reads require separate proof-read permissions. Restricted identity documents use separate Restricted Evidence contract.
-- All payment verification, refund decisions, payout attempts/results and sensitive evidence reads are audited. No full NIK, token, proof binary or bank credentials in AuditEvent metadata.
+- Payment verifier tidak otomatis memperoleh permission persetujuan/pencairan refund.
+- Payment proof media menggunakan purpose PAYMENT_PROOF + visibility RESTRICTED; refund payout proof menggunakan REFUND_PROOF + RESTRICTED. Pembacaan binary memerlukan permission proof-read terpisah. Dokumen identitas terbatas menggunakan kontrak Restricted Evidence yang terpisah.
+- Seluruh verifikasi pembayaran, keputusan refund, payout attempt/hasil, dan pembacaan bukti sensitif harus diaudit. Jangan menyimpan NIK lengkap, token, binary bukti, atau kredensial bank pada metadata AuditEvent.
 
 ## 9. Domain errors
 
 | Error code | HTTP | When |
 |---|---:|---|
-| `BOOKING_NOT_ACCESSIBLE` | 404 | Caller has no verified access to Booking |
+| `BOOKING_NOT_ACCESSIBLE` | 404 | Pemanggil tidak memiliki akses Booking yang terverifikasi |
 | `DEPARTURE_NOT_BOOKABLE` | 409 | Departure/status/booking window invalid |
 | `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
 | `PACKAGE_NOT_BOOKABLE` | 422 | Package inactive/unpublished/out of validity |
-| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point not valid for package/Departure |
+| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point tidak valid untuk paket/Departure |
 | `PRICE_CHANGED` | 409 | Client quote no longer matches authoritative server price |
 | `IDEMPOTENCY_CONFLICT` | 409 | Same key with different payload |
 | `PAYMENT_STAGE_INVALID` | 422 | Stage conflicts with payment plan/current recognized facts |
 | `PAYMENT_STAGE_ALREADY_RECOGNIZED` | 409 | Stage already has recognized transaction |
-| `PAYMENT_EVIDENCE_NOT_PRIVATE_OR_CLEAN` | 422 | Evidence cannot be accepted |
+| `PAYMENT_EVIDENCE_NOT_PRIVATE_OR_CLEAN` | 422 | Evidence tidak dapat diterima |
 | `PAYMENT_AMOUNT_MISMATCH` | 409 | Claimed/verified amount differs from expected stage; exception review required |
 | `REFUND_EXCEEDS_RECEIVED` | 409 | Refund exceeds source recognized funds/remaining ceiling |
 | `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
@@ -404,35 +404,35 @@ Proposal SG-001 token-based participant intake telah dibatalkan. Lihat [Blueprin
 
 ### 9.1 Booker and participant intake
 
-Data Pemesan wajib: full name as on KTP, WhatsApp phone normalized from 08/62/+62, and email. Each participant is an independent record. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque khusus untuk mengikat file KTP ke orang yang benar; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Required participant fields:
+Data Pemesan wajib mencakup nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi dari format 08/62/+62, dan email. Setiap peserta merupakan record tersendiri. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada tingkat checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau tautan pengisian peserta terpisah. Backend tetap menggunakan checkout context anonim sementara dan participant slot opaque untuk mengikat file KTP ke peserta yang tepat; mekanisme ini tidak terlihat sebagai langkah login atau tautan bagi peserta. Field peserta yang wajib:
 
 - full name as on KTP;
-- WNI-only V1 eligibility is communicated at checkout (no nationality/region field is submitted); any required verification procedure remains a pre-launch gate;
-- date of birth (participant must already be at least 17 years old at checkout; server calculates age from DOB and checkout time; no under-17/guardian flow in V1);
+- Kelayakan WNI-only V1 disampaikan pada checkout (tidak ada field nationality/region yang dikirim); prosedur verifikasi yang diwajibkan tetap menjadi gate sebelum peluncuran;
+- tanggal lahir (peserta harus sudah berusia minimal 17 tahun saat checkout; server menghitung usia dari DOB dan waktu checkout; tidak ada alur peserta di bawah 17 tahun/wali pada V1);
 - NIK (16 digits);
 - gender;
 - participant WhatsApp phone;
-- address as on KTP for SIMAKSI registration;
+- alamat sesuai KTP untuk pendaftaran SIMAKSI;
 - official hiking/SIMAKSI booking code;
 - KTP front image only (`KTP_FRONT`);
 - emergency contact name, relationship, and phone.
 
-Health/allergy notes are optional. V1 uses guest checkout only: no customer account login/registration. Booker may enter all participants' data in the checkout forms; every participant still has a complete individual record, but no participant self-entry or individual confirmation is required. TigaDewa ID lookup/integration is not assumed to exist. Participants must be informed to bring original KTP and health documents at departure, follow safety SOP, and take responsibility for personal belongings and rented equipment.
+Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout: tidak ada login/registrasi akun pelanggan. Booker dapat mengisi seluruh data peserta melalui form checkout; setiap peserta tetap memiliki record individual yang lengkap, tetapi peserta tidak perlu mengisi sendiri atau melakukan konfirmasi individual. Lookup/integrasi TigaDewa ID tidak diasumsikan tersedia. Peserta harus diinformasikan untuk membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan.
 
-NIK/KTP are sensitive identity data: encrypt at rest, store documents in restricted evidence handling, mask normal display, use narrow backend permissions and access logs, and never copy full NIK/KTP into ordinary audit/log events. NIK is not a primary key. UI date format is DD/MM/YYYY. V1 KTP upload baseline is 10 MiB per image; JPEG/PNG, with HEIC disabled until decoder/scanner capability is verified. One backend configuration source controls UI, upload authorization, storage, scanner and tests.
+NIK/KTP merupakan data identitas sensitif: enkripsi saat tersimpan, simpan dokumen melalui penanganan restricted evidence, samarkan tampilan normal, gunakan permission backend dan access log yang terbatas, serta jangan pernah menyalin NIK/KTP lengkap ke audit/log biasa. NIK bukan primary key. Format tanggal UI adalah DD/MM/YYYY. Baseline unggah KTP V1 maksimal 10 MiB per gambar; JPEG/PNG, sedangkan HEIC dinonaktifkan sampai kapabilitas decoder/scanner diverifikasi. Satu sumber konfigurasi backend mengendalikan UI, otorisasi unggah, storage, scanner, dan tests.
 
 ### 9.2 Payment rules and manual reconciliation
 
-- FULL = 100% once; DEPOSIT_AND_BALANCE = one DP payment at 50%, 60%, or 70%, then one final payment of the entire remainder. No third installment.
+- FULL = 100% satu kali; DEPOSIT_AND_BALANCE = satu pembayaran DP sebesar 50%, 60%, atau 70%, lalu satu pembayaran akhir untuk seluruh sisa tagihan. Tidak ada cicilan tahap ketiga.
 - All Open Trip and Private Trip products support DP; FULL remains available.
-- Balance deadline is no later than H-3 before Departure.
-- Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
-- Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
-- Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
-- Booking confirmation policy: once the initial payment is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment selected at 50%, 60%, or 70% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The actual accepted DP amount is recorded as the Booking's aggregate `depositAmount`, and the remaining obligation is calculated from it. The payment obligation and payment status are Booking-level aggregates; the system does not track which participant supplied any portion of the payment. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
+- Tenggat pelunasan paling lambat H-3 sebelum Departure.
+- Metode pembayaran yang ditargetkan: QRIS, Virtual Account, dan e-Wallet. Ketersediaan provider bergantung pada integrasi yang dipilih dan tidak boleh dinyatakan sudah diimplementasikan sebelum diverifikasi.
+- Admin dapat melakukan rekonsiliasi manual atas pembayaran nyata setelah memeriksa rekening koran/dashboard provider. Catat operator, timestamp, referensi eksternal, alasan, nominal yang diakui, dan audit event.
+- Bukti yang diunggah hanya merupakan PaymentSubmission, bukan PaymentTransaction yang telah diakui. Bukti tidak valid ditolak dan dapat dikirim ulang. Pembayaran kurang/lebih merupakan pengecualian untuk ditinjau dan tidak otomatis diterima atau dianggap lunas.
+- Kebijakan konfirmasi Booking: setelah pembayaran awal berhasil diverifikasi, Booking otomatis menjadi `CONFIRMED`. Pembayaran DP agregat yang dipilih sebesar 50%, 60%, atau 70% dari total Booking sudah mencukupi; pembayaran FULL yang terverifikasi (100%) juga mencukupi. Nominal DP yang diterima dicatat sebagai `depositAmount` agregat Booking dan sisa kewajiban dihitung darinya. Kewajiban dan status pembayaran merupakan agregat pada tingkat Booking; sistem tidak melacak peserta mana yang menyetor bagian pembayaran. Untuk DP, sisa pembayaran tetap jatuh tempo paling lambat H-3. Use case konfirmasi tidak membuat attendance record atau workflow kehadiran Operations; peserta yang terdaftar pada Booking CONFIRMED menjadi eligible untuk manifest melalui pembacaan Booking dan CapacityAllocation. Payment tidak menulis tabel Operations secara langsung.
 
 ### 9.3 Refund and cancellation boundary
 
-Operator/NUN cancellation: customer chooses 100% refund of money received without deduction OR reschedule to another date without extra charge. Participant-side cancellation/refund policy remains pending. Partial/multiple payout is disabled until NUN approval; recommended V1 is one successful payout per approved Refund. Production paid checkout is recommended to require a published, displayed, accepted refund policy snapshot; final go-live gate remains pending NUN. Payment instructions, proof submission, and payment status are handled on the NUN website's own booking/payment page; no separate payment link or external hosted-checkout redirect is part of the V1 customer journey.
+Pembatalan oleh operator/NUN: pelanggan memilih refund 100% dari dana yang diterima tanpa potongan ATAU penjadwalan ulang ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan/refund dari sisi peserta masih menunggu keputusan. Payout sebagian/beberapa kali dinonaktifkan sampai disetujui NUN; rekomendasi V1 adalah satu payout berhasil untuk setiap Refund yang disetujui. Paid checkout produksi direkomendasikan mewajibkan snapshot kebijakan refund yang telah dipublikasikan, ditampilkan, dan diterima; gate go-live akhir masih menunggu NUN. Instruksi pembayaran, pengiriman bukti, dan status pembayaran ditangani pada halaman booking/payment di website NUN; tidak ada payment link terpisah atau pengalihan ke hosted checkout eksternal dalam customer journey V1.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md) for confirmed decisions and open items.
