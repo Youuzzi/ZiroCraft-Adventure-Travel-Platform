@@ -205,7 +205,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `booking_price_snapshot_lines` | `price_snapshot_id → booking_price_snapshots` | quantity > 0; amount/line_total >= 0; source_reference_id nullable untuk custom line |
 | `booking_refund_policy_snapshots` | `booking_id → bookings`, `refund_policy_id → refund_policies` nullable | UNIQUE booking_id; rules_snapshot wajib merepresentasikan policy yang disetujui atau eksplisit NONE |
 | `booking_status_history` | `booking_id → bookings`, `changed_by_user_id → users` nullable | append-only; index (`booking_id`, `created_at`) |
-| `booking_cancellation_requests` | `booking_id → bookings`, optional `participant_id` → `booking_participants` dengan composite FK `(participant_id, booking_id)`; requester/reviewer → users nullable | CHECK scope BOOKING/PARTICIPANT; scope PARTICIPANT mewajibkan participant_id dan scope BOOKING mewajibkan participant_id NULL; partial UNIQUE untuk satu request aktif per booking/scope/participant; status allowlist; policy snapshot immutable setelah keputusan |
+| `booking_cancellation_requests` | `booking_id → bookings`, optional `participant_id` → `booking_participants` dengan composite FK `(participant_id, booking_id)`; requester/reviewer → users nullable | CHECK scope BOOKING/PARTICIPANT; scope PARTICIPANT mewajibkan participant_id dan scope BOOKING mewajibkan participant_id NULL; partial UNIQUE `booking_cancellation_requests_active_booking_uq` untuk satu request BOOKING aktif per Booking dan `booking_cancellation_requests_active_participant_uq` untuk satu request PARTICIPANT aktif per peserta; status allowlist; policy snapshot immutable setelah keputusan; Booking lock menolak request aktif lintas-scope yang tumpang tindih |
 | `idempotency_records` | — | UNIQUE (`scope`, `idempotency_key`); scope/key/hash nonempty; index expires_at bila retention memiliki expiry |
 
 ### 4.6 Payment, refund, dan finance
@@ -277,12 +277,12 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
   - `payment_transactions(provider_reference) WHERE provider_reference IS NOT NULL`
-  - `booking_cancellation_requests(booking_id) WHERE status IN ('SUBMITTED','UNDER_REVIEW')`
+  - `booking_cancellation_requests(booking_id) WHERE scope_type = 'BOOKING' AND status IN ('SUBMITTED','UNDER_REVIEW')` dan `booking_cancellation_requests(booking_id, participant_id) WHERE scope_type = 'PARTICIPANT' AND status IN ('SUBMITTED','UNDER_REVIEW')`
   - `data_retention_policies(data_category) WHERE status = 'ACTIVE'`
   - `refund_policies(code) WHERE status = 'ACTIVE'`
   - `product_media(travel_product_id) WHERE usage_role = 'COVER'`
   - `payment_instructions(payment_obligation_id, payment_stage) WHERE status = 'ACTIVE'`
-- UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`, dan partial UNIQUE satu cancellation request aktif per Booking.
+- UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`, dan dua partial UNIQUE cancellation request: satu scope BOOKING per Booking serta satu scope PARTICIPANT per peserta. Transaksi wajib mengunci Booking dan menolak request scope yang saling tumpang tindih.
 
 ### 5.2 Indeks akses operasional
 
