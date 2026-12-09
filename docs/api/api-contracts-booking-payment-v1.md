@@ -80,7 +80,7 @@ Aturan:
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
-- DEPOSIT_AND_BALANCE = satu pembayaran DP dengan `depositPercentage` salah satu dari `50`, `60`, atau `70`, lalu satu kali pelunasan seluruh sisa kewajiban. Backend menghitung `depositAmount` dari trusted grand total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga.
+- DEPOSIT_AND_BALANCE = satu pembayaran DP dengan DP otomatis sebesar 50%; client hanya memilih payment plan, lalu satu kali pelunasan seluruh sisa kewajiban. Backend menghitung `depositAmount` dari trusted grand total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga.
 - Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, OTP, atau unggahan foto KTP. NIK dikirim sebagai string dan dilindungi sebagai PII.
 
@@ -221,10 +221,10 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT lalu BALANCE | Satu pembayaran DEPOSIT agregat tepat 50%, 60%, atau 70% dari grand total Booking sesuai pilihan `depositPercentage`; BALANCE merupakan seluruh sisa kewajiban |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT lalu BALANCE | Satu pembayaran DEPOSIT agregat tepat 50% dari grand total Booking; BALANCE merupakan seluruh sisa kewajiban |
 
 - Satu PaymentObligation untuk setiap Booking; pembayaran dinilai terhadap grand total agregat Booking, bukan per BookingParticipant.
-- Untuk `DEPOSIT_AND_BALANCE`, request wajib memuat `depositPercentage` dan hanya menerima `50`, `60`, atau `70`; backend menghitung `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Nilai `depositAmount` dari client bukan sumber kebenaran dan harus ditolak jika dikirim sebagai input. Untuk `FULL`, `depositPercentage` tidak dikirim.
+- Untuk `DEPOSIT_AND_BALANCE`, request hanya memilih `paymentPlan=DEPOSIT_AND_BALANCE`; backend menghitung `depositAmount = ROUND(amountDue × 0.50, 2)`. Client tidak mengirim `depositPercentage` atau `depositAmount`. Untuk `FULL`, `depositPercentage` tidak dikirim.
 - Provider menerima satu nominal agregat per tahap pada tingkat Booking. Setelah transaksi terverifikasi, sistem membuat alokasi internal nominal transaksi tersebut ke setiap peserta berdasarkan snapshot komponen harga dan jadwal pembayaran peserta. Alokasi harus deterministik, menggunakan satuan minor mata uang, aturan pembulatan largest-remainder dengan urutan peserta stabil, serta menjaga jumlah seluruh alokasi sama persis dengan nominal transaksi agregat. Alokasi bukan transaksi provider individual dan tidak mencatat siapa yang mengirim uang.
 - PaymentTransaction memiliki keunikan pada pasangan `(payment_obligation_id, payment_stage)`.
 - FULL bersifat eksklusif terhadap DEPOSIT/BALANCE.
@@ -471,13 +471,13 @@ NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tam
 
 ### 12.2 Aturan pembayaran dan rekonsiliasi manual
 
-- FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP sebesar 50%, 60%, atau 70%, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
+- FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP tepat 50%, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
 - Semua produk Open Trip dan Private Trip mendukung DP; pilihan FULL tetap tersedia.
 - Batas pelunasan adalah paling lambat H-3 sebelum Departure.
 - Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant atas nama Owner, credential, konfigurasi webhook, settlement, dan rekonsiliasi merupakan pekerjaan integrasi; metode tidak boleh diklaim aktif sebelum konfigurasi dan pengujian berhasil.
 - Admin dapat melakukan rekonsiliasi manual atas penerimaan dana nyata setelah memeriksa mutasi rekening/dashboard provider. Catat petugas, waktu, referensi eksternal, alasan, nominal yang diakui, dan audit event.
 - Bukti yang diunggah hanya menjadi PaymentSubmission, bukan PaymentTransaction yang telah diakui. Bukti tidak valid ditolak dan dapat dikirim ulang. Underpayment/overpayment masuk exception/review dan tidak otomatis diterima atau dianggap lunas.
-- **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50%, 60%, atau 70%, atau FULL 100%, memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
+- **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50% atau FULL 100%, memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
 
 ### 12.3 Batas pembatalan dan refund
 
