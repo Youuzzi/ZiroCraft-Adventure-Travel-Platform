@@ -76,7 +76,7 @@ Contoh ini menggambarkan schema template tetap. Template key, templateVersion, d
 | POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together |
 | POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
 
-SiteConfiguration is the public publication boundary for global site content. Editing navigation/FAQ source records does not directly change public output; a new SiteConfiguration draft must be previewed and published.
+SiteConfiguration merupakan batas publikasi untuk konten global website. Pengeditan record sumber navigasi/FAQ tidak langsung mengubah tampilan publik; draft SiteConfiguration baru harus dipreview dan dipublikasikan.
 
 ### 2.3 Pengeditan sumber Navigasi dan FAQ
 
@@ -89,7 +89,7 @@ SiteConfiguration is the public publication boundary for global site content. Ed
 | PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
 | POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | Ordered `faqIds[]` | Updated ordering | All IDs must belong to allowed scope |
 
-FAQ and Navigation are mutable source records; the public API must never query these tables directly. It reads the published SiteConfigurationRevision snapshot.
+FAQ dan Navigation adalah record sumber yang dapat diubah; API publik tidak boleh membaca tabel tersebut secara langsung. API hanya membaca snapshot SiteConfigurationRevision yang sudah dipublikasikan.
 
 ### 2.4 Endpoint CMS publik
 
@@ -98,7 +98,7 @@ FAQ and Navigation are mutable source records; the public API must never query t
 | GET `/public/site` | Published SiteConfiguration snapshot: header/footer, navigation, FAQ, global metadata | Owner must be PUBLISHED and published revision exists |
 | GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
 
-Article is not part of CMS V1 public/admin contract. Prisma `Article`/category tables are not evidence that article runtime or article publication is in scope; they remain unused/future until revisioning and product scope are explicitly approved.
+Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
 
 ## 3. Media dan galeri
 
@@ -112,7 +112,7 @@ Article is not part of CMS V1 public/admin contract. Prisma `Article`/category t
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason` | Scan job reference | Privileged operation |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
 
-### 3.1.1 Catalog media endpoints
+### 3.1.1 Endpoint media Catalog
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -121,22 +121,22 @@ Article is not part of CMS V1 public/admin contract. Prisma `Article`/category t
 | POST `/admin/catalog/media/{mediaAssetId}/complete` | `catalog.product.media.upload` | Completion reference/checksum | Safe metadata + scan state | Server verifies object; scanner alone sets CLEAN |
 | GET `/admin/catalog/media/{mediaAssetId}` | `catalog.product.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
 
-Catalog product media associations use `catalog.product.media.manage` (or the existing product-update use case with the same resource check) and only accept CATALOG_CONTENT. They never use CMS media permissions.
+Asosiasi media produk Catalog menggunakan `catalog.product.media.manage` (atau use case product-update yang sudah ada dengan pemeriksaan resource yang sama) dan hanya menerima CATALOG_CONTENT. Permission media CMS tidak boleh digunakan.
 
-The concrete upload target shape (presigned URL, multipart or proxy upload) is supplied by the selected storage adapter. Storage provider is not yet selected; API contract must not hardcode provider-specific headers or bucket names.
+Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan oleh storage adapter yang dipilih. Provider storage belum dipilih; kontrak API tidak boleh mengunci header atau nama bucket khusus provider.
 
 ### 3.2 Invariant publikasi media
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - Public publication/delivery requires CMS_CONTENT for Page/SiteConfiguration revisions or CATALOG_CONTENT for TravelProduct revisions, plus CLEAN + PUBLIC + association to the currently published revision.
-- SG-008 purpose schema and database guards are already merged via PR #46. CMS media listing/upload runtime remains blocked on populated-target preflight and verified storage/scanner adapters.
+- Schema purpose dan database guard SG-008 sudah digabung melalui PR #46. Runtime listing/upload media CMS masih menunggu preflight pada database berisi data serta verifikasi storage/scanner adapter.
 - `storage_key` is opaque and never exposed as a public URL.
-- CLEAN + PUBLIC alone is insufficient: media must also be associated with the currently published Page/SiteConfiguration/TravelProduct revision and an allowed usage role.
+- CLEAN + PUBLIC saja tidak cukup: media juga harus terasosiasi dengan revision Page/SiteConfiguration/TravelProduct yang sedang dipublikasikan dan usage role yang diizinkan.
 - DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
 - Revision media associations retain `usageRole`, `sortOrder`, `altText`, and `caption`.
 - Payment proof, refund payout proof, expense evidence and Restricted Evidence never enter CMS/Catalog public media list, attach, or public delivery. CMS media queries are always CMS_CONTENT; Catalog media queries are always CATALOG_CONTENT.
-- Detaching media does not delete a media object still referenced by a historical revision or transaction.
+- Melepas asosiasi media tidak menghapus object yang masih dirujuk revision historis atau transaksi.
 
 ### 3.3 Gallery endpoints
 
@@ -177,11 +177,11 @@ One Day Trip dan Tektok merupakan dua label untuk satu format pengalaman, bukan 
 
 TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_revision_id/published_revision_id. Snapshot revision merupakan sumber kebenaran untuk tampilan publik. Halaman detail produk dimiliki Catalog dan tidak boleh diduplikasi sebagai row CMS Page. TravelProductRevision.content_snapshot wajib memuat schemaVersion dan templateVersion. Isinya merupakan presentasi produk tervalidasi yang diperlukan public renderer: judul/nama dan deskripsi produk, referensi destinasi/pengalaman, fasilitas, persyaratan, safety notice, definisi/inclusions paket, Meeting Point yang memenuhi syarat beserta konfigurasi harga, variasi itinerary, dan referensi media publik. Registry field yang tepat diberi versi melalui `contentSnapshot.schemaVersion`; perubahan memerlukan keputusan kompatibilitas/migration dan pembaruan schema OpenAPI.
 
-The snapshot must not contain private participant data, Payment evidence, Finance data, staff notes, or Restricted Evidence. Published revisions are immutable.
+Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable.
 
 ### 4.3 Pengelolaan relasi produk
 
-The following source records are managed through product-scoped Admin endpoints and copied into the next TravelProductRevision snapshot on publish:
+Record sumber berikut dikelola melalui endpoint Admin yang dibatasi pada produk terkait dan disalin ke snapshot TravelProductRevision berikutnya saat publish:
 
 | Resource | Endpoint | Permission | Fields |
 |---|---|---|---|
@@ -214,7 +214,7 @@ Every referenced media asset must belong to the installation and have purpose CA
 | PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Mutable package fields | Updated package source record | Existing Booking snapshots unchanged |
 | POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Inactive package | Referenced package is not physically deleted |
 
-A/B/C are fixed slot identifiers only. They do not imply cheapest/mid/premium. An unused/inactive/unpublished package is hidden from public booking and rejected for new Booking.
+A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
 
 ### 5.2 Inclusions paket
 
@@ -222,7 +222,7 @@ A/B/C are fixed slot identifiers only. They do not imply cheapest/mid/premium. A
 |---|---|---|---|
 | PUT `/admin/pricing/packages/{packageId}/inclusions` | `pricing.package.manage` | Ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package inclusions |
 
-Inclusion means included in the package price. Optional extra is an AddOn, not an inclusion. Booking snapshot freezes inclusions at purchase time.
+Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan AddOn, bukan inclusion. Snapshot Booking membekukan daftar inclusion saat pembelian.
 
 ### 5.3 Kelayakan dan harga Meeting Point
 
@@ -259,7 +259,7 @@ Rules:
 | POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Cannot remove referenced historical variant |
 | PUT `/admin/scheduling/departures/{departureId}/meeting-points` | `scheduling.departure.meeting_point.manage` | `items[]`: `meetingPointId`, `itineraryVariantId?`, `priceAdjustment`, `currency` | Departure Meeting Point mapping | Open Trip only; product/package/Meeting Point/itinerary compatibility validated |
 
-Itinerary variant is scoped to one TravelProduct and one PricePackage. A Departure mapping explicitly selects the applicable variant for a Meeting Point. Booking derives itinerary from Departure + Meeting Point; customer does not independently choose an arbitrary itinerary. Private Trip custom itinerary remains on Offer/Booking snapshot.
+Varian itinerary dibatasi pada satu TravelProduct dan satu PricePackage. Mapping Departure memilih varian yang berlaku untuk Meeting Point. Booking mengambil itinerary dari Departure + Meeting Point; pelanggan tidak memilih itinerary secara bebas. Itinerary khusus Private Trip tetap berada pada snapshot Offer/Booking.
 
 ## 7. Endpoint Scheduling dan ketersediaan
 
@@ -274,13 +274,13 @@ Itinerary variant is scoped to one TravelProduct and one PricePackage. A Departu
 | GET `/public/departures` | Public | Query: `travelProductId`, `from`, `to`, `packageId?` | Bookable departures, available Meeting Points, indicative capacity | Availability is indicative; booking revalidates atomically |
 | GET `/public/departures/{departureId}` | Public | — | Safe schedule and available options | No participant/Booking details |
 
-Operator cancellation is distinct from customer cancellation. Each affected Booking receives one resolution. FULL_REFUND creates source-linked Refund records for 100% of received funds; RESCHEDULE transfers the allocation to the target Departure without additional charge and preserves the original price snapshot. The endpoint must not accept a client-calculated refund amount or bypass Payment payout proof requirements.
+Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Setiap Booking terdampak menerima satu resolution. FULL_REFUND membuat Refund yang terhubung ke transaksi sumber sebesar 100% dana diterima; RESCHEDULE memindahkan allocation ke Departure tujuan tanpa biaya tambahan dan mempertahankan snapshot harga awal. Endpoint tidak boleh menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
 
 Capacity allowlist follows the status/lifecycle contract: Open Trip uses PARTICIPANT; Private Trip uses GROUP. Public endpoints never expose internal allocation rows or participant identities.
 
 ## 8. Penambahan katalog permission
 
-The following codes extend the base permission catalog. They must be seeded/registered in the permission catalog before endpoints are implemented:
+Kode berikut memperluas katalog permission dasar. Kode harus didaftarkan pada permission catalog sebelum endpoint diimplementasikan:
 
 - CMS: `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
 - Catalog: `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`.
