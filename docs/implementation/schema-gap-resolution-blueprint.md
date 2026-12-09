@@ -18,7 +18,7 @@
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, rollback strategy, dan ownership tetap jelas.
 
-## 2. SG-001 — Participant data on public checkout (re-scope)
+## 2. SG-001 — Data peserta pada checkout publik (penyesuaian cakupan)
 
 > Detailed engineering contract: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). This blueprint remains the high-level gap map; field-level persistence, checkout session security, upload limits, lock order, migration compatibility, and acceptance criteria are specified in the linked design. SG-001 design is closed and merged to main via PR #40; CI/clean PostgreSQL validation passed in run #47816998631; runtime remains blocked until storage/scanner adapters, application security tests, and operational go-live gates pass.
 
@@ -41,7 +41,7 @@ Main baseline before the SG-001 feature branch contained these existing fields: 
 
 Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidence contract; perubahan UX ini tidak mengurangi kewajiban perlindungan data.
 
-### 2.3 SG-001 main persistence mapping
+### 2.3 Pemetaan persistence SG-001 pada main
 
 | Kebutuhan checkout | Prisma/SQL main representation | Status |
 |---|---|---|
@@ -59,9 +59,9 @@ Data identitas NIK/KTP tetap harus dienkripsi/dibatasi sesuai restricted evidenc
 | KTP image | Relasi ke `RestrictedEvidenceRecord` tersedia | Gunakan restricted archive dengan evidence type `KTP_FRONT` saja pada V1; bukan public MediaAsset |
 | Booker checkout attestation | `Booking` fields `data_attested_by_booker`, `data_attested_at`, `attestation_text_version`, `checkout_intake_version` | Added; no participant-level attestation field |
 
-WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off tetap dicatat sebagai follow-up. Peserta harus minimal 17 tahun pada saat checkout; tidak ada parent/guardian attestation. KTP evidence hanya sisi depan (`KTP_FRONT`). Keputusan produk: satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada level checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau memakai `Male`/`Female`. Migration is merged to main via PR #40. Legacy rows remain version 0 and nullable; V1 rows are version 1 and guarded by conditional CHECK constraints plus deferred Booking/participant/KTP completeness triggers. These fields and tables are present in the main Prisma schema/migration; they are not yet deployed to production. Lihat [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) untuk field contract dan failure/security detail.
+Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operasional tambahan sebagai keputusan baru. Peserta harus berusia minimal 17 tahun saat checkout; tidak ada persetujuan orang tua/wali. Evidence KTP hanya sisi depan (`KTP_FRONT`). Satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada tingkat checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Migration telah digabung ke main melalui PR #40. Baris legacy tetap version 0 dan nullable; baris V1 adalah version 1 dan dijaga conditional CHECK constraint serta deferred trigger kelengkapan Booking/peserta/KTP. Field dan tabel ini tersedia pada Prisma schema/migration di main, tetapi belum dideploy ke production. Lihat [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md) untuk kontrak field serta detail kegagalan/keamanan.
 
-### 2.4 Transaction dan API requirements
+### 2.4 Persyaratan transaksi dan API
 
 - `POST /public/bookings` memerlukan active checkout context cookie yang cocok dengan Departure target; `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
 - Setiap elemen peserta berisi field wajib sesuai register keputusan, attestation Booker pada checkout, dan referensi opaque ke temporary KTP upload milik slot peserta yang sama. Upload mengikuti [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md); KTP tidak masuk MediaAsset/CMS.
@@ -72,11 +72,11 @@ WNI-only untuk V1 telah diputuskan product owner; NUN operational sign-off tetap
 - Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
 - Satu attestation Booker pada checkout menyatakan data seluruh peserta yang dikirim benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
 
-### 2.5 Policy boundary
+### 2.5 Batas policy
 
 Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat. Temporary upload context bukan akun pelanggan dan bukan bukti verifikasi identitas.
 
-### 2.6 Acceptance tests
+### 2.6 Pengujian penerimaan
 
 - Checkout satu peserta membuat satu BookingParticipant.
 - Checkout beberapa peserta membuat tepat satu record per peserta dan jumlahnya sama dengan participantCount.
@@ -89,25 +89,25 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 - Scanner error/unavailable tidak fail-open; checkout tidak dapat claim evidence selain CLEAN.
 - Retry/rollback/idempotency dan expiry cleanup mengikuti Restricted Evidence contract.
 
-### 2.7 Temporary upload persistence — SG-001 main schema
+### 2.7 Persistence unggahan sementara — schema SG-001 pada main
 
-SG-001 includes three ephemeral models in addition to the BookingParticipant field extension. These Prisma models and SQL tables are merged to main via PR #40; runtime storage/scanner integration is not yet implemented:
+SG-001 mencakup tiga model ephemeral selain perluasan field BookingParticipant. Prisma model dan SQL table tersebut telah digabung ke main melalui PR #40; integrasi runtime storage/scanner belum diimplementasikan:
 
 - **PublicCheckoutContext**: anonymous website checkout state; context_token_hash, checkout_kind, typed Departure/PrivateTripOffer target, participant_count, status ACTIVE/COMPLETED/EXPIRED/REVOKED, idle/absolute expiry and timestamps. No User/Booker account relation.
-- **CheckoutParticipantSlot**: checkout_context_id, slot_number, opaque ID, created_at; UNIQUE(checkout_context_id, slot_number). One slot per participant. `BookingParticipant.checkout_participant_slot_id` persists the exact slot binding.
+- **CheckoutParticipantSlot**: checkout_context_id, slot_number, ID opaque, created_at; UNIQUE(checkout_context_id, slot_number). Satu slot untuk setiap peserta. `BookingParticipant.checkout_participant_slot_id` menyimpan binding slot yang tepat.
 - **TemporaryRestrictedUpload**: context + participant_slot binding, evidence_type, opaque storage_key, expected/verified MIME/size/checksum, encryption key reference, scanner completion/engine/version/result code, and pinned object version, upload_status AUTHORIZED/UPLOADED/CLAIMED/EXPIRED/REVOKED/DELETING/DELETED, scan_status PENDING/CLEAN/REJECTED/ERROR, expires_at, claimed_at, delete_reserved_at, deleted_at, claimed_evidence_record_id UNIQUE, timestamps.
 
-A slot may have rejected/expired historical attempts, but only one active or CLEAN-unclaimed upload may exist per `(slot, evidence_type)`; V1 evidence type is `KTP_FRONT` only. Partial unique indexes enforce one active and one claimed upload per slot/evidence type; unique claimed_evidence_record_id prevents reusing a claimed object. Claimed upload rows are immutable and intake schema versions are monotonic. The Booking transaction creates the participant-specific RestrictedEvidenceRecord and changes TemporaryRestrictedUpload to CLAIMED atomically. The permanent BookingParticipant stores its unique checkout_participant_slot_id; a deferred DB guard checks the KTP evidence and claimed upload point to the same participant slot. The object remains private; SQL rollback leaves the upload temporary/retryable. Cleanup first reserves an expired/revoked, unclaimed row as DELETING under a DB row lock, deletes the pinned object version outside the SQL transaction, then marks DELETED. Claim and cleanup contend on the same row; no automatic bucket lifecycle deletion may bypass DB state. The checkout attestation records the Booker's declaration, server timestamp, and confirmation-text version at Booking/checkout level; it does not claim participant self-confirmation. There is no guardian attestation in V1. Engineering baseline proposal: 10 MiB per image with JPEG/PNG only; HEIC is disabled until the selected decoder/scanner capability is verified. Other proposed limits are 5-minute write authorization, context 30-minute idle/2-hour absolute, upload intent max 30 minutes, and 24-hour cleanup grace. These values must be verified against infrastructure and deployed from one configuration source; they are not current runtime behavior.
+Satu slot dapat memiliki riwayat attempt yang ditolak/kedaluwarsa, tetapi hanya satu upload aktif atau CLEAN yang belum di-claim untuk setiap pasangan `(slot, evidence_type)`; tipe evidence V1 hanya `KTP_FRONT`. Partial unique index menegakkan satu upload aktif dan satu upload yang sudah di-claim per slot/evidence type; unique `claimed_evidence_record_id` mencegah objek yang sudah di-claim digunakan ulang. Row upload yang sudah di-claim bersifat immutable dan versi schema intake bersifat monotonik. Transaksi Booking membuat RestrictedEvidenceRecord khusus peserta dan mengubah TemporaryRestrictedUpload menjadi CLAIMED secara atomik. BookingParticipant permanen menyimpan `checkout_participant_slot_id` yang unik; deferred DB guard memastikan KTP evidence dan upload yang di-claim menunjuk slot peserta yang sama. Objek tetap privat; SQL rollback mempertahankan upload sebagai sementara/dapat dicoba ulang. Cleanup terlebih dahulu mereservasi row expired/revoked yang belum di-claim menjadi DELETING di bawah DB row lock, menghapus versi objek yang dipin di luar transaksi SQL, lalu menandainya DELETED. Claim dan cleanup bersaing pada row yang sama; bucket lifecycle deletion otomatis tidak boleh melewati state DB. Checkout attestation mencatat pernyataan Booker, timestamp server, dan versi teks persetujuan pada tingkat Booking/checkout; ini bukan klaim konfirmasi mandiri peserta. Tidak ada attestation wali pada V1. Baseline engineering yang diusulkan: maksimum 10 MiB per gambar dengan JPEG/PNG saja; HEIC dinonaktifkan sampai kemampuan decoder/scanner terpilih diverifikasi. Batas usulan lain adalah otorisasi tulis 5 menit, context idle 30 menit/absolute 2 jam, upload intent maksimum 30 menit, dan cleanup grace 24 jam. Nilai ini harus diverifikasi terhadap infrastruktur dan diterapkan melalui satu sumber konfigurasi; nilai tersebut bukan perilaku runtime saat ini.
 
 
 
-## 3. SG-003 — simplified PRE_TRIP operating model
+## 3. SG-003 — model operasional PRE_TRIP yang disederhanakan
 
-SG-003 no longer creates an internal PRE_TRIP checklist/readiness subsystem. NUN publishes participant packing/equipment guidance through the existing CMS package-content capability and coordinates participants/crew offline. No DeparturePreparation tables, checklist snapshots, readiness state, evidence workflow, or TripExecution READY gate are required. See [Operational Model V1](./operational-model-v1.md).
+SG-003 tidak lagi membuat subsystem checklist/readiness PRE_TRIP internal. NUN menerbitkan panduan perlengkapan/persiapan peserta melalui kemampuan konten paket CMS yang sudah ada dan mengoordinasikan peserta/kru secara offline. Tidak diperlukan tabel DeparturePreparation, snapshot checklist, readiness state, workflow evidence, atau TripExecution READY gate. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-## 4. SG-004 — minimal Departure crew roster
+## 4. SG-004 — roster kru Departure sederhana
 
-SG-004 retains a simple Admin-maintained crew roster per Departure. The proposed persistence record and CRUD contract are defined in [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). No CrewRole catalogue, planned-assignment lifecycle, overlap/buffer triggers, or automatic TripExecution handoff is required. Crew confirmation and availability remain offline. This minimal roster model is the only remaining SG-004 schema gap; no migration/runtime implementation is authorized yet.
+SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD yang dituju dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. Model roster sederhana ini merupakan satu-satunya schema gap SG-004 yang tersisa; migration/runtime belum diimplementasikan pada main.
 
 ## 5. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
@@ -185,34 +185,34 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 
 See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
 
-## 8. Schema implementation status and consistency sequence
+## 8. Status implementasi schema dan urutan konsistensi
 
 
-Implementation sequence:
-1. Verify schema/migration baseline against the canonical Data Dictionary and Logical Schema.
-2. Implement only approved domain/API contracts and their transaction boundaries.
-3. Add PostgreSQL integration, concurrency, authorization, and failure-path tests.
-4. Derive each later migration/runtime change as a separately reviewed implementation PR.
+Urutan pekerjaan setelah Docs-First ditutup dan implementasi diotorisasi:
+1. Verifikasi baseline schema/migration terhadap Data Dictionary dan Logical Schema kanonis.
+2. Implementasikan hanya kontrak domain/API yang telah disetujui beserta transaction boundary-nya.
+3. Tambahkan PostgreSQL integration test, concurrency test, authorization test, dan pengujian jalur kegagalan.
+4. Ajukan setiap perubahan migration/runtime berikutnya melalui PR implementasi terpisah yang ditinjau.
 
 Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of the current Identity/Security baseline.
 
-## 9. Cross-cutting invariants
+## 9. Invariant lintas modul
 
-- No hard delete of BookingParticipant or crew facts while transaction/history references exist.
+- Jangan melakukan hard delete BookingParticipant atau fakta kru selama masih direferensikan transaksi/riwayat.
 - Tidak ada participant intake token pada checkout V1. Rate-limit scope hashes tetap merupakan identifier teknis, bukan business identity.
-- DepartureHistory snapshots are immutable; they store registered participant references, not physical attendance.
-- TripExecution means actual execution has started; it is not a pre-trip planning container.
-- The Departure crew roster is an administrative record; any separate execution-bound crew fact remains independent.
-- AuditEvent stores actor/action/reason/outcome, not raw PII/secrets.
-- Legal Hold/retention rules govern erasure; backups are not indefinite archives.
-- Every schema change needs PostgreSQL integration tests, concurrency tests where relevant, catalog assertions, and docs update.
+- Snapshot DepartureHistory bersifat immutable; isinya referensi peserta terdaftar, bukan kehadiran fisik.
+- TripExecution berarti eksekusi perjalanan benar-benar telah dimulai; bukan wadah perencanaan sebelum perjalanan.
+- Roster kru Departure merupakan catatan administratif; fakta kru terpisah yang terikat pada eksekusi tetap berdiri sendiri.
+- AuditEvent menyimpan actor/action/reason/outcome, bukan PII/secret mentah.
+- Aturan Legal Hold/retensi mengendalikan erasure; backup bukan arsip tanpa batas waktu.
+- Setiap perubahan schema memerlukan PostgreSQL integration test, concurrency test bila relevan, catalog assertion, dan pembaruan dokumentasi.
 
-## 10. Remaining schema review items
+## 10. Item review schema yang masih tersisa
 
 1. SG-004: derive the exact Departure crew roster migration (field names, foreign keys, uniqueness, indexes, and optional version handling) from the approved minimal roster specification. Do not add CrewRole catalogue, confirmation state, overlap/buffer automation, or TripExecution handoff.
 
-No customer OTP, customer account, participant invitation link, or participant intake delivery decision is open for V1.
+Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
 
 ## Sequencing dependency
 
-Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masih tersisa; dokumen ini bukan izin untuk membuat migration atau runtime. Setiap perubahan schema harus direview terhadap domain ownership, API contracts, Prisma schema, migration chain, DDL constraints/indexes/triggers, dan PostgreSQL integration/concurrency tests sebelum diusulkan ke main.
+Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masih tersisa; dokumen ini bukan izin untuk membuat migration atau runtime. Setiap perubahan schema harus direview terhadap domain ownership, kontrak API, Prisma schema, migration chain, DDL constraints/indexes/triggers, serta PostgreSQL integration/concurrency test sebelum diusulkan ke main. Implementasi tetap menunggu penutupan audit Docs-First seluruh modul.
