@@ -55,15 +55,15 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.2 Komponen transportasi dan penginapan dalam paket/quotation
 - [x] Transportasi sebagai fasilitas/komponen paket atau quotation dapat digunakan untuk semua format perjalanan jika sesuai itinerary.
 - [x] Penginapan dapat dicatat sebagai komponen quotation Private Trip Camping.
-- [ ] Konfirmasi rincian komponen dan kebutuhan pengelompokan laporan Finance.
+- Konten rincian komponen paket/quotation disediakan NUN melalui CMS/Catalog; pengelompokan laporan Finance menggunakan kategori generik yang dirancang ZiroCraft.
 - [x] Kategori baris quotation sudah terstruktur sebagai `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`; baris menyimpan deskripsi, kuantitas, dan harga.
-- [ ] Konfirmasi rincian jenis biaya Camping yang benar-benar akan digunakan serta kebutuhan pengelompokan laporan Finance.
+- NUN mengisi rincian biaya/komponen Camping melalui CMS/Catalog atau quotation; tidak memerlukan perubahan schema khusus untuk setiap jenis biaya.
 - [x] Pastikan transportasi dalam paket tidak berubah menjadi rental kendaraan mandiri; tidak ada armada, sopir, rental, atau inventaris penginapan mandiri.
 - Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
 
 ### 4.3 Penyesuaian harga titik kumpul
 - [x] Kolom `price_adjustment` memakai numeric bertanda agar dapat menyimpan nilai positif, nol, atau negatif tanpa mengunci arti bisnis.
-- Arti nilai dan apakah penyesuaian berlaku per peserta atau per Booking ditetapkan NUN; tidak menjadi CHECK sign di database.
+- Default V1 adalah nol; tidak ada biaya tambahan yang diasumsikan. Jika NUN kelak mengonfigurasi penyesuaian, nilai dan cakupan per peserta/Booking disimpan pada snapshot harga saat checkout. Ini tidak menghambat desain V1.
 
 ### 4.4 Peserta dan PII
 - [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, tanpa upload foto KTP, emergency contact name/relationship/phone. WNI-only adalah eligibility policy V1 dan tidak dikirim sebagai field nationality/region. Health/allergy notes optional.
@@ -81,14 +81,14 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [Engineering gap PAY-EXCEPTION-001] Under/overpayment atau nominal/tahap yang tidak cocok harus masuk exception/review dan tidak otomatis dianggap lunas. Schema belum memiliki aggregate untuk dana aktual yang belum dapat diakui sebagai PaymentTransaction; desain persistence dan rekonsiliasi merupakan pekerjaan engineering.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
 - [x] Payout sebagian/multiple payout dinonaktifkan pada baseline V1. Satu Refund yang disetujui memiliki satu payout sukses; percobaan gagal tetap dicatat.
-- [ ] Kebijakan pembatalan peserta: kelayakan, nominal refund/DP, alasan, tenggat, dan pengecualian.
+- [x] Kebijakan pembatalan peserta mengikuti Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
 - Mekanisme pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering ZiroCraft; tidak perlu meminta NUN menentukan urutan lock atau mekanisme database.
 - [x] Pembatalan oleh NUN dipisahkan dari pembatalan peserta. Pilihan pelanggan adalah refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan.
 - [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dicatat manual dengan bukti transfer dan reference.
-- [ ] NUN menetapkan alasan pembatalan peserta yang diterima, perlakuan DP, nominal/potongan, tenggat, pengecualian, penggantian peserta, dan reschedule.
-- [ ] NUN menetapkan konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
-- [ ] NUN menetapkan isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan.
-- [ ] NUN menetapkan SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
+- [x] Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, harga sama, mengikuti ketersediaan.
+- [x] Forfeiture H-3: peserta yang tidak melunasi sampai tenggat, slot, dan seluruh paid-share peserta hangus tanpa refund; tidak ada toleransi otomatis karena masih berkomunikasi.
+- [x] Pembatalan H-0 termasuk rentang di bawah H-7 dan menghasilkan refund 0% serta slot peserta hangus.
+- SLA refund publik tidak dijanjikan pada V1; proses pengembalian dana dicatat Admin dan dapat ditangani manual sesuai kemampuan metode pembayaran.
 - [ ] NUN menetapkan durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi.
 - [x] Gerbang paid checkout adalah tanggung jawab engineering: checkout berbayar production wajib diblokir sampai kebijakan refund resmi tersedia, dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Isi kebijakan tetap disediakan dan disetujui NUN.
 - Aktor/permission untuk menyetujui pembatalan dan refund ditetapkan melalui desain RBAC dan separation of duties oleh ZiroCraft; tidak menjadi pertanyaan desain untuk NUN.
