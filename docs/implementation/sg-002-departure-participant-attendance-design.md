@@ -1,6 +1,6 @@
 # SG-002 — Departure Participant Attendance Design V1
 
-> Status: Design proposal retained; live attendance is not present in the current Prisma schema or runtime. Four operational-policy decisions remain open and are listed in §9. Review those decisions after the repository-wide documentation audit; do not begin SG-002 implementation until the decisions and contracts are sufficiently mature and the product owner directs implementation. Current main stores participant presence/departure only in finalized DepartureHistoryParticipant snapshots.
+> Status: Design proposal retained; live attendance is not present in the current Prisma schema or runtime. The existing technical proposal requires a ZiroCraft Core contract review before implementation. Late arrival, walk-in acceptance, cancellation after check-in, and zero-participant finalization are NUN operating SOPs, not Core design decisions; do not encode them as tenant-neutral defaults or treat them as blockers to the Core mechanism. Current main stores participant presence/departure only in finalized DepartureHistoryParticipant snapshots.
 
 ## 1. Tujuan dan keputusan utama
 
@@ -17,7 +17,7 @@ Core decisions:
 - Booking confirmation use case invokes the Operations registration port in the same PostgreSQL transaction as Booking status CONFIRMED. Payment does not write Operations tables directly.
 - Live attendance is mutable before history finalization with expectedVersion and AuditEvent.
 - Finalized DepartureHistory is immutable. Corrections after finalization create a new history revision; they do not rewrite old snapshots or live attendance.
-- V1 has no walk-in attendee without a Booking; on-site participant must be registered through the existing Booking flow/use case before appearing on manifest.
+- Every attendance row must reference an existing BookingParticipant and its owning Booking/Departure through composite referential integrity. This prevents orphan attendance data; it does not decide whether NUN accepts walk-ins or how NUN handles on-site sales.
 - No customer account/OTP/invite link is introduced.
 
 ## 2. Verified physical baseline
@@ -96,7 +96,7 @@ History contains references and operational booleans/timestamps only; never copy
 | ACTIVE | Booking rescheduled before check-in | RESCHEDULED | Old row retained; create new ACTIVE row for target Departure |
 | CANCELLED/RESCHEDULED | Any attendance mutation | unchanged | Terminal for this Departure |
 
-Booking confirmation policy is decided: a successfully verified aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL payment (100%) changes Booking to CONFIRMED. Payment is not allocated to individual participants. SG-002 consumes the CONFIRMED lifecycle event and does not duplicate payment-policy logic.
+Booking confirmation policy is decided: a successfully verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or FULL payment (100%), changes Booking to CONFIRMED. Payment is not allocated to individual participants. SG-002 consumes the CONFIRMED lifecycle event and does not duplicate payment-policy logic.
 
 ### 4.2 Two independent operational axes
 
@@ -148,7 +148,7 @@ Payment owns payment verification; Booking owns Booking status transition; Opera
 - ABSENT auto-maps to NOT_DEPARTED.
 - History finalization locks Departure and attendance rows in stable order, validates completeness, creates immutable DepartureHistoryRecord + DepartureHistoryParticipant snapshot rows, and commits.
 - If Departure is cancelled before execution, registration rows become CANCELLED; history may be finalized with no active attendance roster and trip_execution_id NULL.
-- Empty active roster can be finalized; record an explicit reason in history/audit if required by NUN policy.
+- The Core contract must not impose a minimum participant count as an invariant. Whether NUN permits finalization with zero active participants, and any reason/approval requirement, belongs to NUN's operating SOP.
 
 ## 6. Corrections and audit
 
@@ -193,19 +193,22 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 10. Migration validation: every confirmed eligible participant has exactly one ACTIVE attendance row; no participant/booking/departure FK mismatch; all state combinations legal; history revisions immutable; no duplicate registration.
 11. Rollback preserves all DepartureHistoryRecord/Participant rows and does not delete BookingParticipant or evidence.
 
-## 9. Open gates
+## 9. Core contract review — ZiroCraft responsibility
 
-### PENDING NUN — operational policy
-1. **Late arrival:** can a participant arriving after planned departure still be marked PRESENT, and can they ever be marked DEPARTED after the group leaves?
-2. **Walk-ins:** V1 recommendation is no walk-in without a Booking record; does NUN require on-site walk-in booking flow?
-3. **Cancellation after check-in:** if a confirmed participant cancels after PRESENT, should registration become CANCELLED, or remain ACTIVE/PRESENT and be recorded NOT_DEPARTED?
-4. **Zero-active-participant finalization:** may a Departure with no active participants be finalized, and who must approve it?
+The items below are engineering decisions to reconcile against the full repository before implementation. They are not NUN SOP questions and should not be delegated to the client:
 
-### ENGINEERING — ZiroCraft
-- Exact lock order across Booking confirmation, Departure, attendance, and history finalization.
-- Correction endpoint idempotency/error semantics.
-- Legacy history backfill classification and history_schema_version.
-- Trigger/constraint strategy for valid state combinations and immutability after finalization.
+1. **Minimal record model:** confirm whether one current row per (Departure, BookingParticipant) is sufficient, and whether the separate registration, attendance, and departure state axes are all necessary for a reusable Core attendance mechanism.
+2. **Attendance facts:** define the minimum recorded facts (e.g. present/absent, server-recorded timestamp, actor) and whether actual departure is part of SG-002 or remains a separate Operations fact.
+3. **Correction semantics:** define who may correct a recorded fact, required reason, optimistic concurrency/version behavior, and append-only audit evidence.
+4. **Timestamp semantics:** server-generated event time, timezone/display behavior, and whether any correction may represent an earlier observed event without falsifying the original recorded time.
+5. **Authorization and privacy:** minimum read/manage/correct permissions, Departure scoping, PII minimization, and audit payload rules.
+6. **History boundary:** define the exact mapping from live attendance into immutable Departure History and how corrections after finalization are represented without rewriting prior history.
+7. **Booking integration:** preserve the confirmed SG-001 boundary—registration only after Booking becomes CONFIRMED, through an Operations port in the same transaction; no Payment-to-Operations table writes.
+8. **Idempotency and integrity:** unique participant/Departure registration, composite ownership FKs, duplicate request behavior, and transaction/lock order.
+
+### NUN operating SOP — outside Core design
+
+NUN owns the operational handling of late arrivals, walk-ins/on-site sales, cancellation after check-in, and whether/how a Departure with zero active participants may be finalized. Core records authorized attendance facts and provides generic controls; it does not choose the business outcome, cutoff, exception, or approval policy.
 
 ## 10. Acceptance criteria
 
@@ -226,7 +229,7 @@ No Prisma/SQL change is authorized by this design. Before implementation:
 
 ## 11. Design closure verdict
 
-The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified as a proposal. Four NUN decisions in §9 remain open and must be reviewed after the repository-wide documentation audit, together with API/authorization/traceability/transaction/data dictionary/DDL/readiness consistency. SG-002 consumes the settled SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. Implementation has not started.
+The live data model, two-axis state machine, Booking confirmation integration, history mapping, correction semantics, permissions, concurrency, migration, and acceptance tests are specified as a proposal. The Core contract review items in §9 must be reconciled with API/authorization/traceability/transaction/data dictionary/DDL/readiness. NUN operating SOPs listed separately in §9 are outside the Core design. SG-002 consumes the settled SG-001 Booking confirmation semantics and shares the SG-003/SG-004 TripExecution/Departure finalization contract. Implementation has not started.
 
 ## 12. Related documents
 
