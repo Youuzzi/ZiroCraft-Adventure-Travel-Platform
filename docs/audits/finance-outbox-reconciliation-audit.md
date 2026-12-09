@@ -151,4 +151,4 @@ Tabel dan laporan Finance membutuhkan permission Finance di backend. API publik 
 
 ## 12. Kesimpulan
 
-Desain schema/migration saat ini cukup untuk memulai implementasi Finance, batas Payment, Outbox, dan infrastruktur Notification tanpa menunggu kebijakan bisnis yang belum diputuskan. Pekerjaan tersisa adalah integration/concurrency test perilaku, konfigurasi provider, dan definisi laporan Finance secara eksplisit—bukan menambah tabel spekulatif.
+Schema/migration pada main menyediakan fondasi ledger, Outbox, dan Notification, tetapi belum cukup untuk menyatakan kontrak Payment/Finance siap diimplementasikan. Audit silang menemukan blocker PAY-EXCEPTION-001 (persistence dana diterima yang belum dapat diakui sebagai PaymentTransaction), API-ACCESS-001 (akses Booker pasca-checkout), dan API-ACCESS-002 (akses Request/Offer Private Trip). Ketiganya harus ditutup pada dokumentasi Domain/Database/API/Application/Security/Testing sebelum runtime bisnis dimulai. Setelah gerbang Docs-First ditutup, pekerjaan implementasi juga memerlukan integration/concurrency test, konfigurasi provider, dan definisi laporan Finance yang eksplisit.
