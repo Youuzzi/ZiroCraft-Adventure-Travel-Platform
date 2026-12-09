@@ -133,7 +133,7 @@ Centang di bawah ini hanya menyatakan artefak terkait sudah tersedia. **Centang 
 - [x] Baseline desain bisnis/engineering tersedia.
 - [x] Baseline schema dan migration telah digabung ke `main`.
 - [x] Kontrak API tersedia.
-- [x] Kontrak keamanan/unggahan Restricted Evidence tersedia.
+- [x] Kontrak perlindungan PII NIK dan batas Restricted Evidence generik tersedia; checkout NUN V1 tidak memiliki unggahan KTP/evidence identitas.
 - [x] Spesifikasi implementasi runtime backend tersedia.
 - [x] Kontrak integrasi frontend tersedia.
 - [x] Traceability pengujian khusus SG tersedia.
