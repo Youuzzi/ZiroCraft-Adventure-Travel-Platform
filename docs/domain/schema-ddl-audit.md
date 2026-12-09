@@ -20,7 +20,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 ## 2. Milestone schema yang sudah diimplementasikan
 
-- Persistence checkout SG-001 telah digabung melalui PR #40: perluasan field peserta, Booker attestation, checkout context, participant slot, dan unggahan sementara Restricted Evidence.
+- Persistence checkout SG-001 telah digabung melalui PR #40: perluasan field peserta, Booker attestation, checkout context, participant slot, dan artefak unggahan sementara Restricted Evidence dari rancangan lama. Keputusan Owner 9 Desember menghapus upload KTP; artefak lama tidak boleh digunakan dan harus dibersihkan melalui migration additive sebelum runtime checkout.
 - Isolasi purpose media SG-008 telah digabung melalui PR #46: purpose MediaAsset, MediaAssetUploadIntent, allowlist lima purpose, target finansial bertipe, association-purpose guard, publication guard, dan financial claim satu kali.
 - Migration penutupan scope SG-003 `20261208100000_sg003_execution_checklist_scopes` menambahkan `operational_checklists_scope_v1_ck`. Migration gagal secara tertutup jika terdapat nilai scope legacy/tidak dikenal; migration tidak menghapus atau mengklasifikasikan ulang row secara diam-diam.
 - DepartureCrewRosterEntry SG-004 tetap menjadi kemampuan schema yang didefinisikan secara terpisah, tetapi migration persistence belum dibuat. Manifest peserta V1 diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat.
@@ -30,7 +30,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 ### Booking dan Restricted Evidence
 
 - BookingParticipant bukan akun User.
-- Record context/slot unggahan checkout SG-001 saat ini merupakan state intake sementara; KTP_FRONT NUN V1 di-claim menjadi RestrictedEvidenceRecord.
+- Record context/slot checkout SG-001 saat ini merupakan state intake sementara. NUN V1 hanya mengirim NIK sebagai teks; tidak ada upload KTP, KTP_FRONT, claim RestrictedEvidenceRecord, atau prasyarat scanner pada checkout.
 - Constraint KTP/NIK/ktp_address saat ini merupakan perilaku fisik khusus NUN V1 dan tetap menjadi discrepancy reuse Core sampai migration dokumen identitas berbasis policy diterapkan.
 - Desain target Core menggunakan jenis dokumen identitas generik, konteks penerbit bila diwajibkan, referensi identitas terenkripsi, alamat terdaftar generik, serta kebutuhan Restricted Evidence yang ditentukan policy.
 - Restricted Evidence tetap terenkripsi/privat dan tidak pernah menjadi MediaAsset.
