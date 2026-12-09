@@ -4,7 +4,7 @@
 
 ## 1. Baseline schema
 
-- Main has 100 models/tables and 876 scalar columns. The pre-SG-001 baseline was 96 tables/808 columns. SG-001 checkout persistence merged via PR #40; SG-008 media-purpose isolation merged via PR #46; SG-003 execution-checklist scope constraint merged via PR #61. Main has eight migrations, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. The latest full successful main validation of this schema baseline was CI #47932644722; subsequent commits in this documentation audit do not alter Prisma or migrations. No production deployment has occurred.
+- Main has 100 models/tables and 876 scalar columns. SG-001 checkout persistence merged via PR #40; SG-008 media-purpose isolation merged via PR #46; SG-003 execution-checklist scope constraint merged via PR #61. Main has eight migrations, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. The latest full successful main validation of this schema baseline was CI #47932644722; subsequent commits in this documentation audit do not alter Prisma or migrations. No production deployment has occurred. V1 participant manifest is derived from confirmed Booking participants and eligible CapacityAllocation; no attendance table is required.
 - Logical Schema dan Data Dictionary are maintained canonical design documents and are reconciled to the current 100-table / 876-column Prisma schema, including SG-001, SG-003 scope closure, and SG-008.
 - Delapan migration berada pada main setelah SG-003 scope closure:
   1. `20261205080000_initial_schema`
@@ -40,7 +40,6 @@ Domain CMS, Catalog, Pricing, Scheduling, Booking, Payment, Cancellation/Refund,
 | Gap | Status pada main | Consequence |
 |---|---|---|
 | SG-001 direct checkout participant persistence | Merged to main via PR #40; migration and Prisma schema passed PR CI #47816998631 and main CI #47817463800 | Main now contains the participant fields and Booker-level attestation with PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload; public runtime remains unimplemented. Perluasan model + Booker-level checkout attestation, PublicCheckoutContext, CheckoutParticipantSlot, TemporaryRestrictedUpload; satu Booker dapat mengisi seluruh peserta, upload KTP private di-claim menjadi RestrictedEvidenceRecord pada transaksi Booking. No customer account, OTP, atau participant intake link. |
-| SG-002 DepartureParticipantAttendance | Belum dimigrasikan | Live attendance terpisah dari immutable departure history belum tersedia |
 | SG-003 PRE_TRIP readiness/persistence | Dihapus dari scope V1; migration main membatasi CHECK ke ON_TRIP/POST_TRIP only | Tidak ada DeparturePreparation atau PRE_TRIP checklist template; migration menolak legacy/unknown scope tanpa menghapus data |
 | SG-004 minimal Departure crew roster | Belum dimigrasikan | Roster sederhana per Departure masih berupa proposal; execution-bound CrewAssignment tetap terpisah |
 | SG-005 DurableRateLimitBucket | Selesai dan merged | Digunakan oleh durable multi-instance rate limiting |

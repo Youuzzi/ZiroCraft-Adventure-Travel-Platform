@@ -44,7 +44,7 @@ Never put full NIK, identity document contents, payment proof bytes, raw tokens,
 
 ## Restricted evidence and retention
 - Operational participant data, Departure Historical Records, Restricted Evidence Archive, and audit events remain separate layers.
-- Historical roster snapshots preserve participant references and attendance facts without copying names, NIK, or document contents.
+- Departure History snapshots preserve registered participant references without recording physical attendance or copying names, NIK, or document contents.
 - Restricted evidence is encrypted in private object storage with key reference, checksum, retention basis, and retention-policy reference. It is not a CMS MediaAsset/public URL.
 - Legal Hold applies only to explicitly linked subjects while the case is active. Polymorphic subject pointers are validated against an allowlist in the service layer.
 - No automated deletion occurs without an ACTIVE, approved retention policy. Retention durations remain unset until NUN/legal review establishes the applicable basis.

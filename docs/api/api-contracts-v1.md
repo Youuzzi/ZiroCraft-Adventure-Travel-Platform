@@ -229,8 +229,6 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/operations/departures/{id}/manifest` | `operations.manifest.read` + PII permission sesuai field | Registered roster, participant reference, Booking reference, intake completeness | — |
-| GET `/admin/operations/departures/{id}/attendance` | `operations.attendance.read` | Attendance/actually-departed facts | — |
-| PUT `/admin/operations/departures/{id}/participants/{participantId}/attendance` | `operations.attendance.manage` | `wasPresent`, `actuallyDeparted`, reason | Wajib |
 | POST `/admin/operations/departures/{id}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
 | GET `/admin/operations/departures/{id}/execution` | `operations.execution.read` | TripExecution state | — |
 | POST `/admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
@@ -248,7 +246,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | GET `/admin/operations/departures/{id}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
 | POST `/admin/operations/departures/{id}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
 
-Manifest membedakan registered participants, attendance, dan actually departed. SG-002 live attendance dan SG-004 simple Departure crew roster masih memerlukan schema/runtime implementation. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
+Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang eligible. Core V1 tidak mencatat kehadiran fisik atau actual-departure; NUN menangani konfirmasi dan koordinasi peserta secara personal. SG-004 simple Departure crew roster merupakan kontrak terpisah. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
 
 ## 8. Finance
 
@@ -317,7 +315,6 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`.
-- Operations/Crew: `operations.manifest.read`, `operations.attendance.read`, `operations.attendance.manage`, `operations.execution.read`, `operations.execution.manage`, `operations.checklist.read`, `operations.checklist.manage`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.crew.roster.read`, `operations.crew.roster.manage`, `crew.read`, `crew.manage`, `crew.pii.read`.
 - Finance: `finance.read`, `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/Evidence/Retention: `audit.read`, `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
@@ -341,6 +338,6 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment selected at 50%, 60%, or 70% of total Booking amount or FULL 100% is verified. The transition is system-owned and invokes Operations attendance registration atomically.
+- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment selected at 50%, 60%, or 70% of total Booking amount or FULL 100% is verified. The transition is system-owned. Confirmed Booking participants become eligible for the Departure manifest; no attendance record or Operations registration workflow is created.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).

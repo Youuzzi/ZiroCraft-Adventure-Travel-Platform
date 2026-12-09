@@ -25,13 +25,13 @@ If this document appears to conflict with a higher-authority source, stop the af
 - Server-side validation, age eligibility, encryption, masking, audit, idempotency, and abuse controls.
 - Atomic initial Booking creation and PaymentObligation creation.
 - Payment instructions/submission boundary and verified-payment confirmation hand-off.
-- Operations registration through the SG-002 port.
+- Departure manifest eligibility through confirmed Booking and CapacityAllocation reads; no attendance registration port.
 - Expiry, cleanup, retry, and reconciliation behavior.
 
 ### Explicitly out of scope
 - Customer account, password, OTP, participant self-confirmation, participant intake token, invitation/link delivery, guardian/minor flow, WNA checkout, KTP_BACK, public refund request form, hosted payment redirect, and direct Booking writes to Operations tables.
 - Selecting a storage/scanner vendor or claiming an adapter exists.
-- Implementing SG-002 attendance runtime in this SG. SG-001 calls its approved port only.
+- Implementing an attendance subsystem. Booking confirmation only changes Booking/payment state; the manifest is derived from confirmed Booking participants and eligible allocations.
 - Production rollout until all operational and security gates are signed off.
 
 ## 3. Runtime module boundaries
@@ -150,7 +150,7 @@ Transaction:
 - Lock resources in the canonical lock order in the frozen SG-001 design.
 - Revalidate capacity, Departure/product state, price snapshot inputs, context state, idempotency, and evidence claimability after locks.
 - Create Booking as `PENDING_PAYMENT`, Booker snapshot/attestation, exactly one BookingParticipant per submitted participant, restricted evidence claims, immutable product/package/Meeting Point/itinerary/price/terms/refund-policy snapshots, add-ons, CapacityAllocation/counter, one PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and one-time context completion.
-- Do not create DepartureParticipantAttendance during checkout.
+- Do not create attendance records during checkout or Booking confirmation.
 - Commit all database facts atomically.
 
 ### 7.2 Private Trip Offer acceptance
@@ -186,9 +186,9 @@ Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Payment proof submission is not a recognized transaction and does not confirm Booking.
 - Only accepted verification and recorded recognized payment facts may invoke the Booking confirmation use case.
 - A verified aggregate Booking-level DP payment selected at 50%, 60%, or 70% of the total Booking amount, or verified FULL payment (100%), triggers confirmation according to the frozen contract. The system does not allocate payment amounts/statuses to individual participants.
-- The Booking confirmation use case updates Booking and invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction through the SG-002 port.
-- It creates exactly one ACTIVE/PENDING/PENDING attendance row per BookingParticipant. Booking must not write Operations tables directly.
-- If the Operations port fails, the entire confirmation transaction rolls back. No confirmed Booking may exist without its attendance registration.
+- The Booking confirmation use case updates Booking and payment facts in the same PostgreSQL transaction. It does not invoke an Operations attendance port.
+- Confirmed Booking participants become eligible for the Departure manifest. No attendance row is created and Booking does not write Operations tables.
+- If Booking/payment persistence fails, the confirmation transaction rolls back. No separate Operations attendance registration is part of this transaction.
 - Duplicate verification/confirmation is idempotent. A late, duplicate, underpaid, overpaid, or wrong-stage submission follows the documented exception path and cannot silently confirm Booking.
 
 ## 9. Data protection, authorization, and audit
@@ -214,8 +214,8 @@ Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
 | Same key, different payload | Deterministic conflict |
 | Capacity lost before commit | Roll back; no partial Booking/evidence claim |
 | Storage/scanner unavailable | Fail closed; preserve retryable state where safe |
-| DB transaction failure | Roll back all Booking facts; no attendance row |
-| Operations registration failure on confirmation | Roll back Booking confirmation and attendance together |
+| DB transaction failure | Roll back all Booking facts; no attendance record |
+| Booking confirmation persistence failure | Roll back Booking confirmation and payment facts together |
 | Cleanup vs claim race | Row reservation protocol chooses one winner; never delete claimed/legal-held object |
 | Worker crash | Outbox retry and reconciliation; operations idempotent |
 
@@ -236,7 +236,7 @@ Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse
 5. Implement Restricted Evidence adapter/worker lifecycle and claim/cleanup.
 6. Implement Open Trip checkout transaction.
 7. Implement Private Trip Offer acceptance using the same invariants.
-8. Implement payment submission/verification integration and SG-002 confirmation port.
+8. Implement payment submission/verification integration and confirmed-Booking manifest read model.
 9. Implement observability, reconciliation workers, and operational runbooks.
 10. Complete all unit, PostgreSQL, adapter, API, security, concurrency, browser, and E2E tests before activation.
 
@@ -266,7 +266,7 @@ These gates do not authorize inventing new schema fields or reopening closed dec
 - Encryption/decryption, masking, permission separation, reason/step-up, audit redaction, key rotation and recovery evidence.
 - PostgreSQL transaction rollback, capacity race, idempotency, duplicate request, evidence claim/cleanup race, and lock-order tests.
 - Open Trip and Private Trip Offer acceptance end-to-end.
-- Payment stage/amount boundary, verification, duplicate/late submission, and atomic SG-002 confirmation rollback tests.
+- Payment stage/amount boundary, verification, duplicate/late submission, and atomic Booking/payment confirmation rollback tests.
 - Outbox/worker retry, reconciliation, retention/legal hold, and operational runbook exercises.
 - No production-readiness claim until actual provider, target database, security, and operational evidence exists.
 

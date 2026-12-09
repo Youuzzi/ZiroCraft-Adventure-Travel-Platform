@@ -1,13 +1,13 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). PR #66–#73 hanya menyelaraskan dokumentasi API, Schema, Business/Product, Architecture, Backend, Frontend, Security, dan Testing; tidak mengubah Prisma schema atau migration. SG-002 attendance remains a documented schema proposal and has not been migrated; its remaining NUN decisions are reviewed after the documentation audit. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). Physical attendance tracking is not part of V1; the participant manifest is derived from confirmed Booking and eligible CapacityAllocation. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
 
 ## 1. Kondisi desain saat ini
 
-- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent). The pre-SG-001 historical baseline was 96 tables/808 columns.
+- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent).
 - DDL Design maps all 100 implemented tables on main. Main has eight migrations; migration SG-003 scope closure adds no table/column and only a fail-closed ON_TRIP/POST_TRIP scope CHECK.
 - Main catalog baseline has 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. These counts are verified by PostgreSQL 18.7 catalog assertions in main CI.
-- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik; security replacement PR #29 telah merged dan CI #181/#182 lulus pada baseline tersebut.
+- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
 - Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -121,7 +121,7 @@ Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan b
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] Logical Schema, Data Dictionary, DDL, and Prisma are aligned: 100 tables / 876 columns and eight migrations on main, including the SG-003 scope CHECK.
-- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-002 attendance and SG-004 roster remain explicitly proposed, not migrated.
+- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-004 roster persistence remains a separate implementation capability; physical attendance tracking is not part of V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
@@ -135,20 +135,19 @@ Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan b
 
 ## 8. Urutan kerja berikutnya
 
-1. Selesaikan audit semantik seluruh dokumentasi dan rekonsiliasi dokumen yang masih stale terhadap `main`.
-2. Setelah audit dokumentasi ditutup, review SG-002 bersama NUN dengan membahas keputusan bisnis yang masih terbuka satu per satu.
-3. Jangan menyiapkan migration atau memulai implementasi SG-002 sebelum keputusan NUN dan kontrak API/schema cukup matang serta product owner memberi instruksi implementasi.
-4. Workstream lain mengikuti urutan implementasi yang ditetapkan setelah audit; setiap dependensi ke Operations attendance port harus tetap dinyatakan sebagai dependency yang belum tersedia.
-5. Uji runtime database roles, audit redaction, Legal Hold/retention worker, Restricted Evidence authorization, seed/reference data, upgrade path, query plans, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
-6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
+1. Implementasikan backend modules berdasarkan ownership, API contracts, transaction boundaries, authorization, and acceptance tests yang sudah ditetapkan.
+2. Prioritaskan Booking/Payment runtime, Restricted Evidence lifecycle, manifest read model, CMS/Catalog, dan Scheduling sesuai dependency.
+3. Implementasikan roster kru sederhana setelah schema/API contract dan migration disetujui.
+4. Lengkapi integration/concurrency/security tests, provider/storage adapters, observability, backup/restore, dan deployment gates.
+5. Jangan membangun attendance/check-in workflow; konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN.
 
-**Status:** fondasi database siap menjadi basis implementasi backend. Ini bukan pernyataan bahwa backend V1 atau deployment production sudah selesai.
+## Schema implementation boundaries
 
-
-
-## Schema gaps discovered during implementation blueprinting
-
-Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted Evidence upload binding) serta SG-008 (MediaAsset purpose/upload-intent isolation); SG-003 tidak memiliki PRE_TRIP persistence dan checklist scope sudah dibatasi ke ON_TRIP/POST_TRIP melalui PR #61. Gap schema yang masih berupa proposal V1 adalah live attendance terpisah dari Departure History (SG-002; belum dimigrasikan) dan minimal Departure-scoped crew roster (SG-004; belum dimigrasikan). SG-005 durable rate limiting dan SG-006 MFA challenge-expiry decision telah diselesaikan di main. Proposal SG-002/SG-004 tidak boleh dianggap sebagai tabel yang sudah dimigrasikan. Rujuk [Blueprint Resolusi Schema Gaps V1](../implementation/schema-gap-resolution-blueprint.md), [SG-002 Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md), dan [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) untuk status dan batas masing-masing.
+- SG-001 checkout and Restricted Evidence upload persistence are present in the main schema.
+- SG-008 MediaAsset purpose and upload-intent persistence are present in the main schema.
+- PRE_TRIP readiness persistence is not part of V1.
+- The participant manifest is derived from confirmed Booking participants and eligible CapacityAllocation records; no attendance table or attendance API is required.
+- SG-004 minimal Departure crew roster persistence remains a separate implementation capability.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 

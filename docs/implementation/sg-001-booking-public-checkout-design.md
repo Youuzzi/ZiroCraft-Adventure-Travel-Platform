@@ -14,9 +14,9 @@ Keputusan CONFIRMED yang menjadi invariant:
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
 - Open Trip dan Private Trip sama-sama menggunakan inline participant checkout. Private Trip tetap harus menerima peserta aktual sesuai jumlah Offer yang disetujui.
 - FULL = 100%. DP = satu pembayaran dengan pilihan 50%, 60%, atau 70%, diikuti satu pelunasan seluruh sisa. Backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
-- Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran awal agregat pada tingkat Booking diverifikasi (DP 50%, 60%, atau 70%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai seluruh saldo dilunasi paling lambat H-3. Sistem tidak melacak pembayaran/status per peserta. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
+- Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran awal agregat pada tingkat Booking diverifikasi (DP 50%, 60%, atau 70%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai seluruh saldo dilunasi paling lambat H-3. Sistem tidak melacak pembayaran/status per peserta. Perubahan status Booking dan fakta pembayaran harus atomik; peserta confirmed otomatis eligible untuk manifest dari Booking dan CapacityAllocation.
 
-## 2.1 Main schema after SG-001 and historical baseline
+## 2.1 Current main schema
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
@@ -25,7 +25,7 @@ Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration i
 - The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
-Those two baseline migrations predate SG-001; the current main migration chain now also includes `20261207100000_sg001_booking_public_checkout`. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
+The current main migration chain includes `20261207100000_sg001_booking_public_checkout`. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
 ## 2. Batas domain dan ownership
 
@@ -38,7 +38,6 @@ Those two baseline migrations predate SG-001; the current main migration chain n
 | RestrictedEvidenceRecord | Restricted Evidence | Permanen sesuai retention policy setelah claim |
 | CapacityAllocation/counter | Scheduling | Dibuat atomik bersama Booking |
 | PaymentObligation | Payment | Dibuat atomik bersama Booking |
-| DepartureParticipantAttendance | Operations | Dibuat hanya saat Booking berubah menjadi CONFIRMED melalui Operations port dalam transaksi konfirmasi terpisah; tidak dibuat pada PENDING_PAYMENT checkout |
 | AuditEvent/OutboxMessage/IdempotencyRecord | Platform infrastructure | Append-only/retention sesuai kontrak masing-masing |
 
 Booking Orchestrator mengoordinasikan use case, tetapi tidak mengambil alih ownership tabel Scheduling, Payment, Operations, atau Evidence. Semua module writes menggunakan owning-module application ports dan satu transaction context PostgreSQL. Tidak ada HTTP/provider/storage/scanner call di dalam transaksi.
@@ -241,18 +240,19 @@ Use the existing global lock order and avoid introducing reverse dependencies:
 5. Create/resolve Booker under the no-PII-dedup rule; create Booking and all BookingParticipant records.
 6. Create KTP RestrictedEvidenceRecord rows and set each temporary upload CLAIMED with claimed_evidence_record_id; composite participant+booking FK prevents cross-booking association.
 7. Create BookingAddOn, BookingPriceSnapshot/lines, BookingRefundPolicySnapshot, PaymentObligation, CapacityAllocation/counter update, initial BookingStatusHistory, AuditEvent, OutboxMessage, and Idempotency result.
-8. Do NOT create DepartureParticipantAttendance during initial checkout: Booking remains PENDING_PAYMENT. Attendance rows are registered only when Booking transitions to CONFIRMED, through the separate confirmation transaction defined in SG-002. Booking does not write Operations tables directly.
+8. Do not create attendance records during checkout or Booking confirmation. Booking remains PENDING_PAYMENT until payment verification; when it becomes CONFIRMED, participant rows become eligible for the Departure manifest through Booking and CapacityAllocation reads. Booking does not write Operations tables.
 9. Mark context COMPLETED and commit.
 
 All DB mutations above are one PostgreSQL transaction. Object storage and scanner are pre-transaction side effects; they are not part of SQL commit. If any DB step fails, Booking, participants, evidence rows, upload claims, allocation/counter, payment obligation, audit/outbox, and idempotency result roll back together. A previously CLEAN temporary object remains unclaimed and retryable while its context remains valid.
 
 Private Trip acceptance uses the same participant and evidence contract. The accepted Offer fixes the agreed participant_count; checkout participants must equal it exactly. The transaction must also atomically accept the Offer once, create/assign Departure as specified by the existing Private Trip transaction contract, allocate one GROUP capacity unit, and create the Booking/PaymentObligation. No second Booking can be created from the same Offer.
 
-### 6.2.1 Booking confirmation and Operations registration (separate transaction)
+### 6.2.1 Booking confirmation and manifest eligibility
 
-When the authoritative Booking lifecycle transitions a Booking from a non-confirmed state to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as the Booking status/confirmed_at update. It creates exactly one ACTIVE/PENDING/PENDING `DepartureParticipantAttendance` row for every BookingParticipant. The unique Departure + BookingParticipant key makes retry idempotent. If the Operations port fails, the Booking confirmation transaction rolls back; there is no confirmed Booking without the required attendance registration.
+When Booking transitions to `CONFIRMED`, the Booking confirmation use case persists the Booking/payment state atomically. The participant rows become eligible for the Departure manifest when their CapacityAllocation remains eligible. The manifest is a read model over BookingParticipant and CapacityAllocation; no attendance row, Operations registration port, or additional attendance transaction is created.
 
-The payment verification outcome triggers this use case under the confirmed V1 policy: a verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or verified FULL payment (100%) transitions Booking to CONFIRMED. Payment is not allocated to individual participants. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
+NUN handles personal attendance confirmation, reminders, late-arrival handling, and participant coordination through its operational channels such as WhatsApp. Core V1 does not store check-in, present/absent, or actual-departure outcomes.
+
 
 ### 6.3 Idempotency and lost response
 
@@ -356,8 +356,8 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 - Use opaque high-entropy context token in HttpOnly cookie; store keyed digest only.
 - Bind context to checkout kind + typed Departure or PrivateTripOffer target; no polymorphic FK.
 - Lock context and upload rows only after canonical Departure/Offer locks; cleanup workers never acquire those parent locks in reverse order.
-- Initial checkout transaction: Booking, BookingParticipant, RestrictedEvidenceRecord metadata/claim, add-ons and snapshots, CapacityAllocation/counter, PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and context completion. `history` here means BookingStatusHistory only — never DepartureHistory. Do not create `DepartureParticipantAttendance` in this transaction because Booking remains `PENDING_PAYMENT`.
-- Separate Booking-confirmation transaction: when Booking actually transitions to `CONFIRMED`, invoke the SG-002 Operations registration port in the same PostgreSQL transaction as Booking status/history/audit/outbox changes. This transaction creates attendance rows exactly once; it is not part of public checkout.
+- Initial checkout transaction: Booking, BookingParticipant, RestrictedEvidenceRecord metadata/claim, add-ons and snapshots, CapacityAllocation/counter, PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and context completion. `history` here means BookingStatusHistory only — never DepartureHistory. No attendance record is created during checkout or confirmation; the manifest reads confirmed Booking participants and eligible CapacityAllocation.
+- Booking confirmation transaction: persist Booking/payment facts atomically. Confirmed participant rows become eligible for the manifest through Booking and CapacityAllocation; no attendance row or Operations registration port is involved.
 - Keep scanner/storage side effects outside SQL transaction; reconcile object state independently.
 - Use explicit legacy/new intake discriminator when old rows cannot be made complete without inventing PII.
 
@@ -390,8 +390,8 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 - Same key/different request: conflict; no second Booking.
 - One upload cannot be claimed by two participants or two Bookings.
 - Two different idempotency keys cannot finalize one context twice.
-- SQL rollback during initial checkout leaves no partial Booking/participant/evidence claim/allocation/payment obligation/BookingStatusHistory/audit/outbox/idempotency rows; no attendance row is created by checkout.
-- Failure of the separate Booking-confirmation/Operations registration transaction rolls back both the CONFIRMED transition and attendance registration.
+- SQL rollback during initial checkout leaves no partial Booking/participant/evidence claim/allocation/payment obligation/BookingStatusHistory/audit/outbox/idempotency rows; no attendance record is created by checkout or confirmation.
+- Failure of Booking/payment confirmation rolls back the Booking transition and payment facts together.
 - Lost response returns the same Booking on retry.
 - Private Trip Offer accepted once; participants equal Offer participant_count; one GROUP allocation and one Booking.
 - Cleanup/claim race never deletes claimed or legal-held object.

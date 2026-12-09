@@ -42,7 +42,7 @@ The only V1 purposes are:
 - `REFUND_PROOF`
 - `EXPENSE_ATTACHMENT`
 
-`OPERATIONAL_PRIVATE` is excluded until a real Operations/Crew association exists. `PUBLIC_CONTENT` is a superseded proposal and must not be reintroduced. KTP/RestrictedEvidence remains a separate encrypted subsystem.
+`OPERATIONAL_PRIVATE` is excluded until a real Operations/Crew association exists. `PUBLIC_CONTENT` is not an allowed MediaAsset purpose. KTP/RestrictedEvidence remains a separate encrypted subsystem.
 
 | Purpose | Owner domain | Default visibility | Public delivery |
 |---|---|---|---|

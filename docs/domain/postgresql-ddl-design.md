@@ -224,7 +224,7 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (10
 ### 4.7 Operations, notifications, audit
 
 | `departure_history_records` | `departure_id → departures`, `trip_execution_id → trip_executions` nullable, `captured_by_user_id → users` nullable | UNIQUE (departure_id, revision_number); snapshot immutable; koreksi sebagai revisi append-only |
-| `departure_history_participants` | `departure_history_record_id → departure_history_records`, `participant_id → booking_participants` nullable ON DELETE SET NULL | UNIQUE (departure_history_record_id, participant_reference_snapshot); was_present dan actually_departed nullable sampai finalisasi; tanpa nama/NIK/dokumen identitas |
+| `departure_history_participants` | `departure_history_record_id → departure_history_records`, `participant_id → booking_participants` nullable ON DELETE SET NULL | UNIQUE (departure_history_record_id, participant_reference_snapshot); was_present, actually_departed, dan attendance_recorded_at remain nullable compatibility columns in the physical schema and are not populated by V1; no name/NIK/document content is stored |
 | `data_retention_policies` | `approved_by_user_id → users` nullable | UNIQUE (data_category, policy_version), partial UNIQUE (data_category) WHERE status='ACTIVE'; retention_days >= 0 bila terisi; status IN ('DRAFT','ACTIVE','RETIRED'); retention_action IN ('DELETE','ANONYMIZE','ARCHIVE'); ACTIVE wajib punya duration dan approver; no automated deletion before activation |
 | `restricted_evidence_records` | `participant_id → booking_participants` nullable, `booking_id → bookings` nullable, `retention_policy_id → data_retention_policies` nullable, `created_by_user_id → users` nullable; composite `(participant_id,booking_id) → booking_participants(id,booking_id)` | KTP_FRONT requires participant+Booking pair; partial unique one KTP_FRONT per participant (the participant belongs to one Booking); encrypted private object storage; ON DELETE RESTRICT; retention_basis documented; access audited |
 | `legal_hold_cases` | `opened_by_user_id → users`, `closed_by_user_id → users` nullable | UNIQUE case_reference; CHECK status IN ('OPEN','CLOSED'); reason/authority and actors recorded; OPEN holds only linked subjects |
@@ -232,7 +232,6 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (10
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
-| `departure_participant_attendances` | SG-002 proposed: `departure_id → departures`, `booking_id → bookings`, `booking_participant_id → booking_participants`, actor refs → users | Proposed composite ownership FKs, one active participant/Departure, separate registration/attendance/departure axes, correction/version/audit invariants; not migrated and detailed constraints remain under SG-002 review |
 | `trip_executions` | `departure_id → departures` | UNIQUE departure_id; CHECK status IN ('IN_PROGRESS','COMPLETED','ABORTED'); started_at NOT NULL; completed_at >= started_at; created only when Departure actually starts |
 | `operational_checklists` | — | CHECK scope IN ('ON_TRIP','POST_TRIP'); enforced by `operational_checklists_scope_v1_ck`; legacy/unknown scope causes migration preflight failure |
 | `checklist_items` | `operational_checklist_id → operational_checklists` | sort_order >= 0; index (checklist_id, sort_order) |

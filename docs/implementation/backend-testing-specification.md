@@ -1,7 +1,5 @@
 # Spesifikasi Pengujian Backend V1
 
-> **Current scope:** SG-003/SG-004 replacement scenarios SG003-OPS-001..004 and SG004-ROSTER-001..006 are the active V1 acceptance baseline. Earlier SG003-PREP and SG004-CREW scenarios are historical/superseded. See [controlled amendment](./sg-003-sg-004-operational-simplification-amendment.md).
-
 
 > Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
 
@@ -66,7 +64,6 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-MINIMUM | Unsupported `depositPercentage` values (including values below 50%, above 70%, or non-50/60/70 values) under DEPOSIT_AND_BALANCE | Underpayment/invalid stage follows exception review and cannot confirm Booking; FULL remains the separate 100% plan |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
-| OPS-ATTENDANCE | Dua admin memperbarui attendance peserta sama; PENDING vs ABSENT; DEPARTED tanpa PRESENT; participant/Departure mismatch; Booking cancelled/expired | State konsisten; composite scope enforced; stale version ditolak; cancelled roster excluded; correction auditable; invalid transition ditolak |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
 | IAM-TOTP | Dua request memakai TOTP counter sama | Hanya satu diterima |
@@ -89,27 +86,17 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
 - Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
 - Private Trip Offer acceptance uses a context bound to that exact Offer, requires the matching context cookie, and requires one CLEAN slot-bound upload per participant; two concurrent accepts create one Booking and one GROUP allocation.
-- Initial checkout SQL rollback after evidence row, allocation, payment obligation, BookingStatusHistory, audit/outbox, or idempotency write leaves no partial checkout DB state and creates no attendance row; uploaded CLEAN object remains retryable if context valid.
-- Separate Booking-confirmation transaction rollback leaves neither Booking CONFIRMED nor partial attendance registration when Operations port fails.
+- Initial checkout SQL rollback after evidence row, allocation, payment obligation, BookingStatusHistory, audit/outbox, or idempotency write leaves no partial checkout DB state and does not create attendance data; uploaded CLEAN object remains retryable if context valid.
+- Booking confirmation transaction rollback leaves neither a confirmed Booking nor partial payment/Booking state.
 - Cleanup worker races claim through the DB-mediated DELETING reservation: if claim wins, no object deletion; if reservation wins, claim is rejected. Exact-version delete retries, already-missing-object reconciliation, and Legal Hold checks are idempotent.
 - Legacy Booking/BookingParticipant rows remain intake version 0, readable, and are not fabricated/backfilled with invented PII. V1 Booking commit requires one Booker attestation, exact participant_count complete records, and one KTP_FRONT evidence record per participant.
 
-## SG-002 detailed acceptance suite
 
-Canonical model, registration timing, and state transitions: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md). Add at least:
-- Booking PENDING_PAYMENT creates no attendance; Booking CONFIRMED creates exactly one ACTIVE/PENDING/PENDING row per participant in the same transaction.
 - Operations registration failure rolls back Booking confirmation; duplicate confirmation is idempotent.
 - Composite FKs reject participant/Booking/Departure mismatches.
 - CANCELLED/RESCHEDULED registration is terminal and excluded from active manifest; it remains available in history/audit.
-- All five allowed attendance/departure combinations pass; every other combination fails at DB level.
-- ABSENT automatically sets NOT_DEPARTED; DEPARTED requires PRESENT.
 - Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
-- Stale expectedVersion returns conflict; concurrent check-in/outcome updates cannot lost-update.
-- Finalization blocks ACTIVE/PENDING attendance and PRESENT/PENDING departure; cancelled/rescheduled rows do not block.
-- Finalization snapshots registration status, attendance/departure booleans/timestamps without PII.
-- Live attendance and history rows are immutable after finalization; correction creates a new revision with revision_reason and preserves old revision bytes/rows.
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
-- Attendance persistence rejects any row whose participant, Booking, and Departure ownership chain does not match; this is a referential-integrity test, not a NUN walk-in policy.
 
 ## SG-003 — simplified PRE_TRIP scope
 
@@ -222,8 +209,8 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 ## 10. Operations, Crew, Finance, and Outbox suite
 
 - Manifest mengagregasi seluruh Booking pada Departure.
-- Registered, attendance, dan actually departed berbeda dan dapat direkonsiliasi.
-- Operational attendance row dibuat idempotently saat Booking participant didaftarkan; PENDING tidak disamakan dengan ABSENT; DEPARTED mensyaratkan PRESENT; composite Booking/Departure/participant integrity dan correction reason diuji pada PostgreSQL.
+- Manifest hanya menampilkan peserta terdaftar dari Booking CONFIRMED dan CapacityAllocation eligible; konfirmasi kehadiran tetap SOP NUN.
+- Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port; manifest hanya membaca Booking dan CapacityAllocation.
 - TripExecution start has no PRE_TRIP readiness dependency. Checklist template scope is ON_TRIP/POST_TRIP only; the database rejects PRE_TRIP templates. Departure crew roster CRUD is scoped, audited, and independent from execution-bound CrewAssignment; no automatic handoff, multi-role, overlap, or buffer engine is required.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.

@@ -1,6 +1,6 @@
 # Model Domain dan Kepemilikan Data
 
-> Status: Model domain kanonis V1 yang telah direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema (100 tabel/876 kolom pada main setelah PR #46; historical pre-SG-001 baseline 96/808). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
+> Status: Model domain kanonis V1 yang telah direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema (100 tabel/876 kolom pada main setelah PR #46). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
 
 ## Tujuan dan batas model
 
@@ -162,7 +162,6 @@ Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak 
 | TripExecution | Catatan pelaksanaan untuk Departure yang dijalankan |
 | OperationalChecklist | Template checklist eksekusi ON_TRIP atau POST_TRIP; PRE_TRIP tidak menjadi scope template V1 |
 | ChecklistRecord | Snapshot checklist ON_TRIP/POST_TRIP yang terikat pada TripExecution |
-| DepartureParticipantAttendance | Fakta operasional registration, presence, dan actual departure per BookingParticipant/Departure |
 | CrewProfile | Profil Guide, Assistant, Porter, dokumenter, atau peran lapangan lain; bukan User/Admin account |
 | DepartureCrewRosterEntry | Roster administratif CrewProfile per Departure dengan role label bebas, catatan opsional, dan audit; tidak memiliki state konfirmasi atau handoff |
 | CrewAssignment | Fakta kru aktual yang terikat pada TripExecution; independen dari roster Departure dan tanpa source link ke roster |

@@ -100,7 +100,6 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 
-11–14. Late arrival, walk-in/on-site sales, cancellation after check-in, and zero-active-participant finalization are NUN operating SOPs, not Core design decisions. Do not treat them as unresolved SG-002 schema/API questions or encode them as shared Core defaults.
 15–21. Pertanyaan PRE_TRIP dan automation crew sebelumnya telah ditutup/dikeluarkan dari V1 melalui controlled amendment PR #60; jangan ajukan kembali sebagai pending NUN decisions. Role vocabulary kru tetap editable text dan bukan blocker.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
@@ -114,7 +113,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Checkout/API must expose `depositPercentage` as the fixed allowlist `50 | 60 | 70` when `paymentPlan=DEPOSIT_AND_BALANCE`; backend calculates `depositAmount` from the trusted Booking total. Reject other percentages and arbitrary client-supplied DP amounts. `FULL` remains a separate 100% plan.
 - Admin UI must not rely on hidden buttons as authorization. Backend enforces every request.
 - Public surfaces must never expose participant PII, drafts, payment/refund proof, Finance records, crew private data, or internal notes.
-- Participant manifest distinguishes registered participant vs actual attendance/departed roster. Historical Departure records and Restricted Evidence Archive remain separate from operational data and ordinary audit logs.
+- Participant manifest lists registered participants from confirmed Booking and eligible CapacityAllocation. Physical attendance confirmation and participant coordination remain NUN operational responsibilities outside Core. Historical Departure records and Restricted Evidence Archive remain separate from operational data and ordinary audit logs.
 - Stable IDs are opaque UUIDs; NIK is never a key.
 - Retention execution, legal hold, backup expiry/deletion propagation, and erasure workflows are engineering mechanisms; NUN supplies only business/legal retention requirements that are not already prescribed.
 
@@ -125,12 +124,9 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - [Transaction specifications](../domain/transaction-specifications.md)
 - [Status and lifecycle catalog](../domain/status-lifecycle-catalog.md)
 - [Booking/Payment API contracts](../api/api-contracts-booking-payment-v1.md)
-- [Refund/cancellation schema review](../domain/refund-cancellation-schema-review.md)
+- [Refund and cancellation contracts](../domain/transaction-specifications.md)
 - [Implementation readiness](../implementation/implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/sg-001-booking-public-checkout-design.md)
-- [SG-002 Departure Participant Attendance Design](../implementation/sg-002-departure-participant-attendance-design.md)
-- [SG-003 Departure PRE_TRIP Preparation Design](../implementation/sg-003-departure-preparation-design.md) — HISTORICAL/SUPERSEDED; do not implement.
-- [SG-004 Planned Crew Assignment Design](../implementation/sg-004-planned-crew-assignment-design.md) — HISTORICAL/SUPERSEDED; do not implement.
 - [SG-003/SG-004 Controlled Operational Simplification](../implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority.
 - [SG-004 Minimal Departure Crew Roster](../implementation/sg-004-minimal-departure-crew-roster-specification.md) — current roster proposal.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/sg-008-cms-media-purpose-isolation-design.md)

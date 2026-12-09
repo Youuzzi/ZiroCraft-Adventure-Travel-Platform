@@ -1,7 +1,5 @@
 # SG-001 / SG-008 Documentation and Test Traceability V1
 
-> **SG-003/SG-004 amendment notice:** Historical SG-003/SG-004 traceability rows in this index must be read under the current [controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md): SG-003 has no PRE_TRIP readiness subsystem; SG-004 retains a minimal Departure crew roster only. Reconcile scenario IDs and implementation readiness before closure.
-
 
 > Status: **DOCUMENTATION COMPLETION TRACKER — TEST EXECUTION DEFERRED UNTIL IMPLEMENTATION.** This living document links the frozen requirements to implementation specifications, frontend behavior, test design, and release evidence. It does not claim that runtime code or E2E tests exist.
 
@@ -34,7 +32,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 - Current schema includes Booker-level attestation, participant intake fields/version, PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload.
 - DP API/application rule permits only one aggregate Booking-level DP choice of 50%, 60%, or 70%; the database retains its broad >=50% and <100% integrity CHECK; FULL remains 100%. One Booking has one PaymentObligation and no participant-level payment allocation/status.
 - CI evidence previously recorded in the design and readiness documents validates Prisma, clean PostgreSQL migration/catalog assertions, lint, typecheck, tests, and build.
-- Public checkout runtime, application-layer encryption/age service, Restricted Evidence storage/scanner adapter, frontend, and SG-002 confirmation integration are not implemented.
+- Public checkout runtime, application-layer encryption/age service, Restricted Evidence storage/scanner adapter, frontend, and confirmed-Booking manifest eligibility are not implemented.
 
 ### SG-008
 - Engineering design closed and frozen through PR #44.
@@ -73,7 +71,7 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
 | SG001-EXP-004 | Concurrent expiry worker and payment callback | PostgreSQL concurrency + provider adapter | Deterministic single outcome; no double capacity release or duplicate confirmation |
 | SG001-EXP-005 | Frontend countdown reaches deadline and refreshes server state | Frontend component + API integration | Client cannot extend deadline, confirm payment, or reacquire capacity; expired guidance follows authoritative API state |
-| SG001-OPS-001 | Confirmation + SG-002 registration succeeds atomically | PostgreSQL integration | One attendance row per participant and Booking confirmed |
+| SG001-OPS-001 | Confirmed Booking becomes eligible for Departure manifest | PostgreSQL integration | Manifest returns only confirmed Booking participants with eligible CapacityAllocation |
 | SG001-OPS-002 | Operations port fails or confirmation retried | PostgreSQL concurrency | Whole confirmation rolls back; retry is idempotent |
 | SG001-PRIV-001 | Encryption, masking, restricted search/metadata/file permissions, audit redaction | Security + integration | Least privilege; no PII/evidence leakage |
 | SG001-FE-001 | Browser checkout, upload states, lost response retry, payment status | Browser E2E | First-party journey works; no duplicate Booking or false confirmation |
@@ -130,7 +128,6 @@ No production database migration, provider provisioning, populated target prefli
 
 ## 7. Documentation completion checklist
 
-The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation Closure Plan](./sg-001-sg-008-documentation-closure-plan.md). The checklist below separates documentation completeness from later provider and environment execution; do not mark an environment gate complete based on documentation or clean-database CI.
 
 ### SG-001
 - [x] Frozen business/engineering design exists.
@@ -147,7 +144,6 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] Controlled amendment to Booking/Payment API Contract §4.1–4.2 records the confirmed initial 15-minute expiry, `validUntil` response, server authority, existing state transitions, late-payment reconciliation, and explicit exclusion of later H-3 BALANCE instruction validity.
 - [x] Runtime, frontend, API, and scenario traceability reconciled against the amended contract; unresolved NUN operational decisions remain explicitly gated and are not hard-coded.
 - [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
-- [x] Documentation consistency review and SG-001 Documentation Complete sign-off recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md).
 
 ### SG-008
 - [x] Frozen purpose-isolation design exists.
@@ -158,7 +154,6 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 - [x] SG-specific test traceability added.
 - [x] Category/purpose-based configurable retention, Legal Hold, audited deletion, and backup-expiry mechanism accepted as engineering baseline; final durations/legal authority remain pending NUN.
 - [x] ZiroCraft storage/scanner/delivery/KMS/monitoring capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
-- [x] Documentation consistency review and SG-008 Documentation Complete sign-off recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md).
 
 ### SG-008 later environment / activation gates — not Documentation Complete checkboxes
 - [ ] Read-only preflight against each populated target database.
@@ -167,9 +162,8 @@ The detailed owner-by-owner closure register is [SG-001 / SG-008 Documentation C
 
 ## 8. Documentation-complete vs implementation-complete
 
-### Closure review — 7 December 2026
+### Implementation status
 
-The original cross-document review covered 19 canonical SG-001/SG-008 files on main commit `24aaf90a4a6dba75a2eef825ff913988666ce5d1` and found 0 broken relative Markdown links. The controlled API amendment and dependent runtime/frontend/traceability docs are now reconciled in the current change. The updated link audit is recorded in the [closure review](./sg-001-sg-008-documentation-closure-review.md). This remains documentation-only: no runtime or E2E tests were executed and no populated customer database/object storage was inspected.
 
 **Documentation Complete** means:
 - Every implementation-relevant behavior has an authoritative source.

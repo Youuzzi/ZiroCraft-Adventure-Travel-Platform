@@ -2,7 +2,7 @@
 
 > Purpose: a concise meeting aid for decisions that belong to NUN. Technical architecture, database design, API contracts, security controls, transaction boundaries, and implementation choices remain ZiroCraft's responsibility.
 >
-> Status as of 9 December 2026: this is a meeting aid for remaining NUN decisions, not an active schema authorization. SG-001 checkout and SG-008 media-purpose schema changes are merged; SG-003/SG-004 scope has been simplified and closed via PR #60/#61. WNI-only V1 remains a product-owner policy with NUN operational sign-off tracked separately. The SG-002 attendance questions below remain unanswered in this brief; do not infer their answers from the schema proposal. The Client Decision Register is the current source of truth for open business decisions.
+> Current decision companion for NUN-owned business policies. Technical architecture, schema, API, security, and implementation decisions remain ZiroCraft responsibilities. The Client Decision Register is the source of truth for open business decisions. Physical attendance tracking is outside Core V1; the manifest is derived from confirmed Bookings and eligible allocations.
 
 ## 1. SG-001 — Booking and Public Checkout
 
@@ -28,35 +28,14 @@
 
 No NUN business-policy decision is currently required for the purpose-isolation design. ZiroCraft owns the technical classification and enforcement. NUN may later confirm which staff roles should receive CMS, Catalog, Payment, Refund, and Finance permissions, but that does not change the database purpose boundary.
 
-## 3. SG-002 — Departure Participant Attendance
+## 3. Departure participant manifest
 
-SG-002 provides a generic Core mechanism for recording attendance facts for BookingParticipants assigned to a Departure. Its existing design is a proposal, not an approved schema/runtime implementation. Before implementation, ZiroCraft will reconcile the contract across domain model, API, authorization, transaction boundaries, data dictionary, DDL, testing, and readiness documents.
+The Core provides a read-only participant manifest derived from confirmed Bookings and eligible CapacityAllocation records. It does not provide attendance/check-in, present/absent, actual-departure tracking, or attendance correction.
 
-### 3.1 Confirmed upstream contract
+NUN is responsible for confirming participant attendance, sending reminders, handling late arrivals, and coordinating participants personally through its own operational channels (for example WhatsApp). These activities are not Core schema/API requirements and do not create unresolved SG-002 decisions.
 
-- One Booking has one aggregate PaymentObligation. A verified initial DP selected at 50%, 60%, or 70%, or FULL 100%, changes Booking to CONFIRMED.
-- Booking confirmation invokes the Operations registration port in the same transaction as Booking status/history/audit/outbox changes. Payment does not write Operations tables.
-- The remaining DP balance is due no later than H-3.
-- These are settled SG-001 payment/Booking rules, not open SG-002 decisions.
 
-### 3.2 Core contract review — ZiroCraft responsibility
-
-Review the existing SG-002 proposal for:
-- Whether one current attendance row per BookingParticipant/Departure is the correct minimal persistence model.
-- Whether registration, attendance, and actual departure need separate state axes, or whether a smaller attendance record is sufficient.
-- Minimum facts to record: attendance outcome, server timestamp, actor, correction reason/version, and audit history.
-- Authorization scope and separation of participant PII from operational attendance.
-- Idempotency, uniqueness, composite ownership constraints, concurrency, and transaction lock order.
-- Mapping live attendance to immutable Departure History, including post-finalization correction behavior.
-- Exact API operations and acceptance tests required for a reusable tenant-neutral mechanism.
-
-These are ZiroCraft engineering decisions. Do not ask NUN to design schema, endpoints, permission codes, or concurrency rules.
-
-### 3.3 NUN operating SOP — outside Core design
-
-Late-arrival handling, walk-in/on-site sales, cancellation after check-in, and zero-active-participant Departure finalization are NUN operational policies. They must not be represented as unresolved Core schema/API decisions or hard-coded into shared Core defaults. Core provides generic attendance recording and audit controls; NUN decides how its staff uses them.
-
-## 4. SG-003 — removed from V1; no NUN decision required
+## 4. PRE_TRIP operating model
 
 The controlled SG-003/SG-004 amendment (PR #60) confirms the simplified operating model:
 - Participant packing/equipment guidance is ordinary content in the existing CMS package-content capability.
@@ -66,7 +45,7 @@ The controlled SG-003/SG-004 amendment (PR #60) confirms the simplified operatin
 
 Do not ask NUN to decide template applicability, mandatory READY, or per-item evidence for a feature that is no longer in V1.
 
-## 5. SG-004 — minimal Departure crew roster; no automation policy gate
+## 5. Minimal Departure crew roster
 
 The confirmed V1 direction is a simple Admin-maintained crew roster per Departure:
 - Admin selects an existing CrewProfile and records an editable free-text role label plus an optional operational note.

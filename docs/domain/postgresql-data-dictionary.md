@@ -1,7 +1,5 @@
 # Data Dictionary PostgreSQL V1
 
-> **SG-003/SG-004 amendment notice:** Proposed `departure_preparations`, `departure_preparation_checklist_records`, `departure_crew_assignments` lifecycle fields, and SG-004 CrewRole/overlap additions described below are superseded and must not be migrated for V1. A minimal Departure crew roster persistence contract is specified in [SG-004 Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md); physical migration details remain pending. Existing execution-bound `crew_assignments` remains distinct. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
-
 
  > Status: kontrak tipe data dan nullability pada main per 8 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. Data Dictionary, Logical Schema, Prisma, dan migration chain telah direkonsiliasi setelah PR #61. Perubahan berikutnya wajib menjaga keselarasan keempat artefak tersebut. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
@@ -146,8 +144,8 @@ Kolom umum:
 
 | Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
 |---|---|---|---|
-| `departure_history_records` | `id uuid`, `departure_id uuid`, `trip_execution_id uuid`, `revision_number integer`, `snapshot_data jsonb`, `captured_at timestamptz`, `captured_by_user_id uuid`, `created_at timestamptz` | execution/actor nullable untuk pembatalan/proses sistem | UNIQUE (departure_id, revision_number); FK departure/execution/actor; revision > 0; append-only; SG-002 proposed revision_reason is not yet migrated |
-| `departure_history_participants` | `id uuid`, `departure_history_record_id uuid`, `participant_id uuid`, `participant_reference_snapshot varchar(40)`, `booking_reference_snapshot varchar(40)`, `was_present boolean`, `actually_departed boolean`, `attendance_recorded_at timestamptz` | participant_id nullable untuk erasure/anonymization; attendance/departure nullable sampai roster ditutup | FK history; participant FK ON DELETE SET NULL; UNIQUE (departure_history_record_id, participant_reference_snapshot); tidak menyimpan nama/NIK/dokumen identitas dalam snapshot; SG-002 proposed registration_status_snapshot/departure_recorded_at are not yet migrated |
+| `departure_history_records` | `id uuid`, `departure_id uuid`, `trip_execution_id uuid`, `revision_number integer`, `snapshot_data jsonb`, `captured_at timestamptz`, `captured_by_user_id uuid`, `created_at timestamptz` | execution/actor nullable untuk pembatalan/proses sistem | UNIQUE (departure_id, revision_number); FK departure/execution/actor; revision > 0; append-only; V1 does not add attendance revision semantics |
+| `departure_history_participants` | `id uuid`, `departure_history_record_id uuid`, `participant_id uuid`, `participant_reference_snapshot varchar(40)`, `booking_reference_snapshot varchar(40)`, `was_present boolean`, `actually_departed boolean`, `attendance_recorded_at timestamptz` | participant_id nullable untuk erasure/anonymization; nullable compatibility fields remain unused by V1; no attendance workflow populates them | FK history; participant FK ON DELETE SET NULL; UNIQUE (departure_history_record_id, participant_reference_snapshot); tidak menyimpan nama/NIK/dokumen identitas dalam snapshot; V1 history records registered participant references only; no attendance workflow writes these fields |
 | `data_retention_policies` | `id uuid`, `data_category varchar(80)`, `policy_version integer`, `retention_basis varchar(500)`, `retention_days integer`, `retention_action varchar(24)`, `effective_from timestamptz`, `effective_until timestamptz`, `status varchar(24)`, `approved_by_user_id uuid`, `created_at timestamptz` | retention_days nullable sampai durasi disetujui; effective_until nullable untuk policy tanpa tanggal akhir; approved_by nullable untuk draft | UNIQUE (data_category, policy_version); partial UNIQUE (data_category) WHERE status='ACTIVE'; CHECK retention_days IS NULL OR >= 0; CHECK effective_until > effective_from; ACTIVE wajib punya duration dan approver |
 | `restricted_evidence_records` | `id uuid`, `participant_id uuid`, `booking_id uuid`, `evidence_type varchar(40)`, `storage_key varchar(500)`, `encryption_key_reference varchar(240)`, `checksum varchar(128)`, `retention_policy_id uuid`, `retention_basis varchar(500)`, `retained_until timestamptz`, `created_at timestamptz`, `created_by_user_id uuid` | subject/retained_until/actor nullable sesuai konteks | UNIQUE storage_key; composite FK `(participant_id,booking_id)` to participant pair; one KTP_FRONT per participant (the participant belongs to one Booking); retention_policy/actor FKs; encrypted private object; bukan media publik |
 | `legal_hold_cases` | `id uuid`, `case_reference varchar(100)`, `reason text`, `authority_reference varchar(240)`, `status varchar(24)`, `opened_at timestamptz`, `opened_by_user_id uuid`, `closed_at timestamptz`, `closed_by_user_id uuid` | authority/close fields nullable bila tidak relevan | UNIQUE case_reference; FK actors; status allowlist; audit perubahan/penutupan |
@@ -190,7 +188,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 10. **Idempotensi:** gunakan `idempotency_records` lintas use case mutatif, dengan scope operasi + identitas pemanggil dan UNIQUE (scope, idempotency_key).
 11. **Offer revision:** `revision_number` unik per `private_trip_request_id`; hanya satu revisi pada satu request boleh berstatus ACCEPTED. Offer yang telah diterima tidak boleh diedit; perubahan material membuat revisi baru.
 15. **Operator cancellation:** `departure_cancellation_events` dan `departure_cancellation_resolutions` mencatat pembatalan oleh NUN serta pilihan per Booking: FULL_REFUND atau RESCHEDULE tanpa biaya tambahan.
-12. **Manifest:** query/view aktif hanya untuk operasi; saat Departure ditutup dibuat immutable `departure_history_records` + `departure_history_participants`, membedakan roster terdaftar dan attendance aktual.
+12. **Manifest:** query/view aktif hanya untuk operasi; saat Departure ditutup dibuat immutable `departure_history_records` + `departure_history_participants`, menyimpan referensi peserta terdaftar.
 13. **Identifier:** Booking/Participant/Payment Transaction/Departure Reference terpisah; UUID internal + reference unik/stabil; payment bukan participant identity.
 14. **Storage/retention:** operational DB, departure history, restricted evidence archive terpisah; Legal Hold menangguhkan deletion hanya untuk subject yang tercakup.
 
@@ -246,18 +244,12 @@ SG-003 has no PRE_TRIP operational persistence requirement; do not add Departure
 
 SG-004 requires a minimal Departure crew roster persistence record. Proposed fields and constraints are documented in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md). The exact migration-level naming/index/FK details remain subject to schema review. Do not add DepartureCrewAssignment lifecycle states, CrewRole catalogue, overlap trigger metadata, or planned-to-actual source linkage. Existing execution-bound crew_assignments remains separate.
 
-## SG-002 proposed Departure attendance delta — not yet migrated
+## Departure manifest and history contract
 
-> Current main has no operational attendance table. The proposal is detailed in [SG-002 Design V1](../implementation/sg-002-departure-participant-attendance-design.md).
+The active manifest is a read model over confirmed Bookings, their BookingParticipants, and eligible CapacityAllocations. It does not require a separate attendance table. Core V1 does not record check-in, present/absent, or actual-departure outcomes. NUN handles personal attendance confirmation and participant coordination outside Core.
 
-| Table / delta | Proposed fields | Key constraints |
-|---|---|---|
-| `departure_participant_attendances` | `id uuid`, `departure_id uuid`, `booking_id uuid`, `booking_participant_id uuid`, registration_status, attendance_status, departure_status, attendance/departure actor/time, version, timestamps | UNIQUE(departure_id, booking_participant_id); composite FKs prove participant→Booking and Booking→Departure; valid two-axis state CHECK; cancelled/rescheduled terminal |
-| `booking_participants` | Add UNIQUE `(id, booking_id)` target | Composite FK target for attendance registration |
-| `departure_history_participants` | Add `registration_status_snapshot varchar(24)`, `departure_recorded_at timestamptz` | Immutable snapshot distinguishes cancelled/rescheduled from absent; preserve existing booleans/reference snapshots |
-| `departure_history_records` | Add `revision_reason text NULL` | Revision 1 may omit; revision_number > 1 requires non-empty reason |
+The existing nullable `was_present`, `actually_departed`, and `attendance_recorded_at` columns in `departure_history_participants` remain part of the current physical schema. They are not populated by the V1 manifest or Booking confirmation flows and are not an active attendance contract. Do not add an operational attendance table or new attendance-related migration.
 
-Booking CONFIRMED transition creates attendance rows through Operations port in the same transaction; initial PENDING_PAYMENT checkout does not. Finalized history is immutable; post-finalization correction creates a new revision.
 
 ## 9. Batas jaminan PostgreSQL dan aplikasi
 

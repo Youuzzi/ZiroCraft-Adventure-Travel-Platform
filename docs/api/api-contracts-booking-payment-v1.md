@@ -304,7 +304,7 @@ On ACCEPTED:
 2. Validate stage is allowed and not already recognized.
 3. Verify actual received funds and expected stage amount.
 4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
-5. Recalculate obligation and apply only allowed Booking transition. If this transition makes Booking `CONFIRMED`, register all eligible participant attendance rows through the Operations port in the same transaction, locking attendance rows after payment records. Do not create attendance during initial checkout.
+5. Recalculate the obligation and apply the allowed Booking transition. When Booking becomes `CONFIRMED`, participant rows become eligible for the Departure manifest through Booking and CapacityAllocation reads. No attendance row or Operations attendance port is involved.
 6. Write AuditEvent and OutboxMessage.
 
 On REJECTED:

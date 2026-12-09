@@ -42,7 +42,7 @@ Tidak ada perubahan tabel yang wajib untuk menutup audit arsitektur ini. Risiko 
 - Satu peserta memiliki `participant_reference` stabil dan unik yang tidak bergantung pada nama, NIK, Booking payment, atau transaksi.
 - `booking_participants.identity_reference_ciphertext` menyimpan ciphertext; full NIK/identity reference bukan PK, FK, atau participant ID.
 - Akses default Admin menampilkan data minimal/masked. Identity reference lengkap hanya tersedia melalui permission sensitif khusus dan harus mencatat alasan akses.
-- `departure_history_participants` menyimpan snapshot participant_reference/booking_reference, attendance, dan actually_departed; tidak menyimpan nama, NIK, atau dokumen identitas.
+- `departure_history_participants` menyimpan snapshot participant_reference/booking_reference; tidak menyimpan nama, NIK, dokumen identitas, atau status kehadiran fisik.
 - `participant_id` pada historical participant record boleh NULL setelah erasure/anonymization yang sah; snapshot operasional tidak boleh menjadi salinan identitas permanen.
 - `special_notes` tidak boleh menjadi tempat bebas untuk data kesehatan atau informasi sensitif yang tidak diperlukan. Field tambahan hanya boleh dibuat bila tujuan, dasar pemrosesan, permission, dan retensinya jelas.
 - Bukti identitas/dokumen sensitif disimpan di Restricted Evidence Archive, bukan MediaAsset publik atau AuditEvent.
@@ -72,7 +72,7 @@ AuditEvent bukan operational history, Departure History, atau evidence archive. 
 Tiga lapisan data tetap dipisahkan:
 
 1. Operational Database: data aktif untuk Booking, participant, payment, operasi, dan Finance.
-2. Departure Historical Records: snapshot fakta keberangkatan, manifest final, attendance/actually departed, dan operational facts.
+2. Departure Historical Records: snapshot fakta Departure, manifest peserta terdaftar, dan operational facts.
 3. Restricted Evidence Archive: dokumen/identity evidence terenkripsi yang masih memiliki dasar retensi.
 
 - Data peserta disimpan selama diperlukan untuk administrasi, keselamatan, incident handling, dispute, dan kewajiban hukum yang relevan.
