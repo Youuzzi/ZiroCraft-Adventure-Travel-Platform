@@ -119,7 +119,7 @@ Aplikasi memvalidasi format request dan menghitung kalkulasi awal dari sumber te
 
 Hasil kalkulasi awal bukan reservasi dan tidak menjamin slot tersedia. Harga dan kelayakan diperiksa kembali saat transaksi.
 
-### 4.2 Upload evidence sebelum transaksi Booking
+### 4.2 Validasi data peserta sebelum transaksi Booking
 
 Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkripsi saat BookingParticipant disimpan.
 
@@ -140,7 +140,7 @@ Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkrip
 4. Revalidasi status Departure/Offer, booking window, package, Meeting Point, participant count, refund-policy snapshot requirement, dan kapasitas.
 5. Hitung ulang harga dari data server yang konsisten.
 6. Buat Booker sesuai aturan no-PII-dedup; buat Booking berstatus awal `PENDING_PAYMENT`.
-7. Buat satu BookingParticipant per peserta dengan `checkout_participant_slot_id` yang sesuai, dan RestrictedEvidenceRecord untuk setiap KTP wajib; ubah TemporaryRestrictedUpload terkait menjadi CLAIMED dengan exact object version dan encryption key reference yang telah diverifikasi. Composite participant+booking FK dan deferred slot/evidence guard mencegah cross-booking atau cross-slot association.
+7. Buat satu BookingParticipant per peserta dengan `checkout_participant_slot_id` yang sesuai. Validasi NIK 16 digit sebagai string dan enkripsi sebelum persistence. Tidak ada RestrictedEvidenceRecord KTP atau TemporaryRestrictedUpload yang di-claim.
 8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
 10. Buat `PublicBookingAccessGrant` dan simpan hash token capability dalam transaksi yang sama; token mentah hanya diterbitkan melalui `Set-Cookie` setelah commit.
@@ -151,7 +151,7 @@ Booking tetap `PENDING_PAYMENT` sampai pembayaran awal terverifikasi. Saat Booki
 
 Penerimaan Private Trip Offer menggunakan kontrak peserta/evidence inline yang sama: checkout context terikat pada Offer yang tepat, jumlah peserta yang dikirim sama dengan `participant_count` Offer yang immutable, setiap slot peserta memiliki satu KTP upload intent berstatus CLEAN, dan Offer hanya dapat diterima/dikonversi satu kali. Upload context tidak menggantikan verifikasi penerima Offer; kontrak akses penerima yang sudah diverifikasi tetap wajib. Konversi Booking juga membuat `PublicBookingAccessGrant` dan menerbitkan cookie akses setelah commit.
 
-**Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]`; satu Booker dapat mengisi seluruhnya dan mengirim satu Booker-level attestation. Backend membuat satu BookingParticipant per orang dalam transaksi Booking dan menyimpan slot ID yang sesuai. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend menggunakan anonymous checkout context + participant slots untuk mengikat temporary KTP upload ke orang yang benar; mekanisme ini bukan alur login atau intake terpisah. `BookingParticipant.full_name` NOT NULL memastikan Booking tidak dibuat dengan placeholder kosong. SG-001 Prisma/SQL migration dan API contract telah merged ke main melalui PR #40; RestrictedEvidenceRecord permanen dibuat dan dihubungkan ke participant saat Booking berhasil. Kontrak payload/alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
+**Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]`; satu Booker dapat mengisi seluruhnya dan mengirim satu Booker-level attestation. Backend membuat satu BookingParticipant per orang dalam transaksi Booking dan menyimpan slot ID yang sesuai. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend menggunakan anonymous checkout context + participant slots untuk menjaga konsistensi slot peserta; tidak ada temporary KTP upload atau RestrictedEvidenceRecord KTP. `BookingParticipant.full_name` NOT NULL memastikan Booking tidak dibuat dengan placeholder kosong. Migration additive diperlukan untuk menghapus persistence dan deferred guard upload KTP lama sebelum runtime checkout diaktifkan. Kontrak payload/alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
 Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Object storage/scanner tidak menjadi bagian transaksi SQL: file CLEAN telah diverifikasi sebelum transaksi; bila transaksi gagal, upload tetap temporary dan claim DB rollback. Cleanup worker hanya dapat menghapus object setelah berhasil me-reserve status DELETING pada row upload, sehingga tidak ada penghapusan object di tengah claim. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan satu transaksi dan urutan lock konsisten.
 
@@ -321,7 +321,7 @@ Untuk pembatalan peserta yang telah diterima, ZiroCraft menentukan kapan Capacit
 ### 8.2 Kebijakan refund
 
 - Kebijakan yang berlaku saat pelanggan menyetujui Booking dibekukan pada booking_refund_policy_snapshots.
-- Kelayakan, nominal, potongan, batas waktu, dan perlakuan DP untuk pembatalan peserta belum final sampai dikonfirmasi NUN ADVENTURE.
+- Kebijakan pembatalan peserta telah dikonfirmasi: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar untuk peserta terkait; reschedule satu kali minimal H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan.
 - Pembatalan peserta dan pembatalan oleh NUN adalah aggregate/proses terpisah. Pembatalan Departure oleh NUN memberi setiap Booking terdampak pilihan refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan.
 - Checkout berbayar production baru boleh dibuat setelah kebijakan refund resmi dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot. Booking legacy yang tidak memiliki snapshot kebijakan tidak boleh diberi angka rekaan; kasusnya ditangani melalui review/manual sesuai keputusan yang tercatat dan audit.
 - Kebijakan yang diubah berlaku ke Booking baru sesuai effective period; jangan mengubah snapshot Booking lama.
@@ -454,7 +454,7 @@ Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. T
 ### 15.1 Keputusan bisnis yang memang memerlukan NUN
 
 1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
-2. Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+2. Konsekuensi H-3 telah final: tidak melunasi sampai tenggat menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund.
 3. SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
 4. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
 5. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan sebelum checkout berbayar diaktifkan.
@@ -495,7 +495,7 @@ Setiap perubahan keputusan bisnis harus diperbarui pada Register Keputusan Bisni
 ## Keputusan pembayaran dan pengisian data peserta yang telah dikonfirmasi (9 Desember 2026)
 
 - Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50%, 60%, atau 70% dan satu kali pelunasan seluruh sisa; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga.
-- Deadline pelunasan: paling lambat H-3 sebelum keberangkatan; konsekuensi untuk peserta yang masih dapat dihubungi tetap menunggu keputusan NUN.
+- Deadline pelunasan: paling lambat H-3 sebelum keberangkatan; peserta yang tidak melunasi, slotnya, dan seluruh dana yang sudah dibayar hangus tanpa refund.
 - Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak berhasil diterbitkan; expiry melepas kapasitas dan mencabut instruksi tepat satu kali. Dana terlambat direkonsiliasi secara manual/audited dan tidak otomatis mengaktifkan Booking atau mengambil kapasitas kembali. Aturan ini tidak berlaku untuk instruksi `BALANCE`.
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
