@@ -29,7 +29,7 @@ Contoh: satu pemesan memilih tiga peserta.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan seluruh data peserta sesuai policy perjalanan.
 6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, history, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
-8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet; provider aktual bergantung integrasi. Backend menghitung nominal, bukan customer.
+8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat pada tingkat Booking minimal 50% dan kurang dari 100%, lalu satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet; provider aktual bergantung integrasi. Backend menghitung total Booking dan memvalidasi nominal DP yang diterima. Cara menentukan/memasukkan nominal DP aktual di atas 50% belum ditetapkan dan tidak boleh diasumsikan sebagai pilihan customer atau nominal otomatis sistem.
 9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode pembayaran, melakukan pembayaran, mengisi referensi, dan mengunggah bukti jika metode/provider memerlukan verifikasi manual. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
 10. Sistem menampilkan status pembayaran (misalnya menunggu verifikasi) di website. Pelunasan wajib paling lambat H-3 sebelum keberangkatan. Admin memverifikasi melalui Admin Dashboard.
 11. Pemesanan terlihat pada modul Booking di Admin Dashboard.
@@ -57,7 +57,7 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 ## 5. Pembayaran melalui website NUN
 
 1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
-2. Sistem membuat satu PaymentObligation untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend memvalidasi nominal DP minimal 50% dan kurang dari 100% total tagihan; satu kali pelunasan membayar seluruh sisa kewajiban.
+2. Sistem membuat satu PaymentObligation agregat untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend memvalidasi nominal DP minimal 50% dan kurang dari 100% total tagihan; satu kali pelunasan membayar seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran kepada peserta individual.
 3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran. Jika metode yang digunakan memerlukan transfer manual, pemesan melakukan transfer melalui aplikasi bank/e-wallet miliknya, lalu kembali ke halaman pembayaran website yang sama untuk memasukkan referensi dan mengunggah bukti. Perpindahan ke aplikasi bank milik pelanggan bukan payment redirect dari website NUN.
 4. Jika provider mendukung konfirmasi melalui API/webhook, sistem memperbarui status dari konfirmasi provider yang tervalidasi tanpa mengharuskan pelanggan membuka payment link terpisah. Provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
 5. Backend memvalidasi format, ukuran, keterkaitan Booking, tahap pembayaran, dan status yang masih dapat menerima bukti.
@@ -87,7 +87,7 @@ Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan 
 
 ## 7. Operasional perjalanan
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
-2. Admin meninjau manifest peserta dan status pembayaran sesuai kebijakan.
+2. Admin meninjau manifest peserta serta total pembayaran, saldo, dan status pembayaran pada tingkat Booking; sistem tidak menampilkan status pembayaran individual peserta.
 3. Panduan packing/perlengkapan peserta ditulis sebagai konten editorial pada paket di CMS yang sudah ada; tidak ada checklist kesiapan internal atau evidence center.
 4. Admin mengoordinasikan peserta dan kru internal melalui WhatsApp/telepon sesuai SOP NUN. KTP, data kesehatan, dan identitas sensitif tidak dikirim ke grup; KTP tetap melalui Restricted Evidence pada checkout.
 5. Admin dapat mencatat CrewProfile yang ditugaskan pada roster Departure dengan role label bebas dan catatan opsional. Konfirmasi, availability, dan penggantian kru tetap offline.
@@ -136,7 +136,7 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 
 ### Kewajiban pembayaran
 - UNPAID — belum ada pembayaran yang diakui.
-- PARTIALLY_PAID — DP yang sah telah diakui dan masih ada pelunasan.
+- PARTIALLY_PAID — pembayaran DP agregat Booking telah diakui dan masih ada saldo pelunasan.
 - PAID — kewajiban pembayaran terpenuhi.
 - OVERDUE — tenggat kewajiban terlewati.
 - Status Refund tidak menjadi status PaymentObligation. Ringkasan REFUND_PENDING / PARTIALLY_REFUNDED / REFUNDED, bila dibutuhkan untuk tampilan, diturunkan dari aggregate Refund dan payout, bukan disimpan sebagai lifecycle kewajiban pembayaran.
@@ -147,7 +147,7 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 - REJECTED — ditolak dengan alasan.
 - WITHDRAWN — ditarik sesuai aturan.
 
-Transisi Booking menjadi CONFIRMED setelah tahap pembayaran terpilih berhasil diverifikasi (DP sesuai nominal pilihan, minimal 50% dan kurang dari 100%, atau FULL 100%) sudah dikonfirmasi dan bukan open decision NUN. Pembatalan tidak otomatis berarti refund selesai; participant-side cancellation/refund policy dan final H-3 consequence for reachable participants remain pending.
+Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking minimal 50% dan kurang dari 100% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada status pembayaran per peserta. Pembatalan tidak otomatis berarti refund selesai; participant-side cancellation/refund policy dan final H-3 consequence for reachable participants remain pending.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
