@@ -46,7 +46,7 @@ Render one distinct form section per participant slot. Collect all required part
 - Date of birth (Indonesian display format DD/MM/YYYY; API date format per contract).
 - NIK as text input, not numeric input; preserve leading zeroes and prevent scientific notation.
 - Gender choices displayed as `Laki-laki` and `Perempuan`, submitted as `MALE` and `FEMALE`.
-- KTP address and official hiking/SIMAKSI booking code. Participant WhatsApp is not a required V1 field; Booker WhatsApp/email are collected separately.
+- Participant WhatsApp number, KTP address, and official hiking/SIMAKSI booking code. Booker WhatsApp/email are collected separately.
 - Emergency contact name, relationship, and phone.
 - Optional health/allergy notes according to the canonical contract.
 
