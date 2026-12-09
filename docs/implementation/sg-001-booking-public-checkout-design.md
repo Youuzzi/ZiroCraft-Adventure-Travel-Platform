@@ -181,7 +181,7 @@ Canonical engineering baseline for V1 resolves the old 5MB/20MB UI/spec conflict
 - Expired unclaimed objects enter cleanup after a 24-hour grace period; cleanup first rechecks claim state and legal hold.
 - All limits are server configuration with documented lower/upper bounds; UI, API, object storage policy, scanner, and tests consume the same configuration source.
 
-Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled unless decoder/scanner support is proven and configured; runtime must use one shared limit source.
+Rationale: 10 MiB is the single engineering baseline to remove the former 5MB/20MB conflict. This is an engineering default, not NUN business policy. HEIC is disabled in V1 and must be rejected; runtime must use one shared limit source.
 
 ### 5.2 Upload sequence
 
