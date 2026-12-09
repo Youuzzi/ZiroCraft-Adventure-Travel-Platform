@@ -82,3 +82,4 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Audit CMS, publikasi, versi konten, dan media](audits/cms-publication-versioning-media-audit.md)
 - [Audit Identity, Access, Audit Trail, dan perlindungan data](audits/identity-access-audit-trail.md)
 - [Audit Finance, batas Payment, rekonsiliasi, dan Outbox](audits/finance-outbox-reconciliation-audit.md)
+- [Audit dokumentasi seluruh repository — 9 Desember 2026](audits/repository-wide-documentation-audit-2026-12-09.md)
