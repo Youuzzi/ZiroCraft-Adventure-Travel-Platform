@@ -283,7 +283,7 @@ Finance hanya mengonsumsi fakta Booking/Payment yang otoritatif. Finance tidak m
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Sanitized delivery metadata | — |
 | GET `/admin/notifications/templates` | `notification.template.read` | Template per channel | — |
 | POST `/admin/notifications/templates` | `notification.template.manage` | Template per channel | Wajib |
-| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` for name/phone filters | Booking/participant/Departure context + evidence type; name/phone only within scope, no NIK search | — |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` untuk filter nama/telepon | Konteks Booking/peserta/Departure + jenis bukti; nama/telepon hanya dalam scope, tanpa pencarian NIK | — |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | Metadata minimal; PII masked by default | — |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh step-up | Purpose/reason, subject scope | Short-lived file access; audit wajib | Wajib |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
@@ -333,7 +333,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 
 ## Client-confirmed payment and participant requirements
 
-- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with one aggregate Booking-level DP payment of 50%, 60%, or 70% of the total Booking amount, followed by one final payment of the entire remaining balance. All Open Trip and Private Trip products support DP. No participant-level payment allocation/status is tracked; group collection arrangements are outside system scope.
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% dari total Booking, lalu satu pembayaran akhir untuk seluruh sisa tagihan. Semua produk Open Trip dan Private Trip mendukung DP. Sistem tidak melacak alokasi/status pembayaran per peserta; pengaturan pengumpulan uang rombongan berada di luar cakupan sistem.
 - Tenggat pelunasan: paling lambat H-3 sebelum Departure.
 - Metode yang ditargetkan: QRIS, Virtual Account, dan e-Wallet; integrasi provider masih menjadi dependensi engineering.
 - Admin dapat melakukan rekonsiliasi manual atas dana aktual setelah memeriksa catatan bank/provider; bukti unggahan saja bukan transaksi yang telah diakui.
