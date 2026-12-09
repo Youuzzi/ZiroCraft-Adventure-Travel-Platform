@@ -203,7 +203,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 ### 2.28 PublicBookingAccessGrant
 
-Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
+Target additive API-ACCESS-001; model dan migration belum tersedia pada `main`. Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
 - Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
 - Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
 - Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
