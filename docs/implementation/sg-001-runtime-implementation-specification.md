@@ -156,7 +156,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 ### 7.3 Payment plan
 
 - `FULL`: satu pembayaran 100%.
-- `DEPOSIT_AND_BALANCE`: satu pembayaran DP pada pilihan 50%, 60%, atau 70%, lalu satu pembayaran akhir seluruh sisa kewajiban.
+- `DEPOSIT_AND_BALANCE`: satu pembayaran DP tepat 50%, lalu satu pembayaran akhir seluruh sisa kewajiban.
 - Open Trip dan Private Trip mendukung kedua pilihan.
 - Tidak ada cicilan tahap ketiga.
 - Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
@@ -178,7 +178,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Pengiriman bukti pembayaran bukan transaksi yang diakui dan tidak mengonfirmasi Booking.
 - Hanya verifikasi yang diterima dan fakta pembayaran yang diakui yang dapat memanggil use case konfirmasi Booking.
-- Pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
+- Pembayaran DP agregat tingkat Booking yang terverifikasi sebesar 50% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
 - Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil Operations attendance port.
 - Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure. Tidak ada attendance row dan Booking tidak menulis tabel Operations.
 - Jika persistence Booking/pembayaran gagal, transaksi konfirmasi harus rollback. Tidak ada registrasi attendance Operations terpisah dalam transaksi ini.
