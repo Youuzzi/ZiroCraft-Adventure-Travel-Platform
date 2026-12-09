@@ -237,7 +237,7 @@ Model Prisma dan penegakan SQL SG-008 telah diimplementasikan pada `main` melalu
 | RefundPayout.proof_media_asset_id | `REFUND_PROOF` |
 | Expense.attachment_media_asset_id | `EXPENSE_ATTACHMENT` |
 
-`media_assets.purpose` adalah `varchar(32) NOT NULL`, diklasifikasikan oleh server, immutable, dan dibatasi oleh allowlist lima purpose. `media_asset_upload_intents` tersedia dengan target bertipe opsional untuk Booking, RefundPayoutAttempt, dan Expense, composite `(media_asset_id,purpose)` ownership, lifecycle CHECKs, and indexes. Eight association-purpose guards and publication/financial-claim protections are implemented by SQL migration. CMS_CONTENT and CATALOG_CONTENT remain separate; financial proof/attachment purposes remain RESTRICTED. `OPERATIONAL_PRIVATE` is excluded because no Operations/Crew MediaAsset association exists. RestrictedEvidenceRecord remains a separate encrypted subsystem and is never MediaAsset.
+`media_assets.purpose` adalah `varchar(32) NOT NULL`, diklasifikasikan oleh server, immutable, dan dibatasi oleh allowlist lima purpose. `media_asset_upload_intents` tersedia dengan target bertipe opsional untuk Booking, RefundPayoutAttempt, dan Expense, composite ownership `(media_asset_id,purpose)`, lifecycle CHECK, dan indeks. Delapan association-purpose guard serta perlindungan publikasi/financial-claim telah diterapkan melalui SQL migration. CMS_CONTENT dan CATALOG_CONTENT tetap terpisah; purpose bukti/lampiran keuangan tetap RESTRICTED. `OPERATIONAL_PRIVATE` dikecualikan karena belum ada asosiasi MediaAsset milik Operations/Crew. RestrictedEvidenceRecord tetap menjadi subsistem terenkripsi terpisah dan bukan MediaAsset.
 
 Media storage/scanner runtime, populated target DB/storage preflight, provider selection, staging capability proof, and production activation remain open gates.
 
@@ -245,13 +245,13 @@ Media storage/scanner runtime, populated target DB/storage preflight, provider s
 
 SG-003 tidak memiliki kebutuhan persistence operasional PRE_TRIP; jangan menambahkan DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active hanya untuk PRE_TRIP.
 
-SG-004 requires a minimal Departure crew roster persistence record. The defined fields and constraints are documented in [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md). The persistence migration, exact physical table mapping, indexes, and FK implementation remain to be delivered and reviewed. Do not add DepartureCrewAssignment lifecycle states, CrewRole catalogue, overlap trigger metadata, or planned-to-actual source linkage. Existing execution-bound crew_assignments remains separate.
+SG-004 memerlukan record persistence roster kru Departure yang sederhana. Field dan constraint yang ditetapkan dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md). Migration persistence, pemetaan tabel fisik, indeks, dan implementasi FK masih harus dibuat dan ditinjau. Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah.
 
 ## 13. Kontrak manifest dan riwayat Departure
 
 Manifest aktif merupakan read model dari Booking yang telah dikonfirmasi, BookingParticipant terkait, dan CapacityAllocation yang eligible. Manifest tidak memerlukan tabel attendance terpisah. Core V1 tidak mencatat check-in, hadir/tidak hadir, atau hasil keberangkatan aktual. NUN menangani konfirmasi kehadiran personal dan koordinasi peserta di luar Core.
 
-Kolom nullable `was_present`, `actually_departed`, dan `attendance_recorded_at` yang sudah ada pada `departure_history_participants` tetap menjadi bagian dari schema fisik saat ini. Kolom tersebut tidak diisi oleh manifest V1 atau alur konfirmasi Booking dan bukann active attendance contract. Do not add an operational attendance table or new attendance-related migration.
+Kolom nullable `was_present`, `actually_departed`, dan `attendance_recorded_at` yang sudah ada pada `departure_history_participants` tetap menjadi bagian dari schema fisik saat ini. Kolom tersebut tidak diisi oleh manifest V1 atau alur konfirmasi Booking dan bukan kontrak attendance aktif. Jangan menambahkan tabel attendance operasional atau migration baru terkait attendance.
 
 
 ## 14. Batas jaminan PostgreSQL dan lapisan aplikasi
