@@ -20,7 +20,7 @@ Keputusan CONFIRMED yang menjadi invariant:
 
 Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration inti berikut mengonfirmasi baseline fisik (bukan hanya ringkasan dokumen):
 
-- The original `20261205080000_initial_schema` migration created nullable Booker/participant contact and identity fields and no SG-001 checkout tables. PR #40 adds the SG-001 tables/fields and conditional V1 completeness constraints to the current main migration chain while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
+- The original `20261205080000_initial_schema` migration created nullable Booker/participant contact and identity fields and no SG-001 checkout tables. The current main migration chain adds the SG-001 tables/fields and conditional V1 completeness constraints while preserving legacy rows; `RestrictedEvidenceRecord` remains the permanent private-evidence archive.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
@@ -90,7 +90,7 @@ Catatan:
 
 Satu persetujuan pada checkout dilakukan oleh Booker untuk menyatakan bahwa data seluruh peserta yang dimasukkan benar dan diserahkan untuk keperluan pemesanan serta administrasi/perizinan perjalanan. Booker dapat mengisi seluruh form peserta; tidak ada checkbox, tanda tangan, login, OTP, tautan, atau konfirmasi individual dari peserta pada V1. Server mencatat aktor Booker, timestamp server-side, dan versi teks persetujuan pada Booking/checkout record. Persetujuan Booker tidak boleh ditampilkan atau ditafsirkan sebagai bukti bahwa setiap peserta sendiri meninjau, memasukkan, atau mengonfirmasi datanya. Tidak ada parent/guardian flow; peserta tetap wajib berusia minimal 17 tahun pada saat checkout.
 
-## 4. Data model proposal
+## 4. Data model and persisted contract
 
 Prisma models and SQL tables below are merged to main via PR #40. Partial/conditional integrity rules remain migration-owned and are validated by PostgreSQL catalog/integration tests.
 
