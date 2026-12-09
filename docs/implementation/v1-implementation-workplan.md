@@ -30,7 +30,7 @@ Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yan
 - Konten paket dan perlengkapan dikelola melalui CMS/Catalog yang sudah tersedia.
 - Tidak ada PRE_TRIP checklist, readiness state, evidence center, approval workflow, atau mandatory READY gate.
 - NUN mengirim pengingat, mengonfirmasi rencana kedatangan, menyampaikan titik kumpul, dan menangani peserta melalui komunikasi personal seperti WhatsApp.
-- KTP, NIK, dan informasi kesehatan tetap melalui Restricted Evidence/Booking; tidak dibagikan ke grup komunikasi biasa.
+- NIK, alamat, dan catatan kesehatan peserta dilindungi sebagai PII pada data Booking; tidak dibagikan ke grup komunikasi biasa. Foto/scan KTP tidak dikumpulkan atau diunggah pada NUN V1; dokumen identitas fisik tetap menjadi tanggung jawab peserta dan tidak disimpan oleh Core.
 
 ## 4. Manifest peserta Departure
 
