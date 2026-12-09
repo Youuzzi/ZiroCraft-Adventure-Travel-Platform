@@ -299,7 +299,7 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 
 API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan dengan workaround di service:
 
-| Gap | Proposal | Modul terdampak |
+| Gap / work item | Defined change or required work | Modul terdampak |
 |---|---|---|
 | SG-001 | BookingParticipant direct-checkout persistence audit | Booking / public checkout participant forms |
 | SG-003 | No PRE_TRIP persistence; execution checklist scope limited to ON_TRIP/POST_TRIP | Operations / execution checklist templates |
