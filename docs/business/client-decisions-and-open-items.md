@@ -60,7 +60,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Satu Booking memiliki satu PaymentObligation untuk total tagihan dan satu transaksi provider agregat per tahap pembayaran. Walaupun demikian, Core wajib menyimpan atribusi/alokasi nominal internal per peserta agar pembatalan, refund, pelunasan, dan forfeiture dapat dihitung per peserta. Alokasi bukan transaksi provider individual dan tidak menyatakan siapa yang secara pribadi mengirim uang. Rincian algoritme, pembulatan, rekonsiliasi, dan koreksi audit merupakan tanggung jawab engineering ZiroCraft.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
 - **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50%, 60%, atau 70%, atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi Booking secara atomik. Peserta menjadi eligible untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada registrasi Operations atau attendance write. Sisa DP tetap jatuh tempo H-3.
-- Metode yang perlu didukung: QRIS, Virtual Account, dan e-Wallet. Integrasi provider/availability aktual adalah keputusan engineering berdasarkan provider yang dipilih dan tidak boleh diklaim otomatis tersedia sebelum integrasi selesai.
+- Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Integrasi gateway otomatis termasuk dalam harga pembangunan; biaya transaksi/provider menjadi tanggungan NUN. Akun merchant belum dimiliki NUN; onboarding menggunakan dokumen Owner dan rekening settlement atas nama Owner. Metode tidak boleh diklaim aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Verifikasi manual tetap didukung. Admin memeriksa mutasi rekening/dashboard provider; bila dana nyata masuk tetapi belum tercermin di sistem, Admin melakukan rekonsiliasi manual melalui Dashboard dengan actor, waktu, referensi, alasan, dan audit.
 - Bukti yang diunggah bukan transaksi uang yang diakui. Submission menunggu verifikasi; bukti invalid ditolak dan dapat dikirim ulang. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
 - FULL tetap tersedia bersama DP. Semua Open Trip dan Private Trip mendukung pilihan DP; jangan mengubahnya menjadi DP-only tanpa keputusan baru.
@@ -77,7 +77,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Di bawah H-7 sampai hari keberangkatan (termasuk H-0): tidak ada refund; dana yang telah dibayarkan hangus.
 - Jika satu peserta dari Booking rombongan membatalkan, kebijakan refund dihitung hanya untuk pembayaran yang dapat diatribusikan kepada peserta tersebut. Slot peserta yang membatalkan hangus; tidak dialihkan otomatis. Perlakuan kapasitas tersisa untuk penjualan kembali mengikuti keputusan operasional NUN.
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum keberangkatan awal, tanpa biaya tambahan, mengikuti ketersediaan jadwal, dan harga jadwal pengganti dianggap sama. Tidak ada penagihan/pengembalian selisih harga.
-- Partial refund diperlukan untuk aturan 50%. Satu Refund dapat disetujui untuk jumlah sesuai kebijakan dan memiliki satu payout sukses; beberapa percobaan payout gagal tetap dicatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
+- Refund 50% pada rentang H-13 sampai H-7 merupakan 50% dari nominal yang telah dibayar untuk peserta terkait, bukan 50% dari total Booking. Satu Refund dapat disetujui sesuai hasil policy snapshot dan memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 ### 2.8 Kanal operasional refund
 - V1 tidak menyediakan public refund request form. Pelanggan menghubungi kanal resmi NUN; Admin mencatat dan memproses permintaan di Dashboard.
@@ -105,7 +105,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Persentase dihitung dari nominal yang telah dibayarkan untuk peserta yang membatalkan, bukan total harga Booking.
 - Pembatalan satu peserta dalam Booking rombongan hanya berlaku untuk peserta tersebut. Slotnya hangus dan tidak dialihkan otomatis. Perlakuan penjualan kembali kapasitas yang tersisa merupakan keputusan operasional NUN.
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga jadwal pengganti sama.
-- Partial refund dibutuhkan untuk kebijakan 50%. Satu Refund memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak termasuk V1.
+- Refund pada rentang H-13 sampai H-7 adalah 50% dari nominal yang telah dibayar peserta terkait. Satu Refund memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak termasuk V1.
 - Pembatalan H-0 tidak mendapat refund dan slot peserta hangus.
 
 ### 3.2 Pelunasan H-3 — CONFIRMED
