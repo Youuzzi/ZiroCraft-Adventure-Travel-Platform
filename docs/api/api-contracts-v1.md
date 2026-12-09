@@ -109,8 +109,8 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `POST /public/checkout/contexts` | Membuat konteks checkout anonim + participant slots untuk sesi website | `participantCount` | Context/slot references + secure same-site cookie; bukan akun pelanggan | Wajib |
 | Tidak ada endpoint upload KTP | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1 |
 | `POST /public/bookings` | Membuat Booking tamu Open Trip | Booker mengirim satu object lengkap pada `participants[]` untuk setiap peserta, termasuk NIK sebagai teks; tidak ada file KTP | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
-| `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
-| `GET /public/bookings/{reference}/payment-instructions` | Instruksi pembayaran aktif | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Tahap, nominal, detail tujuan pembayaran, masa berlaku | — |
+| `GET /public/bookings/{bookingReference}/summary` | Ringkasan Booking setelah verifikasi aman | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
+| `GET /public/bookings/{bookingReference}/payment-instructions` | Instruksi pembayaran aktif | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Tahap, nominal, detail tujuan pembayaran, masa berlaku | — |
 | `POST /public/bookings/{reference}/payment-proof-upload-intents` | Membuat intent unggah bukti pembayaran | Cookie `PublicBookingAccessGrant` valid; metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek; server menetapkan PAYMENT_PROOF + RESTRICTED | — |
 | `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission berstatus PENDING_VERIFICATION | Wajib |
 | `POST /public/private-trip-requests` | Membuat Private Trip Request | Product, date range, participantCount, booker, requirements | Request reference/status; cookie `PublicPrivateTripRequestAccessGrant` melalui `Set-Cookie` | Wajib |
@@ -227,14 +227,14 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | Metode & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | `GET /admin/bookings` | `booking.read` | Filter/pagination; daftar Booking | — |
-| `GET /admin/bookings/{id}` | `booking.read` | Booking, peserta sesuai permission, snapshot, ringkasan pembayaran | — |
-| `POST /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.create` | `scopeType` bernilai BOOKING atau PARTICIPANT, `participantReference` wajib untuk PARTICIPANT, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
-| `GET /admin/bookings/{id}/cancellation-requests` | `booking.cancellation.review` | Riwayat permintaan dalam scope Booking; filter scope/peserta opsional | — |
-| `POST /admin/bookings/{id}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh MFA step-up | Keputusan, alasan, dan policy evaluation snapshot | Wajib |
+| `GET /admin/bookings/{bookingId}` | `booking.read` | Booking, peserta sesuai permission, snapshot, ringkasan pembayaran | — |
+| `POST /admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `scopeType` bernilai BOOKING atau PARTICIPANT, `participantReference` wajib untuk PARTICIPANT, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
+| `GET /admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | Riwayat permintaan dalam scope Booking; filter scope/peserta opsional | — |
+| `POST /admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh MFA step-up | Keputusan, alasan, dan policy evaluation snapshot | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination; metadata klaim pembayaran | — |
 | `GET /admin/payments/submissions/{submissionId}` | `payment.submission.read` | Metadata submission dalam scope Booking; binary proof terpisah | — |
 | `GET /admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason; akses baca PAYMENT_PROOF berumur pendek dan diaudit | — |
-| `POST /admin/payments/submissions/{id}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` bernilai ACCEPTED atau REJECTED, `verifiedAmount?`, `reason`; ACCEPTED membuat PaymentTransaction agregat dan alokasi peserta atomik | Wajib |
+| `POST /admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` bernilai ACCEPTED atau REJECTED, `verifiedAmount?`, `reason`; ACCEPTED membuat PaymentTransaction agregat dan alokasi peserta atomik | Wajib |
 | `GET /admin/payments/obligations/{id}` | `payment.obligation.read` | Due, recognized, outstanding, dan tahap pembayaran | — |
 | `GET /admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | Ringkasan alokasi, paid-share, remaining, refund ceiling, dan forfeiture per peserta; tanpa NIK | — |
 | `POST /admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `paymentTransactionReference`, `sourceReference`, `reason`, minimal dua peserta berbeda dan `amountDelta` bertanda; response batch append-only zero-sum | Wajib |
@@ -246,11 +246,11 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | `POST /admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, alasan, dan bukti sesuai resolusi | Wajib |
 | `GET /admin/refunds` | `payment.refund.read` | Filter status/Booking/tanggal; ringkasan Refund | — |
 | `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Peserta, transaksi sumber yang memiliki alokasi untuk peserta sama, dan alasan; nominal eligible dihitung server | Wajib |
-| `POST /admin/refunds/{id}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount, dan decision reason | Wajib |
-| `POST /admin/refunds/{id}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference`; membuat payout attempt PENDING | Wajib |
-| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file; intent REFUND_PROOF + RESTRICTED terikat ke payout attempt | — |
-| `POST /admin/refunds/{id}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Data sukses (amount/reference/proof intent/paidAt) atau kegagalan (code/reason); RefundPayout hanya untuk payout sukses | Wajib |
-| `GET /admin/refunds/{id}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason; akses baca REFUND_PROOF berumur pendek dan diaudit | — |
+| `POST /admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount, dan decision reason | Wajib |
+| `POST /admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference`; membuat payout attempt PENDING | Wajib |
+| `POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file; intent REFUND_PROOF + RESTRICTED terikat ke payout attempt | — |
+| `POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Data sukses (amount/reference/proof intent/paidAt) atau kegagalan (code/reason); RefundPayout hanya untuk payout sukses | Wajib |
+| `GET /admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason; akses baca REFUND_PROOF berumur pendek dan diaudit | — |
 
 Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tidak ada public refund form V1. Cancellation request tidak otomatis membatalkan Booking, melepas kapasitas, atau membuat payout. Keputusan refund dan payout adalah proses terpisah. Endpoint payout hanya mencatat uang yang benar-benar berhasil dikirim; failed attempt tidak dihitung sebagai payout. Kebijakan refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu payout sukses per Refund; multiple successful payout tidak diaktifkan.
 
