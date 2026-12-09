@@ -159,22 +159,41 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 
 ### 4.4 Payment verification dan Booking transition
 
-1. Payment membaca `departure_id` tanpa lock, lalu mengunci Departure terlebih dahulu; setelah itu Booking dan memvalidasi ulang bahwa `Booking.departure_id` masih cocok. Jika berubah, rollback dan ulangi dengan Departure terbaru; kemudian kunci PaymentObligation → PaymentSubmission sesuai spesifikasi transaksi.
-2. Payment memverifikasi submission dan membuat PaymentVerification.
-3. Jika diterima, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
-4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
-5. Jika transisi membuat Booking `CONFIRMED`, peserta menjadi eligible untuk manifest melalui Booking dan CapacityAllocation. Tidak ada Operations registration port atau penulisan attendance; kegagalan transaksi Booking/Payment tetap me-rollback perubahan konfirmasi dan pembayaran.
-6. Payment, Booking history, AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
-7. Finance hanya membaca PaymentTransaction dan fakta Booking; tidak ikut memutuskan atau mengubah status.
+1. Untuk verifikasi manual, baca `departure_id` Booking tanpa lock, kunci Departure terlebih dahulu, lalu kunci Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai urutan transaksi kanonis.
+2. Validasi submission, aktor/permission, fresh MFA step-up, tahap pembayaran, nominal aktual, dan belum adanya transaksi yang diakui untuk tahap tersebut.
+3. Catat PaymentVerification secara append-only. Jika ditolak, simpan alasan dan jangan membuat PaymentTransaction.
+4. Jika diterima, buat tepat satu PaymentTransaction agregat dengan referensi submission unik.
+5. Buat PaymentTransactionParticipantAllocation immutable untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran. Jumlah seluruh alokasi wajib sama persis dengan nominal PaymentTransaction.
+6. Hitung ulang status/nominal PaymentObligation agregat dan paid-share/saldo peserta dari ledger alokasi.
+7. Minta BookingPaymentTransitionPort menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran. Booking menjadi CONFIRMED setelah pembayaran awal DP/FULL yang dipilih berhasil diverifikasi.
+8. Simpan PaymentTransaction, alokasi peserta, perubahan PaymentObligation/Booking, PaymentVerification, AuditEvent, dan OutboxMessage dalam satu transaction boundary. Tidak ada Operations registration port atau attendance write.
+9. Finance hanya membaca fakta Booking, PaymentTransaction, RefundPayout, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
 
-Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul, jangan diam-diam mengubahnya menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
+Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk transaksi yang wajib atomik, jangan diam-diam mengubahnya menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
 
+### 4.4.1 Webhook Midtrans dan pengakuan pembayaran otomatis
+
+1. Payment adapter menerima callback Midtrans di luar transaksi bisnis; validasi signature/authenticity, timestamp, order/reference, status, nominal, dan currency sebelum payload dianggap sebagai bukti provider.
+2. Callback dengan signature tidak valid ditolak dan dicatat sebagai security event; callback tersebut tidak membuat PaymentTransaction maupun PaymentException.
+3. Provider event/reference unik dan diproses idempoten. Callback duplikat mengembalikan hasil pemrosesan sebelumnya tanpa membuat transaksi atau alokasi kedua.
+4. Untuk dana aktual dengan status provider yang sah dan nominal/tahap yang tepat, jalankan alur pengakuan yang sama dengan verifikasi manual: lock resource sesuai urutan kanonis, buat satu PaymentTransaction, ledger alokasi peserta, hitung ulang obligation, dan transisi Booking jika memenuhi syarat.
+5. Dana aktual yang valid tetapi tidak dapat diakui—misalnya underpayment, overpayment, tahap/referensi tidak cocok, callback terlambat, atau Booking sudah EXPIRED/CANCELLED—dicatat sebagai PaymentException. Jangan membuat PaymentTransaction, mengonfirmasi Booking, mengubah obligation menjadi PAID, atau mengalokasikan dana secara otomatis.
+6. Pemanggilan API Midtrans, retry provider, dan pengiriman notifikasi tidak boleh dilakukan saat lock/transaksi PostgreSQL masih terbuka. Efek setelah commit dijalankan melalui adapter/Outbox sesuai kebutuhan.
+
+### 4.4.2 Rekonsiliasi PaymentException
+
+- PaymentException hanya dapat berasal dari callback provider dengan signature valid atau rekonsiliasi mutasi bank/dashboard provider yang diverifikasi Admin. Klaim browser/pelanggan atau timestamp transfer yang diketik sendiri bukan bukti penerimaan dana.
+- Admin dengan `payment.exception.resolve` dan fresh MFA step-up dapat menggabungkan satu atau beberapa receipt exception untuk memenuhi tepat satu tahap PaymentObligation. Total receipt yang diaplikasikan harus sama persis dengan nominal tahap; setiap receipt tidak boleh diaplikasikan melebihi nominal yang benar-benar diterima.
+- Satu PaymentTransaction agregat dibuat untuk tahap yang tepat, lalu PaymentTransactionParticipantAllocation dihitung dari price snapshot/tahap. PaymentExceptionApplication menghubungkan setiap receipt ke transaksi tersebut. Pembuatan transaksi, alokasi, aplikasi receipt, perubahan obligation/Booking, audit, dan outbox harus atomik.
+- Underpayment tetap exception sampai receipt tambahan membuat total tahap tepat. Overpayment hanya menerapkan nominal tahap yang sah; kelebihan wajib dikembalikan atau tetap menjadi dana unapplied yang tercatat.
+- Booking EXPIRED/CANCELLED atau CapacityAllocation RELEASED tidak dapat diaktifkan kembali otomatis. Penerapan receipt memerlukan use case pemulihan Admin terpisah yang memeriksa ketersediaan dan mengalokasikan kapasitas secara atomik.
+- RETURN_FUNDS memerlukan payout reference dan proof `REFUND_PROOF` yang diunggah melalui intent terikat pada PaymentException yang sama. CLOSE_DUPLICATE/CLOSE_INVALID memerlukan alasan dan referensi bukti sumber yang sudah tersimpan, bukan upload REFUND_PROOF baru. PaymentExceptionResolution bersifat append-only.
 ### 4.5 Customer cancellation, operator cancellation, refund
 
 - Customer cancellation: Booking menangani request dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
 - Operator Departure cancellation: Scheduling mencatat cancellation event/resolution per Booking terdampak. Pilihan pelanggan yang disepakati adalah 100% refund dana diterima atau reschedule tanpa biaya. Booking, Payment, dan Scheduling mengorkestrasi hasil sesuai kontrak.
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
-- Kebijakan pembatalan peserta mengikuti tabel yang sama: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Partial refund didukung; satu payout sukses per Refund. Atribusi nominal dari transaksi agregat ke peserta wajib dilakukan melalui ledger internal yang deterministic dan dapat diaudit.
+- Kebijakan pembatalan peserta mengikuti policy snapshot: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Refund dibuat per peserta; setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama dan source amount tidak boleh melebihi refundable share alokasi tersebut. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Satu Refund yang disetujui hanya memiliki satu payout sukses; payout attempt gagal dicatat terpisah.
 
 ### 4.6 Operations dan Departure History
 
@@ -196,19 +215,34 @@ TransactionRunner harus memastikan satu koneksi/transaksi PostgreSQL untuk opera
 
 Urutan lock kanonis dari Transaction Specifications:
 
-1. Departure terkait, urut UUID menaik bila lebih dari satu.
-2. Booking.
-3. BookingCancellationRequest bila cancellation.
-4. PaymentObligation.
-5. PaymentSubmission.
-6. PaymentTransaction.
-7. Refund.
+1. IdempotencyRecord untuk operasi idempoten.
+2. Departure terkait, urut UUID menaik bila lebih dari satu.
+3. PublicCheckoutContext dan CheckoutParticipantSlot (khusus finalisasi checkout).
+4. Booking, urut UUID menaik bila lebih dari satu.
+5. BookingCancellationRequest bila cancellation.
+6. PaymentObligation.
+7. PaymentException rows, urut UUID menaik bila lebih dari satu.
+8. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
+9. PaymentSubmission.
+10. PaymentTransaction.
+11. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
+12. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
+13. PaymentAllocationAdjustment rows/batch setelah allocation sumber dikunci.
+14. Refund dan RefundPaymentTransactionSource rows.
+15. RefundPayoutAttempt dan RefundPayout rows.
+16. TripExecution.
+17. CrewProfile rows, urut UUID menaik untuk roster writes.
+18. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Pengecualian yang telah ditetapkan:
 - Private Trip conversion: PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation.
-- Payment verification: Booking → PaymentObligation → PaymentSubmission.
+- Payment verification manual: Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → PaymentTransactionParticipantAllocation.
+- PaymentException application: Departure → Booking → PaymentObligation → PaymentException rows → PaymentTransaction → participant allocation rows; PaymentExceptionApplication dibuat atomik setelah transaksi/alokasi tervalidasi.
+- PaymentException resolution: PaymentException row → append-only PaymentExceptionResolution; proof RETURN_FUNDS harus terikat pada exception yang sama.
+- Participant allocation adjustment: Booking → PaymentObligation → PaymentTransaction → allocation rows dalam urutan stabil → adjustment batch rows; total delta wajib nol.
 - Cancellation decision: Departure → Booking → BookingCancellationRequest → PaymentObligation.
-- Refund approval: Booking → PaymentObligation → source PaymentTransaction → Refund.
+- Refund approval: Departure → Booking → PaymentObligation → source PaymentTransaction → allocation peserta terkait → Refund → refund source rows.
+- Refund payout: Booking → PaymentObligation → Refund → RefundPayoutAttempt → RefundPayout.
 - Reschedule: Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
 
 Semua use case harus memvalidasi ulang foreign relation/status setelah memperoleh lock. Jangan menunggu manusia/provider/network ketika lock ditahan. Deadlock/serialization retry terbatas harus mengulang seluruh use case idempoten, bukan hanya query terakhir.
