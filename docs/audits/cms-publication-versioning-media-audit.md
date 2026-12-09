@@ -21,7 +21,7 @@
 6. Owner/revision status allowlists, published_at rules, slug lower-case unique expression index, dan revision pointer constraints sudah ada pada PostgreSQL DDL.
 7. MediaAsset memiliki storage_key unik, size_bytes nonnegatif, visibility PUBLIC/PRIVATE/RESTRICTED, dan scan_status PENDING_SCAN/CLEAN/REJECTED/QUARANTINED.
 
-## 2. Source records vs published snapshots
+## 2. Record sumber dan snapshot publikasi
 
 - FaqItem, NavigationMenu/NavigationItem, GalleryAlbum/GalleryItem, ProductMedia, PricePackage, inclusions, facilities, requirements, safety notices, Meeting Point, dan itinerary records adalah source/editing records.
 - Perubahan source records tidak boleh langsung mengubah public output.
@@ -31,7 +31,7 @@
 - Public API dan Booking price/snapshot flows tidak boleh membaca mutable source records untuk menentukan fakta yang telah diterbitkan.
 - GalleryAlbum/GalleryItem tidak memiliki standalone immutable publication owner; gallery public hanya boleh tampil jika menjadi bagian dari published Page, SiteConfiguration, atau TravelProduct revision.
 
-## 3. Revision lifecycle
+## 3. Lifecycle revision
 
 - Owner status: DRAFT, PUBLISHED, UNPUBLISHED.
 - Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
@@ -44,7 +44,7 @@
 - Unpublish mengubah owner status tanpa menghapus published revision/history.
 - Slug rename membuat SlugRedirect; perubahan isi draft tidak boleh mengubah route secara diam-diam.
 
-## 4. Fixed template boundary
+## 4. Batas template tetap
 
 - Page.template_key menggunakan allowlist code-owned.
 - PageRevision.content_snapshot memuat schemaVersion dan templateVersion di dalam JSON; tidak ada template builder yang dapat diedit Admin.
@@ -53,7 +53,7 @@
 - Detail Open Trip/Private Trip adalah Catalog TravelProduct page, bukan Page row kedua di CMS.
 - Article tidak memiliki lifecycle revision yang disetujui dan tetap di luar CMS V1.
 
-## 5. Media lifecycle dan public exposure
+## 5. Lifecycle media dan paparan publik
 
 > Canonical SG-008 classification and migration design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](../implementation/sg-008-cms-media-purpose-isolation-design.md). CMS and Catalog use separate purposes; public delivery rules are owner-specific.
 
@@ -67,7 +67,7 @@
 - Revision-media FK menggunakan RESTRICT. Historical references tidak boleh rusak akibat detach/delete.
 - Orphan cleanup/physical object deletion harus memeriksa seluruh domain references dan retention/legal hold melalui worker/outbox.
 
-## 6. Engineering decisions sebelum runtime
+## 6. Keputusan engineering sebelum runtime
 
 1. Template registry keys/versions dan field schemas harus disejajarkan dengan frontend fixed templates.
 2. Storage adapter menggunakan provider-neutral port; provider/bucket/CDN dipilih pada deployment.
