@@ -28,7 +28,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 ### SG-001
 - Desain engineering telah ditetapkan sebagai baseline.
 - Migration Prisma/SQL/API telah digabung ke `main` melalui PR #40.
-- Schema saat ini mencakup Booker-level attestation, field/versi intake peserta, `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload`.
+- Schema saat ini mencakup Booker-level attestation, field/versi intake peserta, `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload` sebagai artefak legacy upload KTP. Artefak tersebut tidak boleh digunakan pada NUN V1 dan wajib dihapus melalui migration additive sebelum runtime checkout diaktifkan.
 - Aturan DP API/application hanya mengizinkan satu pilihan DP agregat tingkat Booking: 50%, 60%, atau 70%. Database mempertahankan CHECK integritas umum >=50% dan <100%; FULL tetap 100%. Satu Booking memiliki satu PaymentObligation dan tidak ada alokasi/status pembayaran per peserta.
 - Bukti CI yang dicatat pada dokumen desain/kesiapan memvalidasi Prisma, migration PostgreSQL bersih dan pemeriksaan katalog, lint, typecheck, test, serta build.
 - Runtime checkout publik, enkripsi application layer/perhitungan usia, adapter storage/scanner Restricted Evidence, frontend, dan pembacaan kelayakan peserta untuk manifest Booking terkonfirmasi belum diimplementasikan.
