@@ -305,13 +305,13 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Pastikan atribusi paid-share, rounding, forfeiture, dan rekonsiliasi agregat tidak membuat total alokasi peserta melebihi PaymentTransaction/PaymentObligation.
 
 ### 15.3 Reschedule
-- Reschedule customer memindahkan seluruh Booking dan semua peserta; pemindahan sebagian peserta tidak didukung V1.
-- Maksimal satu pemindahan Departure per Booking; customer request yang diterima setelah batas H-7 sebelum jadwal awal ditolak. RESCHEDULE dari operator cancellation memakai resolution operator dan batas satu pemindahan yang sama.
+- Reschedule atas permintaan pelanggan memindahkan seluruh Booking dan semua peserta; pemindahan sebagian peserta tidak didukung V1.
+- Maksimal satu pemindahan Departure per Booking; permintaan pelanggan yang diterima setelah batas H-7 sebelum jadwal awal ditolak. RESCHEDULE dari pembatalan operator memakai resolution operator dan batas satu pemindahan yang sama.
 - Target harus kompatibel pada product/participation type/capacity unit, menyediakan Meeting Point yang sama, dan memiliki kapasitas.
 - Harga, snapshot, dan PaymentObligation tetap; tidak ada charge/refund selisih atau repricing.
 - Uji alokasi tujuan lebih dahulu; jika tujuan penuh atau gagal, transaksi rollback dan alokasi asal tetap ACTIVE.
 - Uji allocation_sequence 1 untuk alokasi awal dan 2 untuk satu pemindahan; pemindahan kedua ditolak dan tidak membuat sequence ketiga.
-- Uji idempotency replay, same-key/different-payload conflict, dua reschedule bersamaan, dan audit aktor/alasan/Departure asal-tujuan.
+- Uji replay idempotency, konflik key sama dengan payload berbeda, dua reschedule bersamaan, dan audit aktor/alasan/Departure asal-tujuan.
 
 ### 15.4 Input NIK tanpa unggahan KTP
 - Checkout berhasil tanpa file identitas.
