@@ -1,9 +1,6 @@
 # Spesifikasi Transaksi dan Konsistensi
 
 > **SG-003/SG-004 amendment notice:** The SG-003 PRE_TRIP snapshot/readiness lock protocol and SG-004 planned/actual overlap, row-lock, and atomic handoff protocols below are superseded for V1. No PRE_TRIP Preparation transaction or READY gate is required. Crew roster writes are simple Departure-scoped administrative transactions; no automated cross-Departure overlap/buffer validation or TripExecution handoff is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
->
-> **SG-002 hold notice:** Attendance transaction rules below are retained as historical design/contract material only. SG-002 is ON HOLD at the product owner's request. Do not treat these paragraphs as authorization to continue SG-002 audit/design, create migrations, or implement attendance runtime; resume only after explicit product-owner instruction. Generic Booking/payment transaction rules remain applicable, but any runtime path that requires the SG-002 Operations attendance port must record that dependency as not yet available.
-
 
 > Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final.
 
@@ -280,7 +277,7 @@ Dalam satu transaksi:
 7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
 8. Hitung ulang jumlah terbayar dan saldo kewajiban dari transaksi yang diakui.
 9. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-10. Target contract setelah SG-002 dibuka kembali: jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED. **Saat SG-002 masih ON HOLD, jangan implementasikan port/attendance ini; treat it as an explicit dependency and release blocker, not as an available runtime capability.**
+10. Jika transisi Booking menjadi CONFIRMED, kunci `DepartureParticipantAttendance` setelah PaymentTransaction dan daftarkan seluruh peserta melalui Operations port dalam transaksi yang sama. Jika port gagal, rollback juga PaymentVerification/PaymentTransaction dan status CONFIRMED.
 11. Buat audit dan outbox; commit.
 
 Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.
@@ -390,7 +387,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 SG-003 has no PRE_TRIP operational persistence transaction. Participant packing/equipment guidance is published through existing CMS editorial content. Admin coordination of participants and crew remains offline. TripExecution start must not lock or validate a DeparturePreparation record and must not enforce a PRE_TRIP READY gate.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
-2. Target SG-002 contract only, currently ON HOLD: after Booking becomes CONFIRMED, the future Booking-confirmation use case is intended to create one `DepartureParticipantAttendance` ACTIVE/PENDING/PENDING per BookingParticipant through the Operations port in the same transaction; initial PENDING_PAYMENT checkout creates no attendance row. The CONFIRMED trigger remains approved: verified selected DP (at least 50%, below 100%) or verified FULL (100%). Do not implement this attendance model, port, or Operations status workflow until SG-002 is explicitly resumed. When resumed, Admin/Operations may record registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, and departureStatus PENDING/DEPARTED/NOT_DEPARTED; ABSENT implies NOT_DEPARTED.
+2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP terverifikasi sesuai nominal DP yang dipilih (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
 4. TripExecution start does not depend on PRE_TRIP readiness or crew roster confirmation and performs no automatic crew handoff.
 5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
