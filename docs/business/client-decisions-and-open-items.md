@@ -96,36 +96,39 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
-## 3. KEPUTUSAN YANG MASIH MEMERLUKAN PENETAPAN NUN
+## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
 
-Bagian ini bukan daftar pertanyaan meeting secara otomatis. Setiap butir harus dinilai berdasarkan kebutuhan V1, dampak terhadap perilaku sistem, dan apakah keputusan memang menjadi kewenangan NUN. Jangan menanyakan ulang hal yang sudah berstatus CONFIRMED.
+**Tidak ada keputusan bisnis wajib yang masih menghalangi pematangan desain V1 atau pekerjaan dokumentasi.** Jangan membuat pertanyaan meeting baru dari butir administratif atau pekerjaan engineering di bawah ini.
 
-### 3.1 Kebijakan bisnis yang memang perlu ditetapkan
+### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
+- Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
+- Persentase dihitung dari nominal yang telah dibayarkan untuk peserta yang membatalkan, bukan total harga Booking.
+- Pembatalan satu peserta dalam Booking rombongan hanya berlaku untuk peserta tersebut. Slotnya hangus dan tidak dialihkan otomatis. Perlakuan penjualan kembali kapasitas yang tersisa merupakan keputusan operasional NUN.
+- Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga jadwal pengganti sama.
+- Partial refund dibutuhkan untuk kebijakan 50%. Satu Refund memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak termasuk V1.
+- Pembatalan H-0 tidak mendapat refund dan slot peserta hangus.
 
-1. **SLA refund kepada pelanggan.** Belum ada janji waktu refund yang disahkan. Jangan menampilkan target tujuh hari atau tenggat lain sebagai komitmen publik sebelum NUN menetapkannya. Jika V1 hanya mencatat proses refund secara internal, SLA dapat tetap menjadi prosedur operasional di luar otomasi.
-3. **Penyesuaian harga Meeting Point.** Mekanisme konfigurasi harga merupakan tanggung jawab ZiroCraft. NUN hanya perlu menetapkan aturan komersial jika memang ada Meeting Point yang menambah atau mengurangi harga: nilai penyesuaian dan apakah dihitung per peserta atau per Booking. Jika semua Meeting Point berharga sama, tidak diperlukan keputusan tambahan dan konfigurasi harga dapat tetap nol.
-4. **Persyaratan retensi data dari sisi bisnis/hukum.** ZiroCraft merancang mekanisme retensi, penghapusan, legal hold, dan propagasi penghapusan. NUN perlu menyampaikan kewajiban hukum/operasional khusus yang mereka ketahui dan tidak tercakup kewajiban hukum yang berlaku. Jangan meminta NUN menentukan desain teknis retensi atau menebak durasi tanpa dasar.
+### 3.2 Pelunasan H-3 — CONFIRMED
+- Jika sisa pembayaran tidak dilunasi sampai H-3, peserta terkait hangus, slotnya hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund.
+- Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
+- Aturan ini berbeda dari expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT.
 
-### 3.2 Kebijakan yang belum final, tetapi bukan otomatis fitur atau pertanyaan meeting
+### 3.3 Onboarding dan informasi administratif — bukan keputusan desain
+- Akun merchant Midtrans NUN belum tersedia. Pendaftaran dan verifikasi merchant dilakukan menggunakan identitas/dokumen usaha Owner; rekening pencairan menggunakan rekening atas nama Owner.
+- Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati, dengan metode pembayaran mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN. Biaya transaksi/provider ditanggung NUN.
+- Domain dan hosting **di luar** harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN.
+- Kontak resmi (WhatsApp, email, alamat, media sosial) akan dikirim Owner kemudian.
+- Identitas brand final, logo, dan aset brand dikumpulkan sebagai materi onboarding. UI/UX dan struktur website dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi.
+- Konten halaman, foto/video, paket, destinasi, itinerary, inclusions/exclusions, galeri, profil perusahaan, dan informasi bisnis dikelola NUN melalui CMS/Catalog setelah sistem tersedia.
 
-1. **Kapasitas setelah pembatalan.** Pelepasan CapacityAllocation adalah aturan konsistensi sistem yang harus diturunkan dari hasil pembatalan dan status Booking. Untuk pembatalan oleh NUN, keputusan refund 100% atau reschedule tanpa biaya tambahan sudah CONFIRMED. ZiroCraft harus merancang pelepasan/penahanan kapasitas secara konsisten; jangan mengangkat detail locking atau timing transaksi sebagai pertanyaan NUN.
-2. **Multiple payout.** Satu Refund yang disetujui memiliki satu payout sukses; percobaan gagal tetap dicatat. Partial refund tetap didukung sesuai kebijakan pembatalan peserta yang telah ditetapkan.
-3. **Policy refund pada checkout.** NUN harus memiliki kebijakan resmi yang berlaku dan disampaikan kepada pelanggan sebelum checkout berbayar diaktifkan. ZiroCraft bertanggung jawab atas mekanisme publikasi, persetujuan, dan penyimpanan snapshot versi policy. Ini bukan pilihan desain teknis untuk diserahkan kepada NUN.
-4. **Kategori alasan pembatalan dan aktor operasional.** Jangan membangun katalog kategori atau workflow persetujuan hanya untuk mengakomodasi proses internal yang belum terbukti dibutuhkan. V1 dapat mencatat alasan dan aktor sebagai informasi audit yang relevan. Struktur yang lebih ketat hanya diperlukan jika ada kebutuhan pelaporan atau kontrol bisnis nyata.
-5. **Persyaratan dokumen tambahan untuk gunung/izin tertentu.** Tidak perlu menambah field atau dokumen generik. Persyaratan tambahan hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik untuk tujuan/izin tertentu dan menjelaskan kapan persyaratan itu berlaku.
-6. **Dokumen tambahan untuk gunung/izin tertentu.** Tidak perlu menambah field atau dokumen generik. Persyaratan tambahan hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik untuk tujuan/izin tertentu dan menjelaskan kapan persyaratan itu berlaku.
+### 3.4 Hal yang tidak memblokir desain atau dokumentasi V1
+- SLA pengembalian dana tidak dijanjikan sebagai komitmen publik sampai NUN menentukan target. Finance V1 tetap dapat mencatat persetujuan dan payout aktual tanpa mengotomatisasi janji SLA.
+- Penyesuaian harga Meeting Point dikonfigurasi oleh ZiroCraft. Jika NUN tidak menetapkan biaya khusus untuk pilihan Meeting Point, nilai awal tetap nol; konfirmasi nilai dapat dilakukan saat konfigurasi katalog tanpa menghambat desain.
+- Retensi mengikuti kewajiban hukum yang berlaku dan kebijakan retensi yang dapat dikonfigurasi. Kewajiban khusus dari NUN dicatat saat onboarding/legal review; NUN tidak diminta merancang mekanisme teknis retensi.
+- Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi spesifik. Tidak ada upload foto KTP pada V1; peserta cukup memasukkan NIK.
 
-### 3.3 Input onboarding yang perlu dikumpulkan dari NUN (bukan keputusan desain sistem)
-
-- Identitas brand final: nama resmi yang ditampilkan, logo final, serta brand asset/panduan visual yang memang sudah dimiliki NUN.
-- Kontak resmi: nomor WhatsApp, email, alamat bila akan ditampilkan, dan akun media sosial resmi.
-- Domain resmi bila sudah dimiliki/ditentukan; ini menjadi input konfigurasi deployment, bukan keputusan arsitektur produk.
-- UI/UX dan struktur website dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak perlu menentukan sitemap, layout, komponen, atau desain Admin.
-- NUN mengisi dan mengelola konten halaman, foto/video, paket, destinasi, itinerary, inclusions/exclusions, galeri, profil perusahaan, dan informasi bisnis melalui CMS/Catalog setelah sistem diserahkan. Jangan mengubah daftar konten tersebut menjadi pertanyaan desain sistem pada pertemuan.
-
-### 3.4 Penyaringan untuk pertemuan dengan NUN
-
-Jangan membawa daftar PENDING pada §3.1–§3.2 sebagai kuesioner umum. Input onboarding pada §3.3 boleh dikumpulkan sebagai data brand/kontak. Pertanyaan keputusan hanya diajukan jika benar-benar dibutuhkan untuk V1 atau janji publik dan hanya NUN yang dapat menetapkannya. Proses operasional internal yang tetap dilakukan melalui WhatsApp/offline tidak perlu diubah menjadi workflow sistem.
+### 3.5 Kesimpulan untuk pertemuan Owner
+Tidak ada pertanyaan keputusan bisnis tambahan yang wajib diajukan sekarang. Item yang masih menunggu (kontak resmi, brand asset, dokumen merchant, detail domain/hosting) adalah materi onboarding/administrasi, bukan keputusan arsitektur atau fitur.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
@@ -143,7 +146,7 @@ Jangan membawa daftar PENDING pada §3.1–§3.2 sebagai kuesioner umum. Input o
 - ID stabil bersifat opaque UUID; NIK tidak pernah menjadi key.
 - Eksekusi retensi, Legal Hold, propagasi expiry/penghapusan backup, dan workflow erasure merupakan mekanisme engineering. NUN hanya memasok persyaratan retensi bisnis/hukum yang belum ditentukan oleh kewajiban yang berlaku.
 
-## 5. Related canonical documents
+## 5. Dokumen kanonis terkait
 
 - [Business workflows](business-workflows.md)
 - [Domain model and data ownership](../domain/domain-model-and-data-ownership.md)
