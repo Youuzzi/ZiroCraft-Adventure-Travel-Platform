@@ -65,7 +65,15 @@ interface CapacityAllocationPort {
   ): Promise<CapacityAllocationResult>;
 }
 
-interface BookingAccessGrantPort {\n  issueOrRotateForBooking(\n    bookingId: UUID,\n    command: IssueBookingAccessGrant,\n    tx: TransactionContext,\n  ): Promise<BookingAccessGrantResult>;\n}\n\ninterface PaymentObligationPort {
+interface BookingAccessGrantPort {
+  issueOrRotateForBooking(
+    bookingId: UUID,
+    command: IssueBookingAccessGrant,
+    tx: TransactionContext,
+  ): Promise<BookingAccessGrantResult>;
+}
+
+interface PaymentObligationPort {
   createForBooking(
     context: TransactionContext,
     command: CreatePaymentObligation,
@@ -283,7 +291,8 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 ## 11. Keputusan engineering yang masih terbuka
 
-- Pemilihan provider pembayaran dan kontrak webhook sesuai metode target QRIS, Virtual Account, dan e-Wallet.\n- Persistence `PublicBookingAccessGrant` dan cookie capability harus ditambahkan secara additive sebelum API Booking dinyatakan final; context checkout yang COMPLETED tidak boleh dipakai sebagai akses pasca-checkout.
+- Pemilihan provider pembayaran dan kontrak webhook sesuai metode target QRIS, Virtual Account, dan e-Wallet.
+- Persistence `PublicBookingAccessGrant` dan cookie capability harus ditambahkan secara additive sebelum API Booking dinyatakan final; context checkout yang COMPLETED tidak boleh dipakai sebagai akses pasca-checkout.
 - Pemilihan provider email, template, konfigurasi consent, dan delivery policy. Koordinasi WhatsApp operasional NUN tetap manual pada V1.
 - Penentuan kanal notifikasi otomatis yang benar-benar diperlukan pada V1 berdasarkan kontrak produk dan biaya operasional.
 - Durasi retensi Outbox, NotificationDelivery, NotificationDeliveryAttempt, dan idempotency record sebagai keputusan teknis dengan mempertimbangkan kebutuhan audit/retensi yang berlaku.
