@@ -164,7 +164,7 @@ Request fields:
 - `booker.fullName` wajib; email/phone sesuai contact policy.
 - `requirements` adalah structured JSON dengan schema version/allowlist; bukan arbitrary executable content.
 - Request status awal SUBMITTED.
-- Private Trip request bukan Booking dan tidak menahan capacity final; hold sementara, bila digunakan, mengikuti mekanisme internal Scheduling yang tidak mengubah Request menjadi Booking.
+- Private Trip Request bukan Booking dan tidak menahan kapasitas Departure. Kapasitas GROUP dialokasikan saat Offer diterima dan Booking dikonversi secara atomik; tidak ada temporary capacity hold pada Request V1.
 - Server membuat request-scoped access grant acak minimum 256-bit, menyimpan hash saja, dan mengirim cookie Secure/HttpOnly/SameSite=Lax melalui response. Cookie tidak boleh masuk JSON, URL, log, atau analytics.
 - Grant berlaku untuk satu Request saja, masa berlaku maksimum 180 hari, dapat dicabut, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking menggunakan `PublicBookingAccessGrant` yang terpisah.
 - Kehilangan cookie tidak dipulihkan dengan akun pelanggan, OTP, magic link, atau participant-intake link. Pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang diaudit; tidak ada transfer grant otomatis ke perangkat lain.
