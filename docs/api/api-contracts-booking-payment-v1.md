@@ -225,7 +225,7 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Callback provider yang diterima setelah tenggat dinilai menggunakan timestamp transaksi provider yang terautentikasi, bukan waktu callback diterima. Pembayaran provider yang terbukti selesai sebelum tenggat tidak boleh salah dikategorikan sebagai terlambat hanya karena webhook tertunda; transaksi tersebut masuk rekonsiliasi terhadap status Booking dan kapasitas tersisa. Jika Booking sudah EXPIRED dan kapasitas telah dilepas, pemulihan hanya dapat dilakukan melalui keputusan Admin yang diaudit dan tidak pernah mengambil kapasitas kembali secara otomatis. Pembayaran yang benar-benar terlambat atau ambigu juga masuk rekonsiliasi Admin yang diaudit berdasarkan nominal/mata uang terverifikasi, bukti provider, status Booking, dan kapasitas tersisa. `transferredAt` dari pelanggan atau timestamp browser bukan bukti provider yang tepercaya. Jika kapasitas tidak tersedia, ikuti prosedur refund yang disetujui; jangan pernah menjual melebihi kapasitas.
 - Perlombaan proses expiry dan callback/verifikasi pembayaran harus diserialisasi mengikuti urutan lock transaksi kanonis dan bersifat idempoten. Job expiry atau callback duplikat tidak boleh melepas kapasitas dua kali atau mengonfirmasi Booking yang sudah kedaluwarsa.
 - Timestamp jatuh tempo dan konsekuensi final bagi peserta yang belum melunasi pada H-3 tetapi masih dapat dihubungi merupakan kebijakan NUN yang terpisah; API tidak boleh mengarang tanggal nullable.
-- Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui dan jumlah kewajiban pada tingkat Booking; client tidak dapat mengaturnya. `UNPAID` means no recognized amount has been received; `PARTIALLY_PAID` means the aggregate recognized amount is greater than zero but below the obligation amount; `PAID` means the aggregate recognized amount satisfies the full obligation. Booking status remains a separate lifecycle axis: a Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` and a balance remains due.
+- Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui dan jumlah kewajiban pada tingkat Booking; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah nilai kewajiban; `PAID` berarti agregat dana yang diakui telah memenuhi seluruh kewajiban. Booking status remains a separate lifecycle axis: a Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` and a balance remains due.
 
 ### 4.2 Membaca instruksi pembayaran
 
@@ -273,9 +273,9 @@ Upload intent merupakan bagian dari alur pembayaran website NUN yang sama, bukan
 
 Rules:
 - Submission is a claim, not recognized money.
-- Proof media must be created by the Payment upload workflow with server-assigned purpose PAYMENT_PROOF and visibility RESTRICTED, malware-scanned, and never publicly addressable. A CMS_CONTENT/CATALOG_CONTENT asset cannot be attached.
+- Media bukti harus dibuat melalui alur upload Payment dengan purpose PAYMENT_PROOF dan visibility RESTRICTED yang ditetapkan server, dipindai malware, dan tidak dapat diakses publik. Asset CMS_CONTENT/CATALOG_CONTENT tidak dapat dipasang sebagai bukti pembayaran.
 - `submittedAmount` records what customer claims to have transferred; it does not override server-calculated expected stage amount.
-- Rejected submission may be resubmitted as a new claim for that stage. Accepted stage cannot be resubmitted as another recognized transaction.
+- Submission yang ditolak dapat dikirim ulang sebagai klaim baru untuk tahap tersebut. Tahap yang sudah diterima tidak dapat dikirim ulang sebagai transaksi yang diakui lainnya.
 - Same idempotency key/payload does not create duplicate submission.
 - Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
 
@@ -304,7 +304,7 @@ On ACCEPTED:
 On REJECTED:
 - Record reason/actor/time.
 - Do not create PaymentTransaction.
-- Submission remains historical and terminal; customer may submit a new claim for that stage.
+- Submission lama tetap menjadi riwayat terminal; pelanggan dapat mengirim klaim baru untuk tahap tersebut.
 
 Underpayment/overpayment masuk penanganan exception untuk ditinjau Admin dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. ZiroCraft menetapkan model teknis, status penahanan, audit, dan mekanisme rekonsiliasi yang sesuai dengan schema; Admin memeriksa dana aktual dan memutuskan rekonsiliasi. Jika diperlukan status exception baru, lakukan review lifecycle/schema secara eksplisit. Jangan membuat aturan otomatis tanpa dasar.
 
