@@ -42,7 +42,7 @@ Harga, nama produk/paket/add-on, kuantitas, titik kumpul, dan komponen biaya yan
 
 Status Booking, status kewajiban pembayaran, status bukti pembayaran, status refund, dan status keberangkatan merupakan fakta yang berbeda. Jangan membuat satu kolom status gabungan untuk semua proses.
 
-## 3. Identity and Access
+## 3. Identitas dan Akses
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -58,7 +58,7 @@ Status Booking, status kewajiban pembayaran, status bukti pembayaran, status ref
 
 Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun pelanggan ditambahkan di masa depan, itu merupakan domain terpisah.
 
-## 4. CMS and Media
+## 4. CMS dan Media
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -69,7 +69,7 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 | `page_revision_media` | `id`, `page_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to PageRevision and MediaAsset; immutable media references for each page revision |
 | `travel_product_revision_media` | `id`, `travel_product_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to TravelProductRevision and MediaAsset; immutable cover/gallery references for each product revision |
 | `site_configuration_revision_media` | `id`, `site_configuration_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | FK to SiteConfigurationRevision and MediaAsset; immutable header/footer brand media references |
-| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | Future/non-public in V1 until article revision lifecycle is approved |
+| `articles` | `id`, `slug`, `title`, `excerpt`, `content`, `status`, `published_at`, `author_user_id` | Masa depan/tidak tersedia untuk publik pada V1 sampai lifecycle revision artikel disetujui |
 | `article_categories` | `id`, `name`, `slug` | `slug` unik |
 | `article_category_assignments` | `article_id`, `category_id` | PK gabungan |
 | `faq_items` | `id`, `question`, `answer`, `category`, `sort_order`, `is_published` | Draft source; public FAQ is copied into SiteConfigurationRevision snapshot |
@@ -83,7 +83,7 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 
 Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pada jalur media publik.
 
-## 5. Destination Catalog
+## 5. Katalog Destinasi
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -123,7 +123,7 @@ Harga standar Private Trip menggunakan paket `FIXED` yang dapat ditampilkan publ
 
 Untuk Private Trip berbasis rombongan, `pricing_unit = PER_GROUP` dan rentang peserta pada paket menjadi batas kelayakan paket, bukan unit kapasitas Open Trip. Jika harga khusus disusun manual, rincian penawaran disimpan pada `private_trip_offer_lines`; harga yang disetujui kemudian dibekukan ke snapshot Booking.
 
-## 7. Scheduling and Capacity
+## 7. Scheduling dan Capacity
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -213,7 +213,7 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 
 Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, dan pelepasan kapasitas) tetap menunggu NUN. Pembatalan oleh NUN terpisah: pelanggan memilih refund 100% atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan aktif harus memiliki versi. Jika kebijakan resmi tersedia saat Booking dibuat, sistem menyimpan `booking_refund_policy_snapshots` yang mengikat versi dan aturan tersebut; perubahan kebijakan baru tidak mengubah transaksi lama. Jika belum ada kebijakan resmi, sistem tidak boleh membuat snapshot dengan angka contoh. Sebelum peluncuran produksi, pemilik bisnis harus menetapkan apakah checkout boleh berjalan tanpa kebijakan refund resmi yang dapat ditampilkan dan disetujui pelanggan.
 
-## 10. Operations and Crew
+## 10. Operations dan Kru
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -221,12 +221,12 @@ Kebijakan refund peserta (kelayakan, nominal, potongan, tenggat, force majeure, 
 | `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status`, timestamps | Profil kru; bukan akun login; private phone hanya melalui permission/audit terpisah |
 | `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`, timestamps | Existing execution-bound actual crew fact; no Departure roster source link |
 | `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id`, `created_at` | Execution-scoped operational notes; restricted access |
-| `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist ON_TRIP/POST_TRIP only; PRE_TRIP scope rejected by DB CHECK |
-| `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required` | Item template for ON_TRIP/POST_TRIP execution checklists; no PRE_TRIP snapshots or readiness workflow |
+| `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist hanya untuk ON_TRIP/POST_TRIP; scope PRE_TRIP ditolak oleh DB CHECK |
+| `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required` | Item template checklist eksekusi ON_TRIP/POST_TRIP; tidak ada snapshot PRE_TRIP atau workflow readiness |
 | `checklist_records` | `id`, `trip_execution_id`, `checklist_item_id`, `checklist_name_snapshot`, `scope_snapshot`, `item_label_snapshot`, `sort_order_snapshot`, `is_required_snapshot`, `status`, `notes`, `completed_by_user_id`, `completed_at`, `created_at` | UNIQUE (`trip_execution_id`, `checklist_item_id`); snapshot template/item mencegah perubahan template mengubah makna checklist historis |
-| `departure_crew_roster_entries` | SG-004 target: Departure, CrewProfile, editable role label, optional note, creator/updater User FKs, timestamps, optional version | Separate current-roster record; unique normalized (Departure, CrewProfile, role label), active CrewProfile checked in locked application transaction; no confirmation/lifecycle state, CrewRole catalogue, overlap/buffer automation, or TripExecution handoff; persistence migration pending |
-| `departure_history_records` | Existing: `id`, `departure_id`, `trip_execution_id`, `revision_number`, `snapshot_data`, `captured_at`, `captured_by_user_id`, `created_at`; V1 does not add attendance revision semantics | Snapshot final jadwal, produk/format, Meeting Point, itinerary, kru, dan fakta operasional; UNIQUE (`departure_id`, `revision_number`); append-only; revision > 1 requires reason |
-| `departure_history_participants` | Existing: `id`, `departure_history_record_id`, `participant_id`, `participant_reference_snapshot`, `booking_reference_snapshot`, `was_present`, `actually_departed`, `attendance_recorded_at`; existing nullable columns remain in the physical schema but are not populated by V1; the participant snapshot represents registration references only | Immutable registered-participant reference snapshot; it does not record physical attendance or actual-departure; no name/NIK/evidence binary |
+| `departure_crew_roster_entries` | SG-004 target: Departure, CrewProfile, editable role label, optional note, creator/updater User FKs, timestamps, optional version | Record roster saat ini yang terpisah; keunikan (Departure, CrewProfile, role label) setelah normalisasi, CrewProfile ACTIVE diperiksa dalam transaksi application yang dikunci; tidak ada status konfirmasi/lifecycle, katalog CrewRole, otomasi overlap/buffer, atau handoff TripExecution; migration persistence belum tersedia |
+| `departure_history_records` | Existing: `id`, `departure_id`, `trip_execution_id`, `revision_number`, `snapshot_data`, `captured_at`, `captured_by_user_id`, `created_at`; V1 does not add attendance revision semantics | Snapshot final jadwal, produk/format, Meeting Point, itinerary, kru, dan fakta operasional; UNIQUE (`departure_id`, `revision_number`); append-only; revision > 1 memerlukan reason |
+| `departure_history_participants` | Existing: `id`, `departure_history_record_id`, `participant_id`, `participant_reference_snapshot`, `booking_reference_snapshot`, `was_present`, `actually_departed`, `attendance_recorded_at`; existing nullable columns remain in the physical schema but are not populated by V1; the participant snapshot represents registration references only | Snapshot referensi peserta terdaftar yang immutable; tidak mencatat kehadiran fisik atau keberangkatan aktual; tidak menyimpan nama/NIK/binary evidence |
 | `data_retention_policies` | `id`, `data_category`, `policy_version`, `retention_basis`, `retention_days`, `retention_action`, `effective_from`, `effective_until`, `status`, `approved_by_user_id`, `created_at` | Policy versioned per kategori; retention_days nullable sampai disetujui; tidak ada auto-delete sebelum policy ACTIVE dan tervalidasi |
 | `restricted_evidence_records` | `id`, `participant_id`, `booking_id`, `evidence_type`, `storage_key`, `encryption_key_reference`, `checksum`, `retention_policy_id`, `retention_basis`, `retained_until`, `created_at`, `created_by_user_id` | SG-001 adds composite FK `(participant_id, booking_id)` to BookingParticipant and one KTP_FRONT per participant/Booking; bukti sensitif di encrypted private object storage; FK peserta/Booking ON DELETE RESTRICT sampai bukti dihapus/anonymized secara sah; akses sangat terbatas; bukan media CMS publik; retensi harus punya dasar terdokumentasi |
 | `legal_hold_cases` | `id`, `case_reference`, `reason`, `authority_reference`, `status`, `opened_at`, `opened_by_user_id`, `closed_at`, `closed_by_user_id` | Legal Hold menangguhkan penghapusan hanya untuk data yang tercakup; alasan/dasar, aktor, dan penutupan tercatat |
@@ -245,7 +245,7 @@ Tiga lapisan: Operational Database, Departure Historical Records, dan Restricted
 
 Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar akuntansi, payroll, atau sistem pajak.
 
-## 12. Notification, Audit, and Platform Support
+## 12. Notification, Audit, dan Dukungan Platform
 
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
@@ -435,7 +435,7 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 
 
 
-### Security lifecycle columns and rate limit buckets
+### Kolom lifecycle keamanan dan bucket rate limit
 
 - `sessions.challenge_expires_at` membatasi masa hidup session `MFA_PENDING`; kolom dikosongkan setelah challenge berhasil.
 - `mfa_credentials.last_accepted_counter` menyimpan counter TOTP terakhir yang dikonsumsi secara monotonik melalui conditional update.
