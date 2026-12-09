@@ -15,4 +15,4 @@ Audit ini adalah kontrak engineering dan daftar kontrol implementasi. Audit tida
 
 ## Canonical client decisions
 
-Business decisions confirmed by the user and policies still awaiting NUN approval are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Audit documents must not reopen CONFIRMED items as client questions; technical design remains ZiroCraft responsibility.
+Keputusan bisnis yang telah CONFIRMED dan kebijakan yang masih menunggu NUN diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Dokumen audit tidak boleh membuka kembali keputusan CONFIRMED sebagai pertanyaan klien; desain teknis tetap menjadi tanggung jawab ZiroCraft.
