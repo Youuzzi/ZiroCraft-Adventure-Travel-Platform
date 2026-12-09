@@ -201,6 +201,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 4. Penyesuaian harga Meeting Point hanya jika ada nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
 5. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan sebelum checkout berbayar diaktifkan.
 6. SLA refund yang akan dijanjikan kepada pelanggan, bila proses tersebut akan diotomatisasi atau dipublikasikan.
+7. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika ada ketentuan resmi spesifik.
 
 Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/overpayment, locking, parameter PostgreSQL, serta mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft. Pilihan DP 50/60/70, FULL 100%, deadline H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CLOSED.
 
