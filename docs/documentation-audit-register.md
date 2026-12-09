@@ -196,7 +196,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 ## Catatan kemajuan revisi — 9 Desember 2026
 
-PR audit putaran pertama saat ini mengubah 33 berkas: 31 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
+PR audit putaran pertama saat ini mengubah 55 berkas: 53 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Enam dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
 
 ### Dokumen yang sudah disentuh pada putaran pertama
 
@@ -205,23 +205,39 @@ PR audit putaran pertama saat ini mengubah 33 berkas: 31 dokumen isi dari baseli
 - `api/api-contracts-cms-catalog-scheduling-v1.md`
 - `api/api-contracts-operations-finance-outbox-v1.md`
 - `api/api-contracts-v1.md`
+- `api/authentication-and-authorization.md`
+- `architecture/backend-system-architecture.md`
 - `architecture/prisma-schema-implementation-status.md`
+- `architecture/public-admin-finance-architecture.md`
+- `audits/README.md`
+- `audits/cms-publication-versioning-media-audit.md`
+- `audits/departure-trip-execution-lifecycle-audit.md`
+- `audits/finance-outbox-reconciliation-audit.md`
+- `audits/identity-access-audit-trail.md`
 - `business/business-workflows.md`
 - `business/client-decisions-and-open-items.md`
 - `business/nun-schema-gap-decision-brief.md`
 - `domain/ddl-readiness-and-open-decisions.md`
+- `domain/domain-model-and-data-ownership.md`
+- `domain/postgresql-data-dictionary.md`
 - `domain/postgresql-ddl-design.md`
+- `domain/postgresql-logical-schema.md`
+- `domain/schema-ddl-audit.md`
 - `domain/status-lifecycle-catalog.md`
+- `domain/transaction-and-state-boundaries.md`
 - `domain/transaction-specifications.md`
+- `implementation/README.md`
 - `implementation/backend-authorization-matrix.md`
 - `implementation/backend-data-traceability.md`
 - `implementation/backend-module-implementation-blueprint.md`
 - `implementation/backend-module-integration-contracts.md`
 - `implementation/backend-testing-specification.md`
 - `implementation/backend-use-case-catalog.md`
+- `implementation/cms-runtime-implementation-specification.md`
 - `implementation/identity-security-implementation-specification.md`
 - `implementation/implementation-readiness-matrix.md`
 - `implementation/operational-readiness-specification.md`
+- `implementation/restricted-evidence-and-checkout-upload-contract.md`
 - `implementation/schema-design-reconciliation-identity-and-roster.md`
 - `implementation/schema-gap-resolution-blueprint.md`
 - `implementation/sg-001-booking-public-checkout-design.md`
@@ -229,9 +245,23 @@ PR audit putaran pertama saat ini mengubah 33 berkas: 31 dokumen isi dari baseli
 - `implementation/sg-001-sg-008-documentation-and-test-traceability.md`
 - `implementation/sg-001-sg-008-frontend-integration-specification.md`
 - `implementation/sg-004-minimal-departure-crew-roster-specification.md`
-- `implementation/backend-use-case-catalog.md`
+- `implementation/sg-008-cms-media-purpose-isolation-design.md`
 - `implementation/sg-008-media-runtime-implementation-specification.md`
 - `implementation/sg-008-runtime-implementation-plan.md`
+- `implementation/v1-implementation-workplan.md`
+- `product/product-vision-and-requirements.md`
+- `product/v1-feature-scope.md`
+- `reference-research/tiga-dewa-adventure-analysis.md`
+- `website/public-website-information-architecture.md`
+
+### Dokumen yang telah diperiksa tanpa perubahan substansi
+
+- `architecture/deployment-and-data-isolation.md`
+- `architecture/engineering-quality-strategy.md`
+- `architecture/technology-selection.md`
+- `audits/private-trip-request-offer-lifecycle-audit.md`
+- `domain/README.md`
+- `implementation/operational-model-v1.md`
 
 ### Koreksi semantik penting pada putaran pertama
 
