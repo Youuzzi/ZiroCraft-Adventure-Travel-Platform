@@ -389,7 +389,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
 15. **Retention/history/evidence:** data_retention_policies, departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
 
-CMS owner/revision composite FKs are created after owner and revision tables exist. The baseline migration creates the tables and Prisma-representable relations first; the integrity migration adds remaining cross-domain composite FKs. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada langkah Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
+Composite FK CMS antara owner dan revision dibuat setelah tabel owner serta revision tersedia. Migration baseline membuat tabel dan relasi yang dapat direpresentasikan Prisma terlebih dahulu; migration integritas menambahkan composite FK lintas domain yang tersisa. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada tahap Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
 Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer tidak menyimpan booking_id. Buat Offer sebelum Booking dan deklarasikan FK langsung.
 
 ## 9. Status implementasi dan invariant yang perlu dipertahankan
