@@ -157,7 +157,7 @@ Constraints/indexes:
 - Index expires_at for cleanup.
 - CHECK attempt_count >= 0.
 - Atomic UPSERT/increment; concurrent API instances share the same counters.
-- HMAC key is a separate secret from MFA encryption key. Current V1 uses one active key; rotation resets active buckets and must occur after the maximum block window, or after a dual-key transition is implemented.
+- HMAC key harus menjadi secret terpisah dari MFA encryption key. V1 saat ini menggunakan satu key aktif; rotasi mereset bucket aktif dan hanya boleh dilakukan setelah maximum block window berlalu atau setelah transisi dual-key diimplementasikan.
 - No raw email, phone, IP address, session token, or recovery code stored.
 
 Rate limit policy defines account + IP buckets, action, fixed window, threshold, block duration, and Retry-After. Current defaults are 5 requests per 300-second window with a 300-second block; values are bounded/configurable via `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_MAX_ATTEMPTS`, and `RATE_LIMIT_BLOCK_SECONDS`. It counts all requests for each action, not only failed attempts.
@@ -180,7 +180,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ## 7. SG-008 — MediaAsset purpose/domain classification
 
-> Detailed canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). This section is a high-level summary; the linked design owns the full association inventory, purpose map, migration stages, DB trigger strategy, access permissions, failure handling, and tests.
+> Rancangan kanonis terperinci: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./sg-008-cms-media-purpose-isolation-design.md). Bagian ini hanya ringkasan tingkat tinggi; dokumen tersebut menjadi acuan utama untuk inventaris association, peta purpose, tahapan migration, strategi DB trigger, permission akses, penanganan kegagalan, dan pengujian.
 
 ### 7.1 Implemented schema baseline
 
@@ -202,8 +202,8 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 
 ### 7.3 Runtime and environment gates
 
-- Run read-only preflight against each populated target DB/storage; record zero-row proof or a signed/versioned classification manifest. Stop on ambiguous provenance, missing objects, checksum mismatch, or unresolved cross-purpose reuse.
-- Implement domain-scoped upload/complete/claim/read/delivery flows and cleanup workers using the schema already merged to main; do not recreate the SG-008 migration or purpose fields.
+- Jalankan preflight read-only pada setiap target DB/storage yang sudah berisi data; simpan bukti hasil nol baris atau classification manifest yang ditandatangani dan diberi versi. Hentikan proses jika provenance ambigu, object hilang, checksum tidak cocok, atau penggunaan ulang lintas-purpose belum terselesaikan.
+- Implementasikan alur upload/complete/claim/read/delivery yang dibatasi per domain beserta cleanup worker menggunakan schema yang sudah digabung ke main; jangan membuat ulang migration SG-008 atau field purpose.
 - Select and verify storage/scanner/CDN/KMS adapters and staging capabilities before activation.
 - CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only. Financial evidence remains RESTRICTED.
 - RestrictedEvidenceRecord/KTP is outside this matrix and never becomes MediaAsset.
