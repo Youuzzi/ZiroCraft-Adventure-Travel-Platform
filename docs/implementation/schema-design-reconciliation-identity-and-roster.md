@@ -1,6 +1,6 @@
 # Schema Design Reconciliation — Identity Documents, Departure Crew Roster, and Integrity Guards
 
-> Status: **ENGINEERING DESIGN BASELINE — documentation only.** This document reconciles the current physical schema with the brand-neutral Core contract. No Prisma model, SQL migration, runtime API, or production database was changed by this design pass. The migration sequence below is a design target and must be implemented and tested in a separate authorized change.
+> Status: **ENGINEERING DESIGN BASELINE + IMPLEMENTATION TRACKING.** This document records the brand-neutral identity target and the schema implementation follow-ups. The current implementation branch adds the SG-004 Departure roster Prisma model/SQL migration and Booker non-blank CHECK with CI behavior probes. Generic identity-document policy migration, Restricted Evidence/Media runtime, and the business-domain runtime modules remain outstanding. No production database migration or deployment is claimed.
 
 ## 1. Findings and decision
 
