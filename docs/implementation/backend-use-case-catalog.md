@@ -71,7 +71,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | CAT-004 | Manage package slots | Admin; pricing package permission | Kelola slot A/B/C per product | Maksimum tiga; A/B/C tidak menyiratkan tier/harga; inactive tidak dapat dipesan | Unique slot, max-three, inactive rejection |
 | CAT-005 | Manage package inclusions | Admin; package permission | Kelola inclusion package-specific | Inclusion bukan add-on; snapshot saat Booking | Inclusion snapshot, package edit isolation |
 | CAT-006 | Manage add-ons | Admin; pricing permission | Kelola add-on yang melekat pada trip | Tidak menjadi merchandise/rental standalone | Invalid add-on product link, inactive add-on rejection |
-| CAT-007 | Configure Meeting Point pricing | Admin; pricing permission | Simpan konfigurasi adjustment tanpa mengarang semantik bisnis | Nilai fleksibel; arti tanda dan unit per peserta/per Booking menunggu keputusan NUN | Decimal precision, configuration snapshot, no hardcoded interpretation |
+| CAT-007 | Mengonfigurasi harga Meeting Point | Admin; pricing permission | Menyimpan konfigurasi penyesuaian tanpa mengarang semantik bisnis | Jika penyesuaian non-nol digunakan, NUN menetapkan nilai serta dasar per peserta/per Booking; jika tidak, gunakan nol | Decimal precision, snapshot konfigurasi, tidak ada interpretasi hardcoded |
 | CAT-008 | Calculate quotation/price snapshot | Public/Admin through authorized use case | Hitung total dari master published dan pilihan valid | Backend authoritative; decimal currency; snapshot immutable | Price tampering, currency precision, stale catalog |
 | CAT-009 | Manage itinerary variants | Admin; catalog permission | Buat itinerary variant, days, items dan compatibility mapping | Explicit product/package/Meeting Point compatibility; tidak ada implicit wildcard | Incompatible mapping rejected, snapshot stability |
 | CAT-010 | Read public catalog | Public | Return published destinations/products/packages/itinerary | Tidak membaca draft relations atau unpublished package | Public isolation, package visibility, media access |
@@ -100,9 +100,9 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | BKG-005 | Create/revise/send Private Trip Offer | Admin; private trip offer permission | Buat offer snapshot dan revision | SENT immutable; material change creates revision; schedule/meeting point/itinerary/lines frozen | Revision, stale send, audit |
 | BKG-006 | Accept Private Trip Offer | Recipient; verified acceptance context | Atomically convert accepted offer to Departure, Booking, GROUP allocation and payment obligation | One accepted offer per request; one Booking per Offer; canonical locks | Concurrent accept, replay, rollback at each step |
 | BKG-007 | Reject/expire Offer | Recipient/System | Update lifecycle and preserve history | Expiry/rejection cannot create Booking/capacity | Concurrent accept vs expire |
-| BKG-008 | Request Booking cancellation | Public with verified booking access | Create cancellation request | Does not automatically cancel Booking/release capacity/refund | Duplicate active request, invalid owner |
+| BKG-008 | Mencatat permintaan pembatalan Booking dari pelanggan | Admin; booking cancellation permission | Admin mencatat permintaan yang diterima melalui kanal resmi NUN | Tidak ada formulir/endpoint pembatalan publik; pencatatan tidak otomatis membatalkan Booking/melepas kapasitas/membuat Refund | Duplicate active request, invalid Booking scope, audit actor/time |
 | BKG-009 | Review cancellation request | Admin; review permission | Approve/reject with actor/reason/policy snapshot | Lock order; capacity/refund decision separate | Concurrent review, duplicate decision, audit |
-| BKG-010 | Expire unpaid Booking | System worker | Apply confirmed initial `FULL`/`DEPOSIT` payment-instruction expiry | 15-minute deadline starts after successful instruction issuance; expire Booking, revoke initial instruction, and release capacity once. Later `BALANCE` instruction validity/H-3 outcome remains separate open policy | Duplicate worker, deadline boundary, delayed provider callback, no automatic reactivation |
+| BKG-010 | Mengakhiri Booking yang tidak dibayar | System worker | Menerapkan expiry instruksi pembayaran awal `FULL`/`DEPOSIT` yang telah dikonfirmasi | Tenggat 15 menit dimulai setelah instruksi berhasil diterbitkan; Booking menjadi EXPIRED, instruksi awal dicabut, dan kapasitas dilepas satu kali. Masa berlaku instruksi `BALANCE` merupakan keputusan desain integrasi; konsekuensi H-3 untuk peserta yang masih berkomunikasi merupakan policy NUN yang terpisah | Duplicate worker, batas deadline, callback provider tertunda, tidak ada reaktivasi otomatis |
 | BKG-011 | Reschedule Booking | Admin/customer flow only when policy enabled | Move allocation and snapshots to target Departure | Source allocation retained if target fails; policy fee/limits not invented | Target last-seat race, rollback |
 | BKG-012 | Finalize Booking snapshot | Booking application service | Persist price, terms, itinerary, meeting point and policy snapshots | Master edits do not mutate existing Booking | Snapshot immutability |
 
@@ -117,7 +117,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | PAY-005 | Process provider webhook | Provider; signature valid; only if gateway enabled | Verify event and reconcile with obligation | Signature, timestamp/replay, idempotency; provider cannot set arbitrary Booking state | Invalid signature, replay, duplicate event |
 | PAY-006 | Create refund record | Admin; refund create permission | Record requested amount/reason/source | Customer refund policy still open; ceiling checked against source transactions | Exceeds refundable amount, duplicate request |
 | PAY-007 | Approve/reject refund | Admin; approval permission + step-up | Record decision and policy snapshot | Approval is not payout; canonical lock order; policy unresolved for participant cancellation | Concurrent approval ceiling, unauthorized decision |
-| PAY-008 | Execute/record refund payout | Admin; payout permission + step-up | Record payout attempt and successful payout evidence/reference | Only successful payout counts; partial payout disabled until approved by NUN | Failed attempt not counted, proof required, ceiling |
+| PAY-008 | Menjalankan/mencatat payout refund | Admin; payout permission + step-up | Mencatat payout attempt dan bukti/referensi payout sukses | Hanya payout sukses yang dihitung; baseline V1 satu payout sukses untuk setiap Refund yang disetujui; partial/multiple payout tidak diaktifkan | Failed attempt tidak dihitung, bukti wajib, ceiling |
 | PAY-009 | Reconcile payment/refund facts | Admin/System; reconciliation permission | Produce discrepancies and source-linked facts | Payment remains source of truth; no silent mutation | Duplicate reconciliation, source mismatch |
 
 ## 9. Operations dan Kru
@@ -164,26 +164,40 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 5. **Operator cancellation**: NUN cancellation is distinct from customer cancellation and offers 100% refund of received funds or no-cost reschedule, as already agreed.
 6. **Outbox**: external email/provider work is enqueued atomically with source state and delivered only after commit.
 
-## 13. Keputusan yang secara eksplisit belum ditetapkan
+## 13. Keputusan dan pekerjaan yang masih terbuka
 
-The following are not implementation defaults and must remain policy/configuration blockers only for affected use cases:
+Daftar ini membedakan keputusan bisnis NUN dari pekerjaan desain ZiroCraft. Tidak semua butir merupakan pertanyaan untuk NUN dan tidak boleh dijadikan default implementasi.
 
-- Participant-side cancellation eligibility, refund amount/DP treatment, and refund timeline.
-- Capacity release timing after participant-side cancellation.
-- Under/overpayment resolution workflow.
-- Private Trip temporary hold before Offer acceptance.
-- Validity/expiry policy for later H-3 BALANCE payment instructions and the final consequence for reachable participants who miss H-3. The initial FULL/DEPOSIT instruction expiry (15 minutes) and late-payment reconciliation without auto-reactivation are confirmed; do not reopen them.
-- Reschedule fees, limits and price-difference rules.
-- Meeting Point adjustment sign/meaning and per-person vs per-booking unit.
-- Direct checkout participant persistence: one Booker enters all participant records and gives one Booking-level attestation; no participant self-confirmation, customer account, intake link, token delivery/reissue, or OTP. KTP_FRONT is restricted evidence bound through server-issued participant slot and claimed atomically. Required participant fields are CONFIRMED.
-- Retention duration by data category and legal basis.
-- Whether partial refund payout is ever enabled (disabled until NUN approval).
-- Provider/payment gateway and notification provider selection.
-- Finance formal accounting definitions, cash/accrual, tax and closing periods.
+### 13.1 Keputusan yang memang memerlukan NUN
+
+- Kebijakan pembatalan yang diminta peserta: kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
+- SLA refund yang boleh dijanjikan kepada pelanggan, termasuk titik awal penghitungan.
+- Konsekuensi pelunasan H-3 bagi peserta yang belum lunas tetapi masih dapat dihubungi atau memberi kabar.
+- Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol: nilai penyesuaian dan apakah dihitung per peserta atau per Booking. Jika tidak ada penyesuaian, gunakan nol.
+- Durasi retensi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+
+### 13.2 Pekerjaan engineering ZiroCraft
+
+- Model exception dan rekonsiliasi underpayment/overpayment serta alur Admin yang dapat diaudit.
+- Mekanisme pelepasan CapacityAllocation setelah hasil pembatalan yang sah, termasuk locking, idempotency, dan rekonsiliasi.
+- Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
+- Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
+- Partial refund/multiple payout tetap dinonaktifkan pada baseline V1; rekomendasi engineering adalah satu payout sukses per Refund yang disetujui. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
+- Pemilihan provider pembayaran, webhook, kanal notifikasi, dan konfigurasi integrasi.
+- Finance V1 tetap operational recordkeeping/reconciliation, bukan akuntansi formal, General Ledger, ERP, pajak, atau tutup buku.
+
+### 13.3 Keputusan yang sudah CONFIRMED dan tidak boleh dibuka kembali
+
+- Data wajib peserta dan Booker, satu Booker-level attestation, WNI-only, usia minimum 17 tahun, serta KTP_FRONT saja.
+- Tidak ada customer account, OTP, participant intake link/token, atau konfirmasi individual peserta.
+- Pilihan DP 50%, 60%, 70%, atau FULL 100%; satu PaymentObligation agregat per Booking; pelunasan H-3.
+- Expiry instruksi pembayaran awal 15 menit dan rekonsiliasi pembayaran terlambat tanpa reaktivasi otomatis.
+- Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya tambahan.
+- Tidak ada attendance/check-in, PRE_TRIP readiness workflow, atau konfirmasi kru digital di Core V1.
 
 ## 14. Aturan penyelesaian
 
-Use case implementation is not complete merely because its endpoint returns success. It must satisfy the linked permission, resource scope, transaction, state transition, audit, privacy, idempotency, failure and PostgreSQL integration tests. Update this catalog and the traceability matrix in the same PR as material behavior changes.
+Implementasi use case tidak selesai hanya karena endpoint mengembalikan sukses. Implementasi harus memenuhi permission, resource scope, transaksi, transisi state, audit, privasi, idempotency, kegagalan, dan PostgreSQL integration test yang tertaut. Perbarui katalog ini dan matriks traceability dalam PR yang sama saat ada perubahan perilaku material.
 
 
-Participant field baseline (including KTP/NIK, SIMAKSI code/address, emergency contact, and optional health/allergy notes) is confirmed and listed in [Client Decision Register](../business/client-decisions-and-open-items.md). Do not reopen it as a client design question. The participant form is part of the public website checkout; SG-001 is limited to auditing any missing persistence/constraint, not token or delivery infrastructure.
+Baseline field peserta (termasuk KTP/NIK, kode/alamat SIMAKSI, kontak darurat, serta catatan kesehatan/alergi opsional) sudah dikonfirmasi dan tercatat pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Jangan mengangkatnya kembali sebagai pertanyaan desain kepada klien. Formulir peserta merupakan bagian checkout website publik; SG-001 hanya menangani kekurangan persistence/constraint, bukan infrastruktur token atau delivery link.
