@@ -312,7 +312,7 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 3. Validasi kewenangan reviewer, status request, waktu keberangkatan, dan aturan pembatalan.
 4. Catat keputusan, aktor, waktu, alasan, dan evaluasi policy snapshot.
 5. Jika disetujui, transisikan Booking ke CANCELLED melalui use case Booking.
-6. Jika keputusan cancellation mengubah Booking menjadi CANCELLED, lepaskan CapacityAllocation dan perbarui counter dalam transaksi yang sama. Jika kebijakan yang disetujui mengizinkan penggantian peserta tanpa membatalkan Booking, allocation tetap aktif dan perubahan peserta mengikuti use case terpisah. Jangan menyimpulkan pelepasan/penahanan kapasitas dari DP hangus atau status refund. Setiap perubahan allocation/counter tetap idempoten dan atomik.
+6. Jika pembatalan berlaku untuk seluruh Booking (misalnya pembatalan Departure oleh NUN atau seluruh peserta sudah terminal), transisi Booking dan pelepasan CapacityAllocation dilakukan dalam transaksi yang sama. Jika pembatalan hanya untuk satu peserta, ubah status peserta menjadi CANCELLED/FORFEITED; jangan melepas allocation secara otomatis. Slot peserta yang hangus tidak dialihkan otomatis. NUN menentukan apakah kapasitas tersisa dijual kembali; Admin dapat melakukan penyesuaian kapasitas melalui aksi terotorisasi dan audit. Setiap perubahan allocation/counter tetap idempoten dan atomik.
 7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 8. Simpan status history, audit, outbox, lalu commit.
 
