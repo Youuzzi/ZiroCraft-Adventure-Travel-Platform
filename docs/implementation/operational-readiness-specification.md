@@ -262,8 +262,8 @@ Production launch is blocked until:
 - Public/private/restricted object storage and malware scanning provider.
 - Secret manager/KMS and encryption key ownership.
 - DNS, TLS certificate automation, reverse proxy/WAF and trusted proxy topology.
-- Email/WhatsApp/SMS providers, sender identity and consent policy.
-- Payment gateway (if any) versus manual transfer/QRIS verification.
+- Penyedia email/notifikasi otomatis, identitas pengirim, dan consent policy ditentukan berdasarkan kanal yang benar-benar diaktifkan. Koordinasi peserta/kru melalui WhatsApp tetap dilakukan manual oleh NUN pada V1; tidak ada workflow attendance atau koordinasi WhatsApp otomatis.
+- Midtrans telah dipilih sebagai payment gateway V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, settlement, serta pengujian integrasi masih menjadi gerbang aktivasi; metode tidak boleh dinyatakan aktif sebelum berhasil diverifikasi.
 - Monitoring/logging/tracing platform and retention.
 - RPO, RTO, SLO, support hours, alert escalation and operational budget.
 
