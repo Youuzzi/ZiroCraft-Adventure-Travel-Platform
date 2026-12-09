@@ -161,7 +161,7 @@ Schema decision:
 
 | Method & path | Actor | Request | Response | Invariant |
 |---|---|---|---|---|
-| POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status | Tidak membuat Booking, Departure allocation final, atau PaymentObligation |
+| POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status | Tidak membuat Booking, Departure allocation final, atau PaymentObligation; mekanisme akses pelanggan setelah submit belum ditetapkan |
 
 Request fields:
 - `booker.fullName` wajib; email/phone sesuai contact policy.
@@ -195,8 +195,10 @@ Offer payload:
 
 | Method & path | Actor | Request | Response | Rule |
 |---|---|---|---|---|
-| POST `/public/private-trip-offers/{offerCode}/accept` | Verified Offer recipient + matching active checkout context cookie; Idempotency-Key | Acceptance, `participants[]` dengan slot/upload refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Konversi atomik |
-| POST `/public/private-trip-offers/{offerCode}/decline` | Verified Offer recipient; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
+| POST `/public/private-trip-offers/{offerCode}/accept` | Request-scoped Offer access yang terverifikasi + matching active checkout context cookie; Idempotency-Key | Acceptance, `participants[]` dengan slot/upload refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Konversi atomik |
+| POST `/public/private-trip-offers/{offerCode}/decline` | Request-scoped Offer access yang terverifikasi; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
+
+**Kesenjangan akses yang ditemukan audit silang:** alur bisnis menetapkan bahwa pelanggan meninjau Offer dan menyetujui/menolak melalui website, tetapi kontrak saat ini belum menyediakan endpoint public untuk membaca Request/Offer dan belum mendefinisikan cara memverifikasi penerima. `offerCode` tidak boleh dianggap credential. Mekanisme ini harus dirancang oleh ZiroCraft melalui request-scoped browser context/access grant yang aman, tanpa membuat akun pelanggan, OTP, magic link, atau participant-intake link. Sampai kontrak tersebut selesai, Private Trip acceptance API belum matang.
 
 Penerimaan penawaran dilakukan melalui halaman checkout/penerimaan penawaran pada website NUN. Pelanggan meninjau Offer yang disepakati, mengisi Data Pemesan dan satu formulir langsung untuk setiap peserta, memilih FULL atau DP, lalu mengirim seluruh data peserta melalui satu Booker-level checkout attestation. Proses penerimaan secara atomik memvalidasi Request/Offer/penerima/kedaluwarsa, membuat atau menetapkan Departure, membuat Booking dan satu BookingParticipant untuk setiap peserta, menyimpan snapshot, alokasi kapasitas GROUP, dan PaymentObligation, kemudian mengubah Offer menjadi ACCEPTED dan Request menjadi CONVERTED. Halaman penerimaan terlebih dahulu membuat checkout context yang terikat pada `privateTripOfferId` tersebut; setiap participant slot dan KTP upload intent juga terikat pada context itu. Request penerimaan wajib membawa cookie context HttpOnly yang sesuai beserta referensi slot/unggahan setiap peserta. Jumlah peserta yang dikirim harus sama dengan `participant_count` Offer yang tidak dapat diubah; aturan claim Restricted Evidence, hasil scan CLEAN, dan idempotency sama dengan Open Trip. Pelanggan tetap berada di website NUN untuk melihat instruksi pembayaran dan mengirim bukti; tidak ada payment link atau participant intake link terpisah. Satu Request hanya dapat memiliki satu Offer yang diterima dan satu Offer hanya dapat menghasilkan satu Booking. Unit kapasitas GROUP adalah satu unit per rombongan Private Trip; `participant_count` tetap dicatat terpisah untuk manifest.
 
@@ -306,7 +308,7 @@ On REJECTED:
 - Do not create PaymentTransaction.
 - Submission lama tetap menjadi riwayat terminal; pelanggan dapat mengirim klaim baru untuk tahap tersebut.
 
-Underpayment/overpayment masuk penanganan exception untuk ditinjau Admin dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. ZiroCraft menetapkan model teknis, status penahanan, audit, dan mekanisme rekonsiliasi yang sesuai dengan schema; Admin memeriksa dana aktual dan memutuskan rekonsiliasi. Jika diperlukan status exception baru, lakukan review lifecycle/schema secara eksplisit. Jangan membuat aturan otomatis tanpa dasar.
+Underpayment/overpayment masuk penanganan exception untuk ditinjau Admin dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. Audit silang menemukan bahwa schema saat ini belum memiliki aggregate untuk mencatat dana aktual yang diterima tetapi belum dapat diakui sebagai PaymentTransaction. Ini menjadi blocker PAY-EXCEPTION-001: ZiroCraft harus merancang persistence unapplied receipt/payment exception, status penahanan, audit, dan mekanisme rekonsiliasi sebelum kontrak verifikasi dinyatakan final. Jangan membuat aturan otomatis tanpa dasar.
 
 ## 6. Permintaan pembatalan oleh pelanggan
 
