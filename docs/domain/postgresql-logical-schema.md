@@ -1,7 +1,7 @@
 # Rancangan Skema Logis PostgreSQL
 
 
- > Status: Model logis pada main per 9 Desember 2026: **101 tabel, 885 scalar columns, dan sembilan migrations**. SG-003 checklist scope dibatasi melalui CHECK; SG-004 Departure crew roster dan Booker non-blank integrity guard sudah memiliki persistence migration. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
+ > Status: Model logis pada main per 9 Desember 2026 memiliki **100 tabel dan delapan migrations**. Kandidat perubahan pada branch `core/schema-completion-identity-roster-booker` menambahkan satu tabel roster, sembilan scalar columns, dan migration kesembilan; angka katalog menunggu konfirmasi CI. SG-003 checklist scope dibatasi melalui CHECK. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 **Policy/schema delta 7 Desember 2026:** Pilihan DP V1 pada API/frontend adalah 50%, 60%, atau 70%, diikuti satu kali pelunasan seluruh sisa. API/backend menerima `depositPercentage` dari allowlist tersebut dan menghitung `deposit_amount` dari total Booking. SQL CHECK yang sudah ada tetap menjadi guard integritas umum (>=50% dan <100%); ia tidak menggantikan validasi allowlist di application layer.
 
