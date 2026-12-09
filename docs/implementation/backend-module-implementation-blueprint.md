@@ -1,4 +1,4 @@
-# Backend Module Implementation Blueprint
+# Cetak Biru Implementasi Modul Backend
 
 > Status: spesifikasi implementasi V1. Dokumen ini melengkapi desain domain/schema/API yang sudah ada. Semua endpoint yang belum memiliki controller, DTO, authorization, OpenAPI, dan integration test pada main tetap berstatus rancangan. Tidak ada bagian dokumen ini yang mengklaim modul bisnis sudah berjalan.
 
@@ -56,19 +56,19 @@ API adalah satu NestJS backend untuk public website dan Admin Dashboard. AppModu
 - Prisma migrations menjadi jalur perubahan schema; setiap migration direkonsiliasi dengan Prisma Schema, Logical Schema, Data Dictionary, DDL Design, dan catalog assertions.
 - Transaction boundary berada pada application use case; SQL constraint/trigger tetap menjadi lapisan integritas.
 
-### Acceptance tests
+### Pengujian penerimaan
 
 Readiness gagal saat PostgreSQL tidak tersedia; liveness tidak bergantung pada database; request ID konsisten; unknown DTO fields ditolak; error tidak membocorkan stack/query/secret/PII; migration clean deploy dan catalog assertions lulus; shutdown menutup koneksi.
 
-## 5. Identity and Access
+## 5. Identitas dan Akses
 
-### Ownership dan use case
+### Kepemilikan dan use case
 
 Memiliki staff users, credentials, sessions, roles, permissions, user-role assignment, MFA credentials/recovery, step-up, serta authorization decisions. Bookers, booking participants, dan crew profiles adalah identitas domain berbeda.
 
 Use case minimum: login/logout/me, session revoke/revoke-all, initial Owner provisioning/invitation, password reset/rotation, MFA enrollment/verify/challenge/recovery/rotation/revoke, step-up, user lifecycle, role/permission assignment, permission evaluation, dan resource-scope checks.
 
-### Invariants keamanan
+### Invariant keamanan
 
 - Session token acak hanya dikirim melalui secure HttpOnly cookie; database menyimpan hash.
 - MFA-enabled user tidak memperoleh session penuh hanya dengan password.
@@ -80,11 +80,11 @@ Use case minimum: login/logout/me, session revoke/revoke-all, initial Owner prov
 - Sensitive actions memerlukan step-up dan freshness check.
 - Perubahan akses dan sensitive read/disclosure diaudit; secret/token/PII tidak masuk log/audit metadata.
 
-### Acceptance tests dan blocker
+### Pengujian penerimaan dan penghambat
 
 Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race, recovery single-use/rotation/rollback, step-up freshness, CSRF/Origin matrix, durable rate limit, permission deny, resource-scope deny, audit redaction, dan audit failure. PR #29 menutup replay, challenge, recovery rotation, durable rate limit dan index catalog; CI #181/#182 lulus. Full browser E2E, session revocation lifecycle lanjutan, key provisioning/restore/rotation tetap production gates.
 
-## 6. CMS and Media
+## 6. CMS dan Media
 
 ### Ownership dan use case
 
@@ -114,7 +114,7 @@ Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-imp
 Template allowlist/schema version validation; draft/public separation; optimistic concurrency; owner/revision pointer integrity; publish/unpublish atomicity; audit/outbox rollback; SiteConfiguration navigation/FAQ snapshot; slug redirect; media quarantine and scanner trust; CLEAN/PUBLIC/published-association delivery gates; private evidence non-disclosure; historical media reference retention; Catalog ownership isolation; cache invalidation/outbox retry.
 
 
-## 7. Destination Catalog and Pricing
+## 7. Katalog Destinasi dan Pricing
 
 ### Ownership dan use case
 
@@ -137,7 +137,7 @@ Use case Catalog: create/edit product draft, manage destination/category/format,
 
 Package uniqueness/limit, inactive package rejection, snapshot setelah master edit, inclusion/add-on arithmetic, currency precision, Meeting Point/itinerary compatibility, unpublished isolation, price tampering, dan publish conflict.
 
-## 8. Scheduling, Departure, and Capacity
+## 8. Scheduling, Departure, dan Capacity
 
 ### Ownership dan use case
 
@@ -158,7 +158,7 @@ Use case: create/update Departure, assign Meeting Points, query availability, al
 
 Concurrent last-seat allocation, duplicate idempotency key, rollback saat Booking gagal, release replay, participant-count adjustment, group capacity, invalid Meeting Point, product/package mismatch, operator cancellation, dan Private Trip conversion.
 
-## 9. Booking and Private Trip
+## 9. Booking dan Private Trip
 
 ### Ownership dan use case
 
@@ -183,7 +183,7 @@ Idempotent booking creation, participant/snapshot integrity, product/package/Mee
 
 Kebijakan refund peserta, capacity release pasca pembatalan peserta, detail force majeure, dan prosedur under/overpayment tetap menunggu keputusan NUN.
 
-## 10. Payment and Refund
+## 10. Pembayaran dan Refund
 
 ### Ownership dan use case
 
@@ -211,7 +211,7 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 
 Payment stage amount, aggregate amount/status derivation (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`, absence of participant-level payment allocation, duplicate submission, concurrent verification, transaction uniqueness, under/overpayment, provider signature/replay jika gateway dipakai, refund ceiling race, failed payout retry, payout proof, PAID aggregate, dan Finance read isolation.
 
-## 11. Operations and Crew
+## 11. Operations dan Kru
 
 ### Ownership dan use case
 
@@ -243,7 +243,7 @@ Finance tidak mengubah Booking, Payment verification, PaymentTransaction, Refund
 
 Finance permission isolation, expense void audit, append-only adjustment, concurrent reconciliation ceiling, report arithmetic, dan source facts read-only.
 
-## 13. Outbox, Notification, and Audit
+## 13. Outbox, Notifikasi, dan Audit
 
 ### Outbox / Notification
 
@@ -259,7 +259,7 @@ AuditEvent menjawab siapa melakukan apa, pada objek mana, kapan, request mana, d
 
 Acceptance tests: event coverage, redaction/leak tests, append-only/tamper denial, sensitive-read authorization, audit failure behavior, dan correlation ID.
 
-## 14. Cross-domain transaction and dependency rules
+## 14. Aturan transaksi dan dependensi lintas domain
 
 - Booking orchestration meminta capacity allocation ke Scheduling dan payment obligation ke Payment melalui kontrak aplikasi.
 - Private Trip acceptance mengikuti urutan lock dan transaction flow pada Transaction Specifications; Request/Offer/Departure/Booking/Capacity/Payment tidak boleh dipecah menjadi partial success.
@@ -269,7 +269,7 @@ Acceptance tests: event coverage, redaction/leak tests, append-only/tamper denia
 - Outbox enqueue berada pada transaksi sumber; delivery terjadi sesudah commit.
 - Lock order canonical dari Transaction Specifications wajib dipatuhi. Setiap perubahan urutan lock harus disertai analisis deadlock dan concurrency tests.
 
-## 15. Definition of Ready per modul
+## 15. Kriteria kesiapan setiap modul
 
 Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 
@@ -282,7 +282,7 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 7. Keputusan bisnis terbuka ditandai sebagai blocker hanya untuk fitur/policy yang membutuhkannya; jangan menebak.
 8. Acceptance tests dan migration/catalog impacts sudah ditentukan.
 
-## 16. Definition of Done per modul
+## 16. Kriteria penyelesaian setiap modul
 
 - Controller/DTO/use case/repository/provider adapter mengikuti batas tanggung jawab.
 - OpenAPI dan API Contract aktual disinkronkan.
@@ -295,7 +295,7 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 - Dokumentasi modul, API, lifecycle, schema, dan status implementasi diperbarui dalam PR yang sama.
 
 
-## 15. Schema gaps yang memblokir implementasi domain terkait
+## 17. Kesenjangan schema yang memblokir implementasi domain terkait
 
 API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan dengan workaround di service:
 
@@ -310,6 +310,6 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). SG-004 roster persistence has a defined target contract but has not yet been added to Prisma or a migration; other entries describe explicit exclusions or completed schema work.
 
 
-## Implementation sequencing
+## Urutan implementasi
 
 Gunakan [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md) sebagai gate dan urutan resmi saat mulai coding. Blueprint modul ini menjelaskan target; matrix membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada main.
