@@ -43,7 +43,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 
 ## Katalog entitas konseptual
 
-### Identity and Access
+### Identitas dan Akses
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -58,7 +58,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 
 Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guide, Assistant, dan Porter tidak otomatis menjadi User atau Role.
 
-### CMS and Media
+### CMS dan Media
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -76,7 +76,7 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
-### Destination Catalog
+### Katalog Destinasi
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -155,7 +155,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 
 Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. Status kewajiban pembayaran dihitung/dikelola dari fakta transaksi dan refund melalui aturan Payment.
 
-### Operations and Crew
+### Operations dan Kru
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -180,7 +180,7 @@ Manifest operasional merupakan query/view dari BookingParticipant yang dialokasi
 
 Finance membaca fakta pembayaran melalui kontrak Payment. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
-### Notification and Audit
+### Notification dan Audit
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -260,7 +260,7 @@ Hal berikut masih terbuka:
 - Pertanyaan bisnis terbuka ditandai jelas sebelum dibuat menjadi constraint atau enum final.
 
 
-## Keputusan klien yang relevan dengan ownership domain
+## Keputusan klien yang relevan dengan kepemilikan domain
 
 Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual; seluruh form peserta dikumpulkan langsung pada halaman checkout website publik, satu bagian per orang, dan dapat seluruhnya diisi oleh satu Booker. Satu Booker-level attestation mencakup data seluruh peserta; tidak ada konfirmasi individual. V1 tidak memakai akun pelanggan, participant intake link/token, atau OTP. Untuk upload KTP sebelum Booking ada, backend membuat anonymous checkout context dan participant slots sementara; upload intent mengikat file privat ke slot yang benar, scanner harus menyatakan CLEAN, lalu Booking transaction membuat RestrictedEvidenceRecord dan meng-claim upload secara atomik. Ini bukan akun atau link intake pelanggan. Field peserta wajib tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Main now contains SG-001 participant fields, slot binding, context/upload persistence and Booking-level attestation (PR #40); runtime remains unimplemented. NIK tidak boleh menjadi primary key; NIK/KTP wajib dienkripsi dan dibatasi melalui Restricted Evidence RBAC.
 
