@@ -269,9 +269,9 @@ Pada head PR #81 saat ini, perubahan mencakup 59 berkas Markdown: 57 dokumen isi
 2. Menghapus ketergantungan konfirmasi WNI-only pada sign-off operasional tambahan; WNI-only sudah merupakan keputusan V1 yang CONFIRMED.
 3. Menghapus asumsi bahwa label peran kru perlu menunggu konfirmasi kosakata NUN; label memang teks bebas yang dapat diedit Admin.
 4. Memindahkan mekanisme pelepasan kapasitas, under/overpayment exception, partial/multiple payout default, provider, dan permission separation dari daftar pertanyaan NUN ke tanggung jawab engineering atau baseline V1.
-5. Memisahkan pembatalan yang diminta peserta dari pembatalan oleh NUN; hanya kebijakan peserta yang masih memerlukan keputusan bisnis.
+5. Memisahkan pembatalan yang diminta peserta dari pembatalan oleh NUN; kebijakan refund/reschedule/forfeiture peserta telah dikonfirmasi Owner pada 9 Desember 2026.
 6. Memisahkan expiry instruksi awal 15 menit dari tenggat BALANCE H-3; keputusan H-3 kini final: peserta yang tidak melunasi, slot, dan dana yang sudah dibayar hangus tanpa refund.
-7. Memperbarui DP menjadi pilihan tetap 50%, 60%, atau 70% serta FULL 100%; tidak ada nominal/persentase bebas.
+7. Memperbarui payment plan terbaru: hanya FULL 100% atau DP tepat 50%; client tidak memilih persentase/nominal DP dan backend menghitung DP otomatis.
 8. Menghapus upload foto/scan KTP dari NUN V1. Peserta hanya mengetik NIK; NIK tetap dienkripsi, dimasking, dan dibatasi sebagai PII. Restricted Evidence generik hanya dipertahankan bila policy instalasi lain benar-benar memerlukannya.
 9. Menegaskan bahwa PRE_TRIP readiness, attendance/check-in, dan koordinasi kru/peserta tetap di luar Core V1.
 10. Menambahkan gerbang Docs-First: tidak ada implementasi runtime modul bisnis sampai audit seluruh dokumentasi dan kontrak lintas modul ditutup.
@@ -360,6 +360,8 @@ Keputusan berikut menjadi baseline terbaru dan mengesampingkan uraian lama yang 
 ## Catatan kemajuan audit silang lanjutan — 10 Desember 2026
 
 Putaran ini menelusuri kontradiksi yang tersisa pada Security, Testing, API, Domain/Database, dan Application/Integration. Perbaikan berikut telah diterapkan pada branch PR #81:
+
+Rekonsiliasi keputusan pembayaran terbaru: pilihan pelanggan hanya FULL 100% atau DP tepat 50%. Keputusan ini menggantikan opsi 60%/70% yang sebelumnya tercatat pada dokumen lama. Client hanya mengirim payment plan; backend menghitung DP. CHECK database `main` masih merupakan guard legacy >=50% dan <100%, sehingga target migration additive harus memperketatnya menjadi tepat 50%.
 
 - Kontrak API umum tidak lagi menggambarkan Restricted Evidence sebagai pencarian KTP atau kebutuhan checkout NUN. Restricted Evidence dijelaskan sebagai subsistem generik opsional untuk instalasi yang memang membutuhkannya.
 - Kontrak integrasi tidak lagi merujuk unggahan Restricted Evidence yang terikat checkout sebagai schema gap SG-001.
