@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap main per 9 Desember 2026. Baseline sebelum SG-004 persistence update memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; cabang implementasi ini menambahkan roster table dan Booker integrity guard sebagai migration kesembilan. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada production database deployment yang diklaim.
+> Status: audit statis terhadap main dan implementasi kandidat pada branch `core/schema-completion-identity-roster-booker` per 9 Desember 2026. Angka katalog di bawah adalah ekspektasi setelah migration kesembilan SG-004 diterapkan dan harus dikonfirmasi CI. Main belum berubah oleh branch ini. Tidak ada production database deployment yang diklaim.
 
 ## 1. Hasil cakupan
 
@@ -16,7 +16,7 @@
 | SG-003 PRE_TRIP template scope | Rejected by CHECK; only ON_TRIP/POST_TRIP |
 | SG-004 Departure roster table | Implemented in schema/migration; runtime API and Admin UI remain pending |
 
-The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. The new [Schema Design Reconciliation](../implementation/schema-design-reconciliation-identity-and-roster.md) documents known discrepancies and target migrations; it does not change the current physical schema. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
+The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. The [Schema Design Reconciliation](../implementation/schema-design-reconciliation-identity-and-roster.md) documents the remaining generic identity gap and implementation boundaries. The branch adds SG-004 roster and Booker guard schema changes; its CI must prove clean PostgreSQL 18.7 migration/catalog behavior before merge. This still does not prove populated production data safety or runtime behavior.
 
 ## 2. Implemented schema milestones
 
@@ -43,7 +43,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - operational_checklists.scope is ON_TRIP or POST_TRIP only; no PRE_TRIP preparation/readiness model exists.
 - ChecklistRecord remains execution-bound to TripExecution.
 - CrewProfile and CrewAssignment are existing models; CrewAssignment remains execution-bound.
-- The minimal Departure crew roster is a separately defined record contract, not an extension of CrewAssignment; its persistence migration is not yet implemented. Target table/constraints and history snapshot behavior are now defined in the schema reconciliation design.
+- The minimal Departure crew roster is implemented as a separate schema record on the candidate branch, not an extension of CrewAssignment. Runtime API, locked CrewProfile validation, audit event integration, and Departure History snapshot integration remain implementation work.
 
 ## 4. CI verification boundary
 
@@ -53,8 +53,7 @@ Not yet verified:
 - populated target DB/storage preflight and object inventory;
 - provider/scanner/CDN/KMS staging capability;
 - runtime API/controller/frontend behavior;
-- Departure crew roster API/UI and locked ACTIVE CrewProfile assignment transaction;
-- Generic identity-document policy migration and NUN KTP compatibility behavior;
+- Departure crew roster API/UI, locked ACTIVE CrewProfile assignment transaction, audit integration, and history snapshot;
 - Generic identity-document policy migration and NUN KTP compatibility behavior;
 - concurrency/security/E2E tests for domain runtime;
 - production backup/restore, monitoring, incident response, rollout, or rollback.
