@@ -226,7 +226,24 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Tenggat H-3 dan konsekuensi forfeiture telah diputuskan: peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang telah dibayar hangus tanpa refund. API harus mengekspos state otoritatif dari backend dan tidak menilai status berdasarkan timer browser.
 - Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui dan jumlah kewajiban pada tingkat Booking; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah nilai kewajiban; `PAID` berarti agregat dana yang diakui telah memenuhi seluruh kewajiban. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
 
-### 4.2 Membaca instruksi pembayaran
+### 4.2 Membaca alokasi pembayaran per peserta
+
+Ledger alokasi adalah proyeksi internal dari transaksi provider agregat. Endpoint ini tidak membuka atau mengubah transaksi provider dan hanya tersedia bagi staf yang memiliki permission khusus.
+
+| Metode & path | Permission | Response | Aturan |
+|---|---|---|---|
+| GET `/admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | Ringkasan per peserta: `participantReference`, `amountDue`, `paidAmount`, `remainingAmount`, `refundableCeiling`, `forfeitedAmount`, dan rincian alokasi per tahap/transaksi sumber | Scope wajib pada Booking; tidak mengembalikan NIK; total alokasi harus dapat direkonsiliasi ke PaymentTransaction dan PaymentObligation |
+| POST `/admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | Adjustment ID dan saldo alokasi hasil | Hanya untuk menyelesaikan exception rekonsiliasi; request berisi peserta, nilai delta, alasan, dan referensi sumber; append-only, idempoten, tidak mengubah allocation lama, wajib audit |
+
+Aturan ledger:
+- Satu transaksi provider terverifikasi menghasilkan satu set alokasi internal peserta yang jumlahnya sama persis dengan nominal transaksi sumber.
+- Komponen harga yang melekat pada peserta dialokasikan langsung. Komponen bersama tingkat Booking dibagi proporsional berdasarkan subtotal peserta sebelum pembulatan.
+- Perhitungan memakai satuan minor mata uang dan largest-remainder; tie-breaker stabil menggunakan `BookingParticipant.id`.
+- Underpayment/overpayment yang belum diakui tidak menghasilkan alokasi. Dana dicatat sebagai exception/unapplied receipt sampai Admin menyelesaikan rekonsiliasi.
+- Koreksi hanya melalui adjustment append-only dengan aktor, alasan, permission, step-up, dan audit; tidak boleh membuat total alokasi melampaui transaksi sumber atau paid-share peserta.
+- Ledger ini tidak berarti provider menerima pembayaran terpisah dari setiap peserta dan tidak mengidentifikasi siapa yang mengirim dana.
+
+### 4.3 Membaca instruksi pembayaran
 
 Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang terikat pada Booking (misalnya route pembayaran milik website NUN). API memasok instruksi untuk halaman tersebut; API tidak membuat atau mengembalikan hosted payment URL/link terpisah. Alur pelanggan V1 tidak mengarahkan browser ke halaman pembayaran eksternal.
 
