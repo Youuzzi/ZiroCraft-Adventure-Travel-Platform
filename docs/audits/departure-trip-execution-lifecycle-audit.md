@@ -64,5 +64,5 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 ## Item bisnis tersisa (bukan blocker desain)
 
-- Kebijakan pembatalan/refund customer tetap dibahas dengan NUN. Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta adalah SOP NUN melalui komunikasi personal; Core hanya menyediakan manifest peserta terdaftar. Tidak ada attendance/check-in contract di Core V1.
-- Penamaan/keunikan role kru dan scope/label checklist adalah konfigurasi operasional; schema tidak mengarang konten NUN.
+- Kebijakan pembatalan/refund yang diminta peserta masih menunggu keputusan NUN; kebijakan pembatalan oleh NUN sudah CONFIRMED (refund 100% dana diterima atau reschedule tanpa biaya tambahan). Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta adalah SOP NUN melalui komunikasi personal; Core hanya menyediakan manifest peserta terdaftar. Tidak ada attendance/check-in contract di Core V1.
+- Label peran kru berupa teks bebas yang dapat diedit Admin; tidak ada katalog role tetap dan tidak ada keputusan NUN yang menghambat kontrak roster sederhana. Scope checklist hanya ON_TRIP/POST_TRIP.
