@@ -78,7 +78,7 @@ V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap
 2. Sistem membuat cancellation request/case; pengajuan belum otomatis mengubah Booking menjadi CANCELLED.
 3. Sistem menilai snapshot kebijakan Booking, kategori pembatalan, waktu terhadap Departure, pembayaran yang benar-benar diakui, serta pengecualian yang disetujui.
 4. Petugas berwenang menerima/menolak permintaan atau mencatat keputusan pembatalan operator/keselamatan sesuai kewenangan.
-5. Hanya keputusan pembatalan yang diterima yang mentransisikan Booking ke CANCELLED. Keputusan dan alasan dicatat secara audit.
+5. Dampak keputusan mengikuti scope cancellation request: scope BOOKING dapat mentransisikan Booking ke CANCELLED; scope PARTICIPANT hanya mengubah BookingParticipant terkait menjadi CANCELLED dan tidak membatalkan peserta lain. Booking tetap berjalan selama peserta lain masih eligible dan kewajibannya terpenuhi. Keputusan, scope, peserta sasaran, aktor, dan alasan dicatat secara audit.
 6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber transaksi pembayaran peserta dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
 7. Setiap Refund diselesaikan melalui tepat satu payout sukses dengan nominal sama persis dengan approved_amount. Payout attempt yang gagal dicatat terpisah dan bukan fakta uang keluar; payout sukses kedua untuk Refund yang sama tidak diperbolehkan.
 8. Pelepasan CapacityAllocation diputuskan terpisah dari DP hangus/refund dan dilakukan secara idempoten sesuai kebijakan operasional.
