@@ -25,7 +25,7 @@
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure scope | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness |
 
-Manifest rules:
+Aturan manifest:
 - Manifest mengagregasi peserta dari Booking `CONFIRMED` pada Departure terkait dan CapacityAllocation yang masih eligible.
 - Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, atau allocation `RELEASED` tidak masuk manifest aktif.
 - Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
@@ -53,18 +53,18 @@ ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan pe
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (ON_TRIP/POST_TRIP only for V1 use) |
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (hanya ON_TRIP/POST_TRIP untuk penggunaan V1) |
 | POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
-| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
+| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Field template yang dapat diubah | Template yang telah diperbarui |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
-| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | Updated ChecklistRecord |
+| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | ChecklistRecord yang telah diperbarui |
 
 ### 3.3 Catatan operasional
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
-| POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
+| POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Catatan yang telah dibuat |
 
 OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan ini tidak boleh digunakan untuk menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
 
@@ -75,9 +75,9 @@ OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan
 | Metode & path | Permission | Permintaan | Respons / invariant |
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
-| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; does not create User |
+| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; tidak membuat User |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | Mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
-| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED, subject to existing execution-assignment integrity |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED, mengikuti integritas assignment eksekusi yang sudah ada |
 
 ### 4.2 Roster kru Departure — SG-004
 
@@ -85,10 +85,10 @@ Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi,
 
 | Metode & path | Permission | Permintaan | Respons / invariant |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster read | — | Current Departure roster; public CrewProfile fields only |
-| POST `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster manage | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Roster entry; CrewProfile must be ACTIVE |
-| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Updated current roster entry |
-| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Removes current roster entry; AuditEvent required |
+| GET `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster read | — | Roster Departure saat ini; hanya field CrewProfile yang boleh ditampilkan |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster manage | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Entri roster; CrewProfile wajib ACTIVE |
+| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
+| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Menghapus entri roster aktif; AuditEvent wajib dibuat |
 
 Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
@@ -118,7 +118,7 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 |---|---|---|---|---|
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
 | PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense dengan lampiran | Intent wajib CLEAN, memiliki purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
-| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Akses read-only berumur singkat | Expense scope + AuditEvent; metadata read does not imply binary access |
 
 
 | Metode & path | Permission | Permintaan | Respons |
@@ -126,7 +126,7 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 | GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Booking value, recognized cash, outstanding, successful refund payout, expense totals as separate measures |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `code`, `name` | Category |
-| PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Updated category |
+| PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Kategori yang telah diperbarui |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Date/category/status filters | Expense list |
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up per policy | `reason` | VOIDED expense + AuditEvent |
@@ -159,7 +159,7 @@ Laporan merupakan read model turunan. Setiap metrik harus memiliki definisi tert
 
 Outbox worker menggunakan workload identity, bukan sesi Admin. Worker melakukan langkah berikut:
 1. Claim eligible OutboxMessage rows using lease/locking (e.g. `FOR UPDATE SKIP LOCKED`).
-2. Process outside source transaction.
+2. Proses dilakukan di luar transaksi sumber.
 3. Call provider adapter with event/delivery idempotency.
 4. Catat NotificationDelivery dan NotificationDeliveryAttempt yang bersifat append-only.
 5. Set Outbox status PROCESSED, RETRY_WAIT, or DEAD_LETTER according to result.
@@ -177,7 +177,7 @@ Semantik pengiriman adalah at-least-once. Timeout provider setelah pengiriman be
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Recipient hash/channel/status/date filters | Delivery metadata |
 | GET `/admin/notifications/templates` | `notification.template.read` | Channel/status filters | Template list |
 | POST `/admin/notifications/templates` | `notification.template.manage` | `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template |
-| PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | Template content/active state | Updated template |
+| PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | Konten template/status aktif | Template yang telah diperbarui |
 
 Replay tidak mengubah payload, identitas event, referensi aggregate, atau deduplication key. Replay diaudit dan hanya diizinkan untuk DEAD_LETTER. Jangan menampilkan payload PII mentah, credential, evidence, atau secret provider pada tampilan antrean Admin.
 
@@ -197,7 +197,7 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Scoped minimal metadata only; no storage key/binary/NIK search |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Hanya metadata minimum dalam scope; tidak mengembalikan storage key/binary dan tidak menyediakan pencarian NIK |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | Purpose/reason, subject scope | Akses file berumur pendek; otorisasi diperiksa ulang dan diaudit; tidak ada URL permanen |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
@@ -213,7 +213,7 @@ Binary Restricted Evidence dienkripsi di restricted storage dan tidak pernah dis
 | POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `reason` | CLOSED case |
 | GET `/admin/data-retention-policies` | `retention_policy.read` | Category/status | Policy versions |
 | POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `dataCategory`, `retentionBasis`, `retentionDays?`, `retentionAction`, `effectiveFrom` | DRAFT policy |
-| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | ACTIVE policy with approver |
+| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Policy ACTIVE beserta approver |
 | POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason/effective date | RETIRED policy |
 
 LegalHoldCase OPEN menahan hanya subject yang ditautkan. CLOSED melepas hold setelah proses penutupan tercatat. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
@@ -242,14 +242,14 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
-| `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Duplicate current Departure/CrewProfile/role-label roster entry |
+| `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Entri roster Departure/CrewProfile/role label yang sama sudah ada |
 | `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
 | `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
-| `LEGAL_HOLD_ACTIVE` | 409 | Record masih ditahan active legal hold |
-| `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum ACTIVE/approved |
+| `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
+| `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
 
 ## 11. Kesenjangan penghambat sebelum Operations/Kru/Finance/Outbox digunakan di production
 
