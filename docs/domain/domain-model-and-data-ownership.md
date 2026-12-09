@@ -128,6 +128,7 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
 | PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
+| PublicPrivateTripRequestAccessGrant | Target additive milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | PublicBookingAccessGrant | Target additive milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
@@ -145,16 +146,24 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membagi kewajiban atau status pembayaran per peserta |
+| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
 | PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
 | PaymentSubmission | Klaim pembayaran/bukti yang dikirim pemesan; dapat ditolak atau dikirim ulang |
-| PaymentTransaction | Fakta pembayaran yang telah diakui setelah verifikasi atau konfirmasi penyedia |
+| PaymentTransaction | Fakta pembayaran agregat yang telah diakui setelah verifikasi atau konfirmasi penyedia |
+| PaymentTransactionParticipantAllocation | Ledger immutable yang mengalokasikan nominal setiap transaksi agregat kepada peserta berdasarkan snapshot harga dan tahap pembayaran; tidak mengidentifikasi pengirim dana |
+| PaymentAllocationAdjustment | Batch koreksi append-only zero-sum yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber |
+| PaymentException | Receipt aktual yang belum dapat diakui sebagai PaymentTransaction karena underpayment, overpayment, late payment, duplikasi, atau mismatch |
+| PaymentExceptionApplication | Catatan immutable yang menghubungkan satu atau beberapa receipt exception ke PaymentTransaction tahap yang nominalnya tepat |
+| PaymentExceptionResolution | Catatan append-only untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; bukti RETURN_FUNDS memakai REFUND_PROOF terikat ke exception yang sama |
 | PaymentVerification | Keputusan verifikasi oleh aktor berizin beserta alasan dan waktu |
-| Refund | Permintaan, keputusan, dan fakta pengembalian dana yang ditelusuri terpisah |
+| Refund | Satu permintaan/keputusan refund untuk peserta terkait; menghitung eligible amount dari paid-share peserta dan policy snapshot |
+| RefundPaymentTransactionSource | Join immutable yang menghubungkan Refund peserta ke satu atau beberapa transaksi sumber; setiap sumber harus memiliki alokasi untuk peserta yang sama |
+| RefundPayout | Fakta dana refund yang benar-benar berhasil dikirim; satu payout sukses per Refund |
+| RefundPayoutAttempt | Riwayat percobaan payout sukses/gagal dan retry; attempt gagal bukan fakta payout |
 | RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
 | RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
-Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. Status kewajiban pembayaran dihitung/dikelola dari fakta transaksi dan refund melalui aturan Payment.
+Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation dan settlement provider tetap agregat per Booking; setiap PaymentTransaction yang diakui menghasilkan alokasi internal immutable per peserta. Adjustment hanya boleh berupa batch zero-sum yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund peserta hanya dapat memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
 
 ### Operations dan Kru
 
@@ -246,7 +255,7 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 
 Keputusan bisnis yang telah ditetapkan dan pekerjaan engineering yang tersisa:
 1. DP 50%, 60%, atau 70% serta FULL 100% telah dikonfirmasi; backend menghitung nominal dari total Booking.
-2. Refund peserta mengikuti kebijakan Tigadewa; reschedule maksimal satu kali minimal H-7, gratis, harga sama. Forfeiture H-3 dan pembatalan H-0 telah ditetapkan. Pelepasan kapasitas dan ledger alokasi nominal peserta merupakan tanggung jawab engineering.
+2. Refund peserta mengikuti kebijakan Tigadewa; reschedule maksimal satu kali minimal H-7, gratis, harga sama. Forfeiture H-3 dan pembatalan H-0 telah ditetapkan. Model ledger alokasi immutable, batch adjustment zero-sum, dan sumber refund per peserta telah dirancang; migration, runtime, locking, dan pengujian tetap menjadi tanggung jawab engineering.
 3. Private Trip Request tidak menahan kapasitas; alokasi GROUP dibuat saat Offer diterima dan Booking dikonversi atomik. Ini keputusan desain engineering V1.
 4. Rekonsiliasi kas/bank V1 adalah pencatatan Finance-lite yang terhubung ke fakta pembayaran; bukan keputusan akuntansi formal.
 5. Penyesuaian harga Meeting Point default nol; jika kelak NUN mengonfigurasi biaya tertentu, snapshot harga per Booking mempertahankan nilai yang berlaku saat checkout.
