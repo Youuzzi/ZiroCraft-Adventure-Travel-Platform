@@ -4,9 +4,9 @@
 
 ## 1. Kondisi desain saat ini
 
-- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent).
-- DDL Design maps all 100 implemented tables on main. Main has eight migrations; migration SG-003 scope closure adds no table/column and only a fail-closed ON_TRIP/POST_TRIP scope CHECK.
-- Main catalog baseline has 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. These counts are verified by PostgreSQL 18.7 catalog assertions in main CI.
+- Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **100 tabel dan 876 scalar columns** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
+- DDL Design memetakan seluruh 100 tabel yang telah diterapkan pada main. Main memiliki delapan migration; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
+- Baseline katalog main memiliki 187 foreign key (33 komposit), 122 unique index non-primary (25 partial/expression), 48 indeks operasional, 198 CHECK constraint, dan 53 trigger. Jumlah ini diverifikasi oleh catalog assertion PostgreSQL 18.7 pada CI main.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
@@ -78,11 +78,11 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP 50%, 60%, atau 70% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
 - [x] SG-001 main migration (PR #40) replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and service-level boundary integration tests remain to be implemented; PostgreSQL CHECK boundary validation passed in CI.
 - [x] Nominal tahap divalidasi server-side; DP 50%, 60%, atau 70%, balance adalah seluruh sisa kewajiban.
-- [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
+- [ ] Under/overpayment atau nominal/tahap yang tidak cocok harus masuk exception/review dan tidak otomatis dianggap lunas. Audit menemukan schema belum memiliki aggregate untuk dana aktual yang belum dapat diakui sebagai PaymentTransaction; desain persistence dan rekonsiliasi menjadi pekerjaan engineering (PAY-EXCEPTION-001).
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
-- [ ] Payout sebagian/beberapa transfer tetap disabled sampai NUN menyetujuinya. Rekomendasi V1: satu payout sukses per Refund yang disetujui; model tetap mencatat failed attempts.
+- [x] Payout sebagian/multiple payout dinonaktifkan pada baseline V1. Satu Refund yang disetujui memiliki satu payout sukses; percobaan gagal tetap dicatat.
 - [ ] Kebijakan pembatalan peserta: kelayakan, nominal refund/DP, alasan, tenggat, dan pengecualian.
-- [ ] Saat pembatalan peserta diterima, kapan capacity allocation dilepas; keputusan kapasitas terpisah dari uang yang hangus/refund.
+- Mekanisme pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering ZiroCraft; tidak perlu meminta NUN menentukan urutan lock atau mekanisme database.
 - [x] Pembatalan oleh NUN dipisahkan dari pembatalan peserta. Pilihan pelanggan adalah refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan.
 - [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dicatat manual dengan bukti transfer dan reference.
 - [ ] Kategori alasan pembatalan operasional, aktor yang boleh memutus, dan SLA 7 hari (termasuk titik mulai perhitungan) ditetapkan NUN bila ingin menjadi kebijakan formal.
@@ -144,13 +144,13 @@ Pilihan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED. Expiry
 4. Lengkapi integration/concurrency/security tests, provider/storage adapters, observability, backup/restore, dan deployment gates.
 5. Jangan membangun attendance/check-in workflow; konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN.
 
-## Schema implementation boundaries
+## Batas implementasi schema
 
-- SG-001 checkout and Restricted Evidence upload persistence are present in the main schema.
-- SG-008 MediaAsset purpose and upload-intent persistence are present in the main schema.
-- PRE_TRIP readiness persistence is not part of V1.
-- The participant manifest is derived from confirmed Booking participants and eligible CapacityAllocation records; no attendance table or attendance API is required.
-- SG-004 minimal Departure crew roster persistence remains a separate implementation capability.
+- Persistence checkout SG-001 dan unggahan Restricted Evidence tersedia pada schema main; `PublicBookingAccessGrant` masih menjadi target additive API-ACCESS-001.
+- Persistence purpose MediaAsset dan upload intent SG-008 tersedia pada schema main.
+- Persistence kesiapan PRE_TRIP bukan bagian dari V1.
+- Manifest peserta diturunkan dari peserta Booking yang telah dikonfirmasi dan record CapacityAllocation yang eligible; tidak diperlukan tabel attendance atau API attendance.
+- Persistence roster kru Departure sederhana SG-004 tetap menjadi kemampuan implementasi terpisah.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
