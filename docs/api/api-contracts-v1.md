@@ -107,10 +107,10 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 | `GET /public/departures` | Jadwal dan ketersediaan | `travelProductId`, rentang tanggal | Departure, Meeting Point yang tersedia, indikator kapasitas | — |
 | `GET /public/departures/{id}` | Detail jadwal | — | Departure dan opsi yang dapat dipilih | — |
 | `POST /public/checkout/contexts` | Membuat konteks checkout anonim + participant slots untuk sesi website | `participantCount` | Context/slot references + secure same-site cookie; bukan akun pelanggan | Wajib |
-| `POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents` | Membuat temporary KTP upload intent | File metadata, size, MIME, checksum | Upload ID + short-lived write-only authorization ke private quarantine | Wajib |
+| Tidak ada endpoint upload KTP | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1 |
 | `POST /public/checkout/contexts/{contextId}/uploads/{uploadId}/complete` | Menyelesaikan transfer dan memulai scan | Completion metadata | Scan status PENDING_SCAN; backend memverifikasi object | Wajib |
 | `GET /public/checkout/contexts/{contextId}/uploads/{uploadId}` | Memeriksa status upload milik context | — | PENDING_SCAN/CLEAN/REJECTED; no storage key/URL | — |
-| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (setiap peserta mengirim field lengkap + upload intent KTP) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
+| `POST /public/bookings` | Membuat Booking tamu Open Trip | Contoh di bawah (setiap peserta mengirim field lengkap termasuk NIK sebagai teks; tidak ada file KTP) | Referensi Booking, snapshot harga, payment obligation, langkah pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Wajib |
 | `GET /public/bookings/{reference}/summary` | Ringkasan Booking setelah verifikasi aman | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Ringkasan minimal, tanpa PII peserta yang tidak perlu | — |
 | `GET /public/bookings/{reference}/payment-instructions` | Instruksi pembayaran aktif | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | Tahap, nominal, detail tujuan pembayaran, masa berlaku | — |
 | `POST /public/bookings/{reference}/payment-submissions` | Mengirim klaim/bukti pembayaran | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofMediaAssetId` | Submission berstatus PENDING_VERIFICATION | Wajib |
@@ -149,7 +149,7 @@ Request:
 
 Header wajib: `Idempotency-Key: <random-unique-value>`.
 
-Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta, `checkoutParticipantSlotId`, dan `ktpUploadIntents[]` yang terikat pada slot yang benar; satu `bookerAttestation: true` mencakup seluruh pengajuan. Backend memvalidasi upload CLEAN dan meng-claim-nya menjadi RestrictedEvidenceRecord saat membuat BookingParticipant dalam transaksi yang sama. Booker dapat mengisi seluruh form peserta dalam satu sesi; tidak ada konfirmasi individual, akun pelanggan, token/link intake terpisah, atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
+Backend menghitung ulang harga, validasi published product/package, Departure, Meeting Point, add-on, participantCount, booking window, dan kapasitas di dalam transaksi. Checkout mengirim `participants[]` berisi satu data object per peserta, `checkoutParticipantSlotId` yang terikat pada slot yang benar; satu `bookerAttestation: true` mencakup seluruh pengajuan. Backend memvalidasi NIK sebagai string 16 digit dan mengenkripsinya saat menyimpan BookingParticipant. Tidak ada upload atau claim foto KTP. Booker dapat mengisi seluruh form peserta dalam satu sesi; tidak ada konfirmasi individual, akun pelanggan, token/link intake terpisah, atau OTP. `grandTotal`, nominal DP, balance, capacity, dan status tidak diterima sebagai nilai otoritatif dari browser.
 
 Response sukses memuat (selain header `Set-Cookie` untuk akses Booking):
 
