@@ -81,21 +81,21 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 
 Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md). Tambahkan setidaknya pengujian PostgreSQL/API/keamanan berikut sebelum implementasi SG-001 dirilis: 
 
-- Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
-- Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
-- One Booker-level attestation is required for the complete participant array; participant-level attestation, guardian metadata, OTP, and self-confirmation flows are absent. The server generates the attestation timestamp and fixed text version; browser-supplied timestamps are rejected/ignored.
-- Scanner terminal outcomes require server-generated `scan_completed_at`, `scanner_engine`, `scanner_version`, and `scan_result_code`; browser callbacks cannot populate or override them.
-- NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
-- One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
-- Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
-- Claim-vs-cleanup race is exercised with both lock acquisition orders; DELETING/DELETED rows cannot be claimed, and CLAIMED/legal-held objects cannot be deleted by cleanup.
-- Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
-- Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
-- Private Trip Offer acceptance uses a context bound to that exact Offer, requires the matching context cookie, and requires one CLEAN slot-bound upload per participant; two concurrent accepts create one Booking and one GROUP allocation.
-- Initial checkout SQL rollback after evidence row, allocation, payment obligation, BookingStatusHistory, audit/outbox, or idempotency write leaves no partial checkout DB state and does not create attendance data; uploaded CLEAN object remains retryable if context valid.
-- Booking confirmation transaction rollback leaves neither a confirmed Booking nor partial payment/Booking state.
-- Cleanup worker races claim through the DB-mediated DELETING reservation: if claim wins, no object deletion; if reservation wins, claim is rejected. Exact-version delete retries, already-missing-object reconciliation, and Legal Hold checks are idempotent.
-- Legacy Booking/BookingParticipant rows remain intake version 0, readable, and are not fabricated/backfilled with invented PII. V1 Booking commit requires one Booker attestation, exact participant_count complete records, and one KTP_FRONT evidence record per participant.
+- Ketidakcocokan target context (Open Trip Departure vs Private Trip Offer), perubahan jumlah peserta, context expired/revoked/completed, cookie tidak valid, Origin/CSRF salah, dan akses slot lintas context.
+- Slot peserta duplikat/hilang, urutan kartu UI berubah tetapi binding slot tetap stabil, upload intent tertukar, jumlah peserta duplikat, dan field peserta wajib tidak lengkap.
+- Satu attestation tingkat Booker wajib mencakup seluruh array peserta; tidak ada attestation tingkat peserta, metadata wali, OTP, atau alur konfirmasi mandiri. Server membuat timestamp attestation dan versi teks tetap; timestamp dari browser ditolak/diabaikan.
+- Hasil terminal scanner wajib menggunakan `scan_completed_at`, `scanner_engine`, `scanner_version`, dan `scan_result_code` yang dibuat server; callback browser tidak dapat mengisi atau menimpanya.
+- NIK harus tepat 16 digit sebelum enkripsi; NIK plaintext tidak boleh muncul pada DB/log/audit/APM/error response; nomor telepon dinormalisasi dan tanggal disimpan sebagai date-only.
+- Satu object version/checksum CLEAN terikat pada satu slot; MIME spoofing, HEIC yang tidak didukung, file terlalu besar, decompression bomb, gambar tidak valid, checksum mismatch, object overwrite, timeout/error/rejection scanner harus memblokir claim.
+- Dua upload attempt bersamaan untuk satu slot; partial unique index hanya mengizinkan satu intent aktif.
+- Race claim-vs-cleanup diuji dengan kedua urutan pengambilan lock; row DELETING/DELETED tidak dapat di-claim, sedangkan object CLAIMED/Legal Hold tidak dapat dihapus cleanup.
+- Dua submission Booking bersamaan untuk context/key yang sama; hanya satu Booking, satu peserta per slot, satu evidence claim, dan satu allocation yang dibuat; retry mengembalikan response yang sama.
+- Idempotency key yang sama dengan payload normalisasi berbeda mengembalikan conflict; key berbeda tidak dapat memfinalisasi context yang sudah selesai.
+- Penerimaan Private Trip Offer menggunakan context yang terikat pada Offer yang tepat, memerlukan cookie context yang sesuai, dan satu upload CLEAN terikat slot untuk setiap peserta; dua penerimaan bersamaan hanya membuat satu Booking dan satu allocation GROUP.
+- Rollback SQL checkout awal setelah penulisan row evidence, allocation, payment obligation, BookingStatusHistory, audit/Outbox, atau idempotency tidak meninggalkan state DB parsial dan tidak membuat data attendance; object CLEAN yang telah diunggah tetap dapat di-retry jika context valid.
+- Rollback transaksi konfirmasi Booking tidak boleh meninggalkan Booking terkonfirmasi atau state Payment/Booking parsial.
+- Cleanup worker berkompetisi dengan claim melalui reservation DELETING yang dimediasi DB: jika claim menang, object tidak dihapus; jika reservation menang, claim ditolak. Retry penghapusan versi tepat, rekonsiliasi object yang sudah hilang, dan pemeriksaan Legal Hold harus idempoten.
+- Row Booking/BookingParticipant legacy tetap menggunakan intake version 0, dapat dibaca, dan tidak boleh diisi/backfill dengan PII rekaan. Commit Booking V1 mewajibkan satu attestation Booker, record lengkap sebanyak `participant_count`, dan satu evidence KTP_FRONT per peserta.
 
 
 - Kegagalan pembacaan manifest tidak membatalkan konfirmasi Booking; konfirmasi duplikat tetap idempoten.
@@ -173,11 +173,11 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - MediaAsset purpose immutable dan scoped; CMS_CONTENT hanya dapat diakses CMS, CATALOG_CONTENT hanya oleh Catalog, dan tidak satu pun dapat list/attach Payment, Refund, atau Expense assets.
 - Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
 - RestrictedEvidenceRecord tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search.
-- All eight association INSERT/UPDATE guards reject the wrong purpose; payment/refund/expense proof binary reads require their own explicit permission and resource scope.
-- MediaAssetUploadIntent target must match Booking/RefundPayoutAttempt/Expense; financial intent cannot be claimed twice or attached to another resource; CMS/Catalog intents remain confined to their own purpose.
-- Migration backfills one CLAIMED intent per legacy financial source; legacy CMS/Catalog assets may remain without intent; same-purpose financial reuse is split per source record.
-- Upload authorization expiry blocks late upload; once object is verified UPLOADED, authorization expiry alone does not block claim; cleanup waits for uploaded_at + grace and confirms no association/legal hold.
-- Cross-purpose asset reuse is rejected; migration preflight flags ambiguous/unassociated assets and split-copy is checksum-preserving/idempotent.
+- Seluruh delapan association INSERT/UPDATE guard menolak purpose yang salah; pembacaan binary bukti payment/refund/expense memerlukan permission dan resource scope masing-masing.
+- Target MediaAssetUploadIntent harus cocok dengan Booking/RefundPayoutAttempt/Expense; intent keuangan tidak dapat di-claim dua kali atau dipasang ke resource lain; intent CMS/Catalog tetap dibatasi pada purpose masing-masing.
+- Migration melakukan backfill satu intent CLAIMED per sumber keuangan legacy; asset CMS/Catalog legacy boleh tetap tanpa intent; reuse keuangan dalam purpose yang sama dipisah per record sumber.
+- Expiry otorisasi upload memblokir upload terlambat; setelah object diverifikasi UPLOADED, expiry otorisasi saja tidak memblokir claim; cleanup menunggu `uploaded_at` + masa tenggang dan memastikan tidak ada asosiasi/Legal Hold.
+- Reuse asset lintas purpose ditolak; migration preflight menandai asset ambigu/tidak terasosiasi dan split-copy mempertahankan checksum serta idempotency.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
@@ -265,7 +265,7 @@ Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, 
 
 
 
-Schema-level test dependencies for SG-001 through SG-008 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). The corresponding tests become required after each migration is approved and merged.
+Dependensi pengujian tingkat schema untuk SG-001 sampai SG-008 dijelaskan pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](./restricted-evidence-and-checkout-upload-contract.md). Pengujian terkait menjadi wajib setelah setiap migration disetujui dan digabung.
 
 
 ## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
