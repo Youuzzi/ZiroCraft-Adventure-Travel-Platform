@@ -1,6 +1,6 @@
 # Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-> Current CMS publication and media invariants are aligned with the Prisma schema and migration chain. Runtime implementation requirements are defined in [CMS Runtime Implementation Specification](../implementation/cms-runtime-implementation-specification.md).
+> Invariant publikasi dan media CMS saat ini sudah selaras dengan Prisma schema dan rangkaian migration. Persyaratan implementasi runtime dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
 
 ## 1. Model dan ownership yang berlaku
 
@@ -55,7 +55,7 @@
 
 ## 5. Lifecycle media dan paparan publik
 
-> Canonical SG-008 classification and migration design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](../implementation/sg-008-cms-media-purpose-isolation-design.md). CMS and Catalog use separate purposes; public delivery rules are owner-specific.
+> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/sg-008-cms-media-purpose-isolation-design.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
 
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
@@ -75,6 +75,6 @@
 4. Rich text menggunakan restricted representation + sanitizer; raw HTML/CSS/JS tidak diizinkan.
 5. MIME/size/dimension allowlist, image variants, CDN cache, signed/public delivery, orphan cleanup, dan retention window harus ditetapkan.
 6. Public product page tetap Catalog-owned; CMS hanya memakai CatalogPublishedReadPort untuk product cards/selection.
-7. Backfill purpose SG-008, immutability trigger, dan association-purpose guard database sudah digabung dan tercakup dalam PostgreSQL CI (PR #46). Sebelum runtime media CMS dibuat, jalankan preflight database/storage pada target yang sudah berisi data dan verifikasi storage/scanner/CDN adapter yang dipilih; jangan membuat ulang migration.
+7. Backfill purpose SG-008, immutability trigger, dan association-purpose guard database sudah digabung dan tercakup dalam PostgreSQL CI (PR #46). Sebelum runtime media CMS dibuat, jalankan pemeriksaan awal database/storage pada target yang sudah berisi data dan verifikasi adapter storage/scanner/CDN yang dipilih; jangan membuat ulang migration.
 
 Tidak ada kebijakan NUN yang belum diputuskan untuk menetapkan batas ownership dan publication model ini. NUN mengelola nilai konten dan pilihan publikasi; ZiroCraft memiliki template, validation, revision engine, storage abstraction, media security, dan transaction contract.
