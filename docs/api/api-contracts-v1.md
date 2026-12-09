@@ -158,8 +158,7 @@ Request:
   "addOns": [
     { "addOnId": "uuid", "quantity": 1 }
   ],
-  "paymentPlan": "DEPOSIT_AND_BALANCE",
-  "depositPercentage": 50
+  "paymentPlan": "DEPOSIT_AND_BALANCE"
 }
 ```
 
@@ -172,11 +171,11 @@ Response sukses memuat (selain header `Set-Cookie` untuk akses Booking):
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (50, 60, atau 70 untuk DEPOSIT_AND_BALANCE), `depositAmount` (dihitung server dari total Booking), dan `nextPaymentStage`. Nilai ini merupakan ringkasan agregat Booking; respons publik checkout tidak mengembalikan ledger alokasi atau status pembayaran peserta. Pembacaan alokasi internal hanya tersedia melalui endpoint Admin `GET /admin/bookings/{bookingId}/payment-allocations` dengan permission khusus.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (selalu 50 untuk DEPOSIT_AND_BALANCE; nilai turunan server), `depositAmount` (dihitung server dari total Booking), dan `nextPaymentStage`. Nilai ini merupakan ringkasan agregat Booking; respons publik checkout tidak mengembalikan ledger alokasi atau status pembayaran peserta. Pembacaan alokasi internal hanya tersedia melalui endpoint Admin `GET /admin/bookings/{bookingId}/payment-allocations` dengan permission khusus.
 - `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
-Skema DP V1 adalah satu pembayaran awal dengan pilihan `depositPercentage` 50, 60, atau 70 dari total Booking, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Backend menghitung `depositAmount` dari total Booking dan menolak persentase/nominal DP bebas. PaymentObligation dan transaksi provider tetap agregat pada tingkat Booking. Setiap transaksi yang terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran; alokasi bukan transaksi provider individual dan tidak mencatat siapa yang mengirim dana. Saldo, refund, dan forfeiture dihitung per peserta. Balance deadline H-3 telah dikonfirmasi; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang telah dibayar hangus tanpa refund. Booking menjadi CONFIRMED setelah DP agregat 50%, 60%, atau 70% terverifikasi atau FULL 100% terverifikasi. Instruksi awal FULL/DEPOSIT berlaku 15 menit; pembayaran terlambat masuk rekonsiliasi tanpa aktivasi ulang otomatis. Masa berlaku instruksi BALANCE adalah keputusan engineering dan tidak mewarisi expiry awal.
+Skema DP V1 adalah satu pembayaran awal tepat 50% dari total Booking, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Client hanya memilih `paymentPlan`; backend menghitung `depositAmount` otomatis dari total Booking. Client tidak mengirim `depositPercentage` atau nominal DP. PaymentObligation dan transaksi provider tetap agregat pada tingkat Booking. Setiap transaksi yang terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran; alokasi bukan transaksi provider individual dan tidak mencatat siapa yang mengirim dana. Saldo, refund, dan forfeiture dihitung per peserta. Balance deadline H-3 telah dikonfirmasi; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang telah dibayar hangus tanpa refund. Booking menjadi CONFIRMED setelah DP agregat 50% terverifikasi atau FULL 100% terverifikasi. Instruksi awal FULL/DEPOSIT berlaku 15 menit; pembayaran terlambat masuk rekonsiliasi tanpa aktivasi ulang otomatis. Masa berlaku instruksi BALANCE adalah keputusan engineering dan tidak mewarisi expiry awal.
 
 ## 4. CMS dan media Admin
 
@@ -364,11 +363,11 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 
 ## Persyaratan pembayaran dan peserta yang telah dikonfirmasi klien
 
-- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat tingkat Booking sebesar 50%, 60%, atau 70% dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Semua produk Open Trip dan Private Trip mendukung DP. Tidak ada PaymentObligation atau transaksi provider individual per peserta. Namun setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta; paid-share, remaining, refund ceiling, dan forfeiture dihitung dari ledger. Ledger tidak mencatat atau menebak siapa yang mengirim dana.
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan satu pembayaran DP agregat tingkat Booking tepat 50% dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Semua produk Open Trip dan Private Trip mendukung DP. Tidak ada PaymentObligation atau transaksi provider individual per peserta. Namun setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta; paid-share, remaining, refund ceiling, dan forfeiture dihitung dari ledger. Ledger tidak mencatat atau menebak siapa yang mengirim dana.
 - Batas pelunasan: paling lambat H-3 sebelum Departure.
 - Provider pembayaran V1 yang dipilih adalah Midtrans untuk metode QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, konfigurasi webhook, serta pengujian settlement/reconciliation tetap menjadi dependensi engineering; metode tidak boleh dinyatakan aktif sebelum integrasi diverifikasi.
 - Admin dapat merekonsiliasi dana yang benar-benar diterima secara manual setelah memeriksa mutasi rekening/catatan provider; bukti yang diunggah saja bukan transaksi yang diakui.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking menjadi CONFIRMED setelah pembayaran awal agregat tingkat Booking yang dipilih sebesar 50%, 60%, atau 70% dari total Booking, atau pembayaran FULL 100%, berhasil diverifikasi. Transisi ini dijalankan sistem. Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure; tidak ada attendance record atau workflow registrasi Operations.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat tingkat Booking yang dipilih sebesar 50% dari total Booking, atau pembayaran FULL 100%, berhasil diverifikasi. Transisi ini dijalankan sistem. Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure; tidak ada attendance record atau workflow registrasi Operations.
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
