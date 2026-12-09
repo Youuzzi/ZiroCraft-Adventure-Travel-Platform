@@ -215,9 +215,9 @@ Payment stage amount, aggregate amount/status derivation (`UNPAID`/`PARTIALLY_PA
 
 ### Ownership dan use case
 
-Operations menyediakan participant manifest, TripExecution, checklist ON_TRIP/POST_TRIP, operational events, dan Departure History. Crew memiliki CrewProfile, simple Departure crew roster, dan optional execution-bound actual CrewAssignment. Crew profile bukan otomatis akun staf.
+Operations menyediakan manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, operational event, dan Departure History. Modul Crew memiliki CrewProfile, roster Departure sederhana, serta CrewAssignment aktual yang opsional dan terikat pada eksekusi. CrewProfile bukan otomatis akun staf.
 
-Use case: aggregate manifest dari Booking CONFIRMED dan CapacityAllocation eligible, maintain Departure roster, start/update/complete TripExecution, manage execution checklist/incident notes, dan finalize immutable Departure History. Tidak ada attendance/check-in atau actual-departure workflow.
+Use case: menyusun manifest dari Booking CONFIRMED dan CapacityAllocation yang memenuhi syarat, mengelola roster Departure, memulai/memperbarui/menyelesaikan TripExecution, mengelola checklist eksekusi/catatan insiden, dan memfinalisasi Departure History yang immutable. Tidak ada workflow attendance/check-in atau keberangkatan aktual.
 
 ### Invariants
 
@@ -307,9 +307,9 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 | SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |
 | SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
 
-Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). SG-004 roster persistence has a defined target contract but has not yet been added to Prisma or a migration; other entries describe explicit exclusions or completed schema work.
+Detail field, constraint, transaksi, pengujian, dan keputusan yang belum ditetapkan ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). Persistence roster SG-004 memiliki kontrak target yang sudah ditentukan, tetapi belum ditambahkan ke Prisma atau migration pada `main`; entri lain menjelaskan pengecualian eksplisit atau pekerjaan schema yang sudah selesai.
 
 
 ## Urutan implementasi
 
-Gunakan [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md) sebagai gate dan urutan resmi saat mulai coding. Blueprint modul ini menjelaskan target; matrix membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada main.
+Gunakan [Matriks Kesiapan Implementasi V1](./implementation-readiness-matrix.md) sebagai gerbang dan urutan resmi setelah audit Docs-First ditutup dan implementasi diotorisasi. Blueprint modul ini menjelaskan target; matriks membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada `main`.
