@@ -47,20 +47,20 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 3. PublicCheckoutContext rows (khusus checkout finalization), urut berdasarkan UUID menaik.
 4. Checkout context dan participant slots yang relevan, setelah lock Departure/Offer sesuai urutan kanonis.
 5. Booking rows, urut berdasarkan UUID menaik.
-6. BookingCancellationRequest bila use case memutuskan cancellation.
-7. PaymentObligation.
-8. PaymentException rows, urut UUID menaik bila lebih dari satu.
-9. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
-10. PaymentSubmission.
-11. PaymentTransaction.
-12. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
-13. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
-14. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
-15. Refund dan refund source rows.
-16. RefundPayoutAttempt dan RefundPayout rows.
-17. TripExecution (existing row, atau insert di dalam transaksi start).
-18. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-19. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+7. BookingCancellationRequest bila use case memutuskan cancellation.
+8. PaymentObligation.
+9. PaymentException rows, urut UUID menaik bila lebih dari satu.
+10. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
+11. PaymentSubmission.
+12. PaymentTransaction.
+13. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
+14. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+15. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
+16. Refund dan refund source rows.
+17. RefundPayoutAttempt dan RefundPayout rows.
+18. TripExecution (existing row, atau insert di dalam transaksi start).
+19. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+20. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant (untuk verifikasi/revoke grant) → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation. Grant Request yang dicabut pada penutupan/konversi harus dikunci setelah parent Request dan sebelum Offer/Departure. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
 
@@ -322,17 +322,18 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 
 **Pengajuan cancellation:**
 1. Validasi Booking masih dapat dimintakan pembatalan dan pemohon berwenang.
-2. Buat `booking_cancellation_requests` dengan requester type, alasan/kategori, waktu, dan snapshot konteks kebijakan.
-3. Partial UNIQUE memastikan maksimal satu request SUBMITTED/UNDER_REVIEW per Booking.
-4. Booking dan CapacityAllocation tidak berubah hanya karena request dibuat.
+2. Tentukan `scope_type` BOOKING atau PARTICIPANT; scope PARTICIPANT wajib menyertakan `participant_id` yang berada pada Booking tersebut, sedangkan scope BOOKING wajib mengirim `participant_id = NULL`.
+3. Buat `booking_cancellation_requests` dengan requester type, alasan/kategori, waktu, dan snapshot konteks kebijakan.
+4. Di bawah Booking row lock, tolak scope BOOKING bila ada request PARTICIPANT aktif dan tolak scope PARTICIPANT bila ada request BOOKING aktif. Partial UNIQUE terpisah membatasi satu request BOOKING aktif per Booking dan satu request PARTICIPANT aktif per peserta; peserta berbeda boleh memiliki request aktif masing-masing.
+5. BookingParticipant, Booking, dan CapacityAllocation tidak berubah hanya karena request dibuat.
 
 **Keputusan cancellation:**
 1. Baca departure_id Booking, kunci Departure, lalu kunci Booking dan validasi ulang departure_id/status.
 2. Kunci cancellation request yang diputuskan dan PaymentObligation bila ada, mengikuti urutan lock kanonis.
 3. Validasi kewenangan reviewer, status request, waktu keberangkatan, dan aturan pembatalan.
 4. Catat keputusan, aktor, waktu, alasan, dan evaluasi policy snapshot.
-5. Jika disetujui, transisikan Booking ke CANCELLED melalui use case Booking.
-6. Jika pembatalan berlaku untuk seluruh Booking (misalnya pembatalan Departure oleh NUN atau seluruh peserta sudah terminal), transisi Booking dan pelepasan CapacityAllocation dilakukan dalam transaksi yang sama. Jika pembatalan hanya untuk satu peserta, ubah status peserta menjadi CANCELLED/FORFEITED; jangan melepas allocation secara otomatis. Slot peserta yang hangus tidak dialihkan otomatis. NUN menentukan apakah kapasitas tersisa dijual kembali; Admin dapat melakukan penyesuaian kapasitas melalui aksi terotorisasi dan audit. Setiap perubahan allocation/counter tetap idempoten dan atomik.
+5. Jika scope BOOKING disetujui, transisikan Booking ke CANCELLED melalui use case Booking. Jika scope PARTICIPANT disetujui, ubah hanya BookingParticipant sasaran menjadi CANCELLED; Booking dan peserta lain tidak ikut dibatalkan.
+6. Jika pembatalan berlaku untuk seluruh Booking (misalnya pembatalan Departure oleh NUN atau seluruh peserta sudah terminal), transisi Booking dan pelepasan CapacityAllocation dilakukan dalam transaksi yang sama. Jika pembatalan hanya untuk satu peserta, ubah status peserta tersebut menjadi CANCELLED/FORFEITED; jangan melepas allocation secara otomatis. Slot peserta yang hangus tidak dialihkan otomatis. NUN menentukan apakah kapasitas tersisa dijual kembali; Admin dapat melakukan penyesuaian kapasitas melalui aksi terotorisasi dan audit. Setiap perubahan allocation/counter tetap idempoten dan atomik.
 7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 8. Simpan status history, audit, outbox, lalu commit.
 
