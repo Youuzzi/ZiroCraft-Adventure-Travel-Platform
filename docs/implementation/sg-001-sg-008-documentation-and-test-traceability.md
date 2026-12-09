@@ -16,7 +16,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 | Frozen design | [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) | [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md) |
 | Specialized data/storage contract | [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md) | Frozen SG-008 Design §4–9 |
 | Runtime implementation | [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md) | [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) and [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md) |
-| Controlled API amendment | [15-minute payment expiry API amendment record](./sg-001-15-minute-payment-expiry-contract-change-proposal.md) and amended [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) §4.1–4.2 | Not applicable |
+| Initial payment-instruction expiry contract | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) §4.1–4.2 and [SG-001 Runtime Specification](./sg-001-runtime-implementation-specification.md) | Not applicable |
 | API contract | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) | [CMS/Catalog API](../api/api-contracts-cms-catalog-scheduling-v1.md), plus Booking/Payment API for PAYMENT_PROOF |
 | Frontend contract | [Frontend Integration Specification](./sg-001-sg-008-frontend-integration-specification.md) | Same |
 | Authorization | [Backend Authorization Matrix](./backend-authorization-matrix.md) | Same |
@@ -141,7 +141,7 @@ No production database migration, provider provisioning, populated target prefli
 - [ ] NUN-approved participant cancellation/refund policy and published policy version.
 - [x] Initial Booking payment-instruction expiry (15 minutes), capacity release, and late-payment reconciliation baseline recorded; H-3 reachable-participant consequence remains pending NUN.
 - [x] Controlled API contract change proposal for the §4.1 expiry discrepancy is documented and indexed.
-- [x] Controlled amendment to Booking/Payment API Contract §4.1–4.2 records the confirmed initial 15-minute expiry, `validUntil` response, server authority, existing state transitions, late-payment reconciliation, and explicit exclusion of later H-3 BALANCE instruction validity.
+- [x] Booking/Payment API Contract §4.1–4.2 records the confirmed initial 15-minute expiry, `validUntil` response, server authority, existing state transitions, late-payment reconciliation, and explicit exclusion of later H-3 BALANCE instruction validity.
 - [x] Runtime, frontend, API, and scenario traceability reconciled against the amended contract; unresolved NUN operational decisions remain explicitly gated and are not hard-coded.
 - [x] ZiroCraft encryption/storage/scanner/provider capability requirements and ownership are documented; vendor selection remains an engineering/provider gate.
 
