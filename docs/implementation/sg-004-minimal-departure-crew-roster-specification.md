@@ -1,6 +1,6 @@
 # SG-004 — Minimal Departure Crew Roster Specification V1
 
-> Status: SG-004 documentation contract completed and merged via PR #60. This is a proposed logical/API specification only; no Prisma migration, runtime API, or Admin UI is implemented.
+> Status: SG-004 logical/API contract is defined; persistence migration, runtime API, and Admin UI are still pending. The canonical table/constraint design is reconciled in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md).
 
 ## 1. Goal
 
@@ -37,10 +37,10 @@ Constraints:
 - CrewProfile must be ACTIVE when a new row is created or changed to another profile.
 - role_label must be non-empty after trimming.
 - No fixed CrewRole catalogue, role code, multi-role exclusion, or cross-Departure overlap constraint.
-- Duplicate (departure_id, crew_profile_id, normalized role_label) may be rejected as a duplicate current roster row; exact normalization/case behavior is engineering detail.
+- Reject duplicate current rows using a unique expression index on (departure_id, crew_profile_id, lower(btrim(role_label))); this is SQL migration-owned if Prisma cannot represent the expression.
 - Removal is an ordinary authorized delete/current-roster removal with an AuditEvent; if immutable history is needed, the Departure History snapshot preserves the roster at finalization. Do not add an assignment lifecycle state machine.
 
-The exact table/model name is provisional and may be aligned with repository naming conventions during schema design. Do not repurpose execution-bound CrewAssignment or add a planned-to-actual source link.
+The canonical table/model name is `DepartureCrewRosterEntry` / `departure_crew_roster_entries`. Require creator/updater User foreign keys and server timestamps. Check CrewProfile ACTIVE status in the application transaction while locking the selected profile; it cannot be enforced by a row-local CHECK. Do not repurpose execution-bound CrewAssignment or add a planned-to-actual source link.
 
 ## 4. API shape proposal
 
@@ -49,7 +49,7 @@ The exact table/model name is provisional and may be aligned with repository nam
 - PUT /admin/operations/departures/{departureId}/crew-roster/{entryId} — edit { crewProfileId?, roleLabel?, notes?, expectedVersion? }.
 - DELETE /admin/operations/departures/{departureId}/crew-roster/{entryId} — remove current roster entry; write an AuditEvent.
 
-All operations require Admin authentication, tenant isolation, Departure scope authorization, and safe not-found behavior. State-changing requests use the repository's common idempotency/concurrency conventions where applicable. The server owns actor and timestamps. No client-provided actor/time is accepted.
+All operations require Admin authentication, installation-local access control, Departure scope authorization, and safe not-found behavior. State-changing requests use the repository's common idempotency/concurrency conventions where applicable. The server owns actor and timestamps. No client-provided actor/time is accepted.
 
 ## 5. Permissions and privacy
 

@@ -16,7 +16,7 @@
 | SG-003 PRE_TRIP template scope | Rejected by CHECK; only ON_TRIP/POST_TRIP |
 | SG-004 Departure roster table | Not migrated; minimal roster contract is defined, persistence migration remains pending |
 
-The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. Any table/column mismatch must be resolved before implementation work proceeds. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
+The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. The new [Schema Design Reconciliation](../implementation/schema-design-reconciliation-identity-and-roster.md) documents known discrepancies and target migrations; it does not change the current physical schema. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
 
 ## 2. Implemented schema milestones
 
@@ -29,7 +29,9 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 
 ### Booking and Restricted Evidence
 - BookingParticipant identity is not a User account.
-- Checkout upload context/slot records are ephemeral intake state; KTP is claimed into RestrictedEvidenceRecord.
+- Current SG-001 checkout upload context/slot records are ephemeral intake state; NUN V1 KTP_FRONT is claimed into RestrictedEvidenceRecord.
+- Current KTP/NIK/ktp_address constraints are NUN V1-specific physical behavior and remain a known Core-reuse discrepancy until the policy-driven identity-document migration is implemented.
+- Target Core design uses a generic identity document type, issuer context where required, encrypted identity reference, generic registered address, and policy-defined restricted evidence requirements.
 - Restricted Evidence remains encrypted/private and is never MediaAsset.
 
 ### CMS, Catalog, and financial media
@@ -41,7 +43,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - operational_checklists.scope is ON_TRIP or POST_TRIP only; no PRE_TRIP preparation/readiness model exists.
 - ChecklistRecord remains execution-bound to TripExecution.
 - CrewProfile and CrewAssignment are existing models; CrewAssignment remains execution-bound.
-- The minimal Departure crew roster is a separately defined record contract, not an extension of CrewAssignment; its persistence migration is not yet implemented.
+- The minimal Departure crew roster is a separately defined record contract, not an extension of CrewAssignment; its persistence migration is not yet implemented. Target table/constraints and history snapshot behavior are now defined in the schema reconciliation design.
 
 ## 4. CI verification boundary
 
@@ -52,6 +54,8 @@ Not yet verified:
 - provider/scanner/CDN/KMS staging capability;
 - runtime API/controller/frontend behavior;
 - Departure crew roster migration;
+- Generic identity-document policy migration and NUN KTP compatibility behavior;
+- Booker non-blank full_name CHECK migration and populated-data preflight;
 - concurrency/security/E2E tests for domain runtime;
 - production backup/restore, monitoring, incident response, rollout, or rollback.
 

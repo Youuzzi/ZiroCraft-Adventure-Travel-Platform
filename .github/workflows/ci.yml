@@ -49,7 +49,6 @@ jobs:
           node-version-file: .node-version
 
       - name: Install dependencies
-        # Bootstrap mode until the first generated pnpm-lock.yaml is committed.
         run: pnpm install --frozen-lockfile
 
       - name: Validate Prisma schema
