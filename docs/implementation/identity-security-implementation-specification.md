@@ -111,7 +111,7 @@ Implementasi tersebut telah merged ke `main` melalui PR #29. `TotpService` menge
 Target endpoint: POST /auth/mfa/recovery/rotate.
 
 Requirements:
-1. Authenticated full session, bukan MFA_PENDING; route is bound to current user and does not accept a target user ID.
+1. Sesi penuh yang terautentikasi, bukan MFA_PENDING; route terikat pada user saat ini dan tidak menerima target user ID.
 2. Permission self-management dan fresh MFA step-up.
 3. Dalam satu transaksi: lock user/credential, revoke seluruh unused recovery codes lama, generate/hash/insert set baru, tulis AuditEvent.
 4. Return plaintext codes hanya sekali setelah commit.
