@@ -170,7 +170,7 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 - `requested_units = jumlah peserta aktif yang akan dipesan`.
 - Conditional update hanya berhasil jika Departure masih menerima booking dan `capacity_allocated + requested_units <= capacity_total`.
 - Jika tidak ada baris yang berubah, kembalikan hasil kuota tidak tersedia.
-- `participant_count`, jumlah peserta aktif, `capacity_units`, dan counter harus konsisten setelah commit.
+- Pada saat Booking dibuat, `participant_count` sama dengan jumlah BookingParticipant yang dibuat dari checkout slots; `capacity_units` dan counter konsisten dengan unit kapasitas yang dialokasikan. Setelah cancellation/forfeiture, jumlah ACTIVE boleh lebih kecil tanpa mengubah snapshot `Booking.participant_count`.
 
 Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga per peserta, add-on, diskon, biaya, dan pajak dibekukan pada snapshot. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
@@ -220,7 +220,7 @@ Untuk Departure dengan `capacity_unit = GROUP`, satu Booking/rombongan memakai s
 
 ### 6.1 Alokasi
 
-Alokasi selalu mencatat Departure, Booking, allocation_sequence, capacity_units, participant_count, status, dan waktu. Hanya satu alokasi ACTIVE per Booking pada satu waktu.
+Alokasi selalu mencatat Departure, Booking, allocation_sequence, capacity_units, participant_count snapshot saat alokasi dibuat, status, dan waktu. `participant_count` tidak otomatis turun ketika peserta CANCELLED/FORFEITED; `capacity_units` adalah jumlah unit kapasitas yang masih ditahan dan hanya dapat diubah melalui aksi Admin terotorisasi serta audit. Hanya satu alokasi ACTIVE per Booking pada satu waktu.
 
 Counter `departures.capacity_allocated` dan ledger `capacity_allocations` wajib diperbarui dalam transaksi yang sama. Conditional UPDATE/row lock adalah perlindungan otoritatif; tampilan ketersediaan publik hanya indikatif.
 
@@ -248,7 +248,7 @@ Penambahan/pengurangan peserta harus:
 
 Job rekonsiliasi membandingkan counter Departure dengan SUM(capacity_units) dari allocation ACTIVE. Job juga memeriksa:
 - satu alokasi ACTIVE per Booking;
-- jumlah peserta aktif vs participant_count;
+- jumlah seluruh BookingParticipant vs `Booking.participant_count` snapshot; jumlah ACTIVE yang lebih kecil karena CANCELLED/FORFEITED bukan mismatch dan tidak memicu pelepasan kapasitas otomatis;
 - kesesuaian Departure Booking dan Allocation;
 - kapasitas tidak melebihi total.
 
