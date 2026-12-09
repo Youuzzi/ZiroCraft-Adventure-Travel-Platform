@@ -151,7 +151,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 2. Payment memverifikasi claim dan membuat PaymentVerification.
 3. Jika accepted, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
 4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
-5. Jika transisi membuat Booking `CONFIRMED`, Booking confirmation orchestrator memanggil `Operations.RegisterDepartureParticipants` setelah payment records dikunci, dalam transaction context PostgreSQL yang sama. Kegagalan Operations membatalkan transisi CONFIRMED dan seluruh perubahan payment terkait.
+5. Jika transisi membuat Booking `CONFIRMED`, peserta menjadi eligible untuk manifest melalui Booking dan CapacityAllocation. Tidak ada Operations registration port atau penulisan attendance; kegagalan transaksi Booking/Payment tetap me-rollback perubahan konfirmasi dan pembayaran.
 6. Payment, Booking history, AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
 7. Finance hanya membaca PaymentTransaction dan Booking facts; tidak ikut memutuskan atau mengubah status.
 

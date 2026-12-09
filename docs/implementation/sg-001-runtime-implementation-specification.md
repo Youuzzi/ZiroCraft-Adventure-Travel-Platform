@@ -150,7 +150,7 @@ Transaction:
 - Lock resources in the canonical lock order in the frozen SG-001 design.
 - Revalidate capacity, Departure/product state, price snapshot inputs, context state, idempotency, and evidence claimability after locks.
 - Create Booking as `PENDING_PAYMENT`, Booker snapshot/attestation, exactly one BookingParticipant per submitted participant, restricted evidence claims, immutable product/package/Meeting Point/itinerary/price/terms/refund-policy snapshots, add-ons, CapacityAllocation/counter, one PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and one-time context completion.
-- Do not create DepartureParticipantAttendance during checkout.
+- Do not create attendance records during checkout or Booking confirmation.
 - Commit all database facts atomically.
 
 ### 7.2 Private Trip Offer acceptance
