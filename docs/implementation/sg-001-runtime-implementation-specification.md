@@ -24,14 +24,14 @@ If this document appears to conflict with a higher-authority source, stop the af
 - Participant-slot-bound KTP_FRONT upload and Restricted Evidence claim.
 - Server-side validation, age eligibility, encryption, masking, audit, idempotency, and abuse controls.
 - Atomic initial Booking creation and PaymentObligation creation.
-- Payment instructions/submission boundary and the approved Booking `CONFIRMED` trigger. The future attendance hand-off is deferred while SG-002 is ON HOLD and blocks release of any runtime path that requires atomic attendance registration.
-- Future Booking-to-Operations attendance registration through the SG-002 port, which is ON HOLD and is not available for implementation.
+- Payment instructions/submission boundary and verified-payment confirmation hand-off.
+- Operations registration through the SG-002 port.
 - Expiry, cleanup, retry, and reconciliation behavior.
 
 ### Explicitly out of scope
 - Customer account, password, OTP, participant self-confirmation, participant intake token, invitation/link delivery, guardian/minor flow, WNA checkout, KTP_BACK, public refund request form, hosted payment redirect, and direct Booking writes to Operations tables.
 - Selecting a storage/scanner vendor or claiming an adapter exists.
-- Implementing SG-002 attendance runtime in this SG. SG-002 is ON HOLD; do not create a placeholder/mock/no-op port or bypass the boundary. The approved future port call is deferred until SG-002 is explicitly resumed.
+- Implementing SG-002 attendance runtime in this SG. SG-001 calls its approved port only.
 - Production rollout until all operational and security gates are signed off.
 
 ## 3. Runtime module boundaries
@@ -45,7 +45,7 @@ Use the existing NestJS modular-monolith architecture and Prisma/PostgreSQL. The
 | ParticipantIntake | Field validation, normalization, age eligibility, intake version | Identity-document policy changes |
 | RestrictedEvidence | Temporary upload intents, exact-object verification, scanning state, evidence claim, restricted read | CMS MediaAsset |
 | Payment | Obligation, instructions, submissions, verification and recognized transaction | Direct public Booking status mutation |
-| Operations port (future SG-002 dependency) | Target contract: register departure participants during confirmation; unavailable while SG-002 is ON HOLD | Booking policy |
+| Operations port | Register departure participants during confirmation | Booking policy |
 | Audit/Outbox | Append-only audit facts and durable asynchronous work | Business authorization decisions |
 
 Controllers remain thin: parse DTOs, enforce request-level guards, invoke an application use case, map domain errors to stable API errors. Domain/application services own invariants and transactions. Repositories own persistence queries. Provider adapters implement explicit ports.
@@ -236,7 +236,7 @@ Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse
 5. Implement Restricted Evidence adapter/worker lifecycle and claim/cleanup.
 6. Implement Open Trip checkout transaction.
 7. Implement Private Trip Offer acceptance using the same invariants.
-8. Implement payment submission/verification integration. SG-002 confirmation/attendance port integration remains deferred and blocked until explicit SG-002 resumption.
+8. Implement payment submission/verification integration and SG-002 confirmation port.
 9. Implement observability, reconciliation workers, and operational runbooks.
 10. Complete all unit, PostgreSQL, adapter, API, security, concurrency, browser, and E2E tests before activation.
 
@@ -266,7 +266,7 @@ These gates do not authorize inventing new schema fields or reopening closed dec
 - Encryption/decryption, masking, permission separation, reason/step-up, audit redaction, key rotation and recovery evidence.
 - PostgreSQL transaction rollback, capacity race, idempotency, duplicate request, evidence claim/cleanup race, and lock-order tests.
 - Open Trip and Private Trip Offer acceptance end-to-end.
-- Payment stage/amount boundary, verification, duplicate/late submission tests. Atomic SG-002 confirmation/attendance rollback tests are deferred until SG-002 is explicitly resumed.
+- Payment stage/amount boundary, verification, duplicate/late submission, and atomic SG-002 confirmation rollback tests.
 - Outbox/worker retry, reconciliation, retention/legal hold, and operational runbook exercises.
 - No production-readiness claim until actual provider, target database, security, and operational evidence exists.
 
