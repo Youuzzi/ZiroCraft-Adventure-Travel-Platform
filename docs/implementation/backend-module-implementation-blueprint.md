@@ -45,11 +45,11 @@ Status di atas adalah baseline setelah merge dokumentasi PR #18. Perubahan statu
 
 ## 4. API bootstrap, Health, dan Database
 
-### Ownership
+### Kepemilikan
 
 API adalah satu NestJS backend untuk public website dan Admin Dashboard. AppModule mengimpor feature modules secara eksplisit. Database package menjadi satu-satunya package koneksi Prisma/PostgreSQL. Shared request context menyediakan request ID, correlation context, dan actor context.
 
-### Use case / kontrak
+### Use case dan kontrak
 
 - Bootstrap konfigurasi, request pipeline, DTO validation, centralized exception mapping, CORS/security headers, authentication dan authorization.
 - Liveness memeriksa proses; readiness memeriksa dependency kritis seperti database.
@@ -109,7 +109,7 @@ Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-imp
 - GalleryAlbum/GalleryItem are source records, not standalone public publication owners.
 - Media storage uses a provider-neutral port; direct object storage SDK calls stay outside CMS application/domain services.
 
-### Acceptance tests
+### Pengujian penerimaan
 
 Template allowlist/schema version validation; draft/public separation; optimistic concurrency; owner/revision pointer integrity; publish/unpublish atomicity; audit/outbox rollback; SiteConfiguration navigation/FAQ snapshot; slug redirect; media quarantine and scanner trust; CLEAN/PUBLIC/published-association delivery gates; private evidence non-disclosure; historical media reference retention; Catalog ownership isolation; cache invalidation/outbox retry.
 
