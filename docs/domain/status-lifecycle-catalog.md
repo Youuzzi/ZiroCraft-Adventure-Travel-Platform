@@ -150,7 +150,7 @@ V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan
 
 Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan state machine. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Lihat spesifikasi roster sederhana. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah.
 
-### 2.21 CMS owners and revisions
+### 2.21 Pemilik CMS dan revision
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
@@ -184,7 +184,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
 - ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
 
-### 2.26 Outbox and notifications
+### 2.26 Outbox dan notifikasi
 - OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
   - PENDING/RETRY_WAIT → PROCESSING saat worker memperoleh lease.
   - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
@@ -196,10 +196,19 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
-### 2.27 Legal Hold and retention
+### 2.27 Legal Hold dan retensi
 - LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya subject yang tertaut; CLOSED melepas hold setelah proses penutupan tercatat.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan retention_days. Durasi tiap kategori tetap menunggu validasi dasar hukum/operasional; tidak ada default universal.
 - AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.
+
+### 2.28 PublicBookingAccessGrant
+
+Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
+- Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
+- Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
+- Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
+- Grant tidak boleh digunakan untuk mengakses Booking lain atau PII lengkap peserta.
+- Masa berlaku mengikuti akhir Departure atau waktu Booking terminal ditambah retensi konfigurasi engineering.
 
 ## 3. Allowlist teknis lain
 
