@@ -214,9 +214,10 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | DEPOSIT at least 50% and less than 100%; BALANCE is the entire remainder |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment of at least 50% and less than 100% of the Booking grand total; BALANCE is the entire remaining amount |
 
-- One PaymentObligation per Booking.
+- One PaymentObligation per Booking; payment is assessed against the Booking's aggregate grand total, not per BookingParticipant.
+- The system records aggregate recognized payments against this obligation. It does not allocate payment ownership, payment status, or outstanding balances to individual participants; how the group collects or splits the money is outside system scope.
 - PaymentTransaction unique by (payment_obligation_id, payment_stage).
 - FULL is exclusive with DEPOSIT/BALANCE.
 - No third installment.
@@ -228,7 +229,7 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 - A provider callback delivered after the deadline is evaluated using an authenticated provider transaction timestamp, not callback-delivery time. A proven provider payment completed before the deadline is not misclassified as late solely because webhook delivery was delayed; it enters reconciliation against Booking state and remaining capacity. If the Booking has already expired and capacity has been released, any recovery remains an audited Admin decision and never automatically reacquires capacity. A genuinely late or ambiguous payment also enters audited Admin reconciliation against verified amount/currency, provider evidence, Booking state, and remaining capacity. Customer-submitted `transferredAt` or browser timestamps are not trusted provider evidence. If capacity is unavailable, follow the applicable approved refund procedure; never oversell.
 - Expiry and payment callback/verification races must be serialized under the canonical transaction lock order and be idempotent. Duplicate expiry jobs/callbacks cannot release capacity twice or confirm an expired Booking.
 - Due timestamps and the final consequence for an H-3 overdue participant who remains reachable are separate NUN policy matters; nullable dates are not invented by the API.
-- PaymentObligation status is derived from recognized PaymentTransactions and obligation amount; client cannot set it.
+- PaymentObligation status is derived from the aggregate of recognized PaymentTransactions and the Booking-level obligation amount; client cannot set it. `UNPAID` means no recognized amount has been received; `PARTIALLY_PAID` means the aggregate recognized amount is greater than zero but below the obligation amount; `PAID` means the aggregate recognized amount satisfies the full obligation. Booking status remains a separate lifecycle axis: a Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` and a balance remains due.
 
 ### 4.2 Read payment instructions
 
@@ -426,7 +427,7 @@ NIK/KTP are sensitive identity data: encrypt at rest, store documents in restric
 - Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
 - Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
 - Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
-- Booking confirmation policy: once the selected payment stage is successfully verified, Booking automatically becomes `CONFIRMED`. A verified DP matching the selected DP amount (minimum 50%, below 100%) is sufficient; a verified FULL payment (100%) is sufficient. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
+- Booking confirmation policy: once the initial payment is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment of at least 50% and less than 100% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The actual accepted DP amount is recorded as the Booking's aggregate `depositAmount`, and the remaining obligation is calculated from it. The payment obligation and payment status are Booking-level aggregates; the system does not track which participant supplied any portion of the payment. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
 
 ### 9.3 Refund and cancellation boundary
 
