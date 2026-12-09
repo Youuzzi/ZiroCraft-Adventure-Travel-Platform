@@ -96,7 +96,7 @@ Target additive:
 Target ini merupakan kebutuhan schema/API baru, bukan bagian dari migration SG-001 yang sudah digabung. Tambahkan migration additive setelah desain identity abstraction dan schema review selesai; jangan mengklaim tersedia pada main sebelum migration benar-benar digabung.
 ### 2.5 Batas policy
 
-Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan semua field wajib dan bukti KTP yang diwajibkan harus lengkap serta lolos validasi sebelum Booking dibuat. Temporary upload context bukan akun pelanggan dan bukan bukti verifikasi identitas.
+Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan seluruh field teks wajib harus lengkap dan lolos validasi sebelum Booking dibuat. Tidak ada bukti KTP, Restricted Evidence, upload intent, atau temporary upload context identitas pada checkout NUN V1.
 
 ### 2.6 Pengujian penerimaan
 
@@ -106,10 +106,10 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 - Tidak ada participant-intake token, invitation link, OTP, atau endpoint intake terpisah.
 - Checkout gagal atomik bila field wajib salah/tidak lengkap atau kapasitas tidak tersedia.
 - Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta; grant akses dirotasi dan cookie diterbitkan ulang bila context cookie masih valid.
-- NIK/KTP tidak muncul pada log/audit biasa dan evidence tidak dapat diakses publik.
-- Upload authorization hanya dapat menulis satu object privat dan tidak memberi read/list access.
-- Scanner error/unavailable tidak fail-open; checkout tidak dapat claim evidence selain CLEAN.
-- Retry/rollback/idempotency dan expiry cleanup mengikuti Restricted Evidence contract.
+- NIK lengkap tidak muncul pada log/audit umum; NIK dimasking pada tampilan biasa dan evidence privat dari domain lain tidak dapat diakses publik.
+- Upload authorization satu-object/write-only diuji pada SG-008 untuk bukti pembayaran, refund, dan lampiran Finance; bukan sebagai bagian checkout identitas SG-001.
+- Checkout tidak bergantung pada scanner atau claim evidence. Kegagalan scanner diuji pada SG-008 dan tidak boleh membuat asset yang belum CLEAN dapat dipublikasikan/dipakai.
+- Retry/rollback/idempotency checkout mengikuti kontrak SG-001; expiry/cleanup upload privat mengikuti kontrak SG-008 untuk purpose yang memang menggunakannya.
 
 ### 2.7 Artefak upload identitas legacy pada schema SG-001 di main
 
