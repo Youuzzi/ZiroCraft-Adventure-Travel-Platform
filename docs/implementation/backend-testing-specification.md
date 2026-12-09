@@ -70,8 +70,8 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat pada pilihan 50%, 60%, atau 70% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
-| PAY-STATUS | Zero payment, recognized DP, recognized FULL, and final BALANCE | PaymentObligation derives `UNPAID` / `PARTIALLY_PAID` / `PAID`; Booking lifecycle remains independent; balance is the entire remainder and is due by H-3 |
-| PAY-MINIMUM | Unsupported `depositPercentage` values (including values below 50%, above 70%, or non-50/60/70 values) under DEPOSIT_AND_BALANCE | Underpayment/invalid stage follows exception review and cannot confirm Booking; FULL remains the separate 100% plan |
+| PAY-STATUS | Belum ada pembayaran, DP terverifikasi, FULL terverifikasi, dan pelunasan BALANCE | PaymentObligation diturunkan menjadi `UNPAID` / `PARTIALLY_PAID` / `PAID`; lifecycle Booking tetap terpisah; saldo adalah seluruh sisa kewajiban dan jatuh tempo H-3 |
+| PAY-MINIMUM | Nilai `depositPercentage` yang tidak didukung pada DEPOSIT_AND_BALANCE, termasuk selain 50/60/70 | Kekurangan pembayaran atau tahap tidak valid masuk pemeriksaan exception dan tidak dapat mengonfirmasi Booking; FULL tetap pilihan terpisah 100% |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
