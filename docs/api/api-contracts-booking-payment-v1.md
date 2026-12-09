@@ -415,6 +415,9 @@ Rules:
 | `BOOKING_NOT_ACCESSIBLE` | 404 | Caller has no verified access to Booking |
 | `DEPARTURE_NOT_BOOKABLE` | 409 | Departure/status/booking window invalid |
 | `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
+| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking has already used its one permitted reschedule |
+| `RESCHEDULE_WINDOW_CLOSED` | 409 | Customer-requested reschedule received later than H-7 before original Departure |
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Target Departure does not match product/participation type or is not eligible |
 | `PACKAGE_NOT_BOOKABLE` | 422 | Package inactive/unpublished/out of validity |
 | `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point not valid for package/Departure |
 | `PRICE_CHANGED` | 409 | Client quote no longer matches authoritative server price |
