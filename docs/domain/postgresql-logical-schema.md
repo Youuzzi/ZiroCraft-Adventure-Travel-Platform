@@ -3,7 +3,7 @@
 
  > Status: Model logis pada main per 8 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. SG-003 checklist scope sudah dibatasi melalui CHECK constraint; SG-004 Departure crew roster memiliki kontrak minimal yang sudah ditetapkan, tetapi persistence migration belum dibuat. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
-**Policy/schema delta 7 Desember 2026:** Pilihan DP V1 pada API/frontend adalah 50%, 60%, atau 70%, diikuti satu kali pelunasan seluruh sisa. API/backend menerima `depositPercentage` dari allowlist tersebut dan menghitung `deposit_amount` dari total Booking. SQL CHECK yang sudah ada tetap menjadi guard integritas umum (>=50% dan <100%); ia tidak menggantikan validasi allowlist di application layer.
+**Policy/schema terkini:** Pilihan pembayaran V1 hanya FULL 100% atau DP tepat 50%, diikuti satu kali pelunasan seluruh sisa. Client hanya memilih `paymentPlan`; backend menghitung `deposit_amount` otomatis. SQL CHECK legacy pada `main` masih mengizinkan rentang >=50% dan <100%; migration additive berikutnya wajib memperketatnya menjadi tepat 50%.
 
 ## 1. Tujuan dan batas
 
@@ -206,8 +206,8 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 - Setiap Booking memiliki satu PaymentObligation untuk total tagihannya; transaksi provider tetap agregat. Setiap transaksi terverifikasi dialokasikan secara internal ke peserta melalui ledger immutable agar paid-share, saldo, refund, dan forfeiture dapat dihitung per peserta.
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
-- DP `DEPOSIT_AND_BALANCE` menggunakan `depositPercentage` 50, 60, atau 70 dari grand total; satu pelunasan membayar seluruh sisa kewajiban. Tidak ada nominal bebas atau cicilan tahap ketiga.
-- Untuk rencana DP, `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `< amount_due`; `balance_amount = amount_due - deposit_amount`. Ini adalah CHECK integritas rentang di database. Backend hanya menghasilkan nominal dari pilihan `depositPercentage` 50/60/70; persentase lain tidak valid pada API meskipun masih berada dalam rentang CHECK.
+- DP `DEPOSIT_AND_BALANCE` selalu tepat 50% dari grand total; client hanya mengirim payment plan dan backend menghitung nominal DP. Satu pelunasan membayar seluruh sisa kewajiban. Tidak ada nominal bebas atau cicilan tahap ketiga.
+- Untuk rencana DP, target invariant database adalah `deposit_amount = ROUND(amount_due * 0.50, 2)` dan `< amount_due`; `balance_amount = amount_due - deposit_amount`. CHECK legacy pada `main` masih berupa rentang >=50% dan <100%, sehingga migration additive wajib memperketatnya. Backend menetapkan nominal tepat 50%; client tidak mengirim `depositPercentage`.
 - Pembayaran yang diterima untuk tahap DEPOSIT harus sesuai nominal DP yang diwajibkan; pembayaran BALANCE harus sesuai sisa kewajiban. Nominal kurang/lebih masuk proses review dan tidak otomatis dianggap sebagai tahap selesai.
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
