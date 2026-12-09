@@ -158,15 +158,28 @@ Schema decision:
 
 | Metode & path | Aktor | Request | Response | Invariant |
 |---|---|---|---|---|
-| POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status | Tidak membuat Booking, Departure allocation final, atau PaymentObligation; mekanisme akses pelanggan setelah submit belum ditetapkan |
+| POST `/public/private-trip-requests` | Public; rate-limited; Idempotency-Key | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status; cookie `PublicPrivateTripRequestAccessGrant` melalui `Set-Cookie` | Tidak membuat Booking, Departure allocation final, atau PaymentObligation; grant terikat satu Request dan token mentah tidak dikembalikan pada JSON |
 
 Request fields:
 - `booker.fullName` wajib; email/phone sesuai contact policy.
 - `requirements` adalah structured JSON dengan schema version/allowlist; bukan arbitrary executable content.
 - Request status awal SUBMITTED.
-- Private Trip request bukan Booking dan tidak menahan capacity kecuali ada kebijakan hold eksplisit yang belum diputuskan.
+- Private Trip request bukan Booking dan tidak menahan capacity final; hold sementara, bila digunakan, mengikuti mekanisme internal Scheduling yang tidak mengubah Request menjadi Booking.
+- Server membuat request-scoped access grant acak minimum 256-bit, menyimpan hash saja, dan mengirim cookie Secure/HttpOnly/SameSite=Lax melalui response. Cookie tidak boleh masuk JSON, URL, log, atau analytics.
+- Grant berlaku untuk satu Request saja, masa berlaku maksimum 180 hari, dapat dicabut, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking menggunakan `PublicBookingAccessGrant` yang terpisah.
+- Kehilangan cookie tidak dipulihkan dengan akun pelanggan, OTP, magic link, atau participant-intake link. Pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang diaudit; tidak ada transfer grant otomatis ke perangkat lain.
 
-### 3.2 Admin Request and Offer management
+### 3.2 Akses publik Request dan Offer
+
+| Metode & path | Akses | Response | Aturan |
+|---|---|---|---|
+| GET `/public/private-trip-requests/current` | Cookie `PublicPrivateTripRequestAccessGrant` valid | Ringkasan Request dan status | Hanya Request yang terikat pada grant; tidak mengembalikan PII peserta atau data internal Admin |
+| GET `/public/private-trip-requests/current/offers` | Cookie grant valid | Daftar Offer revision yang ditujukan kepada Request | Hanya Offer milik Request yang sama; hanya field customer-facing |
+| GET `/public/private-trip-requests/current/offers/{offerReference}` | Cookie grant valid | Detail Offer SENT yang masih dapat dilihat | `offerReference` hanya locator; cookie tetap wajib; draft/internal notes tidak pernah dikembalikan |
+
+Cookie request-scoped tidak memberi akses ke Booking atau PII peserta. Setiap mutasi memvalidasi Origin/CSRF, rate limit, status Request/Offer, dan idempotency. Offer revision yang sudah SENT immutable. Tidak ada endpoint publik yang dapat mencari Request berdasarkan email/nomor telepon atau melakukan enumeration.
+
+### 3.3 Admin Request and Offer management
 
 | Metode & path | Permission | Request | Response |
 |---|---|---|---|
@@ -188,14 +201,14 @@ Offer payload:
 - Currency, product, schedule, participant count, Meeting Point, itinerary, line items, total dan terms dibekukan ketika Offer SENT.
 - Perubahan material setelah SENT membuat revision baru; SENT revision tidak diedit.
 
-### 3.3 Accept/decline Offer
+### 3.4 Accept/decline Offer
 
 | Metode & path | Aktor | Request | Response | Aturan |
 |---|---|---|---|---|
-| POST `/public/private-trip-offers/{offerCode}/accept` | Request-scoped Offer access yang terverifikasi + matching active checkout context cookie; Idempotency-Key | Acceptance, `participants[]` dengan slot/upload refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Konversi atomik |
-| POST `/public/private-trip-offers/{offerCode}/decline` | Request-scoped Offer access yang terverifikasi; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
+| POST `/public/private-trip-offers/{offerReference}/accept` | Cookie `PublicPrivateTripRequestAccessGrant` valid untuk Request pemilik Offer + checkout context yang terikat pada Offer; Idempotency-Key | Acceptance, `participants[]` dengan slot refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` | Konversi atomik |
+| POST `/public/private-trip-offers/{offerReference}/decline` | Cookie `PublicPrivateTripRequestAccessGrant` valid untuk Request pemilik Offer; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
 
-**Kesenjangan akses yang ditemukan audit silang:** alur bisnis menetapkan bahwa pelanggan meninjau Offer dan menyetujui/menolak melalui website, tetapi kontrak saat ini belum menyediakan endpoint public untuk membaca Request/Offer dan belum mendefinisikan cara memverifikasi penerima. `offerCode` tidak boleh dianggap credential. Mekanisme ini harus dirancang oleh ZiroCraft melalui request-scoped browser context/access grant yang aman, tanpa membuat akun pelanggan, OTP, magic link, atau participant-intake link. Sampai kontrak tersebut selesai, Private Trip acceptance API belum matang.
+**Kontrak akses Private Trip:** pelanggan membaca Request/Offer melalui cookie `PublicPrivateTripRequestAccessGrant` yang dibuat saat Request dikirim. `offerReference` hanya locator dan tidak pernah menjadi credential. Cookie dibatasi pada satu Request, disimpan hash-only di server, dikirim melalui `Set-Cookie`, dan tidak pernah dikembalikan pada JSON/URL/log. Tidak ada akun pelanggan, OTP, magic link, atau participant-intake link. Penerimaan Offer memerlukan cookie Request yang valid dan checkout context yang terikat pada Offer yang sama; setelah konversi, akses pelanggan beralih ke `PublicBookingAccessGrant`.
 
 Penerimaan penawaran dilakukan melalui halaman checkout/penerimaan penawaran pada website NUN. Pelanggan meninjau Offer yang disepakati, mengisi Data Pemesan dan satu formulir langsung untuk setiap peserta, memilih FULL atau DP, lalu mengirim seluruh data peserta melalui satu Booker-level checkout attestation. Proses penerimaan secara atomik memvalidasi Request/Offer/penerima/kedaluwarsa, membuat atau menetapkan Departure, membuat Booking dan satu BookingParticipant untuk setiap peserta, menyimpan snapshot, alokasi kapasitas GROUP, dan PaymentObligation, kemudian mengubah Offer menjadi ACCEPTED dan Request menjadi CONVERTED. Halaman penerimaan terlebih dahulu membuat checkout context yang terikat pada `privateTripOfferId` tersebut; setiap participant slot terikat pada context itu. Request penerimaan wajib membawa cookie context HttpOnly yang sesuai beserta referensi slot setiap peserta. Jumlah peserta yang dikirim harus sama dengan `participant_count` Offer yang tidak dapat diubah; validasi NIK dan idempotency sama dengan Open Trip. Tidak ada KTP upload intent, claim Restricted Evidence KTP, atau hasil scan KTP. Pelanggan tetap berada di website NUN untuk melihat instruksi pembayaran dan mengirim bukti; tidak ada payment link atau participant intake link terpisah. Satu Request hanya dapat memiliki satu Offer yang diterima dan satu Offer hanya dapat menghasilkan satu Booking. Unit kapasitas GROUP adalah satu unit per rombongan Private Trip; `participant_count` tetap dicatat terpisah untuk manifest.
 
