@@ -18,7 +18,7 @@ Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yan
 
 | Workstream | Schema/kontrak saat ini | Runtime | Pekerjaan berikutnya setelah Docs-First |
 |---|---|---|---|
-| SG-001 Booking / Public Checkout | Checkout context, participant slots, data peserta, dan binding Restricted Evidence tersedia pada schema; DP 50%, 60%, 70% atau FULL 100% | Belum lengkap | Implementasi checkout, payment verification, encryption/age validation, evidence storage/scanner, dan integrasi |
+| SG-001 Booking / Public Checkout | Checkout context, participant slots, data peserta, dan binding Restricted Evidence tersedia pada schema; DP tepat 50% atau FULL 100% | Belum lengkap | Implementasi checkout, payment verification, encryption/age validation, evidence storage/scanner, dan integrasi |
 | SG-003 PRE_TRIP | Tidak ada persistence PRE_TRIP; panduan peserta merupakan konten CMS/Catalog | Tidak ada PRE_TRIP workflow | Gunakan CMS untuk panduan; koordinasi peserta tetap proses NUN |
 | SG-004 Departure crew roster | Kontrak roster sederhana per Departure telah ditetapkan; migration belum tersedia pada `main` | Belum diimplementasikan | Review field/FK/unique/index, migration, API, Admin UI, audit, dan history snapshot |
 | SG-005 Durable rate limiting | Fondasi durable rate-limit berbasis PostgreSQL tersedia | Fondasi tersedia | Pertahankan pengujian multi-instance, observability, dan threshold konfigurasi |
