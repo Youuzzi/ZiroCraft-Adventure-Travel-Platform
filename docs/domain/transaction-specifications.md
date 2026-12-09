@@ -469,6 +469,9 @@ Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. T
 5. Kapasitas Private Trip menggunakan unit `GROUP` satu unit per rombongan, sedangkan jumlah peserta aktual tetap dicatat terpisah. Ini adalah baseline yang sudah ditetapkan.
 6. Retensi idempotency record, Outbox, audit, backup, dan proses erasure/anonymization merupakan desain teknis ZiroCraft. NUN hanya memasok kewajiban bisnis/hukum khusus yang belum tercakup.
 7. Pemilihan provider pembayaran, webhook, QRIS, Virtual Account, e-Wallet, dan kanal notifikasi merupakan pekerjaan integrasi ZiroCraft. Jangan mencantumkannya sebagai pertanyaan kebijakan bisnis NUN.
+8. API-ACCESS-001: akses Booker pasca-checkout menggunakan `PublicBookingAccessGrant` terpisah dari `PublicCheckoutContext`; persistence dan runtime cookie belum tersedia pada main. Ini blocker engineering, bukan keputusan NUN.
+9. API-ACCESS-002: website Private Trip memerlukan public read Request/Offer dan verifikasi penerima berbasis request-scoped browser context/access grant. Rancang tanpa akun pelanggan, OTP, magic link, atau participant-intake link.
+10. PAY-EXCEPTION-001: dana aktual yang diterima tetapi belum dapat diakui sebagai PaymentTransaction memerlukan persistence exception/unapplied receipt dan alur rekonsiliasi. Schema saat ini belum menyediakannya; ini blocker engineering, bukan keputusan NUN.
 
 ### 15.3 Aturan pengelolaan keputusan
 
