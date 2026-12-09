@@ -212,10 +212,10 @@ Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/over
 
 | Tabel | Field/perubahan SG-001 pada main | Catatan |
 |---|---|---|
-| `bookers` | Existing `email` and `phone` remain physically nullable for legacy compatibility | V1 checkout deferred guard requires both values to be non-empty; do not fabricate legacy contact data |
-| `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Legacy version 0; V1 version 1 requires one Booker-level attestation. Actor is `booker_id`; timestamp and text version are server-generated |
+| `bookers` | Field `email` dan `phone` tetap nullable secara fisik untuk kompatibilitas data legacy | Deferred guard checkout V1 mewajibkan keduanya tidak kosong; jangan mengarang data kontak legacy |
+| `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Versi legacy 0; versi V1 1 mewajibkan satu attestation tingkat Booker. Aktor berasal dari `booker_id`; timestamp dan versi teks dibuat server |
 | `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Legacy version 0 remains nullable; V1 version 1 requires the slot, encrypted NIK/address, DOB, MALE/FEMALE gender, hiking code and emergency contact. No participant attestation or nationality field |
-| `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; KTP_FRONT pair check and partial unique per participant (the participant belongs to one Booking) | Prevents cross-Booking evidence association; one KTP_FRONT evidence per participant |
+| `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; KTP_FRONT pair check dan partial unique per peserta (satu peserta hanya terikat pada satu Booking) | Mencegah asosiasi evidence lintas Booking; satu evidence KTP_FRONT untuk setiap peserta |
 
 ### Tabel checkout/unggahan baru
 
