@@ -52,16 +52,16 @@ RestrictedEvidenceRecord adalah penyimpanan evidence terenkripsi tersendiri deng
 ## 5. Business decisions are not schema defaults
 
 Keputusan berikut tidak boleh disimpulkan dari schema:
-- Booking menjadi CONFIRMED otomatis setelah pembayaran DP agregat pada tingkat Booking diverifikasi minimal 50% dan kurang dari 100%, atau pembayaran FULL 100%;
+- Booking menjadi CONFIRMED otomatis setelah pembayaran DP agregat pada tingkat Booking diverifikasi sebesar 50%, 60%, atau 70%, atau pembayaran FULL 100%;
 - refund/cancellation policy oleh peserta, perlakuan DP, dan capacity release;
 - paid checkout production sebelum refund policy resmi tersedia;
 - aktivasi partial/multiple payout;
 - konsekuensi H-3 bagi peserta yang masih berkomunikasi, validitas instruksi BALANCE, dan jendela resubmission pembayaran (expiry 15 menit instruksi awal FULL/DEPOSIT serta late-payment reconciliation sudah dikonfirmasi);
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
-Keputusan yang sudah dikonfirmasi — DP minimal 50%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, KTP sisi depan saja, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
+Keputusan yang sudah dikonfirmasi — DP 50%, 60%, atau 70%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, KTP sisi depan saja, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
 
-**SG-001 main schema delta 7 Desember 2026 (PR #40):** migration `20261207100000_sg001_booking_public_checkout` replaces exact-50% DP with minimum 50% and strictly below 100%; adds versioned participant fields, Booking-level Booker attestation, three checkout/upload tables, typed/composite FKs, indexes, conditional checks and deferred completeness triggers. This is merged to main and is not yet deployed to production. Payment service calculation and runtime checkout remain separate implementation work.
+**SG-001 main schema delta 7 Desember 2026 (PR #40):** migration `20261207100000_sg001_booking_public_checkout` retains a database-level guard of minimum 50% and below 100%; the V1 application/API contract further restricts customer selection to 50%, 60%, or 70%; adds versioned participant fields, Booking-level Booker attestation, three checkout/upload tables, typed/composite FKs, indexes, conditional checks and deferred completeness triggers. This is merged to main and is not yet deployed to production. Payment service calculation and runtime checkout remain separate implementation work.
 
 ## 6. Production readiness gates
 
