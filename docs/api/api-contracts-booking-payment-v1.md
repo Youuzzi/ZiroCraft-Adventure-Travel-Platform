@@ -214,9 +214,10 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | DEPOSIT at least 50% and less than 100%; BALANCE is the entire remainder |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment of at least 50% and less than 100% of the Booking grand total; BALANCE is the entire remaining amount |
 
-- One PaymentObligation per Booking.
+- One PaymentObligation per Booking; payment is assessed against the Booking's aggregate grand total, not per BookingParticipant.
+- The system records aggregate recognized payments against this obligation. It does not allocate payment ownership, payment status, or outstanding balances to individual participants; how the group collects or splits the money is outside system scope.
 - PaymentTransaction unique by (payment_obligation_id, payment_stage).
 - FULL is exclusive with DEPOSIT/BALANCE.
 - No third installment.
@@ -426,7 +427,7 @@ NIK/KTP are sensitive identity data: encrypt at rest, store documents in restric
 - Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
 - Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
 - Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
-- Booking confirmation policy: once the selected payment stage is successfully verified, Booking automatically becomes `CONFIRMED`. A verified DP matching the selected DP amount (minimum 50%, below 100%) is sufficient; a verified FULL payment (100%) is sufficient. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
+- Booking confirmation policy: once the selected initial payment stage is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment of at least 50% and less than 100% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The payment obligation and payment status are Booking-level aggregates; the system does not track which participant supplied any portion of the payment. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
 
 ### 9.3 Refund and cancellation boundary
 
