@@ -300,7 +300,7 @@ Upload intent merupakan bagian dari alur pembayaran website NUN yang sama, bukan
 |---|---|---|---|
 | POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission ID/status, submitted amount, stage |
 
-Rules:
+Aturan:
 - Submission is a claim, not recognized money.
 - Media bukti harus dibuat melalui alur upload Payment dengan purpose PAYMENT_PROOF dan visibility RESTRICTED yang ditetapkan server, dipindai malware, dan tidak dapat diakses publik. Asset CMS_CONTENT/CATALOG_CONTENT tidak dapat dipasang sebagai bukti pembayaran.
 - `submittedAmount` mencatat nominal yang diklaim telah ditransfer pelanggan; nilai ini tidak menggantikan nominal tahap yang dihitung server.
@@ -385,10 +385,10 @@ Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke pes
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount` wajib sama persis dengan `Refund.approved_amount`, `externalReference` | PENDING payout attempt; nominal tidak boleh dipecah menjadi beberapa attempt sukses |
 | POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek, `uploadExpiresAt`; server menetapkan REFUND_PROOF + RESTRICTED dan mengikat upload intent ke payout attempt yang tepat |
-| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Success: `amount` harus sama dengan `approved_amount` dan `intendedAmount`, `payoutReference`, `proofUploadIntentId`, `paidAt`; failure: `failureCode`, `failureReason` | Attempt result; hanya satu RefundPayout sukses per Refund; proof must be REFUND_PROOF + RESTRICTED |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | Jika berhasil: `amount` harus sama dengan `approved_amount` dan `intendedAmount`, disertai `payoutReference`, `proofUploadIntentId`, dan `paidAt`; jika gagal: `failureCode` dan `failureReason` | Hasil percobaan; hanya satu RefundPayout sukses per Refund; bukti wajib menggunakan REFUND_PROOF + RESTRICTED |
 | GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Akses baca REFUND_PROOF berumur pendek; wajib scope subject dan AuditEvent |
 
-Rules:
+Aturan:
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim.
 - Hanya RefundPayout yang berhasil dihitung sebagai uang keluar; RefundPayoutAttempt yang gagal tidak dihitung.
 - Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` berhasil dengan nominal yang sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. Target schema menegakkan UNIQUE (`refund_id`); payout sukses kedua ditolak. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
@@ -417,7 +417,7 @@ Rules:
 | `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
 | `RESCHEDULE_LIMIT_REACHED` | 409 | Booking has already used its one permitted reschedule |
 | `RESCHEDULE_WINDOW_CLOSED` | 409 | Customer-requested reschedule received later than H-7 before original Departure |
-| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Target Departure does not match product/participation type or is not eligible |
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Departure tujuan tidak cocok dengan produk/jenis partisipasi atau tidak memenuhi syarat |
 | `PACKAGE_NOT_BOOKABLE` | 422 | Package inactive/unpublished/out of validity |
 | `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point not valid for package/Departure |
 | `PRICE_CHANGED` | 409 | Client quote no longer matches authoritative server price |
