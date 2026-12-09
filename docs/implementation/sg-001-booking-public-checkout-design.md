@@ -84,7 +84,7 @@ Catatan:
 - WNI-only adalah aturan eligibility V1, bukan alasan untuk mendefinisikan `BookingParticipant` sebagai entitas yang selamanya hanya dapat memiliki NIK/KTP. NIK tetap dienkripsi pada field ciphertext yang ada untuk peserta WNI V1; jangan membuat plaintext NIK atau unique constraint NIK.
 - Jangan menambahkan `region`, `nationality`, `country`, paspor, atau atribut kewarganegaraan ke payload/schema V1 hanya untuk mengantisipasi WNA. Untuk ekspansi WNA kelak, desain identity-document sebagai konsep terpisah dari identitas inti peserta: jenis dokumen, negara penerbit, referensi terenkripsi, metadata/berkas bukti, dan aturan validasi per tipe. Perubahan itu memerlukan keputusan produk, API/schema/migration dan migrasi data tersendiri; tidak termasuk implementasi V1.
 - `special_notes` tidak boleh diam-diam dipakai untuk data alergi/kesehatan bila field itu juga dipakai untuk catatan operasional non-sensitif.
-- Booker-level attestation is recorded by the server with actor derived from `Booking.booker_id`, server timestamp, and fixed text version. It is not a digital identity proof, certified electronic signature, or evidence that each participant personally entered/reviewed the data.
+- Attestation tingkat Booker dicatat server dengan aktor yang diturunkan dari `Booking.booker_id`, timestamp server, dan versi teks tetap. Attestation ini bukan bukti identitas digital, tanda tangan elektronik tersertifikasi, atau bukti bahwa setiap peserta memasukkan/meninjau data secara pribadi.
 
 ### 3.3 Booker checkout attestation
 
