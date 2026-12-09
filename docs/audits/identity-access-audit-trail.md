@@ -111,4 +111,4 @@ Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password 
 
 ## Decision alignment
 
-Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada akun dummy atau kredensial bawaan bersama. Owner mengelola akun staf setelah provisioning aman. Field identitas peserta wajib dan minimisasi data sudah ditetapkan pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md); NIK/KTP lengkap tidak boleh masuk audit/log biasa.
+Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada akun dummy atau kredensial bawaan bersama. Owner mengelola akun staf setelah provisioning aman. Field identitas peserta wajib dan minimisasi data sudah ditetapkan pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md); NIK lengkap tidak boleh masuk audit/log biasa dan NUN V1 tidak mengumpulkan foto/scan KTP.
