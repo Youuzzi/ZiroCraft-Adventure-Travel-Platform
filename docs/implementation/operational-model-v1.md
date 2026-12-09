@@ -31,7 +31,7 @@ NUN mengelola komunikasi dan persiapan peserta secara langsung, misalnya melalui
 
 NUN bertanggung jawab menghubungi peserta, mengirim pengingat, menyampaikan titik kumpul dan jadwal, mengonfirmasi rencana kedatangan, serta menangani peserta yang terlambat atau tidak hadir.
 
-Data sensitif seperti KTP, NIK, dan informasi kesehatan tidak boleh dibagikan ke grup komunikasi biasa. KTP peserta dikumpulkan melalui alur Booking dan disimpan melalui Restricted Evidence.
+Data sensitif seperti dokumen identitas fisik, NIK, alamat, dan informasi kesehatan tidak boleh dibagikan ke grup komunikasi biasa. NUN V1 hanya mengumpulkan NIK sebagai teks pada form Booking dan melindunginya sebagai PII; foto/scan KTP tidak dikumpulkan, tidak diunggah, dan tidak disimpan melalui Restricted Evidence.
 
 ## 3. Manifest peserta dan Departure
 
@@ -94,4 +94,4 @@ Konfirmasi, penggantian, ketersediaan, dan komunikasi kru tetap ditangani Admin 
 5. Booking confirmation tidak membuat attendance row dan tidak memerlukan Operations attendance port.
 6. Admin dapat mengelola roster kru sederhana per Departure sesuai permission.
 7. TripExecution tidak bergantung pada konfirmasi roster atau handoff otomatis.
-8. Data KTP dan informasi sensitif tetap berada pada Restricted Evidence, bukan CMS atau grup komunikasi.
+8. NIK, alamat, dan informasi identitas sensitif dilindungi sebagai PII pada data Booking dengan enkripsi, masking, kontrol akses, dan audit. Foto/scan KTP tidak dikumpulkan pada NUN V1; Restricted Evidence generik bukan bagian dari alur checkout identitas NUN.
