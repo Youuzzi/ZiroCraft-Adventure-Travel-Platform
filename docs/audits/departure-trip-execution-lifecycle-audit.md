@@ -64,5 +64,5 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 ## Item bisnis tersisa (bukan blocker desain)
 
-- Kebijakan pembatalan/refund customer, kategori alasan pembatalan, serta field attendance/check-in yang tepat dibahas pada pertemuan NUN.
+- Kebijakan pembatalan/refund customer tetap dibahas dengan NUN. Field attendance/check-in, API, timestamp, koreksi, authorization, dan history mapping adalah kontrak engineering ZiroCraft; late-arrival/walk-in/cancellation-after-check-in/zero-participant-finalization tetap SOP NUN, bukan keputusan schema Core.
 - Penamaan/keunikan role kru dan scope/label checklist adalah konfigurasi operasional; schema tidak mengarang konten NUN.
