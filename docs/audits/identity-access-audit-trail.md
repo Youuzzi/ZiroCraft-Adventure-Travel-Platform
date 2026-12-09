@@ -1,6 +1,6 @@
 # Audit Identity, Access Control, Audit Trail, dan Perlindungan Data
 
-> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. Audit ini tidak menetapkan role bisnis final NUN atau durasi retensi yang masih menunggu keputusan klien. Required participant identity fields are confirmed in the Client Decision Register. PR #66–#71 were documentation-only and did not change Identity/Security runtime or schema.
+> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Durasi retensi khusus masih menunggu persyaratan bisnis/hukum NUN. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. PR #66–#71 hanya mengubah dokumentasi dan tidak mengubah runtime/schema Identity/Security.
 
 ## 1. Ringkasan hasil
 
@@ -100,17 +100,15 @@ Tiga lapisan data tetap dipisahkan:
 | Legal Hold/retention | Siap secara struktur | Retention worker, legal review, deletion propagation |
 | Redaction audit data | Sanitizer dasar tersedia | Allowlist per event, request context, leak tests, dan runtime DB grants |
 
-## 10. Batas keputusan bisnis yang tetap terbuka
+## 10. Keputusan bisnis dan operasional yang masih memerlukan NUN
 
-- Field wajib peserta dan dokumen tambahan per produk/Departure.
-- Durasi retensi per kategori dan dasar hukum final.
-- Role mapping/siapa yang diberi permission sensitif oleh NUN.
-- Prosedur operasional verifikasi permintaan data pihak berwenang.
-- Kebijakan data-subject request dan kanal pengajuan yang akan digunakan.
+- Durasi retensi per kategori serta dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+- Penetapan staf nyata yang memerlukan permission sensitif Restricted Evidence (search metadata, metadata read, atau file read). Ini merupakan konfigurasi onboarding, bukan keputusan desain RBAC.
+- Kewajiban dan kanal penanganan data-subject request atau permintaan data dari otoritas hanya jika diwajibkan oleh kebijakan/hukum yang berlaku; penanganan operasional tidak otomatis menjadi workflow Core V1.
 
 Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, dan PostgreSQL durable rate limiting (PR #29/#30; CI #181/#182 pada baseline sebelumnya). Ini belum siap production: initial Owner provisioning/invitation, password reset, full participant PII/Restricted Evidence encryption and authorization, sensitive-read coverage, runtime DB grants, CSRF/anti-CSRF verification, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
 
 
 ## Decision alignment
 
-Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada dummy accounts atau shared default credentials. Owner mengelola akun staf setelah provisioning aman. Required participant identity fields dan data minimization sudah ditetapkan pada [Client Decision Register](../business/client-decisions-and-open-items.md); full NIK/KTP tidak boleh masuk audit/log biasa.
+Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada akun dummy atau kredensial bawaan bersama. Owner mengelola akun staf setelah provisioning aman. Field identitas peserta wajib dan minimisasi data sudah ditetapkan pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md); NIK/KTP lengkap tidak boleh masuk audit/log biasa.
