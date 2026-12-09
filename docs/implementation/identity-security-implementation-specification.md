@@ -2,7 +2,7 @@
 
 > Status: kontrak keamanan untuk implementasi Identity & Access. Dokumen ini memisahkan perilaku yang sudah ada pada main, pekerjaan pada replacement security branch, dan persyaratan yang belum dipenuhi. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
 
-## 1. Tujuan dan boundary
+## 1. Tujuan dan batas
 
 Identity & Access bertanggung jawab atas login, session, logout, MFA TOTP enrollment/login challenge/recovery/step-up, staff lifecycle, role/permission grants, session revocation, authentication context, dan security audit.
 
@@ -16,7 +16,7 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 - PostgreSQL integration suite membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use/rollback, dan shared rate limit lintas dua Prisma clients. Origin middleware policy dan Express middleware juga memiliki unit tests.
 - Full browser/E2E route verification, session revocation lifecycle tambahan, deployment secret runbook, dan restore/key rotation drill tetap production hardening gates.
 
-## 3. Session dan cookie contract
+## 3. Kontrak session dan cookie
 
 ### 3.1 Session token
 
@@ -39,7 +39,7 @@ Kontrak produksi:
 
 Replacement branch memakai __Host-zc_admin_session untuk production dan zc_admin_session untuk non-production. SESSION_TTL_SECONDS default 28.800 detik dan dibatasi 900–604.800 detik.
 
-### 3.3 MFA_PENDING challenge session
+### 3.3 Challenge session MFA_PENDING
 
 - Login dengan akun MFA-enabled menghasilkan session ber-auth-level MFA_PENDING; bukan full Admin session.
 - MFA_CHALLENGE_TTL_SECONDS default 300 detik, konfigurasi dibatasi 60–900 detik.
@@ -52,7 +52,7 @@ Replacement branch memakai __Host-zc_admin_session untuk production dan zc_admin
 
 PR #29 menambahkan challenge expiry field dan query checks pada challenge service; CI #181/#182 lulus. PostgreSQL integration test membuktikan MFA_PENDING ditolak oleh normal authentication dan expired challenge tidak dapat dipromosikan.
 
-## 4. TOTP verification dan anti-replay
+## 4. Verifikasi TOTP dan anti-replay
 
 ### 4.1 Parameter TOTP
 
@@ -64,14 +64,14 @@ Baseline TOTP yang dibawa dari implementasi awal:
 - Window ±1 time step untuk toleransi clock skew.
 - Secret disimpan terenkripsi, bukan plaintext.
 
-### 4.2 Matched counter contract
+### 4.2 Kontrak counter yang cocok
 
 `TotpService.matchCounter()` mengembalikan matched counter atau null:
 - Input: secret, supplied code, current time.
 - Output: counter yang cocok pada window valid; null jika invalid.
 - Application layer harus mengetahui counter yang dikonsumsi.
 
-### 4.3 Atomic counter consumption
+### 4.3 Konsumsi counter secara atomik
 
 Setiap TOTP acceptance (enrollment confirm, login challenge, step-up) harus mengonsumsi counter secara monotonik pada credential yang sama.
 
@@ -87,7 +87,7 @@ Contoh compare-and-set konseptual: UPDATE mfa_credentials SET last_accepted_coun
 
 Dua request paralel dengan code/time-step yang sama tidak boleh sama-sama berhasil. Counter yang lebih lama tidak boleh diterima setelah counter yang lebih baru. Saat enrollment dikonfirmasi, counter untuk code enrollment juga harus dikonsumsi agar code yang sama tidak dapat langsung dipakai kembali untuk login/step-up.
 
-### 4.4 Counter and credential lifecycle
+### 4.4 Lifecycle counter dan credential
 
 - Credential revoked tidak dapat diverifikasi.
 - Credential replacement tidak boleh membuat dua active TOTP credentials tanpa alasan/policy eksplisit.
@@ -97,7 +97,7 @@ Dua request paralel dengan code/time-step yang sama tidak boleh sama-sama berhas
 
 Implementasi tersebut telah merged ke `main` melalui PR #29. `TotpService` mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. PostgreSQL integration suite membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen; CI #181/#182 lulus.
 
-## 5. Recovery code lifecycle
+## 5. Lifecycle recovery code
 
 - Generate 10 recovery codes dengan cryptographically secure random bytes.
 - Recovery code hanya ditampilkan sekali setelah enrollment/rotation berhasil.
@@ -121,7 +121,7 @@ Requirements:
 
 Main melalui PR #29 menyediakan `POST /auth/mfa/recovery/rotate`, protected by authenticated self-session and fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests passed in CI #181/#182. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
 
-## 6. Step-up authentication
+## 6. Autentikasi step-up
 
 - Endpoint: POST /auth/mfa/step-up.
 - Request berisi TOTP code; response tidak mengembalikan secret.
@@ -160,7 +160,7 @@ Rules:
 
 Implementasi Origin policy yang telah merged ke main menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
 
-## 8. Durable rate limiting
+## 8. Rate limiting durable
 
 Rate limit harus tetap berlaku ketika ada lebih dari satu API instance. In-memory Map per process tidak memenuhi requirement.
 
@@ -188,7 +188,7 @@ Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 6
 
 PR #29 telah menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job; implementasi tersebut sudah berada di main. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
 
-## 9. MFA secret encryption dan key management
+## 9. Enkripsi secret MFA dan manajemen key
 
 Implementasi encryption envelope yang merged ke main menggunakan AES-256-GCM:
 - 32-byte key.
@@ -210,7 +210,7 @@ Deployment contract:
 
 Code mendukung dual-version read dan active-version write, dengan unit test V1→V2. Provisioning via secret manager, batch re-encryption job, restore drill, ownership dan key-loss recovery runbook tetap deployment gates; jangan retire V1 sebelum seluruh ciphertext dire-encrypt dan restore diuji.
 
-## 10. Audit contract
+## 10. Kontrak audit
 
 Security events minimum:
 - AUTH_LOGIN success/denied.
@@ -228,7 +228,7 @@ AuditEvent hanya menyimpan actor, action, entity, outcome, request ID, reason, l
 
 Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan.
 
-## 11. API contract
+## 11. Kontrak API
 
 | Method & path | Auth context | Request | Result |
 |---|---|---|---|
@@ -244,7 +244,7 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 
 Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-user self scope dan fresh TOTP step-up.
 
-## 12. Required PostgreSQL and security tests
+## 12. Pengujian PostgreSQL dan keamanan yang diwajibkan
 
 - TOTP valid/invalid/window boundaries.
 - Same TOTP counter replay sequentially.
@@ -269,20 +269,23 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 
 Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. PostgreSQL-backed tests now cover TOTP replay, recovery rotation/single-use/rollback, challenge expiry, MFA_PENDING isolation, and shared rate limits. Full NestJS/browser E2E, broader session revocation lifecycle, and operational restore drills remain.
 
-## 13. Security implementation evidence
+## 13. Bukti implementasi keamanan
 
 Main contains the implemented Identity and Security foundation described in this specification. CI validates Prisma generation, PostgreSQL migrations/catalog assertions, lint, typecheck, tests, and build. PostgreSQL-backed tests cover TOTP replay concurrency, MFA_PENDING isolation, challenge expiry, recovery rotation/single-use/rollback, and shared durable rate limits.
 
 Before production activation, complete full NestJS/browser E2E coverage, session-revocation lifecycle tests, secret/key management runbooks, key rotation and restore drills, and deployment-specific security verification.
 
-## 14. Open deployment/policy decisions
+## 14. Keputusan deployment dan engineering yang masih terbuka
 
-- Whether MFA enrollment is mandatory for every Admin or only privileged roles/actions.
-- Session TTL and step-up freshness per NUN risk policy.
-- Exact rate-limit thresholds and trusted proxy topology.
-- Key manager/secret manager provider and break-glass rotation ownership.
-- Recovery reset identity verification and dual-control requirement.
-- MFA challenge delivery/notification policy (TOTP remains local authenticator).
+Butir berikut merupakan keputusan desain keamanan/deployment ZiroCraft, bukan pertanyaan untuk NUN:
 
+- Menetapkan default MFA untuk akun staf dan tindakan privileged/sensitif. Baseline mewajibkan MFA/step-up pada operasi berisiko tinggi; cakupan wajib enrollment ditetapkan melalui threat/risk review.
+- Menetapkan session TTL, idle timeout, dan freshness step-up berdasarkan risiko serta kebutuhan keamanan instalasi.
+- Memilih KMS/HSM/secret manager, key custody, rotasi, backup, recovery, dan prosedur key-loss.
+- Menetapkan konfigurasi Origin/CORS/CSRF, cookie policy, trusted proxy, rate-limit threshold, dan alert.
+- Menetapkan runbook provisioning Owner, pemulihan akun, recovery Admin, pencabutan session, dan incident response.
+- Menetapkan TOTP sebagai metode MFA V1; tidak ada ketergantungan pada email/SMS OTP untuk customer checkout.
 
-Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of the current Identity and Security baseline. Remaining work is limited to the deployment and policy gates listed above.
+NUN hanya menetapkan staf nyata yang membutuhkan akses dan menjalankan proses operasional sesuai tanggung jawabnya. ZiroCraft menetapkan role/permission, kontrol keamanan, dan penegakannya.
+
+Durable PostgreSQL rate limiting dan MFA challenge-expiry behavior sudah menjadi bagian baseline Identity/Security. Pekerjaan tersisa adalah gerbang deployment, E2E, session revocation, secret/key management, dan bukti operasional yang tercantum di atas.
