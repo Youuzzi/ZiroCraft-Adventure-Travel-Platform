@@ -171,7 +171,7 @@ Pembayaran mendukung FULL 100% atau satu DP awal 50%, 60%, atau 70%, kemudian sa
 - DP 50%, 60%, atau 70% yang berhasil diverifikasi mengonfirmasi Booking; FULL 100% juga mengonfirmasi Booking.
 - Pelunasan BALANCE tetap berlaku sampai H-3. Instruksi BALANCE tidak mewarisi expiry 15 menit yang hanya berlaku untuk instruksi awal FULL/DEPOSIT.
 - Pembayaran yang terjadi setelah expiry tidak mengaktifkan Booking kembali otomatis. Transaksi yang ambigu/terlambat masuk antrean rekonsiliasi Admin.
-- Satu Booking tetap memiliki satu PaymentObligation agregat. Pembayaran provider tidak dibuat per peserta; atribusi peserta untuk refund/forfeiture dihitung melalui rancangan engineering terpisah berdasarkan price snapshot dan total pembayaran yang diakui.
+- Satu Booking tetap memiliki satu PaymentObligation agregat dan transaksi provider tidak dibuat per peserta. Setiap transaksi agregat yang terverifikasi dialokasikan ke peserta melalui ledger internal immutable berdasarkan price snapshot dan tahap pembayaran. Ledger ini menjadi dasar perhitungan paid-share, saldo, refund, dan forfeiture per peserta; bukan transaksi provider individual.
 
 ### Refund melalui Midtrans
 - Refund otomatis hanya digunakan bila metode pembayaran dan transaksi sumber didukung oleh kemampuan refund Midtrans yang aktif pada akun merchant NUN.
