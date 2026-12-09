@@ -215,8 +215,8 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Operator cancellation menyediakan pilihan 100% refund dana diterima atau no-cost reschedule.
 - Refund PAID hanya setelah successful payout aggregate dan proof/reference terpenuhi.
 - Failed payout tidak dihitung sebagai uang keluar.
-- Partial payout dan multiple payout tetap dinonaktifkan pada baseline V1; rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan bisnis baru.
-- Expiry/reschedule/worker retry idempotent; policy yang belum final tidak diuji sebagai business default.
+- Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
+- Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
 ## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
@@ -287,6 +287,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Batas policy: H-14 atau lebih awal = 100%; H-13 sampai H-7 = 50%; di bawah H-7 sampai H-0 = 0%.
 - Uji nominal DP 50%, 60%, 70%, dan FULL untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat.
 - Refund 50% harus menghasilkan partial refund yang valid, tidak melebihi paid-share peserta, dan hanya satu payout sukses untuk satu Refund.
+- Payout untuk Refund harus sama persis dengan `approved_amount`; dua completion sukses yang berjalan bersamaan atau payout kedua untuk `refund_id` yang sama hanya boleh menghasilkan satu payout, ditolak oleh constraint UNIQUE (`refund_id`); retry setelah attempt FAILED menggunakan attempt_number baru dan tetap hanya satu payout sukses.
 - Satu Refund peserta dapat merujuk sumber pembayaran DP dan BALANCE melalui join table; setiap sumber wajib memiliki alokasi transaksi untuk peserta yang sama, sumber lintas peserta ditolak, source_amount tidak boleh melebihi refundable share alokasi, dan total sumber harus direkonsiliasi ke approved_amount/paid-share peserta.
 - Uji pembatalan peserta sebelum BALANCE dan setelah BALANCE: sumber transaksi refund hanya mencakup nominal yang benar-benar diterima untuk peserta tersebut.
 - Uji alokasi transaksi agregat ke peserta dengan pembulatan largest-remainder, tie-breaker stabil, replay idempoten, dan invariant jumlah alokasi = nominal transaksi sumber.
