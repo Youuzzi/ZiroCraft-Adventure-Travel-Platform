@@ -243,9 +243,9 @@ Model Prisma dan penegakan SQL SG-008 telah diimplementasikan pada `main` melalu
 | RefundPayout.proof_media_asset_id | `REFUND_PROOF` |
 | Expense.attachment_media_asset_id | `EXPENSE_ATTACHMENT` |
 
-`media_assets.purpose` adalah `varchar(32) NOT NULL`, diklasifikasikan oleh server, immutable, dan dibatasi oleh allowlist lima purpose. `media_asset_upload_intents` tersedia dengan target bertipe opsional untuk Booking, RefundPayoutAttempt, dan Expense, composite ownership `(media_asset_id,purpose)`, lifecycle CHECK, dan indeks. Delapan association-purpose guard serta perlindungan publikasi/financial-claim telah diterapkan melalui SQL migration. CMS_CONTENT dan CATALOG_CONTENT tetap terpisah; purpose bukti/lampiran keuangan tetap RESTRICTED. `OPERATIONAL_PRIVATE` dikecualikan karena belum ada asosiasi MediaAsset milik Operations/Crew. RestrictedEvidenceRecord tetap menjadi subsistem terenkripsi terpisah dan bukan MediaAsset.
+`media_assets.purpose` adalah `varchar(32) NOT NULL`, ditetapkan oleh server, immutable, dan dibatasi oleh allowlist lima purpose. `media_asset_upload_intents` pada main memiliki target bertipe untuk Booking, RefundPayoutAttempt, dan Expense, dengan composite ownership `(media_asset_id,purpose)`, lifecycle CHECK, dan indeks. Target `payment_exception_id` untuk bukti RETURN_FUNDS merupakan perluasan additive yang belum ada di main; migration harus menambah kolom, FK/CHECK, dan association-purpose guard kesembilan. Delapan guard dan perlindungan publikasi/financial-claim telah diterapkan melalui SQL migration. CMS_CONTENT dan CATALOG_CONTENT tetap terpisah; purpose bukti/lampiran keuangan tetap RESTRICTED. `OPERATIONAL_PRIVATE` dikecualikan karena belum ada asosiasi MediaAsset milik Operations/Crew. RestrictedEvidenceRecord tetap menjadi subsistem terenkripsi terpisah dan bukan MediaAsset.
 
-Media storage/scanner runtime, populated target DB/storage preflight, provider selection, staging capability proof, and production activation remain open gates.
+Runtime penyimpanan/scanner media, preflight database/storage target yang sudah terisi, konfigurasi akun dan webhook Midtrans, bukti kemampuan staging, serta aktivasi produksi masih menjadi gerbang yang harus dipenuhi.
 
 ## 12. Keputusan schema SG-003 / SG-004 saat ini
 
