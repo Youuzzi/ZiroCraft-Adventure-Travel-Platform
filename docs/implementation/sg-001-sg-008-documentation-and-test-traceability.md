@@ -32,7 +32,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 - Engineering design closed and frozen.
 - Prisma/SQL/API migration merged to `main` through PR #40.
 - Current schema includes Booker-level attestation, participant intake fields/version, PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload.
-- DP database rule permits one DP amount >=50% and <100%; FULL remains 100%.
+- DP database rule permits one aggregate Booking-level DP amount >=50% and <100%; FULL remains 100%. One Booking has one PaymentObligation and no participant-level payment allocation/status.
 - CI evidence previously recorded in the design and readiness documents validates Prisma, clean PostgreSQL migration/catalog assertions, lint, typecheck, tests, and build.
 - Public checkout runtime, application-layer encryption/age service, Restricted Evidence storage/scanner adapter, frontend, and SG-002 confirmation integration are not implemented.
 
@@ -65,8 +65,9 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-BKG-004 | Capacity last-slot race and price/state revalidation | PostgreSQL concurrency | One valid winner; no oversell or partial state |
 | SG001-PRI-001 | Private Trip Offer context/recipient/expiry/participant-count binding | API integration | Only exact verified recipient and Offer can be accepted |
 | SG001-PRI-002 | Concurrent Offer acceptance | PostgreSQL concurrency | One Booking and one GROUP allocation per Offer/Request invariant |
-| SG001-PAY-001 | FULL and DP amount boundaries, both trip types | Unit + API + PostgreSQL | FULL=100%; DP>=50% and <100%; one final remainder only |
-| SG001-PAY-002 | Proof submitted vs payment verified vs recognized transaction | API integration | Submission alone never marks paid/confirmed |
+| SG001-PAY-001 | FULL and aggregate Booking-level DP amount boundaries, both trip types | Unit + API + PostgreSQL | FULL=100%; one aggregate DP >=50% and <100%; one final remainder only; no participant-level allocation/status |
+| SG001-PAY-002 | Proof submitted vs payment verified vs recognized transaction and aggregate status | API integration | Submission alone never marks paid/confirmed; `UNPAID`/`PARTIALLY_PAID`/`PAID` derive from aggregate Booking obligation and remain separate from Booking status |
+| SG001-PAY-003 | Group Booking with multiple participants and one aggregate DP payment | API + PostgreSQL | One PaymentObligation per Booking; aggregate amount received/balance; Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`; no participant payment rows/statuses |
 | SG001-EXP-001 | 15-minute payment-instruction expiry for Open Trip and public Private Trip | API + PostgreSQL + worker | Server deadline persisted; unpaid attempt expires and releases capacity once; browser timer cannot extend it |
 | SG001-EXP-002 | Provider callback after deadline but payment succeeded before deadline | Provider adapter + API/Admin reconciliation | Authenticated provider timestamp prevents false late classification; if capacity was already released, only audited Admin recovery after capacity check; no automatic reacquisition |
 | SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
