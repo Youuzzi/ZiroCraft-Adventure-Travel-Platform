@@ -51,12 +51,13 @@ Contoh rute UI:
 
 Rute di atas adalah contoh struktur frontend, bukan kontrak API final.
 
-Finance mengonsumsi fakta pembayaran dan transaksi dari domain Payment/Booking, mencatat biaya dan penyesuaian yang menjadi kewenangannya, serta menghasilkan laporan berdasarkan definisi keuangan yang disepakati. Finance tidak boleh mengubah status Booking, memverifikasi bukti pembayaran, atau menulis ulang PaymentTransaction. Koreksi dilakukan melalui operasi sumber yang berwenang atau FinanceAdjustment dengan alasan dan audit.
+Finance mengonsumsi fakta pembayaran dan transaksi dari domain Payment/Booking, mencatat biaya dan penyesuaian yang menjadi kewenangannya, serta menghasilkan laporan berdasarkan definisi keuangan yang disepakati. Satu PaymentObligation dan seluruh total pembayaran/saldo dihitung secara agregat pada tingkat Booking; Finance tidak mengalokasikan pembayaran ke peserta individual. Finance tidak boleh mengubah status Booking, memverifikasi bukti pembayaran, atau menulis ulang PaymentTransaction. Koreksi dilakukan melalui operasi sumber yang berwenang atau FinanceAdjustment dengan alasan dan audit.
 
 Laporan harus membedakan setidaknya:
 - Nilai booking/penjualan yang disepakati.
-- Pembayaran yang benar-benar diterima dan diakui.
-- Saldo kewajiban yang belum dibayar.
+- Pembayaran yang benar-benar diterima dan diakui, ditampilkan sebagai agregat per Booking.
+- Saldo kewajiban yang belum dibayar pada tingkat Booking.
+- Status Booking dan status PaymentObligation secara terpisah (misalnya Booking `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID`).
 - Refund yang diajukan, disetujui, dan benar-benar dibayarkan.
 - Pengeluaran operasional.
 - Penyesuaian dan rekonsiliasi kas/bank.
