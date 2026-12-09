@@ -99,7 +99,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read | Belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
-| `implementation/restricted-evidence-and-checkout-upload-contract.md` | KTP/private evidence upload, claim, access, retention | Belum diaudit penuh |
+| `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Belum diaudit penuh |
 | `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Belum diaudit penuh |
 | `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Belum diaudit penuh |
@@ -158,7 +158,7 @@ Inventaris diverifikasi langsung terhadap Git tree `main`: terdapat **60 berkas 
 
 1. **Bahasa belum memenuhi standar.** Sejumlah dokumen masih memakai judul, status, uraian, tabel, dan instruksi berbahasa Inggris. Masalah paling jelas terdapat pada kontrak API Booking/Payment, kontrak API CMS/Catalog/Scheduling, kontrak API Operations/Finance/Outbox, brief keputusan schema NUN, matriks kesiapan implementasi, dokumen traceability SG-001/SG-008, spesifikasi integrasi frontend, desain rekonsiliasi schema, dan spesifikasi runtime SG-001/SG-008. Istilah teknis dan identifier tetap dipertahankan; narasi harus diterjemahkan.
 2. **Status dokumen tidak selalu mencerminkan kematangan terbaru.** Beberapa dokumen masih menyebut dirinya sebagai spesifikasi awal, blueprint yang belum direkonsiliasi, atau baseline tanggal 4–8 Desember. Status harus diperiksa terhadap keputusan 9 Desember dan isi aktual `main`, bukan sekadar mengganti tanggal.
-3. **Keputusan bisnis dan status pending tercampur.** Register keputusan memuat payment instruction expiry 15 menit sebagai keputusan CLOSED sekaligus mengulangnya di daftar PENDING. Ini sudah dikoreksi pada cabang audit: hanya sisa keputusan H-3 untuk peserta yang masih berkomunikasi yang tetap terbuka.
+3. **Keputusan bisnis dan status pending tercampur.** Register keputusan awal mencampur keputusan CLOSED, kebijakan operasional, dan pekerjaan engineering. Setelah pertemuan Owner 9 Desember 2026, kebijakan refund peserta, reschedule, H-3/H-0 forfeiture, dan input NIK tanpa foto KTP telah dicatat sebagai CONFIRMED. Tidak ada keputusan bisnis wajib tambahan yang menghalangi desain V1; sisa item adalah onboarding atau SLA publik opsional.
 4. **Batas operasional V1 rawan kembali melebar.** Sejumlah dokumen integrasi/readiness masih memakai istilah PRE_TRIP, attendance, readiness, atau coordination tanpa selalu menegaskan bahwa koordinasi peserta/kru, konfirmasi kehadiran, dan kesiapan operasional dilakukan NUN secara offline. Audit wajib memastikan tidak ada checklist, attendance state, approval, evidence center, atau READY gate yang kembali masuk ke Core.
 5. **Status rancangan, schema, runtime, dan deployment harus dipisahkan.** Dokumen readiness dan implementasi harus membedakan desain yang disepakati, struktur Prisma/migration yang sudah ada di `main`, runtime yang benar-benar tersedia, integrasi provider/storage yang belum aktif, dan bukti deployment. Jangan menyimpulkan fitur siap hanya karena schema atau CI tersedia.
 6. **Referensi dan otoritas lintas dokumen perlu diperiksa.** Setiap aturan harus menunjuk sumber yang benar: keputusan bisnis ke register keputusan, invariant/lifecycle ke domain, persistence ke schema/data dictionary/DDL, atomisitas ke spesifikasi transaksi, transport ke API, orchestration ke spesifikasi aplikasi/integrasi, kontrol ke security, dan bukti penerimaan ke testing.
@@ -198,7 +198,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 PR audit putaran pertama saat ini mengubah 56 berkas: 54 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Lima dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
 
-### Dokumen yang sudah disentuh pada putaran pertama
+### Dokumen yang sudah disentuh pada putaran pertama dan rekonsiliasi keputusan Owner
 
 - `api/api-and-integration-requirements.md`
 - `api/api-contracts-booking-payment-v1.md`
@@ -270,9 +270,9 @@ PR audit putaran pertama saat ini mengubah 56 berkas: 54 dokumen isi dari baseli
 3. Menghapus asumsi bahwa label peran kru perlu menunggu konfirmasi kosakata NUN; label memang teks bebas yang dapat diedit Admin.
 4. Memindahkan mekanisme pelepasan kapasitas, under/overpayment exception, partial/multiple payout default, provider, dan permission separation dari daftar pertanyaan NUN ke tanggung jawab engineering atau baseline V1.
 5. Memisahkan pembatalan yang diminta peserta dari pembatalan oleh NUN; hanya kebijakan peserta yang masih memerlukan keputusan bisnis.
-6. Menghapus duplikasi payment instruction expiry 15 menit dari status PENDING; hanya konsekuensi H-3 bagi peserta yang masih berkomunikasi yang tetap terbuka pada area expiry/pelunasan.
+6. Memisahkan expiry instruksi awal 15 menit dari tenggat BALANCE H-3; keputusan H-3 kini final: peserta yang tidak melunasi, slot, dan dana yang sudah dibayar hangus tanpa refund.
 7. Memperbarui DP menjadi pilihan tetap 50%, 60%, atau 70% serta FULL 100%; tidak ada nominal/persentase bebas.
-8. Memperjelas bahwa dokumen/arsip KTP adalah Restricted Evidence dan tidak boleh menjadi MediaAsset.
+8. Menghapus upload foto/scan KTP dari NUN V1. Peserta hanya mengetik NIK; NIK tetap dienkripsi, dimasking, dan dibatasi sebagai PII. Restricted Evidence generik hanya dipertahankan bila policy instalasi lain benar-benar memerlukannya.
 9. Menegaskan bahwa PRE_TRIP readiness, attendance/check-in, dan koordinasi kru/peserta tetap di luar Core V1.
 10. Menambahkan gerbang Docs-First: tidak ada implementasi runtime modul bisnis sampai audit seluruh dokumentasi dan kontrak lintas modul ditutup.
 
@@ -295,7 +295,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - `api-contracts-v1.md` sekarang secara eksplisit menjadi ringkasan lintas domain; kontrak detail tiap domain menjadi sumber kebenaran untuk request/response, validasi, error, transaksi, dan keamanan.
 - Nama parameter path pada route ringkasan dan detail diselaraskan. Pemeriksaan ulang tidak menemukan perbedaan nama placeholder untuk route yang sama.
 - Seluruh tabel endpoint diperiksa jumlah kolomnya; ketidaksesuaian kolom pada tabel Restricted Evidence dan Refund payout proof diperbaiki.
-- Definisi route checkout context/unggahan KTP yang sebelumnya terulang pada dua bagian kontrak Booking digabung menjadi satu rujukan kanonis.
+- Definisi endpoint upload KTP dihapus dari kontrak NUN V1; checkout hanya mengirim NIK sebagai teks. Artefak schema/migration upload KTP lama di main harus dihapus melalui migration additive sebelum runtime checkout.
 - Konflik ringkasan API Expense attachment, Crew creation, step-up void, dan Outbox replay diselaraskan dengan kontrak detail.
 
 ### Temuan lintas domain baru yang sudah dicatat
@@ -307,7 +307,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 ### Perbaikan lintas dokumen pada putaran ini
 
 - `transaction-and-state-boundaries.md` diringkas menjadi peta batas transaksi dan merujuk spesifikasi transaksi/lifecycle kanonis; daftar keputusan yang sebelumnya berulang tidak lagi menjadi sumber kedua.
-- Register keputusan bisnis, Data Dictionary, dan Spesifikasi Transaksi diselaraskan untuk pembatalan peserta, konsekuensi H-3, SLA refund, isi kebijakan refund, penyesuaian Meeting Point, dan retensi khusus.
+- Register keputusan bisnis, Data Dictionary, dan Spesifikasi Transaksi diselaraskan untuk refund Tigadewa, pembatalan/reschedule per peserta, H-3/H-0 forfeiture, input NIK tanpa upload KTP, Midtrans, harga pembangunan, dan onboarding. SLA refund publik opsional tidak menjadi penghambat desain.
 - Narasi teknis pada beberapa kontrak API, transaksi, schema, authorization, dan integrasi diterjemahkan ke Bahasa Indonesia. Identifier, enum, field, route, permission, dan istilah teknis tetap dipertahankan.
 - Register onboarding NUN dipisahkan dari keputusan desain: hanya identitas brand final, kontak resmi, dan domain bila sudah ada yang perlu dikumpulkan; UI/UX menjadi tanggung jawab ZiroCraft dengan referensi Tiga Dewa Adventure; konten bisnis diisi NUN melalui CMS/Catalog.
 - Seluruh perubahan tetap berupa dokumentasi. Tidak ada Prisma schema, migration, database, atau runtime yang diubah.
@@ -319,3 +319,24 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - Application/Integration/Security/Testing belum boleh dinyatakan lengkap sebelum seluruh use case kritis memiliki kontrak dan acceptance evidence yang konsisten.
 - Audit bahasa seluruh 59 dokumen masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
 - PR #81 tetap Draft dan belum digabung ke `main`; CI perlu diperiksa ulang pada head terbaru sebelum status PR dilaporkan.
+
+
+## Rekonsiliasi keputusan Owner — 9 Desember 2026
+
+Keputusan berikut menjadi baseline terbaru dan mengesampingkan uraian lama yang bertentangan pada dokumen turunan:
+- Refund peserta: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0%, dihitung dari nominal yang sudah dibayar untuk peserta terkait.
+- Pembatalan satu peserta hanya memengaruhi peserta tersebut; slot hangus dan tidak dialihkan otomatis. Peserta lain dalam Booking yang sama tetap berjalan jika kewajiban mereka terpenuhi.
+- Reschedule maksimal satu kali, minimal H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga sama.
+- Tidak melunasi sampai H-3: peserta terkait, slotnya, dan seluruh dana yang sudah dibayar untuk peserta tersebut hangus tanpa refund. Tidak ada toleransi otomatis karena masih berkomunikasi dengan Admin.
+- Pembatalan H-0: tidak ada refund dan slot peserta hangus.
+- Tidak ada unggahan foto/scan KTP pada NUN V1. Peserta memasukkan NIK 16 digit sebagai teks; NIK tetap PII sensitif.
+- Midtrans adalah integrasi pembayaran otomatis V1 dan termasuk harga pembangunan Rp7.800.000. Biaya transaksi provider ditanggung NUN. Akun merchant belum dimiliki NUN; pendaftaran memakai dokumen Owner dan rekening settlement atas nama Owner.
+- Domain dan hosting di luar harga pembangunan. Kontak resmi dan brand asset menyusul sebagai materi onboarding.
+
+### Dampak desain yang wajib ditutup ZiroCraft
+1. PaymentObligation/provider settlement tetap agregat per Booking, sedangkan refund/forfeiture berlaku per peserta. Rancang atribusi nominal per peserta dari price snapshot dan pembayaran agregat, termasuk pembulatan dan ceiling refund.
+2. Tambahkan lifecycle target BookingParticipant: ACTIVE, CANCELLED, FORFEITED; main saat ini belum memuat transisi tersebut.
+3. Cancellation request harus mendukung scope BOOKING dan PARTICIPANT dengan FK peserta ke Booking yang sama.
+4. Slot peserta yang hangus tidak dialihkan otomatis dan CapacityAllocation tidak dilepas otomatis; NUN menentukan penjualan kembali kapasitas tersisa, Admin melakukan penyesuaian terotorisasi bila diperlukan.
+5. Schema main masih memiliki TemporaryRestrictedUpload dan guard KTP_FRONT dari desain lama. Migration additive cleanup harus dibuat sebelum runtime checkout; PR dokumentasi ini tidak mengubah schema/migration.
+
