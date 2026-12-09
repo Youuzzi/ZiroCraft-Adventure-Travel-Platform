@@ -340,6 +340,6 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment (at least 50% and below 100% of total Booking amount) or FULL 100% is verified. The transition is system-owned and invokes Operations attendance registration atomically.
+- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment selected at 50%, 60%, or 70% of total Booking amount or FULL 100% is verified. The transition is system-owned and invokes Operations attendance registration atomically.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).
