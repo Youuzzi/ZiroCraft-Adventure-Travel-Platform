@@ -1,6 +1,6 @@
 # SG-001 — Booking dan Public Checkout Design V1
 
-> Status: **ENGINEERING DESIGN CLOSED — schema/API migration merged to main via PR #40; Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800 (commit `dc09aca`).** Public runtime, application encryption/age services, object-storage/scanner adapters, and NUN operational WNI-verification sign-off remain separate readiness gates.
+> Status: **NUN V1 CHECKOUT BASELINE IMPLEMENTED IN SCHEMA — Core identity-document generalization remains an engineering design correction before cross-client reuse.** The SG-001 migration and its clean-database CI are valid for the current NUN KTP policy, but the universal KTP/NIK-specific guards are not a brand-neutral Core contract. No production runtime or deployment is implied.
 
 ## 1. Tujuan dan keputusan yang menjadi baseline
 
@@ -25,7 +25,7 @@ Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration i
 - The pre-SG-001 integrity migration had only separate FKs from `restricted_evidence_records.participant_id` to participant and `booking_id` to Booking. PR #40 adds the composite FK proving that participant and Booking are the correct pair.
 - Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
 
-The current main migration chain includes `20261207100000_sg001_booking_public_checkout`. Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
+The current main migration chain includes `20261207100000_sg001_booking_public_checkout`. Its KTP-specific evidence constraints are a NUN V1 compatibility baseline, not the final reusable Core identity model. The corrective target, compatibility rules, and safe additive migration sequence are defined in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md). Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
 ## 2. Batas domain dan ownership
 
@@ -399,7 +399,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 
 ## 12. Design closure verdict
 
-**SG-001 engineering design is closed.** Main now contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions.
+**The NUN V1 checkout persistence baseline is implemented; the reusable Core identity abstraction is not yet closed.** Main contains Prisma fields for Booking-level Booker attestation and versioned participant intake; `PublicCheckoutContext`, `CheckoutParticipantSlot`, and `TemporaryRestrictedUpload`; a PostgreSQL migration with legacy-safe conditional checks, typed target FKs, participant-slot binding, one-time evidence claim, KTP_FRONT uniqueness and deferred V1 Booking completeness guards; the minimum-50%-below-100% DP CHECK; API contract updates; and catalog assertions. The KTP-specific constraints must be generalized through the documented additive migration before the Core is reused for installations with another identity-document policy.
 
 Remaining readiness gates are not design blockers: application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. No runtime endpoint or storage/scanner adapter is claimed implemented.
 
