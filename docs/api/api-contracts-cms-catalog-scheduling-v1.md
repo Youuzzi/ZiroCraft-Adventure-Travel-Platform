@@ -175,13 +175,13 @@ One Day Trip and Tektok are labels for one experience format, not two independen
 | POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Validates all relations/media and immutable snapshot |
 | POST `/admin/catalog/travel-products/{productId}/unpublish` | `catalog.product.publish` | `reason` | Status UNPUBLISHED | Last published revision retained |
 
-The TravelProduct owner stores stable identity/routing and current_draft_revision_id/published_revision_id pointers. The revision snapshot is the public source of truth. Product detail pages are Catalog-owned, never duplicate CMS Page rows. TravelProductRevision.content_snapshot must include schemaVersion and templateVersion. It contains the complete validated product presentation required by public renderer: product title/name and descriptions, destination/experience references, facilities, requirements, safety notices, package definitions/inclusions, eligible Meeting Points and price configuration, itinerary variants, and public media references. The exact field registry is versioned by `contentSnapshot.schemaVersion`; changing it requires a compatibility/migration decision and updated OpenAPI schema.
+Record pemilik TravelProduct menyimpan identitas/routing yang stabil serta pointer `current_draft_revision_id` dan `published_revision_id`. Revision snapshot merupakan sumber kebenaran untuk tampilan publik. Halaman detail produk dimiliki Catalog dan tidak boleh dibuat sebagai duplikasi record CMS Page. `TravelProductRevision.content_snapshot` wajib memuat `schemaVersion` dan `templateVersion`. Snapshot berisi seluruh presentasi produk tervalidasi yang dibutuhkan public renderer: judul/nama dan deskripsi produk, referensi destinasi/kategori pengalaman, fasilitas, persyaratan, safety notice, definisi paket/inclusion, Meeting Point yang memenuhi syarat beserta konfigurasi harga, variasi itinerary, dan referensi media publik. Daftar field yang tepat diberi versi melalui `contentSnapshot.schemaVersion`; perubahan terhadapnya memerlukan keputusan kompatibilitas/migrasi dan pembaruan OpenAPI schema.
 
-The snapshot must not contain private participant data, Payment evidence, Finance data, staff notes, or Restricted Evidence. Published revisions are immutable.
+Snapshot tidak boleh memuat data pribadi peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable.
 
 ### 4.3 Product relation editing
 
-The following source records are managed through product-scoped Admin endpoints and copied into the next TravelProductRevision snapshot on publish:
+Record sumber berikut dikelola melalui endpoint Admin dengan cakupan produk dan disalin ke snapshot TravelProductRevision berikutnya saat publish:
 
 | Resource | Endpoint | Permission | Fields |
 |---|---|---|---|
@@ -192,7 +192,7 @@ The following source records are managed through product-scoped Admin endpoints 
 | Safety notices | PUT `/admin/catalog/travel-products/{id}/safety-notices` | `catalog.product.update` | `title`, `content`, `severity`, `sortOrder` |
 | Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.media.manage` | `mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption` |
 
-Every referenced media asset must belong to the installation and have purpose CATALOG_CONTENT. Public use additionally requires CLEAN/PUBLIC and a published TravelProductRevision association. Relations are validated against product owner and cannot be attached across products without explicit permission.
+Setiap media asset yang direferensikan harus berasal dari instalasi yang sama dan memiliki purpose CATALOG_CONTENT. Penggunaan publik juga mewajibkan status CLEAN/PUBLIC serta asosiasi dengan TravelProductRevision yang telah dipublikasikan. Relasi divalidasi terhadap pemilik produk dan tidak dapat dipasang lintas produk tanpa permission eksplisit.
 
 ### 4.4 Public Catalog endpoints
 
@@ -214,7 +214,7 @@ Every referenced media asset must belong to the installation and have purpose CA
 | PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Mutable package fields | Updated package source record | Existing Booking snapshots unchanged |
 | POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Inactive package | Referenced package is not physically deleted |
 
-A/B/C are fixed slot identifiers only. They do not imply cheapest/mid/premium. An unused/inactive/unpublished package is hidden from public booking and rejected for new Booking.
+A/B/C hanya merupakan identifier slot tetap. Slot tersebut tidak menyiratkan kategori termurah/menengah/premium. Paket yang tidak digunakan/nonaktif/belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
 
 ### 5.2 Package inclusions
 
@@ -222,7 +222,7 @@ A/B/C are fixed slot identifiers only. They do not imply cheapest/mid/premium. A
 |---|---|---|---|
 | PUT `/admin/pricing/packages/{packageId}/inclusions` | `pricing.package.manage` | Ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package inclusions |
 
-Inclusion means included in the package price. Optional extra is an AddOn, not an inclusion. Booking snapshot freezes inclusions at purchase time.
+Inclusion berarti fasilitas/layanan yang sudah termasuk dalam harga paket. Tambahan opsional merupakan AddOn, bukan inclusion. Booking snapshot membekukan daftar inclusion pada saat pembelian.
 
 ### 5.3 Meeting Point eligibility and price
 
@@ -234,11 +234,11 @@ Inclusion means included in the package price. Optional extra is an AddOn, not a
 | PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `fullPriceOverride?`, `currency` | Package Meeting Point eligibility and price overrides |
 
 Rules:
-- A row in `PackageMeetingPointPrice` is required to make a Meeting Point eligible for a package.
-- `fullPriceOverride` maps to `package_meeting_point_prices.amount`; when NULL, use `price_packages.base_amount`. It is a full-price override, not a surcharge.
+- Baris pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
+- `fullPriceOverride` dipetakan ke `package_meeting_point_prices.amount`; jika NULL, gunakan `price_packages.base_amount`. Nilai ini merupakan pengganti harga penuh, bukan biaya tambahan.
 - Currency must equal package currency.
-- `DepartureMeetingPoint.price_adjustment` is a separate schedule-level adjustment. Its sign and business unit/application basis (per participant or per Booking) remain a NUN decision. Until that decision is explicit, non-zero adjustment must not be silently interpreted by the quote calculator.
-- Open Trip Booking can select only a Meeting Point mapped to its Departure. Private Trip uses the accepted Offer Meeting Point snapshot and does not create a dummy public package mapping.
+- `DepartureMeetingPoint.price_adjustment` merupakan penyesuaian terpisah pada tingkat jadwal. Tanda nilai dan dasar penerapannya dalam bisnis (per peserta atau per Booking) masih menjadi keputusan NUN. Sampai keputusan tersebut eksplisit, adjustment non-zero tidak boleh ditafsirkan diam-diam oleh kalkulator quotation.
+- Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure terkait. Private Trip menggunakan snapshot Meeting Point dari Offer yang diterima dan tidak membuat mapping paket publik palsu.
 
 ### 5.4 Add-on endpoints
 
@@ -259,7 +259,7 @@ Rules:
 | POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Cannot remove referenced historical variant |
 | PUT `/admin/scheduling/departures/{departureId}/meeting-points` | `scheduling.departure.meeting_point.manage` | `items[]`: `meetingPointId`, `itineraryVariantId?`, `priceAdjustment`, `currency` | Departure Meeting Point mapping | Open Trip only; product/package/Meeting Point/itinerary compatibility validated |
 
-Itinerary variant is scoped to one TravelProduct and one PricePackage. A Departure mapping explicitly selects the applicable variant for a Meeting Point. Booking derives itinerary from Departure + Meeting Point; customer does not independently choose an arbitrary itinerary. Private Trip custom itinerary remains on Offer/Booking snapshot.
+Itinerary variant dibatasi pada satu TravelProduct dan satu PricePackage. Mapping Departure secara eksplisit memilih variant yang berlaku untuk suatu Meeting Point. Booking menentukan itinerary dari Departure + Meeting Point; pelanggan tidak memilih itinerary sembarang secara mandiri. Itinerary khusus Private Trip tetap disimpan pada snapshot Offer/Booking.
 
 ## 7. Scheduling and availability endpoints
 
@@ -274,20 +274,20 @@ Itinerary variant is scoped to one TravelProduct and one PricePackage. A Departu
 | GET `/public/departures` | Public | Query: `travelProductId`, `from`, `to`, `packageId?` | Bookable departures, available Meeting Points, indicative capacity | Availability is indicative; booking revalidates atomically |
 | GET `/public/departures/{departureId}` | Public | — | Safe schedule and available options | No participant/Booking details |
 
-Operator cancellation is distinct from customer cancellation. Each affected Booking receives one resolution. FULL_REFUND creates source-linked Refund records for 100% of received funds; RESCHEDULE transfers the allocation to the target Departure without additional charge and preserves the original price snapshot. The endpoint must not accept a client-calculated refund amount or bypass Payment payout proof requirements.
+Pembatalan oleh operator berbeda dari pembatalan oleh pelanggan. Setiap Booking yang terdampak menerima satu resolution. FULL_REFUND membuat record Refund yang terhubung ke sumber sebesar 100% dana yang diterima; RESCHEDULE memindahkan alokasi ke Departure tujuan tanpa biaya tambahan dan mempertahankan snapshot harga awal. Endpoint tidak boleh menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
 
-Capacity allowlist follows the status/lifecycle contract: Open Trip uses PARTICIPANT; Private Trip uses GROUP. Public endpoints never expose internal allocation rows or participant identities.
+Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
 
 ## 8. Permission catalog additions
 
-The following codes extend the base permission catalog. They must be seeded/registered in the permission catalog before endpoints are implemented:
+Kode berikut memperluas permission catalog dasar. Kode harus di-seed/didaftarkan pada permission catalog sebelum endpoint diimplementasikan:
 
 - CMS: `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
 - Catalog: `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`.
 - Pricing: `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling: `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`.
 
-These are permission capabilities, not role names. NUN role mapping remains a separate installation configuration.
+Kode tersebut merupakan kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menjadi konfigurasi instalasi terpisah.
 
 ## 9. API contract errors
 
@@ -309,19 +309,19 @@ These are permission capabilities, not role names. NUN role mapping remains a se
 
 ## 10. Contract completion checklist
 
-Before CMS/Catalog/Scheduling implementation is marked Ready:
+Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Ready:
 
-- [ ] Template registry and JSON schema versions are defined for all V1 Page templates.
-- [ ] TravelProduct content snapshot field registry is versioned and mapped to public renderer.
+- [ ] Template registry dan versi JSON schema ditetapkan untuk seluruh template Page V1.
+- [ ] Daftar field TravelProduct content snapshot diberi versi dan dipetakan ke public renderer.
 - [ ] SiteConfiguration snapshot covers header/footer, navigation, FAQ and global SEO.
 - [ ] Article remains excluded from V1; no public Article endpoint.
 - [x] MediaAsset.purpose schema migration SG-008 and purpose mismatch guards are merged (PR #46); runtime remains gated by target preflight and provider/scanner verification.
-- [ ] Media upload provider contract, MIME allowlist, size limits and scan integration are selected.
-- [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
+- [ ] Kontrak provider unggah media, MIME allowlist, batas ukuran, dan integrasi scan telah dipilih.
+- [ ] Static Page template registry dan version envelope dimiliki oleh code; template halaman produk tetap dimiliki Catalog.
 - [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.
-- [ ] Package A/B/C and package inclusion semantics match the V1 decisions.
-- [ ] Meeting Point override formula and unresolved adjustment basis are explicit.
-- [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
+- [ ] Semantik paket A/B/C dan package inclusion sesuai keputusan V1.
+- [ ] Formula override Meeting Point dan dasar adjustment yang belum diputuskan telah dijelaskan secara eksplisit.
+- [ ] Aturan kompatibilitas Itinerary/Meeting Point/Departure direpresentasikan dalam validasi request dan tests.
 - [ ] Public endpoints only query immutable published snapshots.
-- [ ] OpenAPI request/response/error schemas and integration tests match these tables.
-- [ ] Permission additions are seeded and negative authorization tests exist.
+- [ ] OpenAPI request/response/error schema dan integration tests sesuai dengan tabel-tabel ini.
+- [ ] Permission tambahan telah di-seed dan negative authorization tests tersedia.
