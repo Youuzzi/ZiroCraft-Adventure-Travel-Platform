@@ -211,7 +211,7 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment at exactly 50%, 60%, or 70% of the Booking grand total, selected by `depositPercentage`; BALANCE is the entire remaining amount |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT lalu BALANCE | Satu pembayaran DEPOSIT agregat tepat 50%, 60%, atau 70% dari grand total Booking sesuai pilihan `depositPercentage`; BALANCE merupakan seluruh sisa kewajiban |
 
 - Satu PaymentObligation untuk setiap Booking; pembayaran dinilai terhadap grand total agregat Booking, bukan per BookingParticipant.
 - Untuk `DEPOSIT_AND_BALANCE`, request wajib memuat `depositPercentage` dan hanya menerima `50`, `60`, atau `70`; backend menghitung `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Nilai `depositAmount` dari client bukan sumber kebenaran dan harus ditolak jika dikirim sebagai input. Untuk `FULL`, `depositPercentage` tidak dikirim.
@@ -285,7 +285,7 @@ Rules:
 
 | Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
-| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Short-lived read-only access to PAYMENT_PROOF | Binary read is separate from submission metadata and verification |
+| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Akses baca PAYMENT_PROOF berumur pendek | Pembacaan binary terpisah dari metadata submission dan verifikasi |
 
 ## 5. Verifikasi pembayaran dan transaksi yang diakui
 
