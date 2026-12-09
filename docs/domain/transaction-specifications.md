@@ -368,7 +368,7 @@ Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, kare
 2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
 3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
 4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Sistem membuat satu Refund untuk setiap BookingParticipant yang berhak menerima pengembalian; satu Refund dapat merujuk beberapa PaymentTransaction sumber (misalnya DP dan BALANCE) melalui refund source rows, dan setiap sumber wajib memiliki alokasi untuk peserta yang sama. Seluruh Refund peserta ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah payout aktual dan payout_reference serta proof_media_asset_id tercatat.
-5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
+5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan hanya jika Booking belum pernah dipindahkan sebelumnya. Jika batas satu kali sudah digunakan, pilihan RESCHEDULE ditolak dan resolution harus menggunakan FULL_REFUND. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
 6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
 
 Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi). Ini tidak menetapkan kelayakan/nominal refund untuk pembatalan yang diminta peserta.
@@ -379,7 +379,7 @@ Reschedule adalah pemindahan seluruh Booking beserta semua peserta terdaftar ke 
 
 Baseline V1:
 - Admin mencatat dan mengeksekusi permintaan yang diterima melalui kanal resmi NUN; tidak ada public reschedule form.
-- Maksimal satu reschedule per Booking. Reschedule atas permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal; hasil pembatalan Departure oleh NUN tetap melalui resolution operator tersendiri.
+- Maksimal satu pemindahan Departure per Booking secara total, termasuk reschedule atas permintaan pelanggan maupun pilihan RESCHEDULE pada resolution pembatalan Departure oleh NUN. Reschedule atas permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal; resolution operator dapat terjadi kapan pun sebagai akibat pembatalan oleh NUN, tetapi tetap memakai batas satu kali yang sama. Jika batas sudah digunakan, resolution operator hanya dapat memilih FULL_REFUND.
 - Departure tujuan harus untuk TravelProduct dan participation type yang sama, memiliki capacity unit yang kompatibel, masih bookable, tersedia, dan mendukung Meeting Point yang tersimpan pada Booking.
 - Reschedule tanpa biaya tambahan, mempertahankan harga serta seluruh snapshot harga/terms/refund policy awal dan PaymentObligation. Tidak ada charge, refund selisih, atau repricing akibat perpindahan jadwal.
 - Penggunaan satu kali dibuktikan oleh riwayat `capacity_allocations.allocation_sequence`: alokasi awal sequence 1, satu reschedule menghasilkan sequence 2. Tidak boleh ada sequence reschedule ketiga. AuditEvent menyimpan aktor, alasan, Departure asal/tujuan, dan waktu.
