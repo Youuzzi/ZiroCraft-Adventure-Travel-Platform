@@ -314,22 +314,22 @@ V1 tidak menyediakan formulir pembatalan/refund publik. Pelanggan menghubungi ka
 
 | Metode & path | Permission | Request | Response | Aturan |
 |---|---|---|---|---|
-| POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?`, request time | SUBMITTED cancellation request | Admin records customer contact; does not cancel Booking |
-| GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | — | Request history | One active request per Booking |
+| POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `scopeType=PARTICIPANT`, `participantReference`, `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?` | SUBMITTED cancellation request | Admin records customer contact; participantReference wajib milik Booking tersebut; tidak langsung membatalkan peserta |
+| GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | Filter scope/participant optional | Request history | Maksimal satu request aktif per peserta; operator cancellation dapat menggunakan scope BOOKING |
 | POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh step-up | `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Final request decision | Approval does not automatically release capacity or create payout |
 
-Permintaan pembatalan dan keputusan pembatalan merupakan dua fakta yang berbeda. Pelepasan kapasitas, perubahan state Booking, dan Refund adalah operasi terpisah. Kebijakan yang masih memerlukan keputusan NUN adalah kelayakan pembatalan oleh peserta, nominal refund/perlakuan DP, batas waktu, alasan yang diterima, serta reschedule. ZiroCraft menetapkan mekanisme teknis pelepasan kapasitas secara konsisten dan idempoten setelah hasil pembatalan sah.
+Permintaan pembatalan dan keputusan pembatalan merupakan dua fakta yang berbeda. Pelepasan kapasitas, perubahan state Booking, dan Refund adalah operasi terpisah. Kebijakan pembatalan peserta sudah ditetapkan: H-14+ refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule satu kali minimal H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan. ZiroCraft menetapkan mekanisme teknis pelepasan kapasitas secara konsisten dan idempoten setelah hasil pembatalan sah.
 
 ## 7. Refund dan pencairan dana
 
 Refund payout proof upload intent dibatasi pada payout attempt tertentu dan membuat purpose REFUND_PROOF + visibility RESTRICTED. Upload intent terikat pada RefundPayoutAttempt tersebut dan hanya dapat di-claim satu kali; asset tidak dapat digunakan ulang untuk RefundPayout atau purpose lain. Binary read menggunakan `payment.refund.payout.proof.read` dengan step-up baru, reason, dan audit.
 
-Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke PaymentTransaction sumber tertentu. Booking dengan DP dan saldo dapat memiliki record Refund terpisah untuk setiap transaksi sumber.
+Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke peserta yang dibatalkan dan PaymentTransaction sumber. Nominal eligible dihitung dari atribusi pembayaran peserta yang diturunkan dari price snapshot dan pembayaran agregat Booking; satu Refund dapat merujuk lebih dari satu transaksi sumber bila pembayaran DP dan BALANCE telah terjadi.
 
 | Metode & path | Permission | Request | Response |
 |---|---|---|---|
 | GET `/admin/refunds` | `payment.refund.read` | Filters by Booking, status, date | Refund summaries |
-| POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `paymentTransactionId`, `requestedAmount`, `reason`, optional cancellation/resolution reference | REQUESTED Refund |
+| POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `participantReference`, `paymentTransactionReferences[]`, `reason`, optional cancellation/resolution reference; requested/eligible amount dihitung server dari policy snapshot dan paid-share peserta | REQUESTED Refund |
 | POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `approvedAmount?`, `decisionReason` | Refund decision |
 | POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `intendedAmount`, `externalReference` | PENDING payout attempt |
 | POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek, `uploadExpiresAt`; server menetapkan REFUND_PROOF + RESTRICTED dan mengikat upload intent ke payout attempt yang tepat |
@@ -340,7 +340,7 @@ Rules:
 - Refund approval is not proof that money was sent.
 - Hanya RefundPayout yang berhasil dihitung sebagai uang keluar; RefundPayoutAttempt yang gagal tidak dihitung.
 - `PAID` only when successful payout aggregate fulfills approved amount and each successful payout has proof/reference. Payout proof is server-assigned REFUND_PROOF, not CMS media; binary read requires `payment.refund.payout.proof.read`, fresh step-up, reason, and audit.
-- Partial payout dan multiple successful transfer dinonaktifkan pada baseline V1. Rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Jangan membuat workflow multi-payout; payout attempt yang gagal tetap dicatat secara terpisah.
+- Partial refund didukung sesuai policy 50%; satu Refund dapat bernilai kurang dari total pembayaran peserta. Setiap Refund yang disetujui hanya memiliki satu payout sukses. Multiple successful payout untuk satu Refund tidak diaktifkan; payout attempt yang gagal tetap dicatat terpisah.
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Resolution pembatalan oleh operator `FULL_REFUND` berarti 100% dana yang telah diterima; backend menghitung refund yang terhubung ke transaksi sumber. Request tidak boleh menerima nominal bebas dari client.
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
