@@ -54,7 +54,7 @@ Gunakan checkout identity policy berversi pada level instalasi yang direferensik
 
 Application layer memiliki validasi format khusus dokumen dan enkripsi. Constraint database menegakkan integritas struktural: nilai terenkripsi wajib tidak kosong, referensi/versi policy valid, pengikatan peserta/Booking/slot, claim satu kali, dan evidence wajib sesuai policy yang tersimpan. Jangan menanam panjang NIK universal atau literal `KTP_FRONT` pada deferred trigger Core bersama. NUN V1 memvalidasi NIK 16 digit pada application policy; tidak ada file identitas.
 
-Untuk instalasi NUN saat ini, versi policy tetap mewajibkan KTP sisi depan dan NIK. Tidak ada alur WNA yang ditambahkan pada NUN V1 dan tidak ada keputusan bisnis NUN yang diubah.
+Untuk instalasi NUN saat ini, policy mewajibkan NIK 16 digit dan alamat terdaftar; tidak ada upload foto KTP. Tidak ada alur WNA yang ditambahkan pada NUN V1.
 
 ### 2.5 Urutan migration yang aman — implementasi masa depan
 
@@ -131,7 +131,7 @@ Urutan berikut adalah target pekerjaan engineering **setelah Docs-First ditutup 
 
 Kriteria penerimaan:
 
-- NUN V1 tetap mewajibkan NIK + KTP sisi depan + alamat terdaftar; tidak ada checkout WNA.
+- NUN V1 mewajibkan NIK 16 digit dan alamat terdaftar; tidak ada unggahan foto KTP dan tidak ada checkout WNA.
 - Instalasi terpisah dapat menetapkan evidence paspor tanpa constraint NIK/KTP pada schema bersama.
 - Evidence tidak dapat tertukar antar peserta, Booking, atau checkout slot.
 - Roster terikat pada Departure, dapat diaudit, aman terhadap privasi, dan terpisah dari CrewAssignment eksekusi.
