@@ -88,10 +88,10 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - **Payment instruction expiry:** instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah transaksi Booking commit. Berlaku untuk Open Trip dan Private Trip yang ditawarkan/dipilih melalui website publik; tidak dibedakan berdasarkan format camping, One Day Trip/Tektok, atau trip lainnya.
 - Timer berlaku setelah Booker menyelesaikan seluruh data checkout dan sistem menerbitkan instruksi pembayaran QRIS, Virtual Account, atau e-Wallet. Jika belum ada pembayaran yang terverifikasi sampai batas waktu, Booking menjadi `EXPIRED` dan kapasitas yang ditahan dilepas.
 - **Late payment:** pembayaran yang benar-benar terjadi setelah deadline tidak mengaktifkan kembali Booking secara otomatis. Sistem menandainya untuk rekonsiliasi; Admin memeriksa status transaksi dan ketersediaan kapasitas. Jika tidak dapat dipenuhi, dana ditangani melalui prosedur refund yang berlaku. Callback terlambat yang membuktikan transaksi provider berhasil sebelum deadline harus dibedakan dari pembayaran yang benar-benar dilakukan setelah deadline.
-- **Pelunasan H-3 — keputusan Owner 9 Desember 2026:** jika peserta tidak melunasi seluruh sisa kewajiban sampai tenggat H-3, peserta/Booking terkait dinyatakan hangus, slot peserta hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin. Aturan ini berbeda dari expiry 15 menit yang hanya berlaku untuk instruksi pembayaran awal FULL/DEPOSIT.
+- **Pelunasan H-3 — keputusan Owner 9 Desember 2026:** jika peserta tidak melunasi seluruh sisa kewajiban sampai tenggat H-3, peserta terkait dinyatakan hangus, slot peserta tersebut hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin. Aturan ini berbeda dari expiry 15 menit yang hanya berlaku untuk instruksi pembayaran awal FULL/DEPOSIT.
 - **Pembatalan H-0:** tidak ada refund dan slot peserta hangus; seluruh pembayaran peserta yang membatalkan hangus.
 
-### 2.9 Operasional PRE_TRIP dan roster kru — keputusan scope terkonfirmasi
+### 2.10 Operasional PRE_TRIP dan roster kru — keputusan scope terkonfirmasi
 - SG-003 V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
 - SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
@@ -109,7 +109,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Pembatalan H-0 tidak mendapat refund dan slot peserta hangus.
 
 ### 3.2 Pelunasan H-3 — CONFIRMED
-- Jika sisa pembayaran tidak dilunasi sampai H-3, peserta terkait hangus, slotnya hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund.
+- Jika sisa pembayaran peserta tidak dilunasi sampai H-3, peserta tersebut hangus, slotnya hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi.
 - Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
 - Aturan ini berbeda dari expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT.
 
