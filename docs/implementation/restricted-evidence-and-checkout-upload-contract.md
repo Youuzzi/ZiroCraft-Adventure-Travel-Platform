@@ -4,7 +4,7 @@
 
 ## 1. Keputusan produk dan batasan
 
-> Canonical detailed design for checkout fields, session security, target binding, transaction/idempotency, initial upload limits and migration compatibility: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). If this contract and the detailed SG-001 design differ, reconcile them before implementation; neither document represents deployed infrastructure.
+> Desain kanonis untuk field checkout, keamanan sesi, target binding, transaksi/idempotency, batas unggahan awal, dan kompatibilitas migration: [Desain SG-001 — Booking dan Checkout Publik V1](./sg-001-booking-public-checkout-design.md). Jika kontrak ini berbeda dari desain SG-001 terperinci, rekonsiliasikan sebelum implementasi; kedua dokumen bukan bukti infrastruktur telah dideploy.
 
 - Public checkout V1 tidak memerlukan akun pelanggan, login pelanggan, OTP pelanggan, participant invitation link, atau halaman pengisian peserta terpisah.
 - Booker mengisi data Booker dan seluruh peserta pada satu checkout website. Setiap peserta memiliki satu form dan record tersendiri; satu Booker-level attestation pada checkout mencakup seluruh data peserta.
@@ -115,7 +115,7 @@ Search V1 tidak menyediakan global listing seluruh KTP, pencarian NIK plaintext,
 
 ### 5.2 Separate permissions
 
-Permission codes adalah kontrak ZiroCraft; role assignment final ditentukan NUN berdasarkan tugas staf. Jangan memberi seluruh permission ini otomatis kepada setiap role bernama Admin.
+Permission code dan role-to-permission mapping merupakan kontrak desain ZiroCraft. NUN menetapkan staf nyata yang memerlukan akses berdasarkan tugasnya. Jangan memberi seluruh permission ini otomatis kepada setiap role bernama Admin.
 
 | Permission | Allowed operation | Required boundary |
 |---|---|---|
@@ -165,7 +165,7 @@ SG-008 menangani MediaAsset purpose/domain classification untuk aset media linta
 
 ## 7. Existing schema baseline and runtime security gates
 
-1. SG-001 participant fields, Booker-level attestation, checkout context/slot, temporary upload, and RestrictedEvidenceRecord binding are already present in Prisma/migration via PR #40. Do not recreate this schema migration.
+1. Field peserta SG-001, Booker-level attestation, checkout context/slot, temporary upload, dan binding RestrictedEvidenceRecord sudah tersedia pada Prisma/migration melalui PR #40. Jangan membuat ulang migration schema tersebut.
 2. Context token is stored as a hash only; Context ID is a locator, not an authentication credential. Runtime must enforce this in cookie handling, API logs, and telemetry.
 3. Server-issued slot identifiers are opaque and unique within a checkout context; every upload intent must be bound to the matching context and participant slot.
 4. Runtime upload intents must pin object key/version, expiry, MIME/size/checksum, upload/scan state, claim state, and claimed evidence reference.
