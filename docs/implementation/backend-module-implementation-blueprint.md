@@ -181,7 +181,7 @@ Use case: create Open Trip Booking, capture data per participant, snapshot trans
 
 Pembuatan Booking idempoten, integritas peserta/snapshot, kompatibilitas product/package/Meeting Point/itinerary, transisi pembatalan, penerimaan Offer bersamaan, satu Booking per Offer, ketidakcocokan Request/Offer, replay setelah expiry, pemindahan kapasitas saat reschedule, dan kontrol akses PII.
 
-Kebijakan pembatalan peserta (termasuk alasan sakit/kecelakaan/force majeure, kelayakan, tenggat, dan perlakuan DP) serta SLA refund tetap menunggu keputusan NUN. Pelepasan kapasitas dan pemodelan exception under/overpayment merupakan pekerjaan engineering ZiroCraft, bukan pertanyaan kebijakan untuk NUN.
+Kebijakan pembatalan/refund peserta telah dikonfirmasi: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; reschedule maksimal satu kali minimal H-7, gratis, harga sama, sesuai ketersediaan. SLA refund publik belum dijanjikan. Pelepasan kapasitas dan pemodelan exception under/overpayment merupakan pekerjaan engineering ZiroCraft, bukan pertanyaan kebijakan untuk NUN.
 
 ## 10. Pembayaran dan Refund
 
@@ -202,7 +202,7 @@ Use case: create obligation, calculate due amount, issue instruction, submit evi
 - Under/overpayment menjadi exception review, bukan auto-PAID.
 - Submission, verification, dan recognized transaction adalah fakta berbeda.
 - Refund approval bukan bukti uang dikirim. Hanya successful payout dihitung sebagai uang keluar.
-- Refund PAID hanya setelah successful payout aggregate memenuhi approved amount dan bukti/reference tersedia.
+- Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh target UNIQUE (refund_id).
 - Refund ceiling diperiksa dalam transaksi dengan canonical source-payment locks.
 - Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; satu Refund yang disetujui memiliki satu payout sukses. Multiple successful payout tidak diaktifkan.
 - Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
