@@ -23,7 +23,7 @@ Audit langsung pada `packages/database/prisma/schema.prisma` dan dua migration i
 - Migration awal `20261205080000_initial_schema` membuat field kontak dan identitas Booker/peserta yang nullable serta belum memiliki tabel checkout SG-001. Rangkaian migration main saat ini menambahkan tabel/field SG-001 dan conditional V1 completeness constraint dengan tetap mempertahankan row legacy; `RestrictedEvidenceRecord` tetap menjadi arsip evidence privat permanen.
 - `20261205090000_integrity_constraints/migration.sql`: sudah ada unique `booking_participants.participant_reference`, status check peserta saat ini hanya `ACTIVE`, unique satu active allocation per Booking, composite FK CapacityAllocation→Booking/Departure, unique satu Booking per PrivateTripOffer, dan unique satu accepted Offer per Request.
 - Migration integritas sebelum SG-001 hanya memiliki FK terpisah dari `restricted_evidence_records.participant_id` ke participant dan `booking_id` ke Booking. PR #40 menambahkan composite FK yang membuktikan bahwa participant dan Booking merupakan pasangan yang benar.
-- Main baseline integrity migration encoded DP exactly 50%. The main migration from PR #40 replaces that CHECK with `deposit_amount >= ROUND(amount_due * 0.50, 2)` and `deposit_amount < amount_due` for `DEPOSIT_AND_BALANCE`; FULL remains 100%. Payment implementation must still add service-level calculation/validation and integration tests.
+- Migration integritas baseline main sebelumnya mengunci DP tepat 50%. Migration main dari PR #40 mengganti CHECK tersebut menjadi `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `deposit_amount < amount_due` untuk `DEPOSIT_AND_BALANCE`; FULL tetap 100%. Implementasi Payment masih harus menambahkan kalkulasi/validasi pada level service dan integration test.
 
 The current main migration chain includes `20261207100000_sg001_booking_public_checkout`. Its KTP-specific evidence constraints are a NUN V1 compatibility baseline, not the final reusable Core identity model. The corrective target, compatibility rules, and safe additive migration sequence are defined in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md). Daftar migration lengkap dan baseline schema dirangkum dalam [Prisma Schema Implementation Status](../architecture/prisma-schema-implementation-status.md).
 
@@ -173,7 +173,7 @@ Invariants:
 - Composite FK `(participant_slot_id, checkout_context_id)` → slot `(id, checkout_context_id)`.
 - `PublicCheckoutContext.booking_id` is unique and references one Booking; checkout context is completed once. Deferred Booking completeness guards require the linked context to be `COMPLETED` with a server-generated `completed_at`, not merely associated by ID. After completion, status, Booking binding and completion timestamp are immutable.
 - Partial unique index mengizinkan paling banyak satu upload attempt yang belum kedaluwarsa dan belum terminal untuk setiap `(participant_slot_id, evidence_type)`; attempt rejected/expired tetap disimpan sebagai riwayat operasional terbatas.
-- A claimed evidence reference is unique and FK-bound to RestrictedEvidenceRecord. A temporary upload can be claimed at most once; one claimed upload is allowed per participant slot/evidence type. Claimed uploads are immutable; intake versions cannot be downgraded.
+- Referensi evidence yang telah di-claim bersifat unik dan terikat FK ke RestrictedEvidenceRecord. Upload sementara hanya dapat di-claim satu kali; satu upload claimed diizinkan untuk setiap slot peserta/evidence type. Upload claimed bersifat immutable; versi intake tidak dapat diturunkan.
 - Hanya backend tepercaya/scanner worker yang boleh mengubah state upload/scan. Callback completion dari browser hanya boleh meminta verifikasi dan tidak dapat menetapkan `UPLOADED` atau `CLEAN` secara langsung.
 - `CLEAN` requires verified object existence, size, checksum, actual file signature, decoder validation, and successful trusted scanner result.
 - KTP evidence type V1 hanya `KTP_FRONT`; backend menentukan evidence type dan client tidak dapat memilih tipe arbitrary.
@@ -210,7 +210,7 @@ Alasan: 10 MiB merupakan baseline engineering tunggal untuk menghapus konflik la
 3. Browser meminta upload intent untuk suatu slot. Backend memvalidasi context, slot, rate limit, allowlist MIME/ukuran, dan keunikan attempt aktif.
 4. Backend membuat object key acak pada private quarantine storage dan otorisasi write-only berumur pendek untuk tepat satu object.
 5. Browser uploads directly to private object storage. No public ACL/CDN, read/list permissions, or storage credentials are exposed.
-6. Backend independently verifies object existence and metadata/checksum; trusted scanner worker validates file content. Browser callback is never trusted as proof of CLEAN.
+6. Backend secara independen memverifikasi keberadaan object dan metadata/checksum; scanner worker tepercaya memvalidasi isi file. Callback browser tidak pernah dipercaya sebagai bukti CLEAN.
 7. Scanner errors/timeouts remain blocked in ERROR/PENDING; only trusted positive scan result may set CLEAN.
 8. Checkout may finalize only with one valid CLEAN upload intent per required evidence type per participant slot.
 9. Booking transaction claims each upload into a permanent RestrictedEvidenceRecord.
@@ -218,23 +218,23 @@ Alasan: 10 MiB merupakan baseline engineering tunggal untuk menghapus konflik la
 
 ### 5.3 Browser/session controls
 
-- Cookie: host-only, Secure, HttpOnly, SameSite=Lax (or stricter if verified compatible), Path=/; do not expose token in URL, localStorage, sessionStorage, analytics, or logs.
-- API requests require exact Origin allowlist for the NUN public website, credentialed CORS to that origin only, and CSRF defense (Origin validation plus anti-CSRF request token/header).
+- Cookie: host-only, Secure, HttpOnly, SameSite=Lax (atau lebih ketat jika kompatibilitasnya telah diverifikasi), Path=/; jangan mengekspos token pada URL, localStorage, sessionStorage, analytics, atau log.
+- Request API mewajibkan allowlist Origin yang tepat untuk website publik NUN, CORS dengan credential hanya ke origin tersebut, dan perlindungan CSRF (validasi Origin ditambah anti-CSRF request token/header).
 - Rate-limit context creation, upload-intent creation, completion/status polling, and Booking finalization by layered signals. Store only privacy-safe/HMAC-derived rate-limit keys.
 - Context ID and slot/upload IDs are identifiers, never authorization by themselves.
 - No request body capture for checkout endpoints; redact NIK, phone, address, health notes, cookies, upload URL, and signed headers from logs/APM/error reporting.
-- Use cache-control no-store for checkout, participant and evidence responses. No third-party analytics/session replay on PII forms or upload screens.
-- Browser form PII remains in memory only; do not persist participant NIK/KTP data in localStorage, IndexedDB, analytics, or client error telemetry.
+- Gunakan cache-control no-store untuk response checkout, peserta, dan evidence. Jangan jalankan third-party analytics/session replay pada form PII atau layar upload.
+- PII form pada browser hanya boleh berada di memory; jangan menyimpan NIK/KTP peserta pada localStorage, IndexedDB, analytics, atau client error telemetry.
 
 ### 5.4 Storage and scanner
 
 - Dedicated private quarantine namespace/bucket and restricted-evidence namespace or prefix; block public access and public ACL.
-- Encryption in transit and at rest; use managed key service/envelope encryption and record key reference in RestrictedEvidenceRecord. Do not store raw encryption keys in DB.
+- Enkripsi wajib diterapkan saat transit dan saat tersimpan; gunakan managed key service/envelope encryption dan catat referensi key pada RestrictedEvidenceRecord. Jangan menyimpan encryption key mentah di DB.
 - Opaque random object key; never derive from name, NIK, booking reference, original filename, or participant reference.
 - Validate extension, declared MIME, actual file signature, successful image decode, size, dimensions, and checksum. Reject malformed/polyglot content.
-- Scanner runs under workload identity with read access to quarantine objects and no public delivery permission. Scanner output is authenticated and bound to upload ID + object version/checksum.
-- Object version/generation must be pinned at verification and claim; prevent overwrite after scan. Signed upload must be single-use or storage version/checksum verified so an attacker cannot replace a CLEAN object before claim.
-- Only the dedicated cleanup workload may delete quarantine objects. Disable automatic bucket lifecycle deletion for objects in this shared quarantine namespace; deletion must be DB-mediated so it cannot race with a Booking claim.
+- Scanner berjalan menggunakan workload identity dengan hak baca pada object quarantine dan tanpa permission public delivery. Output scanner harus terautentikasi serta terikat pada upload ID + object version/checksum.
+- Object version/generation wajib dipatok saat verifikasi dan claim; cegah overwrite setelah scan. Signed upload harus sekali pakai atau storage version/checksum harus diverifikasi agar penyerang tidak dapat mengganti object CLEAN sebelum claim.
+- Hanya cleanup workload khusus yang boleh menghapus object quarantine. Nonaktifkan penghapusan otomatis bucket lifecycle untuk object pada namespace quarantine bersama ini; penghapusan harus dimediasi DB agar tidak berkompetisi dengan Booking claim.
 - No public GET, CDN, CMS, Catalog, MediaAsset, or anonymous file route. Admin file access follows existing evidence permissions, subject scope, fresh step-up, reason, short-lived read, and audit.
 
 ## 6. Booking finalization — transaction contract
@@ -244,11 +244,11 @@ Alasan: 10 MiB merupakan baseline engineering tunggal untuk menghapus konflik la
 Validate syntax and non-database inputs before opening transaction:
 - Booker and participant field format/length.
 - `participants.length === participantCount`; exactly one participant per server-issued slot; no duplicate slot IDs.
-- Every required participant field is present; one valid Booker-level checkout attestation is recorded.
-- One CLEAN, unexpired, unclaimed KTP upload intent exists for each participant slot, with evidence type `KTP_FRONT` only.
+- Seluruh field peserta wajib tersedia; satu checkout attestation tingkat Booker yang valid telah tercatat.
+- Setiap slot peserta memiliki satu KTP upload intent yang CLEAN, belum kedaluwarsa, dan belum di-claim, dengan evidence type hanya `KTP_FRONT`.
 - No participant PII is accepted from an upload intent or slot record.
-- Payment plan is FULL or DEPOSIT_AND_BALANCE. Grand total is calculated from trusted package/Offer pricing; the request must provide `depositPercentage` 50/60/70; the backend calculates the aggregate DP amount from the total Booking amount. The database CHECK remains a broad 50% ≤ DP < 100% integrity guard. Frontend hanya menampilkan pilihan tetap 50%, 60%, dan 70%; request mengirim `depositPercentage` dari allowlist tersebut dan backend menghitung `depositAmount`. Persentase bebas atau nominal DP yang dimasukkan client tidak didukung.
-- Publicly bookable product/Offer and published snapshots are valid. Refund-policy absence remains a PENDING NUN go-live gate; do not invent policy.
+- Payment plan adalah FULL atau DEPOSIT_AND_BALANCE. Grand total dihitung dari harga package/Offer tepercaya; request wajib mengirim `depositPercentage` 50/60/70; backend menghitung nominal DP agregat dari total Booking. Database CHECK tetap menjadi guard integritas umum 50% ≤ DP < 100%. Frontend hanya menampilkan pilihan tetap 50%, 60%, dan 70%; request mengirim `depositPercentage` dari allowlist tersebut dan backend menghitung `depositAmount`. Persentase bebas atau nominal DP yang dimasukkan client tidak didukung.
+- Produk/Offer yang dapat dipesan publik dan snapshot yang dipublikasikan harus valid. Ketiadaan kebijakan refund merupakan gerbang go-live engineering untuk checkout berbayar production; isi kebijakan resmi tetap harus disediakan NUN. Jangan mengarang kebijakan.
 
 ### 6.2 Transaction and lock order
 
@@ -258,27 +258,27 @@ Use the existing global lock order and avoid introducing reverse dependencies:
 3. Lock checkout context, then upload rows in ascending UUID order. Revalidate context status/expiry/target/count, slot membership, upload state, object version/checksum, scan CLEAN, and unclaimed state.
 4. Revalidate product/Departure/Offer, booking window, package, Meeting Point, participant count, price, refund policy snapshot requirement, and capacity.
 5. Create/resolve Booker under the no-PII-dedup rule; create Booking and all BookingParticipant records.
-6. Create KTP RestrictedEvidenceRecord rows and set each temporary upload CLAIMED with claimed_evidence_record_id; composite participant+booking FK prevents cross-booking association.
+6. Buat row KTP RestrictedEvidenceRecord dan tetapkan setiap upload sementara menjadi CLAIMED dengan `claimed_evidence_record_id`; composite FK participant+booking mencegah asosiasi lintas Booking.
 7. Create BookingAddOn, BookingPriceSnapshot/lines, BookingRefundPolicySnapshot, PaymentObligation, CapacityAllocation/counter update, `PublicBookingAccessGrant` beserta hash token, initial BookingStatusHistory, AuditEvent, OutboxMessage, and Idempotency result.
-8. Do not create attendance records during checkout or Booking confirmation. Booking remains PENDING_PAYMENT until payment verification; when it becomes CONFIRMED, participant rows become eligible for the Departure manifest through Booking and CapacityAllocation reads. Booking does not write Operations tables.
+8. Jangan membuat record attendance selama checkout atau konfirmasi Booking. Booking tetap PENDING_PAYMENT sampai pembayaran diverifikasi; ketika menjadi CONFIRMED, row peserta menjadi eligible untuk manifest Departure melalui pembacaan Booking dan CapacityAllocation. Booking tidak menulis tabel Operations.
 9. Mark context COMPLETED and commit. Setelah commit, kirim token mentah hanya melalui cookie `Set-Cookie`; jangan mengembalikannya pada response JSON.
 
-All DB mutations above are one PostgreSQL transaction. Object storage and scanner are pre-transaction side effects; they are not part of SQL commit. If any DB step fails, Booking, participants, evidence rows, upload claims, allocation/counter, payment obligation, audit/outbox, and idempotency result roll back together. A previously CLEAN temporary object remains unclaimed and retryable while its context remains valid.
+Seluruh mutasi DB di atas berada dalam satu transaksi PostgreSQL. Object storage dan scanner merupakan side effect sebelum transaksi; keduanya bukan bagian dari SQL commit. Jika salah satu langkah DB gagal, Booking, peserta, row evidence, upload claim, allocation/counter, payment obligation, audit/Outbox, dan hasil idempotency dibatalkan bersama. Object sementara yang sebelumnya CLEAN tetap belum di-claim dan dapat di-retry selama context masih valid.
 
-Private Trip acceptance uses the same participant and evidence contract. The accepted Offer fixes the agreed participant_count; checkout participants must equal it exactly. The transaction must also atomically accept the Offer once, create/assign Departure as specified by the existing Private Trip transaction contract, allocate one GROUP capacity unit, and create the Booking/PaymentObligation. No second Booking can be created from the same Offer.
+Penerimaan Private Trip menggunakan kontrak peserta dan evidence yang sama. Offer yang diterima membekukan `participant_count` yang disepakati; jumlah peserta checkout harus sama persis. Transaksi juga wajib menerima Offer satu kali secara atomik, membuat/menetapkan Departure sesuai kontrak transaksi Private Trip yang berlaku, mengalokasikan satu unit kapasitas GROUP, serta membuat Booking/PaymentObligation. Offer yang sama tidak dapat membuat Booking kedua.
 
 ### 6.2.1 Booking confirmation and manifest eligibility
 
-When Booking transitions to `CONFIRMED`, the Booking confirmation use case persists the Booking/payment state atomically. The participant rows become eligible for the Departure manifest when their CapacityAllocation remains eligible. The manifest is a read model over BookingParticipant and CapacityAllocation; no attendance row, Operations registration port, or additional attendance transaction is created.
+Ketika Booking berubah menjadi `CONFIRMED`, use case konfirmasi Booking menyimpan state Booking/payment secara atomik. Row peserta menjadi eligible untuk manifest Departure selama CapacityAllocation terkait tetap eligible. Manifest merupakan read model dari BookingParticipant dan CapacityAllocation; tidak ada row attendance, Operations registration port, atau transaksi attendance tambahan.
 
-NUN handles personal attendance confirmation, reminders, late-arrival handling, and participant coordination through its operational channels such as WhatsApp. Core V1 does not store check-in, present/absent, or actual-departure outcomes.
+NUN menangani konfirmasi kehadiran personal, pengingat, keterlambatan, dan koordinasi peserta melalui kanal operasional seperti WhatsApp. Core V1 tidak menyimpan check-in, hadir/tidak hadir, atau hasil keberangkatan aktual.
 
 
 ### 6.3 Idempotency and lost response
 
 - Require `Idempotency-Key` on Booking create and Private Trip Offer acceptance.
-- Key scope includes operation and checkout context/Offer target; it cannot be reused across contexts or actors.
-- Canonical request hash must be keyed HMAC over normalized payload, not plain SHA-256 of low-entropy PII, to prevent offline guessing from the idempotency table.
+- Scope key mencakup operasi dan target checkout context/Offer; key tidak dapat digunakan ulang lintas context atau aktor.
+- Canonical request hash wajib berupa keyed HMAC atas payload yang telah dinormalisasi, bukan SHA-256 biasa dari PII berentropi rendah, untuk mencegah tebakan offline dari tabel idempotency.
 - Persist only response reference (Booking UUID/reference) and request digest; never persist raw participant request body in idempotency record.
 - Commit result and idempotency row in same transaction.
 - Same key/same request setelah response HTTP hilang mengembalikan Booking yang sama dan merotasi hash `PublicBookingAccessGrant` untuk menerbitkan cookie baru; tidak membuat Booking/allocation/evidence kedua.
@@ -311,7 +311,7 @@ NUN handles personal attendance confirmation, reminders, late-arrival handling, 
 | DELETING | any non-claimed | Deletion reservation committed; claim forbidden; retry exact-version deletion |
 | DELETED | any non-claimed | Terminal; object version confirmed absent |
 
-Scanner state is not a client-controlled state. CLEAN is immutable for the exact object version/checksum; any replacement creates a new upload attempt and requires a new scan. Cleanup may transition only an expired/revoked, unclaimed row to `DELETING` under a row lock/conditional update, then delete the exact pinned object version outside the SQL transaction and mark `DELETED`. A Booking claim and cleanup reservation therefore race on the same row: whichever transition commits first wins. `DELETING`/`DELETED` is never claimable; a cleanup failure remains `DELETING` for bounded retry, and an already-missing object may be marked `DELETED` only after verifying the exact version is absent.
+State scanner tidak dikendalikan client. CLEAN bersifat immutable untuk object version/checksum yang tepat; setiap penggantian membuat upload attempt baru dan memerlukan scan baru. Cleanup hanya boleh mengubah row expired/revoked yang belum di-claim menjadi `DELETING` melalui row lock/conditional update, lalu menghapus object version yang dipatok di luar transaksi SQL dan menandainya `DELETED`. Booking claim dan cleanup reservation bersaing pada row yang sama: transisi yang lebih dahulu commit menjadi pemenang. `DELETING`/`DELETED` tidak dapat di-claim; kegagalan cleanup mempertahankan status `DELETING` untuk retry terbatas, dan object yang sudah tidak ada hanya boleh ditandai `DELETED` setelah versi tepatnya dipastikan tidak tersedia.
 
 ### 7.3 Failure outcomes
 
@@ -340,11 +340,11 @@ Scanner state is not a client-controlled state. CLEAN is immutable for the exact
 ## 8. Authorization, audit, and privacy
 
 ### Public checkout
-- Anonymous public actor may create context and upload only within that context. This is abuse-limited, not a customer identity.
+- Aktor publik anonim hanya dapat membuat context dan mengunggah di dalam context tersebut. Akses ini dibatasi untuk mencegah penyalahgunaan, bukan identitas pelanggan.
 - Context/slot/upload identifiers do not grant access without the context cookie.
 - Public response exposes only opaque references, progress state, Booking reference, safe payment summary, and first-party website route.
 - Booker does not automatically gain access to all participant PII or KTP files.
-- No public endpoint can list participants, search by NIK, download KTP, or enumerate Booking by reference.
+- Tidak ada endpoint publik untuk membuat daftar peserta, mencari berdasarkan NIK, mengunduh KTP, atau menelusuri Booking berdasarkan reference.
 
 ### Internal access
 Use the existing permission separation: `participant.pii.read`, `participant.identity.read_full`, `evidence.restricted.search`, `evidence.restricted.metadata.read`, and `evidence.restricted.file.read`. File read requires explicit Booking/Departure scope, fresh step-up, purpose/reason, short-lived access, and AuditEvent. No Admin role implicitly receives all evidence grants.
@@ -356,15 +356,15 @@ Record checkout context/Booking/participant opaque references, actor/service, ac
 
 No schema change is authorized by this document. Before implementation:
 
-1. Re-read latest `main` Prisma and every SQL migration after the current baseline; do not assume Prisma contains partial indexes, triggers, or composite FKs.
-2. Add nullable columns/tables first. Preserve legacy BookingParticipant rows; do not fabricate values for missing DOB, gender, address, NIK, relationship, or attestation.
-3. Add typed FK/unique targets and partial indexes in SQL migrations; Prisma schema may not express partial/functional constraints. Keep Prisma and SQL representations aligned.
-4. New checkout use case enforces all required fields before insert. For DB enforcement of new-vs-legacy completeness, use `Booking.checkout_intake_version` (legacy=0, V1 checkout=1) plus `BookingParticipant.intake_schema_version` (legacy=0, V1 checkout=1). Keep historical nullable values intact; add conditional participant CHECK for version 1 and a Booking insert/commit guard that requires Booker email/phone for checkout version 1. Do not blanket-apply NOT NULL until legacy remediation is proven safe.
-5. Existing Booker email/phone and participant phone/emergency fields are nullable. Decide safe backfill/remediation before NOT NULL. If impossible, retain nullable physical columns but enforce requiredness for V1-created rows through an explicit booking intake version invariant.
-6. Existing `identity_reference_ciphertext` must remain encrypted; do not rename or replace without a complete data migration and key compatibility plan.
-7. Backfill must be deterministic and measurable. No fabricated Booker checkout attestation or KTP evidence is allowed.
+1. Baca ulang Prisma `main` terbaru dan setiap SQL migration setelah baseline saat ini; jangan menganggap Prisma memuat partial index, trigger, atau composite FK.
+2. Tambahkan kolom/tabel nullable terlebih dahulu. Pertahankan row BookingParticipant legacy; jangan mengarang nilai DOB, gender, alamat, NIK, relationship, atau attestation yang hilang.
+3. Tambahkan typed FK/unique target dan partial index pada SQL migration; Prisma schema mungkin tidak dapat mengekspresikan partial/functional constraint. Pertahankan representasi Prisma dan SQL tetap selaras.
+4. Use case checkout baru menegakkan seluruh field wajib sebelum insert. Untuk penegakan kelengkapan DB antara data baru dan legacy, gunakan `Booking.checkout_intake_version` (legacy=0, checkout V1=1) serta `BookingParticipant.intake_schema_version` (legacy=0, checkout V1=1). Pertahankan nilai nullable historis; tambahkan conditional participant CHECK untuk version 1 dan Booking insert/commit guard yang mewajibkan email/phone Booker untuk checkout version 1. Jangan menerapkan NOT NULL secara menyeluruh sebelum remediasi legacy terbukti aman.
+5. Email/phone Booker serta field phone/emergency peserta yang sudah ada bersifat nullable. Tentukan backfill/remediasi yang aman sebelum NOT NULL. Jika tidak memungkinkan, pertahankan kolom fisik nullable tetapi tegakkan kewajiban untuk row yang dibuat V1 melalui invariant booking intake version yang eksplisit.
+6. `identity_reference_ciphertext` yang sudah ada wajib tetap terenkripsi; jangan mengganti nama atau menggantinya tanpa data migration lengkap dan rencana kompatibilitas key.
+7. Backfill harus deterministik dan terukur. Attestation checkout Booker atau KTP evidence tidak boleh dibuat-buat.
 8. Migration validation: counts of legacy/new rows, missing required fields by intake version, orphan uploads, claimed evidence cardinality, participant/booking composite integrity, duplicate active upload attempts, and capacity/participant count reconciliation.
-9. Rollback plan must preserve existing Booking/evidence records. Once new checkout rows exist, rollback application code only after stopping new writes; do not drop claimed evidence or irreversible PII.
+9. Rencana rollback wajib mempertahankan record Booking/evidence yang sudah ada. Setelah row checkout baru tersedia, rollback kode aplikasi hanya setelah write baru dihentikan; jangan menghapus claimed evidence atau PII yang tidak dapat dipulihkan.
 10. Run migrations and concurrency/security tests against the pinned PostgreSQL version, not SQLite.
 
 ## 10. Gerbang terbuka dan hal yang tidak diputuskan
@@ -376,22 +376,22 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 - Satu file image per peserta; 10 MiB; JPEG/PNG only; HEIC disabled; 8,000 × 8,000 pixel ceiling; 5-minute upload authorization; 30-minute idle/2-hour absolute context; 30-minute upload-intent expiry; 24-hour cleanup grace. Seluruhnya configurable dan satu sumber konfigurasi. HEIC hanya aktif jika decoder/scanner infrastruktur terpilih mendukungnya.
 - Use opaque high-entropy context token in HttpOnly cookie; store keyed digest only.
 - Bind context to checkout kind + typed Departure or PrivateTripOffer target; no polymorphic FK.
-- Lock context and upload rows only after canonical Departure/Offer locks; cleanup workers never acquire those parent locks in reverse order.
-- Initial checkout transaction: Booking, BookingParticipant, RestrictedEvidenceRecord metadata/claim, add-ons and snapshots, CapacityAllocation/counter, PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and context completion. `history` here means BookingStatusHistory only — never DepartureHistory. No attendance record is created during checkout or confirmation; the manifest reads confirmed Booking participants and eligible CapacityAllocation.
-- Booking confirmation transaction: persist Booking/payment facts atomically. Confirmed participant rows become eligible for the manifest through Booking and CapacityAllocation; no attendance row or Operations registration port is involved.
+- Kunci row context dan upload hanya setelah lock Departure/Offer kanonis; cleanup worker tidak boleh mengambil parent lock tersebut dalam urutan terbalik.
+- Transaksi checkout awal: Booking, BookingParticipant, metadata/claim RestrictedEvidenceRecord, add-on dan snapshot, CapacityAllocation/counter, PaymentObligation, `PublicBookingAccessGrant`, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, dan penyelesaian context. `history` di sini hanya berarti BookingStatusHistory — bukan DepartureHistory. Tidak ada record attendance yang dibuat selama checkout atau konfirmasi; manifest membaca peserta Booking yang telah dikonfirmasi dan CapacityAllocation yang eligible.
+- Transaksi konfirmasi Booking: simpan fakta Booking/payment secara atomik. Row peserta yang telah dikonfirmasi menjadi eligible untuk manifest melalui Booking dan CapacityAllocation; tidak ada row attendance atau Operations registration port.
 - Keep scanner/storage side effects outside SQL transaction; reconcile object state independently.
-- Use explicit legacy/new intake discriminator when old rows cannot be made complete without inventing PII.
+- Gunakan discriminator intake legacy/baru yang eksplisit ketika row lama tidak dapat dilengkapi tanpa mengarang PII.
 
 ### 10.3 GO-LIVE dependency (not a schema invention)
-- Official refund policy publication/acceptance is not finalized. Existing transaction specification recommends blocking paid public checkout in production until a valid published policy is available and snapshotted. Keep this as a go-live gate; do not manufacture refund rules.
+- Publikasi/persetujuan kebijakan refund resmi belum selesai. Spesifikasi transaksi menetapkan bahwa checkout publik berbayar di production harus diblokir sampai kebijakan yang valid dipublikasikan dan disimpan sebagai snapshot. Pertahankan ini sebagai gerbang go-live; jangan membuat aturan refund sendiri.
 - Booking confirmation trigger telah diputuskan product owner: pembayaran DP agregat pada tingkat Booking yang terverifikasi sebesar 50%, 60%, atau 70%, atau FULL 100% yang terverifikasi, mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo dilunasi; DP balance tetap jatuh tempo H-3. Sistem tidak mencatat pembayaran per peserta.
 
 ## 11. Kriteria penerimaan
 
 ### Data dan kontrak
 - Booker missing name/email/WhatsApp rejected.
-- Checkout must present WNI-only eligibility clearly and capture one Booker-level attestation covering the submitted participant data; an explicit non-WNI declaration or refusal to accept the policy blocks checkout. Participant must be at least 17 years old at checkout; age is calculated server-side from DOB and checkout timestamp. Do not infer or claim verified nationality from NIK/KTP alone. Missing required participant fields, invalid NIK length, malformed phone/date, invalid gender vocabulary, missing emergency relationship, missing KTP_FRONT, or missing Booker checkout attestation is rejected before transaction.
-- V1 checkout payload/schema has no `region`, nationality selector, passport, or WNA-specific field/flow; future WNA support must be additive and must not reinterpret existing WNI NIK ciphertext as a universal identity-document model.
+- Checkout wajib menampilkan eligibility WNI-only secara jelas dan merekam satu attestation tingkat Booker yang mencakup data peserta yang dikirim; deklarasi non-WNI secara eksplisit atau penolakan kebijakan akan memblokir checkout. Peserta wajib berusia minimal 17 tahun saat checkout; usia dihitung server dari DOB dan timestamp checkout. Jangan menyimpulkan atau mengklaim kewarganegaraan terverifikasi hanya dari NIK/KTP. Field peserta wajib yang hilang, panjang NIK tidak valid, format phone/date salah, kosakata gender tidak valid, hubungan emergency contact tidak tersedia, KTP_FRONT tidak ada, atau Booker checkout attestation tidak ada harus ditolak sebelum transaksi.
+- Payload/schema checkout V1 tidak memiliki `region`, pemilih nationality, passport, atau field/alur khusus WNA; dukungan WNA di masa depan harus bersifat additive dan tidak boleh menafsirkan ulang ciphertext NIK WNI yang sudah ada sebagai model dokumen identitas universal.
 - participants[] count mismatch, duplicate/missing slot, wrong context/target, or swapped upload rejected.
 - Legacy incomplete records remain readable and are not falsely backfilled.
 - No duplicate constraint on NIK/name/phone; participant references remain stable and opaque.
@@ -422,7 +422,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 
 **Baseline persistence checkout NUN V1 sudah diterapkan; abstraksi identitas Core yang reusable belum ditutup.** Main memuat field attestation Booker dan intake peserta berversi; `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload`; migration PostgreSQL dengan conditional check yang aman bagi data lama, typed target FK, binding slot peserta, one-time evidence claim, keunikan KTP_FRONT, dan deferred completeness guard untuk Booking V1; CHECK DP minimal 50% dan di bawah 100%; pembaruan kontrak API; serta catalog assertion. Constraint KTP-spesifik harus digeneralisasi melalui migration additive sebelum Core digunakan ulang untuk instalasi dengan kebijakan dokumen identitas berbeda. `PublicBookingAccessGrant` yang dijelaskan pada §4.1.1 belum tersedia pada schema/migration dan wajib ditambahkan sebelum API Booking dinyatakan final.
 
-Remaining readiness gates are not design blockers: application-layer NIK/address/health encryption and age validation; storage/scanner provider selection and HEIC capability; WNI operational verification sign-off; published refund policy before paid production checkout; and wiring the SG-002 Operations registration port. Prisma validation, clean PostgreSQL 18.7 migration, catalog assertions, lint, typecheck, tests, and build passed in PR CI #47816998631 and main push CI #47817463800. No runtime endpoint or storage/scanner adapter is claimed implemented.
+Gerbang kesiapan yang tersisa bukan penghambat desain: enkripsi NIK/alamat/catatan kesehatan pada application layer dan validasi usia; pemilihan provider storage/scanner serta dukungan HEIC; publikasi kebijakan refund sebelum checkout berbayar production; migration `PublicBookingAccessGrant`; penyelesaian akses Request/Offer Private Trip; serta persistence exception pembayaran. WNI-only sudah CONFIRMED dan tidak memerlukan sign-off tambahan. Tidak ada Operations registration/attendance port pada V1. Validasi Prisma, migration PostgreSQL 18.7 pada DB kosong, catalog assertion, lint, typecheck, test, dan build lulus pada PR CI #47816998631 serta main push CI #47817463800. Tidak ada klaim endpoint runtime atau adapter storage/scanner telah diimplementasikan.
 
 ## 13. Related source documents
 
