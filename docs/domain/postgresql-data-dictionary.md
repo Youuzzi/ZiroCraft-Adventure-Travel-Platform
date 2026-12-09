@@ -5,7 +5,7 @@
 
  > Status: kontrak tipe data dan nullability pada main per 8 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. Data Dictionary, Logical Schema, Prisma, dan migration chain telah direkonsiliasi setelah PR #61. Perubahan berikutnya wajib menjaga keselarasan keempat artefak tersebut. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
-**Policy/schema delta 7 Desember 2026:** DP DEPOSIT_AND_BALANCE minimal 50% dan kurang dari 100%, dengan satu pelunasan seluruh sisa. Migration `20261207100000_sg001_booking_public_checkout` pada main (PR #40) mengganti CHECK fisik tepat-50% menjadi rentang tersebut; payment service calculation/runtime tetap perlu implementasi dan integration tests.
+**Policy/schema delta 7 Desember 2026:** DP DEPOSIT_AND_BALANCE dipilih pada 50%, 60%, atau 70%, dengan satu pelunasan seluruh sisa. Backend menghitung nominal dari total Booking; database tetap menyimpan nominal hasil kalkulasi. Migration `20261207100000_sg001_booking_public_checkout` pada main (PR #40) mengganti CHECK fisik tepat-50% menjadi rentang tersebut; payment service calculation/runtime tetap perlu implementasi dan integration tests.
 
 ## 1. Konvensi umum
 
@@ -198,7 +198,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 1. Durasi retensi per kategori PII/evidence dan legal basis/Legal Hold authority; participant required fields and emergency-contact requirements are confirmed in the Client Decision Register.
 2. Kebijakan refund peserta dan apakah checkout wajib ditahan; operator cancellation 100% refund atau reschedule tanpa biaya sudah menjadi alur teknis terpisah.
-3. Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, dan prosedur under/overpayment. DP minimum 50%, FULL 100%, H-3 deadline, serta expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan.
+3. Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, dan prosedur under/overpayment. DP 50%, 60%, atau 70%, FULL 100%, H-3 deadline, serta expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan.
 4. Versi PostgreSQL yang dipatok dan strategi locking final setelah pengujian integrasi.
 
 ## SG-001 main schema delta
@@ -222,7 +222,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at timestamptz` | NOT NULL | UNIQUE(context,slot), UNIQUE(id,context); no PII; immutable after issuance; one BookingParticipant may reference each slot |
 | `temporary_restricted_uploads` | `id uuid`, `checkout_context_id uuid`, `participant_slot_id uuid`, `evidence_type varchar(40)`, `storage_key varchar(500)`, `expected_mime_type varchar(100)`, `verified_mime_type varchar(100)`, `size_bytes bigint`, `checksum varchar(128)`, `encryption_key_reference varchar(240)`, `storage_object_version varchar(240)`, `upload_status varchar(24)`, `scan_status varchar(24)`, `scan_completed_at timestamptz`, `scanner_engine varchar(80)`, `scanner_version varchar(80)`, `scan_result_code varchar(80)`, `expires_at timestamptz`, `claimed_at timestamptz`, `delete_reserved_at timestamptz`, `deleted_at timestamptz`, `claimed_evidence_record_id uuid`, `created_at timestamptz`, `updated_at timestamptz` | verified MIME/size/checksum/encryption/version/scan metadata/claim/cleanup nullable by lifecycle | Composite slot/context FK; one active and one claimed upload per slot; CLEAN required for claim; one-time evidence FK; SQL-mediated claim-vs-cleanup lifecycle |
 
-The SG-001 migration also adds conditional V1 completeness CHECKs, deferred Booking/participant/evidence/context guards, typed FKs, partial unique indexes, and the DP range CHECK. Prisma models represent ordinary fields/relations; SQL migration owns partial indexes and cross-row/immutability triggers.
+The SG-001 migration also adds conditional V1 completeness CHECKs, deferred Booking/participant/evidence/context guards, typed FKs, partial unique indexes, and the broad DP range CHECK. Prisma models represent ordinary fields/relations; SQL migration owns partial indexes and cross-row/immutability triggers.
 
 ## SG-008 implemented MediaAsset purpose baseline — merged to main
 

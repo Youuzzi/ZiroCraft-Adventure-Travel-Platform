@@ -19,7 +19,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. DP V1 adalah satu pembayaran agregat per Booking minimal 50% dan kurang dari 100%; FULL 100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Pembayaran DP agregat yang terverifikasi minimal 50% atau FULL 100% otomatis mengubah Booking menjadi CONFIRMED. Sistem tidak melacak pembayar atau pembagian pembayaran per peserta. Kebijakan refund peserta tetap menunggu NUN.
+10. DP V1 adalah satu pembayaran agregat per Booking dengan pilihan `depositPercentage` 50, 60, atau 70; FULL 100%. Backend menghitung nominal DP dari total Booking; database CHECK tetap merupakan guard umum >=50% dan <100%. Semua Open Trip dan Private Trip mendukung DP. Pelunasan sisa paling lambat H-3 sebelum Departure. Pembayaran DP agregat yang terverifikasi minimal 50% atau FULL 100% otomatis mengubah Booking menjadi CONFIRMED. Sistem tidak melacak pembayar atau pembagian pembayaran per peserta. Kebijakan refund peserta tetap menunggu NUN.
 
 ### Identifier dan pencarian lintas transaksi
 
@@ -255,7 +255,7 @@ Mismatch menghasilkan temuan audit/alert. Koreksi dilakukan melalui use case adm
 
 Satu Booking memiliki satu PaymentObligation untuk total tagihan. Semua nilai pembayaran dan status kewajiban dihitung secara agregat pada tingkat Booking; sistem tidak mengalokasikan pembayaran kepada BookingParticipant atau mencatat siapa yang menyetor dana. Pilihan V1:
 - `FULL`: satu transaksi pembayaran untuk seluruh amount_due; atau
-- `DEPOSIT_AND_BALANCE`: satu transaksi DP agregat minimal 50% dan kurang dari 100%, lalu satu transaksi pelunasan seluruh sisa kewajiban.
+- `DEPOSIT_AND_BALANCE`: satu transaksi DP agregat pada pilihan 50%, 60%, atau 70%, lalu satu transaksi pelunasan seluruh sisa kewajiban.
 
 Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_BALANCE`, nominal DP harus minimal `ROUND(amount_due * 0.50, 2)` dan lebih kecil dari `amount_due`; satu kali BALANCE adalah `amount_due - deposit_amount`. Nominal yang dipilih/ditetapkan harus divalidasi server-side dan tidak boleh kurang dari batas minimum atau membuat total pembayaran melebihi kewajiban. FULL tetap membayar 100% dalam satu tahap. Pelunasan sisa wajib paling lambat H-3. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak instruksi berhasil diterbitkan; expiry dan rekonsiliasi dana terlambat sudah diputuskan pada Booking/Payment API §4.1–4.2. Aturan 15 menit tersebut tidak berlaku untuk instruksi `BALANCE`; masa berlaku instruksi BALANCE dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi tetap terbuka.
 
@@ -387,7 +387,7 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 SG-003 has no PRE_TRIP operational persistence transaction. Participant packing/equipment guidance is published through existing CMS editorial content. Admin coordination of participants and crew remains offline. TripExecution start must not lock or validate a DeparturePreparation record and must not enforce a PRE_TRIP READY gate.
 
 1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
-2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP agregat Booking terverifikasi minimal 50% dan kurang dari 100%, atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
+2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP agregat Booking terverifikasi pada pilihan 50%, 60%, atau 70%, atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
 3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
 4. TripExecution start does not depend on PRE_TRIP readiness or crew roster confirmation and performs no automatic crew handoff.
 5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
@@ -499,11 +499,11 @@ Tidak boleh diisi dengan asumsi implementasi:
 
 ## Keputusan pembayaran dan intake yang telah dikonfirmasi (8 Desember 2026)
 
-- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP minimal 50% dan satu kali pelunasan seluruh sisa; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga.
+- Payment plan: FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50%, 60%, atau 70% dan satu kali pelunasan seluruh sisa; semua Open Trip dan Private Trip mendukung DP. Tidak ada installment ketiga.
 - Deadline pelunasan: paling lambat H-3 sebelum keberangkatan; konsekuensi untuk peserta yang masih dapat dihubungi tetap menunggu keputusan NUN.
 - Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak berhasil diterbitkan; expiry melepas kapasitas dan mencabut instruksi tepat satu kali. Dana terlambat direkonsiliasi secara manual/audited dan tidak otomatis mengaktifkan Booking atau mengambil kapasitas kembali. Aturan ini tidak berlaku untuk instruksi `BALANCE`.
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
 - Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang; satu Booker-level attestation mencakup seluruh pengajuan. Tidak ada konfirmasi individual peserta, customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk mengikat temporary KTP upload ke peserta yang tepat. NIK/KTP tetap memakai restricted encrypted handling.
-- Booking confirmation trigger telah diputuskan product owner: verified aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL (100%) automatically changes Booking to CONFIRMED. Payment is not allocated to individual participants.
+- Booking confirmation trigger telah diputuskan product owner: verified aggregate Booking-level DP payment (50%, 60%, or 70%) or verified FULL (100%) automatically changes Booking to CONFIRMED. Payment is not allocated to individual participants.
 

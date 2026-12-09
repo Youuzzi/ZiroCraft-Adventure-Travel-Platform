@@ -13,8 +13,8 @@ Keputusan CONFIRMED yang menjadi invariant:
 - Kebijakan identitas V1 adalah **WNI-only** dan peserta wajib sudah berusia minimal **17 tahun pada saat checkout** serta memiliki KTP untuk diunggah. Tidak ada field `region`, nationality selector, paspor, atau dukungan alur WNA/minor pada V1. Usia dihitung server-side dari tanggal lahir dan waktu checkout; jangan menerima boolean usia dari browser. NIK/KTP tidak otomatis membuktikan kewarganegaraan; prosedur verifikasi operasional tidak boleh diasumsikan sudah tersedia. KTP yang diminta hanya sisi depan (`KTP_FRONT`). Field peserta lainnya: nama sesuai KTP, tanggal lahir, gender, WhatsApp, alamat KTP, kode booking pendakian/SIMAKSI, nama kontak darurat, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi opsional.
 - KTP adalah Restricted Evidence privat, bukan MediaAsset. NIK tidak menjadi key dan tidak boleh muncul plaintext di log, audit payload, analytics, atau error telemetry.
 - Open Trip dan Private Trip sama-sama menggunakan inline participant checkout. Private Trip tetap harus menerima peserta aktual sesuai jumlah Offer yang disetujui.
-- FULL = 100%. DP = satu pembayaran minimal 50% dan kurang dari 100%, diikuti satu pelunasan seluruh sisa. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
-- Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran awal agregat pada tingkat Booking diverifikasi (DP minimal 50% dan kurang dari 100%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai seluruh saldo dilunasi paling lambat H-3. Sistem tidak melacak pembayaran/status per peserta. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
+- FULL = 100%. DP = satu pembayaran dengan pilihan 50%, 60%, atau 70%, diikuti satu pelunasan seluruh sisa. Backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas. Semua Open Trip dan Private Trip mendukung DP; pelunasan paling lambat H-3.
+- Booking awal tetap `PENDING_PAYMENT`. Setelah pembayaran awal agregat pada tingkat Booking diverifikasi (DP 50%, 60%, atau 70%, atau FULL 100%), sistem otomatis mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai seluruh saldo dilunasi paling lambat H-3. Sistem tidak melacak pembayaran/status per peserta. Perubahan status dan registrasi peserta melalui Operations port harus atomik.
 
 ## 2.1 Main schema after SG-001 and historical baseline
 
@@ -228,7 +228,7 @@ Validate syntax and non-database inputs before opening transaction:
 - Every required participant field is present; one valid Booker-level checkout attestation is recorded.
 - One CLEAN, unexpired, unclaimed KTP upload intent exists for each participant slot, with evidence type `KTP_FRONT` only.
 - No participant PII is accepted from an upload intent or slot record.
-- Payment plan is FULL or DEPOSIT_AND_BALANCE. Grand total is calculated from trusted package/Offer pricing; the actual aggregate DP amount must satisfy 50% ≤ DP < 100% of the total Booking amount. The method for choosing/entering an actual DP amount above 50% is not yet defined and must not be inferred.
+- Payment plan is FULL or DEPOSIT_AND_BALANCE. Grand total is calculated from trusted package/Offer pricing; the request must provide `depositPercentage` 50/60/70; the backend calculates the aggregate DP amount from the total Booking amount. The database CHECK remains a broad 50% ≤ DP < 100% integrity guard. The method for choosing/entering an actual DP amount above 50% is not yet defined and must not be inferred.
 - Publicly bookable product/Offer and published snapshots are valid. Refund-policy absence remains a PENDING NUN go-live gate; do not invent policy.
 
 ### 6.2 Transaction and lock order
@@ -252,7 +252,7 @@ Private Trip acceptance uses the same participant and evidence contract. The acc
 
 When the authoritative Booking lifecycle transitions a Booking from a non-confirmed state to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as the Booking status/confirmed_at update. It creates exactly one ACTIVE/PENDING/PENDING `DepartureParticipantAttendance` row for every BookingParticipant. The unique Departure + BookingParticipant key makes retry idempotent. If the Operations port fails, the Booking confirmation transaction rolls back; there is no confirmed Booking without the required attendance registration.
 
-The payment verification outcome triggers this use case under the confirmed V1 policy: a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL payment (100%) transitions Booking to CONFIRMED. Payment is not allocated to individual participants. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
+The payment verification outcome triggers this use case under the confirmed V1 policy: a verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or verified FULL payment (100%) transitions Booking to CONFIRMED. Payment is not allocated to individual participants. Payment does not write Operations tables directly. Cancellation/reschedule after confirmation invokes the corresponding Operations registration status transition through the owning-module port. Lock order is canonical: read departure_id without locking, then lock Departure → Booking; after locking Booking, revalidate departure_id still matches the locked Departure. If it changed, rollback and retry using the latest Departure. Then lock PaymentObligation/Submission/Transaction as applicable → attendance rows. See [Transaction Specifications](../domain/transaction-specifications.md).
 
 ### 6.3 Idempotency and lost response
 
@@ -363,7 +363,7 @@ Keputusan bisnis SG-001 terkait Booker group checkout dan gender sudah ditutup. 
 
 ### 10.3 GO-LIVE dependency (not a schema invention)
 - Official refund policy publication/acceptance is not finalized. Existing transaction specification recommends blocking paid public checkout in production until a valid published policy is available and snapshotted. Keep this as a go-live gate; do not manufacture refund rules.
-- Booking confirmation trigger telah diputuskan product owner: pembayaran DP agregat pada tingkat Booking yang terverifikasi minimal 50% dan kurang dari 100%, atau FULL 100% yang terverifikasi, mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo dilunasi; DP balance tetap jatuh tempo H-3. Sistem tidak mencatat pembayaran per peserta.
+- Booking confirmation trigger telah diputuskan product owner: pembayaran DP agregat pada tingkat Booking yang terverifikasi sebesar 50%, 60%, atau 70%, atau FULL 100% yang terverifikasi, mengubah Booking menjadi `CONFIRMED`. PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo dilunasi; DP balance tetap jatuh tempo H-3. Sistem tidak mencatat pembayaran per peserta.
 
 ## 11. Acceptance criteria
 

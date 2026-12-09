@@ -5,7 +5,7 @@
 
  > Status: Model logis pada main per 8 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. SG-003 checklist scope sudah dibatasi melalui CHECK constraint; SG-004 Departure crew roster masih berupa kontrak skema usulan dan belum dimigrasikan. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
-**Policy/schema delta 7 Desember 2026:** DP minimal 50% dan kurang dari 100%, diikuti satu kali pelunasan seluruh sisa. SG-001 migration pada main mengganti SQL CHECK tepat 50% dengan batas minimum 50% dan kurang dari 100%; service calculation/tests tetap perlu implementasi.
+**Policy/schema delta 7 Desember 2026:** Pilihan DP V1 pada API/frontend adalah 50%, 60%, atau 70%, diikuti satu kali pelunasan seluruh sisa. API/backend menerima `depositPercentage` dari allowlist tersebut dan menghitung `deposit_amount` dari total Booking. SQL CHECK yang sudah ada tetap menjadi guard integritas umum (>=50% dan <100%); ia tidak menggantikan validasi allowlist di application layer.
 
 ## 1. Tujuan dan batas
 
@@ -200,8 +200,8 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 - Setiap Booking memiliki satu PaymentObligation untuk total tagihannya; seluruh pembayaran dihitung secara agregat dan tidak dialokasikan ke peserta individual.
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
-- DP `DEPOSIT_AND_BALANCE` minimal 50% dan kurang dari 100% dari grand total; satu pelunasan membayar seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
-- Untuk rencana DP, `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `< amount_due`; `balance_amount = amount_due - deposit_amount`.
+- DP `DEPOSIT_AND_BALANCE` menggunakan `depositPercentage` 50, 60, atau 70 dari grand total; satu pelunasan membayar seluruh sisa kewajiban. Tidak ada nominal bebas atau cicilan tahap ketiga.
+- Untuk rencana DP, `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `< amount_due`; `balance_amount = amount_due - deposit_amount`. Ini adalah CHECK integritas rentang di database. Backend hanya menghasilkan nominal dari pilihan `depositPercentage` 50/60/70; persentase lain tidak valid pada API meskipun masih berada dalam rentang CHECK.
 - Pembayaran yang diterima untuk tahap DEPOSIT harus sesuai nominal DP yang diwajibkan; pembayaran BALANCE harus sesuai sisa kewajiban. Nominal kurang/lebih masuk proses review dan tidak otomatis dianggap sebagai tahap selesai.
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
@@ -341,7 +341,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 ## 15. Hal yang tetap terbuka
 
-- Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi. Expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan; nominal DP boleh lebih dari 50% selama kurang dari 100% dan divalidasi backend.
+- Masa berlaku instruksi `BALANCE`, jendela resubmission pembayaran, dan konsekuensi H-3 bagi peserta yang masih dapat dihubungi. Expiry 15 menit instruksi awal `FULL`/`DEPOSIT` dan late-payment reconciliation sudah diputuskan; pilihan DP V1 telah dikunci ke 50%, 60%, atau 70%; nominal dihitung backend. Database CHECK tetap menjadi guard rentang minimum 50% dan kurang dari 100%.
 - Kebijakan refund peserta, biaya pembatalan peserta, dan pelepasan kapasitas setelah pembatalan peserta.
 - Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
 - Data peserta wajib dan informasi keselamatan yang benar-benar diperlukan.

@@ -55,11 +55,11 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
-- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP dengan nominal **minimal 50%** dari total, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
-- DP boleh lebih dari 50% tetapi harus kurang dari 100%; FULL tetap menjadi pilihan untuk pembayaran 100%. Nominal DP aktual harus divalidasi backend terhadap batas minimum dan total tagihan, menggunakan pembulatan mata uang yang berlaku.
+- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP dengan pilihan persentase tetap **50%, 60%, atau 70%** dari total Booking, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada nominal DP bebas, pilihan 80%/90%, atau cicilan tahap ketiga.
+- Pilihan DP yang ditampilkan pada frontend hanya **50%, 60%, dan 70%**; `FULL` tetap menjadi pilihan terpisah untuk 100%. Booker memilih salah satu opsi DP, backend memvalidasi allowlist tersebut dan menghitung nominal dari total Booking menggunakan aturan pembulatan mata uang. Request tidak menerima nominal DP bebas. Nilai database `deposit_amount` tetap menyimpan nominal hasil kalkulasi.
 - Satu Booking memiliki satu PaymentObligation untuk total tagihan. Semua pembayaran, jumlah diterima, saldo, dan status pembayaran dihitung secara agregat pada tingkat Booking; sistem tidak mengalokasikan pembayaran atau status kepada peserta individual. Siapa yang mengumpulkan atau mengirim uang untuk rombongan adalah urusan mereka di luar sistem.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
-- **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP minimal 50% dan kurang dari 100%, atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi dan registrasi Operations secara atomik; sisa DP tetap jatuh tempo H-3.
+- **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50%, 60%, atau 70%, atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi dan registrasi Operations secara atomik; sisa DP tetap jatuh tempo H-3.
 - Metode yang perlu didukung: QRIS, Virtual Account, dan e-Wallet. Integrasi provider/availability aktual adalah keputusan engineering berdasarkan provider yang dipilih dan tidak boleh diklaim otomatis tersedia sebelum integrasi selesai.
 - Verifikasi manual tetap didukung. Admin memeriksa mutasi rekening/dashboard provider; bila dana nyata masuk tetapi belum tercermin di sistem, Admin melakukan rekonsiliasi manual melalui Dashboard dengan actor, waktu, referensi, alasan, dan audit.
 - Bukti yang diunggah bukan transaksi uang yang diakui. Submission menunggu verifikasi; bukti invalid ditolak dan dapat dikirim ulang. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
@@ -100,10 +100,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 10. **Pengecualian peserta per jenis gunung/izin:** field atau dokumen tambahan hanya jika ada persyaratan resmi/operasional spesifik yang belum tercakup.
 
 
-11. **Late arrival peserta:** apakah peserta yang datang setelah jadwal keberangkatan masih boleh dicatat PRESENT, dan apakah masih dapat ikut DEPARTED setelah rombongan/transport berangkat?
-12. **Walk-in:** apakah NUN membutuhkan pendaftaran peserta on-site tanpa Booking sebelumnya? Rekomendasi V1: tidak ada walk-in tanpa membuat Booking melalui alur resmi terlebih dahulu.
-13. **Pembatalan setelah check-in:** jika peserta membatalkan setelah dicatat PRESENT, apakah registration menjadi CANCELLED, atau tetap ACTIVE/PRESENT dan dicatat NOT_DEPARTED?
-14. **Finalisasi Departure tanpa peserta aktif:** apakah Departure dengan nol peserta aktif boleh difinalisasi, dan siapa yang wajib menyetujui?
+11–14. Late arrival, walk-in/on-site sales, cancellation after check-in, and zero-active-participant finalization are NUN operating SOPs, not Core design decisions. Do not treat them as unresolved SG-002 schema/API questions or encode them as shared Core defaults.
 15–21. Pertanyaan PRE_TRIP dan automation crew sebelumnya telah ditutup/dikeluarkan dari V1 melalui controlled amendment PR #60; jangan ajukan kembali sebagai pending NUN decisions. Role vocabulary kru tetap editable text dan bukan blocker.
 
 ## 4. ENGINEERING — tanggung jawab ZiroCraft
@@ -114,7 +111,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 - Model data, migrations, API contracts, transaction boundaries, locking, idempotency, outbox, state transition implementation, RBAC/permission catalog, authorization guards, MFA/step-up, encryption, masking, audit redaction, storage isolation, malware scanning, backup/restore, monitoring, CI, tests, deployment, and rollback.
 - Technical status allowlists may be finalized by engineering; policy-dependent transitions must be parameterized/guarded and not infer a business outcome.
-- Checkout/API must support the confirmed DP range (at least 50% and below 100%). The mechanism for choosing or entering the actual DP amount above 50% remains a product-owner design decision; do not assume a customer-selected field or an automatic fixed amount.
+- Checkout/API must expose `depositPercentage` as the fixed allowlist `50 | 60 | 70` when `paymentPlan=DEPOSIT_AND_BALANCE`; backend calculates `depositAmount` from the trusted Booking total. Reject other percentages and arbitrary client-supplied DP amounts. `FULL` remains a separate 100% plan.
 - Admin UI must not rely on hidden buttons as authorization. Backend enforces every request.
 - Public surfaces must never expose participant PII, drafts, payment/refund proof, Finance records, crew private data, or internal notes.
 - Participant manifest distinguishes registered participant vs actual attendance/departed roster. Historical Departure records and Restricted Evidence Archive remain separate from operational data and ordinary audit logs.

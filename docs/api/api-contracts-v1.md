@@ -142,7 +142,8 @@ Request:
     { "fullName": "Nama peserta 1", "checkoutParticipantSlotId": "slot-uuid-1", "ktpUploadIntents": [{ "evidenceType": "KTP_FRONT", "uploadIntentId": "upload-intent-uuid-1" }] },
     { "fullName": "Nama peserta 2", "checkoutParticipantSlotId": "slot-uuid-2", "ktpUploadIntents": [{ "evidenceType": "KTP_FRONT", "uploadIntentId": "upload-intent-uuid-2" }] }
   ],
-  "paymentPlan": "DEPOSIT_AND_BALANCE"
+  "paymentPlan": "DEPOSIT_AND_BALANCE",
+  "depositPercentage": 50
 }
 ```
 
@@ -155,11 +156,11 @@ Response sukses memuat:
 - `bookingId` dan `bookingReference`.
 - `status` Booking.
 - `priceSnapshot` dan `grandTotal`.
-- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositAmount` (at least 50% and less than 100% of the total Booking amount for DEPOSIT_AND_BALANCE), `nextPaymentStage`. These are Booking-level aggregate amounts; no participant-level payment allocation or status is returned.
+- `paymentObligation`: `amountDue`, `amountPaid`, `balanceDue`, `paymentPlan`, `depositPercentage` (50, 60, or 70 for DEPOSIT_AND_BALANCE), `depositAmount` (server-calculated from the total Booking amount), `nextPaymentStage`. These are Booking-level aggregate amounts; no participant-level payment allocation or status is returned.
 - `participantSummary`: `requiredCount`, `completedCount` (jumlah participant forms yang berhasil divalidasi pada checkout).
 - `createdAt` dan `requestId`.
 
-Skema DP V1 adalah satu pembayaran awal minimal 50% dan kurang dari 100% dari total Booking, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Pembayaran dinilai secara agregat pada tingkat Booking melalui satu PaymentObligation; sistem tidak mencatat siapa dari peserta yang menyetor uang atau membagi pembayaran per peserta. Balance deadline paling lambat H-3 telah dikonfirmasi. Booking menjadi CONFIRMED setelah pembayaran awal agregat minimal 50% yang terverifikasi atau FULL 100% terverifikasi. Instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; expiry dan late-payment reconciliation mengikuti kontrak Booking/Payment §4.1–4.2. Konsekuensi H-3 bagi peserta yang masih berkomunikasi dan validitas instruksi BALANCE tetap terpisah dari aturan tersebut.
+Skema DP V1 adalah satu pembayaran awal dengan pilihan `depositPercentage` 50, 60, atau 70 dari total Booking, diikuti satu kali pelunasan seluruh sisa; FULL adalah 100%. Backend menghitung `depositAmount` dari total Booking dan menolak persentase/nominal DP bebas. Pembayaran dinilai secara agregat pada tingkat Booking melalui satu PaymentObligation; sistem tidak mencatat siapa dari peserta yang menyetor uang atau membagi pembayaran per peserta. Balance deadline paling lambat H-3 telah dikonfirmasi. Booking menjadi CONFIRMED setelah pembayaran awal agregat dengan pilihan DP 50%, 60%, atau 70% yang terverifikasi atau FULL 100% terverifikasi. Instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; expiry dan late-payment reconciliation mengikuti kontrak Booking/Payment §4.1–4.2. Konsekuensi H-3 bagi peserta yang masih berkomunikasi dan validitas instruksi BALANCE tetap terpisah dari aturan tersebut.
 
 ## 4. CMS dan media Admin
 
@@ -335,11 +336,11 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 
 ## Client-confirmed payment and participant requirements
 
-- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with one aggregate Booking-level DP payment of at least 50% and less than 100% of the total Booking amount, followed by one final payment of the entire remaining balance. All Open Trip and Private Trip products support DP. No participant-level payment allocation/status is tracked; group collection arrangements are outside system scope.
+- Payment plan: FULL 100% or DEPOSIT_AND_BALANCE with one aggregate Booking-level DP payment of 50%, 60%, or 70% of the total Booking amount, followed by one final payment of the entire remaining balance. All Open Trip and Private Trip products support DP. No participant-level payment allocation/status is tracked; group collection arrangements are outside system scope.
 - Balance deadline: no later than H-3 before Departure.
 - Target methods: QRIS, Virtual Account, and e-Wallet; provider integration remains an engineering dependency.
 - Admin may manually reconcile actual funds after checking bank/provider records; uploaded proof alone is not an acknowledged transaction.
 - Data Booker terpisah dari `participants[]`. Website checkout menampilkan form per peserta dalam sesi yang sama; Booker dapat mengisi seluruhnya dan memberikan satu attestation pada checkout. Jangan membuat konfirmasi individual, alur token/link intake terpisah atau OTP.
-- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment (at least 50% and below 100% of total Booking amount) or FULL 100% is verified. The transition is system-owned and invokes Operations attendance registration atomically.
+- Booking becomes CONFIRMED after the aggregate Booking-level initial DP payment selected at 50%, 60%, or 70% of total Booking amount or FULL 100% is verified. The transition is system-owned and invokes Operations attendance registration atomically.
 
 See [Client Decision Register](../business/client-decisions-and-open-items.md).

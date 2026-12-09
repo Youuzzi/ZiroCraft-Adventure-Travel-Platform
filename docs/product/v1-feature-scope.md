@@ -62,7 +62,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on layanan yang melekat pada perjalanan. Add-on bukan mekanisme untuk menjual barang, menyewakan alat, atau membuat transaksi transportasi mandiri.
 - Sistem membuat referensi unik dan satu kewajiban pembayaran total.
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
-- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan satu PaymentObligation agregat per Booking, satu pembayaran DP minimal 50% dan kurang dari 100% grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran ke peserta individual. Tidak ada cicilan tahap ketiga. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; Booking menjadi EXPIRED, kapasitas dilepas tepat satu kali, dan instruksi direvoke secara atomik bila deadline terlewati. Late payment/callback terlambat masuk rekonsiliasi Admin dengan timestamp transaksi provider terautentikasi; tidak ada auto-reactivation atau reacquisition kapasitas. Aturan ini tidak menetapkan validitas instruksi BALANCE atau konsekuensi H-3 bagi peserta yang masih berkomunikasi.
+- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan satu PaymentObligation agregat per Booking, satu pembayaran DP dengan pilihan tetap 50%, 60%, atau 70% dari grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran ke peserta individual. Tidak ada cicilan tahap ketiga. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; Booking menjadi EXPIRED, kapasitas dilepas tepat satu kali, dan instruksi direvoke secara atomik bila deadline terlewati. Late payment/callback terlambat masuk rekonsiliasi Admin dengan timestamp transaksi provider terautentikasi; tidak ada auto-reactivation atau reacquisition kapasitas. Aturan ini tidak menetapkan validitas instruksi BALANCE atau konsekuensi H-3 bagi peserta yang masih berkomunikasi.
 - Transfer manual, unggah bukti, verifikasi, penolakan, dan pencatatan refund menjadi alur awal.
 - Kebijakan refund disiapkan agar dapat dikonfigurasi; angka dan kondisi refund belum menjadi aturan resmi sebelum dikonfirmasi klien.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
@@ -110,7 +110,7 @@ Keputusan yang sudah disepakati untuk V1:
 - Private Trip menggunakan konfigurasi kapasitas tersendiri dan dapat dihitung per rombongan.
 - Private Trip memiliki harga standar publik dan penawaran khusus untuk permintaan di luar paket publik.
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
-- Pembayaran berupa FULL 100% atau satu DP agregat pada tingkat Booking minimal 50% dan kurang dari 100% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
+- Pembayaran berupa FULL 100% atau satu DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
 
 Hal yang masih menunggu keputusan NUN:
 1. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
@@ -122,7 +122,7 @@ Hal yang masih menunggu keputusan NUN:
 7. Retention durations per category bila tidak sudah ditentukan hukum.
 8. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
 
-Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (minimal 50%, kurang dari 100%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
+Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
 
 Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Cara memilih atau memasukkan nominal DP aktual di atas 50% masih menjadi keputusan desain product owner dan tidak boleh diasumsikan.
 
@@ -132,4 +132,4 @@ Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
 
 ## 7. Rekonsiliasi keputusan klien
 
-DP agregat Booking minimal 50%, satu kali pelunasan seluruh sisa, FULL 100% tetap tersedia, semua produk Open Trip/Private Trip mendukung DP, dan balance deadline H-3 sudah CONFIRMED. Data peserta wajib per orang dan satu bootstrap Owner tanpa dummy account juga CONFIRMED. Pembatalan oleh NUN memberi pilihan 100% refund dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Keputusan bisnis lain yang masih terbuka terdaftar pada [Client Decision Register](../business/client-decisions-and-open-items.md).
+DP agregat Booking sebesar 50%, 60%, atau 70%, satu kali pelunasan seluruh sisa, FULL 100% tetap tersedia, semua produk Open Trip/Private Trip mendukung DP, dan balance deadline H-3 sudah CONFIRMED. Data peserta wajib per orang dan satu bootstrap Owner tanpa dummy account juga CONFIRMED. Pembatalan oleh NUN memberi pilihan 100% refund dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Keputusan bisnis lain yang masih terbuka terdaftar pada [Client Decision Register](../business/client-decisions-and-open-items.md).

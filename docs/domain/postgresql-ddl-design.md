@@ -15,7 +15,7 @@
 - Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
 - Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
 - Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
-- DP V1 minimal 50% dan kurang dari 100% dari total Booking melalui satu PaymentObligation agregat; FULL 100%. Balance adalah seluruh sisa kewajiban. Tidak ada alokasi pembayaran atau status pembayaran per peserta. **Implemented on main:** SG-001 migration `20261207100000_sg001_booking_public_checkout` replaced the exact-50% CHECK with the minimum-50%-and-below-100% range. Payment service calculation and runtime tests remain unimplemented. Initial `FULL`/`DEPOSIT` payment-instruction expiry is confirmed at 15 minutes with late-payment reconciliation; later `BALANCE` instruction validity and participant-side cancellation/refund policy remain open and must not receive speculative defaults.
+- DP V1 memakai pilihan tetap 50%, 60%, atau 70% dari total Booking melalui satu PaymentObligation agregat; FULL 100%. Balance adalah seluruh sisa kewajiban. Tidak ada nominal DP bebas atau alokasi pembayaran/status per peserta. **Database invariant:** SG-001 migration `20261207100000_sg001_booking_public_checkout` menyediakan CHECK umum minimum 50% dan di bawah 100%; application/API wajib lebih ketat dengan allowlist `depositPercentage` 50/60/70 dan menghitung `deposit_amount` dari total Booking. Jangan mengubah atau menyamakan CHECK rentang database dengan daftar pilihan UI. Initial `FULL`/`DEPOSIT` payment-instruction expiry is confirmed at 15 minutes with late-payment reconciliation; later `BALANCE` instruction validity and participant-side cancellation/refund policy remain open and must not receive speculative defaults.
 
 ## 2. Keputusan tipe, default, dan representasi
 
@@ -40,7 +40,7 @@
 
 - Semua nominal: `numeric(14,2) NOT NULL` kecuali data dictionary secara eksplisit mengizinkan NULL.
 - Semua nilai uang mempunyai currency `char(3)`; gunakan kode ISO 4217 huruf kapital yang divalidasi aplikasi. Jangan mengasumsikan satu mata uang permanen di skema.
-- Persentase: `numeric(7,4)`; refund_percentage dibatasi 0–100. DP V1 minimal 50% dan kurang dari 100% dari grand_total; FULL 100%. Refund peserta tetap kebijakan NUN.
+- Persentase: `numeric(7,4)`; refund_percentage dibatasi 0–100. DP V1 customer selection is restricted by API/application validation to 50%, 60%, or 70% of grand_total; the existing DB CHECK remains a broad >=50% and <100% integrity guard. FULL 100%. Refund peserta tetap kebijakan NUN.
 - Jumlah orang/unit: `integer`; nilai positif/nonnegatif memakai CHECK.
 - Kuantitas item quotation/snapshot: `numeric(12,3)`; kuantitas add-on yang hanya bisa berupa unit utuh tetap `integer`.
 - Perhitungan total lintas baris tidak dapat dijamin CHECK biasa; validasi dalam transaksi dan reconciliation.
@@ -407,7 +407,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
 - [x] Snapshot/published content, audit, payment facts, payout/notification attempts, dan Outbox memiliki proteksi immutability sesuai lifecycle.
-- [x] FULL 100% dan DP minimal 50% + satu kali pelunasan seluruh sisa dimodelkan tanpa cicilan tahap ketiga.
+- [x] FULL 100% dan DP dengan pilihan tetap 50%/60%/70% + satu kali pelunasan seluruh sisa dimodelkan tanpa cicilan tahap ketiga; application allowlist lebih ketat daripada CHECK rentang database.
 - [x] Operator cancellation: refund 100% atau reschedule tanpa biaya tambahan.
 - [x] PostgreSQL 18.7 clean migration deploy dan schema catalog assertions lulus di CI.
 - [ ] Integration/concurrency tests lintas domain dan worker.

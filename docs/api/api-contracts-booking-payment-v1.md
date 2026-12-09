@@ -83,7 +83,7 @@ Rules:
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
-- DEPOSIT_AND_BALANCE = satu pembayaran DP minimal 50% dan kurang dari 100% grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Backend memvalidasi batas minimum, nilai DP aktual, dan sisa tagihan; tidak ada cicilan tahap ketiga.
+- DEPOSIT_AND_BALANCE = satu pembayaran DP dengan `depositPercentage` salah satu dari `50`, `60`, atau `70`, lalu satu kali pelunasan seluruh sisa kewajiban. Backend menghitung `depositAmount` dari trusted grand total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga.
 - Initial checkout transaction mencakup Booking, BookingParticipant rows, RestrictedEvidenceRecord + temporary-upload claim, price/terms/refund-policy snapshots, add-ons, PaymentObligation, capacity allocation, BookingStatusHistory, audit, outbox, idempotency result, dan completion checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`; tidak ada attendance registration pada checkout. DepartureParticipantAttendance baru dibuat pada transaksi konfirmasi Booking terpisah ketika Booking berubah menjadi `CONFIRMED`, sesuai Operations port SG-002. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, atau OTP. Upload KTP memakai temporary upload intent yang terikat pada anonymous checkout context dan participant slot; bukan RestrictedEvidenceRecord permanen sebelum Booking dibuat.
 
@@ -103,6 +103,7 @@ Response example:
   "paymentObligation": {
     "paymentPlan": "DEPOSIT_AND_BALANCE",
     "amountDue": "2000000.00",
+    "depositPercentage": 50,
     "depositAmount": "1000000.00",
     "balanceAmount": "1000000.00",
     "status": "UNPAID"
@@ -214,9 +215,10 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 | Plan | amount_due | payment stages | Required amounts |
 |---|---:|---|---|
 | FULL | Grand total | FULL | 100% grand total |
-| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment of at least 50% and less than 100% of the Booking grand total; BALANCE is the entire remaining amount |
+| DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment at exactly 50%, 60%, or 70% of the Booking grand total, selected by `depositPercentage`; BALANCE is the entire remaining amount |
 
 - One PaymentObligation per Booking; payment is assessed against the Booking's aggregate grand total, not per BookingParticipant.
+- For `DEPOSIT_AND_BALANCE`, request `depositPercentage` is required and accepts only `50`, `60`, or `70`; backend computes `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Client-supplied `depositAmount` is not authoritative and must be rejected if supplied as an input. For `FULL`, `depositPercentage` is omitted.
 - The system records aggregate recognized payments against this obligation. It does not allocate payment ownership, payment status, or outstanding balances to individual participants; how the group collects or splits the money is outside system scope.
 - PaymentTransaction unique by (payment_obligation_id, payment_stage).
 - FULL is exclusive with DEPOSIT/BALANCE.
@@ -421,13 +423,13 @@ NIK/KTP are sensitive identity data: encrypt at rest, store documents in restric
 
 ### 9.2 Payment rules and manual reconciliation
 
-- FULL = 100% once; DEPOSIT_AND_BALANCE = one DP payment of at least 50% and less than 100%, then one final payment of the entire remainder. No third installment.
+- FULL = 100% once; DEPOSIT_AND_BALANCE = one DP payment at 50%, 60%, or 70%, then one final payment of the entire remainder. No third installment.
 - All Open Trip and Private Trip products support DP; FULL remains available.
 - Balance deadline is no later than H-3 before Departure.
 - Target payment methods: QRIS, Virtual Account, and e-Wallet. Actual provider availability depends on the selected provider integration and must not be represented as implemented until verified.
 - Admin may manually reconcile a real receipt after checking bank statement/provider dashboard. Record operator, timestamp, external reference, reason, recognized amount, and audit event.
 - Uploaded proof is only a PaymentSubmission, not an acknowledged PaymentTransaction. Invalid proof is rejected and may be resubmitted. Under/overpayment is exception/review and is not automatically accepted or treated as paid.
-- Booking confirmation policy: once the initial payment is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment of at least 50% and less than 100% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The actual accepted DP amount is recorded as the Booking's aggregate `depositAmount`, and the remaining obligation is calculated from it. The payment obligation and payment status are Booking-level aggregates; the system does not track which participant supplied any portion of the payment. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
+- Booking confirmation policy: once the initial payment is successfully verified, Booking automatically becomes `CONFIRMED`. A verified aggregate DP payment selected at 50%, 60%, or 70% of the total Booking amount is sufficient; a verified FULL payment (100%) is sufficient. The actual accepted DP amount is recorded as the Booking's aggregate `depositAmount`, and the remaining obligation is calculated from it. The payment obligation and payment status are Booking-level aggregates; the system does not track which participant supplied any portion of the payment. For DP, the remaining balance remains due no later than H-3. The confirmation use case registers Operations attendance in the same transaction; Payment does not write Operations tables directly.
 
 ### 9.3 Refund and cancellation boundary
 

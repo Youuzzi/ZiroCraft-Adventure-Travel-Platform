@@ -122,11 +122,11 @@ DepartureHistoryParticipant stores only immutable finalized booleans/timestamps.
 3. Check-in and actual departure are separate decisions. Corrections before finalization require reason, expectedVersion, actor/time, AuditEvent.
 4. Finalization blocks while any ACTIVE participant remains PENDING; history maps two axes to booleans and stores registration status.
 5. After finalization, live attendance and old history revisions are immutable; corrections create a new DepartureHistoryRecord revision with reason/actor/time.
-6. Walk-in without Booking is out of V1; use Booking flow.
+6. Attendance records must reference an existing BookingParticipant through the owning Booking and Departure relationship. Whether NUN accepts walk-ins/on-site sales is NUN SOP; Core does not decide it.
 
 ### 3.4 Open gates
 
-Booking confirmation timing is decided: a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or verified FULL (100%) changes Booking to CONFIRMED. No participant-level payment allocation/status is tracked. Remaining NUN decisions are late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
+Booking confirmation timing is decided: a verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or verified FULL (100%) changes Booking to CONFIRMED. No participant-level payment allocation/status is tracked. Remaining NUN decisions are late-arrival handling, walk-in policy, and cancellation after check-in/empty-manifest approval. Engineering owns composite integrity, lock order, idempotency, state guards, and history revision implementation.
 
 ## 4. SG-003 — simplified PRE_TRIP operating model
 
