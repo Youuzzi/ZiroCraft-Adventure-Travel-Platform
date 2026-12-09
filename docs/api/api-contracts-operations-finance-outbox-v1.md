@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — Operations, Kru, Finance, Outbox, dan Audit
 
-> V1 Operations scope: participant manifest, TripExecution, ON_TRIP/POST_TRIP checklists, simple Departure crew roster, Departure History, Finance, Outbox, and Audit. Participant attendance confirmation and PRE_TRIP coordination remain NUN operating responsibilities.
+> **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
 
@@ -38,16 +38,16 @@ Manifest rules:
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up per policy | `Idempotency-Key`, optional initial summary; server timestamp | TripExecution IN_PROGRESS; no PRE_TRIP readiness gate and no planned-crew handoff |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up sesuai kebijakan | `Idempotency-Key`, ringkasan awal opsional; timestamp server | TripExecution IN_PROGRESS; tidak ada gerbang kesiapan PRE_TRIP atau handoff kru terencana |
 | GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
 
-TripExecution lifecycle: IN_PROGRESS → COMPLETED or ABORTED. One TripExecution per Departure. Start/complete/abort are idempotent; terminal state cannot return to active. No client timestamp is accepted. Starting execution is not blocked by the absence of PRE_TRIP checklist/readiness or an empty/unconfirmed crew roster.
+Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Operasi start/complete/abort bersifat idempoten; status terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh ketiadaan checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi.
 
 ### 3.2 Template dan record checklist eksekusi
 
-ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing guidance is editorial CMS content; there is no PRE_TRIP checklist template selection or DeparturePreparation aggregate in V1.
+ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan peserta PRE_TRIP merupakan konten editorial CMS; V1 tidak memiliki pemilihan template checklist PRE_TRIP atau aggregate DeparturePreparation.
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
@@ -64,7 +64,7 @@ ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing
 | GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
 | POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
 
-OperationalNote must be tied to TripExecution, category allowlist, and must not be used to store excessive health/PII or evidence documents.
+OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan ini tidak boleh digunakan untuk menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
 
 ## 4. Kru
 
@@ -79,7 +79,7 @@ OperationalNote must be tied to TripExecution, category allowlist, and must not 
 
 ### 4.2 Roster kru Departure — SG-004
 
-The Admin Dashboard records the current roster for each Departure. Crew confirmation, availability, replacement coordination, and communication remain offline through WhatsApp/phone. This roster is not a crew acceptance or planned-to-actual workflow.
+Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi, ketersediaan, koordinasi penggantian, dan komunikasi kru tetap dilakukan secara offline melalui WhatsApp/telepon. Roster ini bukan alur penerimaan penugasan kru atau perpindahan planned-to-actual.
 
 | Method & path | Permission | Request | Response / invariant |
 |---|---|---|---|
@@ -88,11 +88,11 @@ The Admin Dashboard records the current roster for each Departure. Crew confirma
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Updated current roster entry |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Removes current roster entry; AuditEvent required |
 
-Role labels are editable text pending confirmation of NUN's actual vocabulary. No fixed CrewRole catalogue, crew confirmation status, multi-role validation, cross-Departure overlap/buffer engine, or TripExecution handoff is required. See [Minimal Departure Crew Roster Specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
 ### 4.3 Kru aktual selama eksekusi
 
-If actual crew participation is recorded during an IN_PROGRESS TripExecution, it remains a separate execution fact and is not copied automatically from the Departure roster. Existing actual-crew permissions and lifecycle apply only where separately retained and implemented. No planned source link or ACTUALIZED transition is introduced by SG-004 V1.
+Jika partisipasi kru aktual dicatat selama TripExecution berstatus IN_PROGRESS, catatan tersebut tetap menjadi fakta eksekusi yang terpisah dan tidak disalin otomatis dari roster Departure. Permission dan lifecycle kru aktual yang sudah ada hanya berlaku jika dipertahankan dan diimplementasikan secara terpisah. SG-004 V1 tidak menambahkan tautan sumber planned atau transisi ACTUALIZED.
 
 ## 5. Riwayat Departure
 
@@ -102,13 +102,13 @@ If actual crew participation is recorded during an IN_PROGRESS TripExecution, it
 | GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
 | POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt`, reason | New immutable DepartureHistoryRecord revision |
 
-History snapshot includes relevant product/mountain, schedule, Departure, Meeting Point, itinerary, crew, Booking references, and registered participant references. It does not represent physical attendance or actual-departure verification. Do not copy full NIK, payment evidence, Restricted Evidence, or unnecessary PII.
+Snapshot riwayat mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan referensi peserta terdaftar. Snapshot ini tidak merepresentasikan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
 
-History is immutable after finalization. Correction creates a new revision with actor/reason and preserves previous revision. Participant identity link may later be nulled/anonymized while participant reference snapshot remains for historical traceability.
+Riwayat tidak dapat diubah setelah finalisasi. Koreksi membuat revision baru dengan actor/alasan dan mempertahankan revision sebelumnya. Tautan identitas peserta dapat di-null/anonymize di kemudian hari, sementara snapshot referensi peserta tetap dipertahankan untuk traceability historis.
 
 ## 6. Finance
 
-Finance is operational finance-lite, not full General Ledger/ERP. It does not define formal revenue recognition, accrual/cash accounting, tax filing, chart of accounts, or closing periods.
+Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledger/ERP penuh. Modul ini tidak menetapkan pengakuan pendapatan formal, akuntansi akrual/kas, pelaporan pajak, chart of accounts, atau periode tutup buku.
 
 ### 6.1 Ringkasan dan pengeluaran
 
