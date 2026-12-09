@@ -79,9 +79,9 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 - RefundPayout mewakili transfer uang keluar yang benar-benar berhasil. Record membutuhkan amount, currency, payout reference, proof media, paid_at, dan konteks actor/system.
 - RefundPayoutAttempt mewakili percobaan transfer. Attempt FAILED tidak pernah dihitung sebagai uang keluar; retry menggunakan attempt_number baru.
 - Satu attempt hanya dapat difinalisasi sekali dari PENDING menjadi SUCCEEDED/FAILED. Attempt sukses harus terhubung ke satu RefundPayout; attempt gagal harus memiliki detail kegagalan.
-- Refund.status PAID hanya diizinkan setelah aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersedia.
+- Refund.status PAID hanya diizinkan setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference payout tersedia; target schema menegakkan UNIQUE (refund_id).
 - Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan aggregate refund sebelum payout diterima; total approved/processing/paid tidak boleh melebihi sumber pembayaran yang berlaku.
-- Partial payout dan multiple payout tidak diaktifkan pada baseline V1. Rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Jangan menyimpulkan dukungan partial payout hanya karena tabel dapat menyimpan payout_sequence; keputusan baru hanya diperlukan jika ada kebutuhan bisnis baru.
+- Partial payout terhadap approved_amount dan multiple successful payout untuk satu Refund tidak diaktifkan pada baseline V1. Nilai Refund tetap boleh parsial terhadap paid-share peserta sesuai policy snapshot; payout tunggal harus sama persis dengan approved_amount. UNIQUE (refund_id) adalah target schema; main saat ini belum memiliki constraint tersebut dan memerlukan migration additive. Percobaan gagal tetap dicatat pada RefundPayoutAttempt.
 - Kelayakan, nominal, dan timeline refund untuk pembatalan oleh peserta adalah kebijakan NUN. Pembatalan oleh operator sudah ditetapkan terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
 
 ## 7. Transactional Outbox
