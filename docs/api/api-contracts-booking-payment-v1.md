@@ -103,7 +103,8 @@ Response example:
   "paymentObligation": {
     "paymentPlan": "DEPOSIT_AND_BALANCE",
     "amountDue": "2000000.00",
-    "depositPercentage": 50,\n    "depositAmount": "1000000.00",
+    "depositPercentage": 50,
+    "depositAmount": "1000000.00",
     "balanceAmount": "1000000.00",
     "status": "UNPAID"
   }
@@ -216,7 +217,8 @@ PaymentObligation is created by Booking orchestration; clients cannot create or 
 | FULL | Grand total | FULL | 100% grand total |
 | DEPOSIT_AND_BALANCE | Grand total | DEPOSIT then BALANCE | One aggregate DEPOSIT payment at exactly 50%, 60%, or 70% of the Booking grand total, selected by `depositPercentage`; BALANCE is the entire remaining amount |
 
-- One PaymentObligation per Booking; payment is assessed against the Booking's aggregate grand total, not per BookingParticipant.\n- For `DEPOSIT_AND_BALANCE`, request `depositPercentage` is required and accepts only `50`, `60`, or `70`; backend computes `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Client-supplied `depositAmount` is not authoritative and must be rejected if supplied as an input. For `FULL`, `depositPercentage` is omitted.
+- One PaymentObligation per Booking; payment is assessed against the Booking's aggregate grand total, not per BookingParticipant.
+- For `DEPOSIT_AND_BALANCE`, request `depositPercentage` is required and accepts only `50`, `60`, or `70`; backend computes `depositAmount = ROUND(amountDue × depositPercentage / 100, 2)`. Client-supplied `depositAmount` is not authoritative and must be rejected if supplied as an input. For `FULL`, `depositPercentage` is omitted.
 - The system records aggregate recognized payments against this obligation. It does not allocate payment ownership, payment status, or outstanding balances to individual participants; how the group collects or splits the money is outside system scope.
 - PaymentTransaction unique by (payment_obligation_id, payment_stage).
 - FULL is exclusive with DEPOSIT/BALANCE.
