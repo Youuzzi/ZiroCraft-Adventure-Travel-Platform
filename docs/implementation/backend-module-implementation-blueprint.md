@@ -194,7 +194,7 @@ Use case: membuat obligation, menghitung due amount, menerbitkan instruction, me
 ### Invariants
 
 - FULL = satu tahap 100%.
-- Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan; tidak ada alokasi pembayaran atau status pembayaran per peserta.
+- Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat untuk total tagihan. Setiap transaksi yang diakui memiliki ledger alokasi immutable per peserta; ledger bukan transaksi provider atau status kewajiban individual, tetapi menjadi sumber perhitungan paid-share, saldo, refund, dan forfeiture.
 - DEPOSIT_AND_BALANCE = satu DP agregat dengan pilihan 50%, 60%, atau 70% dari grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
 - Backend menghitung grand total dari trusted pricing snapshot, menerima hanya `depositPercentage` 50/60/70, dan menghitung `depositAmount` dari pilihan tersebut. Nominal bebas dan persentase lain ditolak. Database CHECK rentang 50% ≤ DP < 100% tetap menjadi guard integritas tambahan; validasi allowlist 50/60/70 tetap wajib pada application layer. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
@@ -233,7 +233,7 @@ Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment 
 
 Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment/Refund facts melalui interface read-only.
 
-Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan recognized PaymentTransaction, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo ditampilkan agregat per Booking, tanpa status pembayaran per peserta.
+Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan recognized PaymentTransaction, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo kewajiban provider ditampilkan agregat per Booking. Ledger alokasi internal per peserta tersedia bagi Finance/Admin berizin untuk menghitung paid-share, sisa kewajiban, refundable ceiling, dan forfeiture; tidak ada transaksi provider atau PaymentObligation individual per peserta.
 
 ### Invariants
 
