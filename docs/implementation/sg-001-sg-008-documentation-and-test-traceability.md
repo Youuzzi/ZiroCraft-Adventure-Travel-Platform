@@ -13,7 +13,7 @@ Canonical specifications are changed only through a reviewed documentation/code 
 
 | Concern | SG-001 | SG-008 |
 |---|---|---|
-| Frozen design | [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) | [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md) |
+| Canonical design | [SG-001 Design V1](./sg-001-booking-public-checkout-design.md) | [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md) |
 | Specialized data/storage contract | [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md) | Frozen SG-008 Design §4–9 |
 | Runtime implementation | [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md) | [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md) and [SG-008 Runtime Implementation Plan](./sg-008-runtime-implementation-plan.md) |
 | Initial payment-instruction expiry contract | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) §4.1–4.2 and [SG-001 Runtime Specification](./sg-001-runtime-implementation-specification.md) | Not applicable |
