@@ -119,7 +119,7 @@ Do not invent endpoints solely to fill the matrix; resolve contract shape and ac
 |---|---|---|
 | SG-001 | Direct checkout participant fields + checkout-bound temporary Restricted Evidence upload/claim lifecycle | Merged to main via PR #40; Prisma/SQL migration and runtime design present. Runtime remains unimplemented; no participant intake token/account |
 | SG-003 | No PRE_TRIP operational persistence; existing CMS content only; execution checklist templates ON_TRIP/POST_TRIP only | Main migration CHECK restricts checklist templates to ON_TRIP/POST_TRIP; no preparation/readiness tables |
-| SG-004 | Minimal DepartureCrewRosterEntry | Proposed; migration required after contract review |
+| SG-004 | Minimal DepartureCrewRosterEntry | Minimal roster contract defined; persistence migration required before runtime CRUD |
 | SG-005 | Durable rate-limit bucket/adapter | Implemented on main via PR #29; PostgreSQL multi-instance test passes CI #181/#182 |
 | SG-006 | MFA challenge expiry index usage/removal | Resolved: unused index removed; challenge expiry is enforced by row lookup and bounded challenge TTL |
 > SG-008 canonical design: [SG-008 — CMS Media Purpose and Domain Isolation Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT and CATALOG_CONTENT are separate purposes; financial proof purposes are isolated and RestrictedEvidence remains separate.
