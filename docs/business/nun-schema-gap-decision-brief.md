@@ -1,67 +1,74 @@
-# NUN ADVENTURE — Business Decision Brief for Schema Gap Design
+# Ringkasan Keputusan NUN ADVENTURE untuk Rekonsiliasi Kesenjangan Skema
 
-> Purpose: a concise meeting aid for decisions that belong to NUN. Technical architecture, database design, API contracts, security controls, transaction boundaries, and implementation choices remain ZiroCraft's responsibility.
+> Tujuan: ringkasan referensi agar keputusan bisnis yang memang menjadi kewenangan NUN tidak tercampur dengan keputusan teknis ZiroCraft.
 >
-> Current decision companion for NUN-owned business policies. Technical architecture, schema, API, security, and implementation decisions remain ZiroCraft responsibilities. The Client Decision Register is the source of truth for open business decisions. Physical attendance tracking is outside Core V1; the manifest is derived from confirmed Bookings and eligible allocations.
+> Register utama keputusan bisnis adalah [Register Keputusan Bisnis NUN ADVENTURE V1](./client-decisions-and-open-items.md). Dokumen ini tidak membuat keputusan baru dan tidak menggantikan register tersebut. Arsitektur teknis, desain database, kontrak API, kontrol keamanan, batas transaksi, serta pilihan implementasi merupakan tanggung jawab ZiroCraft. Pelacakan kehadiran fisik berada di luar Core V1; manifest peserta diturunkan dari Booking terkonfirmasi dan alokasi kapasitas yang memenuhi syarat.
 
-## 1. SG-001 — Booking and Public Checkout
+## 1. SG-001 — Booking dan Checkout Publik
 
-### 1.1 V1 nationality eligibility and future WNA support
-- **Baseline decided by product owner:** V1 checkout is WNI-only. Do not add a `region` field, nationality selector, passport upload, or WNA validation flow to V1.
-- **Engineering direction:** This is a V1 eligibility policy, not a permanent database restriction. Keep participant identity separate from identity-document representation so WNA can be added later through a deliberate additive design (for example passport/document type and issuing country), without treating NIK as the universal identity key.
-- **Client confirmation:** Confirm NUN's operational launch policy is WNI-only. Record the client sign-off in the Client Decision Register; do not ask NUN to choose database structure.
+### 1.1 Kebijakan kewarganegaraan V1 dan kemungkinan dukungan WNA di masa depan
 
-### 1.2 Participant age and Booker-managed group checkout — decided
-- **Product-owner V1 baseline:** Participants must already be at least 17 years old at checkout and have a KTP. Participants under 17 and parent/guardian attestation are out of V1 scope. Age is calculated server-side from date of birth at checkout time.
-- **Decision:** One Booker may enter and submit all required data for every participant in the same checkout, including participants who are not physically present. Each participant still requires a complete individual data record; participants do not need to visit the website, log in, or confirm individually.
-- **System responsibility:** Provide repeatable participant forms, validate each participant's required fields, and record one Booker-level attestation for the submitted group data. Do not create participant OTP, account, invitation, or self-confirmation workflow.
+- **Keputusan V1 yang sudah ditetapkan:** checkout NUN V1 hanya menerima WNI. Jangan menambahkan field `region`, pemilih kewarganegaraan, unggahan paspor, atau alur validasi WNA pada V1.
+- **Arah engineering:** kebijakan WNI-only adalah aturan kelayakan untuk instalasi NUN V1, bukan batas permanen database Core. Representasi identitas peserta harus dipisahkan dari representasi dokumen identitas agar dukungan WNA dapat ditambahkan melalui perubahan terencana di masa depan, misalnya jenis dokumen dan negara penerbit. NIK tidak boleh menjadi kunci identitas universal.
+- **Status:** keputusan WNI-only sudah CONFIRMED dalam Register Keputusan Bisnis. Jangan meminta konfirmasi ulang kepada NUN dan jangan meminta NUN memilih struktur database.
 
-### 1.3 Gender vocabulary — decided
-- **Decision:** Use controlled codes `MALE` and `FEMALE`, displayed in Indonesian UI as **Laki-laki** and **Perempuan**.
-- **Reference check:** The TNGR eRinjani guide reviewed for this design presents `Male` and `Female`. Other destination-specific permit requirements can be checked when NUN onboards the destination.
+### 1.2 Usia peserta dan checkout rombongan yang diisi Booker — sudah diputuskan
 
-### 1.4 KTP image side — decided
-- **Product-owner decision:** V1 requires the front side only (`KTP_FRONT`). Do not request or store a back-side image unless a future official requirement is separately confirmed.
+- **Baseline V1:** peserta harus sudah berusia minimal 17 tahun pada saat checkout dan memiliki KTP. Peserta di bawah 17 tahun serta persetujuan orang tua/wali berada di luar cakupan V1. Usia dihitung di server berdasarkan tanggal lahir pada waktu checkout.
+- **Keputusan:** satu Booker dapat mengisi dan mengirim seluruh data wajib setiap peserta dalam checkout yang sama, termasuk peserta yang tidak hadir secara fisik saat pemesanan. Setiap peserta tetap memiliki record individual dengan data lengkap. Peserta tidak perlu membuka website, login, atau melakukan konfirmasi sendiri.
+- **Tanggung jawab sistem:** menyediakan formulir peserta yang dapat diulang, memvalidasi field wajib setiap peserta, dan mencatat satu pernyataan Booker untuk seluruh data rombongan. Jangan membuat OTP peserta, akun pelanggan, undangan, atau alur konfirmasi mandiri peserta.
 
+### 1.3 Pilihan gender — sudah diputuskan
 
-## 2. SG-008 — CMS Media
+- **Keputusan:** gunakan kode terkontrol `MALE` dan `FEMALE`, dengan label UI Bahasa Indonesia **Laki-laki** dan **Perempuan**.
+- **Referensi:** panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male` dan `Female`. Persyaratan izin tujuan tertentu hanya ditinjau jika NUN menunjukkan ketentuan resmi yang benar-benar berlaku.
 
-No NUN business-policy decision is currently required for the purpose-isolation design. ZiroCraft owns the technical classification and enforcement. NUN may later confirm which staff roles should receive CMS, Catalog, Payment, Refund, and Finance permissions, but that does not change the database purpose boundary.
+### 1.4 Sisi foto KTP — sudah diputuskan
 
-## 3. Departure participant manifest
+- **Keputusan V1:** hanya sisi depan (`KTP_FRONT`) yang diminta. Jangan meminta atau menyimpan foto sisi belakang kecuali ada persyaratan resmi baru yang dikonfirmasi secara terpisah.
 
-The Core provides a read-only participant manifest derived from confirmed Bookings and eligible CapacityAllocation records. It does not provide attendance/check-in, present/absent, actual-departure tracking, or attendance correction.
+## 2. SG-008 — Media CMS
 
-NUN is responsible for confirming participant attendance, sending reminders, handling late arrivals, and coordinating participants personally through its own operational channels (for example WhatsApp). These activities are not Core schema/API requirements and do not create unresolved SG-002 decisions.
+Tidak ada keputusan kebijakan bisnis NUN yang diperlukan untuk desain isolasi tujuan media. ZiroCraft bertanggung jawab menetapkan klasifikasi teknis, batas domain, dan penegakannya.
 
+NUN nantinya menetapkan staf nyata yang perlu memperoleh akses sesuai tanggung jawabnya. ZiroCraft menyediakan permission dan mekanisme pembatasannya. Penetapan staf tidak mengubah batas tujuan media pada database.
 
-## 4. PRE_TRIP operating model
+## 3. Manifest peserta Departure
 
-The confirmed V1 operating model is:
-- Participant packing/equipment guidance is ordinary content in the existing CMS package-content capability.
-- NUN coordinates participants and internal crew offline through its existing WhatsApp/phone process.
-- V1 has no DeparturePreparation, PRE_TRIP checklist templates/records, readiness state, evidence center, approval workflow, or TripExecution READY gate.
-- KTP, health, and identity data remain in the private Restricted Evidence flow; they are not shared in WhatsApp or CMS Media.
+Core menyediakan manifest baca-saja yang diturunkan dari Booking terkonfirmasi dan record `CapacityAllocation` yang memenuhi syarat. Core tidak menyediakan attendance/check-in, status hadir/tidak hadir, pelacakan keberangkatan aktual, atau koreksi kehadiran.
 
-Do not ask NUN to decide template applicability, mandatory READY, or per-item evidence for a feature that is no longer in V1.
+NUN bertanggung jawab mengonfirmasi kehadiran peserta, mengirim pengingat, menangani keterlambatan, dan mengoordinasikan peserta melalui kanal operasionalnya sendiri, misalnya WhatsApp. Aktivitas tersebut bukan kebutuhan skema/API Core dan tidak membuka keputusan SG-002 baru.
 
-## 5. Minimal Departure crew roster
+## 4. Model operasional PRE_TRIP
 
-The confirmed V1 direction is a simple Admin-maintained crew roster per Departure:
-- Admin selects an existing CrewProfile and records an editable free-text role label plus an optional operational note.
-- Crew availability, confirmation, and replacements remain coordinated offline by Admin.
-- V1 has no CrewRole catalogue, crew self-service/acceptance, confirmation state, multi-role validation, overlap/buffer engine, planned/actual lifecycle, or automatic TripExecution handoff.
-- Departure History snapshots display name and role label, never private phone.
+Model operasional V1 yang sudah disepakati:
 
-NUN's exact role vocabulary is not a blocker: role labels remain editable text until NUN chooses to standardize them. Do not ask about multiple-role validation, confirmation semantics, or schedule buffers for the removed automation.
+- Panduan perlengkapan dan persiapan peserta merupakan konten biasa pada kemampuan pengelolaan konten paket di CMS.
+- NUN mengoordinasikan peserta dan kru internal secara offline melalui proses WhatsApp/telepon yang sudah digunakan.
+- V1 tidak memiliki `DeparturePreparation`, template/record checklist PRE_TRIP, status readiness, pusat pengumpulan bukti, alur approval, atau gerbang `TripExecution READY`.
+- KTP, data kesehatan, dan data identitas tetap berada pada alur privat Restricted Evidence; data tersebut tidak dibagikan melalui WhatsApp atau Media CMS.
 
-## 6. Decisions that must not be delegated to NUN
+Jangan meminta NUN menentukan penerapan template, status READY wajib, atau bukti per item untuk fitur yang sudah dikeluarkan dari V1.
 
-ZiroCraft decides and documents:
-- Prisma/SQL schema, foreign keys, CHECK constraints, triggers, indexes, and migration/rollback.
-- API shape, module ownership, application ports, transaction boundaries, lock ordering, idempotency, and concurrency handling.
-- Upload authorization, private storage, scanning, object version/checksum binding, cleanup, and failure recovery.
-- RBAC/permission enforcement, audit redaction, encryption, data minimization, and operational observability.
-- Test strategy, migration preflight, deployment gates, and rollback procedures.
+## 5. Roster kru sederhana per Departure
 
-NUN decides the business meaning, operational policies, required participant information, staffing rules, and the people who should receive each permission. The answers must be recorded before the relevant schema/runtime contract is finalized and implementation begins.
+Arah V1 yang sudah disepakati adalah roster kru sederhana yang dikelola Admin untuk setiap Departure:
+
+- Admin memilih `CrewProfile` yang sudah ada, lalu mencatat label peran berupa teks bebas yang dapat diedit dan catatan operasional opsional.
+- Ketersediaan, konfirmasi, dan penggantian kru tetap dikoordinasikan Admin secara offline.
+- V1 tidak memiliki katalog `CrewRole`, penerimaan mandiri oleh kru, status konfirmasi, validasi multi-peran, mesin overlap/buffer, lifecycle planned/actual, atau handoff otomatis ke `TripExecution`.
+- Departure History menyimpan snapshot nama tampilan dan label peran, bukan nomor telepon pribadi.
+
+Kosakata peran NUN bukan penghambat karena label peran berupa teks bebas yang dapat diedit. Jangan menanyakan validasi multi-peran, semantik konfirmasi, atau buffer jadwal untuk otomasi yang sudah dikeluarkan dari V1.
+
+## 6. Keputusan teknis yang menjadi tanggung jawab ZiroCraft
+
+ZiroCraft menetapkan, merancang, dan mendokumentasikan:
+
+- Skema Prisma/SQL, foreign key, CHECK constraint, trigger, index, serta strategi migration/rollback.
+- Bentuk API, kepemilikan modul, application port, batas transaksi, urutan locking, idempotency, dan penanganan concurrency.
+- Otorisasi unggahan, penyimpanan privat, pemindaian, pengikatan versi/checksum objek, pembersihan, dan pemulihan kegagalan.
+- Penegakan RBAC/permission, redaksi audit, enkripsi, minimisasi data, dan observability operasional.
+- Strategi pengujian, migration preflight, release gate, dan prosedur rollback.
+
+NUN menetapkan makna bisnis, kebijakan operasional yang memang memengaruhi hasil bisnis, informasi peserta yang diwajibkan, serta orang yang perlu memperoleh akses. Jawaban yang benar-benar diperlukan harus dicatat dalam Register Keputusan Bisnis sebelum kontrak terkait difinalisasi. Jangan meminta NUN mengambil keputusan teknis atau mengulang keputusan yang sudah CONFIRMED.
