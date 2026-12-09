@@ -1,6 +1,6 @@
 # Katalog Status dan Lifecycle Domain V1
 
-> Status: baseline teknis final untuk CHECK allowlist dan state machine V1, 5 Desember 2026. Status tidak menetapkan kebijakan komersial NUN yang masih terbuka. Kondisi yang bergantung pada kebijakan tersebut ditandai eksplisit.
+> Status: baseline teknis allowlist dan state machine V1, diselaraskan dengan keputusan hingga 9 Desember 2026. Audit silang dengan seluruh kontrak domain/API/transaksi masih berjalan. Status teknis tidak menetapkan kebijakan bisnis NUN yang belum diputuskan.
 
 ## 1. Prinsip
 
@@ -142,13 +142,13 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 
 
 
-### 2.19 PRE_TRIP operating model
+### 2.19 Model operasional PRE_TRIP
 
-No operational PRE_TRIP lifecycle aggregate exists in V1. Participant packing/equipment guidance is editorial CMS content; offline NUN coordination is outside system state. No Preparation, READY, checklist completion, or evidence state is defined.
+V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan/persiapan peserta merupakan konten editorial CMS; koordinasi offline oleh NUN berada di luar state sistem. Tidak ada Preparation, READY, penyelesaian checklist, atau status evidence.
 
-### 2.20 Departure crew roster
+### 2.20 Roster kru Departure
 
-The current Departure crew roster is a mutable administrative record with add/edit/remove operations, not a state machine. Crew confirmation, availability, and replacement coordination remain offline. See the minimal roster specification. Existing execution-bound CrewAssignment remains a separate execution fact.
+Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan state machine. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Lihat spesifikasi roster sederhana. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah.
 
 ### 2.21 CMS owners and revisions
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
@@ -192,7 +192,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
   - DEAD_LETTER → RETRY_WAIT hanya melalui replay Admin yang diaudit; event payload, event identity, dan deduplication_key tidak berubah.
   - Lease expiry mengizinkan reclaim PROCESSING secara idempotent.
 - NotificationDelivery: PENDING, PROCESSING, RETRY_WAIT, DELIVERED, FAILED, CANCELLED.
-- NotificationDeliveryAttempt: STARTED, SUCCEEDED, FAILED; attempt identity is immutable and the result may be finalized once from STARTED to SUCCEEDED/FAILED.
+- NotificationDeliveryAttempt: STARTED, SUCCEEDED, FAILED; identitas attempt tidak dapat diubah dan hasil hanya dapat ditetapkan satu kali dari STARTED menjadi SUCCEEDED/FAILED.
 - Channel allowlist: EMAIL, WHATSAPP, SMS, IN_APP. Provider aktif dipilih terpisah.
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
@@ -217,14 +217,16 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 | audit_events.outcome | SUCCESS, DENIED, FAILED |
 | data_retention_policies.retention_action | DELETE, ANONYMIZE, ARCHIVE |
 
-## 4. Policy NUN yang tetap terpisah
+## 4. Kebijakan NUN yang masih memerlukan keputusan
 
-Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis yang belum dibuat. Yang masih memerlukan NUN:
-- Eligibility, nominal, dan timeline refund untuk pembatalan oleh peserta.
-- Apakah kapasitas dilepas segera atau ditahan setelah participant-side cancellation.
-- Durasi retensi per kategori dan dasar hukum/operasionalnya.
-- Provider dan konfigurasi kanal notifikasi yang benar-benar dipakai.
-- Detail alasan operasional dan format laporan Finance.
+Tidak ada status teknis tambahan yang boleh dibuat untuk menutupi keputusan bisnis yang belum ditetapkan. Hal yang masih memerlukan keputusan atau konfirmasi NUN:
+- Kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, dan kemungkinan penggantian peserta/reschedule untuk pembatalan yang diminta peserta.
+- Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
+- SLA refund yang boleh dijanjikan kepada pelanggan, termasuk titik awal penghitungan.
+- Nilai dan dasar penyesuaian harga Meeting Point hanya jika NUN memang menggunakan penyesuaian non-nol; bila tidak, gunakan nilai nol.
+- Durasi retensi per kategori serta dasar hukum/operasional khusus yang harus dipenuhi NUN.
+
+Pelepasan kapasitas setelah pembatalan yang sah, pemodelan exception pembayaran, pemilihan provider, konfigurasi kanal notifikasi, permission, dan mekanisme audit merupakan tanggung jawab engineering ZiroCraft. Koordinasi kehadiran peserta/kru tetap proses operasional offline NUN.
 
 ## 5. Aturan transisi implementasi
 
@@ -242,7 +244,7 @@ Tidak ada status tambahan yang perlu ditambahkan untuk menutupi keputusan bisnis
 - Pilihan DP V1 adalah 50%, 60%, atau 70%; tidak ada nominal bebas atau pilihan persentase lain. FULL 100% tetap tersedia.
 - Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Booking confirmation policy telah diputuskan: verified aggregate Booking-level DP payment (50%, 60%, or 70%) or verified FULL payment (100%) changes Booking to CONFIRMED. Payment verification invokes the Booking confirmation use case; confirmed Booking participants become eligible for the manifest. No attendance registration is performed. No participant-level payment allocation/status is tracked.
+- Kebijakan konfirmasi Booking telah diputuskan: pembayaran DP agregat tingkat Booking yang terverifikasi pada pilihan 50%, 60%, atau 70%, atau pembayaran FULL 100% yang terverifikasi, mengubah Booking menjadi CONFIRMED. Verifikasi pembayaran memanggil use case konfirmasi Booking; peserta pada Booking terkonfirmasi menjadi eligible untuk manifest. Tidak ada pencatatan kehadiran dan tidak ada alokasi/status pembayaran per peserta.
 - Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
 
 Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
