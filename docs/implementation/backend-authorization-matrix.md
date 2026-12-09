@@ -103,6 +103,8 @@
 | `payment.submission.read` | Membaca submission metadata/evidence | Evidence download memerlukan scope/permission khusus jika diperlukan |
 | `payment.submission.proof.read` | Membaca binary bukti pembayaran | Booking/obligation scope, audit; tidak otomatis diberikan oleh metadata read atau verify |
 | `payment.submission.verify` | Verify/reject payment claim | Step-up; tidak otomatis memberikan refund/payout permission |
+| `payment.exception.read` | Membaca dana yang belum dapat diakui sebagai PaymentTransaction | Target PAY-EXCEPTION-001; scope PaymentObligation/Submission, masking PII, audit |
+| `payment.exception.resolve` | Mencatat resolusi exception/unapplied receipt | Target PAY-EXCEPTION-001; step-up, reason, audit, pemisahan tugas dari verifikasi/payout sesuai desain final |
 | `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
 | `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
