@@ -138,7 +138,7 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 ## 10. Kriteria penerimaan
 Frontend tidak menebak field, status, error, atau izin. Setiap endpoint yang diserahkan memiliki kontrak, contoh, aturan otorisasi, dan pengujian yang dapat dijalankan.
 
-## Participant and payment policy alignment
+## Penyelarasan kebijakan peserta dan pembayaran
 
 Booking checkout is completed on the public NUN website. The checkout form collects Data Pemesan and one individual form per participant in the same session; the Booking request carries `participantCount` and `participants[]`, with one independently validated participant object per person. The website does not issue separate participant intake links, tokens, OTP, or reissue invitations. Required fields are recorded in the [Client Decision Register](../business/client-decisions-and-open-items.md).
 
