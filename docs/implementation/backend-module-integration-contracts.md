@@ -173,7 +173,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul, jangan
 - Customer cancellation: Booking menangani request dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
 - Operator Departure cancellation: Scheduling mencatat cancellation event/resolution per Booking terdampak. Pilihan pelanggan yang disepakati adalah 100% refund dana diterima atau reschedule tanpa biaya. Booking, Payment, dan Scheduling mengorkestrasi hasil sesuai kontrak.
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
-- Kebijakan pembatalan peserta telah ditetapkan: H-14+ refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar; reschedule satu kali minimal H-7, gratis, harga sama. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Partial refund didukung; satu payout sukses per Refund.
+- Kebijakan pembatalan peserta mengikuti tabel yang sama: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Partial refund didukung; satu payout sukses per Refund. Atribusi nominal dari transaksi agregat ke peserta wajib dilakukan melalui ledger internal yang deterministic dan dapat diaudit.
 
 ### 4.6 Operations dan Departure History
 
