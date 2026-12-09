@@ -78,7 +78,7 @@ Example is illustrative of a fixed template schema. Allowed template keys, templ
 
 SiteConfiguration is the public publication boundary for global site content. Editing navigation/FAQ source records does not directly change public output; a new SiteConfiguration draft must be previewed and published.
 
-### 2.3 Navigation and FAQ source editing
+### 2.3 Pengeditan sumber Navigasi dan FAQ
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -91,7 +91,7 @@ SiteConfiguration is the public publication boundary for global site content. Ed
 
 FAQ and Navigation are mutable source records; the public API must never query these tables directly. It reads the published SiteConfigurationRevision snapshot.
 
-### 2.4 Public CMS endpoints
+### 2.4 Endpoint CMS publik
 
 | Method & path | Public response | Rule |
 |---|---|---|
@@ -100,7 +100,7 @@ FAQ and Navigation are mutable source records; the public API must never query t
 
 Article is not part of CMS V1 public/admin contract. Prisma `Article`/category tables are not evidence that article runtime or article publication is in scope; they remain unused/future until revisioning and product scope are explicitly approved.
 
-## 3. Media and gallery
+## 3. Media dan galeri
 
 ### 3.1 Media endpoints
 
@@ -125,7 +125,7 @@ Catalog product media associations use `catalog.product.media.manage` (or the ex
 
 The concrete upload target shape (presigned URL, multipart or proxy upload) is supplied by the selected storage adapter. Storage provider is not yet selected; API contract must not hardcode provider-specific headers or bucket names.
 
-### 3.2 Media publication invariant
+### 3.2 Invariant publikasi media
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
@@ -148,9 +148,9 @@ The concrete upload target shape (presigned URL, multipart or proxy upload) is s
 
 Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it does not provide a standalone immutable revision owner. Therefore public gallery output must be embedded/referenced through a published Page, SiteConfiguration or TravelProduct snapshot. There is no standalone gallery publish endpoint. Public Gallery is embedded in a published Page, SiteConfiguration or TravelProduct snapshot; no public /gallery source-table endpoint exists.
 
-## 4. Destination Catalog and TravelProduct
+## 4. Katalog Destinasi dan TravelProduct
 
-### 4.1 Destination and ExperienceCategory
+### 4.1 Destinasi dan ExperienceCategory
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -163,7 +163,7 @@ Gallery persistence currently uses GalleryAlbum/GalleryItem source records; it d
 
 One Day Trip and Tektok are labels for one experience format, not two independent business rules. Open Trip/Private Trip are participation models and must not be encoded as experience categories.
 
-### 4.2 TravelProduct revision endpoints
+### 4.2 Endpoint revisi TravelProduct
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -179,7 +179,7 @@ The TravelProduct owner stores stable identity/routing and current_draft_revisio
 
 The snapshot must not contain private participant data, Payment evidence, Finance data, staff notes, or Restricted Evidence. Published revisions are immutable.
 
-### 4.3 Product relation editing
+### 4.3 Pengelolaan relasi produk
 
 The following source records are managed through product-scoped Admin endpoints and copied into the next TravelProductRevision snapshot on publish:
 
@@ -194,7 +194,7 @@ The following source records are managed through product-scoped Admin endpoints 
 
 Every referenced media asset must belong to the installation and have purpose CATALOG_CONTENT. Public use additionally requires CLEAN/PUBLIC and a published TravelProductRevision association. Relations are validated against product owner and cannot be attached across products without explicit permission.
 
-### 4.4 Public Catalog endpoints
+### 4.4 Endpoint Catalog publik
 
 | Method & path | Response | Rule |
 |---|---|---|
@@ -203,9 +203,9 @@ Every referenced media asset must belong to the installation and have purpose CA
 | GET `/public/travel-products` | Published product cards, participation type, experience labels, safe price-from if configured | Only published revisions and bookable packages |
 | GET `/public/travel-products/{slug}` | Complete published product snapshot: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Never join mutable editing records for response |
 
-## 5. Pricing: packages, inclusions, Meeting Points and add-ons
+## 5. Pricing: paket, inclusions, Meeting Point, dan add-on
 
-### 5.1 Package endpoints
+### 5.1 Endpoint paket
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -216,7 +216,7 @@ Every referenced media asset must belong to the installation and have purpose CA
 
 A/B/C are fixed slot identifiers only. They do not imply cheapest/mid/premium. An unused/inactive/unpublished package is hidden from public booking and rejected for new Booking.
 
-### 5.2 Package inclusions
+### 5.2 Inclusions paket
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
@@ -224,7 +224,7 @@ A/B/C are fixed slot identifiers only. They do not imply cheapest/mid/premium. A
 
 Inclusion means included in the package price. Optional extra is an AddOn, not an inclusion. Booking snapshot freezes inclusions at purchase time.
 
-### 5.3 Meeting Point eligibility and price
+### 5.3 Kelayakan dan harga Meeting Point
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Rules:
 - `DepartureMeetingPoint.price_adjustment` is a separate schedule-level adjustment. Its sign and business unit/application basis (per participant or per Booking) remain a NUN decision. Until that decision is explicit, non-zero adjustment must not be silently interpreted by the quote calculator.
 - Open Trip Booking can select only a Meeting Point mapped to its Departure. Private Trip uses the accepted Offer Meeting Point snapshot and does not create a dummy public package mapping.
 
-### 5.4 Add-on endpoints
+### 5.4 Endpoint add-on
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -249,7 +249,7 @@ Rules:
 | PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `priceOverride?`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
 
-## 6. Itinerary endpoints
+## 6. Endpoint itinerary
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -261,7 +261,7 @@ Rules:
 
 Itinerary variant is scoped to one TravelProduct and one PricePackage. A Departure mapping explicitly selects the applicable variant for a Meeting Point. Booking derives itinerary from Departure + Meeting Point; customer does not independently choose an arbitrary itinerary. Private Trip custom itinerary remains on Offer/Booking snapshot.
 
-## 7. Scheduling and availability endpoints
+## 7. Endpoint Scheduling dan ketersediaan
 
 | Method & path | Permission | Request | Response | Notes |
 |---|---|---|---|---|
@@ -278,7 +278,7 @@ Operator cancellation is distinct from customer cancellation. Each affected Book
 
 Capacity allowlist follows the status/lifecycle contract: Open Trip uses PARTICIPANT; Private Trip uses GROUP. Public endpoints never expose internal allocation rows or participant identities.
 
-## 8. Permission catalog additions
+## 8. Penambahan katalog permission
 
 The following codes extend the base permission catalog. They must be seeded/registered in the permission catalog before endpoints are implemented:
 
@@ -289,7 +289,7 @@ The following codes extend the base permission catalog. They must be seeded/regi
 
 These are permission capabilities, not role names. NUN role mapping remains a separate installation configuration.
 
-## 9. API contract errors
+## 9. Kesalahan kontrak API
 
 | Error code | HTTP | When |
 |---|---:|---|
@@ -307,7 +307,7 @@ These are permission capabilities, not role names. NUN role mapping remains a se
 | `DEPARTURE_NOT_BOOKABLE` | 422 | status/window/product/package not bookable |
 | `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made |
 
-## 10. Contract completion checklist
+## 10. Daftar periksa kelengkapan kontrak
 
 Before CMS/Catalog/Scheduling implementation is marked Ready:
 
