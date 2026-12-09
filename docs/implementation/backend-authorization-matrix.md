@@ -100,6 +100,7 @@
 | `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
 | `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
+| `booking.reschedule.manage` | Memindahkan seluruh Booking ke Departure lain atas permintaan pelanggan yang dicatat Admin | Fresh MFA step-up, satu kali per Booking, batas H-7, target product/participation type kompatibel, kapasitas tujuan tersedia, harga/snapshot dan PaymentObligation tidak berubah, tanpa biaya tambahan, idempotency dan audit |
 | `payment.obligation.read` | Membaca PaymentObligation agregat | Read-only; tidak mengubah Booking |
 | `payment.allocation.read` | Membaca atribusi nominal pembayaran per peserta | Scope wajib pada Booking; tidak menampilkan NIK; read-only |
 | `payment.allocation.adjust` | Mengoreksi ledger alokasi peserta melalui batch adjustment append-only zero-sum | Fresh step-up, alasan dan `sourceReference` wajib, minimal dua peserta berbeda pada Booking/transaksi yang sama, total delta batch wajib nol, saldo net peserta tidak negatif, idempotency dan audit; tidak dapat mengubah allocation sumber |
