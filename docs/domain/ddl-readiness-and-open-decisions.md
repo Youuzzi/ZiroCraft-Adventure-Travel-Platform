@@ -78,7 +78,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP 50%, 60%, atau 70% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
 - [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100%; kalkulasi payment service serta integration test batas pada level service masih harus diimplementasikan; validasi batas CHECK PostgreSQL lulus di CI.
 - [x] Nominal tahap divalidasi server-side; DP 50%, 60%, atau 70%, balance adalah seluruh sisa kewajiban.
-- [Engineering gap PAY-EXCEPTION-001] Under/overpayment atau nominal/tahap yang tidak cocok harus masuk exception/review dan tidak otomatis dianggap lunas. Schema belum memiliki aggregate untuk dana aktual yang belum dapat diakui sebagai PaymentTransaction; desain persistence dan rekonsiliasi merupakan pekerjaan engineering.
+- [x] Desain PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution telah ditetapkan untuk under/overpayment, receipt terlambat, dan dana yang belum dapat diakui. Migration additive, runtime, serta PostgreSQL integration test masih menjadi pekerjaan engineering.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
 - [x] Payout sebagian/multiple payout dinonaktifkan pada baseline V1. Satu Refund yang disetujui memiliki satu payout sukses; percobaan gagal tetap dicatat.
 - [x] Kebijakan pembatalan peserta mengikuti Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
