@@ -229,22 +229,22 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | Method & path | Permission | Request/response inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + PII permission sesuai field | Registered roster, participant reference, Booking reference, intake completeness | — |
-| POST `/admin/operations/departures/{id}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
-| GET `/admin/operations/departures/{id}/execution` | `operations.execution.read` | TripExecution state | — |
-| POST `/admin/operations/departures/{id}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
-| POST `/admin/operations/departures/{id}/execution/abort` | `operations.execution.manage` + step-up | Reason and abort time | Wajib |
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` | Start time and initial snapshot | Wajib |
+| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | TripExecution state | — |
+| POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | Completion time and summary | Wajib |
+| POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | Reason and abort time | Wajib |
 | GET `/admin/operations/checklist-templates` | `operations.checklist.read` | ON_TRIP/POST_TRIP execution templates only | — |
 | POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Wajib |
-| GET `/admin/operations/departures/{id}/execution/checklists` | `operations.checklist.read` | Execution-bound ChecklistRecord snapshots | — |
-| PUT `/admin/operations/departures/{id}/execution/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and optional notes | Wajib |
+| GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | Execution-bound ChecklistRecord snapshots | — |
+| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and optional notes | Wajib |
 | GET `/admin/crew` | `crew.read` | CrewProfile metadata | — |
 | POST `/admin/crew` | `crew.manage` | CrewProfile metadata | Wajib |
-| GET `/admin/operations/departures/{id}/crew-roster` | `operations.crew.roster.read` | Current Departure crew roster; phone_private excluded | — |
-| POST `/admin/operations/departures/{id}/crew-roster` | `operations.crew.roster.manage` | crewProfileId, roleLabel, notes? | Wajib |
-| PUT `/admin/operations/departures/{id}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Optional crewProfileId, roleLabel, notes, expectedVersion | Wajib |
-| DELETE `/admin/operations/departures/{id}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Remove current roster entry; AuditEvent | Wajib |
-| GET `/admin/operations/departures/{id}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
-| POST `/admin/operations/departures/{id}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
+| GET `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.read` | Current Departure crew roster; phone_private excluded | — |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.manage` | crewProfileId, roleLabel, notes? | Wajib |
+| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Optional crewProfileId, roleLabel, notes, expectedVersion | Wajib |
+| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Remove current roster entry; AuditEvent | Wajib |
+| GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
+| POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
 
 Manifest menampilkan peserta dari Booking CONFIRMED dan CapacityAllocation yang eligible. Core V1 tidak mencatat kehadiran fisik atau actual-departure; NUN menangani konfirmasi dan koordinasi peserta secara personal. SG-004 simple Departure crew roster merupakan kontrak terpisah. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
 
