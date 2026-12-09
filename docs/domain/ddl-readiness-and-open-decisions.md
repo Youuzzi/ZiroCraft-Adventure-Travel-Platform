@@ -114,7 +114,7 @@ Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan pol
 5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
 6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
 
-Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after a verified aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL payment (100%) is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CLOSED melalui keputusan product owner 7 Desember 2026. Booking confirmation after a verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or FULL payment (100%), is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
@@ -152,7 +152,7 @@ Schema baseline main telah menutup persistence SG-001 (checkout dan Restricted E
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
-- DP ditetapkan minimal 50%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
+- Pilihan DP ditetapkan 50%, 60%, atau 70%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan paling lambat H-3 sebelum Departure.
 - Data Pemesan dan data peserta dipisahkan; satu Booker dapat mengisi seluruh data peserta dalam satu sesi checkout, tanpa konfirmasi individual peserta. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
 - Satu bootstrap Owner nyata per instalasi; tidak ada dummy accounts.
