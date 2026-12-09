@@ -87,7 +87,7 @@ SiteConfiguration merupakan batas publikasi untuk konten global website. Pengedi
 | GET `/admin/cms/faqs` | `cms.faq.read` | Query: `category`, `isPublished` | FAQ items | Source/editing records |
 | POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication |
 | PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
-| POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | Ordered `faqIds[]` | Updated ordering | All IDs must belong to allowed scope |
+| POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | `faqIds[]` berurutan | Urutan terbaru | Seluruh ID wajib berasal dari scope yang diizinkan |
 
 FAQ dan Navigation adalah record sumber yang dapat diubah; API publik tidak boleh membaca tabel tersebut secara langsung. API hanya membaca snapshot SiteConfigurationRevision yang sudah dipublikasikan.
 
@@ -95,7 +95,7 @@ FAQ dan Navigation adalah record sumber yang dapat diubah; API publik tidak bole
 
 | Metode & path | Public response | Aturan |
 |---|---|---|
-| GET `/public/site` | Published SiteConfiguration snapshot: header/footer, navigation, FAQ, global metadata | Owner must be PUBLISHED and published revision exists |
+| GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: header/footer, navigasi, FAQ, metadata global | Owner wajib berstatus PUBLISHED dan memiliki published revision |
 | GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
 
 Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
@@ -144,7 +144,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 |---|---|---|---|---|
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
-| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Ordered items with `mediaAssetId`, `sortOrder`, `caption?` | Validated gallery item list | Gallery items are CMS source records only; CMS_CONTENT media can be copied into Page/SiteConfiguration revisions. If the same binary is needed by a TravelProduct, Catalog must create a separate CATALOG_CONTENT asset copy before attaching it to a product revision. |
+| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Item berurutan dengan `mediaAssetId`, `sortOrder`, `caption?` | Daftar item galeri tervalidasi | Gallery item hanya record sumber CMS; media CMS_CONTENT dapat disalin ke Page/SiteConfiguration revisions. If the same binary is needed by a TravelProduct, Catalog must create a separate CATALOG_CONTENT asset copy before attaching it to a product revision. |
 
 Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem; belum tersedia pemilik revision immutable yang berdiri sendiri. Karena itu, output galeri publik harus ditanamkan/dirujuk melalui snapshot Page, SiteConfiguration, atau TravelProduct yang telah dipublikasikan. Tidak ada endpoint publikasi galeri tersendiri maupun endpoint publik yang membaca tabel sumber `/gallery` secara langsung.
 
@@ -200,7 +200,7 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 |---|---|---|
 | GET `/public/destinations` | Published destination summaries | Public only |
 | GET `/public/destinations/{slug}` | Published destination and related published products | No draft relations |
-| GET `/public/travel-products` | Published product cards, participation type, experience labels, safe price-from if configured | Only published revisions and bookable packages |
+| GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
 | GET `/public/travel-products/{slug}` | Complete published product snapshot: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Never join mutable editing records for response |
 
 ## 5. Pricing: paket, inclusions, Meeting Point, dan add-on
