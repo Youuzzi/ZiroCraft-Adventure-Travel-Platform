@@ -242,8 +242,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Duplicate current Departure/CrewProfile/role-label roster entry |
 | `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
-
-| `IDEMPOTENCY_KEY_REUSED` | 409 | Same key used with different request payload |
+| `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
