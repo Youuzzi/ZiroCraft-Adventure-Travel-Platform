@@ -110,7 +110,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| PAY-001 | Create payment obligation | Booking/Private Trip conversion | Create amount due and payment plan | FULL 100%; DEPOSIT_AND_BALANCE one DP payment of at least 50% and less than 100%, then one final payment of the entire remainder; backend validation | Exact stage amounts, rounding, duplicate obligation |
+| PAY-001 | Create payment obligation | Booking/Private Trip conversion | Create one aggregate PaymentObligation for the total Booking amount and payment plan | FULL 100%; DEPOSIT_AND_BALANCE one aggregate DP payment of at least 50% and less than 100%, then one final payment of the entire remainder; no participant-level allocation/status; backend validation | Exact stage amounts, rounding, duplicate obligation, aggregate totals, aggregate status derivation, Booking/payment status separation, no participant-level allocation |
 | PAY-002 | Create payment instruction | System/Admin | Provide manual transfer instructions | Instruction does not mean money received | Expired instruction, duplicate |
 | PAY-003 | Submit payment evidence | Public; verified booking access | Create submission claim and attach private evidence | Submission != verification != recognized transaction; stage uniqueness enforced at recognition | Invalid file, duplicate stage claim, retry after rejection |
 | PAY-004 | Verify/reject payment submission | Admin; payment verification permission + step-up where policy says | Record decision and recognized transaction if accepted | Atomic source locks; under/overpayment exception; no auto-paid | Concurrent verification, duplicate recognition, wrong amount |
@@ -137,7 +137,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| FIN-001 | Read Finance overview | Admin; finance read | Show separate booking value, cash recognized, outstanding, refund paid, expenses, adjustments | Measures have explicit definitions; not formal GL/revenue recognition | Arithmetic, access isolation |
+| FIN-001 | Read Finance overview | Admin; finance read | Show separate booking value, recognized cash and outstanding balance aggregated per Booking, refund paid, expenses, adjustments | Measures have explicit definitions; no participant-level payment allocation/status; not formal GL/revenue recognition | Aggregate arithmetic, status separation, access isolation |
 | FIN-002 | Record expense | Admin; expense create | Create expense with category, amount, date, optional private evidence | Decimal/currency; source record immutable except controlled void | Invalid category, duplicate idempotency |
 | FIN-003 | Void expense | Admin; expense void | Void with reason/audit | No hard delete or silent rewrite | Missing reason, unauthorized void |
 | FIN-004 | Create Finance adjustment | Admin; adjustment create | Append adjustment/reversal | Append-only semantics; source facts untouched | Duplicate source, reversal trace |
