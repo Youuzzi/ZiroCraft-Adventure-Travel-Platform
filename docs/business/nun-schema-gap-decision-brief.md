@@ -30,34 +30,31 @@ No NUN business-policy decision is currently required for the purpose-isolation 
 
 ## 3. SG-002 — Departure Participant Attendance
 
-> The design/decision questions below are retained for later resumption only. Do not start further SG-002 audit, schema design, or implementation until the product owner explicitly resumes this workstream.
+SG-002 provides a generic Core mechanism for recording attendance facts for BookingParticipants assigned to a Departure. Its existing design is a proposal, not an approved schema/runtime implementation. Before implementation, ZiroCraft will reconcile the contract across domain model, API, authorization, transaction boundaries, data dictionary, DDL, testing, and readiness documents.
 
+### 3.1 Confirmed upstream contract
 
-### 3.1 Booking confirmation after payment — decided by product owner
-- **V1 rule:** One Booking has one aggregate PaymentObligation. Once the initial aggregate Booking payment is successfully verified at DP minimum 50% and below 100%, or FULL 100%, Booking automatically becomes `CONFIRMED`. Payment amounts/statuses are not allocated to individual participants; group collection arrangements are outside system scope.
-- **System responsibility:** Payment verification invokes the Booking confirmation use case. Booking status/history/audit/outbox and Operations attendance registration commit atomically. Payment module does not write Operations tables directly.
-- **After DP:** Remaining balance is due no later than H-3 before Departure.
-- **Impact:** This rule governs Booking eligibility and attendance registration; it is no longer a pending NUN business question.
+- One Booking has one aggregate PaymentObligation. A verified initial DP selected at 50%, 60%, or 70%, or FULL 100%, changes Booking to CONFIRMED.
+- Booking confirmation invokes the Operations registration port in the same transaction as Booking status/history/audit/outbox changes. Payment does not write Operations tables.
+- The remaining DP balance is due no later than H-3.
+- These are settled SG-001 payment/Booking rules, not open SG-002 decisions.
 
+### 3.2 Core contract review — ZiroCraft responsibility
 
-### 3.2 How should late arrivals be handled?
-- **Ask:** Can a participant arriving after the scheduled departure still be marked PRESENT? Can they join after the group/transport has left?
-- **Recommended approach:** Attendance and actual departure remain separate facts. NUN should define a cut-off and an authorized exception path; never backdate or silently mark DEPARTED.
+Review the existing SG-002 proposal for:
+- Whether one current attendance row per BookingParticipant/Departure is the correct minimal persistence model.
+- Whether registration, attendance, and actual departure need separate state axes, or whether a smaller attendance record is sufficient.
+- Minimum facts to record: attendance outcome, server timestamp, actor, correction reason/version, and audit history.
+- Authorization scope and separation of participant PII from operational attendance.
+- Idempotency, uniqueness, composite ownership constraints, concurrency, and transaction lock order.
+- Mapping live attendance to immutable Departure History, including post-finalization correction behavior.
+- Exact API operations and acceptance tests required for a reusable tenant-neutral mechanism.
 
-### 3.3 Are walk-ins allowed?
-- **Ask:** Must every participant have a valid Booking before appearing on the manifest?
-- **Recommended approach:** No walk-in without a Booking in the official system. If NUN needs on-site sales, create a Booking through an authorized staff workflow first, then register attendance normally.
-- **Impact:** Whether a separate staff Booking workflow is needed; no bypass of capacity/payment controls.
+These are ZiroCraft engineering decisions. Do not ask NUN to design schema, endpoints, permission codes, or concurrency rules.
 
-### 3.4 What if a participant cancels after check-in?
-- **Ask:** If already marked PRESENT, should registration become CANCELLED, or should the participant remain ACTIVE/PRESENT and be recorded NOT_DEPARTED?
-- **Recommended approach:** Preserve the facts: do not erase PRESENT; record NOT_DEPARTED if they do not leave. Registration cancellation/reschedule remains a separate axis.
-- **Impact:** Attendance/registration state transitions and audit trail.
+### 3.3 NUN operating SOP — outside Core design
 
-### 3.5 Can a Departure with zero active participants be finalized?
-- **Ask:** Is finalization allowed when no active participants remain, and who must approve it?
-- **Recommended approach:** Require an authorized reason and explicit approval before zero-participant finalization.
-- **Impact:** Departure finalization gate and approval/audit requirements.
+Late-arrival handling, walk-in/on-site sales, cancellation after check-in, and zero-active-participant Departure finalization are NUN operational policies. They must not be represented as unresolved Core schema/API decisions or hard-coded into shared Core defaults. Core provides generic attendance recording and audit controls; NUN decides how its staff uses them.
 
 ## 4. SG-003 — removed from V1; no NUN decision required
 
