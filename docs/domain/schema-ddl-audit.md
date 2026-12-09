@@ -24,7 +24,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - SG-001 checkout persistence is merged via PR #40: participant field extensions, Booker attestation, checkout contexts, participant slots, and temporary Restricted Evidence uploads.
 - SG-008 media purpose isolation is merged via PR #46: MediaAsset purpose, MediaAssetUploadIntent, five-purpose allowlist, typed financial targets, association-purpose guards, publication guards, and one-time financial claims.
 - SG-003 scope closure migration `20261208100000_sg003_execution_checklist_scopes` adds `operational_checklists_scope_v1_ck`. Migration fails closed if legacy or unknown scope values exist; it does not delete or silently reclassify rows.
-- SG-004 DepartureCrewRosterEntry and SG-002 DepartureParticipantAttendance remain proposed schema gaps; neither is represented as a Prisma model/table on the current branch.
+- SG-004 DepartureCrewRosterEntry and participant attendance subsystem remain proposed schema gaps; neither is represented as a Prisma model/table on the current branch.
 
 ## 3. Key schema boundaries
 
@@ -52,7 +52,7 @@ Not yet verified:
 - populated target DB/storage preflight and object inventory;
 - provider/scanner/CDN/KMS staging capability;
 - runtime API/controller/frontend behavior;
-- full Operations attendance and Departure crew roster migrations;
+- Departure crew roster migration;
 - concurrency/security/E2E tests for domain runtime;
 - production backup/restore, monitoring, incident response, rollout, or rollback.
 

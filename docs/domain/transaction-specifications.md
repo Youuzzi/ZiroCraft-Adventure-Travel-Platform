@@ -1,7 +1,5 @@
 # Spesifikasi Transaksi dan Konsistensi
 
-> **SG-003/SG-004 amendment notice:** The SG-003 PRE_TRIP snapshot/readiness lock protocol and SG-004 planned/actual overlap, row-lock, and atomic handoff protocols below are superseded for V1. No PRE_TRIP Preparation transaction or READY gate is required. Crew roster writes are simple Departure-scoped administrative transactions; no automated cross-Departure overlap/buffer validation or TripExecution handoff is required. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md).
-
 > Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final.
 
 ## 1. Tujuan dan prinsip global
@@ -56,18 +54,16 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 10. Refund.
 11. TripExecution (existing row, atau insert di dalam transaksi start).
 12. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-13. DepartureParticipantAttendance rows, urut participant_reference/id.
 14. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. Checkout context/upload locks hanya digunakan pada finalization; upload-intent creation mengunci context → upload tanpa mengunci Departure/Booking, sedangkan cleanup hanya mengunci upload row dan tidak pernah mengambil lock parent.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu mengunci Booking dan memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking.
-- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → DepartureParticipantAttendance. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
-- Booking confirmation, attendance marking, Departure crew roster writes, Departure schedule update, and history finalization lock Departure before their scoped child rows. Booking confirmation does not lock Booking before Departure.
+- Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED harus membaca departure_id tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction. Attendance registration dilakukan melalui Operations port dalam transaksi yang sama. Jika verifikasi tidak mengubah Booking status, tetap ikuti subset urutan yang sama.
+- Booking confirmation, Departure crew roster writes, Departure schedule update, and history finalization lock Departure before their scoped child rows. Booking confirmation does not lock Booking before Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for SG-004 V1.
 - TripExecution start locks Departure and inserts TripExecution; it does not lock or validate a PRE_TRIP Preparation and does not copy crew roster rows.
-- Attendance marking locks Departure → attendance rows sorted. History finalization locks Departure → attendance rows sorted → roster rows sorted → history rows, so participant and crew snapshots share one consistent view. Booking confirmation adds Booking/Payment locks before attendance according to the canonical order.
 - History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
@@ -378,34 +374,16 @@ Dalam satu transaksi:
 
 Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap aktif. Satu Booking hanya boleh memiliki satu alokasi ACTIVE setelah commit.
 
-## 10. Departure execution dan historical roster
+## 10. Departure execution, participant manifest, and history
 
-`trip_executions` adalah catatan pelaksanaan operasional untuk satu Departure (UNIQUE `departure_id`), bukan arsip historis dan bukan sumber roster utama. ON_TRIP/POST_TRIP ChecklistRecord, actual CrewAssignment, dan operational notes menaut ke TripExecution. PRE_TRIP guidance is CMS editorial content; the current crew roster is a separate Departure-scoped administrative record.
+1. Departure owns its schedule, configured Meeting Point options, package/itinerary compatibility, and capacity.
+2. The active participant manifest is derived from Booking CONFIRMED and eligible CapacityAllocation records. PENDING_PAYMENT, CANCELLED, EXPIRED, and released allocations are excluded.
+3. Booking confirmation does not create a separate Operations participant or attendance record. Payment verification changes Booking through the Booking use case; Payment never writes Operations-owned data.
+4. Core V1 does not persist physical attendance, check-in, present/absent, or actual-departure status. NUN confirms attendance, sends reminders, handles late arrivals, and coordinates participants personally through its own operational channels.
+5. Departure History stores a final snapshot of the Departure, selected Meeting Point/itinerary, Booking references, registered participant references, crew display/role snapshots, and relevant execution facts. It is not an attendance register.
+6. Departure History remains immutable after finalization. V1 does not add an attendance correction or attendance revision workflow.
+7. Participant packing guidance remains CMS editorial content. Operations does not persist PRE_TRIP readiness. The Departure crew roster is a simple administrative record; crew confirmation and availability remain offline. TripExecution start performs no crew handoff.
 
-### 10.1 SG-003 — simplified PRE_TRIP boundary
-
-SG-003 has no PRE_TRIP operational persistence transaction. Participant packing/equipment guidance is published through existing CMS editorial content. Admin coordination of participants and crew remains offline. TripExecution start must not lock or validate a DeparturePreparation record and must not enforce a PRE_TRIP READY gate.
-
-1. Sebelum perjalanan, manifest operasional dibentuk hanya dari Booking CONFIRMED/BookingParticipant yang memiliki allocation aktif pada Departure tersebut. Booking PENDING_PAYMENT tidak masuk manifest.
-2. Ketika Booking berubah menjadi CONFIRMED, Booking confirmation use case membuat satu DepartureParticipantAttendance ACTIVE/PENDING/PENDING per BookingParticipant melalui Operations port dalam transaksi yang sama; initial checkout PENDING_PAYMENT tidak membuat attendance row. Trigger CONFIRMED telah diputuskan: DP agregat Booking terverifikasi pada pilihan 50%, 60%, atau 70%, atau FULL 100% terverifikasi. Admin/Operations kemudian mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED. ABSENT otomatis NOT_DEPARTED; PRESENT dapat berakhir DEPARTED atau NOT_DEPARTED.
-3. Perubahan roster/attendance harus dilakukan oleh role yang berwenang dan menghasilkan audit event; jangan menyalin NIK penuh ke manifest atau audit.
-4. TripExecution start does not depend on PRE_TRIP readiness or crew roster confirmation and performs no automatic crew handoff.
-5. Saat Departure ditutup selesai atau dibatalkan, sistem membuat `departure_history_records` dan `departure_history_participants` sebagai snapshot immutable, termasuk Booking/Participant Reference, itinerary/Meeting Point, kru, ringkasan operasional, dan attendance/final roster.
-6. Jika Departure dibatalkan sebelum TripExecution dimulai, historical record tetap dapat dibuat dengan `trip_execution_id` nullable.
-7. Koreksi historis membuat revision baru; tidak menimpa revision lama. Data personal pada snapshot diminimalkan dan dapat dianonimkan melalui proses privacy terkontrol bila dasar retensinya berakhir.
-8. Restricted evidence disimpan terpisah dalam encrypted private object storage. Pengambilan, akses, ekspor, dan disclosure dicatat di audit log dengan reason/legal basis; audit tidak menyimpan dokumen/NIK penuh.
-9. Legal Hold menangguhkan deletion hanya pada subject yang dicatat pada case aktif. Setelah hold ditutup dan masa retensi berakhir, proses erasure/anonymization dapat dilanjutkan.
-
-Status allowlist Departure dan TripExecution tetap ditutup setelah state machine lintas domain diaudit; aturan snapshot/attendance di atas tidak bergantung pada tebakan status.
-
-### 10.2 SG-004 — minimal Departure crew roster transactions
-
-- List roster entries under the authorized Departure scope; never return private crew phone in the roster projection.
-- Add/edit/remove roster entries in ordinary database transactions. Validate Departure tenant/scope, CrewProfile existence and ACTIVE status for new or changed assignments, and a non-empty trimmed role label.
-- Persist server actor and timestamps; write AuditEvent for add/edit/remove. Apply the common idempotency and optimistic-concurrency conventions where the API contract requires them.
-- Do not acquire CrewRole locks, inspect other Departures, calculate overlap/buffer, enforce multi-role cardinality, or create PLANNED/CONFIRMED/ACTUALIZED states.
-- TripExecution start does not copy or transition Departure roster entries. Departure History finalization snapshots the current roster display name and role label without private phone.
-- Existing execution-bound CrewAssignment, if used for separate actual-execution facts, remains independent and does not require a source link to the Departure roster.
 
 ## 11. Booking expiry dan worker
 

@@ -121,7 +121,7 @@ Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan b
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] Logical Schema, Data Dictionary, DDL, and Prisma are aligned: 100 tables / 876 columns and eight migrations on main, including the SG-003 scope CHECK.
-- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-002 attendance and SG-004 roster remain explicitly proposed, not migrated.
+- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-004 roster persistence remains a separate implementation capability; physical attendance tracking is not part of V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
@@ -136,9 +136,6 @@ Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan b
 ## 8. Urutan kerja berikutnya
 
 1. Selesaikan audit semantik seluruh dokumentasi dan rekonsiliasi dokumen yang masih stale terhadap `main`.
-2. Setelah audit dokumentasi ditutup, review SG-002 bersama NUN dengan membahas keputusan bisnis yang masih terbuka satu per satu.
-3. Jangan menyiapkan migration atau memulai implementasi SG-002 sebelum keputusan NUN dan kontrak API/schema cukup matang serta product owner memberi instruksi implementasi.
-4. Workstream lain mengikuti urutan implementasi yang ditetapkan setelah audit; setiap dependensi ke Operations attendance port harus tetap dinyatakan sebagai dependency yang belum tersedia.
 5. Uji runtime database roles, audit redaction, Legal Hold/retention worker, Restricted Evidence authorization, seed/reference data, upgrade path, query plans, backup/restore, monitoring, dan rollout/rollback sebelum deployment.
 6. Keputusan bisnis NUN yang masih terbuka tetap berupa policy/configuration; jangan mengaktifkan policy tanpa persetujuan tertulis.
 

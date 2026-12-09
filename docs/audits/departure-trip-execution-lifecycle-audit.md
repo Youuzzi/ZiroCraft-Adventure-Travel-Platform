@@ -41,7 +41,7 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 - Lifecycle TripExecution terpisah dari status Booking dan lifecycle Departure. TripExecution melacak progres pelaksanaan; bukan arsip immutable.
 - Departure terminal menghasilkan snapshot `departure_history_records` yang immutable, termasuk ketika Departure dibatalkan sebelum pelaksanaan. Karena itu, `trip_execution_id` pada history boleh null.
 - Snapshot mencatat Departure/product/package/Meeting Point/itinerary/crew dan fakta operasional. Koreksi ditambahkan sebagai revisi baru; histori sebelumnya tidak ditimpa.
-- `departure_history_participants` menyimpan snapshot referensi peserta dan Booking beserta attendance/departure flags, tetapi tidak menyimpan nama, NIK, atau dokumen identitas. FK peserta boleh menjadi null setelah penghapusan yang sah, sementara snapshot opaque reference tetap dipertahankan.
+- ``departure_history_participants` menyimpan snapshot referensi peserta terdaftar dan Booking; tidak menyimpan kehadiran fisik, nama, NIK, atau dokumen identitas. FK peserta boleh menjadi null setelah penghapusan yang sah, sementara snapshot opaque reference tetap dipertahankan.
 
 ### 5. Checklist dan histori kru
 
@@ -64,5 +64,5 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 ## Item bisnis tersisa (bukan blocker desain)
 
-- Kebijakan pembatalan/refund customer tetap dibahas dengan NUN. Field attendance/check-in, API, timestamp, koreksi, authorization, dan history mapping adalah kontrak engineering ZiroCraft; late-arrival/walk-in/cancellation-after-check-in/zero-participant-finalization tetap SOP NUN, bukan keputusan schema Core.
+- Kebijakan pembatalan/refund customer tetap dibahas dengan NUN. Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta adalah SOP NUN melalui komunikasi personal; Core hanya menyediakan manifest peserta terdaftar. Tidak ada attendance/check-in contract di Core V1.
 - Penamaan/keunikan role kru dan scope/label checklist adalah konfigurasi operasional; schema tidak mengarang konten NUN.

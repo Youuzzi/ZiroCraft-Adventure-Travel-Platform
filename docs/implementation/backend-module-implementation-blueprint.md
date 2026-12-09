@@ -35,7 +35,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
 | Booking | Booking, participants, Private Trip Request/Offer, cancellation request | Belum ada runtime module |
 | Payment | Obligation, submission, verification, recognized transaction, refund/payout | Belum ada runtime module |
-| Operations | Manifest, attendance, TripExecution, checklist, Departure History | Belum ada runtime module |
+| Operations | Participant manifest, TripExecution, checklist, Departure History | Belum ada runtime module |
 | Crew | Crew profile, assignment, operational relationship | Belum ada runtime module |
 | Finance | Expense, adjustment, reconciliation, reports | Belum ada runtime module |
 | Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | Belum ada runtime module |
@@ -215,17 +215,17 @@ Payment stage amount, aggregate amount/status derivation (`UNPAID`/`PARTIALLY_PA
 
 ### Ownership dan use case
 
-Operations memiliki manifest, attendance, TripExecution, checklist ON_TRIP/POST_TRIP, operational events, dan Departure Historical Records. Crew memiliki CrewProfile, simple Departure crew roster, dan optional execution-bound actual CrewAssignment. Crew profile bukan otomatis akun staf.
+Operations menyediakan participant manifest, TripExecution, checklist ON_TRIP/POST_TRIP, operational events, dan Departure History. Crew memiliki CrewProfile, simple Departure crew roster, dan optional execution-bound actual CrewAssignment. Crew profile bukan otomatis akun staf.
 
-Use case: aggregate manifest dari semua Booking pada Departure, record check-in/attendance/actually-departed, maintain Departure roster, start/update/complete TripExecution, manage execution checklist/incident notes, dan finalize immutable Departure History.
+Use case: aggregate manifest dari Booking CONFIRMED dan CapacityAllocation eligible, maintain Departure roster, start/update/complete TripExecution, manage execution checklist/incident notes, dan finalize immutable Departure History. Tidak ada attendance/check-in atau actual-departure workflow.
 
 ### Invariants
 
-Registered participants berbeda dari actual attendance/actually departed. Manifest mencakup semua Booking di Departure. Participant PII hanya untuk role/permission berwenang. Crew profile, assigned crew, dan staff account tetap terpisah. Departure History adalah operational snapshot, bukan AuditEvent atau Restricted Evidence Archive. Koreksi history harus berupa controlled correction event.
+Manifest berisi peserta terdaftar dari Booking CONFIRMED dengan CapacityAllocation eligible; manifest bukan catatan kehadiran fisik. NUN mengonfirmasi kehadiran dan mengoordinasikan peserta di luar Core. Participant PII hanya untuk role/permission berwenang. Crew profile, assigned crew, dan staff account tetap terpisah. Departure History adalah operational snapshot, bukan AuditEvent atau Restricted Evidence Archive. Koreksi history harus berupa controlled correction event.
 
 ### Acceptance tests
 
-Manifest aggregation, duplicate participant prevention, attendance vs actual departure, crew assignment authorization, invalid lifecycle transition, finalization, immutable history, correction audit, PII masking/full access, dan private evidence denial.
+Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment authorization, invalid lifecycle transition, finalization, immutable history, PII masking/full access, dan private evidence denial.
 
 ## 12. Finance
 
@@ -302,7 +302,6 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 | Gap | Proposal | Modul terdampak |
 |---|---|---|
 | SG-001 | BookingParticipant direct-checkout persistence audit | Booking / public checkout participant forms |
-| SG-002 | DepartureParticipantAttendance | Operations / manifest |
 | SG-003 | No PRE_TRIP persistence; execution checklist scope limited to ON_TRIP/POST_TRIP | Operations / execution checklist templates |
 | SG-004 | Minimal DepartureCrewRosterEntry | Crew / Departure roster |
 | SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |

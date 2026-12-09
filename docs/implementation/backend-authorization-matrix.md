@@ -94,10 +94,6 @@
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
 | `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, fresh step-up, reason, audit |
 | `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
-| `operations.attendance.read` | Membaca attendance per Departure | Scope Departure; PII terpisah/masked |
-| `operations.attendance.manage` | Mark initial PRESENT/ABSENT/DEPARTED/NOT_DEPARTED state | Scope Departure; expectedVersion; actor/time audit |
-| `operations.attendance.correct` | Correct live attendance before history finalization | Scope Departure; non-empty reason, expectedVersion, before/after AuditEvent |
-| `operations.departure_history.revise` | Correct finalized Departure History | Fresh step-up, reason, expectedRevision; creates new immutable revision only |
 | `operations.execution.read` | Membaca TripExecution dan operational notes | Scope Departure; notes redacted sesuai klasifikasi |
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
 | `operations.checklist.read` | Read checklist | Scope assigned/authorized Departure |

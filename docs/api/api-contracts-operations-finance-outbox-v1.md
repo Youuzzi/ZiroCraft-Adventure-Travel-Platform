@@ -1,13 +1,13 @@
 # Kontrak API Detail V1 — Operations, Crew, Finance, Outbox, dan Audit
 
-> **Current SG-003/SG-004 authority:** The superseded PRE_TRIP preparation and planned-crew routes are not part of this API contract. Current V1 Operations API includes only ON_TRIP/POST_TRIP execution checklists and the minimal Departure-scoped crew roster. TripExecution start has no PRE_TRIP readiness or crew-roster confirmation dependency and performs no roster handoff. See [controlled amendment](../implementation/sg-003-sg-004-operational-simplification-amendment.md) and [minimal roster specification](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+> V1 Operations scope: participant manifest, TripExecution, ON_TRIP/POST_TRIP checklists, simple Departure crew roster, Departure History, Finance, Outbox, and Audit. Participant attendance confirmation and PRE_TRIP coordination remain NUN operating responsibilities.
 
 > Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
 
 ## 1. Prinsip
 
 - Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi source of truth untuk pemesanan dan uang.
-- Manifest mengagregasi BookingParticipant per Departure. Registered, present, dan actually departed adalah fakta yang berbeda.
+- Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
 - Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
 - CrewProfile adalah data kru operasional, bukan akun User/Admin.
 - Finance read-only terhadap source Booking/Payment/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord.
@@ -15,39 +15,22 @@
 - AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
 - Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
 
-## 2. Operations — Manifest dan attendance
+## 2. Operations — Participant Manifest
 
 ### 2.1 Manifest
 
-| Method & path | Permission | Response | Notes |
+| Method / endpoint | Permission | Request | Response / rules |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness | Admin-only; scope Departure |
-| GET `/admin/operations/departures/{departureId}/attendance` | `operations.attendance.read` | registrationStatus, attendanceStatus, departureStatus, version per participant | Active manifest excludes CANCELLED/RESCHEDULED; no public access |
+| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure scope | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness |
 
 Manifest rules:
-- Satu Departure dapat berisi banyak Booking; active manifest mengagregasi hanya Booking CONFIRMED dengan CapacityAllocation eligible. PENDING_PAYMENT/CANCELLED/EXPIRED/RELEASED tidak masuk active roster.
-- Satu Booking memiliki banyak BookingParticipant records.
-- Registered roster tidak sama dengan attendance dan tidak sama dengan actually departed.
+- Manifest mengagregasi peserta dari Booking `CONFIRMED` pada Departure terkait dan CapacityAllocation yang masih eligible.
+- Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, atau allocation `RELEASED` tidak masuk manifest aktif.
+- Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
+- Core V1 tidak menyediakan check-in, hadir/tidak hadir, actual-departure status, QR/GPS attendance, atau attendance correction.
+- Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta dilakukan NUN secara personal melalui kanal operasional seperti WhatsApp.
 - Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
-- Data peserta dikumpulkan langsung pada checkout website. Booking tidak boleh dibuat dengan participant record fiktif atau placeholder untuk memenuhi jumlah; validasi kelengkapan `participants[]` dilakukan sebelum commit.
 
-### 2.2 Attendance recording — SG-002
-
-| Method & path | Permission | Request | Response / invariant |
-|---|---|---|---|
-| PUT `/admin/operations/departures/{departureId}/attendance/{attendanceId}` | `operations.attendance.manage` | One state axis (`attendanceStatus` or `departureStatus`), `expectedVersion` | Updated operational state; actor/time server-side |
-| POST `/admin/operations/departures/{departureId}/attendance/{attendanceId}/correct` | `operations.attendance.correct` | corrected axis/value, `expectedVersion`, non-empty `reason` | Corrected operational state + AuditEvent; only before history finalization |
-| POST `/admin/operations/departures/{departureId}/attendance/finalize` | `operations.departure_history.finalize` + step-up per policy | `expectedDepartureVersion`, reason | Immutable DepartureHistoryRecord revision + participant snapshots |
-
-Attendance row has separate registrationStatus (ACTIVE/CANCELLED/RESCHEDULED), attendanceStatus (PENDING/PRESENT/ABSENT), and departureStatus (PENDING/DEPARTED/NOT_DEPARTED). Valid combinations: PENDING/PENDING; PRESENT/PENDING; PRESENT/DEPARTED; PRESENT/NOT_DEPARTED; ABSENT/NOT_DEPARTED. ABSENT atomically sets NOT_DEPARTED. DEPARTED requires PRESENT. CANCELLED/RESCHEDULED is terminal and excluded from active manifest. Same-state duplicate is idempotent; conflicting changes require correction permission, reason, expectedVersion, and AuditEvent.
-
-**Blocking schema gap:** DepartureHistoryParticipant only stores nullable was_present/actually_departed/attendance_recorded_at as an immutable history snapshot. Add operational DepartureParticipantAttendance. Create one row per BookingParticipant only when Booking becomes CONFIRMED (not during PENDING_PAYMENT checkout), through Booking confirmation's Operations application port in the same transaction; the confirmation trigger is settled: a verified aggregate initial DP payment of at least 50% and less than 100% of the total Booking amount, or verified FULL payment (100%), transitions Booking to CONFIRMED. Payment is evaluated at Booking level, not per participant. Late-arrival and other attendance policies remain separate NUN decisions. Booking confirmation retry must not duplicate attendance rows. Booking cancellation/reschedule before check-in updates registrationStatus through the Operations port.
-
-Before history finalization, every ACTIVE participant must have terminal attendance/departure decisions; CANCELLED/RESCHEDULED registrations are excluded from active completeness but retained in snapshot with registrationStatus. Snapshot maps status axes into was_present/actually_departed and includes registration_status_snapshot/departure_recorded_at. After finalization, attendance rows and old history revisions are immutable; corrections create a new DepartureHistoryRecord revision using `operations.departure_history.revise`.
-
-
-
-| POST `/admin/operations/departure-history/{historyId}/revisions` | `operations.departure_history.revise` + fresh step-up | `reason`, participant correction set, `expectedRevision` | New immutable history revision; old revisions untouched |
 
 ## 3. TripExecution and execution checklists
 
@@ -119,7 +102,7 @@ If actual crew participation is recorded during an IN_PROGRESS TripExecution, it
 | GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
 | POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt`, reason | New immutable DepartureHistoryRecord revision |
 
-History snapshot includes relevant product/mountain, schedule, Departure, guide/crew, Booking references, participant reference, attendance, actually departed and operational facts. Do not copy full NIK, payment evidence, Restricted Evidence, or unnecessary PII.
+History snapshot includes relevant product/mountain, schedule, Departure, Meeting Point, itinerary, crew, Booking references, and registered participant references. It does not represent physical attendance or actual-departure verification. Do not copy full NIK, payment evidence, Restricted Evidence, or unnecessary PII.
 
 History is immutable after finalization. Correction creates a new revision with actor/reason and preserves previous revision. Participant identity link may later be nulled/anonymized while participant reference snapshot remains for historical traceability.
 
@@ -242,7 +225,6 @@ Retention worker harus:
 
 ## 9. Permission catalog additions
 
-- Operations: `operations.attendance.manage`, `operations.attendance.correct`, `operations.departure_history.read`, `operations.departure_history.finalize`, `operations.departure_history.revise`, `operations.crew.roster.read`, `operations.crew.roster.manage`, `operations.crew.actual.manage` (only if the separate execution-only workflow is retained), `crew.manage`, `crew.read`, `crew.pii.read`.
 - Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
 - Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
 - Audit/evidence/retention: `evidence.intake`, `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
@@ -254,7 +236,6 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 
 | Error code | HTTP | When |
 |---|---:|---|
-| `ATTENDANCE_SCHEMA_NOT_READY` | 409 | Operational attendance table/contract belum tersedia |
 | `PARTICIPANT_NOT_ON_DEPARTURE` | 404 | Participant bukan anggota Departure |
 | `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
@@ -271,7 +252,7 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 
 ## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
 
-1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot (SG-002).
+1. Implementasikan read-only participant manifest dari Booking CONFIRMED dan CapacityAllocation yang eligible; tidak ada attendance subsystem.
 2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
 3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
 4. Implementasikan retention/Legal Hold worker dan deletion propagation.
@@ -280,4 +261,4 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-002 live attendance remains a schema/runtime gap. SG-003 has no PRE_TRIP persistence; checklist templates are ON_TRIP/POST_TRIP only. SG-004's simple Departure roster contract is documented, but its roster persistence migration remains pending. See [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).
+SG-003 has no PRE_TRIP persistence; checklist templates are ON_TRIP/POST_TRIP only. SG-004's simple Departure roster contract is documented, but its roster persistence migration remains pending. See [Schema Gap Resolution Blueprint](../implementation/schema-gap-resolution-blueprint.md).

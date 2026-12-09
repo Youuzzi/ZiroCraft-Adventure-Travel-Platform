@@ -112,7 +112,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 6. Buat BookingAddOn, price/terms/refund-policy/itinerary snapshots, dan PaymentObligation melalui owning module ports.
 7. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
 8. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
-9. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT dan belum membuat attendance row.
+9. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT; peserta belum masuk manifest sampai Booking menjadi CONFIRMED.
 
 Checkout mengirim participants[] dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan participantCount, seluruh required fields dan satu `bookerAttestation: true`, serta upload intent terikat pada context+slot yang benar. Tidak ada konfirmasi individual, customer-facing participant intake token/invitation link, OTP, atau endpoint intake terpisah. Ephemeral participant slots hanya dipakai backend untuk mengikat temporary KTP upload ke peserta yang benar. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
@@ -120,9 +120,12 @@ Urutan internal create Booking vs allocate counter boleh mengikuti implementasi 
 
 > Detailed contract and current design gates: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). The context is bound to one typed Departure or PrivateTripOffer target, not merely participant_count.
 
-#### 4.2.2 Booking confirmation and attendance registration
+#### 4.2.2 Booking confirmation and Departure manifest
 
-Attendance is not created during public checkout because the new Booking is PENDING_PAYMENT. When Booking later transitions to CONFIRMED, the Booking confirmation use case invokes `Operations.RegisterDepartureParticipants` in the same PostgreSQL transaction as Booking.status/confirmed_at. Operations creates one ACTIVE/PENDING/PENDING DepartureParticipantAttendance per BookingParticipant; duplicate confirmation is idempotent. If Operations registration fails, Booking confirmation rolls back. Payment verification triggers the Booking confirmation use case but never writes Operations tables directly. The confirmation trigger is settled: a verified aggregate Booking-level DP payment (minimum 50%, below 100% of the total Booking amount) or verified FULL payment (100%) transitions Booking to CONFIRMED. Payment is not allocated to individual participants. Late-arrival and other attendance policies remain separate NUN decisions. See [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md).
+Booking confirmation does not create attendance rows and does not invoke an Operations attendance port. Once Booking becomes `CONFIRMED`, its participant rows become eligible for the Departure manifest when the related CapacityAllocation remains eligible. Operations reads this data through a manifest query/read interface; it does not copy participant rows into an attendance aggregate.
+
+NUN owns personal attendance confirmation, reminders, late-arrival handling, and participant coordination through its operational channels (for example WhatsApp). Core V1 does not persist check-in, present/absent, or actual-departure outcomes.
+
 
 ### 4.2.1 Checkout-bound Restricted Evidence upload
 
@@ -149,7 +152,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 3. Jika accepted, Payment membuat satu PaymentTransaction yang diakui dan menghitung ulang obligation.
 4. Payment meminta BookingPaymentTransitionPort untuk menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran.
 5. Jika transisi membuat Booking `CONFIRMED`, Booking confirmation orchestrator memanggil `Operations.RegisterDepartureParticipants` setelah payment records dikunci, dalam transaction context PostgreSQL yang sama. Kegagalan Operations membatalkan transisi CONFIRMED dan seluruh perubahan payment terkait.
-6. Payment, Booking history, Operations attendance (hanya jika CONFIRMED), AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
+6. Payment, Booking history, AuditEvent dan Outbox disimpan sesuai satu transaction boundary yang disepakati.
 7. Finance hanya membaca PaymentTransaction dan Booking facts; tidak ikut memutuskan atau mengubah status.
 
 Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, jangan mengubahnya diam-diam menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
@@ -163,13 +166,13 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas module, janga
 
 ### 4.6 Operations dan Departure History
 
-> Live attendance, Booking confirmation registration, two-axis state, and post-finalization revision: [SG-002 Design V1](./sg-002-departure-participant-attendance-design.md).
+
 
  > SG-004 current contract: Operations owns the simple Departure-scoped crew roster described in [Minimal Departure Crew Roster Specification](./sg-004-minimal-departure-crew-roster-specification.md). No Scheduling overlap port, CrewRole catalogue, planned lifecycle, or TripExecution handoff is required. CrewProfile remains separate from User identity; no direct cross-module table writes are allowed.
 
  > SG-003 current contract: no PRE_TRIP operational persistence or readiness gate. Participant guidance is existing CMS editorial content; offline coordination remains NUN's process.
 
-Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking CONFIRMED dan CapacityAllocation eligible; Booking PENDING_PAYMENT/CANCELLED/EXPIRED/RELEASED tidak masuk active manifest. Booking confirmation orchestrator mendaftarkan peserta ke Operations melalui application port dalam transaction context yang sama; initial PENDING_PAYMENT checkout tidak membuat attendance row. Cancellation/reschedule setelah confirmation mengubah registration_status menjadi CANCELLED/RESCHEDULED melalui Operations port; rows tetap dipertahankan tetapi dikecualikan dari active roster. Live attendance mencatat registrationStatus ACTIVE/CANCELLED/RESCHEDULED, attendanceStatus PENDING/PRESENT/ABSENT, dan departureStatus PENDING/DEPARTED/NOT_DEPARTED dengan kombinasi yang divalidasi SG-002. Snapshot final menyimpan registration status dan dua fakta operasional terpisah. PRE_TRIP participant guidance remains CMS editorial content; Operations does not persist DeparturePreparation and Scheduling has no readiness-invalidation integration. The Departure crew roster is an Operations-owned simple record; Scheduling has no crew-overlap port and TripExecution start performs no crew handoff. Departure History snapshots the current crew display names and role labels without private phone. Finalisasi Departure History also preserves attendance/participant operational facts; it does not copy full NIK or identity documents. AuditEvent records actor and corrections.
+Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking CONFIRMED dan CapacityAllocation eligible; Booking PENDING_PAYMENT/CANCELLED/EXPIRED/RELEASED tidak masuk active manifest. Booking confirmation tidak membuat attendance record atau memanggil Operations registration port. Manifest merupakan read model dari peserta Booking CONFIRMED dan CapacityAllocation eligible. NUN mengonfirmasi kehadiran dan mengoordinasikan peserta secara personal melalui WhatsApp atau kanal operasional lain. Departure History menyimpan snapshot referensi peserta terdaftar, bukan status kehadiran fisik. PRE_TRIP participant guidance remains CMS editorial content; Operations does not persist DeparturePreparation and Scheduling has no readiness-invalidation integration. The Departure crew roster is an Operations-owned simple record; Scheduling has no crew-overlap port and TripExecution start performs no crew handoff. Departure History snapshots the current crew display names and role labels without private phone. Finalisasi Departure History also preserves attendance/participant operational facts; it does not copy full NIK or identity documents. AuditEvent records actor and corrections.
 
 ### 4.7 Finance read and reconciliation
 
@@ -287,4 +290,4 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 
 
-Schema gap proposals for direct-checkout participant persistence, checkout-bound Restricted Evidence upload, MediaAsset purpose classification, operational attendance, and the minimal Departure crew roster are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md), and the [SG-004 minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md). The detailed MediaAsset purpose/owner map, `MediaAssetUploadIntent` source binding, eight association-purpose guards, and backfill plan are specified in [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md); do not introduce generic cross-domain media attach workarounds. The integration contracts must not use workarounds that violate those boundaries.
+Schema gap proposals for direct-checkout participant persistence, checkout-bound Restricted Evidence upload, MediaAsset purpose classification, and the minimal Departure crew roster are consolidated in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md), [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md), and the [SG-004 minimal roster specification](./sg-004-minimal-departure-crew-roster-specification.md). The detailed MediaAsset purpose/owner map, `MediaAssetUploadIntent` source binding, eight association-purpose guards, and backfill plan are specified in [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md); do not introduce generic cross-domain media attach workarounds. The integration contracts must not use workarounds that violate those boundaries.

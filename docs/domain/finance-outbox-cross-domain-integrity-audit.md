@@ -11,7 +11,7 @@
 ## Payment and refund source-of-truth
 - PaymentObligation is the amount owed by a Booking; PaymentSubmission is a payer claim/evidence; PaymentTransaction is recognized money received.
 - A submission is not a transaction until verified/recognized. Rejected claims may be resubmitted; an accepted payment stage cannot produce a second recognized transaction.
-- FULL is one 100% payment stage. DEPOSIT_AND_BALANCE is one aggregate Booking-level DP payment of at least 50% and less than 100% of the total obligation, followed by one BALANCE payment for the entire remaining amount. Payment is not allocated to individual participants; group collection arrangements are outside system scope.
+- FULL is one 100% payment stage. DEPOSIT_AND_BALANCE is one aggregate Booking-level DP payment using exactly one of the fixed choices 50%, 60%, or 70% of the total obligation, followed by one BALANCE payment for the entire remaining amount. Payment is not allocated to individual participants; group collection arrangements are outside system scope.
 - Refund is an approved/managed obligation; RefundPayout is money actually sent; RefundPayoutAttempt is an execution attempt. Failed attempts do not count as money out.
 - Refund PAID is derived from successful payout totals and proof/reference, not merely approval. Refund ceiling and payout aggregation are checked under canonical source locks.
 - Finance views must not expose private proof documents to users without the separate payment-evidence permission.

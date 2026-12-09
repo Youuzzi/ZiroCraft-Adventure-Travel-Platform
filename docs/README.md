@@ -54,17 +54,8 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-001 / SG-008 — Frontend Integration Specification](implementation/sg-001-sg-008-frontend-integration-specification.md)
 - [SG-001 / SG-008 — Documentation and Test Traceability](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
 - [SG-001 / SG-008 — Documentation Closure Plan](implementation/sg-001-sg-008-documentation-closure-plan.md)
-- [SG-001 / SG-008 — Documentation Closure Review](implementation/sg-001-sg-008-documentation-closure-review.md) — HISTORICAL REVIEW SNAPSHOT; controlled expiry discrepancy later closed by PR #55 and repository-wide reconciliation PR #61.
-- [SG-003 — PRE_TRIP Frontend Integration Specification](implementation/sg-003-frontend-integration-specification.md) — HISTORICAL/SUPERSEDED; do not build this workflow.
-- [SG-003 — Documentation Closure Review](implementation/sg-003-documentation-closure-review.md) — HISTORICAL/SUPERSEDED by PR #60.
-- [SG-004 — Planned Crew Frontend Integration Specification](implementation/sg-004-frontend-integration-specification.md) — HISTORICAL/SUPERSEDED; use the minimal roster specification instead.
-- [SG-004 — Documentation Closure Review](implementation/sg-004-documentation-closure-review.md) — HISTORICAL/SUPERSEDED by PR #60.
-- [SG-003/SG-004 Controlled Operational Simplification](implementation/sg-003-sg-004-operational-simplification-amendment.md) — current V1 authority for simplified operations.
-- [SG-004 Minimal Departure Crew Roster](implementation/sg-004-minimal-departure-crew-roster-specification.md) — current proposed roster persistence/API/UI contract.
-- [SG-001 — 15-Minute Payment Expiry API Amendment Record](implementation/sg-001-15-minute-payment-expiry-contract-change-proposal.md) — controlled amendment record; canonical semantics are in the Booking/Payment API contract.
-- [SG-003 — Departure PRE_TRIP Preparation Design V1](implementation/sg-003-departure-preparation-design.md) — HISTORICAL/SUPERSEDED; PRE_TRIP readiness subsystem is excluded from V1.
-- [SG-004 — Planned Crew Assignment Design V1](implementation/sg-004-planned-crew-assignment-design.md) — HISTORICAL/SUPERSEDED; use the minimal Departure roster specification.
-- [SG-002 — Departure Participant Attendance Design V1](implementation/sg-002-departure-participant-attendance-design.md) — design reference for the participant attendance and Operations registration contract.
+- [SG-003/SG-004 Controlled Operational Simplification](implementation/sg-003-sg-004-operational-simplification-amendment.md) — V1 operating model for participant guidance and crew coordination.
+- [SG-004 Minimal Departure Crew Roster](implementation/sg-004-minimal-departure-crew-roster-specification.md) — V1 roster persistence/API/UI contract.
 - [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
@@ -82,4 +73,3 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Audit CMS, publikasi, versi konten, dan media](audits/cms-publication-versioning-media-audit.md)
 - [Audit Identity, Access, Audit Trail, dan perlindungan data](audits/identity-access-audit-trail.md)
 - [Audit Finance, batas Payment, rekonsiliasi, dan Outbox](audits/finance-outbox-reconciliation-audit.md)
-- [Audit dokumentasi seluruh repository — 9 Desember 2026](audits/repository-wide-documentation-audit-2026-12-09.md)

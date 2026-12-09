@@ -1,6 +1,6 @@
 # Audit Teknis Domain
 
-Dokumen audit berikut menjadi catatan hasil review lintas domain sebelum dan selama implementasi backend. Keputusan bisnis NUN yang belum disepakati tetap ditandai sebagai non-blocker desain dan tidak boleh ditebak.
+Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunakan sebagai acuan implementasi backend. Keputusan bisnis NUN yang belum disepakati tetap ditandai sebagai non-blocker desain dan tidak boleh ditebak.
 
 - [Audit Departure dan Trip Execution](./departure-trip-execution-lifecycle-audit.md) — Departure, Meeting Point, kapasitas, manifest, pembatalan/reschedule oleh operator, TripExecution, kru/checklist, dan Departure History.
 - [Audit Private Trip Request dan Offer](./private-trip-request-offer-lifecycle-audit.md) — Request, revisi Offer, acceptance, snapshot, dan konversi atomik menjadi Departure/Booking/Payment/Capacity.

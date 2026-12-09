@@ -1,7 +1,5 @@
 # SG-001 / SG-008 Documentation and Test Traceability V1
 
-> **SG-003/SG-004 amendment notice:** Historical SG-003/SG-004 traceability rows in this index must be read under the current [controlled operational simplification amendment](./sg-003-sg-004-operational-simplification-amendment.md): SG-003 has no PRE_TRIP readiness subsystem; SG-004 retains a minimal Departure crew roster only. Reconcile scenario IDs and implementation readiness before closure.
-
 
 > Status: **DOCUMENTATION COMPLETION TRACKER — TEST EXECUTION DEFERRED UNTIL IMPLEMENTATION.** This living document links the frozen requirements to implementation specifications, frontend behavior, test design, and release evidence. It does not claim that runtime code or E2E tests exist.
 
@@ -34,7 +32,7 @@ Frozen documents remain authoritative and must not be edited during ordinary imp
 - Current schema includes Booker-level attestation, participant intake fields/version, PublicCheckoutContext, CheckoutParticipantSlot, and TemporaryRestrictedUpload.
 - DP API/application rule permits only one aggregate Booking-level DP choice of 50%, 60%, or 70%; the database retains its broad >=50% and <100% integrity CHECK; FULL remains 100%. One Booking has one PaymentObligation and no participant-level payment allocation/status.
 - CI evidence previously recorded in the design and readiness documents validates Prisma, clean PostgreSQL migration/catalog assertions, lint, typecheck, tests, and build.
-- Public checkout runtime, application-layer encryption/age service, Restricted Evidence storage/scanner adapter, frontend, and SG-002 confirmation integration are not implemented.
+- Public checkout runtime, application-layer encryption/age service, Restricted Evidence storage/scanner adapter, frontend, and confirmed-Booking manifest eligibility are not implemented.
 
 ### SG-008
 - Engineering design closed and frozen through PR #44.
@@ -73,7 +71,7 @@ No production database migration, provider provisioning, populated target prefli
 | SG001-EXP-003 | Payment succeeds after expiry or timestamp is ambiguous | API + Admin workflow | No automatic reactivation; payment enters reconciliation; no oversell; refund path if capacity unavailable |
 | SG001-EXP-004 | Concurrent expiry worker and payment callback | PostgreSQL concurrency + provider adapter | Deterministic single outcome; no double capacity release or duplicate confirmation |
 | SG001-EXP-005 | Frontend countdown reaches deadline and refreshes server state | Frontend component + API integration | Client cannot extend deadline, confirm payment, or reacquire capacity; expired guidance follows authoritative API state |
-| SG001-OPS-001 | Confirmation + SG-002 registration succeeds atomically | PostgreSQL integration | One attendance row per participant and Booking confirmed |
+| SG001-OPS-001 | Confirmed Booking becomes eligible for Departure manifest | PostgreSQL integration | Manifest returns only confirmed Booking participants with eligible CapacityAllocation |
 | SG001-OPS-002 | Operations port fails or confirmation retried | PostgreSQL concurrency | Whole confirmation rolls back; retry is idempotent |
 | SG001-PRIV-001 | Encryption, masking, restricted search/metadata/file permissions, audit redaction | Security + integration | Least privilege; no PII/evidence leakage |
 | SG001-FE-001 | Browser checkout, upload states, lost response retry, payment status | Browser E2E | First-party journey works; no duplicate Booking or false confirmation |
