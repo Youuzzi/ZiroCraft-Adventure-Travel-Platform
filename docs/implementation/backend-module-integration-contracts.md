@@ -138,17 +138,19 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 
 ### 4.2.1 Input NIK dan perlindungan PII checkout
 
-KTP diunggah sebelum Booking dan BookingParticipant permanen ada. Karena itu Booking tidak boleh dibuat lebih awal hanya untuk memperoleh ID peserta. Gunakan anonymous checkout context, server-issued participant slots, temporary upload intents, private quarantine storage, dan scanner. Browser menerima short-lived write-only upload authorization; ini transport internal website, bukan link intake/payment dan tidak dikirim keluar.
-
-Pada submit Booking, orchestrator memvalidasi checkout context, target, slot peserta, jumlah peserta, seluruh field wajib, NIK 16 digit, usia, harga, dan kapasitas. Satu SQL transaction membuat Booking/BookingParticipant, price snapshot, PaymentObligation, CapacityAllocation, access grant, status history, audit, Outbox, dan idempotency record. Tidak ada upload file identitas, RestrictedEvidenceRecord KTP, atau operasi storage yang harus diklaim. SQL rollback tidak boleh meninggalkan Booking/peserta/alokasi parsial.
-
-Temporary cleanup memakai reservation DB yang eksplisit: setelah grace period dan pemeriksaan Legal Hold, worker mengunci row TemporaryRestrictedUpload dan mengubah EXPIRED/REVOKED menjadi DELETING secara conditional. Hanya setelah commit reservation worker menghapus exact object version di storage lalu menandai DELETED. Claim hanya menerima UPLOADED+CLEAN+belum expired+belum claimed; DELETING/DELETED tidak dapat di-claim. Claim dan cleanup bersaing pada row yang sama sehingga hanya satu yang menang. Kegagalan delete tetap DELETING untuk retry. Cleanup tidak boleh memakai automatic bucket lifecycle deletion pada quarantine namespace bersama, dan tidak mengunci Departure/Booking. CLAIMED object tidak boleh dihapus. KTP tidak menggunakan MediaAsset/CMS. Rincian lifecycle, scanner failure, RBAC, audit, dan test contract ada di [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
+- Checkout mengirim NIK sebagai string 16 digit dalam object peserta.
+- Backend memvalidasi format, mengenkripsi NIK sebelum persistence, dan tidak mengembalikan NIK lengkap pada response publik.
+- Tidak ada endpoint upload KTP, temporary upload intent, storage quarantine, scanner, atau RestrictedEvidenceRecord KTP.
+- Slot peserta mengikat setiap object peserta pada satu slot server-issued; slot bukan credential dan tidak memuat PII.
+- Booking hanya dibuat setelah seluruh data peserta dan satu Booker-level attestation valid.
+- Tidak ada penyimpanan NIK pada browser storage, analytics, log, tracing, atau error telemetry.
+- NIK lengkap hanya dapat dibaca Admin melalui permission PII terpisah, scope Booking/participant/Departure, alasan akses, dan audit.
 
 ### 4.3 Private Trip Offer acceptance
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
 
-**IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → TemporaryRestrictedUpload (urut UUID) → Booking → PaymentObligation.**
+**IdempotencyRecord (jika digunakan) → PrivateTripRequest → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.**
 
 Orchestrator memvalidasi recipient access, offer status/expiry, request relation, product/currency/participant count, accepted price, Meeting Point dan itinerary snapshot; lalu membuat/menetapkan Departure, Booking, GROUP allocation, PaymentObligation, audit, outbox dan idempotency result. Hanya satu Offer per Request dapat diterima dan satu Offer menghasilkan paling banyak satu Booking.
 
