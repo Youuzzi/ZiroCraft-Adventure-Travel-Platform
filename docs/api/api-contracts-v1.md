@@ -330,7 +330,7 @@ Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor ti
 
 ## 10. Idempotency dan konkurensi
 
-Header `Idempotency-Key` wajib untuk mutasi yang dapat membuat transaksi, mengubah status sensitif, mengalokasikan kapasitas, mengakui pembayaran, membuat payout, atau menjadwalkan side effect.
+Header `Idempotency-Key` wajib untuk mutasi yang membuat resource atau upload intent, mengubah revision/publikasi/relasi, membuat transaksi, mengubah status sensitif, mengalokasikan kapasitas, mengakui pembayaran, membuat payout, atau menjadwalkan side effect. Pengecualian hanya berlaku jika tabel kontrak secara eksplisit menandai `—`.
 
 Server menyimpan scope operasi/pemanggil, key, hash payload kanonis, status/hasil, reference hasil, dan waktu. Key sama + payload sama mengembalikan hasil operasi pertama. Key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`. Hasil operasi tetap tunduk pada otorisasi; key tidak dapat digunakan untuk membaca resource milik aktor lain.
 
