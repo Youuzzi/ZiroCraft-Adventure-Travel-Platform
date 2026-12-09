@@ -28,7 +28,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /trip/private-trip | Penjelasan Private Trip | CMS dan katalog |
 | /experience/:slug | Kategori pengalaman seperti Camping/Tektok | Taksonomi pengalaman |
 | /about | Tentang perusahaan | CMS |
-| /gallery | Galeri | CMS/media |
+| /gallery | Galeri | Page CMS yang dipublikasikan dengan snapshot/relasi galeri tertanam; bukan endpoint Gallery mandiri |
 | /contact | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
 | /faq | Pertanyaan umum | CMS |
 | /terms | Syarat dan ketentuan | CMS |
