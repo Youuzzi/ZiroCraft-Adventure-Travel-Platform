@@ -37,7 +37,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
 | Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking yang dipilih pada 50%, 60%, atau 70%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
-| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap menunggu NUN |
+| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Tidak melunasi sampai H-3 menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund. |
 | Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
 | Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
 | Pilihan FULL/DP | Payment plan tersimpan pada kewajiban | CONFIRMED: semua produk Open Trip dan Private Trip mendukung DP; FULL tetap tersedia |
@@ -66,7 +66,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - Arti nilai dan apakah penyesuaian berlaku per peserta atau per Booking ditetapkan NUN; tidak menjadi CHECK sign di database.
 
 ### 4.4 Peserta dan PII
-- [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, foto KTP, emergency contact name/relationship/phone. WNI-only adalah eligibility policy V1 dan tidak dikirim sebagai field nationality/region. Health/allergy notes optional.
+- [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, tanpa upload foto KTP, emergency contact name/relationship/phone. WNI-only adalah eligibility policy V1 dan tidak dikirim sebagai field nationality/region. Health/allergy notes optional.
 - [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Satu Booker dapat mengisi seluruh form peserta dalam satu sesi checkout website; tidak ada konfirmasi individual, participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
@@ -116,7 +116,7 @@ Butir berikut hanya memerlukan keputusan NUN bila policy/fitur terkait benar-ben
 1. **Penyesuaian harga Meeting Point:** hanya jika NUN menggunakan nilai penyesuaian non-nol. NUN menetapkan nilai komersial dan apakah berlaku per peserta atau per Booking. Jika seluruh Meeting Point berharga sama, gunakan nilai nol dan tidak perlu keputusan tambahan.
 2. **Pembatalan yang diminta peserta:** kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, penggantian peserta, dan reschedule. Ini berbeda dari pembatalan oleh NUN yang sudah CONFIRMED.
 3. **SLA refund:** titik awal penghitungan dan tenggat yang boleh dijanjikan kepada pelanggan. Jangan menampilkan target tujuh hari atau tenggat lain sebelum ditetapkan.
-4. **Konsekuensi pelunasan H-3 bagi peserta yang masih dapat dihubungi:** masih menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final.
+4. **Konsekuensi pelunasan H-3:** sudah CONFIRMED; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund.
 5. **Retensi data:** durasi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN. ZiroCraft menentukan mekanisme retensi, Legal Hold, penghapusan, dan propagasi ke backup.
 6. **Isi dan versi kebijakan refund resmi:** konten yang akan ditampilkan kepada pelanggan sebelum checkout berbayar production diaktifkan.
 7. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
