@@ -346,7 +346,7 @@ Rules:
 - Refund ceiling is checked transactionally against source PaymentTransaction and PaymentObligation; no over-refund.
 - Resolution pembatalan oleh operator `FULL_REFUND` berarti 100% dana yang telah diterima; backend menghitung refund yang terhubung ke transaksi sumber. Request tidak boleh menerima nominal bebas dari client.
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
-- Kebijakan pembatalan yang diminta peserta masih menunggu keputusan NUN; jangan mengarang aturan eligibility atau nominal otomatis.
+- Kebijakan pembatalan peserta mengikuti Tigadewa: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 termasuk H-0 0% dari nominal yang dibayar untuk peserta terkait. Reschedule satu kali minimal H-7, gratis, harga sama, sesuai ketersediaan.
 
 ## 8. Izin dan akses data sensitif
 
