@@ -399,7 +399,7 @@ Required evidence:
 ## 10. Open engineering decisions before runtime PR
 
 These are ZiroCraft implementation/deployment choices, not unresolved NUN business policies:
-1. Select object storage provider and define credentials, bucket separation (quarantine/private/public delivery), and lifecycle policy.
+1. Pilih penyedia object storage dan tetapkan kredensial, pemisahan bucket (quarantine/private/public delivery), serta lifecycle policy.
 2. Select malware scanner and authenticated callback/worker topology.
 3. Tetapkan allowlist MIME/ukuran/dimensi gambar dan varian transformasi (thumbnail/card/hero/OG); jangan mengunci URL khusus provider pada API.
 4. Select CDN/delivery URL strategy and expiry/cache behavior.
@@ -416,7 +416,7 @@ CMS runtime coding may start only when:
 2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
 4. Migration MediaAsset.purpose SG-008 dan guard purpose-mismatch sudah digabung melalui PR #46. Sebelum runtime list/read/attach media CMS, jalankan preflight DB/storage pada target berisi data dan verifikasi adapter provider/scanner. **Jangan membuat ulang migration; runtime tetap diblokir sampai gerbang lingkungan terpenuhi.**
-5. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
+5. Kontrak storage adapter, alur quarantine/scan, dan kebijakan public delivery ditetapkan pada tingkat interface yang netral terhadap provider.
 6. Matriks permission dan data traceability memetakan setiap use case CMS ke owner model, service, endpoint/worker, permission, dan test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
 8. No V1 exclusion is reintroduced by an implementation PR.
