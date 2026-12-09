@@ -198,7 +198,9 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 1. Durasi retensi per kategori PII/evidence serta dasar hukum dan kewenangan Legal Hold yang wajib dipenuhi NUN. Field peserta wajib dan kontak darurat sudah CONFIRMED pada Register Keputusan Bisnis.
 2. Kebijakan pembatalan/refund yang diminta peserta, termasuk kelayakan, jendela waktu, perlakuan DP, nominal refund/potongan, alasan, penggantian peserta, dan reschedule. Pembatalan oleh NUN (refund 100% dana diterima atau reschedule tanpa biaya) sudah CONFIRMED.
 3. Konsekuensi H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
-4. Penyesuaian harga Meeting Point hanya jika ada nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.\n5. SLA refund yang akan dijanjikan kepada pelanggan, bila proses tersebut akan diotomatisasi atau dipublikasikan.\n5. SLA refund yang dijanjikan kepada pelanggan, jika NUN ingin mengotomatisasi atau mempublikasikannya.
+4. Penyesuaian harga Meeting Point hanya jika ada nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
+5. SLA refund yang akan dijanjikan kepada pelanggan, bila proses tersebut akan diotomatisasi atau dipublikasikan.
+5. SLA refund yang dijanjikan kepada pelanggan, jika NUN ingin mengotomatisasi atau mempublikasikannya.
 
 Masa berlaku instruksi BALANCE, jendela resubmission, model exception under/overpayment, locking, parameter PostgreSQL, serta mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft. Pilihan DP 50/60/70, FULL 100%, deadline H-3, expiry instruksi awal 15 menit, dan late-payment reconciliation sudah CLOSED.
 
