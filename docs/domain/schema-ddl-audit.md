@@ -14,7 +14,7 @@
 | CHECK constraints | 198 (197 main baseline + 1 SG-003 execution-scope constraint) |
 | User-defined triggers | 53 |
 | SG-003 PRE_TRIP template scope | Rejected by CHECK; only ON_TRIP/POST_TRIP |
-| SG-004 Departure roster table | Not migrated; documented proposal only |
+| SG-004 Departure roster table | Not migrated; minimal roster contract is defined, persistence migration remains pending |
 
 The logical schema, data dictionary, DDL design, Prisma schema, and migration chain are the source set for this audit. Any table/column mismatch must be resolved before implementation work proceeds. The migration/catalog CI proves a clean PostgreSQL 18.7 database can be migrated and the asserted constraints/indexes/triggers exist; it does not prove populated production data safety or runtime behavior.
 
@@ -41,7 +41,7 @@ The logical schema, data dictionary, DDL design, Prisma schema, and migration ch
 - operational_checklists.scope is ON_TRIP or POST_TRIP only; no PRE_TRIP preparation/readiness model exists.
 - ChecklistRecord remains execution-bound to TripExecution.
 - CrewProfile and CrewAssignment are existing models; CrewAssignment remains execution-bound.
-- The minimal Departure crew roster is a proposed separate record, not an extension of CrewAssignment and not yet migrated.
+- The minimal Departure crew roster is a separately defined record contract, not an extension of CrewAssignment; its persistence migration is not yet implemented.
 
 ## 4. CI verification boundary
 
