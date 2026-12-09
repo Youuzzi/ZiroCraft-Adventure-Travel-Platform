@@ -1,6 +1,6 @@
 # Audit Finance, Batas Payment, Rekonsiliasi, dan Transactional Outbox
 
-> Status: audit teknis V1, 5 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal dan kebijakan refund peserta yang belum diputuskan NUN tidak di-hardcode.
+> Status: audit teknis V1, diselaraskan 9 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal berada di luar V1; kebijakan pembatalan/refund yang diminta peserta tidak boleh di-hardcode sebelum ditetapkan NUN.
 
 ## 1. Ringkasan
 
@@ -50,7 +50,7 @@ Laporan harus memisahkan ukuran berikut:
 8. FinanceAdjustment.
 9. Nilai rekonsiliasi yang terhubung ke fakta pembayaran yang diakui.
 
-Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP minimal 50% (kurang dari 100%) dan satu pelunasan seluruh sisa kewajiban. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
+Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP dengan pilihan tetap 50%, 60%, atau 70% dan satu pelunasan seluruh sisa kewajiban. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
 
 Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, pajak, penutupan periode akuntansi, chart of accounts, dan laporan keuangan wajib tetap di luar schema sampai kebijakan NUN/akuntansi ditetapkan.
 
@@ -71,7 +71,7 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 - Akumulasi nominal rekonsiliasi tidak boleh melebihi nominal PaymentTransaction sumber.
 - Rekonsiliasi bersamaan mengunci PaymentTransaction sumber (dengan urutan lock stabil) sebelum memeriksa sisa nominal dan memasukkan record immutable baru.
 - Koreksi menggunakan record reconciliation/reversal baru dengan alasan; histori rekonsiliasi tidak ditimpa.
-- Workflow status/variance rekonsiliasi dan format impor bank statement dapat diperluas setelah NUN memilih prosedur/provider operasional.
+- Workflow status/variance rekonsiliasi dan format impor bank statement merupakan keputusan desain engineering berdasarkan sumber data/provider yang benar-benar digunakan; jangan menjadikannya pertanyaan desain kepada NUN.
 
 ## 6. Refund dibanding payout aktual
 
@@ -81,7 +81,7 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 - Satu attempt hanya dapat difinalisasi sekali dari PENDING menjadi SUCCEEDED/FAILED. Attempt sukses harus terhubung ke satu RefundPayout; attempt gagal harus memiliki detail kegagalan.
 - Refund.status PAID hanya diizinkan setelah aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersedia.
 - Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan aggregate refund sebelum payout diterima; total approved/processing/paid tidak boleh melebihi sumber pembayaran yang berlaku.
-- Partial payout belum diaktifkan pada V1 sampai NUN menyetujuinya. Jangan menyimpulkan dukungan partial payout hanya karena tabel dapat menyimpan payout_sequence.
+- Partial payout dan multiple payout tidak diaktifkan pada baseline V1. Rekomendasi engineering adalah satu payout sukses untuk setiap Refund yang disetujui. Jangan menyimpulkan dukungan partial payout hanya karena tabel dapat menyimpan payout_sequence; keputusan baru hanya diperlukan jika ada kebutuhan bisnis baru.
 - Kelayakan, nominal, dan timeline refund untuk pembatalan oleh peserta adalah kebijakan NUN. Pembatalan oleh operator sudah ditetapkan terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
 
 ## 7. Transactional Outbox
@@ -146,8 +146,8 @@ Tabel dan laporan Finance membutuhkan permission Finance di backend. API publik 
 | Atomicity/idempotency Outbox | Siap | Rollback, duplicate, lease reclaim, replay tests |
 | Notification attempts | Siap | Finalisasi satu kali dan PII-redaction tests |
 | Semantik akuntansi formal | Kebijakan NUN/akuntansi menunggu | Tetap di luar laporan V1 sampai didefinisikan |
-| Setup provider dan Notification | Konfigurasi deployment menunggu | Pilih provider/secret/limit |
-| Kebijakan refund peserta | Menunggu NUN | Jangan implementasikan hasil kebijakan |
+| Setup provider dan Notification | Konfigurasi deployment menunggu | Pilihan provider, secret, dan limit ditetapkan oleh engineering saat deployment |
+| Kebijakan pembatalan/refund peserta | Menunggu NUN | Jangan implementasikan hasil kebijakan sebelum keputusan bisnis ditetapkan |
 
 ## 12. Kesimpulan
 
