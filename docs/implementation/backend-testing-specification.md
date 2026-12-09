@@ -157,12 +157,12 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Default participant response masked/minimal; full identity membutuhkan explicit permission, purpose, step-up dan audit.
 - Evidence object hanya private storage; tidak ada public URL atau unsigned permanent URL. Temporary KTP upload hanya melalui checkout context + participant slot dan write-only short-lived authorization.
 - Scanner unavailable/error tidak fail-open; hanya CLEAN evidence yang dapat di-claim.
-- SQL rollback mempertahankan temporary upload retryable dan tidak meninggalkan BookingParticipant/RestrictedEvidenceRecord parsial.
+- SQL rollback tidak meninggalkan BookingParticipant, Booking, PaymentObligation, CapacityAllocation, access grant, atau Outbox parsial. Tidak ada temporary KTP upload pada checkout.
 - Cleanup menghapus expired unclaimed objects secara idempotent dan tidak pernah menghapus CLAIMED/Legal Hold evidence.
 - Restricted Evidence search, metadata read, dan file read diuji sebagai permission terpisah; role tanpa grant ditolak.
 - Evidence search selalu subject-scoped; global search, NIK search, dan bulk export tidak tersedia secara default.
 - File read memerlukan fresh step-up, purpose/reason, short-lived access, dan AuditEvent; signed URL/storage key tidak masuk log.
-- CMS/MediaAsset list/attach/delivery tidak dapat membaca atau mengaitkan RestrictedEvidenceRecord.
+- CMS/MediaAsset list/attach/delivery tidak dapat membaca atau mengaitkan RestrictedEvidenceRecord generik. NUN V1 tidak membuat RestrictedEvidenceRecord KTP.
 - AuditEvent append-only: UPDATE/DELETE ditolak oleh DB trigger/runtime grants.
 - Sensitive read/disclosure audit terjadi sebelum/bersama disclosure; audit failure fail-closed.
 - Data erasure/anonymization tidak menghapus financial records yang masih memiliki retention basis; Legal Hold mencegah deletion pada subject terkait.
@@ -176,7 +176,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
 - MediaAsset purpose immutable dan scoped; CMS_CONTENT hanya dapat diakses CMS, CATALOG_CONTENT hanya oleh Catalog, dan tidak satu pun dapat list/attach Payment, Refund, atau Expense assets.
 - Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
-- RestrictedEvidenceRecord tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search.
+- RestrictedEvidenceRecord generik tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search; NUN V1 tidak mengaktifkan penyimpanan foto KTP.
 - Seluruh delapan association INSERT/UPDATE guard menolak purpose yang salah; pembacaan binary bukti payment/refund/expense memerlukan permission dan resource scope masing-masing.
 - Target MediaAssetUploadIntent harus cocok dengan Booking/RefundPayoutAttempt/Expense; intent keuangan tidak dapat di-claim dua kali atau dipasang ke resource lain; intent CMS/Catalog tetap dibatasi pada purpose masing-masing.
 - Migration melakukan backfill satu intent CLAIMED per sumber keuangan legacy; asset CMS/Catalog legacy boleh tetap tanpa intent; reuse keuangan dalam purpose yang sama dipisah per record sumber.
@@ -200,7 +200,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
 - Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
-- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; NIK peserta harus tervalidasi, terenkripsi, dan tidak terekspos pada log/telemetry; tidak ada upload KTP.
+- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; NIK peserta harus tervalidasi, terenkripsi, dimasking, dan tidak terekspos pada log/telemetry. Checkout tidak meminta foto/scan KTP.
 - PostgreSQL DP CHECK boundary test membaca definisi production `payment_obligations_deposit_amount_ck` dari `pg_constraint` dan menerapkan ekspresi yang sama pada temporary probe: untuk amount_due 100.00, 49.99 ditolak, 50.00 dan 99.99 diterima, 100.00 dan NULL ditolak; FULL memakai 100% tanpa deposit amount. PaymentObligation bersifat agregat per Booking dan tidak terhubung ke pembayaran peserta individual.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
