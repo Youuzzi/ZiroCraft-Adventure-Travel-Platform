@@ -320,7 +320,7 @@ Before CMS/Catalog/Scheduling implementation is marked Ready:
 - [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
 - [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.
 - [ ] Package A/B/C and package inclusion semantics match the V1 decisions.
-- [ ] Formula override Meeting Point serta dasar penyesuaian yang belum diputuskan dijelaskan secara eksplisit.
+- Penyesuaian harga Meeting Point default adalah nol. Jika NUN kelak menetapkan biaya tambahan untuk Meeting Point tertentu, Admin mengonfigurasikan nominal pada data Meeting Point; mekanisme harus menyimpan nilai snapshot pada Booking. Tidak ada keputusan harga tambahan yang diasumsikan untuk V1.
 - [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
 - [ ] Public endpoints only query immutable published snapshots.
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
