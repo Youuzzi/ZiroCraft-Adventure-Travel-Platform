@@ -106,7 +106,15 @@ Bagian ini bukan daftar pertanyaan meeting secara otomatis. Setiap butir harus d
 5. **Konsekuensi pelunasan H-3 untuk peserta yang masih berkomunikasi.** Payment instruction expiry 15 menit dan prinsip rekonsiliasi late payment sudah CLOSED sesuai keputusan 7 Desember 2026; jangan mencantumkannya kembali sebagai PENDING. Yang belum diputuskan hanya konsekuensi untuk peserta yang belum melunasi H-3 tetapi masih dapat dihubungi atau memberi kabar. Jangan hard-code pembatalan, no-show, atau hangusnya pembayaran untuk kasus ini sebelum ada kebijakan. Perlakuan sementara bagi peserta yang tidak memberi kabar tetap harus ditandai sebagai asumsi, bukan kebijakan final.
 6. **Dokumen tambahan untuk gunung/izin tertentu.** Tidak perlu menambah field atau dokumen generik. Persyaratan tambahan hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik untuk tujuan/izin tertentu dan menjelaskan kapan persyaratan itu berlaku.
 
-### 3.3 Penyaringan untuk pertemuan dengan NUN
+### 3.3 Input onboarding yang perlu dikumpulkan dari NUN (bukan keputusan desain sistem)
+
+- Identitas brand final: nama resmi yang ditampilkan, logo final, serta brand asset/panduan visual yang memang sudah dimiliki NUN.
+- Kontak resmi: nomor WhatsApp, email, alamat bila akan ditampilkan, dan akun media sosial resmi.
+- Domain resmi bila sudah dimiliki/ditentukan; ini menjadi input konfigurasi deployment, bukan keputusan arsitektur produk.
+- UI/UX dan struktur website dirancang ZiroCraft dengan TigaDewa Adventure sebagai referensi. NUN tidak perlu menentukan sitemap, layout, komponen, atau desain Admin.
+- NUN mengisi dan mengelola konten halaman, foto/video, paket, destinasi, itinerary, inclusions/exclusions, galeri, profil perusahaan, dan informasi bisnis melalui CMS/Catalog setelah sistem diserahkan. Jangan mengubah daftar konten tersebut menjadi pertanyaan desain sistem pada pertemuan.
+
+### 3.4 Penyaringan untuk pertemuan dengan NUN
 
 Jangan membawa seluruh daftar di atas sebagai kuesioner. Pertanyaan hanya diajukan jika keputusan dibutuhkan untuk V1 atau janji publik dan memang hanya NUN yang dapat menetapkannya. Proses operasional internal yang tetap dilakukan melalui WhatsApp/offline tidak perlu diubah menjadi workflow sistem.
 
