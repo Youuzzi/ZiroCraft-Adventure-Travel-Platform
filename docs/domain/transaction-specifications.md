@@ -447,37 +447,28 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
 12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
 
-## 15. Keputusan bisnis dan pekerjaan teknis yang masih terbuka
+## 15. Status keputusan bisnis dan pekerjaan teknis yang masih terbuka
 
-Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. Tidak semua butir merupakan pertanyaan untuk NUN.
-
-### 15.1 Keputusan bisnis yang memang memerlukan NUN
-
-1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
-2. Kebijakan H-3 telah final dan tidak memerlukan pertanyaan NUN: tidak melunasi sampai tenggat menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund.
-3. SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
-4. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.
-5. Isi dan versi kebijakan refund resmi yang akan ditampilkan kepada pelanggan sebelum checkout berbayar diaktifkan.
-6. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
-7. Persyaratan dokumen/data peserta tambahan untuk gunung atau izin tertentu, hanya jika ada ketentuan resmi spesifik dari otoritas/penyelenggara.
+### 15.1 Keputusan NUN
+Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi pematangan desain V1. Keputusan pembatalan peserta, refund, reschedule, H-3 forfeiture, H-0 forfeiture, input NIK tanpa upload KTP, harga pembangunan, Midtrans, serta domain/hosting telah dicatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md). SLA refund publik belum dijanjikan; penetapan target hanya diperlukan jika NUN ingin membuat komitmen waktu kepada pelanggan. Kontak resmi dan brand asset merupakan materi onboarding, bukan keputusan desain.
 
 ### 15.2 Pekerjaan desain dan implementasi ZiroCraft
-
 1. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Aturan ini sudah diputuskan; bukan pending NUN.
-2. Masa berlaku instruksi `BALANCE` dan jendela pengiriman ulang pembayaran merupakan keputusan desain integrasi/payment yang harus ditetapkan ZiroCraft berdasarkan kemampuan provider dan pengalaman pelanggan. Jangan menerapkan aturan 15 menit pada `BALANCE` tanpa dasar teknis dan kontrak yang eksplisit.
-3. Slot Private Trip tidak ditahan sebelum Offer diterima pada baseline. Jika kelak dibutuhkan, perubahan harus melalui keputusan produk dan spesifikasi kapasitas; jangan menganggap hold sebagai perilaku yang sudah ada.
-4. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan aturan konsistensi sistem. ZiroCraft menetapkan urutan transaksi, locking, dan idempotency berdasarkan hasil pembatalan; ini bukan pertanyaan tentang mekanisme teknis kepada NUN.
-5. Kapasitas Private Trip menggunakan unit `GROUP` satu unit per rombongan, sedangkan jumlah peserta aktual tetap dicatat terpisah. Ini adalah baseline yang sudah ditetapkan.
-6. Retensi idempotency record, Outbox, audit, backup, dan proses erasure/anonymization merupakan desain teknis ZiroCraft. NUN hanya memasok kewajiban bisnis/hukum khusus yang belum tercakup.
-7. Pemilihan provider pembayaran, webhook, QRIS, Virtual Account, e-Wallet, dan kanal notifikasi merupakan pekerjaan integrasi ZiroCraft. Jangan mencantumkannya sebagai pertanyaan kebijakan bisnis NUN.
-8. API-ACCESS-001: akses Booker pasca-checkout menggunakan `PublicBookingAccessGrant` terpisah dari `PublicCheckoutContext`; persistence dan runtime cookie belum tersedia pada main. Ini blocker engineering, bukan keputusan NUN.
-9. API-ACCESS-002: website Private Trip memerlukan public read Request/Offer dan verifikasi penerima berbasis request-scoped browser context/access grant. Rancang tanpa akun pelanggan, OTP, magic link, atau participant-intake link.
-10. PAY-EXCEPTION-001: dana aktual yang diterima tetapi belum dapat diakui sebagai PaymentTransaction memerlukan persistence exception/unapplied receipt dan alur rekonsiliasi. Schema saat ini belum menyediakannya; ini blocker engineering, bukan keputusan NUN.
+2. Masa berlaku instruksi `BALANCE` dan jendela pengiriman ulang pembayaran ditetapkan ZiroCraft berdasarkan kemampuan provider dan kontrak pembayaran. Jangan menerapkan aturan 15 menit pada `BALANCE` tanpa dasar eksplisit.
+3. Slot Private Trip tidak ditahan sebelum Offer diterima pada baseline.
+4. Pelepasan CapacityAllocation, locking, idempotency, dan rekonsiliasi setelah pembatalan merupakan tanggung jawab engineering.
+5. Kapasitas Private Trip menggunakan unit `GROUP` satu unit per rombongan; jumlah peserta aktual tetap dicatat terpisah.
+6. Retensi idempotency, Outbox, audit, backup, dan proses erasure/anonymization merupakan desain teknis. Kewajiban khusus yang diberikan NUN dicatat saat onboarding/legal review.
+7. Pemilihan provider pembayaran, webhook, QRIS, Virtual Account, e-Wallet, dan konfigurasi Midtrans merupakan pekerjaan integrasi ZiroCraft. Akun merchant dan rekening settlement milik NUN/Owner.
+8. API-ACCESS-001: akses Booker pasca-checkout memakai `PublicBookingAccessGrant` terpisah dari `PublicCheckoutContext`; persistence dan runtime cookie belum tersedia pada main. Ini blocker engineering.
+9. API-ACCESS-002: website Private Trip memerlukan public read Request/Offer dan verifikasi penerima berbasis request-scoped browser context/access grant, tanpa akun pelanggan, OTP, magic link, atau participant-intake link.
+10. PAY-EXCEPTION-001: dana aktual yang diterima tetapi belum dapat diakui sebagai PaymentTransaction memerlukan persistence exception/unapplied receipt dan alur rekonsiliasi. Ini blocker engineering.
+11. Refund/forfeiture berlaku per peserta sedangkan PaymentObligation dan settlement provider tetap agregat per Booking. ZiroCraft harus merancang atribusi nominal per peserta dari price snapshot dan pembayaran agregat, termasuk pembulatan, ceiling refund, dan rekonsiliasi jumlah; jangan membuat seolah-olah ada transfer individual yang tidak terjadi.
+12. NUN V1 tidak mengunggah foto KTP. Migration additive harus menghapus TemporaryRestrictedUpload dan guard KTP_FRONT lama sebelum runtime checkout.
 
 ### 15.3 Aturan pengelolaan keputusan
+Setiap perubahan keputusan bisnis diperbarui pada Register Keputusan Bisnis, lalu dampaknya ditelusuri ke domain, database, API, transaksi, integrasi, keamanan, dan pengujian. Keputusan CONFIRMED tidak boleh kembali ditampilkan sebagai pending pada dokumen turunan.
 
-Setiap perubahan keputusan bisnis harus diperbarui pada Register Keputusan Bisnis, lalu ditelusuri dampaknya ke domain, database, API, transaksi, integrasi, keamanan, dan pengujian. Keputusan yang sudah CONFIRMED tidak boleh kembali ditampilkan sebagai pending pada dokumen turunan.
- 
 ## 16. Kriteria selesai sebelum migration
 
 - [ ] Seluruh use case di dokumen ini dipetakan ke tabel/kolom aktual.
