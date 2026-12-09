@@ -16,7 +16,7 @@ Every gap must be traceable across business rules and ownership; lifecycle; data
 | SG-008 CMS Media purpose isolation | Complete via closure review | Five-purpose MediaAsset isolation, upload intents, association guards, publication/claim protections merged via PR #46 | Not implemented | Populated target DB/storage preflight, provider/scanner/CDN/KMS selection, staging proof, media workers, retention/legal-hold policy |
 | SG-003 PRE_TRIP | Complete via controlled amendment PR #60 | No preparation/readiness tables. Execution-only checklist scope CHECK limiting templates to ON_TRIP/POST_TRIP merged via PR #61 | Not implemented | Documentation/schema scope closure complete; no NUN policy gate remains for the removed workflow |
 | SG-004 Departure crew roster | Complete via controlled amendment PR #60 and minimal roster specification | Proposed departure_crew_roster_entries; migration not yet created | Not implemented | Physical schema review, roster migration, API/runtime/frontend and history snapshot implementation when implementation is authorized; NUN role labels remain editable text |
-| SG-002 Attendance | Design package exists; remaining NUN decision gates are recorded separately | DepartureParticipantAttendance not yet migrated | Not implemented | Attendance schema, API integration, and Operations runtime remain unimplemented |
+| SG-002 Attendance | Design package exists; remaining Core contract review items are recorded separately | DepartureParticipantAttendance not yet migrated | Not implemented | Attendance schema, API integration, and Operations runtime remain unimplemented |
 
 ## 3. SG-003 / SG-004 current authority
 
@@ -43,7 +43,7 @@ The SG-002 design package and known NUN decision gates are recorded in the linke
 Remaining NUN decisions are:
 1. Late-arrival handling.
 2. Whether walk-ins are supported (current V1 recommendation: no walk-in without an official Booking).
-3. Cancellation after check-in and how presence/departure facts are preserved.
+3. Correction/history behavior is an engineering contract; NUN's cancellation-after-check-in SOP remains outside Core.
 4. Whether a Departure with zero active participants can be finalized and who approves it.
 
 Confirmed Booking/payment rules are not open questions: Booking becomes CONFIRMED after an aggregate Booking-level DP payment (minimum 50%, below 100%) or FULL (100%) is verified. No participant-level payment allocation/status is tracked. Attendance registration is specified to be atomic with that transition, never during initial PENDING_PAYMENT checkout.
