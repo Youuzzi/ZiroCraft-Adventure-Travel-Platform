@@ -3,7 +3,7 @@
 
 > Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
 
-## 1. Tujuan dan release gate
+## 1. Tujuan dan gerbang rilis
 
 Pengujian harus membuktikan behavior backend, bukan hanya controller dapat merespons. Setiap use case kritis harus memiliki bukti untuk happy path, negative authorization, invalid transition, failure/rollback, idempotency, concurrency bila relevan, audit, dan data protection.
 
@@ -22,7 +22,7 @@ Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau 
 | Security | Authentication, authorization, CSRF/Origin, rate limit, replay, PII/evidence, audit redaction | Real app; PostgreSQL untuk stateful security | Negative tests wajib |
 | Migration/catalog | Clean deploy, upgrade, schema counts, indexes, constraints, triggers | PostgreSQL target version | Wajib pada setiap migration PR |
 
-## 3. Test ID dan traceability
+## 3. ID pengujian dan traceability
 
 - Gunakan format `<DOMAIN>-<USECASE>-<NNN>`, misalnya `BKG-OPEN-001`, `PAY-VERIFY-004`, `IAM-MFA-LOGIN-003`.
 - ID pada Katalog Use Case adalah parent group. Test ID spesifik dapat ditambahkan ketika file test dibuat.
@@ -30,7 +30,7 @@ Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau 
 - Test harus menguji behavior eksternal dan invariant; jangan mengikat test ke private method atau struktur folder yang tidak kontraktual.
 - Test yang disabled/skipped/flaky tidak dihitung sebagai acceptance evidence tanpa alasan dan waiver tertulis.
 
-## 4. PostgreSQL integration requirements
+## 4. Persyaratan integrasi PostgreSQL
 
 Gunakan PostgreSQL versi sama dengan CI/target (saat ini pipeline memakai PostgreSQL 18.7). SQLite, in-memory substitute, mocked repository, atau test database yang berbeda engine tidak dapat menggantikan bukti untuk:
 
@@ -48,7 +48,7 @@ Gunakan PostgreSQL versi sama dengan CI/target (saat ini pipeline memakai Postgr
 
 Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpisah dan sinkronisasi barrier yang deterministic. Assert final database state, bukan hanya HTTP response.
 
-## 5. Critical concurrency suite
+## 5. Rangkaian pengujian konkurensi kritis
 
 | Test group | Skenario | Hasil wajib |
 |---|---|---|
@@ -71,7 +71,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
-## SG-001 detailed acceptance suite
+## Rangkaian pengujian penerimaan terperinci SG-001
 
 The canonical scenario list and expected outcomes are maintained in [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Add at least these PostgreSQL/API/security tests before SG-001 implementation is released:
 
@@ -98,7 +98,7 @@ The canonical scenario list and expected outcomes are maintained in [SG-001 Desi
 - Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
 
-## SG-003 — simplified PRE_TRIP scope
+## SG-003 — cakupan PRE_TRIP yang disederhanakan
 
 The former scenarios SG003-PREP-001..019 are retired. V1 has no DeparturePreparation, PRE_TRIP checklist CRUD, readiness state, evidence center, or mandatory readiness gate.
 
@@ -109,7 +109,7 @@ The former scenarios SG003-PREP-001..019 are retired. V1 has no DeparturePrepara
 | SG003-OPS-003 — checklist scope | API + PostgreSQL | Execution ChecklistRecord use is limited to ON_TRIP/POST_TRIP; PRE_TRIP packing guidance remains CMS editorial content |
 | SG003-OPS-004 — Restricted Evidence boundary | Security/API | KTP/health evidence remains in Restricted Evidence and cannot be attached through CMS Media or WhatsApp workflows |
 
-## SG-004 — minimal Departure crew roster
+## SG-004 — roster kru Departure sederhana
 
 The former scenarios SG004-CREW-001..023 for planned/actual lifecycle, overlap/buffer enforcement, role catalogue, and atomic handoff are retired.
 
@@ -122,7 +122,7 @@ The former scenarios SG004-CREW-001..023 for planned/actual lifecycle, overlap/b
 | SG004-ROSTER-005 — privacy | API/security | Roster responses never expose phone_private; private contact access remains separately authorized/audited |
 | SG004-ROSTER-006 — history snapshot and execution independence | API + PostgreSQL | Departure History snapshots display name/role label; empty/unconfirmed roster does not block TripExecution and no automatic handoff occurs |
 
-## 6. Authentication and authorization suite
+## 6. Rangkaian pengujian autentikasi dan otorisasi
 
 Setiap Admin endpoint harus memiliki:
 - Anonymous → 401.
@@ -140,7 +140,7 @@ Setiap Admin endpoint harus memiliki:
 
 Public endpoint harus menguji tidak ada akses draft/preview, participant PII, private evidence, Admin Finance, AuditEvent, Restricted Evidence, dan Booking lain.
 
-## 7. Data protection and audit suite
+## 7. Rangkaian pengujian perlindungan data dan audit
 
 - Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
 - Field allowlist diuji dengan seeded sensitive values untuk mendeteksi kebocoran.
@@ -157,7 +157,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Sensitive read/disclosure audit terjadi sebelum/bersama disclosure; audit failure fail-closed.
 - Data erasure/anonymization tidak menghapus financial records yang masih memiliki retention basis; Legal Hold mencegah deletion pada subject terkait.
 
-## 8. CMS, Catalog, and Media suite
+## 8. Rangkaian pengujian CMS, Catalog, dan Media
 
 - Draft edit tidak mengubah public revision.
 - Preview memerlukan permission dan tidak masuk public cache.
@@ -186,7 +186,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Gallery source records do not expose standalone public endpoint; only published revision associations render.
 - CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
 
-## 9. Booking, Payment, Scheduling suite
+## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
 - Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
@@ -206,7 +206,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Partial payout tetap disabled sampai disetujui NUN.
 - Expiry/reschedule/worker retry idempotent; policy yang belum final tidak diuji sebagai business default.
 
-## 10. Operations, Crew, Finance, and Outbox suite
+## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Manifest hanya menampilkan peserta terdaftar dari Booking CONFIRMED dan CapacityAllocation eligible; konfirmasi kehadiran tetap SOP NUN.
@@ -222,7 +222,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - At-least-once duplicate delivery tidak menghasilkan duplicate business effect.
 - Notification/provider outage tidak membatalkan source transaction yang telah commit.
 
-## 11. Test data and environment
+## 11. Data dan lingkungan pengujian
 
 - Gunakan fixture builder yang menghasilkan UUID/reference unik dan relasi valid.
 - Jangan menggunakan data peserta/PII nyata pada test; gunakan synthetic values.
@@ -232,7 +232,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Seed RBAC eksplisit per test; jangan mengandalkan role default implisit.
 - Uji multi-tenant tidak diperlukan dalam satu deployment NUN V1; isolasi deployment per klien tetap diuji di deployment/architecture layer.
 
-## 12. CI quality gates
+## 12. Gerbang kualitas CI
 
 CI pada main saat ini menjalankan lint, typecheck, test, build, Prisma validation/client generation, migration deployment, dan PostgreSQL catalog assertions. Pipeline belum memiliki separate formatting step; jangan mendokumentasikan format sebagai check aktif sampai workflow benar-benar menambahkannya.
 
@@ -247,7 +247,7 @@ Release gate minimum:
 6. Docs, traceability, lifecycle dan status implementasi diperbarui.
 7. Tidak ada critical/high vulnerability atau exception yang belum disetujui.
 
-## 13. Kriteria waiver
+## 13. Kriteria pengecualian
 
 Waiver test hanya boleh digunakan bila:
 - test tidak dapat dijalankan karena dependency eksternal yang tidak tersedia;
@@ -262,6 +262,6 @@ Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, 
 Schema-level test dependencies for SG-001 through SG-008 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). The corresponding tests become required after each migration is approved and merged.
 
 
-## 14. Identity security PostgreSQL suite
+## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
 
 CI integration suite `identity-security.postgres.integration.spec.ts` menggunakan dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi oleh satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite ini berjalan ketika `DATABASE_URL` tersedia (CI menyediakan PostgreSQL 18.7). CI #181/#182 membuktikan suite lulus. Recovery-code single-use/rotation rollback dan Origin middleware behavior sudah tercakup; full NestJS/browser route E2E, session revocation lifecycle tambahan, dan encryption restore drill tetap production hardening.
