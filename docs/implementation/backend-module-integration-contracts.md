@@ -126,7 +126,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 
 Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan `participantCount`, seluruh field wajib dan satu `bookerAttestation: true`, serta NIK valid dikirim sebagai teks dan terikat pada record peserta yang benar. Tidak ada konfirmasi individual, participant intake token/invitation link untuk pelanggan, OTP, atau endpoint intake terpisah. Slot peserta sementara digunakan backend untuk menjaga konsistensi urutan dan identitas peserta selama checkout; tidak ada upload KTP. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
-Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, CapacityAllocation, access grant, AuditEvent, dan OutboxMessage harus rollback. Checkout identitas tidak membuat upload atau evidence claim. Jangan memanggil email/payment provider sebelum commit.
+Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, CapacityAllocation, access grant, AuditEvent, dan OutboxMessage harus di-rollback. Checkout identitas tidak membuat upload atau evidence claim. Jangan memanggil email/payment provider sebelum commit.
 
 > Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
@@ -153,7 +153,7 @@ Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urut
 
 **IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.**
 
-Orchestrator memvalidasi recipient access, offer status/expiry, request relation, product/currency/participant count, accepted price, Meeting Point dan itinerary snapshot; mencabut PublicPrivateTripRequestAccessGrant setelah Request dikonversi; lalu membuat/menetapkan Departure, Booking, GROUP allocation, PaymentObligation, PublicBookingAccessGrant, audit, outbox dan idempotency result. Hanya satu Offer per Request dapat diterima dan satu Offer menghasilkan paling banyak satu Booking.
+Orchestrator memvalidasi akses penerima, status/kedaluwarsa Offer, relasi Request, product/currency/participant count, harga yang diterima, Meeting Point, dan itinerary snapshot; mencabut PublicPrivateTripRequestAccessGrant setelah Request dikonversi; lalu membuat/menetapkan Departure, Booking, GROUP allocation, PaymentObligation, PublicBookingAccessGrant, audit, Outbox, dan hasil idempotency. Hanya satu Offer per Request yang dapat diterima dan satu Offer menghasilkan paling banyak satu Booking.
 
 Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikirim setelah commit.
 
@@ -217,7 +217,7 @@ Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hany
 
 ### 4.7 Pembacaan Finance dan rekonsiliasi
 
-Finance membaca fakta Booking, PaymentTransaction, RefundPayout dan Outbox melalui query contract/read model yang eksplisit. Finance hanya menulis Expense, FinanceAdjustment dan ReconciliationRecord miliknya. Reconciliation mengikat source transaction; tidak boleh mengubah source Payment/Booking.
+Finance membaca fakta Booking, PaymentTransaction, RefundPayout, dan Outbox melalui query contract/read model yang eksplisit. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord miliknya. Reconciliation mengikat transaksi sumber dan tidak boleh mengubah data sumber Payment/Booking.
 
 ## 5. Transaction context dan urutan lock
 
