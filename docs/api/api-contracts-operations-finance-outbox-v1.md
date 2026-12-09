@@ -43,15 +43,15 @@ Manifest rules:
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
 
-TripExecution lifecycle: IN_PROGRESS → COMPLETED or ABORTED. One TripExecution per Departure. Start/complete/abort are idempotent; terminal state cannot return to active. No client timestamp is accepted. Starting execution is not blocked by the absence of PRE_TRIP checklist/readiness or an empty/unconfirmed crew roster.
+Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Start/complete/abort bersifat idempotent; state terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh tidak adanya checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi.
 
 ### 3.2 Execution checklist templates and records
 
-ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing guidance is editorial CMS content; there is no PRE_TRIP checklist template selection or DeparturePreparation aggregate in V1.
+ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan packing peserta PRE_TRIP merupakan konten editorial CMS; V1 tidak memiliki pemilihan template checklist PRE_TRIP atau aggregate DeparturePreparation.
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (ON_TRIP/POST_TRIP only for V1 use) |
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (hanya ON_TRIP/POST_TRIP untuk penggunaan V1) |
 | POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
 | PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Mutable template fields | Updated template |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
@@ -64,7 +64,7 @@ ChecklistRecord is used only for ON_TRIP/POST_TRIP. PRE_TRIP participant packing
 | GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
 | POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Created note |
 
-OperationalNote must be tied to TripExecution, category allowlist, and must not be used to store excessive health/PII or evidence documents.
+OperationalNote harus terikat pada TripExecution, menggunakan category allowlist, dan tidak boleh digunakan untuk menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
 
 ## 4. Crew
 
@@ -115,8 +115,8 @@ Finance merupakan pencatatan keuangan operasional sederhana (finance-lite), buka
 | Method & path | Permission | Request | Response | Rule |
 |---|---|---|---|---|
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
-| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense with attachment | Intent must be CLEAN, EXPENSE_ATTACHMENT, bound to this Expense, and unclaimed |
-| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Short-lived read-only access | Expense scope + AuditEvent; metadata read does not imply binary access |
+| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense dengan lampiran | Intent harus CLEAN, memiliki purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/alasan | Akses baca saja berumur singkat | Cakupan Expense + AuditEvent; hak baca metadata tidak berarti akses binary |
 
 
 | Method & path | Permission | Request | Response |
@@ -195,7 +195,7 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 
 | Method & path | Permission | Request | Response |
 |---|---|---|---|
-| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Scoped minimal metadata only; no storage key/binary/NIK search |
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` juga diperlukan untuk filter nama/telepon | Cakupan Booking/peserta/Departure + jenis bukti; nama/telepon peserta opsional hanya dalam cakupan yang diizinkan | Metadata minimum sesuai cakupan; tanpa storage key/binary/pencarian NIK |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | Purpose/reason, subject scope | Short-lived authorized file access | Access is re-authorized and audited; no permanent URL |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
@@ -241,8 +241,8 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Duplicate current Departure/CrewProfile/role-label roster entry |
-| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry is not within the authorized Departure scope |
-| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile is not ACTIVE for a new/changed roster assignment |
+| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Baris roster tidak berada dalam cakupan Departure yang diizinkan |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak berstatus ACTIVE untuk penugasan roster baru/perubahan |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Same key used with different request payload |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
@@ -253,7 +253,7 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 ## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
 
 1. Implementasikan read-only participant manifest dari Booking CONFIRMED dan CapacityAllocation yang eligible; tidak ada attendance subsystem.
-2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
+2. Persistensi roster kru Departure minimal ditambahkan melalui migration SG-004 pada branch kandidat PR #80; API/runtime Operations tetap menunggu tahap implementasi yang diotorisasi.
 3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
 4. Implementasikan retention/Legal Hold worker dan deletion propagation.
 5. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
