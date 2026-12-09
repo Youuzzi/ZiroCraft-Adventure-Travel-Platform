@@ -376,12 +376,12 @@ Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap akt
 
 ## 10. Eksekusi Departure, manifest peserta, dan riwayat perjalanan
 
-1. Departure owns its schedule, configured Meeting Point options, package/itinerary compatibility, and capacity.
-2. The active participant manifest is derived from Booking CONFIRMED and eligible CapacityAllocation records. PENDING_PAYMENT, CANCELLED, EXPIRED, and released allocations are excluded.
-3. Booking confirmation does not create a separate Operations participant or attendance record. Payment verification changes Booking through the Booking use case; Payment never writes Operations-owned data.
+1. Departure memiliki jadwal, opsi Meeting Point yang dikonfigurasi, kompatibilitas paket/itinerary, dan kapasitas.
+2. Manifest peserta aktif diturunkan dari Booking CONFIRMED dan CapacityAllocation yang eligible. PENDING_PAYMENT, CANCELLED, EXPIRED, dan allocation RELEASED tidak disertakan.
+3. Konfirmasi Booking tidak membuat peserta Operations atau record kehadiran terpisah. Verifikasi pembayaran mengubah Booking melalui use case Booking; Payment tidak pernah menulis data milik Operations.
 4. Core V1 tidak menyimpan kehadiran fisik, check-in, status hadir/tidak hadir, atau status keberangkatan aktual. NUN mengonfirmasi kehadiran, mengirim pengingat, menangani keterlambatan, dan mengoordinasikan peserta secara langsung melalui kanal operasionalnya.
-5. Departure History stores a final snapshot of the Departure, selected Meeting Point/itinerary, Booking references, registered participant references, crew display/role snapshots, and relevant execution facts. It is not an attendance register.
-6. Departure History remains immutable after finalization. V1 does not add an attendance correction or attendance revision workflow.
+5. Departure History menyimpan snapshot akhir Departure, Meeting Point/itinerary terpilih, referensi Booking, referensi peserta terdaftar, snapshot nama/tugas kru, dan fakta eksekusi yang relevan. Dokumen ini bukan daftar kehadiran.
+6. Departure History tetap immutable setelah finalisasi. V1 tidak menambahkan alur koreksi kehadiran atau revisi attendance.
 7. Participant packing guidance remains CMS editorial content. Operations does not persist PRE_TRIP readiness. The Departure crew roster is a simple administrative record; crew confirmation and availability remain offline. TripExecution start performs no crew handoff.
 
 
@@ -450,12 +450,12 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 Bagian ini membedakan keputusan kebijakan NUN dari pekerjaan desain ZiroCraft. Tidak semua butir merupakan pertanyaan untuk NUN.
 
-### 15.1 Keputusan yang memang memerlukan NUN
+### 15.1 Keputusan bisnis yang memang memerlukan NUN
 
 1. Kebijakan pembatalan yang diminta peserta: kelayakan, batas waktu, perlakuan DP, nominal refund/potongan, alasan yang diterima, sakit/kecelakaan, force majeure, penggantian peserta, dan reschedule.
 2. Konsekuensi pelunasan H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi atau memberi kabar.
 3. SLA refund yang akan dijanjikan kepada pelanggan, termasuk titik awal penghitungan dan pengecualian.
-4. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
+4. Penyesuaian harga Meeting Point hanya jika digunakan dengan nilai non-nol; NUN menetapkan nilai dan dasar per peserta/per Booking. Jika tidak ada penyesuaian, gunakan nol.\n5. Persyaratan retensi bisnis/hukum khusus per kategori data yang harus dipenuhi NUN, berikut dasar yang diketahui.
 
 ### 15.2 Pekerjaan desain dan implementasi ZiroCraft
 
@@ -493,5 +493,5 @@ Setiap perubahan keputusan bisnis harus diperbarui pada Register Keputusan Bisni
 - Payment methods target: QRIS, Virtual Account, e-Wallet. Provider selection/integration is an engineering dependency.
 - Admin manual reconciliation diperbolehkan setelah memeriksa rekening/provider dashboard; bukti submission bukan payment fact. Under/overpayment tidak otomatis dianggap lunas.
 - Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang; satu Booker-level attestation mencakup seluruh pengajuan. Tidak ada konfirmasi individual peserta, customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk mengikat temporary KTP upload ke peserta yang tepat. NIK/KTP tetap memakai restricted encrypted handling.
-- Booking confirmation trigger telah diputuskan product owner: verified aggregate Booking-level DP payment (50%, 60%, or 70%) or verified FULL (100%) automatically changes Booking to CONFIRMED. Payment is not allocated to individual participants.
+- Pemicu konfirmasi Booking telah diputuskan product owner: pembayaran DP agregat tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% yang terverifikasi otomatis mengubah Booking menjadi CONFIRMED. Payment tidak dialokasikan kepada peserta individual.
 
