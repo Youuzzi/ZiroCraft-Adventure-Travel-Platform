@@ -44,16 +44,16 @@ Current CI validates dependency install, Prisma validation/client generation, Po
 | Audit / Evidence / Retention | Audit/security API and retention contract documented | AuditEvent/LegalHold/RestrictedEvidence/DataRetention models exist | Audit writer foundation only | PARTIAL: Restricted Evidence storage, Legal Hold workflow, retention worker and deletion propagation required |
 | Production operations | Deployment, secrets, backup, observability, runbooks documented | N/A | Not deployed | BLOCKED: provider choices, RPO/RTO/SLO, backups/restore drill, secrets, monitoring, incident ownership |
 
-## 3. Documentation closure and implementation readiness
+## 3. Documentation alignment and implementation readiness
 
 SG-001 and SG-008 documentation/schema closure are complete; their runtime remains unimplemented. The V1 operating model excludes PRE_TRIP readiness persistence and physical attendance/check-in. SG-004 has a simple roster contract but no roster migration/runtime. Documentation completeness does not itself mean runtime implementation.
 
-Design work must close in dependency-aware order. The approved discussion sequence and detailed per-gap workplan are maintained in [Schema Gap Design Closure — Master Workplan V1](./v1-implementation-workplan.md):
+Implementation work follows the dependency-aware sequence in the [V1 Implementation Workplan](./v1-implementation-workplan.md):
 
 1. **SG-001 — Booking/checkout:** engineering design and Prisma/SQL baseline are merged/documented. Runtime checkout, encryption/age services, Restricted Evidence storage/scanner adapters, JPEG/PNG upload validation, and refund policy remain implementation/release gates. WNI-only is a NUN tenant policy; Core schema must remain nationality-neutral. Initial `FULL`/`DEPOSIT` payment instructions expire after 15 minutes from successful issuance; H-3 `BALANCE` payment is governed separately. Late payment requires reconciliation and never automatically reactivates an expired Booking or reacquires capacity. No attendance integration is required.
 2. **SG-008 — CMS/Media boundary:** design and database enforcement are closed/merged via PRs #44 and #46. Next: run target DB/storage preflight, verify provider/scanner adapters, then implement domain-scoped upload/complete/claim/read/delivery and cleanup workers. RestrictedEvidence remains separate.
-3. **SG-003/SG-004 — documentation closed:** the operating model excludes PRE_TRIP readiness persistence and limits crew scope to the defined simple Departure roster;
-5. Complete whole-repository consistency/readiness review before any runtime implementation sequence is authorized.
+3. **Operations/Crew:** keep PRE_TRIP readiness and attendance out of V1; implement only the defined simple Departure roster when its migration/API/UI work is scheduled.
+4. Complete whole-repository consistency/readiness review before authorizing runtime implementation.
 
 SG-005 durable rate limiting and SG-006 MFA challenge expiry-index decision are already resolved on main through PR #29; they are not part of the remaining documentation scope.
 
