@@ -25,7 +25,7 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Domain | Tanggung jawab |
 |---|---|
 | Identity and Access | Akun staf, autentikasi, sesi, role, permission, MFA |
-| CMS and Media | Halaman, artikel, navigasi, FAQ, media, publikasi |
+| CMS and Media | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, media, publikasi; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
 | Destination Catalog | Destinasi, produk perjalanan, kategori pengalaman, itinerary, fasilitas, persyaratan |
 | Pricing | Paket, titik kumpul, add-on, kalkulasi, kutipan dan snapshot harga |
 | Scheduling | Keberangkatan, ketersediaan, kapasitas, alokasi |
