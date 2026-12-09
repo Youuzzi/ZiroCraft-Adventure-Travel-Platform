@@ -309,7 +309,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - `transaction-and-state-boundaries.md` diringkas menjadi peta batas transaksi dan merujuk spesifikasi transaksi/lifecycle kanonis; daftar keputusan yang sebelumnya berulang tidak lagi menjadi sumber kedua.
 - Register keputusan bisnis, Data Dictionary, dan Spesifikasi Transaksi diselaraskan untuk pembatalan peserta, konsekuensi H-3, SLA refund, isi kebijakan refund, penyesuaian Meeting Point, dan retensi khusus.
 - Narasi teknis pada beberapa kontrak API, transaksi, schema, authorization, dan integrasi diterjemahkan ke Bahasa Indonesia. Identifier, enum, field, route, permission, dan istilah teknis tetap dipertahankan.
-- Register onboarding NUN dipisahkan dari keputusan desain: hanya identitas brand final, kontak resmi, dan domain bila sudah ada yang perlu dikumpulkan; UI/UX menjadi tanggung jawab ZiroCraft dengan referensi TigaDewa Adventure; konten bisnis diisi NUN melalui CMS/Catalog.
+- Register onboarding NUN dipisahkan dari keputusan desain: hanya identitas brand final, kontak resmi, dan domain bila sudah ada yang perlu dikumpulkan; UI/UX menjadi tanggung jawab ZiroCraft dengan referensi Tiga Dewa Adventure; konten bisnis diisi NUN melalui CMS/Catalog.
 - Seluruh perubahan tetap berupa dokumentasi. Tidak ada Prisma schema, migration, database, atau runtime yang diubah.
 
 ### Gerbang yang belum ditutup
