@@ -31,6 +31,7 @@
 | Booking Orchestrator | Payment | CreateObligationPort | Menulis payment obligation/transaction secara langsung |
 | Booking Orchestrator | CMS/Media | PrivateEvidenceReferencePort bila diperlukan | Menggunakan public media URL untuk bukti privat |
 | Payment | Booking | BookingPaymentTransitionPort | Menulis Booking status melalui Prisma table update lintas modul |
+| Payment | Media | PaymentProofMediaPort | Mengelola upload intent dan membaca bukti pembayaran/pengembalian dana tanpa mem-bypass purpose, target resource, permission, atau audit |
 | Finance | Booking/Payment | Read-only source facts/query ports | Mengubah Booking, PaymentSubmission, PaymentTransaction, Refund atau payout |
 | Operations | Booking | ManifestParticipantQuery | Mengubah data peserta/Booking |
 | Operations | Crew | CrewAssignmentQuery/Command | Menyamakan CrewProfile dengan User/staff account |
