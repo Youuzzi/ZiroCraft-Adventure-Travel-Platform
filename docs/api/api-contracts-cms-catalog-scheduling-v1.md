@@ -274,7 +274,7 @@ Varian itinerary dibatasi pada satu TravelProduct dan satu PricePackage. Mapping
 | GET `/public/departures` | Public | Query: `travelProductId`, `from`, `to`, `packageId?` | Bookable departures, available Meeting Points, indicative capacity | Availability is indicative; booking revalidates atomically |
 | GET `/public/departures/{departureId}` | Public | — | Safe schedule and available options | No participant/Booking details |
 
-Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Setiap Booking terdampak menerima satu resolution. FULL_REFUND membuat Refund yang terhubung ke transaksi sumber sebesar 100% dana diterima; RESCHEDULE memindahkan allocation ke Departure tujuan tanpa biaya tambahan dan mempertahankan snapshot harga awal. Endpoint tidak boleh menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
+Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Setiap Booking terdampak menerima satu resolution. FULL_REFUND membuat satu Refund untuk setiap peserta terdampak sebesar 100% paid-share yang telah diterima peserta tersebut; satu Refund dapat mengacu pada beberapa transaksi sumber (DP dan BALANCE) yang memiliki alokasi untuk peserta yang sama. RESCHEDULE memindahkan allocation ke Departure tujuan tanpa biaya tambahan dan mempertahankan snapshot harga awal. Endpoint tidak boleh menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
 
 Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
 
