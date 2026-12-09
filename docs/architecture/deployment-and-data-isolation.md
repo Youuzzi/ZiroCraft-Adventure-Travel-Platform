@@ -35,6 +35,10 @@ Proses provisioning harus dapat diulang secara aman dan menghasilkan:
 
 Owner wajib menyelesaikan aktivasi atau mengganti password sebelum menggunakan akun secara normal.
 
+## Origin website, API, dan cookie publik
+
+Alur checkout anonim dan akses Booking menggunakan cookie host-only Secure/HttpOnly. Karena itu, website publik dan API setiap instalasi wajib ditempatkan pada origin yang same-site (misalnya `www.klien.tld` dan `api.klien.tld`) atau API disajikan melalui reverse proxy first-party di bawah situs yang sama. Jangan mengandalkan third-party cookie atau melemahkan kontrol cookie untuk mengatasi domain deployment yang tidak sesuai. Credentialed CORS hanya mengizinkan origin website yang terdaftar; mutasi publik tetap memerlukan validasi Origin dan perlindungan CSRF. Cookie tidak dibagikan antarinstalasi.
+
 ## Backup dan pemulihan
 
 - Backup dilakukan per instalasi.
