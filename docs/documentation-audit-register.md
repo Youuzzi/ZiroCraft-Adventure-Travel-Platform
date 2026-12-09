@@ -196,7 +196,7 @@ Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai di
 
 ## Catatan kemajuan revisi — 9 Desember 2026
 
-PR audit putaran pertama saat ini mengubah 55 berkas: 53 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Enam dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
+PR audit putaran pertama saat ini mengubah 56 berkas: 54 dokumen isi dari baseline, indeks `docs/README.md`, dan register audit ini. Lima dokumen isi lainnya telah diperiksa dan tidak memerlukan perubahan substansi pada putaran ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
 
 ### Dokumen yang sudah disentuh pada putaran pertama
 
@@ -207,6 +207,7 @@ PR audit putaran pertama saat ini mengubah 55 berkas: 53 dokumen isi dari baseli
 - `api/api-contracts-v1.md`
 - `api/authentication-and-authorization.md`
 - `architecture/backend-system-architecture.md`
+- `architecture/deployment-and-data-isolation.md`
 - `architecture/prisma-schema-implementation-status.md`
 - `architecture/public-admin-finance-architecture.md`
 - `audits/README.md`
@@ -256,7 +257,6 @@ PR audit putaran pertama saat ini mengubah 55 berkas: 53 dokumen isi dari baseli
 
 ### Dokumen yang telah diperiksa tanpa perubahan substansi
 
-- `architecture/deployment-and-data-isolation.md`
 - `architecture/engineering-quality-strategy.md`
 - `architecture/technology-selection.md`
 - `audits/private-trip-request-offer-lifecycle-audit.md`
