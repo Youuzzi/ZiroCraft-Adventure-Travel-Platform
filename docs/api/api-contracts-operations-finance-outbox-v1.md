@@ -271,7 +271,7 @@ Permission codes are capabilities; NUN role mapping remains installation configu
 
 ## 11. Blocking gaps sebelum Operations/Crew/Finance/Outbox production use
 
-1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot (SG-002, currently on hold).
+1. Tambahkan operational attendance record terpisah dari DepartureHistoryParticipant snapshot (SG-002).
 2. Implementasikan minimal Departure crew roster persistence per SG-004 specification when the Operations runtime is authorized.
 3. Tetapkan model dan provider adapter untuk Restricted Evidence encrypted storage.
 4. Implementasikan retention/Legal Hold worker dan deletion propagation.
