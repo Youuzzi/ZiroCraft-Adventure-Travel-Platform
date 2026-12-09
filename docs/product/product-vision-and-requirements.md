@@ -44,7 +44,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 
 ## 3.2 Tanggung jawab konten dan pengalaman pengguna
 
-- ZiroCraft merancang UI/UX website publik dan Admin dengan TigaDewa Adventure sebagai referensi pengalaman/navigasi; NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem.
+- ZiroCraft merancang UI/UX website publik dan Admin dengan Tiga Dewa Adventure sebagai referensi pengalaman/navigasi; NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem.
 - ZiroCraft menyediakan template CMS, field, validasi, preview, revision, publication, dan API. NUN mengisi serta mengelola konten bisnis melalui CMS setelah handoff.
 - NUN menyediakan identitas merek final (nama/logo/brand asset) dan informasi kontak resmi. Konten seperti profil perusahaan, visi/misi, deskripsi paket, destinasi, itinerary, inclusions/exclusions, foto/video, dan portofolio merupakan tanggung jawab NUN untuk diisi melalui CMS/Catalog, bukan pertanyaan desain sistem.
 - CMS V1 adalah structured content management dengan template tetap, bukan page builder. Artikel/blog publik tidak termasuk V1.
