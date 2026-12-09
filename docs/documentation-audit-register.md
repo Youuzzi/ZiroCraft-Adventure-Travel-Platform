@@ -193,3 +193,61 @@ Inventaris diverifikasi langsung terhadap Git tree `main`: terdapat **60 berkas 
 ### Aturan pembaruan status
 
 Status tabel dokumen tetap **Belum diaudit penuh** sampai isi dokumen selesai diperiksa dan konflik lintas dokumen ditutup. Temuan pada bagian ini adalah temuan putaran awal, bukan daftar lengkap seluruh cacat. Perbaikan bahasa tidak boleh dianggap sebagai penutupan audit semantik.
+
+## Catatan kemajuan revisi — 9 Desember 2026
+
+PR audit putaran pertama saat ini mengubah 30 berkas: 28 dokumen isi, indeks `docs/README.md`, dan register audit ini. Perubahan tersebut merupakan koreksi awal dan **tidak berarti audit seluruh 59 dokumen telah selesai**.
+
+### Dokumen yang sudah disentuh pada putaran pertama
+
+- `api/api-and-integration-requirements.md`
+- `api/api-contracts-booking-payment-v1.md`
+- `api/api-contracts-cms-catalog-scheduling-v1.md`
+- `api/api-contracts-operations-finance-outbox-v1.md`
+- `api/api-contracts-v1.md`
+- `architecture/prisma-schema-implementation-status.md`
+- `business/business-workflows.md`
+- `business/client-decisions-and-open-items.md`
+- `business/nun-schema-gap-decision-brief.md`
+- `domain/ddl-readiness-and-open-decisions.md`
+- `domain/postgresql-ddl-design.md`
+- `domain/status-lifecycle-catalog.md`
+- `domain/transaction-specifications.md`
+- `implementation/backend-module-implementation-blueprint.md`
+- `implementation/backend-module-integration-contracts.md`
+- `implementation/backend-testing-specification.md`
+- `implementation/backend-use-case-catalog.md`
+- `implementation/implementation-readiness-matrix.md`
+- `implementation/operational-readiness-specification.md`
+- `implementation/schema-design-reconciliation-identity-and-roster.md`
+- `implementation/schema-gap-resolution-blueprint.md`
+- `implementation/sg-001-booking-public-checkout-design.md`
+- `implementation/sg-001-runtime-implementation-specification.md`
+- `implementation/sg-001-sg-008-documentation-and-test-traceability.md`
+- `implementation/sg-001-sg-008-frontend-integration-specification.md`
+- `implementation/sg-004-minimal-departure-crew-roster-specification.md`
+- `implementation/sg-008-media-runtime-implementation-specification.md`
+- `implementation/sg-008-runtime-implementation-plan.md`
+
+### Koreksi semantik penting pada putaran pertama
+
+1. Menghapus registrasi attendance/Operations port dari alur konfirmasi Booking; manifest hanya membaca Booking CONFIRMED dan CapacityAllocation eligible.
+2. Menghapus ketergantungan konfirmasi WNI-only pada sign-off operasional tambahan; WNI-only sudah merupakan keputusan V1 yang CONFIRMED.
+3. Menghapus asumsi bahwa label peran kru perlu menunggu konfirmasi kosakata NUN; label memang teks bebas yang dapat diedit Admin.
+4. Memindahkan mekanisme pelepasan kapasitas, under/overpayment exception, partial/multiple payout default, provider, dan permission separation dari daftar pertanyaan NUN ke tanggung jawab engineering atau baseline V1.
+5. Memisahkan pembatalan yang diminta peserta dari pembatalan oleh NUN; hanya kebijakan peserta yang masih memerlukan keputusan bisnis.
+6. Menghapus duplikasi payment instruction expiry 15 menit dari status PENDING; hanya konsekuensi H-3 bagi peserta yang masih berkomunikasi yang tetap terbuka pada area expiry/pelunasan.
+7. Memperbarui DP menjadi pilihan tetap 50%, 60%, atau 70% serta FULL 100%; tidak ada nominal/persentase bebas.
+8. Memperjelas bahwa dokumen/arsip KTP adalah Restricted Evidence dan tidak boleh menjadi MediaAsset.
+9. Menegaskan bahwa PRE_TRIP readiness, attendance/check-in, dan koordinasi kru/peserta tetap di luar Core V1.
+10. Menambahkan gerbang Docs-First: tidak ada implementasi runtime modul bisnis sampai audit seluruh dokumentasi dan kontrak lintas modul ditutup.
+
+### Cakupan yang masih harus dikerjakan
+
+- **API:** selesaikan terjemahan narasi dan audit endpoint satu per satu pada seluruh kontrak; verifikasi DTO, error, auth, lifecycle, transaction, concurrency, idempotency, audit, dan OpenAPI.
+- **Domain/Database:** audit penuh data dictionary, logical schema, DDL, FK/CHECK/trigger/index, status/lifecycle, transaksi, serta seluruh angka/status yang mungkin sudah tertinggal.
+- **Application/Integration/Security/Testing:** audit seluruh use case, modul, integrasi, permission, threat boundary, test ID, acceptance criteria, dan status implementasi.
+- **Product/Business/Website/Architecture/Reference:** pastikan tidak ada desain lama, asumsi konten yang harus diisi ZiroCraft, pertanyaan yang sudah terjawab, atau permintaan agar NUN merancang UI/UX.
+- **Indeks/tautan:** verifikasi seluruh relative link, rujukan dokumen, judul, nomor bagian, dan otoritas sumber.
+
+Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah juga belum boleh diberi status matang sebelum pemeriksaan isi lengkap dan rekonsiliasi silang selesai.
