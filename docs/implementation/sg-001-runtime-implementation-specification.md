@@ -113,7 +113,7 @@ Canonical endpoint: `POST /public/checkout/contexts/{contextId}/participants/{sl
 
 - Require matching active context cookie, exact Origin/CSRF, rate limit, and slot ownership.
 - Accept only `KTP_FRONT` in V1.
-- Enforce JPEG/PNG allowlist and the single 10 MiB engineering limit. HEIC remains disabled unless a later explicit capability and policy gate is satisfied.
+- Enforce JPEG/PNG allowlist and the single 10 MiB engineering limit. HEIC is disabled in V1 and must be rejected.
 - Server generates opaque object key and intent; client never chooses bucket, key, visibility, evidence owner, or scan status.
 - Return only intent ID, short-lived write-only upload target, expiry, and required transport headers.
 - Upload capability is single-object, write-only, no list/read/overwrite, and short-lived. The precise TTL must use the shared configuration specified in the frozen Restricted Evidence contract.
@@ -225,7 +225,7 @@ Required scheduled/reconciliation processes: expire abandoned contexts, revoke u
 
 Record correlation IDs, context/Booking references, safe state transitions, retry counts, and provider-neutral error codes. Never record participant PII or raw evidence identifiers in general telemetry.
 
-Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse, encryption-key unavailability/rotation, failed evidence deletion, outbox backlog, capacity conflict, payment verification retry, and Operations registration rollback. Define alert thresholds and on-call ownership before production.
+Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse, encryption-key unavailability/rotation, failed evidence deletion, outbox backlog, capacity conflict, payment verification retry, and manifest read/query failure and Booking/Payment transaction rollback. Define alert thresholds and on-call ownership before production.
 
 ## 12. Implementation sequence and Definition of Ready
 
