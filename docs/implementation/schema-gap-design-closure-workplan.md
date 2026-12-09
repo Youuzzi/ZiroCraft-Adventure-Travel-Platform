@@ -1,63 +1,62 @@
-# Schema Gap Design Closure — Master Workplan V1
+# V1 Implementation Workplan — Schema and Runtime
 
-> **Status per 9 December 2026:** SG-001, SG-008, SG-003, and SG-004 documentation packages are closed on main. SG-001 and SG-008 database changes are merged; SG-003 has no PRE_TRIP persistence and PR #61 merged the fail-closed constraint limiting execution checklist templates to ON_TRIP/POST_TRIP. SG-004's simple Departure crew roster remains a proposed schema/runtime capability. Participant attendance is handled by NUN outside Core; the Core manifest is derived from confirmed Booking and eligible allocations. No business-domain runtime implementation or production deployment is claimed.
+Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yang sudah ada, kontrak domain/API, dan keputusan bisnis yang telah dikonfirmasi. Keberadaan schema atau dokumen tidak berarti runtime bisnis sudah tersedia.
 
-## 1. Purpose and authority
+## 1. Prinsip pelaksanaan
 
-This workplan tracks dependency-aware documentation and schema design closure. It does not authorize runtime implementation. Main is the source of truth; the Client Decision Register owns NUN business decisions, while domain/API/schema/implementation documents own technical contracts.
+- `main` adalah sumber kebenaran untuk schema dan implementasi.
+- Implementasi mengikuti domain ownership, API contracts, transaction boundaries, authorization, dan acceptance tests.
+- Jangan membangun workflow hanya karena aktivitas tersebut terjadi dalam bisnis. Sistem hanya menangani kebutuhan yang memiliki manfaat dan kebutuhan data yang jelas.
+- Core tidak mengelola SOP NUN yang dapat dilakukan melalui koordinasi langsung.
+- Setiap perubahan schema/runtime harus memperbarui seluruh dokumen terkait dalam satu perubahan yang koheren.
 
-Every gap must be traceable across business rules and ownership; lifecycle; data model and constraints; API/use-case and authorization; transaction/locking/idempotency; privacy/security/audit/retention; failure/recovery and migration safety; and acceptance tests/readiness.
+## 2. Workstream dan status saat ini
 
-## 2. Current workstream status
+| Workstream | Schema/contract saat ini | Runtime | Pekerjaan berikutnya |
+|---|---|---|---|
+| SG-001 Booking / Public Checkout | Checkout context, participant slots, participant data, dan Restricted Evidence binding tersedia pada schema; DP tetap 50%, 60%, 70% atau FULL 100% | Belum lengkap | Implementasi checkout, payment verification, encryption/age validation, evidence storage/scanner, dan integrasi |
+| SG-003 PRE_TRIP | Tidak ada persistence PRE_TRIP; panduan peserta merupakan konten CMS/Catalog | Tidak ada PRE_TRIP workflow | Gunakan CMS untuk panduan; koordinasi peserta tetap proses NUN |
+| SG-004 Departure crew roster | Kontrak roster sederhana per Departure telah ditetapkan; migration belum tersedia | Belum diimplementasikan | Review field/FK/unique/index, migration, API, Admin UI, audit, dan history snapshot |
+| SG-005 Durable rate limiting | PostgreSQL-backed durable rate-limit foundation tersedia | Fondasi tersedia | Pertahankan test multi-instance, observability, dan threshold konfigurasi |
+| SG-006 MFA challenge expiry | Challenge expiry menggunakan row lookup dan TTL; unused index tidak diperlukan | Fondasi tersedia | Pertahankan test expiry dan security regression |
+| SG-008 Media purpose isolation | Purpose classification, upload intents, dan association guards tersedia pada schema | Provider/storage/scanner/CDN runtime belum lengkap | Implementasi adapter, preflight, upload/claim/delivery, cleanup, monitoring, dan release evidence |
 
-| Workstream | Documentation | Database/schema | Runtime | Remaining gates |
-|---|---|---|---|---|
-| SG-001 Booking / public checkout | Complete; controlled 15-minute initial payment-instruction amendment merged via PR #55 | Participant checkout schema merged via PR #40 | Not implemented | Checkout services, encryption/age validation, Restricted Evidence storage/scanner, provider capability, remaining NUN policy gates, Departure manifest read model |
-| SG-008 CMS Media purpose isolation | Complete via closure review | Five-purpose MediaAsset isolation, upload intents, association guards, publication/claim protections merged via PR #46 | Not implemented | Populated target DB/storage preflight, provider/scanner/CDN/KMS selection, staging proof, media workers, retention/legal-hold policy |
-| SG-003 PRE_TRIP | Complete via controlled amendment PR #60 | No preparation/readiness tables. Execution-only checklist scope CHECK limiting templates to ON_TRIP/POST_TRIP merged via PR #61 | Not implemented | Documentation/schema scope closure complete; no NUN policy gate remains for the removed workflow |
-| SG-004 Departure crew roster | Complete via controlled amendment PR #60 and minimal roster specification | Proposed departure_crew_roster_entries; migration not yet created | Not implemented | Physical schema review, roster migration, API/runtime/frontend and history snapshot implementation when implementation is authorized; NUN role labels remain editable text |
+## 3. Panduan peserta dan koordinasi NUN
 
-## 3. SG-003 / SG-004 current authority
-
-### SG-003 — no PRE_TRIP subsystem
-
-- Participant packing/equipment guidance is editorial content in the existing CMS package-content capability.
-- Participant and internal crew coordination remains offline through NUN's own WhatsApp/phone process.
-- No DeparturePreparation, PRE_TRIP checklist CRUD, readiness state, evidence center, approval workflow, or TripExecution READY gate exists in V1.
-- OperationalChecklist templates are limited to ON_TRIP and POST_TRIP; ChecklistRecord remains execution-bound.
-- KTP, health, and identity data remain in the private Restricted Evidence flow and must not be sent through WhatsApp or CMS Media.
-
-### SG-004 — simple Departure crew roster
-
-- Admin records the current roster per Departure using an existing active CrewProfile, editable free-text role_label, and optional operational note.
-- Admin confirms crew availability and coordinates replacements offline.
-- No CrewRole catalogue, crew self-service, confirmation state, multi-role validation, overlap/buffer engine, planned/actual lifecycle, or automatic TripExecution handoff.
-- Departure History snapshots display name and role label; private phone is not copied.
-- Existing CrewAssignment remains an independent execution-bound fact. It is not the Departure roster.
+- Konten paket dan perlengkapan dikelola melalui CMS/Catalog yang sudah tersedia.
+- Tidak ada PRE_TRIP checklist, readiness state, evidence center, approval workflow, atau mandatory READY gate.
+- NUN mengirim pengingat, mengonfirmasi rencana kedatangan, menyampaikan titik kumpul, dan menangani peserta melalui komunikasi personal seperti WhatsApp.
+- KTP, NIK, dan informasi kesehatan tetap melalui Restricted Evidence/Booking; tidak dibagikan ke grup komunikasi biasa.
 
 ## 4. Departure participant manifest
 
-The manifest is a read model, not an attendance subsystem. It includes participants from confirmed Bookings with eligible CapacityAllocation records. Core V1 does not create attendance rows, expose check-in or present/absent endpoints, or record actual-departure outcomes. NUN confirms attendance and coordinates participants personally through WhatsApp or its other operating channels.
+Manifest merupakan read model dari peserta Booking `CONFIRMED` dengan CapacityAllocation yang masih eligible. Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, dan allocation `RELEASED` tidak masuk manifest aktif.
 
-No attendance schema gap, migration, API, or Operations registration port is required in the V1 implementation plan.
-
+Core V1 tidak menyediakan attendance/check-in, status hadir/tidak hadir, actual-departure tracking, atau attendance correction. Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port. Konfirmasi kehadiran dan koordinasi peserta tetap tanggung jawab NUN.
 
 ## 5. Cross-workstream invariants
 
-- ZiroCraft Core remains brand-neutral; NUN-only rules such as WNI eligibility remain tenant/business policy.
-- Public checkout has no customer account, OTP, participant intake link, or individual participant confirmation.
-- Restricted Evidence is separate from MediaAsset and never becomes public CMS media.
-- Finance consumes Booking/Payment facts; it does not mutate their source lifecycles.
-- Departure History is immutable and does not copy participant NIK, KTP, health notes, or private crew contact details.
-- TripExecution represents actual execution, not pre-trip planning.
-- Current Departure crew roster and execution-bound CrewAssignment are separate facts.
-- No runtime implementation or production readiness is inferred from documentation/schema CI.
+- ZiroCraft Core tetap brand-neutral; kebijakan khusus NUN adalah tenant/business policy.
+- Public checkout tidak memerlukan customer account, OTP, participant intake link, atau konfirmasi individual peserta.
+- Payment mengelola kewajiban dan fakta pembayaran; tidak menulis data Operations.
+- Meeting Point dipilih pada alur Booking dari opsi yang dikonfigurasi NUN; pilihan yang disetujui disimpan pada Booking.
+- Restricted Evidence terpisah dari MediaAsset dan tidak pernah menjadi CMS media publik.
+- Departure History menyimpan snapshot Departure, Booking, dan referensi peserta terdaftar; tidak menyatakan kehadiran fisik.
+- TripExecution merepresentasikan pelaksanaan aktual, bukan persiapan PRE_TRIP.
+- Departure crew roster dan execution-bound CrewAssignment adalah dua fakta yang berbeda.
+- Tidak ada production-readiness claim tanpa bukti integrasi, keamanan, operasi, backup/restore, dan deployment.
 
-## 6. Readiness and implementation release
+## 6. Urutan implementasi
 
-Before runtime work is authorized, reconcile current Prisma schema and migrations; logical schema, DDL, and data dictionary; API/use-case/authorization/data traceability; lifecycle and transaction/locking; privacy/security and operational readiness; PostgreSQL migration/catalog/behavior tests; unit/integration/negative authorization/concurrency/E2E acceptance criteria; remaining NUN decisions and production environment gates.
+1. Booking/Payment runtime dan transaksi checkout/confirmation.
+2. Restricted Evidence encryption, storage/scanner adapters, claim, cleanup, dan retention.
+3. CMS/Catalog dan Scheduling runtime, termasuk konfigurasi opsi Meeting Point dan Booking selection.
+4. Participant manifest read model dan Departure History snapshot.
+5. Minimal Departure crew roster setelah schema migration disetujui.
+6. MediaAsset storage/scanner/CDN runtime dan environment preflight.
+7. Integration, concurrency, negative authorization, browser/E2E, observability, recovery, and release tests.
 
-A green CI validates only the checks actually run. It does not prove provider integration, populated production data safety, runtime domain completeness, or production readiness.
+Urutan dapat berubah hanya jika dependency teknis atau keputusan bisnis yang nyata mengharuskannya. Jangan menambah attendance/check-in subsystem ke backlog V1.
 
 ## 7. Primary sources
 
@@ -65,7 +64,7 @@ A green CI validates only the checks actually run. It does not prove provider in
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
 - [Implementation Readiness Matrix](./implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
-- [SG-003/SG-004 Controlled Operational Simplification](./sg-003-sg-004-operational-simplification-amendment.md)
+- [Operational Model V1](./sg-003-sg-004-operational-simplification-amendment.md)
 - [SG-004 Minimal Departure Crew Roster](./sg-004-minimal-departure-crew-roster-specification.md)
 - [SG-008 CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)

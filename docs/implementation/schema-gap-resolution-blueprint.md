@@ -188,19 +188,19 @@ See SG-008 Runtime Implementation Specification for provider-neutral adapter and
 ## 8. Schema implementation status and consistency sequence
 
 
-Review sequence:
-1. Complete the repository-wide documentation audit by document group.
-2. Reconcile each schema proposal against the current Prisma models, migration chain, API contracts, and approved V1 decisions.
-3. Run a final cross-workstream consistency/readiness review after the documentation audit.
-4. Derive any later runtime or migration work as a separately reviewed and authorized sequence.
+Implementation sequence:
+1. Verify schema/migration baseline against the canonical Data Dictionary and Logical Schema.
+2. Implement only approved domain/API contracts and their transaction boundaries.
+3. Add PostgreSQL integration, concurrency, authorization, and failure-path tests.
+4. Derive each later migration/runtime change as a separately reviewed implementation PR.
 
-SG-005/SG-006 remain resolved on main via PR #29.
+Durable PostgreSQL rate limiting and MFA challenge-expiry behavior are part of the current Identity/Security baseline.
 
 ## 9. Cross-cutting invariants
 
-- No hard delete of BookingParticipant/crew/attendance facts while transaction/history references exist.
+- No hard delete of BookingParticipant or crew facts while transaction/history references exist.
 - Tidak ada participant intake token pada checkout V1. Rate-limit scope hashes tetap merupakan identifier teknis, bukan business identity.
-- DepartureHistory is immutable; live attendance is not stored by editing history rows.
+- DepartureHistory snapshots are immutable; they store registered participant references, not physical attendance.
 - TripExecution means actual execution has started; it is not a pre-trip planning container.
 - The Departure crew roster is an administrative record; any separate execution-bound crew fact remains independent.
 - AuditEvent stores actor/action/reason/outcome, not raw PII/secrets.

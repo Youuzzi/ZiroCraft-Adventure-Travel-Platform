@@ -45,7 +45,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi Implementasi Identity dan Security V1](implementation/identity-security-implementation-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
-- [Schema Gap Design Closure — Master Workplan V1](implementation/schema-gap-design-closure-workplan.md)
+- [V1 Implementation Workplan — Schema and Runtime](implementation/schema-gap-design-closure-workplan.md)
 - [SG-001 — Booking dan Public Checkout Design V1](implementation/sg-001-booking-public-checkout-design.md)
 - [SG-001 — Runtime Implementation Specification](implementation/sg-001-runtime-implementation-specification.md)
 - [SG-008 — CMS Media Purpose and Domain Isolation Design V1](implementation/sg-008-cms-media-purpose-isolation-design.md)
@@ -53,7 +53,6 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [SG-008 — Runtime Implementation Plan](implementation/sg-008-runtime-implementation-plan.md)
 - [SG-001 / SG-008 — Frontend Integration Specification](implementation/sg-001-sg-008-frontend-integration-specification.md)
 - [SG-001 / SG-008 — Documentation and Test Traceability](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
-- [SG-001 / SG-008 — Documentation Closure Plan](implementation/sg-001-sg-008-documentation-closure-plan.md)
 - [SG-003/SG-004 Controlled Operational Simplification](implementation/sg-003-sg-004-operational-simplification-amendment.md) — V1 operating model for participant guidance and crew coordination.
 - [SG-004 Minimal Departure Crew Roster](implementation/sg-004-minimal-departure-crew-roster-specification.md) — V1 roster persistence/API/UI contract.
 - [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
