@@ -115,7 +115,7 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - APPROVED → PROCESSING atau CANCELLED.
 - PROCESSING → PAID atau CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
-- PAID hanya ketika aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersimpan.
+- PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (refund_id) pada target schema.
 - Failed payout attempt tidak mengubah Refund dari PROCESSING.
 - V1 mendukung refund peserta sesuai policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
