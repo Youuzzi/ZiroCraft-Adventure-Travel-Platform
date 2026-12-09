@@ -116,7 +116,7 @@ Bagian ini bukan daftar pertanyaan meeting secara otomatis. Setiap butir harus d
 
 ### 3.4 Penyaringan untuk pertemuan dengan NUN
 
-Jangan membawa seluruh daftar di atas sebagai kuesioner. Pertanyaan hanya diajukan jika keputusan dibutuhkan untuk V1 atau janji publik dan memang hanya NUN yang dapat menetapkannya. Proses operasional internal yang tetap dilakukan melalui WhatsApp/offline tidak perlu diubah menjadi workflow sistem.
+Jangan membawa daftar PENDING pada §3.1–§3.2 sebagai kuesioner umum. Input onboarding pada §3.3 boleh dikumpulkan sebagai data brand/kontak. Pertanyaan keputusan hanya diajukan jika benar-benar dibutuhkan untuk V1 atau janji publik dan hanya NUN yang dapat menetapkannya. Proses operasional internal yang tetap dilakukan melalui WhatsApp/offline tidak perlu diubah menjadi workflow sistem.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
