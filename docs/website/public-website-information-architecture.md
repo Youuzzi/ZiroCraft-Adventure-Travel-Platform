@@ -37,8 +37,12 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /booking | Ringkasan atau langkah pemesanan | Pemesanan |
 | /booking/success | Hasil pembuatan Booking (belum otomatis berarti CONFIRMED) | Pemesanan |
 | /booking/check | Pemeriksaan status pemesanan | Pemesanan dan verifikasi |
+| /booking/:reference | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya locator |
+| /private-trip/request | Pengajuan Private Trip | PrivateTripRequest; akses browser context dibuat sebelum pengiriman |
+| /private-trip/request/:requestReference | Status Request dan penawaran | Request-scoped access grant; reference hanya locator |
+| /private-trip/offer/:offerCode | Detail Offer, terima atau tolak | Offer access grant; `offerCode` hanya locator, bukan credential |
 
-Rute /booking/:reference hanya boleh digunakan jika mekanisme akses aman. Kode referensi yang mudah ditebak tidak boleh menjadi satu-satunya rahasia untuk melihat data pribadi. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta.
+Rute /booking/:reference menggunakan `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip di atas merupakan target UI; API-ACCESS-002 untuk public Request/Offer read dan request-scoped access masih harus diselesaikan sebelum implementasi. Cookie/context hanya berlaku pada browser yang mengajukan Request; kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
 
 ## 3. Sitemap portal internal
 
