@@ -118,7 +118,8 @@ Butir berikut hanya memerlukan keputusan NUN bila policy/fitur terkait benar-ben
 3. **SLA refund:** titik awal penghitungan dan tenggat yang boleh dijanjikan kepada pelanggan. Jangan menampilkan target tujuh hari atau tenggat lain sebelum ditetapkan.
 4. **Konsekuensi pelunasan H-3 bagi peserta yang masih dapat dihubungi:** masih menunggu keputusan NUN. Asumsi sementara untuk peserta yang tidak memberi kabar bukan kebijakan final.
 5. **Retensi data:** durasi per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi NUN. ZiroCraft menentukan mekanisme retensi, Legal Hold, penghapusan, dan propagasi ke backup.
-6. **Isi dan versi kebijakan refund resmi:** konten yang akan ditampilkan kepada pelanggan sebelum checkout berbayar production diaktifkan.\n7. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
+6. **Isi dan versi kebijakan refund resmi:** konten yang akan ditampilkan kepada pelanggan sebelum checkout berbayar production diaktifkan.
+7. **Dokumen tambahan per tujuan/izin:** hanya ditinjau jika NUN menunjukkan persyaratan resmi yang spesifik dan menjelaskan kapan persyaratan tersebut berlaku.
 
 Pelepasan CapacityAllocation setelah pembatalan yang sah, urutan transaksi/locking, model exception under/overpayment, penonaktifan partial/multiple payout pada baseline, kategori audit teknis, dan integrasi provider merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
 
