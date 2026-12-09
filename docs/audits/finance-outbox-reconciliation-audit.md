@@ -1,13 +1,13 @@
 # Audit Finance, Batas Payment, Rekonsiliasi, dan Transactional Outbox
 
-> Status: audit teknis V1, diselaraskan 9 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal berada di luar V1; kebijakan pembatalan/refund yang diminta peserta tidak boleh di-hardcode sebelum ditetapkan NUN.
+> Status: audit teknis V1, diselaraskan 10 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal berada di luar V1. Kebijakan refund peserta mengikuti Tigadewa dan telah ditetapkan Owner; atribusi paid-share peserta berasal dari ledger alokasi internal atas transaksi provider agregat.
 
 ## 1. Ringkasan
 
 Schema memisahkan sumber fakta operasional dari pencatatan Finance dan efek eksternal:
 
 - Booking memiliki nilai pemesanan, jumlah peserta, status, dan snapshot.
-- Payment memiliki kewajiban, submission, keputusan verifikasi, dan fakta PaymentTransaction yang diakui.
+- Payment memiliki satu kewajiban agregat per Booking, submission, keputusan verifikasi, fakta PaymentTransaction agregat yang diakui, serta ledger alokasi nominal internal per peserta untuk paid-share/refund/forfeiture.
 - Refund memiliki lifecycle permintaan/persetujuan/pemrosesan; RefundPayout mencatat uang yang benar-benar dikirim; RefundPayoutAttempt mencatat percobaan transfer.
 - Finance memiliki expense, adjustment append-only, reconciliation record, dan laporan turunan dari fakta sumber.
 - Outbox memiliki pekerjaan pasca-commit yang durable; Notification memiliki status dan percobaan pengiriman.
@@ -41,7 +41,7 @@ RBAC Finance bersifat independen. Akses CMS tidak memberi akses Finance; Finance
 Laporan harus memisahkan ukuran berikut:
 
 1. Nilai komersial Booking (grand_total/snapshot harga immutable).
-2. Kas yang diterima dan diakui (jumlah PaymentTransaction immutable).
+2. Kas yang diterima dan diakui (jumlah PaymentTransaction immutable); ledger alokasi peserta harus direkonsiliasi persis terhadap transaksi sumber.
 3. Sisa kewajiban pembayaran (amount_due dikurangi pembayaran yang diakui).
 4. Refund yang diminta.
 5. Refund yang disetujui.
