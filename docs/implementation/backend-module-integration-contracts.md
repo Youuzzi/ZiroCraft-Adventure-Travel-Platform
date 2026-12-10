@@ -22,7 +22,7 @@
 
 | Modul pemanggil | Modul tujuan | Kontrak yang boleh dipakai | Larangan |
 |---|---|---|---|
-| Public Website API | CMS | PublishedContentQuery | Membaca draft/revision private secara langsung |
+| Public Website API | CMS | PublishedContentQuery, PublishedTeamDirectoryQuery | Membaca draft/revision private secara langsung; membaca CrewProfile operasional sebagai profil publik |
 | Public Website API | Catalog | PublishedCatalogQuery | Membaca mutable draft sebagai konten publik |
 | Public Website API | Scheduling | PublicAvailabilityQuery | Memperlakukan availability read sebagai reservasi kapasitas |
 | Booking Orchestrator | Catalog | ProductEligibilityQuery | Mengubah product/catalog tables |
@@ -34,12 +34,16 @@
 | Payment | Media | PaymentProofMediaPort | Mengelola upload intent dan membaca bukti pembayaran/pengembalian dana tanpa mem-bypass purpose, target resource, permission, atau audit |
 | Finance | Booking/Payment | Read-only source facts/query ports | Mengubah Booking, PaymentSubmission, PaymentTransaction, Refund atau payout |
 | Operations | Booking | ManifestParticipantQuery | Mengubah data peserta/Booking |
+| CMS Team Profile | Media | CmsTeamProfileMediaPort | Mengaitkan media tanpa purpose CMS_CONTENT, CLEAN/PUBLIC, revision ownership, atau cache/publication guard |
+| CMS Team Profile | Site Configuration | OfficialContactQuery | Menyalin nomor pribadi anggota tim atau menerima nomor tujuan dari query pengunjung |
+| Public Website API | CMS Team Profile | PublishedTeamDirectoryQuery | Mengembalikan draft, PII, storage key, atau profil nonaktif |
+| CMS Team Profile | Booking / Scheduling / Crew | Tidak ada command dependency pada V1 | Membuat Booking/PrivateTripRequest/Offer, capacity allocation, payment, atau CrewAssignment dari CTA WhatsApp |
 | Operations | Crew | CrewAssignmentQuery/Command | Menyamakan CrewProfile dengan User/staff account |
 | Domain modules | Audit | AuditRecordPort | Mengirim secret, token, full NIK, evidence binary ke metadata audit |
 | Domain modules | Outbox | EnqueueOutboxPort | Mengirim notifikasi/provider call sebelum commit |
 | Outbox worker | Notification/provider adapters | DeliveryPort | Mengubah source state domain karena delivery gagal |
 
-Setiap interface memiliki owner, input/output typed, actor context, resource scope, transaction behavior, error taxonomy, dan test contract.
+Setiap interface memiliki owner, input/output typed, actor context, resource scope, transaction behavior, error taxonomy, dan test contract. Untuk TeamMemberProfile, CMS memiliki seluruh operasi draft/publish/archive/reorder dan asosiasi media; website publik hanya membaca published projection. CTA WhatsApp dibentuk pada frontend dari metadata profil terbit dan kontak resmi instalasi, tanpa command ke Booking, Scheduling, Payment, atau Crew.
 
 ## 3. Pola application interface
 
