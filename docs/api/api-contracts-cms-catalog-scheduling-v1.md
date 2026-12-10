@@ -103,6 +103,24 @@ FAQ dan Navigation adalah record sumber yang dapat diubah; API publik tidak bole
 
 Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
 
+## 2.5 Direktori profil tim dan pemandu
+
+Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusus; bukan Page arbitrary dan bukan CrewProfile operasional.
+
+| Method / path | Permission | Request | Response | Invariant |
+|---|---|---|---|---|
+| GET `/admin/team-members` | `cms.team_member.read` | Pagination, category, status, search | Daftar profil Admin termasuk draft/published pointer | Resource scope; data privat dikecualikan |
+| POST `/admin/team-members` | `cms.team_member.create` | Slug, categoryCode, initial draft content | Profil + revision draft | Slug unik; fixed schema; audit; idempotent |
+| PUT `/admin/team-members/{id}/draft` | `cms.team_member.update` | `expectedRevisionId`, structured content, media associations | Revision draft baru | Optimistic concurrency; published snapshot tidak berubah |
+| POST `/admin/team-members/{id}/publish` | `cms.team_member.publish` | `expectedRevisionId` | Published revision metadata | Validasi snapshot, media CMS_CONTENT CLEAN/PUBLIC, audit/cache invalidation |
+| POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedRevisionId` | Unpublished state | Public endpoint berhenti menyajikan profil; history retained |
+| POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | Reason | Archived profile state | Tidak menghapus histori revision/audit |
+| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted order | Hanya profil pada scope instalasi; idempotent |
+| GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
+| GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata | Tidak mengembalikan storage key/private data; slug published only |
+
+`contentSnapshot` memiliki field terstruktur allowlist: display name, role label, portrait/galeri, biography, experience label/start year, trip count, editorial rating/review count, specialties, credentials, dan sort order sesuai schema. Nilai statistik dan rating bukan agregasi Booking/Review pada V1. Kontak WhatsApp berasal dari SiteConfiguration kontak resmi; bukan nomor profil. CTA frontend hanya membentuk tautan WhatsApp dengan template khas instalasi dan nama anggota tim; tidak membuat Booking atau PrivateTripRequest.
+
 ## 3. Media dan galeri
 
 ### 3.1 Media endpoints
