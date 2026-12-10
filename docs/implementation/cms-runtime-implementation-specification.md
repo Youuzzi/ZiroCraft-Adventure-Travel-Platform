@@ -162,7 +162,7 @@ Aturan:
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
 7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, dan set Page menjadi PUBLISHED.
-8. Insert AuditEvent dan OutboxMessage CMS_PAGE_PUBLISHED dalam transaksi yang sama.
+8. Insert AuditEvent dan OutboxMessage `cms.content.published.v1` dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
 ### 3.2.1 PublishTeamMemberProfileRevision transaction (target additive)
@@ -361,13 +361,13 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 ## 7. Outbox events and audit
 
 Minimum events:
-- CMS_PAGE_PUBLISHED
-- CMS_PAGE_UNPUBLISHED
+- cms.content.published.v1
+- cms.content.unpublished.v1
 - cms.team_member.published.v1
 - cms.team_member.unpublished.v1
 - cms.team_member.archived.v1
 - cms.team_member.reordered.v1
-- CMS_SITE_CONFIGURATION_PUBLISHED
+- cms.content.published.v1
 - CMS_MEDIA_SCAN_COMPLETED
 - CMS_MEDIA_REJECTED
 - CMS_MEDIA_ORPHANED_FOR_CLEANUP
