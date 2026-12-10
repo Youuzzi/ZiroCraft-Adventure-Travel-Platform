@@ -83,6 +83,19 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-SITE-005: perubahan draft contact/social tanpa publish tidak mengubah `/public/site` atau Team CTA.
 - CMS-SITE-006: publish atau penghapusan kanal memperbarui public response atomik dan menginvalidasi cache Team CTA; tidak ada fallback ke kontak pribadi/staf.
 
+### 4.3 Legal Hold dan Data Retention acceptance
+
+- **LEGAL-HOLD-001 — scoped hold creation:** create LegalHoldCase dengan reason/actor dan subject references yang valid; hanya subject yang tercantum yang ditahan, tidak ada hold global implisit.
+- **LEGAL-HOLD-002 — scoped deletion block:** retention worker menolak DELETE/ANONYMIZE/ARCHIVE hanya untuk subject yang masih memiliki LegalHoldCase OPEN; subject lain tetap dapat diproses sesuai policy aktif.
+- **LEGAL-HOLD-003 — close and release:** close memerlukan actor/reason dan AuditEvent; hold dilepas setelah close commit; concurrent close/replay tidak menghasilkan state atau event ganda.
+- **RETENTION-POLICY-001 — draft validation:** policy DRAFT memerlukan category allowlist, basis, action, effectiveFrom; duration boleh belum diisi hanya selama DRAFT; tidak ada default duration universal.
+- **RETENTION-POLICY-002 — approval gate:** ACTIVE hanya setelah approver, basis, effective period, retention action, dan retentionDays valid; hanya satu policy ACTIVE per category dan versi lama tetap historis.
+- **RETENTION-POLICY-003 — retirement:** retire memerlukan reason/effective date, tidak mengubah record policy historis, dan tidak menghapus data sebelum worker menerapkan policy yang berlaku.
+- **RETENTION-WORKER-001 — due and policy selection:** worker hanya memilih record yang due menurut policy ACTIVE untuk category yang tepat; future/retired/missing policy tidak menjadi alasan penghapusan.
+- **RETENTION-WORKER-002 — hold race:** worker mengunci/recheck subject dan LegalHold sebelum destructive action; hold yang commit lebih dahulu menghentikan penghapusan, tanpa race window setelah pemeriksaan awal.
+- **RETENTION-WORKER-003 — action and propagation:** DELETE/ANONYMIZE/ARCHIVE mengikuti action policy dan mempropagasi ke database, object storage, index, dan cache; partial failure dapat di-retry idempoten tanpa menghidupkan data atau menghapus subject lain.
+- **RETENTION-WORKER-004 — audit and backup isolation:** worker mencatat AuditEvent tanpa PII/secret; audit failure menghasilkan controlled failure; backup retention tetap terpisah dan tidak menjadi arsip permanen atau memulihkan data yang telah dihapus secara permanen.
+
 ## 5. Rangkaian pengujian konkurensi kritis
 
 | Test group | Skenario | Hasil wajib |
