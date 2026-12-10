@@ -267,11 +267,12 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 
 | Event type | Owner | Dipublikasikan setelah |
 |---|---|---|
-| `cms.content.published.v1` | CMS | Published revision commit |
+| `cms.content.published.v1` | CMS Page/SiteConfiguration | Published Page or SiteConfiguration revision commit |\n| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner changes to UNPUBLISHED while published revision/history is retained |
 | `cms.team_member.published.v1` | CMS Team Profile | TeamMemberProfile published pointer commit |
 | `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate menjadi INACTIVE |
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
 | `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
+| `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
 | `catalog.product.published.v1` | Catalog | Product revision commit |
 | `booking.created.v1` | Booking | Booking + capacity + obligation commit |
 | `booking.cancelled.v1` | Booking | Cancellation decision commit |
