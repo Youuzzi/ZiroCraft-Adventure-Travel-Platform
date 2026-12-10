@@ -69,6 +69,12 @@
 | `cms.faq.manage` | Mengelola FAQ source records | Perubahan public menunggu SiteConfiguration publish |
 | `cms.gallery.read` | Membaca album/item galeri | Hanya metadata; media download tetap terpisah |
 | `cms.gallery.manage` | Mengelola album/item galeri | Hanya media yang sesuai ownership/visibility |
+| `cms.team_member.read` | Membaca daftar/profil sumber pada Admin | Draft hanya sesuai resource scope; tidak membuka PII staf atau CrewProfile private fields |
+| `cms.team_member.create` | Membuat profil tim/pemandu draft | Category allowlist, fixed content schema, slug unik |
+| `cms.team_member.update` | Mengubah draft profil | Expected revision, owner check, optimistic concurrency |
+| `cms.team_member.publish` | Publish/unpublish profil | Expected revision; media CMS_CONTENT CLEAN/PUBLIC revision-owned; audit/cache invalidation |
+| `cms.team_member.archive` | Mengarsipkan profil | Tidak menghapus revision/audit yang direferensikan |
+| `cms.team_member.reorder` | Mengubah urutan profil publik | Hanya ID profil dalam scope instalasi; idempotent; audit |
 | `cms.media.manage` | Operasi scan/rescan dan lifecycle media | Tidak dapat menandai CLEAN tanpa scanner trust |
 | `catalog.product.read` | Membaca katalog Admin | Draft scope; tidak membuka private evidence |
 | `catalog.product.create` | Membuat product draft | Field/category allowlist |
