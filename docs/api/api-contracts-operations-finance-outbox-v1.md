@@ -41,7 +41,7 @@ Aturan manifest:
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up sesuai kebijakan | `Idempotency-Key`, ringkasan awal opsional; timestamp server | TripExecution IN_PROGRESS; tidak ada gerbang kesiapan PRE_TRIP atau handoff kru terencana |
-| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, actual crew, notes |
+| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, operational notes; tidak menyajikan CrewAssignment aktual pada V1 |
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `Idempotency-Key`, `summary?`; server timestamp | COMPLETED; Operations command orchestration updates Scheduling.Departure and Booking via command ports; BookingStatusHistory appended |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + fresh MFA step-up | `Idempotency-Key`, `reason`; server timestamp | ABORTED; Operations calls Scheduling.AbortDeparture in same transaction; no Booking/payment side effect |
 
