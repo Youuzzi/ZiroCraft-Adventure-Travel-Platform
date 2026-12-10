@@ -104,7 +104,7 @@ CMS Page publish:
 2. Validate expectedRevisionId, templateKey/templateVersion/schemaVersion, required fields, slug and media associations.
 3. Verifikasi seluruh media berstatus CLEAN, visibility sesuai, dan terpasang pada revision ini dengan usage role yang diizinkan.
 4. Atomically supersede prior published revision, promote draft, update owner pointers/status, and insert AuditEvent + OutboxMessage.
-5. Setelah commit, consumer cache/index memproses CMS_PAGE_PUBLISHED. Kegagalan consumer dicoba ulang secara idempoten; publikasi tetap berstatus berhasil.
+5. Setelah commit, consumer cache/index memproses `cms.content.published.v1`. Kegagalan consumer dicoba ulang secara idempoten; publikasi tetap berstatus berhasil.
 
 Publikasi SiteConfiguration membuat snapshot Header/Footer/Navigation/FAQ/SEO global dan mengganti pointer publik secara atomik. Pengeditan row sumber saja tidak mengubah output publik.
 
@@ -267,7 +267,8 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 
 | Event type | Owner | Dipublikasikan setelah |
 |---|---|---|
-| `cms.content.published.v1` | CMS Page/SiteConfiguration | Published Page or SiteConfiguration revision commit |\n| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner changes to UNPUBLISHED while published revision/history is retained |
+| `cms.content.published.v1` | CMS Page/SiteConfiguration | Published Page or SiteConfiguration revision commit |
+| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner changes to UNPUBLISHED while published revision/history is retained |
 | `cms.team_member.published.v1` | CMS Team Profile | TeamMemberProfile published pointer commit |
 | `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate menjadi INACTIVE |
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
