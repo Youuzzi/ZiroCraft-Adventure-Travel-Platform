@@ -110,6 +110,7 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | Method / path | Permission | Request | Response | Invariant |
 |---|---|---|---|---|
 | GET `/admin/team-members` | `cms.team_member.read` | Pagination, category, status, search | Daftar profil Admin termasuk draft/published pointer | Resource scope; data privat dikecualikan |
+| POST `/admin/team-members/{id}/preview` | `cms.team_member.preview` | `revisionId` | Authorized preview projection | Session + owner/revision scope; `Cache-Control: no-store`; no public media URL; no anonymous/shareable preview |
 | POST `/admin/team-members` | `cms.team_member.create` | Slug, categoryCode, initial draft content | Profil + revision draft | Slug unik; fixed schema; audit; idempotent |
 | PUT `/admin/team-members/{id}/draft` | `cms.team_member.update` | `expectedRevisionId`, structured content, `mediaAssociations[]` (`mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption`) | Revision draft baru | Optimistic concurrency; published snapshot tidak berubah; setiap asset harus ditemukan pada database instalasi yang sama dan ber-purpose CMS_CONTENT; tidak ada cross-installation/cross-purpose reference |
 | POST `/admin/team-members/{id}/publish` | `cms.team_member.publish` | `expectedRevisionId` | Draft dipublikasikan atau published pointer INACTIVE diaktifkan kembali | Draft wajib lolos validasi snapshot/media; re-activate harus cocok dengan published pointer; audit/cache invalidation |
