@@ -158,7 +158,7 @@ Trigger juga harus memvalidasi UPDATE yang mengganti `media_asset_id`, bukan han
 
 | Workflow domain | Purpose yang ditetapkan server | Asosiasi yang diizinkan |
 |---|---|---|
-| CMS Media upload | CMS_CONTENT | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
+| CMS Media upload | CMS_CONTENT | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia, TeamMemberProfileRevisionMedia |
 | Catalog media upload | CATALOG_CONTENT | ProductMedia, TravelProductRevisionMedia |
 | Public payment proof upload | PAYMENT_PROOF | PaymentSubmission |
 | Refund payout proof upload | REFUND_PROOF | RefundPayout |
