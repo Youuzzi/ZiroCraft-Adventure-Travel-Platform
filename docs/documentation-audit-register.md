@@ -698,7 +698,7 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 - Ditemukan batas kebijakan yang belum didefinisikan: pembatalan Departure sebelum mulai (`CANCELLED`) sudah memiliki pilihan 100% dana diterima atau no-cost reschedule, tetapi penghentian setelah TripExecution dimulai (`ABORTED`) belum memiliki remedy untuk layanan yang sudah digunakan sebagian.
 - Pertanyaan ditambahkan ke Register Keputusan Bisnis. Sampai NUN menjawab, abort hanya merekam fakta TripExecution/Departure; History dapat difinalisasi Admin terpisah. Tidak ada perubahan Booking/payment/refund/capacity otomatis.
-- Complete normal menutup seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED atomik bersama TripExecution dan Departure; History difinalisasi Admin secara terpisah.
+- Complete normal menutup seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED, dengan BookingStatusHistory per transisi, atomik bersama TripExecution dan Departure; History difinalisasi Admin secara terpisah.
 - Ditambahkan acceptance coverage OPS-EXEC-003..005 dan SCH-CANCEL-013..014.
 
 ## Verifikasi baseline CapacityAllocation FK — 10 Desember 2026
