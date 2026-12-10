@@ -34,7 +34,7 @@
 - Kode bisnis seperti booking_reference, offer_code, role code, dan setting_key memakai UNIQUE biasa setelah normalisasi di aplikasi bila diperlukan.
 - Status menggunakan `varchar(24)` atau panjang yang dinyatakan data dictionary; setiap tabel memiliki CHECK allowlist yang diturunkan dari state machine domain. Jangan menebak status tambahan ketika state machine belum ditentukan.
 - Kolom JSONB hanya untuk dokumen konten, snapshot, metadata, konfigurasi non-secret, dan payload outbox yang dibatasi. Relasi inti tetap FK relasional.
-- `checksum`, `token_hash`, `code_hash`, `request_hash` menggunakan representasi hex `varchar(128)` sesuai kamus data; validasi panjang/format di CHECK bila algoritma final dipilih. Jangan mencampur hex dan bytea.
+- Hash yang secara fisik didefinisikan sebagai hex (`checksum`, `token_hash`, `code_hash`, `request_hash`) memakai `varchar(128)` sesuai kamus data. Pengecualian yang eksplisit: `context_token_hash` dan `access_token_hash` pada grant publik memakai digest HMAC biner 32-byte (`bytea`/Prisma `Bytes`), bukan hex string. Jangan menyamakan kedua representasi atau mengubah tipe tanpa migration.
 
 ### 2.3 Uang dan kuantitas
 
