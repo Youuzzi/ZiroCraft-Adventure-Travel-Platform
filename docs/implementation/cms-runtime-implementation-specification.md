@@ -159,14 +159,14 @@ PublishPageRevision transaction:
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
 3. Lock draft revision dan validasi owner ID, state DRAFT, schema version, template version, required fields, slug, SEO, dan media associations.
-4. Validasi setiap referenced MediaAsset: purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
+4. Lock seluruh MediaAsset yang direferensikan dalam urutan ID stabil, lalu validasi purpose, scan state, visibility, dan association scope/usage role. Page/SiteConfiguration memerlukan CMS_CONTENT + CLEAN + PUBLIC; Catalog memerlukan CATALOG_CONTENT + CLEAN + PUBLIC. TeamMemberProfile publish dan re-activate juga memerlukan CMS_CONTENT + CLEAN + PUBLIC. Lock ini disinkronkan dengan transaksi scanner yang mengubah scan state agar tidak ada publish yang lolos berdasarkan pembacaan status usang.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
-7. Set published_revision_id ke revision baru dan kosongkan current_draft_revision_id; set owner status PUBLISHED untuk Page, sedangkan TeamMemberProfile menjadi ACTIVE dengan pointer ke revision yang sama.
-8. Insert AuditEvent dan OutboxMessage (CMS_PAGE_PUBLISHED) dalam transaksi yang sama.
+7. Set published_revision_id ke revision baru dan kosongkan current_draft_revision_id; set owner status PUBLISHED untuk Page/SiteConfiguration/TravelProduct sesuai domain, sedangkan TeamMemberProfile menjadi ACTIVE dengan pointer ke revision yang sama. Re-activate TeamMemberProfile INACTIVE memakai published pointer yang sama setelah seluruh media divalidasi ulang.
+8. Insert AuditEvent dan OutboxMessage dengan event sesuai aggregate dalam transaksi yang sama: Page memakai CMS_PAGE_PUBLISHED; SiteConfiguration memakai CMS_SITE_CONFIGURATION_PUBLISHED; TeamMemberProfile memakai cms.team_member.published.v1 atau event lifecycle Team yang sesuai. Jangan menerbitkan event Page untuk aggregate Team/SiteConfiguration.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
-Audit/outbox failure harus rollback seluruh transaksi publish. Consumer failure setelah commit tidak membatalkan publikasi; retry harus idempotent.
+Audit/outbox failure harus rollback seluruh transaksi publish. Consumer failure setelah commit tidak membatalkan publikasi; retry harus idempoten. Transaksi scanner yang mengubah scan state juga menulis Outbox dalam transaksi yang sama; bila asset terpublikasi berubah menjadi REJECTED/QUARANTINED, delivery menolak asset segera dan consumer mem-purge cache/variant yang terkait. Re-scan menjadi CLEAN tidak otomatis memublikasikan ulang asset yang sebelumnya ditarik tanpa pemeriksaan policy dan relasi publikasi.
 
 ### 3.3 SiteConfiguration publication
 
@@ -220,7 +220,7 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
 6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
-8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
+8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Untuk menjaga revision immutable, perubahan atau detach asosiasi pada draft membuat revision draft pengganti dan tidak mengubah association row revision lama. Publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
@@ -339,7 +339,7 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 - Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
 - Cache key includes owner ID/slug + published revision ID. New publish/unpublish emits an Outbox event for cache invalidation.
 - Draft preview never shares public cache; TeamMemberProfile preview uses its dedicated permission and `Cache-Control: no-store`.
-- Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten.
+- Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten. Perubahan scan state asset terpublikasi ke REJECTED/QUARANTINED juga menutup delivery dan mem-purge cache/variant terkait.
 - Team directory cache key mencakup query/filter/pagination dan directory generation; detail cache key mencakup published profile revision serta published SiteConfigurationRevision untuk CTA. Reorder, profile lifecycle, dan SiteConfiguration publish menginvalidasi cache terkait melalui Outbox.
 - Slug redirect mengembalikan permanent redirect sesuai kontrak API dan tidak boleh mengekspos perubahan slug draft.
 - Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, detail scan, dan konteks audit.
