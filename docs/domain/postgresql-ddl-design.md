@@ -546,7 +546,7 @@ DP catalog probe mengambil definisi CHECK produksi lalu menyalinnya ke temporary
 
 Bagian ini adalah target migration additive; bukan klaim bahwa tabel/constraint telah tersedia pada `main`.
 
-- Tambahkan `user_invitations` dengan PK UUID, FK `user_id → users(id)` dan `created_by_user_id → users(id)` memakai ON DELETE RESTRICT, `token_hash NOT NULL UNIQUE`, `expires_at > created_at`, serta nullable `consumed_at` dan `revoked_at`.
+- Tambahkan `user_invitations` dengan PK UUID, FK `user_id → users(id)` dan nullable `created_by_user_id → users(id)` memakai ON DELETE RESTRICT (NULL hanya untuk BOOTSTRAP actor), `token_hash NOT NULL UNIQUE`, `expires_at > created_at`, serta nullable `consumed_at` dan `revoked_at`.
 - CHECK mencegah invitation sekaligus consumed dan revoked. Partial UNIQUE index memastikan maksimal satu invitation outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`). Expiry tetap divalidasi terhadap waktu server pada setiap acceptance; expiry tidak mengandalkan job cleanup.
 - Token mentah tidak disimpan pada tabel. Notification delivery retry harus menggunakan encrypted short-lived delivery envelope dengan akses terbatas; AuditEvent/telemetry hanya menyimpan invitation ID dan metadata aman.
 - Invitation acceptance mengunci row invitation dan User dengan urutan lock konsisten, memeriksa token hash/expiry/email binding/unused state, lalu mengisi password_hash, email_verified_at, status ACTIVE, consumed_at, dan AuditEvent dalam satu transaksi. Dua acceptance paralel menghasilkan tepat satu sukses.
