@@ -736,3 +736,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Scheduling.OperatorCancellation menulis Departure/event/resolution/allocation, memanggil Booking.CancelByOperator/Reschedule dan Payment.CreateOperatorRefunds. Payment payout berjalan setelah commit; `refund.payout.succeeded.v1` menyelesaikan resolution setelah semua payout sukses.
 - Operations.CompleteExecution menulis TripExecution, memanggil Scheduling.CompleteDeparture dan Booking.CompleteForDeparture; Booking membuat BookingStatusHistory. Abort memanggil Scheduling.AbortDeparture tanpa komersial side effect otomatis.
 - Use cases BKG-017/018 dan acceptance tests SCH-RESCHEDULE-009, SCH-CANCEL-016, OPS-EXEC-006 ditambahkan; traceability diperbarui.
+
+## Scheduling command port untuk terminal Departure — 10 Desember 2026
+
+- Ditambahkan SCH-009 untuk `Scheduling.CompleteDeparture` dan `Scheduling.AbortDeparture`, dipanggil Operations setelah TripExecution terminal. Scheduling tetap satu-satunya writer status Departure; Operations satu-satunya writer TripExecution.
+- Command ports berbagi transaction context; tidak ada direct cross-module table writes. Traceability dan use-case catalog diperbarui.
