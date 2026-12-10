@@ -105,7 +105,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Cross-audit checkout tanpa upload/evidence dan legacy SQL dependency selesai; review SG-001 penuh masih berjalan |
 | `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Cross-audit anonymous checkout/access grants, participants[]/NIK-only, no KTP upload/attendance, fixed DP 50%, 15-minute initial expiry, H-3 forfeiture, late-payment reconciliation, and Private Offer acceptance; full DTO/error/transaction trace remains open |
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Cross-audit checkout tanpa upload KTP selesai; audit integrasi frontend penuh masih berjalan |
-| `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Cross-audit KTP cleanup/catalog/behavior gates selesai; audit traceability penuh masih berjalan |
+| `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Cross-audit SG-008 purpose-association taxonomy diperbaiki (5 baseline/6 target Team Directory; bukan 9 paths/trigger), typed PaymentException RETURN_FUNDS claim dan Team Directory test refs ditambahkan, Private Offer BKG-PRIVATE-OFFER-017..023 ditautkan, duplicate section numbering diperbaiki; seluruh test-to-use-case traceability masih perlu audit penuh |
 | `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Cross-audit memastikan roster sederhana tanpa CrewAssignment actual/planned lifecycle atau handoff; full schema/API/UI review pending |
 | `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Cross-audit 9 reference paths/13 triggers dan PaymentExceptionReturnPayoutAttempt binding direkonsiliasi; audit penuh masih berjalan |
 | `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Cross-audit proof upload route/target diselaraskan ke payout attempt; audit runtime/media penuh masih berjalan |
@@ -826,6 +826,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Audit test traceability menemukan `SG008-ASSOC-001` masih menyebut delapan guard baseline dan menggolongkan PaymentException sebagai purpose-association guard. Matriks diperbaiki menjadi lima purpose-association trigger baseline, trigger keenam target Team Directory, dan typed PaymentException RETURN_FUNDS sebagai financial-claim validation terpisah. Ditambahkan trace ke CMS-TEAM-005/015..025, PAY-EXCEPTION-009/015..017, PAY-RECON-009/010, FIN-RECON-011/012, dan BKG-PRIVATE-OFFER-017..023; penomoran heading ganda diperbaiki. Ini cross-audit parsial, bukan klaim semua acceptance ID telah terpetakan.
 
 - Link check untuk sembilan dokumen yang baru di-cross-audit: 46 relative Markdown links menuju 28 target unik; seluruh target berhasil ditemukan pada branch audit. Pemeriksaan ini tidak menyatakan anchor fragments atau seluruh link pada 61 dokumen telah selesai diverifikasi.
 
