@@ -161,7 +161,7 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Prev
 11. Perubahan publish/unpublish, pengurutan, dan pengelolaan profil tercatat audit dan aman terhadap concurrent edit. Reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi cache direktori dan detail terkait. Perubahan SiteConfiguration yang mengganti nomor WhatsApp resmi juga menginvalidasi cache detail profil karena CTA bergantung pada published SiteConfigurationRevision.
 12. Preview revision hanya tersedia untuk actor terautentikasi dengan permission preview dan selalu `no-store`; draft tidak boleh masuk CDN/public cache atau menghasilkan public media URL.
 13. Cache publik menggunakan revision TeamMemberProfile yang dipublikasikan serta versi direktori untuk hasil list; cache detail juga memperhitungkan revision SiteConfiguration yang memasok kontak CTA. Publish/unpublish/archive/reorder dan publish SiteConfiguration mengirim Outbox event untuk invalidasi idempoten; unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan menyajikan cache lama.
-12. Test meliputi permission deny, draft isolation, media rejection, slug collision, XSS/rich-text sanitization, invalid WhatsApp configuration, URL encoding, dan tidak adanya efek samping Booking.
+14. Test meliputi permission deny, draft isolation, media rejection, slug collision, XSS/rich-text sanitization, invalid WhatsApp configuration, URL encoding, dan tidak adanya efek samping Booking.
 
 ## 9. Di luar V1
 
