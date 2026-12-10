@@ -71,8 +71,8 @@ Konfirmasi, penggantian, ketersediaan, dan komunikasi kru tetap ditangani Admin 
 ### 4.3 TripExecution dan riwayat
 
 - `departure_crew_roster_entries` adalah persistence target untuk roster administratif: satu row per Departure, CrewProfile, dan normalized role label; creator/updater actor dan timestamps disimpan untuk audit. CrewProfile harus ACTIVE saat dipilih.
-- `CrewAssignment` yang terikat pada `TripExecution` tetap merupakan fakta kru aktual selama pelaksanaan.
-- `CrewAssignment` tidak otomatis dibuat dari Departure roster dan tidak memiliki source link ke roster.
+- `CrewAssignment` yang terikat pada `TripExecution` merupakan model fakta kru aktual yang sudah ada pada schema `main`, tetapi deferred dan tidak digunakan/dibuat/diekspose pada NUN V1.
+- Tidak ada actual/planned crew assignment lifecycle, permission/API, automatic handoff, atau source link dari Departure roster ke CrewAssignment.
 - Departure History menyimpan snapshot display name dan role label yang diperlukan untuk rekam Departure; private phone tidak disalin.
 - Snapshot peserta menyimpan referensi peserta/Booking, bukan attendance atau bukti keberangkatan.
 
