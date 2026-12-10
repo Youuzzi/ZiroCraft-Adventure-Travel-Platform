@@ -62,6 +62,8 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 - `PermissionsGuard` mewajibkan seluruh permission yang diminta tersedia pada effective permission set user.
 - Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
+- Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` deployment-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
+- Revoke harus menghilangkan effective permission pada request berikutnya; permission cache wajib memiliki invalidation/version check. Admin role API tetap target contract sampai endpoint dan test tersedia pada `main`.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
 ## 5. Request security dan audit
