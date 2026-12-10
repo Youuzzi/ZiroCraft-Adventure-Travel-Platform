@@ -723,3 +723,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Lock parent Request diperluas ke seluruh mutasi Offer: create/revise/send/supersede/withdraw/decline/accept/expiry dan Request close/cancel memakai Request → grant (bila relevan) → Offer.
 - Ini mencegah Offer revision yang sedang diubah diterima secara paralel dari snapshot stale. Partial UNIQUE accepted-per-Request tetap menjadi guard database terakhir.
 - Ditambahkan acceptance test BKG-PRIVATE-OFFER-023.
+
+## Departure History roster snapshot concurrency — 10 Desember 2026
+
+- Finalisasi History mengunci CrewProfile lalu DepartureCrewRosterEntry (UUID menaik) sebelum menulis revision, konsisten dengan lock order roster writes.
+- Ditambahkan acceptance test OPS-HISTORY-016 untuk mencegah snapshot kru campuran ketika roster berubah paralel.
