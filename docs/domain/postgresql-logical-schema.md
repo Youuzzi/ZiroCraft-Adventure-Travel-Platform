@@ -294,6 +294,9 @@ Constraint berikut wajib ada atau memiliki perlindungan setara di application tr
 19. CHECK `payment_stage` terhadap `payment_plan`: FULL hanya untuk FULL, DEPOSIT/BALANCE hanya untuk DEPOSIT_AND_BALANCE.
 20. UNIQUE (`data_category`, `policy_version`) dan partial UNIQUE satu ACTIVE policy per `data_category` pada `data_retention_policies`.
 21. UNIQUE (`travel_product_id`, `revision_number`) dan UNIQUE (`id`, `travel_product_id`) pada `travel_product_revisions`; published_revision_id harus berasal dari produk yang sama.
+22. `public_private_trip_request_access_grants` memiliki UNIQUE (`access_token_hash`), partial UNIQUE satu grant aktif per Request, dan indeks expiry/revocation; `public_booking_access_grants` memiliki UNIQUE (`booking_id`) dan UNIQUE (`access_token_hash`). Keduanya merupakan target additive, belum ada pada main.
+23. `refund_payouts` menargetkan UNIQUE (`refund_id`) untuk satu payout sukses per Refund; UNIQUE (`refund_id`, `payout_sequence`) tetap dipertahankan untuk kompatibilitas urutan historis. Migration additive dan uji konkurensi masih wajib.
+24. Target Team Directory memiliki UNIQUE lower(`slug`), partial UNIQUE satu DRAFT per profil, partial UNIQUE satu PORTRAIT per revision, dan indeks filter/urutan (`category_code`, `status`, `sort_order`, `id`); seluruh tabel TeamMemberProfile tetap target additive, belum ada pada main.
 
 Indeks query utama:
 - `departures(travel_product_id, starts_at, status)`.
