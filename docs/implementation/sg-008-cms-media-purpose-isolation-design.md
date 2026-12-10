@@ -35,7 +35,7 @@ Belum ada `purpose` atau `owner_domain` field. `storage_key` unik. SQL migration
 - `visibility IN ('PUBLIC','PRIVATE','RESTRICTED')`
 - `scan_status IN ('PENDING_SCAN','CLEAN','REJECTED','QUARANTINED')`
 
-Migration 0002 juga sudah mempunyai publish-time trigger untuk Page, TravelProduct, dan SiteConfiguration yang memeriksa CLEAN + PUBLIC. Trigger tersebut belum dapat memeriksa purpose karena field purpose belum ada. Belum ditemukan immutable-purpose trigger atau cross-purpose association guard.
+Migration 0002 juga sudah mempunyai publish-time trigger untuk Page, TravelProduct, dan SiteConfiguration yang memeriksa CLEAN + PUBLIC. Target migration SG-008 harus memperluas gate tersebut untuk purpose, `public_delivery_blocked_at IS NULL`, dan association/published pointer yang benar; kondisi CLEAN + PUBLIC pada baseline bukan gate final. Belum ditemukan immutable-purpose trigger atau cross-purpose association guard.
 
 ### 2.2 Seluruh association yang diverifikasi
 
@@ -201,11 +201,12 @@ Public delivery hanya untuk:
 - `purpose = CMS_CONTENT` atau `CATALOG_CONTENT`;
 - `visibility = PUBLIC`;
 - `scan_status = CLEAN`;
+- `public_delivery_blocked_at IS NULL`;
 - association berasal dari revision yang saat ini dipublikasikan; owner Page/SiteConfiguration/TravelProduct harus PUBLISHED, sedangkan TeamMemberProfile harus ACTIVE dan `published_revision_id` menunjuk revision pemilik media;
 - usage role diizinkan oleh template;
 - tidak ada kondisi unpublish/supersede/withdraw yang membatalkan delivery.
 
-`GalleryItem` dan `ProductMedia` merupakan relasi sumber/editing, bukan sumber delivery publik secara langsung. Website publik membaca snapshot PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, atau TeamMemberProfileRevisionMedia sesuai owner. Status CLEAN + PUBLIC tanpa asosiasi revision yang dipublikasikan tidak menghasilkan public URL.
+`GalleryItem` dan `ProductMedia` merupakan relasi sumber/editing, bukan sumber delivery publik secara langsung. Website publik membaca snapshot PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, atau TeamMemberProfileRevisionMedia sesuai owner. Status CLEAN + PUBLIC + latch NULL tanpa asosiasi revision yang dipublikasikan tidak menghasilkan public URL.
 
 Asset Payment/refund/expense tidak pernah bersifat publik walaupun `visibility` salah dikonfigurasi menjadi PUBLIC; purpose guard pada delivery harus menolaknya. Sebagai defense-in-depth, purpose non-publik wajib menggunakan `visibility = RESTRICTED` saat dibuat dan delivery tetap harus menolak akses publik.
 
@@ -430,7 +431,7 @@ Purpose-association dan financial-claim guards:
 - Untuk alur keuangan, validasi target-binding memeriksa resource sumber yang tepat dan one-time upload-intent claim. Alur PaymentException memeriksa exception yang sama dan hanya RETURN_FUNDS; ini merupakan financial-claim validation, bukan purpose-association trigger.
 - Upload-intent lifecycle, claimed-source, identity immutability, visibility-change, dan deferred integrity triggers adalah keluarga enforcement terpisah; jangan menggabungkan jumlahnya dengan purpose-association triggers.
 - Trigger mengambil lock dalam urutan kanonis: domain aggregate/attempt → upload intent → MediaAsset. Trigger tidak boleh mengunci MediaAsset terlebih dahulu lalu menunggu upload intent ketika transaksi claim lain memegang row tersebut dalam urutan terbalik.
-- Publication trigger untuk Page, SiteConfiguration, dan TravelProduct memverifikasi purpose yang sesuai (CMS_CONTENT atau CATALOG_CONTENT) selain CLEAN + PUBLIC. Migration Team Directory wajib menambah gate untuk TeamMemberProfile: CMS_CONTENT + CLEAN + PUBLIC + revision yang sama dengan published pointer + owner ACTIVE.
+- Publication trigger untuk Page, SiteConfiguration, dan TravelProduct memverifikasi purpose yang sesuai (CMS_CONTENT atau CATALOG_CONTENT), CLEAN + PUBLIC, `public_delivery_blocked_at IS NULL`, dan association revision. Migration Team Directory wajib menambah gate untuk TeamMemberProfile: CMS_CONTENT + CLEAN + PUBLIC + latch NULL + revision yang sama dengan published pointer + owner ACTIVE.
 
 ### 9.3 Siklus hidup intent upload dan semantik kedaluwarsa
 
@@ -519,7 +520,7 @@ Database/migration:
 - Seluruh sembilan baseline MediaAsset association/reference paths (upload intent, lima asosiasi CMS/Catalog, PaymentSubmission, RefundPayout, dan Expense) harus menolak purpose/owner/target yang tidak cocok melalui guard yang sesuai. Migration Team Directory menambah association path kesepuluh dan purpose-association trigger keenam. Referensi PaymentSubmission/Expense yang nullable tetap boleh NULL; bukti RefundPayout tetap wajib.
 - Migration Team Directory preflight: pastikan sembilan baseline MediaAsset association/reference paths tersedia dan seluruh enforcement SG-008 baseline aktif (lima purpose-association triggers serta trigger lifecycle/immutability/visibility/claimed-source/deferred integrity yang terpisah); tidak ada konflik nama tabel/index/trigger target; audit purpose dan referensi media baseline tidak menemukan mismatch/orphan yang belum diselesaikan. Tiga tabel Team baru tidak memiliki backfill; jangan mengubah purpose, association, visibility, atau scan state asset lama.
 - TeamMemberProfile DB invariant: category/status/sortOrder CHECK; ACTIVE memerlukan published pointer; pointer composite harus menunjuk revision milik owner yang sama dan state yang benar; maksimal satu DRAFT per owner; revision number positif; content_snapshot object JSON dengan displayName nonkosong; ratingValue/reviewCount keduanya null atau pasangan valid; transisi revision dan content immutable ditegakkan trigger.
-- TeamMemberProfileRevisionMedia DB invariant: hanya PORTRAIT/GALLERY_IMAGE, sortOrder nonnegatif, satu PORTRAIT per revision, owner/revision DRAFT scope dan CMS_CONTENT purpose guard, association row immutable, FK RESTRICT, serta publish gate CLEAN + PUBLIC dan published pointer/ACTIVE owner yang tepat.
+- TeamMemberProfileRevisionMedia DB invariant: hanya PORTRAIT/GALLERY_IMAGE, sortOrder nonnegatif, satu PORTRAIT per revision, owner/revision DRAFT scope dan CMS_CONTENT purpose guard, association row immutable, FK RESTRICT, serta publish gate CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` dan published pointer/ACTIVE owner yang tepat.
 - Migration catalog assertion harus memeriksa tiga tabel, FK komposit, partial unique index draft/portrait, CHECK, pointer/revision/association triggers, dan publication gate Team. Tambahkan concurrency tests untuk create/update draft CAS, publish dua revision bersamaan, publish versus scanner downgrade, reorder, serta detach yang menghasilkan revision baru tanpa mengubah association historis.
 - Uji CHECK untuk lima purpose, matriks purpose/visibility, XOR target upload intent, konsistensi status/timestamp, dan penolakan purpose yang tidak dikenal.
 - Uji konkurensi untuk double claim, dua row sumber yang bersaing meng-claim satu intent, race antara asosiasi dan cleanup, retry scanner, serta percobaan mengubah purpose/storage key yang immutable.
@@ -584,7 +585,7 @@ Audit terhadap file aktual pada `main` membedakan bukti database dari bukti obje
 - Script tersebut secara eksplisit tidak memeriksa apakah object benar-benar ada di provider storage, versi object yang immutable, byte count aktual, atau checksum yang dihitung dari bytes. Status `REVIEW: VERIFY_STORAGE_OBJECT_AND_CLASSIFICATION` bukan hasil verifikasi object; ini adalah pekerjaan lanjutan pada adapter/manifest storage.
 - Blok preflight di migration SG-008 kembali menolak orphan, cross-purpose, reuse finansial, visibility mismatch, metadata kosong/tidak valid, dan payout/attempt yang tidak cocok sebelum menambahkan purpose. Setelah itu migration melakukan backfill purpose dari association yang tidak ambigu, membuat MediaAssetUploadIntent CLAIMED untuk sumber keuangan legacy, dan mencatat AuditEvent. Jadi migration ini memodifikasi data; jangan menyebutnya DDL-only atau menjalankannya tanpa hasil preflight dan rencana rekonsiliasi.
 - Script behavior probe SG-008 berjalan dalam transaksi dan diakhiri ROLLBACK; ia menguji lifecycle intent, immutability purpose/storage key, matrix purpose/visibility, target binding, expiry, serta purpose guard generik. Probe tersebut bukan bukti integrasi storage/scanner provider.
-- Trigger publikasi Page, TravelProduct, dan SiteConfiguration yang sudah ada diganti implementasi fungsinya oleh migration SG-008 agar memeriksa purpose + CLEAN + PUBLIC. Migration Team wajib menambahkan publication gate tersendiri untuk TeamMemberProfile; tidak ada trigger Team pada `main`.
+- Trigger publikasi Page, TravelProduct, dan SiteConfiguration yang sudah ada diganti implementasi fungsinya oleh migration SG-008 agar memeriksa purpose + CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`. Migration Team wajib menambahkan publication gate tersendiri untuk TeamMemberProfile; tidak ada trigger Team pada `main`.
 
 ### 12.1 Kriteria bukti sebelum enforce atau aktivasi runtime
 
