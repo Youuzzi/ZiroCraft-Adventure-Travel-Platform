@@ -267,10 +267,10 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | `POST /admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `paymentTransactionReference`, `sourceReference`, `reason`, minimal dua peserta berbeda dan `amountDelta` bertanda; response batch append-only zero-sum | Wajib |
 | `GET /admin/payment-exceptions` | `payment.exception.read` | Filter status/provider/tanggal/Booking; daftar receipt yang belum diakui | — |
 | `GET /admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | Detail receipt, sumber bukti, dan resolusi; raw payload tidak diekspos | — |
-| `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents` | `payment.exception.resolve` + fresh MFA step-up | Metadata file; intent REFUND_PROOF + RESTRICTED terikat pada exception | — |
-| `GET /admin/payment-exceptions/{exceptionId}/proof` | `payment.exception.proof.read` + fresh MFA step-up | Reason; akses binary bukti RETURN_FUNDS dalam scope exception dan diaudit | — |
+| `POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents` | `payment.exception.resolve` + fresh MFA step-up | Metadata file; intent REFUND_PROOF + RESTRICTED terikat pada PaymentExceptionReturnPayoutAttempt yang sama | — |
+| `GET /admin/payment-exception-return-payout-attempts/{attemptId}/proof` | `payment.exception.proof.read` + fresh MFA step-up | Reason; akses binary bukti RETURN_FUNDS dalam scope payout attempt/exception dan diaudit | — |
 | `POST /admin/payment-exceptions/applications` | `payment.exception.resolve` + fresh MFA step-up | Obligation, stage, exception references, reason; membuat PaymentTransaction dan aplikasi receipt secara atomik jika nominal tahap tepat | Wajib |
-| `POST /admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | RETURN_FUNDS/CLOSE_DUPLICATE/CLOSE_INVALID, alasan, dan bukti sesuai resolusi | Wajib |
+| `POST /admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | `CLOSE_DUPLICATE`/`CLOSE_INVALID` dan alasan; tidak menerima RETURN_FUNDS langsung | Wajib |
 | `GET /admin/refunds` | `payment.refund.read` | Filter status/Booking/tanggal; ringkasan Refund | — |
 | `POST /admin/bookings/{bookingId}/refunds` | `payment.refund.create` | Peserta, transaksi sumber yang memiliki alokasi untuk peserta sama, dan alasan; nominal eligible dihitung server | Wajib |
 | `POST /admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | APPROVED/REJECTED, approved amount, dan decision reason | Wajib |
