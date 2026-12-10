@@ -46,7 +46,7 @@ Model operasional V1 yang sudah disepakati:
 - Panduan perlengkapan dan persiapan peserta merupakan konten biasa pada kemampuan pengelolaan konten paket di CMS.
 - NUN mengoordinasikan peserta dan kru internal secara offline melalui proses WhatsApp/telepon yang sudah digunakan.
 - V1 tidak memiliki `DeparturePreparation`, template/record checklist PRE_TRIP, status readiness, pusat pengumpulan bukti, alur approval, atau gerbang `TripExecution READY`.
-- KTP, data kesehatan, dan data identitas tetap berada pada alur privat Restricted Evidence; data tersebut tidak dibagikan melalui WhatsApp atau Media CMS.
+- NIK, alamat terdaftar, dan catatan kesehatan/alergi yang dikumpulkan disimpan sebagai PII pada data Booking dengan enkripsi, masking, permission, dan audit yang sesuai; tidak dikirim melalui WhatsApp atau Media CMS. Foto/scan KTP tidak dikumpulkan atau diunggah pada NUN V1. Restricted Evidence generik bukan bagian dari alur checkout/identitas NUN V1 dan hanya dapat diaktifkan untuk use case instalasi lain yang sah.
 
 Jangan meminta NUN menentukan penerapan template, status READY wajib, atau bukti per item untuk fitur yang sudah dikeluarkan dari V1.
 
