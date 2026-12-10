@@ -12,7 +12,7 @@
 - Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
 - Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
 - CrewProfile adalah data kru operasional, bukan akun User/Admin.
-- Finance read-only terhadap source Booking/Payment/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord.
+- Finance read-only terhadap source Booking/Payment/PaymentException/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord; `PaymentExceptionResolution RETURN_FUNDS` finalized adalah fakta cash-out milik Payment yang dibaca Finance, bukan row yang ditulis Finance.
 - Outbox dan Notification berjalan sebagai workload worker; external provider dipanggil setelah source transaction commit.
 - AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
 - Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
@@ -153,7 +153,7 @@ ReconciliationRecord adalah snapshot/match append-only, bukan fakta uang. Tepat 
 | GET `/admin/finance/reports/exports/{exportId}` | `finance.report.export` | Export ID + requester/source scope | Job status and safe metadata/failure code |
 | GET `/admin/finance/reports/exports/{exportId}/download` | `finance.report.download` + fresh step-up per policy | Export ID + reason if required | Short-lived download URL after scope/status/expiry checks |
 
-Laporan merupakan read model turunan dengan definisi/date basis per metrik di Transaction Specification §16.1. Booking value bukan pendapatan; PaymentSubmission/PaymentException bukan recognized cash; reconciliation amount bukan cash. Group by currency; jangan menjumlahkan mata uang berbeda. Join 1:N harus diagregasi per sumber lebih dahulu agar tidak menggandakan amount. Expense hanya RECORDED; FinanceAdjustment tampil sebagai metrik terpisah dan tidak memengaruhi kas/expense/Booking/refund. Filter/reportKey allowlisted; export idempotent, actor/filter/format/row count dicatat, akses dan unduhan diaudit; PII diminimalkan.
+Laporan merupakan read model turunan dengan definisi/date basis per metrik di Transaction Specification §16.1. Booking value bukan pendapatan; PaymentSubmission, receipt/queue PaymentException, dan payout attempt yang belum sukses bukan recognized cash. `PaymentExceptionResolution RETURN_FUNDS` finalized dihitung terpisah sebagai exception-return outflow; reconciliation amount bukan cash. Group by currency; jangan menjumlahkan mata uang berbeda. Join 1:N harus diagregasi per sumber lebih dahulu agar tidak menggandakan amount. Expense hanya RECORDED; FinanceAdjustment tampil sebagai metrik terpisah dan tidak memengaruhi kas/expense/Booking/refund. Filter/reportKey allowlisted; export idempotent, actor/filter/format/row count dicatat, akses dan unduhan diaudit; PII diminimalkan.
 
 ## 7. Outbox dan Notification
 
