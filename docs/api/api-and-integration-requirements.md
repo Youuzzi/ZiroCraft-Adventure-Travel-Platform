@@ -11,10 +11,12 @@ Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nun
 | Konsumen | Kebutuhan |
 |---|---|
 | Website publik | Konten terbit, katalog, detail, jadwal, ketersediaan, pemesanan tamu, unggah bukti, pemeriksaan status |
-| Portal admin | Autentikasi, dashboard, katalog, jadwal, pemesanan, pembayaran, operasional, kru, Finance, CMS |
+| Portal admin | Autentikasi, dashboard, katalog, jadwal, pemesanan, pembayaran, operasional, kru, Finance, CMS, dan staff identity lifecycle |
 | Layanan email | Pemberitahuan berdasarkan kejadian |
 | Penyimpanan media | Berkas publik dan privat dengan kontrol akses |
 | Penyedia pembayaran | Midtrans untuk pembayaran otomatis NUN V1; metode yang ditampilkan mengikuti aktivasi merchant, dan webhook/rekonsiliasi mengikuti kontrak Payment |
+
+Portal Admin identity/session dan staff lifecycle frontend mengikuti [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](../implementation/admin-identity-frontend-integration-specification.md); spesifikasi tersebut tidak mengubah status route target menjadi implemented.
 
 ## 3. Prinsip API
 1. Versi awal menggunakan prefix /api/v1.
