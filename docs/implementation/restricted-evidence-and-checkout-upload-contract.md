@@ -1,6 +1,6 @@
-# Kontrak Data Identitas Terbatas dan Checkout — NUN ADVENTURE V1
+# Kontrak Input NIK dan Perlindungan Identitas — NUN ADVENTURE V1
 
-> Status: desain upload foto KTP dikeluarkan dari V1 berdasarkan keputusan Owner 9 Desember 2026.
+> Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
 
 ## 1. Keputusan V1
 
@@ -19,6 +19,8 @@
 ## 3. Batas Core reusable
 
 Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis identitas. Policy identitas dikonfigurasi per instalasi. NUN V1 memilih NIK; instalasi lain dapat memilih dokumen identitas lain sesuai kebutuhan dan hukum setempat. Mekanisme abstraksi identitas tidak berarti Core harus menyediakan upload dokumen jika policy instalasi tidak memerlukannya.
+
+Restricted Evidence adalah capability generik opsional yang terpisah dari MediaAsset. Capability ini tidak aktif pada NUN V1 dan tidak menjadi bagian checkout, tidak menerima foto KTP, serta tidak menjadi prasyarat Booking. Jika instalasi lain memiliki kebutuhan sah untuk mengaktifkannya, storage, permission, retention, dan audit harus ditetapkan melalui kontrak terpisah.
 
 ## 4. Kriteria penerimaan
 
