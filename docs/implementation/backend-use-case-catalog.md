@@ -168,13 +168,14 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
-| INT-001 | Enqueue post-commit work | Source application service | Insert OutboxMessage in same source transaction | No external side effect before commit | Rollback removes message; commit persists |
-| INT-002 | Claim Outbox message | System worker | Acquire lease for eligible message | Multi-instance claim safe; lease reclaim idempotent | Double claim, expired lease |
-| INT-003 | Deliver notification | System worker/provider | Create delivery attempt and call provider after commit | At-least-once; idempotent consumer; no exactly-once assumption | Retry/backoff, duplicate, provider outage |
-| INT-004 | Dead-letter/alert | System worker | Mark terminal failure and alert operations | Poison event not silently dropped | Max attempts, alert, replay controls |
+| INT-001 | Enqueue post-commit work | Source application service | Insert OutboxMessage in same source transaction | No external side effect before commit; source event payload minimal/versioned | `INT-OUTBOX-001,014`: rollback removes message; commit persists; no source mutation on delivery failure |
+| INT-002 | Claim Outbox message | System worker | Acquire lease for eligible message | Multi-instance claim safe via lease/`SKIP LOCKED`; lease reclaim idempotent; stale lease owner cannot finalize reclaimed row | `INT-OUTBOX-002,003`: double claim, concurrent workers, expired lease, stale owner |
+| INT-003 | Deliver notification | System worker/provider | Create NotificationDelivery/Attempt and call provider after commit | At-least-once; stable event/delivery idempotency; append-only attempt history; bounded retry; recipient/provider secrets redacted; only configured channels enabled | `INT-OUTBOX-004,005,011,012,013`: timeout-after-success, duplicate, backoff, append-only attempts, redaction, disabled channel |
+| INT-004 | Dead-letter/alert | System worker | Mark terminal failure and alert operations | Permanent failure/poison event is redacted, dead-lettered and alerted; replay only by authorized Admin from DEAD_LETTER without changing event identity/payload | `INT-OUTBOX-006..009`: permanent 4xx, unknown schema, controlled idempotent replay, workload identity/redaction |
 | INT-005 | Record AuditEvent | Application/system | Record actor, action, entity, outcome, request and sanitized metadata | Append-only; allowlist redaction; fail-closed for sensitive actions | Audit failure, tamper denial, redaction |
 | INT-006 | Read AuditEvent | Admin; audit read | Query filtered event metadata | Restricted access; no secret/PII payload | Permission deny, pagination, redaction |
 | INT-007 | Sensitive read/disclosure | Admin; explicit sensitive permission and verified legal basis where applicable | Record purpose, scope, actor, recipient/outcome | No automatic authority disclosure; audit before/with action | Unauthorized disclosure, missing basis, audit failure |
+| INT-008 | Manage NotificationTemplate | Admin; `notification.template.read/manage` | Read, create, and update allowlisted channel templates | Create/update idempotent; `(code, channel)` unique; PUT uses `expectedUpdatedAt`; provider credentials are not stored/exposed; AuditEvent | Invalid template/channel, duplicate code/channel, replay/conflict, stale update, unauthorized change, secret exposure |
 
 ## 12. Orkestrasi lintas domain
 
