@@ -384,14 +384,15 @@ Reschedule adalah pemindahan seluruh Booking beserta semua peserta terdaftar ke 
 Baseline V1:
 - Admin mencatat dan mengeksekusi permintaan yang diterima melalui kanal resmi NUN; tidak ada public reschedule form.
 - Maksimal satu pemindahan Departure per Booking secara total, termasuk reschedule atas permintaan pelanggan maupun pilihan RESCHEDULE pada resolution pembatalan Departure oleh NUN. Reschedule atas permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal; resolution operator dapat terjadi kapan pun sebagai akibat pembatalan oleh NUN, tetapi tetap memakai batas satu kali yang sama. Jika batas sudah digunakan, resolution operator hanya dapat memilih FULL_REFUND.
-- Departure tujuan harus untuk TravelProduct dan participation type yang sama, memiliki capacity unit yang kompatibel, masih bookable, tersedia, dan mendukung Meeting Point yang tersimpan pada Booking.
+- Departure tujuan harus untuk TravelProduct dan participation type yang sama, berstatus PUBLISHED/bookable, memiliki capacity unit yang kompatibel, tersedia, dan mendukung Meeting Point yang tersimpan pada Booking.
+- Sumber reschedule normal (permintaan Booker) harus Departure PUBLISHED dan memenuhi batas H-7. Sumber reschedule operator hanya boleh Departure CANCELLED yang memiliki DepartureCancellationEvent valid dan resolution PENDING; jalur ini tidak memakai batas H-7. Kedua jalur tetap memakai batas satu kali pemindahan yang sama.
 - Reschedule tanpa biaya tambahan, mempertahankan harga serta seluruh snapshot harga/terms/refund policy awal dan PaymentObligation. Tidak ada charge, refund selisih, atau repricing akibat perpindahan jadwal.
 - Penggunaan satu kali dibuktikan oleh riwayat `capacity_allocations.allocation_sequence`: alokasi awal sequence 1, satu reschedule menghasilkan sequence 2. Tidak boleh ada sequence reschedule ketiga. AuditEvent menyimpan aktor, alasan, Departure asal/tujuan, dan waktu.
 
 Dalam satu transaksi:
 1. Klaim IdempotencyRecord.
 2. Baca Departure asal Booking tanpa lock, lalu kunci Departure asal dan tujuan dengan urutan UUID menaik.
-3. Kunci Booking dan validasi ulang Departure asal serta status; pastikan Booking belum pernah di-reschedule dan masih memenuhi batas H-7.
+3. Kunci Booking dan validasi ulang Departure asal serta status sesuai source mode: CUSTOMER_REQUEST mensyaratkan Departure PUBLISHED dan masih memenuhi batas H-7; OPERATOR_CANCELLATION mensyaratkan Departure CANCELLED serta resolution PENDING dari event yang sah. Pastikan Booking belum pernah di-reschedule.
 4. Validasi Departure tujuan, produk/participation type, capacity unit, tanggal, booking window, Meeting Point, dan kapasitas.
 5. Reserve counter kapasitas Departure tujuan menggunakan conditional UPDATE (`capacity_allocated + requested_units <= capacity_total`) di dalam transaksi; belum membuat row allocation ACTIVE baru karena partial UNIQUE hanya mengizinkan satu allocation ACTIVE per Booking.
 6. Ubah allocation asal ACTIVE → RELEASED dan kurangi counter asal tepat satu kali.
