@@ -51,7 +51,7 @@ Tombol pada halaman detail menggunakan label berbahasa NUN, misalnya **“Diskus
 
 Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 
-> Halo NUN ADVENTURE, saya ingin berdiskusi mengenai Private Trip bersama [Nama Anggota Tim].  
+> Halo NUN ADVENTURE, saya ingin berdiskusi mengenai Private Trip bersama [Nama Anggota Tim] | [Jabatan/Peran].  
 >   
 > Berikut gambaran rencana perjalanan saya:  
 > - Tujuan/gunung:  
@@ -62,7 +62,7 @@ Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 > Mohon informasi dan arahan lebih lanjut. Terima kasih.
 
 Ketentuan:
-- Nama anggota tim diisi dari profil published yang sedang dibuka.
+- Nama dan label jabatan/peran anggota tim diisi dari profil published yang sedang dibuka; contoh format tampilan: `Muhammad Rifqi Maulana | Owner`.
 - Teks pesan merupakan template milik ZiroCraft/NUN, bukan salinan teks operator referensi. Perubahan template dilakukan melalui konfigurasi versi yang dikontrol, bukan parameter bebas dari URL.
 - Nomor WhatsApp adalah kontak resmi NUN yang telah diverifikasi saat onboarding.
 - URL WhatsApp dibentuk dengan encoding parameter yang benar; nomor tujuan dan isi pesan tidak boleh berasal dari input query pengunjung.
@@ -129,7 +129,7 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Muta
 4. Admin dapat membuat, mengubah, mengurutkan, publish, unpublish, dan archive profil melalui Admin Dashboard sesuai permission.
 5. Draft tidak dapat diakses melalui endpoint publik atau cache publik.
 6. Foto hanya tampil jika MediaAsset CLEAN, PUBLIC, purpose CMS_CONTENT, dan terikat pada revision published.
-7. CTA menggunakan nomor resmi NUN dan pesan khas NUN yang menyebut nama profil aktif.
+7. CTA menggunakan nomor resmi NUN dan pesan khas NUN yang menyebut nama serta jabatan/peran profil aktif.
 8. CTA hanya membuka WhatsApp; tidak membuat booking, request record, capacity allocation, payment, atau assignment.
 9. Profil publik tidak mengungkap data pribadi dan tidak menciptakan akun/role Identity.
 10. CrewProfile/DepartureCrewRosterEntry tetap menjadi sumber data roster operasional dan tidak digabung dengan katalog profil publik.
