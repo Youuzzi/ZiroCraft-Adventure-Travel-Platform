@@ -1138,3 +1138,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Backend Testing Specification menambah FIN-AUTH-007..008 untuk memastikan Finance read/report tidak membuka participant PII melalui join Booking/Participant dan `finance.expense.read` tidak memberi akses binary/storage URL; binary tetap memerlukan `finance.expense.attachment.read` dengan scope/reason/audit.
 - RETENTION-BACKUP-003..004 menguji Outbox PROCESSED stale setelah restore, tombstone sebagai source of truth, idempotent target replay, split-point database/object-storage restore, Legal Hold recheck, dan rebuild propagation counters dari verifikasi target.
 - Backend Data Traceability menghubungkan acceptance baru ke FIN-001/FIN-006 dan SEC-003. Semua acceptance masih specification-only; tidak ada executable test, runtime, Prisma, migration, atau deployment yang diklaim selesai. Audit inventory tidak dinaikkan; Docs-First global sign-off tetap belum diberikan.
+
+
+### Cross-audit Finance evidence retention lifecycle — 11 Desember 2026
+
+- Cross-audit Data Dictionary, DDL, Logical Schema, Media purpose, dan Finance source rows menemukan gap: `REFUND_PROOF`/`EXPENSE_ATTACHMENT` memiliki RetentionSubject target MEDIA_ASSET, tetapi belum ada trusted source-lifecycle eligibility contract untuk menentukan kapan bukti tidak lagi diwajibkan oleh sumber Finance. Upload time atau Expense VOIDED/payout terminal tidak cukup untuk menentukan due date.
+- Required proof references pada RefundPayout/PaymentExceptionResolution harus tetap menjaga FK dan fakta keuangan. Migration target wajib menyediakan safe detach/archive/tombstone sebelum MediaAsset binary/metadata dapat dihapus; sampai itu ada, Finance evidence tetap no-action/quarantine. Tidak ada Finance source row, payout, expense, ledger, atau reconciliation fact yang boleh ikut terhapus bersama PII peserta.
+- Readiness Matrix menandai gap sebagai OPEN — ENGINEERING dan acceptance RETENTION-MEDIA-003 ditambahkan serta ditautkan pada FIN-002..003/SEC-003. Durasi dan dasar hukum tetap menunggu NUN/legal owner; tidak ada nilai retensi yang diasumsikan.
+- Ini spesifikasi/gate dokumentasi saja. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau deployment yang berubah. Acceptance belum executable; audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
