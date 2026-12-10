@@ -25,7 +25,7 @@ Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau 
 ## 3. ID pengujian dan traceability
 
 - Gunakan format `<DOMAIN>-<USECASE>-<NNN>`, misalnya `BKG-OPEN-001`, `PAY-VERIFY-004`, `IAM-MFA-LOGIN-003`.
-- ID pada Katalog Use Case adalah parent group. Test ID spesifik dapat ditambahkan ketika file test dibuat.
+- ID pada Katalog Use Case adalah parent group. Test ID spesifik dapat ditambahkan ketika file test dibuat. ID/range yang baru tercantum pada Data Traceability tetapi belum memiliki skenario eksplisit di dokumen ini atau test specification terpisah adalah placeholder rencana, bukan test case yang sudah dispesifikasikan dan bukan acceptance evidence. Sebelum modul dinyatakan Ready, setiap use case kritis wajib memiliki skenario positif, negatif, authorization, concurrency/rollback sesuai risiko, serta tautan ke file test dan CI evidence.
 - Data Traceability harus menghubungkan setiap use case kritis ke test file/ID dan CI run.
 - Test harus menguji behavior eksternal dan invariant; jangan mengikat test ke private method atau struktur folder yang tidak kontraktual.
 - Test yang disabled/skipped/flaky tidak dihitung sebagai acceptance evidence tanpa alasan dan waiver tertulis.
