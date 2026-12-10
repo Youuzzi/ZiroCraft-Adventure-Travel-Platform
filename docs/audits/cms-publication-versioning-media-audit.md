@@ -79,3 +79,11 @@
 7. Backfill purpose SG-008, immutability trigger, dan association-purpose guard database sudah digabung dan tercakup dalam PostgreSQL CI (PR #46). Sebelum runtime media CMS dibuat, jalankan pemeriksaan awal database/storage pada target yang sudah berisi data dan verifikasi adapter storage/scanner/CDN yang dipilih; jangan membuat ulang migration.
 
 Tidak ada kebijakan NUN yang belum diputuskan untuk menetapkan batas ownership dan publication model ini. NUN mengelola nilai konten dan pilihan publikasi; ZiroCraft memiliki template, validation, revision engine, storage abstraction, media security, dan transaction contract.
+
+
+## Audit lanjutan — owner-authorized media publication approval — 11 Desember 2026
+
+- Gap PRIVATE→PUBLIC kini ditutup pada level kontrak melalui `POST /admin/cms/media/{mediaAssetId}/make-public` (`cms.media.manage`) dan `POST /admin/catalog/media/{mediaAssetId}/make-public` (`catalog.product.media.manage`). Keduanya memerlukan fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, purpose domain yang tepat, scan CLEAN, owner association valid, dan AuditEvent atomik. Upload-intent tetap tidak menerima visibility; asset awal PRIVATE.
+- Untuk mempertahankan keputusan bahwa CLEAN rescan tidak otomatis membuka delivery, target additive `media_assets.public_delivery_blocked_at` ditetapkan sebagai revocation latch. Scanner mengisinya saat downgrade CLEAN→REJECTED/QUARANTINED pada asset yang pernah public/published; re-scan CLEAN tidak menghapusnya. MakeMediaPublic mempromosikan visibility PUBLIC dan menghapus latch setelah policy checks.
+- Public delivery mensyaratkan purpose tepat, CLEAN, PUBLIC, latch NULL, published revision association, owner/published pointer, dan usage role. PUBLIC saja tidak menghasilkan URL. MakeMediaPublic tidak mengekspos storage key atau binary.
+- API, CMS runtime, SG-008 design/runtime, Data Dictionary, DDL target, Authorization Matrix, Use Case Catalog (CMS-019/CAT-011), Data Traceability, Module Integration Contracts, dan MEDIA-PUBLIC-001..006 acceptance scenarios telah diselaraskan. Ini kontrak/target schema saja; latch migration, provider/scanner runtime, target data preflight, dan frontend/media runtime tetap outstanding. Tidak ada klaim bahwa CMS/Catalog sudah Ready.
