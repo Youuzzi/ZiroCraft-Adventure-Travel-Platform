@@ -125,7 +125,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ## 6. Informasi NUN yang masih diperlukan sebelum aktivasi tertentu
 
-Dua keputusan bisnis masih perlu dikonfirmasi kepada Owner sebelum aturan finansial/lifecycle terkait diaktifkan: (1) perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat; (2) remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Keduanya tercatat pada Register Keputusan Bisnis. Hal lain di bawah ini merupakan materi onboarding atau gerbang operasional sebelum aktivasi, bukan alasan untuk mengulang discovery:
+Satu keputusan bisnis masih perlu dikonfirmasi kepada Owner sebelum otomasi terkait diaktifkan: remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 telah dikonfirmasi pada 10 Desember 2026: unpaid remainder dikeluarkan dari collectibleBalance, tidak dialihkan ke peserta lain, dan paid-share mengikuti refund policy snapshot. Hal lain di bawah ini merupakan materi onboarding atau gerbang operasional sebelum aktivasi, bukan alasan untuk mengulang discovery:
 
 1. **Retensi data:** NUN perlu memasok durasi dan dasar hukum/operasional per kategori sebelum production retention policy diaktifkan. ZiroCraft tetap menentukan mekanisme konfigurasi, Legal Hold, penghapusan, dan propagasi ke backup.
 2. **Persyaratan dokumen per tujuan/izin:** hanya ditambahkan bila NUN menunjukkan ketentuan resmi spesifik dari otoritas tujuan. Tidak ada upload foto KTP pada NUN V1; checkout cukup meminta NIK.
@@ -136,7 +136,7 @@ SLA refund publik tidak dijanjikan pada V1. Penyesuaian harga Meeting Point defa
 
 Pelepasan CapacityAllocation, urutan transaksi/locking, model exception under/overpayment, alokasi pembayaran internal per peserta, provider integration, serta kontrol audit merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
 
-DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Perlakuan unpaid share peserta CANCELLED sebelum H-3 dan remedy setelah TripExecution ABORTED tetap OPEN DECISION. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
+DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Remedy setelah TripExecution ABORTED tetap OPEN DECISION; unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
