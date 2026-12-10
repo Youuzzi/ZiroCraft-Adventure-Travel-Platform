@@ -53,16 +53,17 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-001: hanya profil ACTIVE + PUBLISHED muncul di direktori publik; draft/unpublished/archived tidak bocor.
 - CMS-TEAM-002: filter kategori hanya mengembalikan kategori yang cocok; kategori tanpa profil publik tidak ditampilkan.
 - CMS-TEAM-003: slug unik, slug collision ditolak, detail hanya dapat dibaca untuk published profile.
-- CMS-TEAM-004: draft edit dengan expectedRevisionId stale ditolak tanpa menimpa published snapshot.
+- CMS-TEAM-004: setiap save membuat revision immutable baru; expectedRevisionId stale ditolak; satu profil tidak dapat memiliki lebih dari satu DRAFT; published snapshot tidak berubah.
 - CMS-TEAM-005: publish menolak media yang bukan CMS_CONTENT, bukan CLEAN/PUBLIC, atau tidak revision-owned.
-- CMS-TEAM-006: unpublish/archive menghilangkan paparan publik dan menginvalidasi cache tanpa menghapus histori revision/audit.
+- CMS-TEAM-006: unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; archive menjadi ARCHIVED terminal; keduanya menghilangkan paparan publik dan menginvalidasi cache tanpa menghapus histori revision/audit.
 - CMS-TEAM-007: role/category/content allowlist dan rich-text sanitization menolak script/HTML arbitrer/XSS.
 - CMS-TEAM-008: public response tidak mengandung phone pribadi, NIK, alamat, tanggal lahir, data kesehatan, kontak darurat, storage key, atau draft metadata.
-- CMS-TEAM-009: CTA meng-encode nama profil dan pesan ke URL WhatsApp secara benar serta memakai nomor resmi dari konfigurasi.
-- CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi menghasilkan fallback/CTA tersembunyi; tidak ada nomor contoh.
+- CMS-TEAM-009: API detail mengembalikan `cta.label` dan `cta.whatsappUrl` yang valid, memakai nomor resmi konfigurasi serta nama/roleLabel revision published; encoding URL benar dan frontend tidak menyusun ulang pesan.
+- CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi menghasilkan `cta: null`; tidak ada nomor contoh atau URL fallback yang tidak disetujui.
 - CMS-TEAM-011: CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, atau CrewAssignment.
 - CMS-TEAM-012: perubahan statistik editorial/rating tidak membuat atau mengubah transaksi/review dan nilai kosong tidak ditampilkan sebagai nol.
 - CMS-TEAM-013: TeamMemberProfile tidak memberi User/Role Identity dan tidak mengubah CrewProfile/DepartureCrewRosterEntry.
+- CMS-TEAM-014: `contentSnapshot` hanya menerima field allowlist; media hanya berasal dari revision-media; maksimal satu PORTRAIT per revision; kategori, rating/reviewCount, tahun pengalaman, dan sortOrder tervalidasi.
 
 ## 5. Rangkaian pengujian konkurensi kritis
 
