@@ -162,7 +162,7 @@ Orchestrator memvalidasi akses penerima, status/kedaluwarsa Offer, relasi Reques
 
 Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikirim setelah commit.
 
-### 4.4 Payment verification dan Booking transition
+### 4.4 Midtrans payment event dan Booking transition
 
 1. Klaim IdempotencyRecord terlebih dahulu. Untuk verifikasi manual, baca `departure_id` Booking tanpa lock, kunci Departure, lalu kunci Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai urutan transaksi kanonis.
 2. Validasi submission, aktor/permission, fresh MFA step-up, tahap pembayaran, nominal aktual, dan belum adanya transaksi yang diakui untuk tahap tersebut.
