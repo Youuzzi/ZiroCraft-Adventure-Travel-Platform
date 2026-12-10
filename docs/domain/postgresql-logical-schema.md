@@ -56,6 +56,7 @@ Status Booking, status kewajiban pembayaran, status bukti pembayaran, status ref
 | `recovery_codes` | `id`, `user_id`, `code_hash`, `used_at`, `revoked_at` | Hash kode unik per user; kode sekali pakai |
 | `rate_limit_buckets` | `id`, `action`, `scope_hash`, `window_started_at`, `attempt_count`, `blocked_until`, `expires_at`, timestamps | HMAC scope untuk account/IP; atomic upsert; tidak menyimpan raw email/IP/session token; expiry cleanup memakai index |
 | `user_invitations` (target additive; belum ada di Prisma/main) | `id`, `user_id`, `token_hash`, `expires_at`, `consumed_at`, `revoked_at`, `created_by_user_id`, `created_at` | Invitation satu kali untuk User INVITED; token hash-only; resend revoke token outstanding sebelumnya; satu invitation outstanding per User; plaintext hanya berada pada secure encrypted delivery envelope sementara, bukan database/log/AuditEvent |
+| `password_reset_tokens` (target additive; belum ada di Prisma/main) | `id`, `user_id`, `token_hash`, `expires_at`, `consumed_at`, `revoked_at`, `created_at` | Self-service password recovery untuk User ACTIVE + email verified; token hash-only, single-use, satu outstanding per User; reset confirmation revokes all sessions atomically; MFA state unchanged; no automatic login |
 
 Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun pelanggan ditambahkan di masa depan, itu merupakan domain terpisah.
 
