@@ -51,7 +51,7 @@ Gunakan arsitektur NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipi
 
 Controller tetap tipis: membaca DTO, menjalankan guard tingkat request, memanggil application use case, dan memetakan domain error ke API error yang stabil. Domain/application service memiliki invariant dan transaksi. Repository memiliki query persistence. Provider adapter mengimplementasikan port yang eksplisit.
 
-## 3.1 Akses Booker setelah checkout
+### 3.1 Akses Booker setelah checkout
 
 `PublicCheckoutContext` selesai saat Booking commit dan tidak digunakan untuk membaca instruksi pembayaran. Booking membuat `PublicBookingAccessGrant` satu per Booking dalam transaksi yang sama. Backend mengirim token hanya melalui cookie host-only Secure/HttpOnly yang path-scoped pada Booking reference. Semua request ringkasan/pembayaran mengirim cookie otomatis melalui browser; JavaScript tidak membaca nilainya. Replay idempotent identik dengan checkout context cookie yang masih valid merotasi grant dan mengirim ulang cookie tanpa membuat Booking baru. Tidak ada akun pelanggan, password, OTP, magic link, atau pemulihan publik. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN.
 ## 4. Lifecycle anonymous checkout context
