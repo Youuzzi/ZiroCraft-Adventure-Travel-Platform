@@ -496,3 +496,9 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Unmatched/duplicate/mismatch hanya menghasilkan discrepancy/audit finding. Koreksi membutuhkan reversal/unmatch eksplisit dan audit; penyelesaian yang mengubah fakta harus lewat owning Payment/Refund/PaymentException use case.
 - PAY-RECON-001..008 dan FIN-RECON-001..010 kini didefinisikan pada Backend Testing Specification; API, transaction spec, use-case, traceability, authorization, Data Dictionary, dan DDL diselaraskan.
 - Ini koreksi target contract/acceptance coverage saja. PaymentException RETURN_FUNDS tetap merupakan disposition terpisah dan bukan RefundPayout; model canonical successful return-payment masih perlu ditetapkan sebelum metrik outgoing kas memasukkannya. Tidak ada perubahan Prisma, migration, database, atau runtime.
+
+
+## Validasi CI setelah audit Finance reconciliation
+- Head PR: `b71faa1f56cac70d6335c12b7df98ab3fbb11cb0`.
+- CI pull_request run #1341 berstatus `in_progress`; belum ada conclusion, sehingga CI belum dapat dinyatakan lulus.
+- PR #81 tetap Draft/open/unmerged; semua perubahan pada putaran ini hanya dokumentasi.
