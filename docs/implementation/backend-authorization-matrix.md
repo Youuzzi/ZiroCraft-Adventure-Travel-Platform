@@ -131,7 +131,7 @@
 | `operations.departure_history.read` | Membaca Departure History snapshot | PII minimal/masked; snapshot immutable |
 | `operations.departure_history.finalize` | Finalisasi Departure History | Step-up, expected version, reason; membuat revision immutable |
 | `crew.read` | Read CrewProfile | Tidak berarti membaca staff identity/credential |
-| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/deactivate POST requires Idempotency-Key; PUT requires expectedVersion; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
+| `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/update/deactivate requires Idempotency-Key; PUT juga requires expectedVersion; deactivation ditolak saat roster aktif masih mereferensikan profil; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
 | `operations.crew.roster.read` | Membaca roster kru aktif untuk Departure | Scope Departure; hanya field tampilan/CrewProfile publik; tidak pernah mengekspos nomor telepon privat |
 | `operations.crew.roster.manage` | Add, edit, and remove current Departure crew roster entries | Departure scope; ACTIVE CrewProfile for new/changed assignments; non-empty role label; administrative AuditEvent |
 
