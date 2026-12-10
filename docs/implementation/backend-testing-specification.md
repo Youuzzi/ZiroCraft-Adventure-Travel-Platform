@@ -638,11 +638,13 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 
 - **OPS-MANIFEST-015 — active participant filter:** manifest hanya memasukkan Booking CONFIRMED, allocation ACTIVE yang cocok dengan Booking.departure_id, dan BookingParticipant ACTIVE; CANCELLED/FORFEITED tidak ditampilkan.
 - **OPS-MANIFEST-016 — reschedule visibility:** setelah reschedule commit, peserta hilang dari manifest Departure asal dan muncul pada manifest Departure tujuan tanpa duplikasi.
-- **OPS-HISTORY-011 — terminal guard:** Departure History hanya difinalisasi setelah Departure terminal; untuk operator cancellation, event harus CLOSED dan semua resolution terminal.
+- **OPS-HISTORY-011 — terminal guard:** Admin tidak dapat memfinalisasi Departure History sebelum Departure terminal; untuk operator cancellation, event harus CLOSED dan semua resolution terminal.
 - **OPS-HISTORY-012 — immutable registration snapshot:** snapshot menyimpan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED untuk histori reschedule/cancellation; tidak menyatakan attendance/presence/departed.
 - **OPS-HISTORY-013 — correction:** koreksi membuat revision baru dengan reason/actor; revision lama dan participant snapshots lama tidak berubah.
+- **OPS-HISTORY-014 — explicit finalization:** execution complete/abort tidak membuat history otomatis; endpoint Admin finalization membuat revision pertama setelah terminal guard dan snapshot terkunci.
+- **OPS-HISTORY-015 — concurrent finalize/correction:** expectedUpdatedAt + lock Departure/current revision memastikan hanya satu revision menang; revision lama tidak ditimpa.
 - **OPS-EXEC-001 — start guard:** TripExecution hanya dapat dibuat sekali untuk Departure PUBLISHED yang benar-benar dimulai; Departure CANCELLED/ABORTED/COMPLETED tidak dapat dimulai.
-- **OPS-EXEC-002 — terminal atomicity:** complete/abort mengunci Departure → Booking rows (UUID order) → allocations → BookingParticipant rows → TripExecution → history; mengubah TripExecution dan Departure ke status terminal serta membuat initial History snapshot dalam satu transaksi; timestamp server-authoritative.
+- **OPS-EXEC-002 — terminal atomicity:** complete/abort mengunci Departure → Booking rows (UUID order) → allocations → BookingParticipant rows → TripExecution; mengubah TripExecution dan Departure ke status terminal serta menulis AuditEvent/Outbox dalam satu transaksi; timestamp server-authoritative. History tidak dibuat otomatis.
 - **OPS-EXEC-003 — abort policy gate:** abort hanya mencatat TripExecution/Departure ABORTED dan History; tidak mengubah Booking/payment/refund/capacity secara otomatis sampai remedy NUN diputuskan.
 - **OPS-EXEC-004 — normal completion:** Booking CONFIRMED dengan participant ACTIVE pada allocation Departure menjadi COMPLETED atomik bersama TripExecution/Departure/History.
 - **OPS-EXEC-005 — start vs operator cancellation:** lock Departure menentukan satu pemenang; setelah TripExecution IN_PROGRESS, pre-trip cancellation ditolak dan jalur ABORTED digunakan.
