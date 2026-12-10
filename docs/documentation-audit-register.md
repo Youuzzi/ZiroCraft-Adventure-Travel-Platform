@@ -461,3 +461,11 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Head PR: 62e38e6f30d10823892d536f75b1e6cc71cca645.
 - CI run #1325 sedang in_progress; container sudah siap dan dependency installation masih berjalan. Prisma validation, migration PostgreSQL, catalog assertions, SG-008 preflight/behavior, lint, typecheck, test, dan build belum selesai.
 - PR #81 tetap Draft/open/unmerged; branch 975 commits ahead dan 0 behind dari main.
+
+
+## Audit konsistensi concurrency SG-004 — 10 Desember 2026
+- Audit menemukan kontrak API roster sudah mewajibkan `expectedVersion` pada PUT, tetapi Logical Schema, Data Dictionary, DDL Design, rekonsiliasi schema, dan spesifikasi SG-004 masih memperlakukan kolom `version` sebagai opsional.
+- Kontrak disatukan: `departure_crew_roster_entries.version integer NOT NULL DEFAULT 1`, CHECK `version > 0`; setiap update wajib mengirim `expectedVersion`, menolak versi stale, dan menaikkan versi tepat satu pada update berhasil.
+- Ditambahkan acceptance test `SG004-ROSTER-007` untuk missing/stale expectedVersion dan increment versi. Roster tetap sederhana; tidak menambah lifecycle, konfirmasi kru, overlap engine, atau handoff TripExecution.
+- Dokumen yang diperbarui: Logical Schema, Data Dictionary, PostgreSQL DDL Design, schema identity/roster reconciliation, SG-004 roster specification, dan Backend Testing Specification.
+- Perubahan hanya dokumentasi; tidak ada perubahan Prisma, migration, database, atau runtime.
