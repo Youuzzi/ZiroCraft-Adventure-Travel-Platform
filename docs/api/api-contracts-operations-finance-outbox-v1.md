@@ -26,7 +26,7 @@
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure scope | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness |
 
 Aturan manifest:
-- Manifest mengagregasi peserta dari Booking `CONFIRMED` pada Departure terkait dan CapacityAllocation yang masih eligible.
+- Manifest mengagregasi hanya Booking `CONFIRMED` pada Departure terkait, CapacityAllocation `ACTIVE` yang `departure_id`-nya sama dengan `Booking.departure_id`, dan BookingParticipant berstatus `ACTIVE`.
 - Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, atau allocation `RELEASED` tidak masuk manifest aktif.
 - Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
 - Core V1 tidak menyediakan check-in, hadir/tidak hadir, actual-departure status, QR/GPS attendance, atau attendance correction.
@@ -45,7 +45,7 @@ Aturan manifest:
 | POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `summary?`; server timestamp | COMPLETED |
 | POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + step-up | `reason`; server timestamp | ABORTED |
 
-Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Operasi start/complete/abort bersifat idempoten; status terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh ketiadaan checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi.
+Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Start hanya diterima untuk Departure PUBLISHED dan mengunci Departure; jika operator cancellation menang lebih dahulu, start ditolak. Jika start menang lebih dahulu, pre-trip cancellation ditolak dan penghentian setelah mulai memakai abort. Operasi start/complete/abort bersifat idempoten; status terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh ketiadaan checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi. Complete menutup Departure dan Booking CONFIRMED yang masih memiliki peserta ACTIVE pada allocation Departure menjadi COMPLETED, serta membuat initial Departure History dalam transaksi yang sama. Abort menutup TripExecution/Departure dan membuat History, tetapi tidak otomatis mengubah Booking, PaymentObligation, PaymentTransaction, Refund, atau CapacityAllocation; remedy pelanggan setelah perjalanan sudah dimulai masih menunggu keputusan NUN.
 
 ### 3.2 Template dan record checklist eksekusi
 
@@ -104,7 +104,7 @@ Jika partisipasi kru aktual dicatat selama TripExecution berstatus IN_PROGRESS, 
 | GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
 | POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt`, reason | New immutable DepartureHistoryRecord revision |
 
-Snapshot riwayat mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan referensi peserta terdaftar. Snapshot ini tidak merepresentasikan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
+Finalisasi hanya dapat dilakukan setelah Departure terminal; untuk Departure CANCELLED oleh operator, event harus CLOSED dan seluruh resolution terminal. Snapshot riwayat mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED karena reschedule/operator cancellation. Snapshot ini tidak merepresentasikan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
 
 Riwayat tidak dapat diubah setelah finalisasi. Koreksi membuat revision baru dengan actor/alasan dan mempertahankan revision sebelumnya. Tautan identitas peserta dapat di-null/anonymize di kemudian hari, sementara snapshot referensi peserta tetap dipertahankan untuk traceability historis.
 
