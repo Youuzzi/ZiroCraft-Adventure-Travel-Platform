@@ -158,7 +158,7 @@ Pertahankan route dan DTO tepat seperti pada [Kontrak API CMS/Catalog](../api/ap
 |---|---|---|---|
 | CMS | `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia; Team Directory attach melalui `PUT /admin/team-members/{id}/draft` | CMS_CONTENT | Ditentukan server |
 | Catalog | `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CATALOG_CONTENT | Ditentukan server |
-| Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, lalu alur payment submission | PAYMENT_PROOF | RESTRICTED |
+| Payment | Tidak ada jalur upload pada NUN V1; transaksi Midtrans diakui dari callback/status provider tervalidasi. Upload intent + PaymentSubmission hanya generic manual-payment extension untuk instalasi lain dan tidak menjadi route NUN | PAYMENT_PROOF (generic extension only) | RESTRICTED |
 | Refund | Refund payout-attempt proof upload intent dan alur completion payout-attempt | REFUND_PROOF | RESTRICTED |
 | PaymentException RETURN_FUNDS | `POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents`, lalu finalisasi payout attempt sukses dan resolution RETURN_FUNDS | REFUND_PROOF, target `payment_exception_return_payout_attempt_id` (migration additive) | RESTRICTED |
 | Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, lalu route asosiasi attachment | EXPENSE_ATTACHMENT | RESTRICTED |
@@ -181,7 +181,7 @@ Asset draft, preview, unpublished, superseded, pending-scan, rejected, quarantin
 
 ### 10.2 Asset keuangan terbatas
 
-PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT tidak pernah publik. REFUND_PROOF dapat terikat ke RefundPayoutAttempt atau PaymentExceptionResolution RETURN_FUNDS; target PaymentException belum tersedia pada main dan memerlukan migration additive. Binary read terpisah dari metadata read, memerlukan permission domain dan resource scope khusus, serta diaudit. Kembalikan akses baca berumur pendek hanya setelah otorisasi; jangan menyimpan atau mencatat signed read URL.
+`PAYMENT_PROOF` hanya generic manual-payment extension dan tidak digunakan pada NUN V1 Midtrans. REFUND_PROOF dan EXPENSE_ATTACHMENT tetap merupakan attachment privat sesuai purpose. Ketiganya tidak pernah publik. REFUND_PROOF dapat terikat ke RefundPayoutAttempt atau PaymentExceptionResolution RETURN_FUNDS; target PaymentException belum tersedia pada main dan memerlukan migration additive. Binary read terpisah dari metadata read, memerlukan permission domain dan resource scope khusus, serta diaudit. Kembalikan akses baca berumur pendek hanya setelah otorisasi; jangan menyimpan atau mencatat signed read URL.
 
 ### 10.3 Restricted Evidence
 
