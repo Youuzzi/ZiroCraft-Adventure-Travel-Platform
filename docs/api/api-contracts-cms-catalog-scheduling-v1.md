@@ -132,9 +132,10 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, upload target from storage adapter, `uploadExpiresAt` | Server assigns CMS_CONTENT and visibility under CMS owner policy; purpose/visibility are not client inputs; validate allowlisted MIME/size |
 | POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload completion reference/checksum | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason` | Scan job reference | Privileged operation |
+| POST `/admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch | Requires CMS_CONTENT + CLEAN + at least one valid CMS owner association; public delivery still requires published revision association |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
 
-Visibility is not accepted in upload-intent request payloads. The server selects it under the owning CMS/Catalog policy; purpose and visibility are never client-controlled. The owner-authorized transition needed to make an asset PUBLIC (required before publication) is not yet represented by a dedicated API contract or an explicit command on the publish flow. This is an OPEN — ENGINEERING contract gap: define its authorization, resource scope, audit, idempotency/concurrency, and transaction behavior before CMS/Catalog is Ready. Do not reintroduce a client-supplied `visibility` field as a workaround.
+Visibility is never accepted in upload-intent payloads. The server assigns initial PRIVATE visibility; purpose and visibility are never client-controlled. An authorized CMS media manager may explicitly promote a CLEAN CMS_CONTENT asset through `POST /admin/cms/media/{mediaAssetId}/make-public`. The command requires `cms.media.manage`, fresh TOTP step-up, reason, `expectedUpdatedAt`, and Idempotency-Key; it locks the asset, validates at least one CMS owner association, sets visibility PUBLIC, clears `public_delivery_blocked_at`, and writes AuditEvent atomically. It cannot set scan_status or purpose. PUBLIC alone does not create a delivery URL: a published revision association and valid usage role remain mandatory. A generic visibility field is not added to upload requests.
 
 #### 3.1.1 Endpoint media Catalog
 
@@ -143,6 +144,7 @@ Visibility is not accepted in upload-intent request payloads. The server selects
 | GET `/admin/catalog/media` | `catalog.product.media.read` | Query: `scanStatus`, `visibility`, pagination | Metadata list | Always scoped to CATALOG_CONTENT; no CMS/payment/refund/finance metadata |
 | POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT and visibility under Catalog owner policy; purpose/visibility are not client inputs |
 | POST `/admin/catalog/media/{mediaAssetId}/complete` | `catalog.product.media.upload` | Completion reference/checksum | Safe metadata + scan state | Server verifies object; scanner alone sets CLEAN |
+| POST `/admin/catalog/media/{mediaAssetId}/make-public` | `catalog.product.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch | Requires CATALOG_CONTENT + CLEAN + at least one Catalog owner association; public delivery still requires published TravelProductRevision association |
 | GET `/admin/catalog/media/{mediaAssetId}` | `catalog.product.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
 
 Asosiasi media produk Catalog menggunakan `catalog.product.media.manage` (atau use case product-update yang sudah ada dengan pemeriksaan resource yang sama) dan hanya menerima CATALOG_CONTENT. Permission media CMS tidak boleh digunakan.
@@ -170,7 +172,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
-- Publikasi/pengiriman publik mensyaratkan CMS_CONTENT untuk revision Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk revision TravelProduct, serta status CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan.
+- Publikasi/pengiriman publik mensyaratkan CMS_CONTENT untuk revision Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk revision TravelProduct, serta status CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + asosiasi ke revision yang sedang dipublikasikan.
 - Schema purpose dan database guard SG-008 sudah digabung melalui PR #46. Runtime listing/upload media CMS masih menunggu preflight pada database berisi data serta verifikasi storage/scanner adapter.
 - `storage_key` is opaque and never exposed as a public URL.
 - CLEAN + PUBLIC saja tidak cukup: media juga harus terasosiasi dengan revision Page/SiteConfiguration/TeamMemberProfile/TravelProduct yang sedang dipublikasikan dan usage role yang diizinkan. Untuk TeamMemberProfile, aggregate harus ACTIVE dan published pointer harus menunjuk revision pemilik media.
