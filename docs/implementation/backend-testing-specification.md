@@ -348,6 +348,38 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-MFA-ADMIN-005 — session and enrollment safety:** setiap approved reset mencabut semua session dan mengharuskan re-enrollment satu kali dengan expiry; tidak ada bypass/default secret.
 - **IAM-MFA-ADMIN-006 — audit and notification:** actor, target, approver bila berlaku, reason, outcome, dan out-of-band notice dicatat tanpa secret.
 
+## 9.6 Pengujian password recovery dan password change
+
+- **IAM-PASS-001 — enumeration resistance:** request untuk email unknown, unverified, INVITED, ACTIVE, SUSPENDED, dan DISABLED menghasilkan response shape/status generik yang sama; timing tidak menjadi oracle yang praktis.
+- **IAM-PASS-002 — eligibility:** hanya User ACTIVE + email_verified_at yang menerima delivery; invitation acceptance tetap jalur untuk INVITED.
+- **IAM-PASS-003 — token storage/delivery:** reset token random, hash-only, expiry-bound; plaintext tidak masuk DB/log/AuditEvent/analytics/Outbox plaintext/referrer/telemetry.
+- **IAM-PASS-004 — token expiry/single-use:** expired, consumed, revoked, malformed, atau salah User token ditolak tanpa perubahan password.
+- **IAM-PASS-005 — resend semantics:** request baru revoke token outstanding sebelumnya; hanya satu token outstanding per User.
+- **IAM-PASS-006 — atomic reset:** password_hash update, token consume, all-session revoke termasuk MFA_PENDING, dan AuditEvent satu transaksi; audit failure rollback seluruhnya.
+- **IAM-PASS-007 — concurrent confirmation:** dua confirm paralel menghasilkan tepat satu sukses; final password/session state konsisten.
+- **IAM-PASS-008 — MFA preservation:** reset password tidak menghapus TOTP credential/recovery codes; login berikutnya tetap MFA_REQUIRED.
+- **IAM-PASS-009 — no auto-login:** reset sukses tidak membuat session; user harus login ulang dan menyelesaikan MFA.
+- **IAM-PASS-010 — rate limit/origin:** request/confirm dilindungi durable account+IP rate limit, Origin/CSRF, no-store; tidak ada permanent lockout.
+- **IAM-PASS-011 — password policy:** minimum 12, maximum 128, no silent truncation, common/breached password deny bila checker tersedia; plaintext tidak dikirim ke pihak ketiga.
+- **IAM-PASS-012 — self-service only:** Admin tidak dapat reset password target user; reset/change selalu terikat pada self identity dan verified recovery context.
+- **IAM-PASS-013 — password change:** current password wajib benar; MFA-enabled user memerlukan same-session fresh TOTP step-up; all sessions revoked dan cookie clear.
+- **IAM-PASS-014 — password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext yang tidak perlu.
+
+## 9.7 Pengujian first Owner bootstrap dan privileged-access recovery
+
+- **IAM-BOOT-001 — no public bootstrap:** tidak ada HTTP/public signup route untuk first Owner atau last-operator recovery.
+- **IAM-BOOT-002 — authorized deployment actor:** bootstrap hanya menerima authorized ZiroCraft deployment identity; event actor_type BOOTSTRAP, actor_user_id NULL, stable actor_reference.
+- **IAM-BOOT-003 — empty installation guard:** bootstrap hanya berhasil pada installation yang belum memiliki completion marker dan belum memiliki Owner grant aktif.
+- **IAM-BOOT-004 — fixed role assignment:** bootstrap hanya memberi role Owner yang berasal dari versioned deployment catalog; input tidak dapat memilih arbitrary role/permission.
+- **IAM-BOOT-005 — invitation/password separation:** bootstrap menghasilkan INVITED User + invitation token hash-only; password hanya dibuat oleh recipient melalui invitation acceptance.
+- **IAM-BOOT-006 — transaction/audit:** User, invitation, fixed Owner grant, completion marker, dan BOOTSTRAP AuditEvent atomik; audit failure rollback.
+- **IAM-BOOT-007 — idempotency/concurrency:** operation reference + payload sama idempotent; payload berbeda conflict; dua bootstrap paralel hanya satu sukses.
+- **IAM-BOOT-008 — secret hygiene:** email/token/password tidak muncul pada shell history, stdout/stderr, CI/deployment logs, DB plaintext, atau AuditEvent.
+- **IAM-BOOT-009 — forced MFA:** Owner tidak memperoleh privileged full access sebelum MFA enrollment/verification sesuai deployment policy.
+- **IAM-BOOT-010 — break-glass two-person:** last privileged operator recovery ditolak tanpa independent owner verification + requester/approver berbeda + valid time-bound authorization; tidak ada single-person bypass.
+- **IAM-BOOT-011 — recovery audit/post-review:** recovery tooling menulis immutable BOOTSTRAP AuditEvent, revokes all sessions, forces MFA re-enrollment, dan menyimpan post-event review reference tanpa secret.
+- **IAM-BOOT-012 — no direct credential mutation:** direct SQL password/MFA credential edits, dummy account, shared password, atau reopen bootstrap marker tidak menjadi supported recovery path.
+
 ## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
 - Manifest mengagregasi seluruh Booking pada Departure.
