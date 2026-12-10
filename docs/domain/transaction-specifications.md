@@ -548,7 +548,8 @@ Finance reconciliation is a matching/control record, not a second financial ledg
 
 Each reconciliation row must identify exactly one canonical source:
 - `source_type=PAYMENT_TRANSACTION` with exactly one `payment_transaction_id`; or
-- `source_type=REFUND_PAYOUT` with exactly one `refund_payout_id`.
+- `source_type=REFUND_PAYOUT` with exactly one `refund_payout_id`; or
+- `source_type=PAYMENT_EXCEPTION_RETURN` with exactly one `payment_exception_resolution_id` referencing a finalized RETURN_FUNDS resolution.
 
 The database target uses typed nullable FKs plus a CHECK enforcing exactly one matching source type/FK pair. The immutable source identity is the typed pair (source_type, source UUID); no caller-supplied free-form source ID is authoritative. The source currency is inherited and must match the statement line currency. The target typed FK/CHECK set is exactly one of payment_transaction_id, refund_payout_id, or payment_exception_resolution_id.
 
