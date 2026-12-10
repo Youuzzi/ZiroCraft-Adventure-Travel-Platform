@@ -59,7 +59,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 15. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
 16. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
 17. Refund dan refund source rows.
-18. RefundPayoutAttempt dan RefundPayout rows.
+18. RefundPayoutAttempt dan RefundPayout rows. ReconciliationRecord rows yang terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
 19. TripExecution (existing row, atau insert di dalam transaksi start).
 20. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
 21. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
