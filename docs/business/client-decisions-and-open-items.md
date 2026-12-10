@@ -98,7 +98,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
 
-**Tidak ada keputusan bisnis wajib yang masih menghalangi pematangan desain V1 atau pekerjaan dokumentasi.** Jangan membuat pertanyaan meeting baru dari butir administratif atau pekerjaan engineering di bawah ini.
+**Satu keputusan bisnis masih terbuka:** perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat (lihat OPEN DECISION di bagian akhir). Pertanyaan ini perlu diajukan ke NUN; butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang. Jangan membuat pertanyaan meeting baru dari butir administratif atau pekerjaan engineering di bawah ini.
 
 ### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
 - Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
