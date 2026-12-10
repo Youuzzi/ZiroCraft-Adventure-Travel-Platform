@@ -85,16 +85,16 @@ Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi,
 
 | Metode & path | Permission | Permintaan | Respons / invariant |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster read | — | Roster Departure saat ini; hanya field CrewProfile yang boleh ditampilkan |
-| POST `/admin/operations/departures/{departureId}/crew-roster` | scoped crew roster manage | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Entri roster; CrewProfile wajib ACTIVE |
-| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
-| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | scoped crew roster manage | — | Menghapus entri roster aktif; AuditEvent wajib dibuat |
+| GET `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.read` | — | Roster Departure saat ini; hanya field CrewProfile yang boleh ditampilkan |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.manage` | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Entri roster; CrewProfile wajib ACTIVE |
+| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
+| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | — | Menghapus entri roster aktif; AuditEvent wajib dibuat |
 
 Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
-### 4.3 Kru aktual selama eksekusi
+### 4.3 Kru aktual selama eksekusi — di luar NUN V1
 
-Jika partisipasi kru aktual dicatat selama TripExecution berstatus IN_PROGRESS, catatan tersebut tetap menjadi fakta eksekusi yang terpisah dan tidak disalin otomatis dari roster Departure. Permission dan lifecycle kru aktual yang sudah ada hanya berlaku jika dipertahankan dan diimplementasikan secara terpisah. SG-004 V1 tidak menambahkan tautan sumber planned atau transisi ACTUALIZED.
+NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` yang mungkin sudah ada pada schema `main` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
 
 ## 5. Riwayat Departure
 
@@ -243,12 +243,12 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `PARTICIPANT_NOT_ON_DEPARTURE` | 404 | Participant bukan anggota Departure |
 | `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
 | `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
-| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE atau assignment scope invalid |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE saat ditambahkan atau diganti pada roster Departure |
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Entri roster Departure/CrewProfile/role label yang sama sudah ada |
 | `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
 | `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
 | `HISTORY_ALREADY_FINALIZED` | 409 | History revision sudah immutable |
-| `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Reconciliation melampaui PaymentTransaction |
+| `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Cumulative reconciliation melampaui nominal canonical source: PaymentTransaction, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS yang finalized |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
 | `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
 | `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
