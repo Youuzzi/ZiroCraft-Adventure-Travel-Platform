@@ -1,6 +1,6 @@
 # SG-001 — Desain Booking dan Public Checkout V1
 
-> Status: rancangan checkout diperbarui berdasarkan keputusan Owner 9 Desember 2026. **Tidak ada unggahan foto/scan KTP pada NUN V1.** Schema/migration di `main` masih memuat artefak upload KTP dari rancangan sebelumnya; artefak tersebut wajib direkonsiliasi melalui migration additive sebelum runtime checkout dibuat. Dokumen ini adalah sumber desain SG-001 setelah keputusan terbaru, bukan bukti runtime atau deployment production.
+> Status: rancangan checkout diperbarui berdasarkan keputusan Owner hingga 10 Desember 2026, termasuk penutupan unpaid share peserta CANCELLED. **Tidak ada unggahan foto/scan KTP pada NUN V1.** Schema/migration di `main` masih memuat artefak upload KTP dari rancangan sebelumnya; artefak tersebut wajib direkonsiliasi melalui migration additive sebelum runtime checkout dibuat. Dokumen ini adalah sumber desain SG-001 setelah keputusan terbaru, bukan bukti runtime atau deployment production.
 
 ## 1. Tujuan dan batas
 
