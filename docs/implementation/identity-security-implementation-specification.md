@@ -136,7 +136,8 @@ Main melalui PR #29 menyediakan `POST /auth/mfa/recovery/rotate`, protected by a
 - MFA disabled atau missing/stale freshness pada operation yang mewajibkan step-up harus ditolak.
 
 Minimal operations requiring step-up:
-- Role grant/revoke, staff disable/suspend, MFA credential revoke/replace/recovery rotation.
+- Role grant/revoke and staff disable/suspend.
+- Recovery-code rotation for the current user requires same-session fresh TOTP step-up. MFA credential revoke/replace is not a V1 Admin operation; it remains blocked until the independent policy gate in §11.3 is approved.
 - Payment verification.
 - Refund approval dan payout.
 - Sensitive participant full identity access.
