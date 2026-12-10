@@ -360,14 +360,14 @@ Finance hanya membaca fakta Booking/Payment/PaymentException/Refund yang otorita
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh step-up | Purpose/reason, subject scope; akses file berumur pendek dan diaudit | Wajib |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + step-up | Recipient, legal basis/authority, scope, purpose | Wajib |
 | GET `/admin/legal-holds` | `legal_hold.read` | Case and scoped subjects | — |
-| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | Case and scoped subjects | Wajib |
+| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | Case and scoped subjects; each subject item requires `retentionSubjectId` | Wajib |
 | POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | Reason | Wajib |
 | GET `/admin/data-retention-policies` | `retention_policy.read` | Category and status | — |
 | POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | Category, basis, duration/action, effective period | Wajib |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Wajib |
 | POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason and effective date | Wajib |
 
-Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunakan semantik at-least-once dan efek eksternal dilakukan setelah commit. AuditEvent bersifat append-only. Restricted Evidence merupakan subsistem generik opsional untuk instalasi yang benar-benar memiliki kebutuhan evidence terbatas; jika diaktifkan, data dienkripsi, privat, subject-scoped, purpose-bound, dan tidak pernah memiliki public URL. Subsistem ini tidak digunakan untuk foto KTP, checkout, atau pencarian NIK pada NUN V1. Search, metadata read, dan file read merupakan permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Hak Admin tidak otomatis memberikan akses ke Restricted Evidence. Legal Hold hanya menahan subject yang tertaut; retention worker mengikuti policy aktif dan melewati subject yang masih berada dalam Legal Hold.
+Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunakan semantik at-least-once dan efek eksternal dilakukan setelah commit. AuditEvent bersifat append-only. Restricted Evidence merupakan subsistem generik opsional untuk instalasi yang benar-benar memiliki kebutuhan evidence terbatas; jika diaktifkan, data dienkripsi, privat, subject-scoped, purpose-bound, dan tidak pernah memiliki public URL. Subsistem ini tidak digunakan untuk foto KTP, checkout, atau pencarian NIK pada NUN V1. Search, metadata read, dan file read merupakan permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Hak Admin tidak otomatis memberikan akses ke Restricted Evidence. Legal Hold hanya menahan RetentionSubject yang tertaut melalui FK; retention worker hanya memproses RetentionAssignment due dengan typed source dan composite policy/category/version provenance valid, serta mengunci/recheck hold pada destructive boundary.
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
