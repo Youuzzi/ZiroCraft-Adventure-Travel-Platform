@@ -54,9 +54,9 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 ### 2.4.1 Kebijakan Privasi dan Hak Customer — acuan NUN ADVENTURE V1
 
 NUN menggunakan kebijakan privasi yang disampaikan Owner sebagai baseline publik V1 dengan rekonsiliasi identitas yang telah diputuskan: **foto/scan KTP tidak dikumpulkan, tidak diunggah, dan tidak disimpan**. Data yang dikumpulkan meliputi:
-- Identitas peserta: nama, NIK yang diketik sebagai teks, dan tanggal lahir. Field identitas lain yang diwajibkan untuk kebutuhan trip tetap mengikuti daftar Booking V1.
-- Kontak: email dan nomor HP/WhatsApp Booker/peserta sesuai kebutuhan komunikasi.
-- Pembayaran: metode, jumlah, tanggal, dan riwayat transaksi yang tervalidasi dari Midtrans. Jangan menyimpan provider secret atau raw webhook payload sebagai customer payment history.
+- Identitas peserta: nama lengkap, NIK yang diketik sebagai teks, tanggal lahir, gender, nomor WhatsApp peserta, dan alamat terdaftar yang diketik bila diwajibkan untuk SIMAKSI/izin; kode booking pendakian/SIMAKSI resmi bila diwajibkan; nama, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi bersifat opsional. Foto/scan KTP tidak dikumpulkan, diunggah, atau disimpan.
+- Kontak Booker: nama, email, dan nomor HP/WhatsApp; kontak peserta juga digunakan sesuai kebutuhan komunikasi trip.
+- Pembayaran: metode, jumlah, tanggal, status, dan referensi transaksi yang tervalidasi dari Midtrans. Jangan menyimpan provider secret atau raw webhook payload sebagai customer payment history.
 
 Tujuan penggunaan: memproses Booking/trip; mengirim notifikasi dan reminder melalui email/WhatsApp; serta membantu NUN melakukan verifikasi identitas peserta saat keberangkatan. Verifikasi dan koordinasi keberangkatan adalah tanggung jawab operasional NUN di luar Core; Core tidak menambahkan attendance/check-in workflow.
 
