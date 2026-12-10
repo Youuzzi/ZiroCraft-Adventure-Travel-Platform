@@ -106,6 +106,7 @@
 | `booking.private_trip.read` | Membaca Private Trip Request/Offer pada Dashboard Admin | Kontak dan quotation dibatasi pada kebutuhan tugas |
 | `booking.private_trip.public.read` | Membaca Request/Offer melalui browser pelanggan | Hanya cookie `PublicPrivateTripRequestAccessGrant` yang valid; scope satu Request; tidak ada PII peserta atau internal notes |
 | `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
+| `booking.private_trip.close` | Menutup atau membatalkan PrivateTripRequest melalui target status yang diizinkan lifecycle | Fresh MFA step-up, reason, `expectedUpdatedAt`, Idempotency-Key; parent Request lock, revoke seluruh grant aktif, AuditEvent atomik; tidak membuat Booking/Departure/Payment/Capacity |
 | `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
 | `booking.reschedule.manage` | Memindahkan seluruh Booking ke Departure lain atas permintaan pelanggan yang dicatat Admin | Fresh MFA step-up, satu kali per Booking, batas H-7, target product/participation type kompatibel, kapasitas tujuan tersedia, harga/snapshot dan PaymentObligation tidak berubah, tanpa biaya tambahan, idempotency dan audit |
