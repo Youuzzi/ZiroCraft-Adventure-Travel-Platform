@@ -89,6 +89,12 @@ Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token s
 | `POST /auth/mfa/enroll/verify` | Staf | Active full session; current-user self scope | `credentialId`, `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
 | `POST /auth/mfa/recovery/rotate` | Staf | Active full session; current-user self scope + fresh TOTP step-up 300s | Tidak ada body; session step-up yang sama | Recovery code baru; seluruh unused code lama direvoke | Transactional; repeat rotation requires a new step-up |
 | `POST /auth/mfa/step-up` | Staf | Session aktif | `code` | Freshness/step-up context | Replay-protected |
+| `GET /admin/roles` | Admin | `identity.role.read` | Filter/pagination allowlist | Katalog role dan permission codes aman; read-only | — |
+| `GET /admin/users/{userId}/roles` | Admin | `identity.role.read` + user scope | Target user | Current role grants dan metadata aman | — |
+| `POST /admin/users/{userId}/roles/{roleCode}/grant` | Admin | `identity.role.manage` + fresh step-up | `reason`, `Idempotency-Key` | Grant role existing yang delegable + AuditEvent | Wajib |
+| `POST /admin/users/{userId}/roles/{roleCode}/revoke` | Admin | `identity.role.manage` + fresh step-up | `reason`, `Idempotency-Key` | Revoke grant aktif + AuditEvent | Wajib |
+
+Endpoint Admin RBAC di atas adalah target contract; role/permission catalog tidak dapat dimutasi oleh Admin. Grant/revoke hanya berlaku untuk role existing yang lolos delegation ceiling dan selalu memerlukan reason, fresh step-up, idempotency, serta AuditEvent. Endpoint ini belum boleh dianggap implemented sebelum tersedia pada `main` beserta migration/runtime/negative tests.
 
 Endpoint MFA tersedia pada `main` sejak PR #29 (commit `61cb3d6`); CI #181 dan #182 berhasil. Login dan seluruh endpoint verifikasi MFA menggunakan rate limiter berbasis PostgreSQL dengan scope HMAC akun dan IP klien, 429 + Retry-After, dan audit event. PostgreSQL replay/recovery concurrency/rollback tests lulus; full browser E2E dan key rotation/restore runbook tetap production gates. Detail ada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). Login, MFA challenge, enrollment, recovery, dan step-up memiliki rate limit durable.
 
