@@ -63,14 +63,14 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `domain/domain-model-and-data-ownership.md` | Aggregate, entity, ownership, relasi, data sensitivity | Belum diaudit penuh |
-| `domain/postgresql-logical-schema.md` | Logical model dan relasi lintas domain | Belum diaudit penuh |
-| `domain/postgresql-data-dictionary.md` | Field, tipe, nullability, default, semantics | Belum diaudit penuh |
-| `domain/postgresql-ddl-design.md` | DDL, constraint, index, trigger, migration strategy | Belum diaudit penuh |
+| `domain/postgresql-logical-schema.md` | Logical model dan relasi lintas domain | Cross-audit parsial: Team Directory, ownership TeamMemberProfile vs CrewProfile, media revision binding, dan target additive direkonsiliasi dengan Data Dictionary/DDL; seluruh domain dan relasi belum diaudit penuh |
+| `domain/postgresql-data-dictionary.md` | Field, tipe, nullability, default, semantics | Cross-audit parsial: tiga tabel Team Directory, lifecycle pointer/revision, media-purpose binding, serta baseline/target SG-008 direkonsiliasi; seluruh field/domain belum diaudit penuh |
+| `domain/postgresql-ddl-design.md` | DDL, constraint, index, trigger, migration strategy | Cross-audit parsial: Team Directory target additive dan SG-008 taxonomy diverifikasi terhadap Data Dictionary/schema main; entri partial unique index duplikat diperbaiki; seluruh DDL/preflight belum diaudit penuh |
 | `domain/schema-ddl-audit.md` | Bukti keselarasan schema, DDL, migration, catalog | Belum diaudit penuh |
 | `domain/ddl-readiness-and-open-decisions.md` | Readiness, preflight, keputusan terbuka sebelum DDL | Belum diaudit penuh |
 | `domain/status-lifecycle-catalog.md` | Status allowlist, transition, actor, precondition | Belum diaudit penuh |
 | `domain/transaction-and-state-boundaries.md` | Batas aggregate, state, atomic operation | Audit penuh selesai; reschedule row dipindahkan ke tabel utama dan COMPLETED vs ABORTED dipisah tanpa Booking/Payment side effect pada abort |
-| `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Cross-audit ABORTED tanpa Booking/Payment side effect dan proof RETURN_FUNDS terikat payout attempt diselaraskan; seluruh transaksi masih perlu audit penuh |
+| `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Cross-audit ABORTED, PaymentException payout attempt, collectibleBalance, dan module ownership diselaraskan; aturan collectibleBalance dipindahkan ke bagian Payment dan penomoran Finance dirapikan; seluruh transaksi/lock matrix masih perlu audit penuh |
 | `domain/README.md` | Indeks, urutan baca, otoritas dokumen domain | Audit penuh selesai; indeks domain dan rujukan dokumen cocok dengan struktur aktual |
 
 ### API
@@ -80,7 +80,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Belum diaudit penuh |
 | `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit summary endpoint RETURN_FUNDS kini mengikuti payout attempt; ABORTED decision reference ditutup; audit seluruh API masih berjalan |
 | `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Cross-audit membuktikan proof upload/read terikat PaymentExceptionReturnPayoutAttempt dan resolution RETURN_FUNDS hanya setelah payout sukses; full route review masih berjalan |
-| `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Belum diaudit penuh |
+| `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Cross-audit parsial: Team Directory endpoint, permission, preview, media, published CTA, dan cache contract dicocokkan dengan CMS runtime, Team Profile spec, authorization, traceability, dan test CMS-TEAM-001..025; seluruh Catalog/Pricing/Scheduling route belum diaudit penuh |
 | `api/api-contracts-operations-finance-outbox-v1.md` | Operations, Crew, Finance, Outbox API | Cross-audit execution response tidak menyajikan actual CrewAssignment pada NUN V1; Finance canonical source dan ABORTED boundaries diselaraskan |
 | `api/authentication-and-authorization.md` | Auth/session/MFA API dan access contract | Belum diaudit penuh |
 
@@ -93,7 +93,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Cross-audit OPS-007 membatasi V1 pada CrewProfile + DepartureCrewRosterEntry; actual CrewAssignment deferred; full use-case review pending |
 | `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Cross-audit V1 authorization meniadakan operations.crew.actual.manage; proof RETURN_FUNDS terikat payout attempt; full permission/scope matrix review pending |
 | `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Cross-audit parsial: tabel orphan diperbaiki; Team Directory dan SG-008 count diselaraskan; 346 target test IDs belum terjabarkan pada testing spec dan tetap placeholder, bukan evidence |
-| `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Cross-audit menemukan test ID range placeholder belum semuanya memiliki skenario eksplisit; abort SOP dan SG-008 counts/target sudah dikoreksi; coverage penuh masih gap |
+| `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Cross-audit CMS-TEAM-001..025 dicocokkan dengan Team Profile API/spec/traceability; placeholder test ID lain belum semuanya memiliki skenario eksplisit; coverage penuh masih gap |
 | `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Cross-audit scope/ABORTED/DP/H-3/Team Directory selaras; ditambah gerbang eksplisit bahwa placeholder test IDs bukan acceptance evidence |
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Cross-audit PRE_TRIP/attendance offline, NIK tanpa KTP upload, roster sederhana, CrewAssignment deferred; full operational review pending |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Cross-audit PII retention wording clarified: no KTP image NUN V1, Restricted Evidence only if authorized use case enabled; full operational review remains |
@@ -826,6 +826,10 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Audit lanjutan Domain/API/CMS: Logical Schema, Data Dictionary, DDL Design, Team Profile specification, CMS runtime/API, Authorization Matrix, Data Traceability, dan CMS-TEAM-001..025 dicocokkan secara parsial. Status register hanya dinaikkan ke `Cross-audit parsial`; tidak ada klaim audit penuh.
+- `transaction-specifications.md`: subbagian collectibleBalance ditempatkan kembali di bagian Payment sebelum pembatalan/refund; bagian Finance diberi nomor 17–18 agar tidak bertabrakan dengan bagian 15–16 sebelumnya. Isi kebijakan tidak diubah.
+- `postgresql-ddl-design.md`: duplikasi satu entri partial unique index Team Directory dihapus. Target Team Directory tetap additive dan belum ada pada Prisma/main.
 
 - Pemeriksaan cross-cutting terhadap inventaris PR yang saat itu berjumlah 63 file Markdown (61 dokumen isi + register audit + indeks) digunakan untuk mencari drift pada keputusan DP, KTP, unpaid share, ABORTED, refund/payout, CTA Team Directory, dan batas operasional V1. Pemeriksaan tersebut tidak menggantikan audit penuh setiap dokumen.
 - Ditemukan gap baru: frontend integration spec menyebut Instagram, TikTok, dan email publik berasal dari SiteConfigurationRevision, sementara allowlist API/Data Dictionary/Logical Schema sebelumnya hanya mendefinisikan WhatsApp. Gap ditutup dengan field JSON snapshot `contact.email`, `social.instagramUrl`, `social.tiktokUrl`, validasi email/E.164, HTTPS-only dan platform-host allowlist; public response hanya membaca published snapshot.
