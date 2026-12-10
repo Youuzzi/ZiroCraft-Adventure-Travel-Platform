@@ -122,7 +122,7 @@ Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main
 - Semua produk Open Trip dan Private Trip mendukung DP.
 - Pelunasan seluruh sisa kewajiban paling lambat H-3.
 - Data wajib Booker dan peserta mengikuti Register Keputusan Bisnis.
-- Satu akun bootstrap Owner yang nyata; tidak ada akun dummy.
+- Satu akun bootstrap Owner yang nyata; tidak ada akun dummy. First Owner dibuat melalui one-time ZiroCraft deployment command, fixed Owner grant, invitation acceptance, dan BOOTSTRAP AuditEvent; tidak ada HTTP bootstrap endpoint/default credential. Password reset/change self-service dengan token hash-only, rate limit, session revoke-all, audit atomik, dan MFA preservation. Last privileged operator recovery tetap membutuhkan approved two-person break-glass runbook/tooling sebelum production.
 - Pembatalan oleh NUN memberi pilihan refund 100% dana yang diterima tanpa potongan atau reschedule tanpa biaya tambahan.
 - Koordinasi PRE_TRIP dan kehadiran peserta/kru dilakukan NUN di luar Core.
 - Manifest peserta berasal dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat; bukan daftar attendance.
