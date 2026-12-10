@@ -162,7 +162,7 @@ PublishPageRevision transaction:
 4. Validasi setiap referenced MediaAsset: purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
-7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, set owner status PUBLISHED; untuk TeamMemberProfile, owner status ACTIVE dan published pointer harus menunjuk revision yang sama.
+7. Set published_revision_id ke revision baru dan kosongkan current_draft_revision_id; set owner status PUBLISHED untuk Page, sedangkan TeamMemberProfile menjadi ACTIVE dengan pointer ke revision yang sama.
 8. Insert AuditEvent dan OutboxMessage (CMS_PAGE_PUBLISHED) dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
@@ -357,7 +357,8 @@ Minimum events:
 Event envelope includes event ID, event type, occurred time, aggregate type/ID, revision ID, schema version, request/correlation ID, and minimal non-PII metadata.
 
 Audit actions:
-- page created/updated/previewed/published/unpublished/slug-renamed;\n- TeamMemberProfile created/updated/previewed/published/unpublished/archived/reordered;
+- page created/updated/previewed/published/unpublished/slug-renamed;
+- TeamMemberProfile created/updated/previewed/published/unpublished/archived/reordered;
 - site configuration updated/published/unpublished;
 - navigation/FAQ/gallery source updated;
 - media upload intent created/completed, scan result, rescan, attach/detach, access denied.
@@ -391,7 +392,11 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-CMS_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
-| CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |\n| CMS-TEAM-PREVIEW-001 | Preview without cms.team_member.preview or outside owner/revision scope | 403/404; no draft data or media URL leakage |\n| CMS-TEAM-PREVIEW-002 | Preview response | `Cache-Control: no-store`; absent from public/CDN cache |\n| CMS-TEAM-CACHE-001 | Reorder/publish/unpublish/archive | Directory and affected detail caches invalidated idempotently |\n| CMS-TEAM-CACHE-002 | SiteConfiguration contact publish changes/removes official WhatsApp | Team detail CTA cache invalidated; new response reflects published contact or `cta: null` |
+| CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
+| CMS-TEAM-PREVIEW-001 | Preview without cms.team_member.preview or outside owner/revision scope | 403/404; no draft data or media URL leakage |
+| CMS-TEAM-PREVIEW-002 | Preview response | `Cache-Control: no-store`; absent from public/CDN cache |
+| CMS-TEAM-CACHE-001 | Reorder/publish/unpublish/archive | Directory and affected detail caches invalidated idempotently |
+| CMS-TEAM-CACHE-002 | SiteConfiguration contact publish changes/removes official WhatsApp | Team detail CTA cache invalidated; new response reflects published contact or `cta: null` |
 
 Required evidence:
 - unit tests for template registry and DTO validation;
