@@ -271,9 +271,9 @@ Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revo
 
 ## 13. Bukti implementasi keamanan
 
-Main contains the implemented Identity and Security foundation described in this specification. CI validates Prisma generation, PostgreSQL migrations/catalog assertions, lint, typecheck, tests, and build. PostgreSQL-backed tests cover TOTP replay concurrency, MFA_PENDING isolation, challenge expiry, recovery rotation/single-use/rollback, and shared durable rate limits.
+`main` memuat fondasi Identity dan Security yang telah diimplementasikan sesuai cakupan spesifikasi ini. CI memvalidasi pembuatan Prisma Client, migration PostgreSQL dan pemeriksaan katalog, lint, typecheck, test, serta build. Pengujian berbasis PostgreSQL mencakup konkurensi replay TOTP, isolasi MFA_PENDING, kedaluwarsa challenge, rotasi/pemakaian tunggal/rollback recovery code, dan rate limit durable bersama.
 
-Before production activation, complete full NestJS/browser E2E coverage, session-revocation lifecycle tests, secret/key management runbooks, key rotation and restore drills, and deployment-specific security verification.
+Sebelum aktivasi production, selesaikan cakupan E2E NestJS/browser, pengujian lifecycle pencabutan session, runbook pengelolaan secret/key, latihan rotasi key dan restore, serta verifikasi keamanan khusus deployment.
 
 ## 14. Keputusan deployment dan engineering yang masih terbuka
 
