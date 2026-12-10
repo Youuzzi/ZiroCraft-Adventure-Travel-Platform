@@ -98,7 +98,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
 
-**Satu keputusan bisnis masih terbuka:** perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat (lihat OPEN DECISION di bagian akhir). Pertanyaan ini perlu diajukan ke NUN; butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang. Jangan membuat pertanyaan meeting baru dari butir administratif atau pekerjaan engineering di bawah ini.
+**Dua keputusan bisnis masih terbuka:** (1) perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat; dan (2) remedy pelanggan bila Departure/TripExecution harus ABORTED setelah perjalanan benar-benar dimulai. Pertanyaan dan batasnya dicatat pada OPEN DECISION di bagian akhir. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
 
 ### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
 - Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
@@ -181,3 +181,11 @@ Satu aturan finansial belum eksplisit: bila pembatalan satu peserta disetujui se
 Pertanyaan untuk NUN: **Jika satu peserta membatalkan sebelum H-3, apakah sisa pembayaran yang belum dibayar untuk peserta itu ikut dihapus dari jumlah BALANCE yang ditagih ke rombongan, atau tetap harus dibayar sebagai bagian total Booking?**
 
 Sampai jawaban dicatat, jangan mengasumsikan salah satu perlakuan. PaymentObligation gross amount_due tetap snapshot; perhitungan collectibleBalance untuk kasus dengan participant CANCELLED dan unpaid remainingAmount ditandai sebagai decision gate.
+
+## OPEN DECISION — remedy jika trip dihentikan setelah dimulai (Departure ABORTED)
+
+Lifecycle teknis membedakan pembatalan Departure sebelum trip dimulai (`CANCELLED`) dari penghentian operasi setelah TripExecution benar-benar dimulai (`ABORTED`). Kebijakan pembatalan NUN 100% refund dana diterima atau reschedule tanpa biaya tambahan sudah dikonfirmasi untuk pembatalan sebelum trip dimulai; kebijakan itu tidak otomatis berlaku pada perjalanan yang sudah berjalan sebagian.
+
+Pertanyaan untuk NUN: **Jika perjalanan sudah dimulai lalu harus dihentikan karena cuaca, keselamatan, force majeure, atau kondisi operasional, apa remedy untuk peserta—refund penuh/parsial berdasarkan layanan yang sudah digunakan, reschedule, atau kebijakan lain? Apakah perhitungannya berbeda menurut alasan dan bagian perjalanan yang sudah terlaksana?**
+
+Sampai keputusan dicatat, Core hanya merekam TripExecution ABORTED, Departure ABORTED, dan Departure History. Jangan otomatis mengubah Booking, mengakui Refund, menjadwalkan ulang, atau mengubah kapasitas. Booking/payment facts tetap utuh untuk penanganan manual yang berwenang.
