@@ -236,6 +236,9 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 | `GET /admin/scheduling/departures` | `scheduling.departure.read` | Filter produk/tanggal/status | — |
 | `POST /admin/scheduling/departures` | `scheduling.departure.create` | Produk, jadwal, kapasitas, opsi Meeting Point | Wajib |
 | `PUT /admin/scheduling/departures/{id}` | `scheduling.departure.update` | Perubahan yang diizinkan terhadap state Departure | Wajib |
+| `POST /admin/scheduling/departures/{id}/cancel` | `scheduling.departure.cancel` + fresh MFA step-up | `Idempotency-Key`, `expectedUpdatedAt`, reason/category; creates DepartureCancellationEvent and PENDING resolutions for active allocations | Wajib |
+| `GET /admin/scheduling/departure-cancellation-events/{eventId}` | `scheduling.departure.read` | Event and affected Booking resolution summaries | — |
+| `POST /admin/scheduling/departure-cancellation-resolutions/{resolutionId}/decision` | `scheduling.departure.cancel` + fresh MFA step-up | `Idempotency-Key`, `expectedUpdatedAt`, Booker choice recorded by Admin, targetDepartureId for RESCHEDULE, reason | Wajib |
 | `GET /admin/private-trip-requests` | `booking.private_trip.read` | Filter status/tanggal | — |
 | `GET /admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | Request dan seluruh revision Offer | — |
 | `POST /admin/private-trip-requests/{requestId}/offers` | `booking.private_trip.offer` | Jadwal usulan, Meeting Point, itinerary, line items, peserta, valid_until | Wajib |
@@ -254,7 +257,7 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | `POST /admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `scopeType` bernilai BOOKING atau PARTICIPANT, `participantReference` wajib untuk PARTICIPANT, alasan/kategori; Admin merekam permintaan customer dari kanal resmi | Wajib |
 | `GET /admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | Riwayat permintaan dalam scope Booking; filter scope/peserta opsional | — |
 | `POST /admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh MFA step-up | Keputusan, alasan, dan policy evaluation snapshot | Wajib |
-| `POST /admin/bookings/{bookingId}/reschedules` | `booking.reschedule.manage` + fresh MFA step-up | Permintaan: `targetDepartureId`, `reason`; hasil: seluruh Booking dan peserta dipindahkan, snapshot harga/PaymentObligation tetap, maksimal satu kali per Booking | Wajib |
+| `POST /admin/bookings/{bookingId}/reschedules` | `booking.reschedule.manage` + fresh MFA step-up | Permintaan: `targetDepartureId`, `reason`; Booking pointer dan allocation dipindahkan atomik; participant CANCELLED/FORFEITED tetap terminal, snapshot harga/PaymentObligation tetap, maksimal satu kali per Booking | Wajib |
 | `GET /admin/payments/submissions` | `payment.submission.read` | Filter status/pagination; metadata klaim pembayaran | — |
 | `GET /admin/payments/submissions/{submissionId}` | `payment.submission.read` | Metadata submission dalam scope Booking; binary proof terpisah | — |
 | `GET /admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason; akses baca PAYMENT_PROOF berumur pendek dan diaudit | — |
