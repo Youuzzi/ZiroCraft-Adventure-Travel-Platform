@@ -62,7 +62,7 @@ Rute /booking/:reference menggunakan `PublicBookingAccessGrant` cookie yang teri
 | /cms/pages | CMS | Halaman |
 | /cms/media | CMS | Media |
 | /cms/navigation | CMS | Navigasi |
-| /cms/team-members | CMS | Direktori profil Tim/Pemandu: draft, media, detail, publikasi, arsip, kategori, dan urutan |
+| /cms/team-members | CMS | Direktori profil Tim/Pemandu: draft, media, detail, preview terotorisasi, publikasi, arsip, kategori, dan urutan |
 | /finance/dashboard | Finance | Ringkasan keuangan |
 | /finance/transactions | Finance | Referensi transaksi dan pembayaran yang diakui |
 | /finance/income | Finance | Pemasukan dan klasifikasi laporan |
@@ -114,7 +114,8 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 - Semua URL publik memiliki definisi halaman dan sumber data.
 - Halaman detail menggunakan slug stabil, termasuk detail profil Tim/Pemandu.
 - Direktori Tim/Pemandu hanya menyajikan profil ACTIVE + PUBLISHED; halaman detail tidak membocorkan draft atau data pribadi.
-- CTA profil membuka WhatsApp dengan kontak resmi instalasi dan pesan NUN yang telah di-encode; CTA tidak membuat Booking atau penugasan kru.
+- CTA profil hanya merender URL `cta` hasil komputasi server dari published profile dan published SiteConfiguration; jika kontak resmi tidak tersedia, CTA disembunyikan. CTA tidak membuat Booking atau penugasan kru.
+- Preview Admin profil menggunakan permission `cms.team_member.preview`, pemeriksaan scope revision, dan `Cache-Control: no-store`; tidak ada preview publik/shareable.
 - Filter dan paginasi memiliki kontrak query terdokumentasi.
 - Status publikasi dihormati API.
 - Portal internal dan Finance berada pada satu aplikasi admin dengan kontrol izin.
