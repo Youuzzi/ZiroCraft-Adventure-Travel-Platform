@@ -287,28 +287,22 @@ Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_B
 
 Untuk rencana DP, API hanya menerima `paymentPlan=FULL` atau `paymentPlan=DEPOSIT_AND_BALANCE`; client tidak mengirim `depositPercentage`/`deposit_amount`. Backend menghitung DP tepat 50%. CHECK database legacy `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `< amount_due` masih terlalu longgar; migration additive harus menambahkan invariant `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE. BALANCE adalah collectibleBalance peserta ACTIVE; tanpa perubahan lifecycle peserta nilainya sama dengan `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama. Alokasi peserta menggunakan satuan minor mata uang. Komponen yang secara eksplisit melekat pada peserta dialokasikan langsung; komponen bersama pada tingkat Booking (misalnya add-on rombongan) dibagi proporsional terhadap subtotal peserta sebelum pembulatan. Untuk setiap transaksi agregat yang diakui, sistem menghitung porsi setiap peserta dari komponen harga peserta dan tahap pembayaran terkait; sisa pembulatan dibagikan dengan metode largest-remainder dan tie-breaker berdasarkan urutan stabil `BookingParticipant.id`. Jumlah alokasi wajib sama persis dengan nominal transaksi agregat. Setiap alokasi menyimpan referensi transaksi sumber, peserta, tahap, nominal, mata uang, algoritme/versi, dan waktu pencatatan. Koreksi alokasi hanya melalui batch adjustment append-only yang memindahkan nominal antar peserta pada transaksi yang sama; jumlah seluruh delta per batch wajib nol, minimal dua peserta berbeda, dan saldo net setiap peserta tidak boleh negatif. Setelah seluruh adjustment yang telah commit diperhitungkan, net allocation peserta pada transaksi sumber juga tidak boleh turun di bawah jumlah source_amount yang telah dikomitmenkan oleh Refund berstatus REQUESTED, APPROVED, PROCESSING, atau PAID. Adjustment yang akan mengurangi backing amount di bawah komitmen refund ditolak. Batch memerlukan source reference, alasan, permission, fresh step-up, idempotency, dan audit; ledger sumber tidak diubah. Underpayment/overpayment yang belum diakui tidak masuk ledger; dana tersebut dicatat sebagai exception/unapplied receipt sampai Admin menyelesaikan rekonsiliasi terotorisasi.
 
-### 7.2 Pengiriman bukti
+### 7.2 Generic manual-payment extension (tidak digunakan NUN V1)
 
-Pengiriman bukti membuat PaymentSubmission dan metadata media privat. Ini tidak menambah pembayaran yang diakui dan tidak mengubah Booking menjadi CONFIRMED. File diunggah ke storage privat sebelum transaksi atau menggunakan alur staging; transaksi hanya menyimpan metadata yang sudah tersedia. Jika commit gagal, file staging dibersihkan oleh proses kompensasi.
+PaymentSubmission dan PaymentVerification tetap dapat dipakai oleh instalasi Core lain yang secara eksplisit memilih pembayaran manual. Capability ini tidak diaktifkan untuk NUN V1 Midtrans: tidak ada endpoint customer proof upload, MediaAsset PAYMENT_PROOF, atau Admin submission verification. Jangan membangun alur ini untuk NUN V1.
 
-### 7.3 Verifikasi manual
+### 7.3 Pengakuan otomatis Midtrans
 
-Dalam satu transaksi:
-1. Jika operasi memakai IdempotencyRecord, claim record terlebih dahulu; kemudian baca `departure_id` dari Booking tanpa lock dan kunci Departure.
-2. Kunci Booking dan revalidasi bahwa `Booking.departure_id` masih sama dengan Departure yang telah dikunci; jika berubah, rollback dan ulangi transaksi dengan Departure terbaru. Setelah itu kunci PaymentObligation lalu PaymentSubmission sesuai urutan kanonis.
-3. Pastikan submission masih menunggu keputusan dan belum menghasilkan transaksi serta `payment_stage` sesuai `payment_plan` dan belum ada tahap yang bertentangan.
-4. Validasi nominal terhadap nilai tahap yang diwajibkan.
-5. Catat keputusan verifikasi append-only.
-6. Jika ditolak, simpan alasan dan jangan buat PaymentTransaction.
-7. Jika diterima, buat tepat satu PaymentTransaction dengan referensi submission unik.
-8. Buat PaymentTransactionParticipantAllocation untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran; jumlah alokasi wajib sama persis dengan nominal PaymentTransaction.
-9. Hitung ulang jumlah terbayar dan saldo kewajiban agregat dari transaksi yang diakui; paid-share/saldo peserta dihitung dari ledger alokasi.
-10. Perbarui status PaymentObligation dan, hanya jika aturan konfirmasi terpenuhi, transisikan Booking.
-11. Jika transisi Booking menjadi CONFIRMED, simpan perubahan Booking, PaymentVerification, dan ledger alokasi dalam transaksi yang sama. Manifest membaca peserta confirmed melalui Booking dan CapacityAllocation; tidak ada attendance write atau Operations registration port.
-12. Buat audit dan outbox; commit.
+Dalam satu transaksi setelah callback/status Midtrans tervalidasi:
+1. Klaim IdempotencyRecord/provider-event key; signature/authenticity dan provider reference harus sudah diverifikasi sebelum transaksi bisnis.
+2. Baca departure_id Booking tanpa lock; kunci Departure, lalu Booking dan validasi ulang relasinya.
+3. Kunci PaymentObligation dan PaymentInstruction/provider-reference claim; validasi order/reference, stage, amount, currency, provider status sukses, dan timestamp transaksi.
+4. Pastikan tidak ada PaymentTransaction yang sudah diakui untuk obligation/stage dan provider transaction reference belum pernah digunakan.
+5. Buat PaymentTransaction tanpa PaymentSubmission/PaymentVerification; buat PaymentTransactionParticipantAllocation immutable dan pastikan totalnya sama dengan nominal transaksi.
+6. Hitung ulang PaymentObligation dan paid-share peserta; terapkan Booking transition yang diizinkan hanya dari fakta provider tervalidasi.
+7. Simpan transaction, allocation, obligation/Booking state, idempotency result, AuditEvent, dan Outbox atomik. Provider API, notification, dan external I/O tidak dipanggil saat lock ditahan.
 
-Submission yang ditolak tetap menjadi riwayat. Pengiriman ulang membuat submission baru. Submission yang sudah diterima tidak dapat diverifikasi ulang.
-
+Callback tidak valid hanya menghasilkan security event. Provider event yang sah tetapi tidak dapat diakui karena mismatch, pembayaran terlambat, atau Booking terminal masuk PaymentException/reconciliation dan tidak mengaktifkan Booking/kapasitas otomatis.
 ### 7.4 Invariant tahap
 
 - FULL eksklusif dengan DEPOSIT/BALANCE.
