@@ -386,10 +386,10 @@ Aturan:
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
 - Pembacaan Booking Admin: `booking.read`; PII peserta: `participant.pii.read`; identitas lengkap: `participant.identity.read_full` dengan step-up, tujuan akses, dan audit.
-- Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`.
+- Payment NUN V1: `payment.obligation.read`, `payment.transaction.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`. `payment.submission.*` is generic manual-payment extension only and is not granted for NUN V1 Midtrans.
 - Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Petugas verifikasi pembayaran tidak otomatis memperoleh izin persetujuan atau payout Refund.
-- Media bukti pembayaran memakai purpose PAYMENT_PROOF + visibility RESTRICTED; bukti payout Refund memakai REFUND_PROOF + RESTRICTED. Pembacaan binary memerlukan permission khusus untuk masing-masing jenis bukti. Dokumen identitas terbatas mengikuti kontrak Restricted Evidence yang terpisah.
+- NUN V1 tidak membuat PAYMENT_PROOF MediaAsset untuk pembayaran Midtrans. Bukti payout Refund/PaymentException RETURN_FUNDS memakai REFUND_PROOF + RESTRICTED; pembacaan binary memerlukan permission khusus. Dokumen identitas terbatas mengikuti kontrak Restricted Evidence yang terpisah.
 - Seluruh verifikasi pembayaran, keputusan refund, percobaan/hasil payout, dan pembacaan evidence sensitif harus diaudit. Full NIK, token, binary bukti, atau kredensial bank tidak boleh dimasukkan ke metadata AuditEvent.
 
 ## 10. Kode kesalahan domain
