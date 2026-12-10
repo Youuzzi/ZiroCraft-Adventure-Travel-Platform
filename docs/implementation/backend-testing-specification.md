@@ -592,7 +592,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 | INT-OUTBOX-013 — channel activation boundary | Integration | EMAIL/IN_APP are initial automatic channels; WHATSAPP/SMS are disabled unless separately implemented/configured; NUN WhatsApp coordination remains manual |
 | INT-OUTBOX-014 — delivery failure isolation | Integration + PostgreSQL | Provider failure/dead-letter/replay never rolls back or mutates committed Booking/Payment/Operations source facts; retry/replay changes only delivery/outbox state and audit metadata |
 | INT-OUTBOX-015 — lease expiry/reclaim | Worker + PostgreSQL | Expired lease is reclaimable; stale worker cannot complete/update after lease ownership changes; DB time is authoritative |
-| INT-OUTBOX-016 — bounded retry and dead-letter | Worker | Transient failure uses bounded exponential backoff + jitter; configured max attempts leads to DEAD_LETTER and alert; no unbounded retry loop |
+| INT-OUTBOX-016 — bounded retry and dead-letter | Worker | Transient failure uses bounded exponential backoff + jitter; default 12 attempts (configurable per adapter) leads to DEAD_LETTER and alert; no unbounded retry loop |
 | INT-OUTBOX-017 — ambiguous external outcome | Worker/provider adapter | Timeout after possible provider success performs idempotent retry or provider lookup before repeated side effect; duplicate external effect is prevented |
 | INT-OUTBOX-018 — replay after repair | API + worker | Admin replay only from DEAD_LETTER with permission, step-up, reason and Idempotency-Key; payload/event/dedupe key remain unchanged and domain guards re-run |
 - Expense void/adjustment append-only dan memiliki reason/audit.
