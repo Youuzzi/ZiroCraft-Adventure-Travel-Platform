@@ -129,7 +129,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi spesifik. Tidak ada upload foto KTP pada V1; peserta cukup memasukkan NIK.
 
 ### 3.5 Kesimpulan untuk pertemuan Owner
-Dua pertanyaan keputusan bisnis masih perlu diajukan: unpaid share peserta CANCELLED sebelum H-3 dan remedy bila perjalanan ABORTED setelah TripExecution dimulai (lihat OPEN DECISION di bagian akhir). Item lain yang masih menunggu (kontak resmi, brand asset, dokumen merchant, detail domain/hosting) adalah materi onboarding/administrasi, bukan keputusan arsitektur atau fitur.
+Satu pertanyaan keputusan bisnis masih perlu diajukan: remedy bila perjalanan ABORTED setelah TripExecution dimulai (lihat OPEN DECISION di bagian akhir). Perlakuan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Item lain yang masih menunggu (kontak resmi, brand asset, dokumen merchant, detail domain/hosting) adalah materi onboarding/administrasi.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
