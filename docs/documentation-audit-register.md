@@ -892,3 +892,6 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - Temuan tersebut bersifat editorial/kejelasan kontrak; tidak mengubah keputusan bisnis, schema target, atau status implementasi. Kedua dokumen tetap `Cross-audit parsial`; tidak ada status audit penuh yang dinaikkan.
 
 - Audit silang Pricing menemukan wording lama `price_adjustment` sebagai OPEN DECISION pada Logical Schema bertentangan dengan DDL Readiness. Logical Schema diselaraskan: numeric bertanda menerima positif/nol/negatif tanpa CHECK tanda; nilai awal nol bila tidak ada biaya khusus. Register keputusan menempatkan konfigurasi nilai pada tanggung jawab engineering, bukan keputusan bisnis terbuka NUN. Dokumen tetap cross-audit parsial karena route/transaction/pricing acceptance masih perlu ditelusuri.
+
+
+- SG-008 cross-audit lanjutan: matriks `CMS Media upload` pada desain purpose sebelumnya belum mencantumkan `TeamMemberProfileRevisionMedia`, padahal asosiasi target tersebut sudah didefinisikan sebagai `CMS_CONTENT` pada inventory association, matriks purpose guard, CMS API, dan runtime specification. Matriks upload diperbarui agar mencakup asosiasi Team Directory. Ini koreksi traceability dokumentasi; tidak mengubah schema/runtime dan status audit tetap cross-audit parsial.
