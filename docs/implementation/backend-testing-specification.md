@@ -470,3 +470,9 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-REPORT-008 — PII minimization:** default exports omit NIK/full participant identity, evidence binary, provider secrets, and unnecessary personal fields.
 - **FIN-REPORT-009 — step-up and download scope:** sensitive export requires policy step-up/approval; download is separately authorized and scoped.
 - **FIN-REPORT-010 — audit lifecycle:** audit export creation, approval, generation outcome, and download; failed generation must not leak partial output.
+
+
+### Additional FIN-REPORT export-job persistence tests
+
+- **FIN-REPORT-011 — persisted export job:** create FinanceReportExportJob with immutable normalized filter/date/currency/report/format snapshot; job status transitions QUEUED→RUNNING→SUCCEEDED/FAILED and expiry is recorded.
+- **FIN-REPORT-012 — private artifact lifecycle:** output stored only in private encrypted storage; no public URL; only SUCCEEDED, unexpired, requester/scope-authorized job can issue short-lived download URL; expired/failed/foreign job download is denied and audited.
