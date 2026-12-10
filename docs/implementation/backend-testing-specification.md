@@ -544,11 +544,11 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 ## PAY-RECON — Payment source reconciliation acceptance tests
 
 - **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException, and unapplied receipt.
-- **PAY-RECON-002 — canonical outgoing source:** accept only successful RefundPayout; reject PENDING/FAILED RefundPayoutAttempt and reject selecting both attempt and linked payout as separate facts.
+- **PAY-RECON-002 — canonical outgoing sources:** accept successful RefundPayout only for refund outflow and finalized PaymentExceptionResolution RETURN_FUNDS only for exception-return outflow; reject PENDING/FAILED payout attempts, non-return resolutions, and selecting both attempt and linked successful payout as separate facts.
 - **PAY-RECON-003 — typed source identity:** require exactly one source type/FK pair; reject mismatched type, both FKs, neither FK, missing source, and cross-installation/source scope.
 - **PAY-RECON-004 — statement-line uniqueness:** same provider/account/statement-line tuple cannot be attached to a second source or ReconciliationRecord, including concurrent requests.
 - **PAY-RECON-005 — idempotency and conflict:** identical replay returns first record; same statement-line identity with changed amount/currency/source/payload returns conflict and creates no second match.
-- **PAY-RECON-006 — amount/currency ceiling:** positive amount and matching currency required; partial match allowed; cumulative reconciled amount cannot exceed PaymentTransaction/RefundPayout amount under source-row lock.
+- **PAY-RECON-006 — amount/currency ceiling:** positive amount and matching currency required; partial match allowed; cumulative reconciled amount cannot exceed the selected canonical source amount under its source-row lock: PaymentTransaction, successful RefundPayout, or finalized PaymentExceptionResolution RETURN_FUNDS.
 - **PAY-RECON-007 — discrepancy isolation:** unmatched, duplicate, amount mismatch, date mismatch, or wrong currency creates discrepancy/audit finding only; no PaymentTransaction, RefundPayout, Booking, PaymentObligation, Refund, or cash-recognition mutation.
 - **PAY-RECON-008 — immutable correction:** no update/delete; unmatch/reversal and re-match require explicit new audited/idempotent records and a distinct or formally released statement-line identity.
 - **PAY-RECON-009 — exception return source:** finalized PaymentExceptionResolution RETURN_FUNDS can be selected as the one PAYMENT_EXCEPTION_RETURN source; pending/failed attempts and non-return resolutions are rejected.
