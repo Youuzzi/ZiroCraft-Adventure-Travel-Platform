@@ -98,7 +98,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
 
-**Satu keputusan bisnis masih terbuka:** remedy pelanggan bila Departure/TripExecution harus ABORTED setelah perjalanan benar-benar dimulai. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
+**Tidak ada keputusan bisnis V1 yang saat ini menahan desain sistem.** Penanganan peserta ketika perjalanan yang sudah dimulai dihentikan (`Departure ABORTED`) merupakan urusan operasional/internal NUN di luar workflow Core V1. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
 
 ### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
 - Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
@@ -129,7 +129,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi spesifik. Tidak ada upload foto KTP pada V1; peserta cukup memasukkan NIK.
 
 ### 3.5 Kesimpulan untuk pertemuan Owner
-Satu pertanyaan keputusan bisnis masih perlu diajukan: remedy bila perjalanan ABORTED setelah TripExecution dimulai (lihat OPEN DECISION di bagian akhir). Perlakuan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Kontak sosial/WhatsApp/email telah diterima sebagai seed konfigurasi frontend; brand asset, dokumen merchant, alamat publik (jika digunakan), serta detail domain/hosting tetap materi onboarding/administrasi.
+Tidak ada pertanyaan keputusan bisnis tambahan untuk workflow Core terkait TripExecution ABORTED. Penanganan peserta dan konsekuensi komersial saat perjalanan yang sudah dimulai dihentikan tetap menjadi SOP/internal NUN, di luar otomasi Core V1. Perlakuan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Kontak sosial/WhatsApp/email telah diterima sebagai seed konfigurasi frontend; brand asset, dokumen merchant, alamat publik (jika digunakan), serta detail domain/hosting tetap materi onboarding/administrasi.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
@@ -181,13 +181,9 @@ Jika pembatalan satu peserta disetujui sebelum H-3, seluruh unpaid `remainingAmo
 
 Keputusan ini dikonfirmasi Owner pada 10 Desember 2026. Engineering harus memperbarui collectibleBalance dan merevoke/supersede PaymentInstruction BALANCE yang stale secara atomik/idempoten setelah cancellation disetujui.
 
-## OPEN DECISION — remedy jika trip dihentikan setelah dimulai (Departure ABORTED)
+## Batas operasional internal — Departure ABORTED
 
-Lifecycle teknis membedakan pembatalan Departure sebelum trip dimulai (`CANCELLED`) dari penghentian operasi setelah TripExecution benar-benar dimulai (`ABORTED`). Kebijakan pembatalan NUN 100% refund dana diterima atau reschedule tanpa biaya tambahan sudah dikonfirmasi untuk pembatalan sebelum trip dimulai; kebijakan itu tidak otomatis berlaku pada perjalanan yang sudah berjalan sebagian.
-
-Pertanyaan untuk NUN: **Jika perjalanan sudah dimulai lalu harus dihentikan karena cuaca, keselamatan, force majeure, atau kondisi operasional, apa remedy untuk peserta—refund penuh/parsial berdasarkan layanan yang sudah digunakan, reschedule, atau kebijakan lain? Apakah perhitungannya berbeda menurut alasan dan bagian perjalanan yang sudah terlaksana?**
-
-Sampai keputusan dicatat, Core hanya merekam TripExecution ABORTED, Departure ABORTED, dan Departure History. Jangan otomatis mengubah Booking, mengakui Refund, menjadwalkan ulang, atau mengubah kapasitas. Booking/payment facts tetap utuh untuk penanganan manual yang berwenang.
+Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta, komunikasi, dan remedy komersial melalui SOP/internal mereka. Core V1 tidak menyediakan workflow remedy ABORTED, kalkulasi kompensasi, refund otomatis, reschedule otomatis, atau perubahan Booking/capacity akibat abort. Core hanya mencatat fakta lifecycle `TripExecution ABORTED`, `Departure ABORTED`, dan Departure History sesuai kontrak Operations. Penanganan internal NUN tidak menjadi OPEN DECISION atau acceptance scope sistem.
 
 
 ### Materi kontak resmi untuk konfigurasi frontend — diterima 10 Desember 2026
