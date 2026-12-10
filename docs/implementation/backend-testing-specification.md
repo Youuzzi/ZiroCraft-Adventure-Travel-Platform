@@ -438,6 +438,25 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
+
+### INT-OUTBOX — Outbox and Notification acceptance tests
+
+| ID | Area | Acceptance criteria |
+|---|---|---|
+| INT-OUTBOX-001 — atomic source commit | API + PostgreSQL | Source business mutation and OutboxMessage commit in one transaction; rollback leaves neither source mutation nor Outbox row; no worker can observe uncommitted event |
+| INT-OUTBOX-002 — concurrent worker claim | PostgreSQL concurrency | `FOR UPDATE SKIP LOCKED`/equivalent lease claim prevents two workers holding the same active lease; parallel workers can claim different eligible rows without starvation |
+| INT-OUTBOX-003 — lease expiry and reclaim | Worker + PostgreSQL | Crashed worker lease expires; another worker safely reclaims row; stale lease owner cannot mark a reclaimed row processed |
+| INT-OUTBOX-004 — at-least-once delivery deduplication | Worker/provider adapter | Provider timeout after successful send may retry; stable event/delivery idempotency prevents duplicate external effect where provider supports it; attempts remain recorded |
+| INT-OUTBOX-005 — bounded retry schedule | Worker | Retryable timeout/5xx uses bounded exponential backoff with jitter and maximum attempts/age; every attempt is append-only; no unbounded hot loop |
+| INT-OUTBOX-006 — permanent provider failure | Worker | Permanent 4xx follows failure taxonomy and reaches DEAD_LETTER/alert without mutating source business state |
+| INT-OUTBOX-007 — unknown schema/poison event | Worker | Unsupported event/schema version is rejected safely, redacted, dead-lettered and alerted; payload is never guessed or silently reinterpreted |
+| INT-OUTBOX-008 — controlled Admin replay | API + authorization | Replay requires `outbox.replay`, fresh MFA step-up, non-empty reason, `Idempotency-Key`, and DEAD_LETTER state; exact replay returns first result, changed payload conflicts, non-DEAD_LETTER returns `OUTBOX_NOT_REPLAYABLE`; event/payload/aggregate/deduplication identity remain immutable and AuditEvent commits atomically |
+| INT-OUTBOX-009 — worker identity and payload redaction | Security | Worker uses workload identity, not Admin session; Outbox Admin views and error fields redact PII, NIK, evidence, credentials, provider secrets and raw payload |
+| INT-OUTBOX-010 — template create/update validation | API + PostgreSQL | Create/update requires `notification.template.manage` and `Idempotency-Key`; `(code, channel)` uniqueness and channel/content allowlist enforced; PUT requires `expectedUpdatedAt`, stale value conflicts; exact replay does not duplicate AuditEvent |
+| INT-OUTBOX-011 — delivery and attempt history | API + PostgreSQL | One NotificationDelivery per OutboxMessage/normalized recipient/channel; attempt number unique and append-only; retry never overwrites prior attempt |
+| INT-OUTBOX-012 — notification privacy | API/security | Delivery list exposes recipient hash/masked value only; provider credentials and raw response payload are never returned; `notification.delivery.read` is separate from template permissions |
+| INT-OUTBOX-013 — channel activation boundary | Integration | EMAIL/IN_APP are initial automatic channels; WHATSAPP/SMS are disabled unless separately implemented/configured; NUN WhatsApp coordination remains manual |
+| INT-OUTBOX-014 — delivery failure isolation | Integration + PostgreSQL | Provider failure/dead-letter/replay never rolls back or mutates committed Booking/Payment/Operations source facts; retry/replay changes only delivery/outbox state and audit metadata |
 - Expense void/adjustment append-only dan memiliki reason/audit.
 - Reconciliation tidak melebihi source transaction.
 - Outbox enqueue berada dalam source transaction; rollback tidak mengirim.
