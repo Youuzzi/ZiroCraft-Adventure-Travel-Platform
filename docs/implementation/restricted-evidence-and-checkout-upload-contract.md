@@ -22,14 +22,21 @@ Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis id
 
 Restricted Evidence adalah capability generik opsional yang terpisah dari MediaAsset. Capability ini tidak aktif pada NUN V1 dan tidak menjadi bagian checkout, tidak menerima foto KTP, serta tidak menjadi prasyarat Booking. Jika instalasi lain memiliki kebutuhan sah untuk mengaktifkannya, storage, permission, retention, dan audit harus ditetapkan melalui kontrak terpisah.
 
-## 4. Kriteria penerimaan
+## 4. Data historis KTP dan Restricted Evidence
+
+- `KTP_FRONT` yang mungkin sudah tersimpan dari implementasi/migrasi historis bukan kebutuhan intake baru dan tidak boleh diminta, dibuat, atau dijadikan syarat checkout NUN V1.
+- Record dan object historis tidak boleh dihapus hanya karena upload KTP dihentikan. Migration additive wajib menginventarisasi relasi, status, object key/version, checksum, retention, dan Legal Hold melalui preflight serta manifest disposition yang dapat diaudit.
+- Data historis yang masih wajib disimpan dipertahankan sesuai retention/Legal Hold; penghapusan object yang memang telah disetujui dilakukan melalui workflow storage terpisah dan terverifikasi, bukan efek samping `DROP TABLE`.
+- Tidak ada migration yang boleh mengubah atau mengenkripsi ulang NIK historis sebagai bagian dari cleanup KTP.
+
+## 5. Kriteria penerimaan
 
 - Checkout dapat diselesaikan tanpa mengunggah file identitas apa pun.
 - Tidak ada endpoint, model runtime, UI, atau permission untuk unggah foto KTP pada alur Booking NUN V1.
 - NIK tetap dienkripsi, dimasking, dan tidak muncul di log/analytics.
 - Penghapusan upload KTP tidak menghapus upload bukti pembayaran, refund, atau lampiran biaya yang memiliki kontrak terpisah.
 
-## 5. Dokumen terkait
+## 6. Dokumen terkait
 
 - [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md)
 - [Kontrak API Booking dan Pembayaran](../api/api-contracts-booking-payment-v1.md)
