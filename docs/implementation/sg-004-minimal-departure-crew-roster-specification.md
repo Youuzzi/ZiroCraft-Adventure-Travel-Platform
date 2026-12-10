@@ -40,7 +40,7 @@ Constraint:
 - Tolak baris aktif duplikat menggunakan unique expression index pada `(departure_id, crew_profile_id, lower(btrim(role_label)))`; migration SQL memiliki index ini jika Prisma tidak dapat merepresentasikan expression tersebut.
 - Penghapusan merupakan penghapusan biasa yang diotorisasi dari roster aktif dan menghasilkan AuditEvent. Jika riwayat immutable diperlukan, snapshot Departure History mempertahankan roster pada saat finalisasi. Jangan menambahkan state machine lifecycle penugasan.
 
-Nama tabel/model kanonis adalah `DepartureCrewRosterEntry` / `departure_crew_roster_entries`. Wajibkan foreign key creator/updater User dan timestamp dari server. Periksa status CrewProfile ACTIVE dalam transaksi application sambil mengunci profil terpilih; aturan lintas tabel ini tidak dapat ditegakkan oleh CHECK lokal pada row. Jangan menggunakan ulang CrewAssignment yang terikat pada eksekusi atau menambahkan source link planned-to-actual.
+Nama tabel/model kanonis adalah `DepartureCrewRosterEntry` / `departure_crew_roster_entries`. Wajibkan foreign key creator/updater User dan timestamp dari server. Periksa status CrewProfile ACTIVE dalam transaksi application sambil mengunci profil terpilih; aturan lintas tabel ini tidak dapat ditegakkan oleh CHECK lokal pada row. `CrewAssignment` yang sudah ada pada schema `main` bukan bagian NUN V1 dan tidak boleh digunakan/dibuat/diekspose melalui API; jangan menambahkan actual/planned assignment lifecycle, source link planned-to-actual, atau handoff.
 
 ## 4. Usulan bentuk API
 
