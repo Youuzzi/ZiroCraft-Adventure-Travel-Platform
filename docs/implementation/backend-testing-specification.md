@@ -396,3 +396,28 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Merchant secret tidak pernah muncul di frontend, repository, atau log.
 - Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
 - Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
+
+
+## PAY-RECON — Payment source reconciliation acceptance tests
+
+- **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException, and unapplied receipt.
+- **PAY-RECON-002 — canonical outgoing source:** accept only successful RefundPayout; reject PENDING/FAILED RefundPayoutAttempt and reject selecting both attempt and linked payout as separate facts.
+- **PAY-RECON-003 — typed source identity:** require exactly one source type/FK pair; reject mismatched type, both FKs, neither FK, missing source, and cross-installation/source scope.
+- **PAY-RECON-004 — statement-line uniqueness:** same provider/account/statement-line tuple cannot be attached to a second source or ReconciliationRecord, including concurrent requests.
+- **PAY-RECON-005 — idempotency and conflict:** identical replay returns first record; same statement-line identity with changed amount/currency/source/payload returns conflict and creates no second match.
+- **PAY-RECON-006 — amount/currency ceiling:** positive amount and matching currency required; partial match allowed; cumulative reconciled amount cannot exceed PaymentTransaction/RefundPayout amount under source-row lock.
+- **PAY-RECON-007 — discrepancy isolation:** unmatched, duplicate, amount mismatch, date mismatch, or wrong currency creates discrepancy/audit finding only; no PaymentTransaction, RefundPayout, Booking, PaymentObligation, Refund, or cash-recognition mutation.
+- **PAY-RECON-008 — immutable correction:** no update/delete; unmatch/reversal and re-match require explicit new audited/idempotent records and a distinct or formally released statement-line identity.
+
+## FIN-RECON — Finance reconciliation acceptance tests
+
+- **FIN-RECON-001 — source coverage:** reconciliation list/report can distinguish PaymentTransaction inflows from successful RefundPayout outflows without treating either as a ReconciliationRecord cash fact.
+- **FIN-RECON-002 — exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
+- **FIN-RECON-003 — statement reference deduplication:** provider + settlement account + statement line is unique and protected against concurrent claims.
+- **FIN-RECON-004 — replay behavior:** exact replay is idempotent; altered payload on same statement identity is a conflict.
+- **FIN-RECON-005 — cumulative source ceiling:** concurrent partial matches cannot exceed the canonical source amount.
+- **FIN-RECON-006 — payout eligibility:** only successful RefundPayout counts; failed/pending attempts never enter outgoing reconciliation or cash totals.
+- **FIN-RECON-007 — exception receipt non-duplication:** PaymentException receipt is not separately counted after application into PaymentTransaction; unresolved exception remains a separate unapplied-receipt measure.
+- **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction once for incoming and RefundPayout once for outgoing; never add linked ReconciliationRecord or payout attempt amounts.
+- **FIN-RECON-009 — discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
+- **FIN-RECON-010 — authorization and audit:** reject cross-source/account scope, unauthorized read/create, stale/missing required step-up, and missing reason; audit successful matching, reversal, export, and sensitive reference access.
