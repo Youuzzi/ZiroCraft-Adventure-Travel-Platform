@@ -645,6 +645,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **OPS-HISTORY-013 — correction:** koreksi membuat revision baru dengan reason/actor; revision lama dan participant snapshots lama tidak berubah.
 - **OPS-HISTORY-014 — explicit finalization:** execution complete/abort tidak membuat history otomatis; endpoint Admin finalization membuat revision pertama setelah terminal guard dan snapshot terkunci.
 - **OPS-HISTORY-015 — concurrent finalize/correction:** expectedUpdatedAt + lock Departure/current revision memastikan hanya satu revision menang; revision lama tidak ditimpa.
+- **OPS-HISTORY-016 — roster snapshot consistency:** finalisasi mengunci CrewProfile dan DepartureCrewRosterEntry dalam urutan kanonis; perubahan roster paralel tidak menghasilkan snapshot campuran.
 - **OPS-EXEC-001 — start guard:** TripExecution hanya dapat dibuat sekali untuk Departure PUBLISHED yang benar-benar dimulai; Departure CANCELLED/ABORTED/COMPLETED tidak dapat dimulai.
 - **OPS-EXEC-002 — terminal atomicity:** complete/abort mengunci Departure → Booking rows (UUID order) → allocations → BookingParticipant rows → TripExecution; mengubah TripExecution dan Departure ke status terminal serta menulis AuditEvent/Outbox dalam satu transaksi; timestamp server-authoritative. History tidak dibuat otomatis.
 - **OPS-EXEC-003 — abort policy gate:** abort hanya mencatat TripExecution/Departure ABORTED dan History; tidak mengubah Booking/payment/refund/capacity secara otomatis sampai remedy NUN diputuskan.
