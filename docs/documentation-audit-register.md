@@ -640,3 +640,15 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - API Contracts membedakan endpoint self-service password reset/change dari non-HTTP Owner bootstrap command; tidak ada Admin endpoint untuk menetapkan password user lain.
 - Owner bootstrap MFA gate, invitation acceptance, role assignment fixed, two-person break-glass, session revocation, dan audit boundary direkonsiliasi pada Identity Spec, Authorization Matrix, Use Case Catalog, API, Testing, dan Traceability.
 - Validasi dilakukan terhadap branch docs-first; seluruh target schema dan endpoint tetap belum diimplementasikan pada main.
+
+
+## Audit konsistensi API Contract ↔ Frontend Integration ↔ Backend Use Case — 10 Desember 2026
+
+- Baseline diperiksa terhadap branch `docs/docs-first-foundation` dan dibandingkan dengan `main`; PR #81 masih 0 commit behind. Pemeriksaan mencakup API requirements/contracts, CMS/Catalog/Scheduling contracts, frontend SG-001/SG-008 integration, backend use-case catalog, module integration contracts, authorization matrix, testing specification, dan data traceability.
+- Ditemukan ketidakselarasan pada API requirements: tabel konsumen masih menyebut provider pembayaran opsional, sementara keputusan NUN V1 dan kontrak Midtrans menetapkan Midtrans sebagai provider terpilih. Kebutuhan integrasi diperbaiki tanpa mengasumsikan semua metode merchant aktif atau semua refund otomatis tersedia.
+- Kontrak API, Use Case Catalog, Authorization Matrix, dan Data Traceability telah memuat IAM-PASS/IAM-BOOT; frontend integration sebelumnya hanya mencakup SG-001/SG-008. Ditambahkan alur Admin identity untuk login/MFA, password reset/change, invitation acceptance, staff lifecycle, first Owner MFA gate, serta larangan UI bootstrap/break-glass.
+- Perilaku reset token di frontend kini mengikuti Identity Security Specification: token berada pada URL fragment (bukan query), fragment dibersihkan segera dari address bar/history, token tidak masuk browser storage/telemetry/referrer, dan hanya dikirim melalui HTTPS POST body.
+- Jalur UI identity memetakan route ke Kontrak API V1 dengan base path `/api/v1`; status MFA_PENDING, permission server, same-session step-up, session revoke, dan no-auto-login tidak ditentukan sendiri oleh frontend.
+- Test traceability frontend mengacu pada IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, dan IAM-MFA-ADMIN-001..006. ID tersebut sudah didefinisikan pada Backend Testing Specification; browser E2E tetap belum tersedia dan tidak diklaim lulus.
+- Tidak ditemukan kebutuhan untuk menambahkan Admin password reset endpoint atau HTTP Owner bootstrap route; keduanya tetap dilarang.
+- Perubahan audit ini hanya dokumentasi. Tidak ada runtime, Prisma schema, migration, database, atau workspace/tooling changes. Rush tetap ditunda sampai seluruh audit dokumentasi selesai.
