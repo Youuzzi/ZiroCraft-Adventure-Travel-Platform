@@ -30,7 +30,7 @@ Usulan `DepartureCrewRosterEntry`:
 - `updated_by_user_id` uuid NOT NULL
 - `created_at` timestamptz NOT NULL
 - `updated_at` timestamptz NOT NULL
-- `version` integer NOT NULL DEFAULT 1 (hanya jika diperlukan oleh konvensi optimistic concurrency bersama)
+- `version` integer NOT NULL DEFAULT 1; wajib untuk optimistic concurrency dan selalu lebih besar dari 0
 
 Constraint:
 - FK ke Departure dan CrewProfile.
@@ -46,7 +46,7 @@ Nama tabel/model kanonis adalah `DepartureCrewRosterEntry` / `departure_crew_ros
 
 - GET `/admin/operations/departures/{departureId}/crew-roster` — membaca roster saat ini.
 - POST `/admin/operations/departures/{departureId}/crew-roster` — menambahkan `{ crewProfileId, roleLabel, notes? }`.
-- PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — mengubah `{ crewProfileId?, roleLabel?, notes?, expectedVersion? }`.
+- PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — mengubah `{ crewProfileId?, roleLabel?, notes?, expectedVersion } (`expectedVersion` wajib)`.
 - DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — menghapus entri roster aktif dan menulis AuditEvent.
 
 Seluruh operasi memerlukan autentikasi Admin, kontrol akses lokal instalasi, otorisasi scope Departure, dan perilaku not-found yang aman. Request perubahan mengikuti konvensi idempotency/concurrency repository bila relevan. Server menentukan actor dan timestamp. Client tidak boleh mengirim actor/waktu sendiri.
