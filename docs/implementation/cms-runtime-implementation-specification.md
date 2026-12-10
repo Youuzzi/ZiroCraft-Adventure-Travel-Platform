@@ -189,7 +189,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - NavigationMenu/NavigationItem dan FaqItem adalah mutable editing records.
 - Perubahan source record tidak mengubah public website secara langsung.
 - SiteConfigurationRevision.content_snapshot membekukan header/footer, navigation tree, FAQ list, global SEO/default metadata, dan kontak/sosial publik. Allowlist V1: `contact.whatsappNumber` (E.164), `contact.email` (normalized email), `social.instagramUrl` (HTTPS instagram.com/www.instagram.com), dan `social.tiktokUrl` (HTTPS tiktok.com/www.tiktok.com); seluruh field boleh null bila kanal tidak digunakan. Tolak URL dengan credential, port non-default, scheme selain HTTPS, host tidak sesuai, atau redirect URL yang tidak canonical. Nilai hanya berubah melalui draft + publish.
-- Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, global schema, format WhatsApp/email, dan allowlist host sosial.
+- Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, global schema, format WhatsApp/email, dan allowlist host sosial. Media pada revision harus sudah CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`; PRIVATE/blocked asset lebih dahulu melalui MakeMediaPublic dengan `cms.media.manage`.
 - Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
 
