@@ -66,3 +66,20 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 - Kebijakan pembatalan peserta sudah CONFIRMED: H-14+ refund 100%, H-13 sampai H-7 50%, di bawah H-7 termasuk H-0 0% dari nominal yang telah dibayar; reschedule satu kali minimal H-7, gratis, harga sama. Pembatalan oleh NUN terpisah: refund 100% dana diterima atau reschedule tanpa biaya tambahan. Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta adalah SOP NUN melalui komunikasi personal; Core hanya menyediakan manifest peserta terdaftar. Tidak ada attendance/check-in contract di Core V1.
 - Label peran kru berupa teks bebas yang dapat diedit Admin; tidak ada katalog role tetap dan tidak ada keputusan NUN yang menghambat kontrak roster sederhana. Scope checklist hanya ON_TRIP/POST_TRIP.
+
+## Audit konsistensi lanjutan — CapacityAllocation history, cancellation, dan execution — 10 Desember 2026
+
+### Temuan kritis: composite FK menghalangi histori reschedule
+
+DDL sebelumnya mendefinisikan `capacity_allocations(booking_id, departure_id) → bookings(id, departure_id)`. Namun reschedule wajib mengubah `bookings.departure_id` dan tetap menyimpan allocation sequence 1 RELEASED pada Departure asal. Composite FK tersebut akan membuat row historis tidak valid setelah Booking berpindah. Koreksi target schema: dua FK independen (`booking_id → bookings.id`, `departure_id → departures.id`); allocation ACTIVE wajib cocok dengan `Booking.departure_id` melalui transaksi dan reconciliation, sedangkan allocation RELEASED boleh menunjuk Departure historis. Partial UNIQUE satu allocation ACTIVE per Booking tetap berlaku.
+
+### Kontrak transaksi yang diperjelas
+
+- Reschedule mengunci Departure asal/tujuan berdasarkan UUID menaik, kemudian Booking dan allocation. Reserve counter tujuan secara conditional, release allocation/counter asal, update Booking departure, lalu insert allocation sequence 2 ACTIVE; seluruhnya satu transaksi. Failure di titik mana pun mengembalikan source allocation/counter dan Booking ke kondisi awal.
+- `capacity_allocated` harus sama dengan SUM allocation ACTIVE. Pada commit, allocation ACTIVE harus menunjuk `Booking.departure_id`; participant_count adalah snapshot dan tidak otomatis turun saat CANCELLED/FORFEITED. Slot tidak dialihkan otomatis; capacity_units hanya disesuaikan melalui aksi Admin terotorisasi dan audit.
+- Manifest hanya membaca Booking CONFIRMED + allocation ACTIVE yang cocok dengan Booking.departure_id + BookingParticipant ACTIVE. Reschedule menghapus peserta dari manifest asal dan memasukkannya pada tujuan.
+- Operator cancellation mengubah Departure menjadi CANCELLED dan membuat resolution PENDING untuk setiap Booking yang memiliki allocation ACTIVE secara atomik. Resolution menunggu pilihan Booker; FULL_REFUND membatalkan Booking dan melepas allocation, RESCHEDULE memakai transaksi reschedule yang sama. Dana yang belum diterima tidak menghasilkan Refund/Payout sintetis.
+- Departure History difinalisasi setelah Departure terminal; operator-cancelled Departure menunggu semua resolution terminal. History adalah snapshot referensi pendaftaran, bukan attendance. Koreksi revision append-only.
+- TripExecution start hanya untuk Departure PUBLISHED; complete/abort mengunci Departure → TripExecution dan menutup Departure + membuat history secara atomik.
+- Ditambahkan acceptance tests SCH-RESCHEDULE-001..006, SCH-CANCEL-007..012, BKG-PRIVATE-OFFER-017..022, OPS-MANIFEST-015..016, OPS-HISTORY-011..013, OPS-EXEC-001..002, dan SCH-CAPACITY-015..017.
+- Perubahan docs-only; tidak ada Prisma, migration SQL, runtime, database, atau Rush/tooling changes.
