@@ -66,6 +66,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 - Runtime role tidak superuser dan tidak memiliki privilege DDL.
 - Migration role hanya digunakan oleh deployment pipeline.
 - Database password unik per installation; tidak dibagi lintas klien.
+- Production database, managed storage, dan backup wajib menggunakan encryption at rest yang diverifikasi pada provider/configuration; TLS wajib untuk koneksi aplikasi/provider. Field sensitif seperti NIK dan alamat terdaftar tetap menggunakan application-level encryption terpisah; enkripsi disk/provider tidak menggantikan field-level protection.
 - Connection pool size, statement timeout, lock timeout, idle transaction timeout dan connection limit ditetapkan sesuai provider capacity.
 - Production database wajib TLS dan network allowlist/private networking sesuai kemampuan provider.
 
@@ -243,6 +244,7 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 
 - [ ] Infrastruktur production/staging dan batas jaringan dipilih serta didokumentasikan.
 - [ ] Database per instalasi dan role least-privilege telah diprovisioning.
+- [ ] Encryption at rest untuk database, object storage, dan backup diverifikasi; TLS in transit, field-level encryption NIK/alamat, key access/rotation, serta restore compatibility telah diuji.
 - [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy, dan kebijakan cookie telah diverifikasi.
 - [ ] Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
 - [ ] Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
@@ -253,6 +255,7 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - [ ] Outbox/notification worker dan alert dead-letter beroperasi.
 - [ ] Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
 - [ ] Retention, Legal Hold, dan propagasi penghapusan beroperasi.
+- [ ] Privacy request via kanal resmi NUN dapat diverifikasi dan dipenuhi secara scoped: access/export dengan permission khusus; erasure request melalui review per kategori, Legal Hold, dan financial dependency; semua keputusan tercatat tanpa bypass worker.
 - [ ] Security test, concurrency test, E2E smoke test, dan use case kritis lulus.
 - [ ] Provisioning Owner dan break-glass access telah diuji.
 - [ ] Kontak eskalasi support/insiden dan proses komunikasi klien terdokumentasi.
