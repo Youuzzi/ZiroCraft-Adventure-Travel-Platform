@@ -67,7 +67,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant (untuk verifikasi/revoke grant) → PrivateTripOffer → Departure → PublicCheckoutContext/CheckoutParticipantSlots → Booking → CapacityAllocation → BookingParticipant rows → PaymentObligation. Grant Request yang dicabut pada penutupan/konversi harus dikunci setelah parent Request dan sebelum Offer/Departure. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu Booking, CapacityAllocation, BookingParticipant yang terlibat, dan BookingCancellationRequest sesuai scope/urutan kanonis sebelum memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
-- Reschedule mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking dan CapacityAllocation terkait.
+- Reschedule membaca Departure asal tanpa lock, lalu mengunci Departure asal dan tujuan dalam urutan UUID menaik, kemudian Booking dan CapacityAllocation; setelah lock diperoleh, validasi ulang `bookings.departure_id` dan allocation ACTIVE agar tidak memakai sumber stale.
 - Verifikasi pembayaran yang dapat mengubah Booking menjadi CONFIRMED membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → PaymentTransactionParticipantAllocation rows dalam urutan peserta yang stabil. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
 - Konfirmasi Booking, penulisan roster kru Departure, pembaruan jadwal Departure, dan finalisasi history mengunci Departure sebelum row turunan yang berada dalam scope-nya. Konfirmasi Booking tidak mengunci Booking sebelum Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for SG-004 V1.
@@ -201,7 +201,7 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 Dalam satu transaksi:
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripRequest, lalu PrivateTripOffer.
-3. Validasi bahwa Offer milik Request yang benar, Request belum CONVERTED/CANCELLED/CLOSED, Offer berstatus SENT, belum kedaluwarsa, belum diterima, pelanggan berhak menerimanya, serta jadwal, agreed participant_count, Meeting Point, dan itinerary yang disepakati sudah terisi pada snapshot.
+3. Validasi bahwa Offer milik Request yang benar, Request belum CONVERTED/CANCELLED/CLOSED, Offer berstatus SENT, `valid_until > database transaction time`, belum diterima, pelanggan berhak menerimanya, serta jadwal, agreed participant_count, Meeting Point, dan itinerary yang disepakati sudah terisi pada snapshot. Pemeriksaan waktu database tetap otoritatif meskipun worker belum sempat menandai Offer EXPIRED.
 4. Kunci Departure yang ditetapkan untuk penawaran, jika sudah dibuat; validasi produk, tanggal, status, capacity_unit GROUP, dan kapasitas.
 5. Buat atau tetapkan Departure Private Trip dari jadwal yang disetujui pada Offer; salin Meeting Point reference/snapshot dan itinerary snapshot ke Departure/Booking sesuai model, tanpa mengubah snapshot Offer. Itinerary khusus tetap berasal dari Offer snapshot, tidak perlu membuat itinerary_variants publik.
 6. Buat Booking dengan referensi Offer sebagai satu-satunya sumber harga khusus; product, currency, grand_total, participant_count, dan Meeting Point Booking harus sama persis dengan Offer.
@@ -220,7 +220,7 @@ Untuk Departure dengan `capacity_unit = GROUP`, satu Booking/rombongan memakai s
 
 ### 6.1 Alokasi
 
-Alokasi selalu mencatat Departure, Booking, allocation_sequence, capacity_units, participant_count snapshot saat alokasi dibuat, status, dan waktu. `participant_count` tidak otomatis turun ketika peserta CANCELLED/FORFEITED; `capacity_units` adalah jumlah unit kapasitas yang masih ditahan dan hanya dapat diubah melalui aksi Admin terotorisasi serta audit. Hanya satu alokasi ACTIVE per Booking pada satu waktu.
+Alokasi selalu mencatat Departure, Booking, allocation_sequence, capacity_units, participant_count snapshot saat alokasi dibuat, status, dan waktu. FK Booking dan Departure bersifat independen agar row RELEASED tetap dapat menunjuk Departure asal setelah Booking berpindah. `participant_count` tidak otomatis turun ketika peserta CANCELLED/FORFEITED; `capacity_units` adalah jumlah unit kapasitas yang masih ditahan dan hanya dapat diubah melalui aksi Admin terotorisasi serta audit. Hanya satu alokasi ACTIVE per Booking pada satu waktu; pada commit, Departure allocation ACTIVE wajib sama dengan `bookings.departure_id`.
 
 Counter `departures.capacity_allocated` dan ledger `capacity_allocations` wajib diperbarui dalam transaksi yang sama. Conditional UPDATE/row lock adalah perlindungan otoritatif; tampilan ketersediaan publik hanya indikatif.
 
@@ -252,7 +252,7 @@ Job rekonsiliasi membandingkan counter Departure dengan SUM(capacity_units) dari
 - kesesuaian Departure Booking dan Allocation;
 - kapasitas tidak melebihi total.
 
-Mismatch menghasilkan temuan audit/alert. Koreksi dilakukan melalui use case administratif terkontrol, bukan update manual tanpa jejak.
+Mismatch termasuk allocation ACTIVE yang Departure-nya berbeda dari `bookings.departure_id`, allocation RELEASED yang tidak lagi menunjuk Booking/Departure valid, atau counter berbeda dari SUM allocation ACTIVE. Temuan menghasilkan audit/alert. Koreksi dilakukan melalui use case administratif terkontrol, bukan update manual tanpa jejak.
 
 ## 7. Pembayaran FULL atau DP + BALANCE
 
@@ -369,12 +369,11 @@ Refund baru PAID setelah tepat satu `RefundPayout` sukses dengan amount sama per
 
 Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, karena tabel tersebut merekam permintaan pembatalan pelanggan. Operator cancellation dimulai dari satu `departure_cancellation_events` pada Departure, lalu satu `departure_cancellation_resolutions` per Booking terdampak.
 
-1. Admin berwenang mencatat alasan dan membatalkan Departure melalui transisi yang sah.
-2. Sistem mengambil daftar Booking terdampak dan membuat resolution idempoten per Booking.
-3. Setiap pelanggan memilih `FULL_REFUND` atau `RESCHEDULE`; pilihan dicatat bersama aktor/waktu dan tidak boleh diganti diam-diam setelah diproses.
-4. `FULL_REFUND` mengembalikan 100% dana yang telah diterima tanpa potongan. Sistem membuat satu Refund untuk setiap BookingParticipant yang berhak menerima pengembalian; satu Refund dapat merujuk beberapa PaymentTransaction sumber (misalnya DP dan BALANCE) melalui refund source rows, dan setiap sumber wajib memiliki alokasi untuk peserta yang sama. Seluruh Refund peserta ditautkan ke satu resolution. Status masing-masing Refund PAID hanya setelah satu payout aktual sebesar approved_amount serta payout_reference dan proof_media_asset_id tercatat.
-5. `RESCHEDULE` memindahkan alokasi ke Departure tujuan yang tersedia tanpa biaya tambahan hanya jika Booking belum pernah dipindahkan sebelumnya. Jika batas satu kali sudah digunakan, pilihan RESCHEDULE ditolak dan resolution harus menggunakan FULL_REFUND. Harga awal/snapshot tetap dipertahankan; tidak ada repricing tambahan kepada pelanggan.
-6. Kedua opsi dicatat di audit log dan outbox; notifikasi gagal tidak membatalkan keputusan yang sudah commit.
+1. Admin mengunci Departure dan membuat `DepartureCancellationEvent`, mengubah Departure PUBLISHED → CANCELLED, serta membuat satu resolution PENDING untuk setiap Booking yang memiliki allocation ACTIVE pada Departure tersebut; semua perubahan ini atomik. Departure CANCELLED langsung menolak checkout/acceptance baru.
+2. Resolution PENDING menunggu pilihan Booker; `customer_choice` NULL. Setelah pilihan diterima, sistem mengunci Departure → Booking → allocation, mengisi pilihan/aktor/waktu, dan memindahkan resolution ke PROCESSING. Pilihan tidak dapat diganti diam-diam setelah diproses.
+3. `FULL_REFUND` membatalkan Booking, melepaskan allocation sumber dan mengurangi counter satu kali, lalu mengembalikan 100% dana yang benar-benar telah diterima tanpa potongan. Buat satu Refund per peserta yang memiliki paid-share refundable; setiap Refund dapat menunjuk beberapa PaymentTransaction sumber peserta yang sama. Bila tidak ada dana yang pernah diakui, tidak dibuat Refund/Payout sintetis; resolution dapat diselesaikan sebagai no-cash outcome dengan AuditEvent.
+4. `RESCHEDULE` memindahkan seluruh Booking ke Departure tujuan yang tersedia tanpa biaya tambahan hanya jika Booking belum pernah dipindahkan sebelumnya. Jalankan transaksi reschedule yang sama: reserve target, release source, update Booking departure, buat allocation sequence 2. Jika target tidak tersedia, rollback dan pertahankan resolution untuk pemilihan target/opsi yang valid; jangan melepaskan allocation sumber sebelum target berhasil.
+5. Status resolution COMPLETED hanya setelah pembatalan/refund yang diwajibkan atau reschedule berhasil. Status event RESOLVED setelah semua resolution tidak lagi PENDING; CLOSED setelah semua resolution terminal (COMPLETED/CANCELLED). Setiap perubahan dicatat AuditEvent/Outbox; notifikasi gagal tidak membatalkan transaksi sumber.
 
 Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi), dengan pilihan FULL_REFUND 100% dana yang telah diterima atau RESCHEDULE tanpa biaya tambahan. Pembatalan yang diminta peserta menggunakan `BookingCancellationRequest` dan policy snapshot peserta pada §8.2; jangan menerapkan pilihan operator ini sebagai pengganti kebijakan peserta.
 
@@ -394,13 +393,14 @@ Dalam satu transaksi:
 2. Baca Departure asal Booking tanpa lock, lalu kunci Departure asal dan tujuan dengan urutan UUID menaik.
 3. Kunci Booking dan validasi ulang Departure asal serta status; pastikan Booking belum pernah di-reschedule dan masih memenuhi batas H-7.
 4. Validasi Departure tujuan, produk/participation type, capacity unit, tanggal, booking window, Meeting Point, dan kapasitas.
-5. Alokasikan kapasitas tujuan terlebih dahulu dengan allocation_sequence berikutnya (maksimal 2).
-6. Perbarui `bookings.departure_id` ke Departure tujuan tanpa mengubah status Booking, participant_count, harga, PaymentObligation, atau snapshot.
-7. Lepaskan alokasi asal dan kurangi counter asal hanya setelah alokasi tujuan berhasil.
-8. Simpan AuditEvent dan OutboxMessage `booking.rescheduled.v1`; tidak membuat BookingStatusHistory karena status Booking tidak berubah.
-9. Simpan hasil idempotency dan commit.
+5. Reserve counter kapasitas Departure tujuan menggunakan conditional UPDATE (`capacity_allocated + requested_units <= capacity_total`) di dalam transaksi; belum membuat row allocation ACTIVE baru karena partial UNIQUE hanya mengizinkan satu allocation ACTIVE per Booking.
+6. Ubah allocation asal ACTIVE → RELEASED dan kurangi counter asal tepat satu kali.
+7. Perbarui `bookings.departure_id` ke Departure tujuan tanpa mengubah status Booking, participant_count, harga, PaymentObligation, atau snapshot.
+8. Buat allocation tujuan ACTIVE dengan `allocation_sequence = 2`; pada commit harus menjadi satu-satunya allocation ACTIVE dan `departure_id`-nya sama dengan `bookings.departure_id`.
+9. Simpan AuditEvent dan OutboxMessage `booking.rescheduled.v1`; tidak membuat BookingStatusHistory karena status Booking tidak berubah.
+10. Simpan hasil idempotency dan commit.
 
-Jika alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap ACTIVE. Setelah commit hanya satu CapacityAllocation yang boleh ACTIVE untuk Booking tersebut. Retry dengan Idempotency-Key dan payload yang sama mengembalikan hasil pertama; key sama dengan payload berbeda menghasilkan konflik.
+Jika reserve counter tujuan atau langkah berikutnya gagal, seluruh transaksi rollback: Booking tetap pada Departure asal, allocation asal tetap ACTIVE, dan counter kedua Departure tidak berubah. Setelah commit hanya satu CapacityAllocation yang boleh ACTIVE untuk Booking tersebut dan harus menunjuk `bookings.departure_id`. Retry dengan Idempotency-Key dan payload yang sama mengembalikan hasil pertama; key sama dengan payload berbeda menghasilkan konflik.
 
 ## 10. Eksekusi Departure, manifest peserta, dan riwayat perjalanan
 
