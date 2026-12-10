@@ -99,9 +99,9 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
-| `implementation/admin-identity-frontend-integration-specification.md` | Admin identity frontend, session/MFA UX, API integration, security states | Belum diaudit penuh |
+| `implementation/admin-identity-frontend-integration-specification.md` | Admin identity frontend, session/MFA UX, API integration, security states | Audit penuh selesai; selaras dengan Auth API, Identity Security, Authorization Matrix, dan FEA acceptance IDs; runtime tetap target |
 | `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Audit kontrak KTP/retensi historis selesai; review keamanan/retensi penuh masih berjalan |
-| `implementation/team-guide-profile-specification.md` | Direktori publik tim/pemandu, CMS management, profile detail, WhatsApp CTA | Baru ditambahkan 10 Desember; audit awal selesai, audit silang berlanjut |
+| `implementation/team-guide-profile-specification.md` | Direktori publik tim/pemandu, CMS management, profile detail, WhatsApp CTA | Audit penuh selesai; TeamMemberProfile terpisah dari CrewProfile, CTA/permissions/media/schema/API selaras; rating/review validation direkonsiliasi |
 | `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Cross-audit checkout tanpa upload/evidence dan legacy SQL dependency selesai; review SG-001 penuh masih berjalan |
 | `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Cross-audit checkout tanpa upload KTP selesai; audit integrasi frontend penuh masih berjalan |
