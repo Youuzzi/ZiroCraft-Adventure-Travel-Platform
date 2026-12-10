@@ -76,6 +76,13 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-024: perubahan/detach media draft menghasilkan revision draft pengganti; revision dan association row lama tidak berubah, dan MediaAsset/binary tidak dihapus bila masih direferensikan.
 - CMS-TEAM-025: publish-versus-scan-state transition mengunci MediaAsset secara konsisten; scan downgrade setelah publish langsung menolak delivery dan menginvalidasi cache/variant melalui Outbox; consumer retry idempoten dan re-scan CLEAN tidak otomatis membuka delivery.
 
+### 4.2 Kontak publik dan tautan sosial SiteConfiguration
+
+- CMS-SITE-003: publish konfigurasi valid; WhatsApp E.164, email normalized, Instagram/TikTok HTTPS URL pada host allowlist tampil hanya dari `/public/site` published snapshot.
+- CMS-SITE-004: URL sosial non-HTTPS, URL dengan credential, host tidak sesuai, URL malformed, atau format kontak tidak valid ditolak; published revision lama tetap aktif.
+- CMS-SITE-005: perubahan draft contact/social tanpa publish tidak mengubah `/public/site` atau Team CTA.
+- CMS-SITE-006: publish atau penghapusan kanal memperbarui public response atomik dan menginvalidasi cache Team CTA; tidak ada fallback ke kontak pribadi/staf.
+
 ## 5. Rangkaian pengujian konkurensi kritis
 
 | Test group | Skenario | Hasil wajib |
