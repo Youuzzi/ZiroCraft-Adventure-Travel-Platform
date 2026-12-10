@@ -212,17 +212,18 @@ Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/legal-holds` | `legal_hold.read` | Status/subject filters | Case list |
-| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `caseReference`, `reason`, `authorityReference?`, `subjects[]` | OPEN LegalHoldCase |
+| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `caseReference`, `reason`, `authorityReference?`, `subjects[]` (setiap item wajib `retentionSubjectId` yang valid; tidak menerima polymorphic `subjectType`/`subjectId`) | OPEN LegalHoldCase |
 | POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `reason` | CLOSED case |
 | GET `/admin/data-retention-policies` | `retention_policy.read` | Category/status | Policy versions |
 | POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `dataCategory`, `retentionBasis`, `retentionDays?`, `retentionAction`, `effectiveFrom` | DRAFT policy |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Policy ACTIVE beserta approver |
 | POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason/effective date | RETIRED policy |
 
-LegalHoldCase OPEN menahan hanya subject yang ditautkan. CLOSED melepas hold setelah proses penutupan tercatat. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
+LegalHoldCase OPEN menahan hanya `RetentionSubject` yang ditautkan melalui `LegalHoldSubject.retention_subject_id`; CLOSED melepas hold setelah proses penutupan tercatat. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
 
 Retention worker harus:
-- memilih records yang masa retensinya selesai dan tidak memiliki active Legal Hold;
+- claim `RetentionAssignment` berstatus eligible dan `due_at <= database_now`, dengan typed `RetentionSubject` serta composite policy/category/version provenance yang valid;
+- lock/recheck `LegalHoldSubject` untuk `retention_subject_id` pada destructive transaction boundary; hold aktif atau state hold tidak dapat diverifikasi berarti no-action/retry;
 - menghapus/menganonimkan sesuai policy dan data classification;
 - memproses deletion propagation ke object storage/index/cache;
 - mencatat AuditEvent tanpa menyalin PII;
