@@ -106,3 +106,5 @@ Kontrak API menyediakan endpoint Admin `POST /admin/operations/departures/{depar
 ### Source-mode guard untuk reschedule
 
 Reschedule normal yang diajukan Booker hanya berlaku dari Departure PUBLISHED dan harus memenuhi batas H-7 sebelum jadwal asal. Operator-cancellation resolution boleh memindahkan Booking dari Departure CANCELLED, tetapi hanya jika ada event/resolution PENDING yang sah; jalur khusus ini tidak melonggarkan batas H-7 untuk permintaan pelanggan. Kedua jalur berbagi one-time allocation sequence 1→2, target compatibility/capacity guard, dan transaksi atomic yang sama.
+
+- Finalisasi History mengunci CrewProfile dan DepartureCrewRosterEntry dalam urutan stabil sebelum revision dibuat; roster yang berubah paralel tidak menghasilkan snapshot campuran. Test OPS-HISTORY-016 menutup race ini.
