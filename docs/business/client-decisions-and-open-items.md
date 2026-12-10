@@ -162,7 +162,7 @@ Tidak ada pertanyaan keputusan bisnis tambahan untuk workflow Core terkait TripE
 - Permukaan publik tidak boleh mengekspos PII peserta, draft, bukti pembayaran/refund, record Finance, data privat kru, atau catatan internal.
 - Manifest peserta menampilkan peserta terdaftar dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Konfirmasi kehadiran fisik dan koordinasi peserta tetap menjadi tanggung jawab operasional NUN di luar Core. Departure History dan Restricted Evidence Archive tetap terpisah dari data operasional dan audit biasa.
 - ID stabil bersifat opaque UUID; NIK tidak pernah menjadi key.
-- Eksekusi retensi, Legal Hold, propagasi expiry/penghapusan backup, dan workflow erasure merupakan mekanisme engineering. NUN hanya memasok persyaratan retensi bisnis/hukum yang belum ditentukan oleh kewajiban yang berlaku.
+- Eksekusi retensi, Legal Hold, propagasi expiry/penghapusan backup, dan workflow erasure merupakan mekanisme engineering. NUN telah menetapkan minimum 12 bulan kalender setelah trip selesai untuk arsip operasional data peserta; NUN/legal owner masih harus menyetujui dasar hukum formal dan kategori/masa retensi finansial atau pengecualian lain sebelum policy terkait ACTIVE.
 
 ## 5. Dokumen kanonis terkait
 
