@@ -706,3 +706,9 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Pemeriksaan langsung `packages/database/prisma/schema.prisma` mengonfirmasi dua FK independen pada model CapacityAllocation (`booking_id → Booking.id`, `departure_id → Departure.id`).
 - Pemeriksaan migration `20261205090000_integrity_constraints/migration.sql` mengonfirmasi composite FK ekstra `capacity_allocations_booking_departure_fkey` pada `(booking_id, departure_id) → bookings(id, departure_id)`. Inilah constraint yang menghalangi penyimpanan allocation RELEASED pada Departure asal setelah reschedule.
 - Target additive migration: preflight referential integrity dan active-allocation match, drop hanya composite FK ekstra, pertahankan FK independen. Tidak ada row data yang diubah atau dihapus.
+
+## Klarifikasi boundary TripExecution vs Departure History — 10 Desember 2026
+
+- Audit menemukan kontrak API menyediakan endpoint Admin eksplisit untuk finalisasi History dengan expectedUpdatedAt, reason, permission, dan step-up, sementara beberapa kalimat domain menyiratkan snapshot otomatis saat execution close.
+- Diselaraskan: TripExecution complete/abort menutup TripExecution + Departure dan menulis AuditEvent/Outbox; tidak membuat DepartureHistory otomatis. Admin melakukan finalisasi snapshot pada transaksi terpisah setelah Departure terminal; operator-cancelled Departure harus menunggu event CLOSED dan seluruh resolution terminal.
+- Test coverage OPS-HISTORY-014..015 menambahkan explicit finalization, optimistic concurrency, dan correction race.
