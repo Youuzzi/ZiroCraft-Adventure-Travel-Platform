@@ -741,3 +741,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 - Ditambahkan SCH-009 untuk `Scheduling.CompleteDeparture` dan `Scheduling.AbortDeparture`, dipanggil Operations setelah TripExecution terminal. Scheduling tetap satu-satunya writer status Departure; Operations satu-satunya writer TripExecution.
 - Command ports berbagi transaction context; tidak ada direct cross-module table writes. Traceability dan use-case catalog diperbarui.
+
+## Reschedule dan terminal participant preservation — 10 Desember 2026
+
+- Diperjelas bahwa pemindahan seluruh Booking tidak berarti mengaktifkan kembali peserta CANCELLED/FORFEITED. Status peserta dan snapshot capacity_units/participant_count dipertahankan; manifest tujuan tetap hanya menampilkan peserta ACTIVE.
+- Ditambahkan acceptance test SCH-RESCHEDULE-010 dan traceability.
