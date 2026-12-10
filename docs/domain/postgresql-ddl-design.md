@@ -498,6 +498,15 @@ Catalog assertion baseline juga mengunci jumlah object saat ini (100 tabel/PK, 1
 
 Migration `20261207100000_sg001_booking_public_checkout` pada `main` masih membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan dua deferred completion function yang mengharuskan KTP_FRONT per peserta. Cleanup additive harus menangani semuanya sebagai satu perubahan konsisten:
 
+Rincian dependency runtime SQL yang harus dipertahankan/diganti:
+- `enforce_v1_booking_checkout_completeness()`: tetap terhubung ke deferred trigger `bookings_v1_checkout_complete_at_commit` dan `booking_participants_v1_checkout_complete_at_commit`; lepaskan hanya `restricted_evidence_v1_checkout_complete_at_commit`. Replace function agar tidak lagi query `restricted_evidence_records` atau `temporary_restricted_uploads`.
+- `enforce_public_checkout_context_completion()`: pertahankan deferred trigger `public_checkout_contexts_completion_guard`; replace body agar hanya menguji Booking target/count dan jumlah slot tepat. Hapus seluruh claimed-upload count dan join upload→evidence→participant.
+- `prevent_claimed_temporary_upload_mutation()` / `temporary_restricted_uploads_claimed_immutable`: drop karena tabel upload dihapus. Fungsi identity context, slot immutability, dan intake-version monotonic tetap diperlukan dan tidak boleh ikut terhapus.
+- Drop dua KTP-only object RestrictedEvidence: CHECK pair KTP_FRONT dan partial unique KTP_FRONT per peserta. Pertahankan generic storage key uniqueness, seluruh FK generik, dan composite FK participant+Booking.
+- Prisma hanya menghapus model `TemporaryRestrictedUpload` dan tiga relation fields upload pada `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `RestrictedEvidenceRecord`. Model RestrictedEvidenceRecord, PublicCheckoutContext, CheckoutParticipantSlot, serta relasi context-slot dan participant-slot tetap ada.
+- Catalog assertions wajib menghapus ekspektasi upload table/kolom scanner/CHECK, empat index upload, index KTP_FRONT, deferred evidence trigger, dan upload immutable trigger. Pertahankan assertion context expiry index, slot indexes, participant-slot unique, dan tiga completion guards yang masih aktif (Booking, Participant, Context).
+
+
 - Pertahankan PublicCheckoutContext dan CheckoutParticipantSlot sebagai mekanisme anonim dan binding slot; completion hanya memeriksa Booking V1, target/count yang cocok, dan jumlah slot tepat.
 - Pertahankan Booker/participant completeness guard, tetapi hapus seluruh hitungan/join KTP_FRONT, temporary upload, dan RestrictedEvidence dari fungsi tersebut. Drop trigger deferred pada RestrictedEvidence yang hanya dipasang untuk checkout KTP.
 - Drop TemporaryRestrictedUpload, relasi Prisma dari context/slot/evidence, seluruh FK/index/CHECK/trigger/fungsi khusus upload, KTP pair CHECK, dan partial unique KTP_FRONT. Pertahankan composite FK generik participant/Booking.
