@@ -370,7 +370,7 @@ Penghapusan asset bukan endpoint CMS. Orphan cleanup baseline memeriksa sembilan
 - Delivery publik mensyaratkan purpose publik yang sesuai, status CLEAN, visibility PUBLIC, revision publikasi terkini, dan role penggunaan yang valid.
 - Direct storage key, UUID, stale URL, or guessed object path cannot bypass MediaDeliveryService.
 - Purpose tidak diterima dari request client dan tidak diubah oleh callback scanner.
-- RestrictedEvidence/KTP tidak dapat dibuat sebagai MediaAsset dan tidak terlihat pada daftar MediaAsset mana pun.
+- RestrictedEvidence generik tidak dapat dibuat sebagai MediaAsset dan tidak terlihat pada daftar MediaAsset mana pun. NUN V1 tidak membuat evidence identitas/KTP.
 
 ## 9. Kontrak engineering final — V1
 
@@ -538,7 +538,7 @@ Application/security:
 ### Keputusan desain yang telah ditetapkan ZiroCraft
 - Allowlist lima purpose dan sembilan pemetaan asosiasi baseline telah ditetapkan; Team Directory menambahkan pemetaan CMS_CONTENT kesepuluh melalui migration additive sebelum runtime diaktifkan.
 - OPERATIONAL_PRIVATE is excluded until a real Operations/Crew MediaAsset association is designed.
-- RestrictedEvidenceRecord and KTP remain separate from MediaAsset.
+- RestrictedEvidenceRecord generik tetap terpisah dari MediaAsset; NUN V1 tidak mengumpulkan atau menyimpan foto KTP.
 - Invarian purpose/visibility/status/target-binding, kontrak object immutable, semantik kedaluwarsa upload, batas API, permission, transaction lock, perilaku backfill, cleanup, dan acceptance test telah ditetapkan dalam dokumen ini.
 - Tidak diperlukan keputusan bisnis NUN tambahan untuk mengimplementasikan SG-008. NUN memilih grant role dan mengelola konten; ZiroCraft memiliki batas teknis dan penegakannya.
 
