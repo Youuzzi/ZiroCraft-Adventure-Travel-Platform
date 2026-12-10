@@ -308,7 +308,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Optional crewProfileId, roleLabel, notes, expectedVersion | Wajib |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Remove current roster entry; AuditEvent | Wajib |
 | GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | Immutable Departure History revisions | — |
-| POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | Finalization reason and expected version | Wajib |
+| POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | Initial finalize or append-only correction; reason, `expectedUpdatedAt` current revision | Wajib |
 
 Manifest menampilkan hanya Booking CONFIRMED, allocation ACTIVE yang cocok dengan Booking.departure_id, dan BookingParticipant ACTIVE. Core V1 tidak mencatat kehadiran fisik atau actual-departure; NUN menangani konfirmasi dan koordinasi peserta secara personal. Execution complete/abort tidak membuat Departure History otomatis; Admin memfinalisasi History secara terpisah setelah Departure terminal dan operator-cancellation resolutions selesai. SG-004 simple Departure crew roster merupakan kontrak terpisah. Tidak ada PRE_TRIP checklist persistence, readiness workflow, atau planned crew assignment lifecycle dalam V1.
 
