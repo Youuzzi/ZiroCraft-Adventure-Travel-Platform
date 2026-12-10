@@ -412,3 +412,23 @@ Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluru
 - RestrictedEvidence tetap capability generik opsional, terpisah dari MediaAsset; bukan checkout NUN V1. Bukti pembayaran/refund/Finance tetap melalui private MediaAsset dengan purpose khusus.
 - Beberapa frasa pada dokumen SG-008 diperjelas agar tidak menyiratkan subsystem KTP aktif; tabel audit diperbarui hanya untuk menandai sub-audit identitas/checkout selesai, bukan audit dokumen penuh.
 - Scope perubahan tetap docs-only; Prisma, migration, runtime, dan database tidak diubah.
+
+
+### Audit konsistensi Logical Schema, Data Dictionary, DDL, dan Schema Gap Blueprint — 10 Desember 2026
+
+Audit membandingkan nama model/tabel, field dan tipe, FK/unique/index, status implementasi, serta urutan dependensi migration pada empat dokumen skema terhadap Prisma dan delapan migration SQL aktual di `main`.
+
+**Koreksi dokumentasi yang diterapkan pada putaran ini:**
+
+- Representasi digest diselaraskan: `context_token_hash` dan `access_token_hash` adalah HMAC biner 32-byte (`bytea` / Prisma `Bytes`), sedangkan kolom hash yang didefinisikan sebagai hex tetap `varchar(128)`. DDL tidak lagi menyamaratakan kedua representasi.
+- Target Team Directory diselaraskan: indeks filter/urutan `(category_code, status, sort_order, id)` kini tercantum pada Logical Schema dan Data Dictionary; partial unique satu PORTRAIT per revision tercantum pada daftar indeks DDL. Ketiga model TeamMemberProfile tetap target additive, belum ada pada Prisma/main.
+- SG-004 roster diselaraskan dengan spesifikasi kanonis: nama tabel `departure_crew_roster_entries`, FK RESTRICT ke Departure/CrewProfile/actor User, role label nonkosong, dan unique expression index `(departure_id, crew_profile_id, lower(btrim(role_label)))` adalah persyaratan wajib, bukan sekadar opsi. Kolom `version` tetap opsional sesuai kebutuhan konvensi optimistic concurrency bersama.
+- Urutan DDL kini menempatkan tabel roster sebagai Operations child setelah Departure, CrewProfile, dan User tersedia. Siklus pointer owner/revision Team Directory tetap diselesaikan dengan membuat kedua tabel terlebih dahulu lalu menambahkan composite FK/deferred validation.
+- Akses Booker dan akses Private Trip Request tetap merupakan dua target grant terpisah. Migration PublicBookingAccessGrant tidak bergantung pada penyelesaian IDENTITY-001; dependensinya hanya kontrak grant, tipe digest, FK, uniqueness, expiry/revocation, dan review skema.
+- Kontrak penting yang sudah konsisten: satu payout sukses per Refund memakai target UNIQUE `refund_payouts(refund_id)`; PaymentException dibuat sebelum FK additive `media_asset_upload_intents.payment_exception_id`; dan target participant lifecycle/cancellation tetap terpisah dari schema ACTIVE-only pada main.
+
+**Baseline fisik yang diverifikasi terhadap main:** 100 tabel/model, 876 scalar columns, delapan migration. `TemporaryRestrictedUpload`, guard KTP_FRONT, dan deferred checkout evidence dependency masih ada pada main; `BookingParticipant` masih ACTIVE-only; RefundPayout masih hanya UNIQUE `(refund_id, payout_sequence)`. PublicBookingAccessGrant, PublicPrivateTripRequestAccessGrant, PaymentException, TeamMemberProfile trio, DepartureCrewRosterEntry, participant lifecycle/cancellation scope, dan UNIQUE payout per Refund belum menjadi persistence main. Tidak ada perubahan Prisma, SQL migration, database, atau runtime pada audit ini.
+
+**Urutan implementasi yang tetap menjadi gerbang:** (1) preflight/disposition legacy upload/evidence lalu cleanup SG-001 additive dan behavior/catalog probes checkout tanpa evidence; (2) migration independen untuk grant Booker dan grant Private Trip setelah root Booking/Request tersedia; (3) PaymentException + application/resolution tables sebelum menambah typed FK/CHECK dan claim guard pada MediaAssetUploadIntent; (4) Team Directory setelah MediaAsset/Users tersedia, dengan owner/revision tables lalu composite pointers/deferred triggers, kemudian revision-media association/guard; (5) roster setelah Departure/CrewProfile/Users tersedia; (6) participant lifecycle/cancellation, ledger/refund source, fixed-50% DP, dan payout uniqueness melalui bounded additive migrations serta test masing-masing. Urutan ini adalah dependency map, bukan izin implementasi otomatis.
+
+Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign-off seluruh API, runtime, authorization, migration upgrade path, atau production readiness.
