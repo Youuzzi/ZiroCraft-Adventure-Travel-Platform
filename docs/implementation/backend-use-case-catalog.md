@@ -182,14 +182,14 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 2. **Penerimaan Private Trip**: satu transaksi terorkestrasi mengubah Offer yang diterima menjadi Departure, Booking, allocation GROUP, snapshot, dan Payment obligation. Tidak boleh ada keberhasilan parsial.
 3. **Verifikasi Payment**: Payment memiliki submission, verification, dan transaksi yang diakui. Status Booking hanya berubah melalui application contract yang disepakati; Finance membaca fakta hasilnya secara read-only.
 4. **Pembatalan/refund**: cancellation request, keputusan, pelepasan kapasitas, dan payout refund merupakan use case terpisah serta diaudit secara independen.
-5. **Reschedule Booking**: Admin memindahkan seluruh Booking dan peserta ke Departure kompatibel yang tersedia, maksimal satu kali, dengan batas H-7 untuk permintaan pelanggan; kapasitas tujuan dialokasikan sebelum alokasi asal dilepas, tanpa biaya atau perubahan snapshot harga/payment.
+5. **Reschedule Booking**: Admin memindahkan seluruh Booking ke Departure kompatibel yang tersedia, maksimal satu kali, dengan batas H-7 untuk permintaan pelanggan; kapasitas tujuan dialokasikan sebelum alokasi asal dilepas, tanpa biaya atau perubahan snapshot harga/payment. Status peserta CANCELLED/FORFEITED tidak direaktivasi.
 6. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
 7. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
 
 ## 13. Keputusan dan pekerjaan yang masih terbuka
 
 ### 13.1 Keputusan NUN
-Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Pembatalan peserta, refund, reschedule, forfeiture H-3/H-0, input NIK tanpa upload KTP, dan ketentuan komersial telah ditetapkan pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md). SLA refund publik hanya perlu ditetapkan jika NUN ingin menjanjikan target waktu; hal ini tidak menghalangi pencatatan refund internal. Kontak resmi, brand asset, dokumen merchant Midtrans, serta informasi domain/hosting merupakan materi onboarding.
+Dua keputusan bisnis masih terbuka dan dicatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md): unpaid share peserta CANCELLED sebelum H-3 terhadap BALANCE agregat, dan remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Keputusan tersebut tidak boleh diasumsikan oleh engineering. SLA refund publik hanya perlu ditetapkan jika NUN ingin menjanjikan target waktu; hal ini tidak menghalangi pencatatan refund internal. Kontak resmi, brand asset, dokumen merchant Midtrans, serta informasi domain/hosting merupakan materi onboarding.
 
 ### 13.2 Pekerjaan engineering ZiroCraft
 
