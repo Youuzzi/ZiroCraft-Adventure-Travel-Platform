@@ -212,7 +212,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 ### 4.1 Ownership
 
-[Peta purpose SG-008, delapan association-purpose guard yang sudah ada pada baseline `main`, guard kesembilan yang diperlukan untuk bukti RETURN_FUNDS PaymentException, migration/backfill, dan batas permission dijelaskan pada Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md). Upload CMS hanya menetapkan `CMS_CONTENT`; aset Catalog menggunakan `CATALOG_CONTENT` dan tidak boleh muncul pada Media Library CMS.
+[Peta SG-008 baseline memiliki sembilan association/reference paths dan 13 trigger dengan keluarga enforcement yang terpisah; hanya lima dari trigger tersebut merupakan purpose-association trigger. Target Team Directory menambah association path kesepuluh dan purpose-association trigger keenam. Typed claim untuk bukti RETURN_FUNDS PaymentException merupakan perluasan financial-claim validation, bukan purpose-association trigger. Rincian migration/backfill dan permission ada pada [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md). Upload CMS hanya menetapkan `CMS_CONTENT`; aset Catalog menggunakan `CATALOG_CONTENT` dan tidak boleh muncul pada Media Library CMS.
 
 MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46; media listing/upload runtime tetap menunggu target preflight serta adapter storage/scanner yang terverifikasi.
 
