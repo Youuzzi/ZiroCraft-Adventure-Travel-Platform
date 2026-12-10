@@ -81,21 +81,21 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit summary endpoint RETURN_FUNDS kini mengikuti payout attempt; ABORTED decision reference ditutup; audit seluruh API masih berjalan |
 | `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Cross-audit membuktikan proof upload/read terikat PaymentExceptionReturnPayoutAttempt dan resolution RETURN_FUNDS hanya setelah payout sukses; full route review masih berjalan |
 | `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Belum diaudit penuh |
-| `api/api-contracts-operations-finance-outbox-v1.md` | Operations, Crew, Finance, Outbox API | Belum diaudit penuh |
+| `api/api-contracts-operations-finance-outbox-v1.md` | Operations, Crew, Finance, Outbox API | Cross-audit execution response tidak menyajikan actual CrewAssignment pada NUN V1; Finance canonical source dan ABORTED boundaries diselaraskan |
 | `api/authentication-and-authorization.md` | Auth/session/MFA API dan access contract | Belum diaudit penuh |
 
 ### Implementation, application, integration, security, dan testing
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD, TeamMemberProfile CMS ownership | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
+| `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD, TeamMemberProfile CMS ownership | Cross-audit CMS Team Directory dan pemisahan CrewProfile/DepartureCrewRosterEntry; CrewAssignment existing schema dinyatakan deferred di luar V1 |
 | `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Cross-audit abort boundary, PaymentException payout-attempt proof, dan lock order diselaraskan; full interface/transaction audit masih berjalan |
-| `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Cross-audit identitas/KTP dan checkout selesai; audit use case penuh masih berjalan |
-| `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Belum diaudit penuh |
+| `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Cross-audit OPS-007 membatasi V1 pada CrewProfile + DepartureCrewRosterEntry; actual CrewAssignment deferred; full use-case review pending |
+| `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Cross-audit V1 authorization meniadakan operations.crew.actual.manage; proof RETURN_FUNDS terikat payout attempt; full permission/scope matrix review pending |
 | `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Cross-audit parsial: tabel orphan diperbaiki; Team Directory dan SG-008 count diselaraskan; 346 target test IDs belum terjabarkan pada testing spec dan tetap placeholder, bukan evidence |
 | `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Cross-audit menemukan test ID range placeholder belum semuanya memiliki skenario eksplisit; abort SOP dan SG-008 counts/target sudah dikoreksi; coverage penuh masih gap |
 | `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Cross-audit scope/ABORTED/DP/H-3/Team Directory selaras; ditambah gerbang eksplisit bahwa placeholder test IDs bukan acceptance evidence |
-| `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Belum diaudit penuh |
+| `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Cross-audit PRE_TRIP/attendance offline, NIK tanpa KTP upload, roster sederhana, CrewAssignment deferred; full operational review pending |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Cross-audit PII retention wording clarified: no KTP image NUN V1, Restricted Evidence only if authorized use case enabled; full operational review remains |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
@@ -106,7 +106,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Cross-audit checkout tanpa upload KTP selesai; audit integrasi frontend penuh masih berjalan |
 | `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Cross-audit KTP cleanup/catalog/behavior gates selesai; audit traceability penuh masih berjalan |
-| `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Belum diaudit penuh |
+| `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Cross-audit memastikan roster sederhana tanpa CrewAssignment actual/planned lifecycle atau handoff; full schema/API/UI review pending |
 | `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Cross-audit 9 reference paths/13 triggers dan PaymentExceptionReturnPayoutAttempt binding direkonsiliasi; audit penuh masih berjalan |
 | `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Cross-audit proof upload route/target diselaraskan ke payout attempt; audit runtime/media penuh masih berjalan |
 | `implementation/sg-008-runtime-implementation-plan.md` | Tahapan runtime, dependency, acceptance evidence | Cross-audit trigger inventory 13 dan typed proof target direkonsiliasi; audit plan penuh masih berjalan |
@@ -121,7 +121,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 |---|---|---|
 | `audits/README.md` | Indeks audit dan status tindak lanjut | Audit penuh selesai; contoh blocker refund lama dikoreksi karena refund schedule telah CONFIRMED dan tidak menghalangi desain V1 |
 | `audits/cms-publication-versioning-media-audit.md` | CMS revision, publication, media, public delivery | Belum diaudit penuh |
-| `audits/departure-trip-execution-lifecycle-audit.md` | Departure, execution, roster, history lifecycle | Belum diaudit penuh |
+| `audits/departure-trip-execution-lifecycle-audit.md` | Departure, execution, roster, history lifecycle | Cross-audit ABORTED SOP internal dan CrewAssignment schema deferred di luar V1; audit lifecycle penuh masih berjalan |
 | `audits/finance-outbox-reconciliation-audit.md` | Finance facts, Outbox, reconciliation | Belum diaudit penuh |
 | `audits/identity-access-audit-trail.md` | Identity/access, auditability, sensitive actions | Belum diaudit penuh |
 | `audits/private-trip-request-offer-lifecycle-audit.md` | PrivateTripRequest/Offer lifecycle dan conversion | Belum diaudit penuh |
