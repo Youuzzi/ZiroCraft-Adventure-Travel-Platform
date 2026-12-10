@@ -163,6 +163,7 @@ Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan over
 | SG004-ROSTER-004 — kru nonaktif | API + PostgreSQL | CrewProfile nonaktif tidak dapat ditambahkan ke roster |
 | SG004-ROSTER-005 — privasi | API/keamanan | Response roster tidak pernah mengekspos phone_private; akses kontak privat memerlukan otorisasi dan audit terpisah |
 | SG004-ROSTER-006 — snapshot riwayat dan independensi eksekusi | API + PostgreSQL | Departure History menyimpan snapshot display name/role label; roster kosong/belum dikonfirmasi tidak menghalangi TripExecution dan tidak ada handoff otomatis |
+| SG004-ROSTER-007 — optimistic concurrency | API + PostgreSQL | Update tanpa `expectedVersion` ditolak; versi stale menghasilkan konflik tanpa menimpa perubahan terbaru; versi sukses bertambah tepat satu |
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
