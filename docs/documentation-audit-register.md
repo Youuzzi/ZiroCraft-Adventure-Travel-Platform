@@ -825,7 +825,7 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - Rush + PNPM tetap ditunda sampai Docs-First sign-off.
 
 
-## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+## Final sweep — audit silang lintas domain dan kontrak — 10 Desember 2026
 
 - Finance read-model cross-audit: Integration Contracts, Module Blueprint, dan Use Case Catalog sebelumnya masih menyebut Finance membaca Booking/Payment/Refund generik atau membatasi PAY-009 pada PaymentTransaction/RefundPayout. Kini secara eksplisit mencakup PaymentException queue/application/resolution, dan PAY-009 hanya menerima PaymentTransaction committed, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS finalized sebagai typed source; FIN-001 menampilkan exception-return outflow terpisah, FIN-007 tetap read-only.
 
