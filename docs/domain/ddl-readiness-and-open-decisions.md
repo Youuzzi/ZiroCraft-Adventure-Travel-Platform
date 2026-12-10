@@ -70,7 +70,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Satu Booker dapat mengisi seluruh form peserta dalam satu sesi checkout website; tidak ada konfirmasi individual, participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
-- [x] Retention policy versioned dan Legal Hold sudah dimodelkan; durasi per kategori tetap menunggu dasar hukum/operasional.
+- [x] Baseline DataRetentionPolicy versioned dan LegalHoldCase/subject sudah dimodelkan pada main. Generic RetentionSubject + RetentionAssignment, typed FK, policy-version provenance, per-target propagation, dan Legal Hold race contract adalah target desain tambahan di branch docs-first; migration/runtime belum ada pada main. Durasi dan dasar hukum per kategori tetap menunggu NUN/legal owner.
 - [x] Field peserta baseline telah ditetapkan berdasarkan referensi Tiga Dewa Adventure dan keputusan user; kebutuhan dokumen tambahan spesifik gunung/izin tetap hanya ditambahkan bila ada persyaratan resmi baru.
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
@@ -142,8 +142,8 @@ DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit,
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema, Data Dictionary, DDL, dan Prisma selaras: 100 tabel / 876 kolom dan delapan migration pada main, termasuk CHECK scope SG-003.
-- [x] Seluruh 100 tabel Data Dictionary yang diimplementasikan tercakup dalam DDL Design dan Prisma Schema pada main; persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
+- [x] Baseline Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada snapshot audit: 100 tabel / 876 kolom dan delapan migration, termasuk CHECK scope SG-003. Angka ini hanya baseline main; target design baru (termasuk RetentionSubject/RetentionAssignment) belum termasuk hitungan dan belum diimplementasikan.
+- [x] Seluruh 100 tabel baseline Data Dictionary yang diimplementasikan pada main tercakup dalam DDL Design dan Prisma Schema baseline; target design tambahan di branch docs-first tidak boleh dihitung sebagai implementasi main. Persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
