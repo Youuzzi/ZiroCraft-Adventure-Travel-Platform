@@ -153,20 +153,34 @@ Aturan:
 - Unpublish mengubah owner status ke UNPUBLISHED, mempertahankan published_revision_id dan revision history. Public endpoint tidak mengirim konten owner UNPUBLISHED.
 - Re-publish memerlukan draft revision baru atau explicit publish operation yang lolos expected-revision check.
 
-### 3.2 Publish transaction
+### 3.2 PublishPageRevision transaction
 
-PublishPageRevision transaction:
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
 3. Lock draft revision dan validasi owner ID, state DRAFT, schema version, template version, required fields, slug, SEO, dan media associations.
-4. Lock seluruh MediaAsset yang direferensikan dalam urutan ID stabil, lalu validasi purpose, scan state, visibility, dan association scope/usage role. Page/SiteConfiguration memerlukan CMS_CONTENT + CLEAN + PUBLIC; Catalog memerlukan CATALOG_CONTENT + CLEAN + PUBLIC. TeamMemberProfile publish dan re-activate juga memerlukan CMS_CONTENT + CLEAN + PUBLIC. Lock ini disinkronkan dengan transaksi scanner yang mengubah scan state agar tidak ada publish yang lolos berdasarkan pembacaan status usang.
+4. Lock seluruh MediaAsset yang direferensikan dalam urutan ID stabil, lalu validasi CMS_CONTENT + CLEAN + PUBLIC dan association scope/usage role. Lock ini disinkronkan dengan transaksi scanner agar publish tidak lolos berdasarkan scan state usang.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
-7. Set published_revision_id ke revision baru dan kosongkan current_draft_revision_id; set owner status PUBLISHED untuk Page/SiteConfiguration/TravelProduct sesuai domain, sedangkan TeamMemberProfile menjadi ACTIVE dengan pointer ke revision yang sama. Re-activate TeamMemberProfile INACTIVE memakai published pointer yang sama setelah seluruh media divalidasi ulang.
-8. Insert AuditEvent dan OutboxMessage dengan event sesuai aggregate dalam transaksi yang sama: Page memakai CMS_PAGE_PUBLISHED; SiteConfiguration memakai CMS_SITE_CONFIGURATION_PUBLISHED; TeamMemberProfile memakai cms.team_member.published.v1 atau event lifecycle Team yang sesuai. Jangan menerbitkan event Page untuk aggregate Team/SiteConfiguration.
+7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, dan set Page menjadi PUBLISHED.
+8. Insert AuditEvent dan OutboxMessage CMS_PAGE_PUBLISHED dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
-Audit/outbox failure harus rollback seluruh transaksi publish. Consumer failure setelah commit tidak membatalkan publikasi; retry harus idempoten. Transaksi scanner yang mengubah scan state juga menulis Outbox dalam transaksi yang sama; bila asset terpublikasi berubah menjadi REJECTED/QUARANTINED, delivery menolak asset segera dan consumer mem-purge cache/variant yang terkait. Re-scan menjadi CLEAN tidak otomatis memublikasikan ulang asset yang sebelumnya ditarik tanpa pemeriksaan policy dan relasi publikasi.
+### 3.2.1 PublishTeamMemberProfileRevision transaction (target additive)
+
+1. Lock TeamMemberProfile aggregate (FOR UPDATE); validasi scope instalasi dan expectedRevisionId terhadap current draft pointer.
+2. Lock draft revision dan validasi owner ID, state DRAFT, schema/field allowlist, slug, kategori, statistik editorial, kredensial, serta batas media association.
+3. Lock semua MediaAsset yang dirujuk dalam urutan ID stabil. Validasi database instalasi yang sama, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, usageRole allowlist, maksimal satu PORTRAIT, dan association benar-benar milik revision tersebut.
+4. Ubah revision published sebelumnya menjadi SUPERSEDED; promosikan draft menjadi PUBLISHED; set published pointer ke revision baru, kosongkan draft pointer, dan ubah aggregate menjadi ACTIVE.
+5. Insert AuditEvent dan OutboxMessage cms.team_member.published.v1 dalam transaksi yang sama; kegagalan salah satunya me-rollback seluruh perubahan.
+6. Untuk re-activate, lock aggregate dan published revision yang ditunjuk; validasi expectedPublishedRevisionId sama dengan pointer saat ini, status INACTIVE, status revision PUBLISHED, dan validasi ulang seluruh media dengan syarat yang sama. Ubah aggregate menjadi ACTIVE dan kirim event lifecycle Team tanpa membuat revision baru.
+7. Unpublish mengubah ACTIVE menjadi INACTIVE dengan expectedPublishedRevisionId; mempertahankan published pointer/revision dan mengirim cms.team_member.unpublished.v1 secara atomik dengan AuditEvent.
+8. Archive mengubah aggregate menjadi ARCHIVED secara terminal dengan expected version/reason, mempertahankan revision/history, dan mengirim cms.team_member.archived.v1. Reorder mengubah sortOrder aggregate secara idempoten dan mengirim cms.team_member.reordered.v1.
+9. Semua consumer Outbox bersifat idempoten. Lookup publik memeriksa status ACTIVE dan published pointer; unpublish/archive tidak boleh bergantung hanya pada cache invalidation untuk menolak akses.
+
+### 3.2.2 Aturan bersama scan-state race dan cache
+
+Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset yang sudah terasosiasi pada revision publik berubah menjadi REJECTED atau QUARANTINED, MediaDeliveryService langsung menolak delivery berdasarkan state sumber dan consumer mem-purge cache/derived variants yang terkait. CLEAN hasil re-scan tidak otomatis mengaktifkan kembali delivery tanpa pemeriksaan policy dan relasi publikasi. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
+
 
 ### 3.3 SiteConfiguration publication
 
