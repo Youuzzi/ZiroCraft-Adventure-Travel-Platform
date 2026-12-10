@@ -120,3 +120,10 @@ Prisma `main` juga mendeklarasikan `Booking @@unique([id, departure_id])`; initi
 ### Refund payout fan-in untuk operator cancellation
 
 Satu DepartureCancellationResolution dapat memiliki beberapa Refund peserta/sumber pembayaran. Scheduling hanya menandai resolution COMPLETED setelah semua Refund yang terikat pada resolution tersebut PAID; event `refund.payout.succeeded.v1` dikonsumsi idempoten dan status keseluruhan diperiksa melalui Payment query port. Satu payout sukses tidak boleh menyelesaikan resolution ketika Refund lain masih PROCESSING/FAILED.
+
+
+## Audit lanjutan — endpoint koreksi Departure History — 11 Desember 2026
+
+- Kontrak menyatakan History immutable setelah finalisasi dan koreksi harus membuat revision baru, sementara API hanya menyediakan satu endpoint `POST /admin/operations/departures/{departureId}/history/finalize`. Endpoint yang sama kini ditegaskan membuat revision 1 saat finalisasi pertama dan revision N+1 saat koreksi; tidak ada update/delete revision lama.
+- Koreksi memerlukan `expectedUpdatedAt` revision terkini, reason, Idempotency-Key, permission `operations.departure_history.finalize`, fresh step-up, dan AuditEvent. Data Traceability serta acceptance OPS-HISTORY-017 menguji replay, stale revision, serta immutability snapshot peserta lama.
+- Error code `HISTORY_ALREADY_FINALIZED` yang berpotensi menyiratkan koreksi ditolak diganti menjadi `HISTORY_REVISION_IMMUTABLE` untuk percobaan mutasi/penghapusan revision historis; koreksi dilakukan dengan membuat revision baru. Tidak ada perubahan schema/runtime; migration, runtime, dan test execution tetap belum tersedia.
