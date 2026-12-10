@@ -168,7 +168,7 @@ Tidak ada pertanyaan keputusan bisnis tambahan yang wajib diajukan sekarang. Ite
 - Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
 - Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
 - Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
-- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label awal: **Diskusikan Private Trip**. Pesan menyebut nama anggota tim yang sedang dilihat dan meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, serta durasi perjalanan. Nomor tujuan adalah kontak resmi NUN dari konfigurasi instalasi.
+- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label awal: **Diskusikan Private Trip**. Pesan menyebut nama dan jabatan/peran anggota tim yang sedang dilihat (misalnya `Nama | Owner`) serta meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak resmi NUN dari konfigurasi instalasi.
 - CTA hanya membuka WhatsApp; tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, pembayaran, atau penugasan guide.
 - Profil publik adalah aggregate CMS terpisah dari CrewProfile/DepartureCrewRosterEntry operasional dan tidak menciptakan User/Role Identity.
 - Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
