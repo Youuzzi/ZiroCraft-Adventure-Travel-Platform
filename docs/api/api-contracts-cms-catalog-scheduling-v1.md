@@ -129,17 +129,19 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/media` | `cms.media.read` | Query: `scanStatus`, `visibility`, `page`, `pageSize` | Metadata list with server-assigned purpose | Always scoped to purpose CMS_CONTENT; no Catalog or private evidence metadata |
-| POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum`, `visibility` | `mediaAssetId`, `uploadIntentId`, upload target from storage adapter, `uploadExpiresAt` | Server assigns purpose CMS_CONTENT; purpose is not client input; validate allowlisted MIME/size |
+| POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, upload target from storage adapter, `uploadExpiresAt` | Server assigns CMS_CONTENT and visibility under CMS owner policy; purpose/visibility are not client inputs; validate allowlisted MIME/size |
 | POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload completion reference/checksum | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason` | Scan job reference | Privileged operation |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
+
+Visibility is not accepted in upload-intent request payloads. The server selects it under the owning CMS/Catalog policy; purpose and visibility are never client-controlled. The owner-authorized transition needed to make an asset PUBLIC (required before publication) is not yet represented by a dedicated API contract or an explicit command on the publish flow. This is an OPEN — ENGINEERING contract gap: define its authorization, resource scope, audit, idempotency/concurrency, and transaction behavior before CMS/Catalog is Ready. Do not reintroduce a client-supplied `visibility` field as a workaround.
 
 #### 3.1.1 Endpoint media Catalog
 
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/catalog/media` | `catalog.product.media.read` | Query: `scanStatus`, `visibility`, pagination | Metadata list | Always scoped to CATALOG_CONTENT; no CMS/payment/refund/finance metadata |
-| POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum`, `visibility` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT; purpose is not client input |
+| POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT and visibility under Catalog owner policy; purpose/visibility are not client inputs |
 | POST `/admin/catalog/media/{mediaAssetId}/complete` | `catalog.product.media.upload` | Completion reference/checksum | Safe metadata + scan state | Server verifies object; scanner alone sets CLEAN |
 | GET `/admin/catalog/media/{mediaAssetId}` | `catalog.product.media.read` | — | Safe metadata and scan state | Binary access separately authorized |
 
