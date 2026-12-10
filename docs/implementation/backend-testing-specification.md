@@ -69,6 +69,10 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-017: attach menolak PENDING_SCAN, REJECTED, dan QUARANTINED; asset PRIVATE boleh terkait pada draft tetapi publish menolak PRIVATE dan setiap asset yang tidak lagi memenuhi syarat saat transaksi publish berlangsung.
 - CMS-TEAM-018: validasi asosiasi menegakkan maksimal satu PORTRAIT per revision, `usageRole` allowlist, `sortOrder` non-negatif, dan sanitasi `altText`/`caption`; melepas asosiasi tidak menghapus binary yang masih dirujuk revision lain.
 - CMS-TEAM-019: upload intent menetapkan purpose CMS_CONTENT di server; client tidak dapat mengubah purpose, `storageKey`, atau status scan; hanya scanner terautentikasi dapat mengubah status scan.
+- CMS-TEAM-020: preview memerlukan `cms.team_member.preview`, session valid, dan resource/revision scope; permission read saja tidak cukup; actor di luar scope menerima 403/404 tanpa kebocoran draft.
+- CMS-TEAM-021: preview mengirim `Cache-Control: no-store`, tidak menghasilkan public media URL, dan tidak masuk CDN/public/query cache.
+- CMS-TEAM-022: reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi direktori serta detail terkait; unpublish/archive menghasilkan 404 setelah invalidasi.
+- CMS-TEAM-023: perubahan/penghapusan nomor WhatsApp melalui SiteConfiguration publish menginvalidasi cache detail Team dan response baru mencerminkan nomor published atau `cta: null`.
 
 ## 5. Rangkaian pengujian konkurensi kritis
 
