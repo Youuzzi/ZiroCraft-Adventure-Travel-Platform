@@ -104,6 +104,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - **RETENTION-WORKER-002 — hold race:** worker mengunci/recheck subject dan LegalHold sebelum destructive action; hold yang commit lebih dahulu menghentikan penghapusan, tanpa race window setelah pemeriksaan awal.
 - **RETENTION-WORKER-003 — action and propagation:** DELETE/ANONYMIZE/ARCHIVE mengikuti action policy dan mempropagasi ke database, object storage, index, dan cache; partial failure dapat di-retry idempoten tanpa menghidupkan data atau menghapus subject lain.
 - **RETENTION-WORKER-004 — audit and backup isolation:** worker mencatat AuditEvent tanpa PII/secret; audit failure menghasilkan controlled failure; backup retention tetap terpisah dan tidak menjadi arsip permanen atau memulihkan data yang telah dihapus secara permanen.
+- **RETENTION-WORKER-005 — generic subject schedule required:** worker tidak boleh menganggap keberadaan DataRetentionPolicy atau `restricted_evidence_records.retained_until` sebagai jadwal retensi bagi Booking/participant PII NUN V1. Sampai model assignment subject/category dengan policy-version provenance dan due timestamp tersedia serta tervalidasi, worker harus fail closed dan tidak menghapus/menganonimkan data tersebut; setelah model tersedia, uji scope tepat, missing/invalid provenance, duplicate assignment, dan Legal Hold race.
 
 ## 5. Rangkaian pengujian konkurensi kritis
 
