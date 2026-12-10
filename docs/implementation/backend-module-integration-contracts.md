@@ -244,17 +244,17 @@ Urutan lock kanonis dari Transaction Specifications:
 9. PaymentException rows, urut UUID menaik bila lebih dari satu.
 10. PaymentExceptionReturnPayoutAttempt rows, urut UUID menaik, bila transfer RETURN_FUNDS sedang difinalisasi.
 11. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
-11. PaymentSubmission.
-12. PaymentTransaction.
-13. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
-14. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
-15. PaymentAllocationAdjustment rows/batch setelah allocation sumber dikunci.
-16. Refund dan RefundPaymentTransactionSource rows.
-17. RefundPayoutAttempt dan RefundPayout rows.
-18. TripExecution.
-19. CrewProfile rows, urut UUID menaik untuk roster writes.
-20. DepartureCrewRosterEntry rows, urut UUID menaik bila snapshot/finalisasi History memerlukannya.
-21. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+12. PaymentSubmission.
+13. PaymentTransaction.
+14. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
+15. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
+16. PaymentAllocationAdjustment rows/batch setelah allocation sumber dikunci.
+17. Refund dan RefundPaymentTransactionSource rows.
+18. RefundPayoutAttempt dan RefundPayout rows.
+19. TripExecution.
+20. CrewProfile rows, urut UUID menaik untuk roster writes.
+21. DepartureCrewRosterEntry rows, urut UUID menaik bila snapshot/finalisasi History memerlukannya.
+22. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 BookingStatusHistory bersifat append-only dan dibuat setelah lock Booking; tidak memerlukan row lock terpisah. Semua module memakai urutan dan transaction context yang sama.
 
