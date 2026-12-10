@@ -32,9 +32,9 @@ Detail profil dapat memuat:
 - Ringkasan spesialisasi/daerah operasi.
 - Biografi/tentang anggota tim dengan teks terformat terbatas.
 - Sertifikasi, keanggotaan asosiasi, atau kredensial yang telah diverifikasi oleh Admin.
-- CTA untuk menghubungi NUN dan mendiskusikan Private Trip bersama anggota tim tersebut.
+- CTA **Konsultasi Private Trip** untuk menghubungi NUN bersama anggota tim tersebut.
 
-Semua field bersifat opsional kecuali nama, slug, kategori, dan status publikasi. UI menyembunyikan field yang kosong; tidak menampilkan angka nol atau klaim default seolah-olah fakta. Jika rating diisi, nilainya 0–5 dan jumlah review bilangan bulat tidak negatif; trip count juga bilangan bulat tidak negatif. Tahun mulai pengalaman harus valid dan tidak berada di masa depan. Backend tidak menghitung rating atau pengalaman dari transaksi.
+Semua field konten bersifat opsional kecuali nama. UI menyembunyikan field bernilai null/kosong; nilai nol yang secara eksplisit dimasukkan Admin tetap merupakan data editorial yang sah. Jika rating diisi, nilainya 0–5 dan jumlah review bilangan bulat tidak negatif; trip count juga bilangan bulat tidak negatif. Tahun mulai pengalaman harus valid dan tidak berada di masa depan. Backend tidak menghitung rating atau pengalaman dari transaksi.
 
 ### 2.3 Pengelolaan melalui Admin Dashboard
 
@@ -81,20 +81,43 @@ Untuk menjaga riwayat publikasi dan penggunaan ulang lintas klien, rancangan per
 - Kontak WhatsApp resmi berada pada SiteConfiguration/konfigurasi kontak instalasi yang sudah menjadi sumber kebenaran; tidak disalin ke setiap profil.
 - Statistik tim agregat dapat berada pada SiteConfigurationRevision atau konfigurasi halaman yang sesuai; bukan hasil query transaksi pada V1.
 
+### 4.1 Kontrak field dan sumber kebenaran
+
+`TeamMemberProfile` menyimpan identitas dan lifecycle aggregate:
+- `id`, `slug`, `categoryCode`, `status`, `sortOrder`, `currentDraftRevisionId`, dan `publishedRevisionId`.
+- `categoryCode` hanya menerima `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, atau `ADMIN`; `roleLabel` pada revision adalah label jabatan yang ditulis Admin dan tidak menggantikan kategori.
+- `status` hanya `ACTIVE`, `INACTIVE`, atau `ARCHIVED`. Profil baru dimulai `INACTIVE`; publish draft membuatnya `ACTIVE`; unpublish mengubahnya menjadi `INACTIVE` tanpa menghapus published pointer; archive menjadi `ARCHIVED` dan tidak dapat dipulihkan melalui operasi publish biasa.
+- `sortOrder` berada pada aggregate, bukan di `contentSnapshot`. Nilainya bilangan bulat non-negatif; urutan kategori tetap mengikuti sortOrder global dan filter kategori hanya menyaring hasil.
+
+`TeamMemberProfileRevision.contentSnapshot` adalah JSON terstruktur dengan allowlist berikut:
+- `displayName: string` — wajib, nama yang disetujui untuk publikasi.
+- `roleLabel: string | null` — label jabatan/peran untuk tampilan publik.
+- `biography: string | null` — teks/format terbatas yang disanitasi; bukan HTML bebas.
+- `experienceLabel: string | null` — teks pengalaman editorial, misalnya “18 tahun pengalaman”.
+- `experienceStartYear: integer | null` — tahun mulai pengalaman, tidak boleh di masa depan; tidak digunakan untuk mengubah nilai editorial tanpa revisi.
+- `tripCount: integer | null` — bilangan non-negatif; null berarti tidak ditampilkan, sedangkan nilai 0 yang secara eksplisit dimasukkan Admin adalah data dan boleh ditampilkan.
+- `ratingValue: number | null` dan `reviewCount: integer | null` — pasangan opsional; keduanya null untuk tidak menampilkan rating, atau rating 0–5 dengan reviewCount minimal 1.
+- `specialties: string[]` — daftar spesialisasi yang telah disetujui untuk publikasi.
+- `credentials: { name: string, issuer?: string, year?: integer, displayNote?: string }[]` — kredensial yang telah diperiksa Admin sebelum publish; bukan hasil verifikasi pihak ketiga oleh Core.
+
+Foto utama dan galeri **tidak** disimpan sebagai field/ID dalam JSON snapshot. Sumber kebenarannya hanya `TeamMemberProfileRevisionMedia`, dengan `usageRole` `PORTRAIT` atau `GALLERY_IMAGE`, `sortOrder`, `altText`, dan `caption`. Maksimal satu PORTRAIT per revision; galeri diurutkan berdasarkan sortOrder. Relasi harus menunjuk MediaAsset purpose `CMS_CONTENT`; publish hanya menerima asset CLEAN dan PUBLIC. Media tidak boleh dipakai lintas revision tanpa asosiasi eksplisit pada revision tujuan.
+
+Seluruh revision bersifat immutable. Penyimpanan draft berikutnya membuat revision baru dan menandai draft sebelumnya `DISCARDED`; tidak mengubah snapshot revision lama. Satu profil maksimal memiliki satu revision `DRAFT`. Publish mengubah draft terpilih menjadi `PUBLISHED`, revision published sebelumnya menjadi `SUPERSEDED`, dan memperbarui pointer secara atomik. Unpublish hanya mengubah status aggregate ke `INACTIVE`; published revision dan histori tetap tersimpan. Endpoint publik wajib memeriksa status aggregate `ACTIVE` serta published pointer, bukan publication_state saja.
+
 Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma model harus ditetapkan pada rekonsiliasi schema lanjutan. Jangan mengklaim entitas tersebut sudah tersedia pada `main`.
 
 ## 5. Kontrak API target
 
-Path berikut merupakan target kontrak dan harus diselaraskan dengan convention API V1/OpenAPI:
+Path berikut merupakan target kontrak dan harus diselaraskan dengan convention API V1/OpenAPI. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
 - `GET /public/team-members`: daftar profil published, filter kategori, pagination, dan urutan tampilan.
 - `GET /public/team-members/{slug}`: detail profil published beserta safe media delivery reference dan CTA metadata.
 - `GET /admin/team-members`: daftar sumber/draft/published sesuai permission.
 - `POST /admin/team-members`: membuat profil dan revision draft.
 - `PUT /admin/team-members/{id}/draft`: membuat/memperbarui draft dengan `expectedRevisionId` dan optimistic concurrency.
 - `POST /admin/team-members/{id}/publish`: memublikasikan revision setelah validasi field dan media.
-- `POST /admin/team-members/{id}/unpublish`: menghentikan paparan publik tanpa menghapus histori.
-- `POST /admin/team-members/{id}/archive`: arsipkan profil sesuai aturan referensial/historis.
-- `PUT /admin/team-members/order`: menyimpan urutan tampilan secara tervalidasi dan idempoten.
+- `POST /admin/team-members/{id}/unpublish`: menerima `expectedPublishedRevisionId`, mengubah status aggregate menjadi INACTIVE, dan menghentikan paparan publik tanpa menghapus published pointer/histori.
+- `POST /admin/team-members/{id}/archive`: menerima alasan dan expected version, mengubah status menjadi ARCHIVED tanpa menghapus revision/audit; status ARCHIVED terminal pada V1.
+- `PUT /admin/team-members/order`: menyimpan `sortOrder` pada aggregate secara tervalidasi dan idempoten; tidak membuat revision konten.
 
 Semua endpoint Admin memerlukan session dan permission eksplisit. Public endpoint hanya mengembalikan published snapshot; tidak pernah mengembalikan draft, private phone, data staf internal, audit metadata, atau storage key.
 
