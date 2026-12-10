@@ -217,6 +217,7 @@ Endpoint Restricted Evidence pada tabel berikut hanya tersedia bila policy insta
 | `POST /admin/cms/media/upload-intents` | `cms.media.upload` | Nama, content type, size, checksum | Wajib |
 | `POST /admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload reference; status scan PENDING_SCAN | Wajib |
 | `GET /admin/cms/media` | `cms.media.read` | Filter/pagination | — |
+| `POST /admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | Reason, expectedUpdatedAt; promote CMS_CONTENT CLEAN media, clear delivery-revocation latch | Wajib |
 
 Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi field yang disediakan; tidak dapat membuat arbitrary layout/page builder. SiteConfiguration, navigasi, FAQ, galeri, dan media mengikuti batas snapshot publikasi pada audit CMS.
 
@@ -228,6 +229,7 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 | `POST /admin/catalog/travel-products` | `catalog.product.create` | Identitas produk dan draft snapshot | Wajib |
 | `PUT /admin/catalog/travel-products/{productId}/draft` | `catalog.product.update` | `expectedRevisionId`, konten dan relasi draft | Wajib |
 | `POST /admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Wajib |
+| `POST /admin/catalog/media/{mediaAssetId}/make-public` | `catalog.product.media.manage` + fresh step-up | Reason, expectedUpdatedAt; promote CATALOG_CONTENT CLEAN media, clear delivery-revocation latch | Wajib |
 | `GET /admin/catalog/destinations` | `catalog.destination.read` | Filter/pagination | — |
 | `POST /admin/catalog/destinations` | `catalog.destination.manage` | Nama, slug, deskripsi, media | Wajib |
 | `GET /admin/pricing/packages` | `pricing.package.read` | Filter produk/status | — |
@@ -391,7 +393,7 @@ Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-
 
 - Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.session.revoke`, `identity.role.read`, `identity.role.manage`. MFA self-service is authorized by current-session ownership rather than staff RBAC grants; Admin-assisted MFA reset remains blocked pending a separate ZiroCraft security policy and is not a V1 API endpoint.
 - CMS: `cms.team_member.read`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
-- Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
+- Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.private_trip.close`, `booking.cancellation.create`, `booking.cancellation.review`, `booking.reschedule.manage`.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
 - Finance: `finance.read`, `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.adjustment.read`, `finance.adjustment.create`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.report.read`, `finance.report.export`.
