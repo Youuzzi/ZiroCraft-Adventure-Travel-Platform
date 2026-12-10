@@ -107,3 +107,22 @@ Angka catalog tersebut adalah baseline `main`, bukan target final setelah migrat
 ### 6.4 Gate Team Directory
 
 Sebelum migration Team Directory diterima, catalog assertion harus memverifikasi tiga tabel target, semua FK owner/revision dan media, partial unique index satu DRAFT dan satu PORTRAIT, CHECK category/status/sort_order/revision state, trigger deferred pointer/lifecycle, trigger revision/association immutability, purpose guard kesepuluh, dan publication gate CLEAN + PUBLIC. Tambahkan behavior probes dan concurrency tests; jumlah object baru harus diturunkan dari migration final, bukan diperkirakan sekarang.
+
+
+### 6.5 SG-001 cleanup — daftar object yang wajib direkonsiliasi
+
+Audit SQL dan Prisma mengonfirmasi dependency KTP legacy berikut pada `main`:
+
+| Area | Object legacy | Target migration additive |
+|---|---|---|
+| Tabel/model | `temporary_restricted_uploads` / Prisma `TemporaryRestrictedUpload` | Hapus setelah preflight dan preservasi historis. |
+| Prisma relations | `PublicCheckoutContext.rel_temporary_restricted_uploads_checkout_context_id`; `CheckoutParticipantSlot.rel_temporary_restricted_uploads_participant_slot_id`; `RestrictedEvidenceRecord.rel_temporary_restricted_upload_claimed_evidence_record_id` | Hapus seluruh relation field; pertahankan relasi context-slot dan participant-slot. |
+| RestrictedEvidence | `restricted_evidence_records_ktp_front_pair_ck`; `restricted_evidence_records_one_ktp_front_per_participant_uq` | Hapus aturan KTP-specific; pertahankan composite FK participant/Booking generik. |
+| Deferred Booking guard | `enforce_v1_booking_checkout_completeness()` dan trigger pada Booking/Participant | Replace function untuk memeriksa Booker, participant completeness/count, dan slot/context saja; tidak query evidence/upload. |
+| Deferred evidence guard | `restricted_evidence_v1_checkout_complete_at_commit` | Drop; RestrictedEvidence tidak memengaruhi commit checkout. |
+| Deferred context guard | `enforce_public_checkout_context_completion()` / `public_checkout_contexts_completion_guard` | Replace agar validasi Booking target/count dan tepat jumlah slot saja; hapus claimed-upload count/binding. |
+| Upload lifecycle | `prevent_claimed_temporary_upload_mutation()` / `temporary_restricted_uploads_claimed_immutable` | Drop setelah table/trigger dilepas. |
+
+Jangan menghapus composite FK `restricted_evidence_records_participant_booking_fkey`: relasi tersebut bersifat generik dan melindungi scope record. Jangan menghapus `restricted_evidence_records` atau record historis. Preflight wajib menginventarisasi semua status upload, claimed evidence, object/version/checksum, retention, dan Legal Hold. Migration berhenti bila ada row/object yang belum memiliki disposition terverifikasi.
+
+Setelah implementasi, schema catalog assertion harus tidak lagi mengharapkan tabel, index, CHECK, dan trigger KTP/upload yang dihapus. Jumlah catalog baru dihitung dari clean deploy aktual. Tambahkan behavior probe checkout tanpa evidence serta upgrade fixture legacy; catalog-only assertion tidak membuktikan behavior deferred trigger.
