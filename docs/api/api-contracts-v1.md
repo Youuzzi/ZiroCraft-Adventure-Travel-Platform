@@ -324,7 +324,7 @@ Manifest menampilkan hanya Booking CONFIRMED, allocation ACTIVE yang cocok denga
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filter dan pagination | — |
 | POST `/admin/finance/adjustments` | `finance.adjustment.create` | Referensi sumber, nominal, currency, reason | Wajib |
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Filter sumber/tanggal | — |
-| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up sesuai policy | Tepat satu canonical source: committed PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS; nominal, waktu, statement-line reference | Wajib |
+| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up sesuai policy | Tepat satu canonical source: committed PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS; nominal, waktu, statement-line reference, required `referenceNote` (reason/evidence) | Wajib |
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range dan filter allowlist | — |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` | Parameter laporan | Wajib |
 
