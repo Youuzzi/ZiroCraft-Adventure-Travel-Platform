@@ -89,14 +89,14 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD, TeamMemberProfile CMS ownership | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
-| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
+| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Cross-audit abort SOP, no KTP upload, TeamMemberProfile ownership, and PaymentException payout-attempt target aligned; full transaction/interface audit remains |
 | `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Cross-audit identitas/KTP dan checkout selesai; audit use case penuh masih berjalan |
 | `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Belum diaudit penuh |
 | `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Tabel orphan diperbaiki; Team Directory dan SG-008 count diselaraskan; 346 target test IDs belum terjabarkan pada testing spec dan tetap placeholder, bukan evidence |
 | `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Cross-audit menemukan test ID range placeholder belum semuanya memiliki skenario eksplisit; abort SOP dan SG-008 counts/target sudah dikoreksi; coverage penuh masih gap |
 | `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Cross-audit scope/ABORTED/DP/H-3/Team Directory selaras; ditambah gerbang eksplisit bahwa placeholder test IDs bukan acceptance evidence |
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Belum diaudit penuh |
-| `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
+| `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Cross-audit PII retention wording clarified: no KTP image NUN V1, Restricted Evidence only if authorized use case enabled; full operational review remains |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
 | `implementation/admin-identity-frontend-integration-specification.md` | Admin identity frontend, session/MFA UX, API integration, security states | Audit penuh selesai; selaras dengan Auth API, Identity Security, Authorization Matrix, dan FEA acceptance IDs; runtime tetap target |
