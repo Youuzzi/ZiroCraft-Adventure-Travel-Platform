@@ -117,8 +117,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (10
 | `users` | — | PK id; UNIQUE normalized_email; CHECK status IN ('INVITED','ACTIVE','SUSPENDED','DISABLED') |
 | `roles` | — | PK; UNIQUE `code` |
 | `permissions` | — | PK; UNIQUE `code` |
-| `user_roles` | `user_id → users`, `role_id → roles`, `assigned_by_user_id → users` nullable | PK (`user_id`, `role_id`); FK RESTRICT |
-| `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`) |
+| `user_roles` | `user_id → users`, `role_id → roles`, `assigned_by_user_id → users` nullable | PK (`user_id`, `role_id`); FK RESTRICT; current-state grant only; grant/revoke transaction wajib AuditEvent; role revoke menghapus active relation, bukan histori audit |
+| `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`); katalog deployment-managed, bukan mutable melalui Admin API; changes melalui versioned seed/migration |
 | `sessions` | `user_id → users` | UNIQUE `token_hash`; CHECK `expires_at > created_at`; index `(user_id, expires_at)` |
 | `mfa_credentials` | `user_id → users` | CHECK type IN ('TOTP'); secret_ciphertext wajib dienkripsi pada application layer dan tidak pernah disimpan plaintext; index (user_id, revoked_at) |
 | `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan; `revoked_at` menandai rotation |
@@ -264,7 +264,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `notification_templates` | — | UNIQUE (code, channel); channel IN ('EMAIL','WHATSAPP','SMS','IN_APP') |
 | `notification_deliveries` | `outbox_message_id → outbox_messages` | `recipient_normalized` wajib NOT NULL dan dinormalisasi sesuai channel; UNIQUE (`outbox_message_id`, `recipient_normalized`, `channel`); CHECK status IN ('PENDING','PROCESSING','RETRY_WAIT','DELIVERED','FAILED','CANCELLED'); detail penerima/provider dibatasi |
 | `notification_delivery_attempts` | `notification_delivery_id → notification_deliveries` | UNIQUE (notification_delivery_id, attempt_number); attempt_number > 0; CHECK status IN ('STARTED','SUCCEEDED','FAILED'); immutable attempt identity; one-time STARTED → SUCCEEDED/FAILED finalization; error details sanitized |
-| `audit_events` | `actor_user_id → users` nullable | CHECK `outcome` IN ('SUCCESS','DENIED','FAILED'); `subject_type` dan `subject_id` wajib terisi bersama; append-only; indeks berdasarkan target, subject, actor, dan request_id; role runtime tidak memiliki hak UPDATE/DELETE |
+| `audit_events` | `actor_user_id → users` nullable; `actor_type` HUMAN/SYSTEM_WORKER/PROVIDER/BOOTSTRAP | CHECK `outcome` IN ('SUCCESS','DENIED','FAILED'); HUMAN mewajibkan actor_user_id dan actor_reference NULL; non-HUMAN mewajibkan actor_user_id NULL dan actor_reference NOT NULL; `subject_type` dan `subject_id` wajib terisi bersama; action-specific payload allowlist; append-only; indeks target/subject/actor/action/request_id; role runtime tidak memiliki hak UPDATE/DELETE |
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
 
 ## 5. Indeks yang wajib dibuat
@@ -329,7 +329,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `refund_payout_attempts` | (`refund_id, attempted_at DESC`), partial index attempt gagal yang perlu retry |
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
-| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`request_id`) |
+| `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`actor_type, actor_reference, created_at DESC`), (`action, created_at DESC`), (`request_id`) |
 | `expenses` | (`status, occurred_at`), (`voided_at`) WHERE status = 'VOIDED' |
 | `finance_adjustments` | (`created_at, currency`), (`reference_type, reference_id, created_at`) |
 | `finance_report_export_jobs` | (`requested_by_user_id, created_at DESC`), (`status, created_at`), (`expires_at`), partial UNIQUE (`storage_key`) WHERE storage_key IS NOT NULL |
@@ -381,7 +381,7 @@ Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak me
 - RefundPayoutAttempt dan NotificationDeliveryAttempt hanya mengizinkan satu finalisasi hasil (PENDING/STARTED → SUCCEEDED/FAILED); identitas dan nominal attempt bersifat immutable serta attempt tidak dapat dihapus.
 - Identitas event dan payload Outbox bersifat immutable; hanya metadata/status/lease/retry pengiriman worker yang boleh berubah. Row Outbox tidak dapat dihapus.
 - Tegakkan tabel append-only melalui role database runtime tanpa hak UPDATE/DELETE dan defensive trigger. Koreksi harus membuat adjustment/reversal/event baru, bukan menimpa fakta historis.
-- Payload audit harus disanitasi: jangan menyimpan password hash, token, MFA secret, recovery code, byte evidence pembayaran, NIK lengkap, atau PII peserta berlebihan. Catat aktor, entity target, data subject opsional, aksi/hasil/waktu, korelasi request, serta alasan/dasar hukum untuk akses atau disclosure sensitif.
+- Payload audit harus disanitasi: jangan menyimpan password hash, token, MFA secret, recovery code, byte evidence pembayaran, NIK lengkap, atau PII peserta berlebihan. Catat actor_type + actor_user_id atau actor_reference, entity target, data subject opsional, action/outcome/time, request/job correlation, serta alasan/dasar hukum untuk akses atau disclosure sensitif. Before/after/metadata harus mengikuti allowlist per action dan tidak menyimpan full entity snapshot.
 - `finance_adjustments.reference_type/reference_id` dan `audit_events.entity_type/entity_id` adalah pointer audit non-FK yang dinyatakan secara eksplisit, bukan relasi yang dijamin database.
 - `idempotency_records.response_reference` juga pointer non-FK agar dapat dipakai lintas use case; hasil harus diotorisasi ulang saat replay.
 
