@@ -292,56 +292,29 @@ Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `acti
 
 Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. API tidak menambahkan status `EXPIRED` baru pada PaymentInstruction: status instruksi tersimpan menjadi `REVOKED`, Booking menjadi `EXPIRED`, dan alokasi kapasitas menjadi `RELEASED`. Aturan 15 menit untuk instruksi awal tidak menentukan masa berlaku instruksi `BALANCE` berikutnya.
 
-### 4.4 Intent unggahan bukti pembayaran
+### 4.4 Pembayaran otomatis melalui Midtrans — NUN V1
 
-| Metode & path | Aktor | Permintaan | Respons | Aturan |
-|---|---|---|---|---|
-| POST `/public/bookings/{bookingReference}/payment-return-payout-attempts/{attemptId}/proof-upload-intents` | Cookie `PublicBookingAccessGrant` valid; rate-limited | `originalFilename`, `mimeType`, `sizeBytes`, `checksum` | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server creates purpose PAYMENT_PROOF + visibility RESTRICTED; no client purpose; object remains quarantined until scan CLEAN |
+NUN V1 menggunakan Midtrans sebagai jalur pembayaran pelanggan. Pelanggan tidak mengunggah foto struk, screenshot QRIS, bukti transfer, atau file pembayaran lain. Tidak ada endpoint publik \`payment-proof-upload-intents\`, \`payment-submissions\`, atau akses binary \`PAYMENT_PROOF\` untuk checkout NUN V1.
 
-Upload intent merupakan bagian dari alur pembayaran website NUN yang sama, bukan hosted checkout atau payment link terpisah. Asset bukti yang kedaluwarsa/tidak terpasang direkonsiliasi oleh proses pembersihan media; asset bukti tidak dapat dipasang ke Booking lain atau purpose lain.
+Backend membuat instruksi/transaksi provider berdasarkan PaymentObligation dan payment stage FULL, DEPOSIT, atau BALANCE. \`order_id\`/provider reference harus terikat pada satu Booking, PaymentObligation, dan stage; nominal/currency ditentukan backend dan tidak pernah diterima sebagai nilai otoritatif dari browser.
 
-### 4.5 Mengirim bukti pembayaran
+Notifikasi provider diproses melalui adapter Midtrans terautentikasi:
+- Validasi signature/authenticity, provider, order/reference, nominal, currency, status provider yang diakui, dan timestamp transaksi.
+- Verifikasi status melalui Get Status API bila callback tidak lengkap, meragukan, tidak berurutan, atau perlu rekonsiliasi. Redirect/return browser bukan bukti pembayaran.
+- Deduplikasi event provider dengan idempotency scope yang stabil dan unique provider transaction reference. Callback berulang tidak membuat transaksi/alokasi ganda.
+- \`received_at\` berasal dari timestamp transaksi provider yang tervalidasi, bukan waktu webhook diterima.
+- PaymentTransaction hanya diakui bila status provider sukses dan nominal/currency/stage cocok dengan instruksi aktif. Ketidaksesuaian atau callback atas Booking yang sudah EXPIRED/CANCELLED masuk PaymentException/reconciliation; tidak mengaktifkan Booking atau kapasitas otomatis.
+- Provider callback tidak boleh mengirim status Booking/PaymentObligation yang akan langsung dipercaya; backend menghitung transisi dari fakta provider yang tervalidasi.
 
-| Metode & path | Aktor | Request | Response |
-|---|---|---|---|
-| POST `/public/bookings/{bookingReference}/payment-submissions` | Verified Booking access; Idempotency-Key | `paymentStage`, `submittedAmount`, `transferReference?`, `transferredAt?`, `proofUploadIntentId` | Submission ID/status, submitted amount, stage |
+### 4.5 Rekam transaksi dan audit Finance
 
-Aturan:
-- Submission is a claim, not recognized money.
-- Media bukti harus dibuat melalui alur upload Payment dengan purpose PAYMENT_PROOF dan visibility RESTRICTED yang ditetapkan server, dipindai malware, dan tidak dapat diakses publik. Asset CMS_CONTENT/CATALOG_CONTENT tidak dapat dipasang sebagai bukti pembayaran.
-- `submittedAmount` mencatat nominal yang diklaim telah ditransfer pelanggan; nilai ini tidak menggantikan nominal tahap yang dihitung server.
-- Submission yang ditolak dapat dikirim ulang sebagai klaim baru untuk tahap tersebut. Tahap yang sudah diterima tidak dapat dikirim ulang sebagai transaksi yang diakui lainnya.
-- Idempotency key dan payload yang sama tidak membuat submission duplikat.
-- Public caller cannot change PaymentObligation, PaymentTransaction, Booking status or refund state.
+PaymentTransaction merupakan fakta uang yang diakui dan menjadi sumber Finance CMS. Simpan referensi provider/order, stage, amount, currency, status/fakta settlement yang relevan, \`received_at\`, serta relasi Booking/PaymentObligation. Simpan metadata event/idempotency dan AuditEvent yang cukup untuk menelusuri callback serta hasil validasi; jangan menyimpan secret, full raw payload yang tidak diperlukan, atau PII berlebihan pada log/AuditEvent.
 
-### 4.6 Membaca bukti pembayaran
+PaymentTransactionParticipantAllocation tetap dibuat immutable oleh backend dari price snapshot dan stage. Jumlah seluruh alokasi harus sama persis dengan nominal PaymentTransaction. Finance membaca PaymentTransaction, allocation, PaymentException, Refund/Payout, dan reconciliation; Finance tidak mengubah source facts atau memutuskan status pembayaran.
 
-| Metode & path | Permission | Permintaan | Respons | Aturan |
-|---|---|---|---|---|
-| GET `/admin/payments/submissions/{submissionId}/proof` | `payment.submission.proof.read` + Booking scope | Purpose/reason | Akses baca PAYMENT_PROOF berumur pendek | Pembacaan binary terpisah dari metadata submission dan verifikasi |
+### 4.6 Batas MediaAsset pembayaran
 
-## 5. Verifikasi pembayaran dan transaksi yang diakui
-
-| Metode & path | Permission | Permintaan | Respons |
-|---|---|---|---|
-| GET `/admin/payments/submissions` | `payment.submission.read` | Filters: stage, status, booking reference, date range | Submission metadata; proof access separately scoped |
-| GET `/admin/payments/submissions/{submissionId}` | `payment.submission.read` | — | Submission metadata; binary proof requires separate `payment.submission.proof.read` with Booking scope and audit |
-| POST `/admin/payments/submissions/{submissionId}/verification` | `payment.submission.verify` + fresh MFA step-up | `decision` ACCEPTED/REJECTED, `verifiedAmount?`, `reason` | PaymentVerification + recognized transaction summary if accepted |
-
-On ACCEPTED:
-1. Baca `departure_id` Booking tanpa lock, kunci Departure terlebih dahulu, lalu kunci Booking dan validasi ulang bahwa `Booking.departure_id` masih cocok dengan Departure yang dikunci. Jika tidak cocok, rollback dan ulangi menggunakan Departure terbaru. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai kontrak transaksi.
-2. Validate stage is allowed and not already recognized.
-3. Verify actual received funds and expected stage amount.
-4. Create PaymentVerification ACCEPTED and exactly one PaymentTransaction atomically.
-5. Hitung ulang kewajiban dan terapkan transisi Booking yang diizinkan. Saat Booking menjadi `CONFIRMED`, row peserta menjadi eligible untuk manifest Departure melalui pembacaan Booking dan CapacityAllocation yang eligible. Jangan membuat record attendance/check-in atau memanggil attendance port.
-6. Write AuditEvent and OutboxMessage.
-
-On REJECTED:
-- Record reason/actor/time.
-- Do not create PaymentTransaction.
-- Submission lama tetap menjadi riwayat terminal; pelanggan dapat mengirim klaim baru untuk tahap tersebut.
-
-Underpayment/overpayment masuk penanganan PaymentException dan tidak boleh otomatis menandai tahap/kewajiban sebagai lunas. Desain persistence receipt, aplikasi receipt ke PaymentTransaction, resolusi/pengembalian dana, status, audit, dan rekonsiliasi telah ditetapkan pada spesifikasi Domain dan Database. Migration serta runtime belum tersedia; kontrak tidak boleh dianggap terimplementasi sebelum keduanya dibuat dan diuji.
+\`PAYMENT_PROOF\` dan PaymentSubmission merupakan capability generik untuk instalasi yang secara eksplisit memakai metode pembayaran manual; keduanya tidak digunakan atau diaktifkan pada NUN V1 Midtrans. Jangan membuat MediaAsset, upload intent, atau storage object untuk bukti transaksi Midtrans. \`REFUND_PROOF\` tetap digunakan bila NUN melakukan refund/return-funds secara manual dan membutuhkan bukti payout yang diunggah Admin.
 
 ## 6. Exception pembayaran dan rekonsiliasi dana
 
