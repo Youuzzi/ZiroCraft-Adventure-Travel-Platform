@@ -630,3 +630,13 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - `auth.controller.ts` saat ini menyediakan login/logout/me; tidak ada password reset/change endpoint pada main.
 - `packages/database/prisma/schema.prisma` belum memiliki UserInvitation atau PasswordResetToken model. Target schema yang ditambahkan di dokumen tetap additive dan belum diimplementasikan.
 - Kontrak mempertahankan scrypt baseline untuk V1; perubahan algoritma/parameter wajib memakai encoded-hash versioning dan controlled rehash/migration.
+
+
+### Validasi kontrak dan traceability
+
+- IAM-PASS-001..014 dan IAM-BOOT-001..012 seluruhnya terdefinisi pada Backend Testing Specification.
+- Backend Data Traceability menghubungkan reset password, password change, first Owner bootstrap, dan last privileged operator recovery ke acceptance test ID masing-masing.
+- Data Dictionary, Logical Schema, dan DDL Design konsisten menandai `password_reset_tokens` sebagai target additive; `identity.bootstrap.owner.completed` adalah marker non-secret pada app_settings.
+- API Contracts membedakan endpoint self-service password reset/change dari non-HTTP Owner bootstrap command; tidak ada Admin endpoint untuk menetapkan password user lain.
+- Owner bootstrap MFA gate, invitation acceptance, role assignment fixed, two-person break-glass, session revocation, dan audit boundary direkonsiliasi pada Identity Spec, Authorization Matrix, Use Case Catalog, API, Testing, dan Traceability.
+- Validasi dilakukan terhadap branch docs-first; seluruh target schema dan endpoint tetap belum diimplementasikan pada main.
