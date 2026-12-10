@@ -105,7 +105,7 @@ Asset bukti/lampiran keuangan tidak boleh digunakan ulang pada record sumber yan
 
 ### 4.3 Persistensi intent upload yang terikat pada domain
 
-`MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe dasar beserta penegakan target-binding telah diimplementasikan pada `main` melalui PR #46. Target `payment_exception_id` untuk bukti RETURN_FUNDS belum ada di `main` dan memerlukan migration additive; lihat Data Dictionary/DDL untuk pemisahan baseline dan target.
+`MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe dasar beserta penegakan target-binding telah diimplementasikan pada `main` melalui PR #46. Target `payment_exception_id` untuk bukti RETURN_FUNDS belum ada di `main` dan memerlukan migration additive untuk typed FK/CHECK serta claim/source-binding ke PaymentException dan resolution RETURN_FUNDS yang tepat. Perluasan financial target ini terpisah dari sembilan association/media-integrity guards SG-008 baseline; Team Directory menambahkan guard purpose asosiasi kesepuluh.
 
 Field yang diusulkan:
 - `id uuid PK`, `media_asset_id uuid UNIQUE NOT NULL`, `purpose varchar(32) NOT NULL`
