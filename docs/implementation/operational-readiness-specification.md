@@ -168,7 +168,7 @@ Setiap request/job/event minimal membawa:
 Jangan log:
 - password, session cookie/token, MFA/TOTP/recovery code;
 - encryption key, provider credential, connection string;
-- full NIK, participant identity document, payment proof, Restricted Evidence;
+- full NIK dan field identitas peserta (bukan foto/scan KTP pada NUN V1), payment proof, serta Restricted Evidence hanya bila instalasi mengaktifkan use case yang sah;
 - raw request/response payload yang belum disanitasi;
 - private phone/email bila tidak dibutuhkan untuk debugging.
 
