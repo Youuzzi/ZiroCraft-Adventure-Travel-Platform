@@ -543,7 +543,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 
 ## PAY-RECON — Payment source reconciliation acceptance tests
 
-- **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException, and unapplied receipt.
+- **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException receipt/application queue as a standalone source, and unapplied receipt. A finalized PaymentExceptionResolution RETURN_FUNDS is accepted only through the separate PAYMENT_EXCEPTION_RETURN source type, never as inflow.
 - **PAY-RECON-002 — canonical outgoing sources:** accept successful RefundPayout only for refund outflow and finalized PaymentExceptionResolution RETURN_FUNDS only for exception-return outflow; reject PENDING/FAILED payout attempts, non-return resolutions, and selecting both attempt and linked successful payout as separate facts.
 - **PAY-RECON-003 — typed source identity:** require exactly one source type/FK pair; reject mismatched type, both FKs, neither FK, missing source, and cross-installation/source scope.
 - **PAY-RECON-004 — statement-line uniqueness:** same provider/account/statement-line tuple cannot be attached to a second source or ReconciliationRecord, including concurrent requests.
