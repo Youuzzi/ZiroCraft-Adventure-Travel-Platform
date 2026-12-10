@@ -49,7 +49,7 @@
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
 |---|---|---|
-| `identity.user.read` | Membaca daftar/detail staf | Data minimum; tidak membuka credential/session secret |
+| `identity.user.read` | Membaca direktori staf dan metadata minimum | Filter/pagination allowlist; status lifecycle boleh ditampilkan; tidak membuka password/hash, session secret, MFA/recovery secret, invitation/reset token, atau PII yang tidak diperlukan |
 | `identity.user.invite` | Mengundang staf | Hanya role/permission yang boleh didelegasikan oleh actor |
 | `identity.user.manage` | Suspend, reactivate, atau disable sesuai lifecycle | Fresh TOTP step-up, reason, Idempotency-Key, audit atomik; self-suspend/self-disable ditolak; disable terminal |
 | `identity.session.revoke` | Mencabut seluruh session user lain | Fresh TOTP step-up, reason, Idempotency-Key; termasuk MFA_PENDING; tidak mengaktifkan ulang session |
