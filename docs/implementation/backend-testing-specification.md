@@ -112,6 +112,9 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-EXCEPTION-012 | Actor tanpa permission/scope mencoba membaca atau menyelesaikan exception; response memuat data peserta | Ditolak sesuai scope; exception tidak menyimpan PII peserta dan response memask/membatasi field sensitif |
 | PAY-EXCEPTION-013 | Satu receipt exception diaplikasikan sebagian ke tahap lalu sisa dana dikembalikan, atau beberapa resolusi RETURN_FUNDS dibuat | Total kumulatif aplikasi + RETURN_FUNDS tidak melebihi `received_amount`; setiap operasi mengunci exception dan menolak over-disposition |
 | PAY-EXCEPTION-014 | Aplikasi/resolusi receipt yang sama di-replay atau dua Admin memproses sisa dana secara bersamaan | Idempotency/unique source reference dan lock exception mencegah double-apply/double-return; ledger tetap append-only |
+| PAY-EXCEPTION-015 | RETURN_FUNDS baru difinalisasi setelah transfer sukses | PaymentExceptionResolution menjadi canonical cash-out fact hanya setelah successful completion; pending/failed attempt tidak dihitung |
+| PAY-EXCEPTION-016 | Transfer RETURN_FUNDS gagal lalu dicoba ulang | Setiap attempt immutable, retry memakai attempt_number baru, tidak membuat resolution/cash-out ganda |
+| PAY-EXCEPTION-017 | Reconciliation memilih PaymentException RETURN_FUNDS | Hanya finalized RETURN_FUNDS resolution dapat dipilih sebagai typed source; exception receipt/attempt ditolak |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat tepat 50% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
@@ -298,8 +301,6 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
 
-- **PAY-RECON-009 — Reconciliation terhadap PaymentException RETURN_FUNDS yang finalized | Tepat satu typed source `paymentExceptionResolutionId`; amount/currency cocok dan cumulative ceiling ditegakkan | 
-- **PAY-RECON-010 — Reconciliation terhadap pending/failed return attempt atau non-RETURN_FUNDS resolution | Ditolak; tidak ada statement-line claim atau reconciliation row |
 
 ## 9.1 Pengujian RBAC, delegation, dan role lifecycle
 
@@ -537,6 +538,8 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **PAY-RECON-006 — amount/currency ceiling:** positive amount and matching currency required; partial match allowed; cumulative reconciled amount cannot exceed PaymentTransaction/RefundPayout amount under source-row lock.
 - **PAY-RECON-007 — discrepancy isolation:** unmatched, duplicate, amount mismatch, date mismatch, or wrong currency creates discrepancy/audit finding only; no PaymentTransaction, RefundPayout, Booking, PaymentObligation, Refund, or cash-recognition mutation.
 - **PAY-RECON-008 — immutable correction:** no update/delete; unmatch/reversal and re-match require explicit new audited/idempotent records and a distinct or formally released statement-line identity.
+- **PAY-RECON-009 — exception return source:** finalized PaymentExceptionResolution RETURN_FUNDS can be selected as the one PAYMENT_EXCEPTION_RETURN source; pending/failed attempts and non-return resolutions are rejected.
+- **PAY-RECON-010 — exception return ceiling:** currency/amount match and cumulative reconciliation ceiling are enforced under resolution source lock.
 
 ## FIN-RECON — Finance reconciliation acceptance tests
 
@@ -546,6 +549,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-RECON-004 — replay behavior:** exact replay is idempotent; altered payload on same statement identity is a conflict.
 - **FIN-RECON-005 — cumulative source ceiling:** concurrent partial matches cannot exceed the canonical source amount.
 - **FIN-RECON-006 — payout eligibility:** only successful RefundPayout counts; failed/pending attempts never enter outgoing reconciliation or cash totals.
+- **FIN-RECON-011 — exception return outflow:** finalized PaymentExceptionResolution RETURN_FUNDS is a separately labelled outgoing-cash sub-metric; pending/failed return attempts are excluded.
 - **FIN-RECON-007 — exception receipt non-duplication:** PaymentException receipt is not separately counted after application into PaymentTransaction; unresolved exception remains a separate unapplied-receipt measure.
 - **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction once for incoming and RefundPayout once for outgoing; never add linked ReconciliationRecord or payout attempt amounts.
 - **FIN-RECON-009 — discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
