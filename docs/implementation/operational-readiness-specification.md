@@ -198,7 +198,7 @@ Ambang alert, jam paging, kontak eskalasi, SLO, dan target uptime tetap menjadi 
 - Frekuensi backup database, kemampuan PITR, retensi, backup/versioning object storage, dan strategi lintas region ditentukan setelah provider dipilih.
 - RPO/RTO harus disepakati sebelum production launch.
 - Latihan restore berkala wajib dilakukan; hasil, durasi, rentang kehilangan data, operator, dan tindakan korektif dicatat.
-- Backup bukan pengganti arsip Restricted Evidence atau historical records.
+- Backup bukan pengganti historical records. Arsip Restricted Evidence hanya relevan bagi instalasi yang mengaktifkan capability tersebut; NUN V1 tidak menggunakannya.
 - Penghapusan/anonymization harus memiliki kebijakan propagasi ke backup sesuai dasar hukum; jangan menjanjikan pemulihan data yang telah dihapus permanen.
 - Prosedur pemulihan mencakup database, object storage, versi secret/key, API, worker, DNS, dan integrasi notifikasi/provider.
 
@@ -210,7 +210,7 @@ Runbook minimum untuk insiden:
 - Kompromi session/token: revoke sesi terdampak, investigasi sumber, dan rotasi secret terkait bila diperlukan.
 - Kompromi/kehilangan MFA encryption key: ikuti runbook rotasi/pemulihan berbasis versi; tidak boleh ada bypass plaintext.
 - Insiden pembayaran: bekukan workflow verifikasi/payout yang terdampak, rekonsiliasi transaksi sumber, dan pertahankan bukti serta AuditEvent.
-- Insiden pengungkapan Restricted Evidence: batasi akses, pertahankan Legal Hold bila sesuai, dokumentasikan penerima/scope/dasar akses, dan lakukan pemberitahuan mengikuti kebijakan hukum yang berlaku.
+- Insiden pengungkapan Restricted Evidence (bila capability diaktifkan pada instalasi terkait): batasi akses, pertahankan Legal Hold bila sesuai, dokumentasikan penerima/scope/dasar akses, dan lakukan pemberitahuan mengikuti kebijakan hukum yang berlaku.
 - Kebocoran data: isolasi permukaan/storage terdampak, pertahankan log yang telah disanitasi, nilai subjek/kategori data/dasar hukum, dan jalankan proses respons/legal.
 - Gangguan provider: pertahankan state transaksi sumber secara durable, lakukan retry melalui Outbox, dan hindari efek bisnis duplikat.
 - Kegagalan database/storage: hentikan write yang tidak aman dan pulihkan hanya melalui rencana recovery yang disetujui.
