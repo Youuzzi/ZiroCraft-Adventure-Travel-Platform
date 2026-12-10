@@ -70,7 +70,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `domain/ddl-readiness-and-open-decisions.md` | Readiness, preflight, keputusan terbuka sebelum DDL | Belum diaudit penuh |
 | `domain/status-lifecycle-catalog.md` | Status allowlist, transition, actor, precondition | Belum diaudit penuh |
 | `domain/transaction-and-state-boundaries.md` | Batas aggregate, state, atomic operation | Audit penuh selesai; reschedule row dipindahkan ke tabel utama dan COMPLETED vs ABORTED dipisah tanpa Booking/Payment side effect pada abort |
-| `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Belum diaudit penuh |
+| `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Cross-audit ABORTED tanpa Booking/Payment side effect dan proof RETURN_FUNDS terikat payout attempt diselaraskan; seluruh transaksi masih perlu audit penuh |
 | `domain/README.md` | Indeks, urutan baca, otoritas dokumen domain | Audit penuh selesai; indeks domain dan rujukan dokumen cocok dengan struktur aktual |
 
 ### API
@@ -78,8 +78,8 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Belum diaudit penuh |
-| `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Belum diaudit penuh |
-| `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Belum diaudit penuh |
+| `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit summary endpoint RETURN_FUNDS kini mengikuti payout attempt; ABORTED decision reference ditutup; audit seluruh API masih berjalan |
+| `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Cross-audit membuktikan proof upload/read terikat PaymentExceptionReturnPayoutAttempt dan resolution RETURN_FUNDS hanya setelah payout sukses; full route review masih berjalan |
 | `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Belum diaudit penuh |
 | `api/api-contracts-operations-finance-outbox-v1.md` | Operations, Crew, Finance, Outbox API | Belum diaudit penuh |
 | `api/authentication-and-authorization.md` | Auth/session/MFA API dan access contract | Belum diaudit penuh |
@@ -89,7 +89,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD, TeamMemberProfile CMS ownership | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
-| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Cross-audit abort SOP, no KTP upload, TeamMemberProfile ownership, and PaymentException payout-attempt target aligned; full transaction/interface audit remains |
+| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Cross-audit abort boundary, PaymentException payout-attempt proof, dan lock order diselaraskan; full interface/transaction audit masih berjalan |
 | `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Cross-audit identitas/KTP dan checkout selesai; audit use case penuh masih berjalan |
 | `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Belum diaudit penuh |
 | `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Tabel orphan diperbaiki; Team Directory dan SG-008 count diselaraskan; 346 target test IDs belum terjabarkan pada testing spec dan tetap placeholder, bukan evidence |
