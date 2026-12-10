@@ -132,7 +132,7 @@ Jangan mengarang endpoint hanya untuk mengisi matriks; tetapkan bentuk kontrak d
 | SG-006 | Penggunaan/penghapusan index expiry MFA challenge | Selesai: index yang tidak digunakan dihapus; expiry challenge ditegakkan melalui pencarian row dan TTL challenge yang dibatasi |
 > Desain kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT dan CATALOG_CONTENT merupakan purpose terpisah; purpose bukti keuangan diisolasi dan RestrictedEvidence tetap berada pada subsistem tersendiri.
 
-| SG-008 | Klasifikasi purpose MediaAsset dan association guard; RestrictedEvidence tetap terpisah | Migration purpose Prisma + MediaAssetUploadIntent dan seluruh delapan DB association guard sudah digabung melalui PR #46; preflight read-only DB/storage target serta runtime provider/scanner masih wajib sebelum aktivasi CMS/Media |
+| SG-008 | Klasifikasi purpose MediaAsset dan association guard; RestrictedEvidence tetap terpisah | Migration purpose Prisma + MediaAssetUploadIntent dan sembilan DB association/media-integrity guards baseline sudah digabung melalui PR #46; preflight read-only DB/storage target serta runtime provider/scanner masih wajib sebelum aktivasi CMS/Media |
 
 Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi Schema Gaps](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](./restricted-evidence-and-checkout-upload-contract.md).
 
