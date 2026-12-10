@@ -153,7 +153,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 
 ## 7. Integrasi media Admin SG-008
 
-### 6.1 Pustaka media CMS
+### 7.1 Pustaka media CMS
 
 - UI media CMS hanya memanggil route list/read/upload/complete/attach khusus CMS.
 - Server menetapkan `CMS_CONTENT`; UI tidak mengirim purpose atau visibility sebagai field tepercaya.
@@ -163,14 +163,14 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 - Preview menggunakan response delivery berotorisasi dan berumur pendek, bukan storage key atau URL bucket permanen.
 - Hubungkan media hanya melalui workflow resource/revision CMS. Tampilkan usage role dan status publikasi dari server.
 
-### 6.2 Pustaka media Catalog
+### 7.2 Pustaka media Catalog
 
 - Catalog menggunakan route khusus Catalog dan hanya menerima `CATALOG_CONTENT`.
 - Jangan menggunakan ulang endpoint list CMS atau mengizinkan pemilihan lintas domain.
 - Hubungkan ke entity/revision Catalog dan usage role yang tepat.
 - Ketersediaan publik bergantung pada CLEAN + PUBLIC + revision publikasi aktif dan usage role yang diizinkan.
 
-### 6.3 Lampiran Payment, Refund, dan Finance
+### 7.3 Lampiran Payment, Refund, dan Finance
 
 - Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.
 - Payment menggunakan PAYMENT_PROOF; Refund menggunakan REFUND_PROOF; Finance menggunakan EXPENSE_ATTACHMENT. Purpose dan visibility RESTRICTED ditetapkan server.
@@ -179,7 +179,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 - Asosiasi sumber belum boleh ditampilkan selesai sampai server mengonfirmasi claim satu kali.
 - Restricted Evidence/KTP bukan bagian dari pemilih MediaAsset atau pustaka media mana pun.
 
-## 7. State unggahan dan delivery SG-008
+## 8. State unggahan dan delivery SG-008
 
 | State | Perilaku UI |
 |---|---|
@@ -195,7 +195,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 
 Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Jangan menyimpan asset privat atau superseded pada cache publik client. Saat publish/unpublish atau penggantian media, ikuti perilaku cache invalidation/version dari server.
 
-## 8. Aksesibilitas, privasi, dan keamanan
+## 9. Aksesibilitas, privasi, dan keamanan
 
 - Label dan instruksi harus mengidentifikasi setiap participant slot tanpa menampilkan NIK pada DOM ID, analytics, atau telemetry.
 - Umumkan state unggahan/pemindaian asinkron kepada screen reader.
@@ -208,7 +208,7 @@ Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Ja
 - Jangan melewati otorisasi API dengan menganggap tombol tersembunyi sudah cukup sebagai kontrol keamanan.
 - Ikuti permission dan error dari server; pembatasan UI hanya untuk kemudahan penggunaan.
 
-## 9. Batas komponen dan state frontend
+## 10. Batas komponen dan state frontend
 
 Unit UI logis yang disarankan:
 - CheckoutContextController
@@ -226,7 +226,7 @@ Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori da
 
 Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
 
-## 10. Kriteria penerimaan frontend
+## 11. Kriteria penerimaan frontend
 
 ### SG-001
 - Jalur Open Trip dan Private Trip menggunakan typed context target yang tepat.
@@ -253,7 +253,7 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - Permission metadata dan binary read dibedakan.
 - Perilaku expiry, retry, penghapusan, dan cache invalidation mengikuti response server.
 
-## 11. Dokumen terkait
+## 12. Dokumen terkait
 
 - [Spesifikasi Implementasi Runtime SG-001](./sg-001-runtime-implementation-specification.md)
 - [Spesifikasi Implementasi Runtime Media SG-008](./sg-008-media-runtime-implementation-specification.md)
