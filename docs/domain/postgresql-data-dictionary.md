@@ -258,7 +258,7 @@ Runtime penyimpanan/scanner media, preflight database/storage target yang sudah 
 
 SG-003 tidak memiliki kebutuhan persistence operasional PRE_TRIP; jangan menambahkan DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active hanya untuk PRE_TRIP.
 
-SG-004 memerlukan record persistence roster kru Departure yang sederhana. Field dan constraint yang ditetapkan dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md). Migration persistence, pemetaan tabel fisik, indeks, dan implementasi FK masih harus dibuat dan ditinjau. Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah.
+SG-004 memerlukan record persistence roster kru Departure yang sederhana. Field dan constraint yang ditetapkan dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md). Migration persistence, pemetaan tabel fisik, indeks, dan implementasi FK masih harus dibuat dan ditinjau. Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah sebagai schema yang sudah ada, tetapi tidak digunakan/dibuat oleh runtime atau API NUN V1; deferred di luar scope roster sederhana.
 
 ## 13. Kontrak manifest dan riwayat Departure
 
