@@ -490,7 +490,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
 ### 15.2 Forfeiture H-3 dan pembatalan H-0
-- Peserta yang tidak melunasi sisa kewajibannya sampai H-3 berubah menjadi FORFEITED; slot dan seluruh nominal yang telah dibayar untuk peserta tersebut hangus tanpa refund.
+- Peserta ACTIVE yang masih memiliki remainingAmount saat H-3 berubah menjadi FORFEITED; slot dan paid-share hangus tanpa refund, unpaid remainder tidak lagi ditagih, peserta lain yang telah lunas tetap ACTIVE.
 - Peserta lain dalam Booking yang sama tetap aktif bila kewajibannya terpenuhi.
 - H-0 cancellation menghasilkan refund 0%, status peserta terminal, dan slot hangus.
 - Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
