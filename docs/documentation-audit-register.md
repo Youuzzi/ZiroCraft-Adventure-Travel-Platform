@@ -1014,3 +1014,8 @@ Kontrak MakeMediaPublic kini memakai target additive `MediaAsset.updated_at` seb
 ## Rekonsiliasi status implementasi MFA self-service vs Admin-assisted reset — 11 Desember 2026
 
 Cross-audit Identity menemukan row `IAM-006..009` di Data Traceability memberi status implemented pada rentang yang juga mencakup `IAM-009` (MFA credential revoke/replace oleh Admin), padahal Use Case Catalog, Authorization Matrix, API, dan Identity Security Specification menahan operasi tersebut pada policy gate `IAM-019` dan tidak mengizinkan endpoint V1. Row kini dipersempit menjadi `IAM-006..008` untuk MFA self-service, termasuk recovery-code rotation `IAM-008`; `IAM-009` tetap hanya tercakup pada policy-gate row bersama IAM-019. Acceptance testing generik juga kini membedakan pencabutan session pada suspend/disable/password change dari MFA credential replacement yang hanya boleh dilakukan setelah policy Admin-assisted recovery disetujui. Tidak ada perubahan runtime/schema; audit status tidak dinaikkan.
+
+
+## Rekonsiliasi owner data live manifest vs Departure History — 11 Desember 2026
+
+Cross-audit Operations menemukan `DepartureHistoryParticipant` tercantum sebagai owner data pada row `OPS-001` ParticipantManifest di Data Traceability, padahal kontrak API dan audit lifecycle mendefinisikan live manifest dari Booking CONFIRMED, BookingParticipant ACTIVE, dan CapacityAllocation ACTIVE yang cocok dengan Departure. `DepartureHistoryParticipant` hanya dimiliki `OPS-008` DepartureHistory sebagai snapshot historis immutable yang difinalisasi terpisah; bukan input live manifest dan bukan attendance. Row OPS-001 kini hanya mencantumkan Departure, Booking, BookingParticipant, dan CapacityAllocation. Tidak ada perubahan runtime/schema; status audit tidak dinaikkan.
