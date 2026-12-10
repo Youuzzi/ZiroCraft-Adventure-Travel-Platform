@@ -188,3 +188,7 @@ Inspeksi langsung `packages/database/prisma/schema.prisma` dan migration SG-001 
 - PAY-ALLOC-007..012 kini didefinisikan untuk zero-sum, scope integrity, nonnegative conservation, refund backing, race condition, dan idempotency.
 - Data Traceability PAY-011/PAY-012 diperbarui untuk mencerminkan gap Prisma main dan test IDs yang kini benar-benar didefinisikan.
 - Semua perubahan hanya dokumentasi; tidak ada perubahan Prisma, migration SQL, database, atau runtime.
+
+### 7.1 Gross obligation vs collectible balance
+
+`PaymentObligation.amount_due` tetap gross Booking snapshot. CollectibleBalance untuk penagihan dihitung dari remainingAmount peserta ACTIVE; peserta FORFEITED dikeluarkan dari collectible balance tanpa mengubah gross amount_due atau transaksi historis. Status PaymentObligation tetap mengukur coverage terhadap gross amount_due dan bukan ukuran collectible outstanding. Unpaid share peserta CANCELLED sebelum H-3 memerlukan keputusan NUN; jangan mengasumsikan apakah nilai itu dihapus dari atau tetap menjadi bagian BALANCE rombongan.
