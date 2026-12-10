@@ -513,3 +513,11 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Finance report/export kini memiliki allowlist, date/currency semantics, aggregate-before-join, idempotency, metadata audit, scoped download, dan PII minimization.
 - Acceptance tests FIN-OVERVIEW-001..008, FIN-EXPENSE-001..010, FIN-ADJUSTMENT-001..008, dan FIN-REPORT-001..010 telah ditambahkan; traceability FIN-001/002/003/004/006 diperbarui.
 - Dokumen yang diperbarui: Transaction Specification, Finance API Contract, Data Dictionary, DDL Design, Use Case Catalog, Authorization Matrix, Data Traceability, Backend Testing Specification, Audit Register. Target kontrak/schema saja; tidak ada Prisma, migration, database, atau runtime changes.
+
+
+### Audit Finance report export job persistence — 10 Desember 2026
+
+- FIN-006 traceability sebelumnya menyebut ExportJob, tetapi Data Dictionary dan DDL Design tidak memiliki tabel/job persistence; API hanya menyatakan export job/reference tanpa status lifecycle, expiry, artifact privacy, atau download endpoint.
+- Kontrak kini menambahkan FinanceReportExportJob dengan immutable normalized filter/date/currency/report/format snapshot, status lifecycle, row count, private storage key/checksum, idempotency, actor, timestamps, dan expiry.
+- Download dipisahkan ke permission `finance.report.download`; hanya job SUCCEEDED dan belum expired dengan requester/resource scope yang valid dapat menerbitkan short-lived URL. Artifact selalu private/encrypted; public URL tidak disimpan.
+- FIN-REPORT-011..012 ditambahkan; traceability FIN-006 diperbarui. Ini target schema/API/acceptance contract saja; belum ada Prisma model, migration, atau runtime.
