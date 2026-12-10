@@ -149,7 +149,8 @@
 | `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction or successful RefundPayout; statement/account references masked as needed |
 | `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
 | `finance.report.read` | Read report projections | Allowlisted report keys/filters; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
-| `finance.report.export` | Create/download export | Step-up/approval per policy; export idempotency; actor/filter/format/row count metadata; audit creation and download; PII minimized |
+| `finance.report.export` | Create/read own scoped export job status | Step-up/approval per policy; export idempotency; actor/filter/format/row count metadata; audit creation; PII minimized |
+| `finance.report.download` | Download successful export | Fresh step-up per policy; requester/resource scope; SUCCEEDED + not expired; short-lived private URL; audit download |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
 | `outbox.read` | Memantau Outbox metadata | Payload/error redacted; no secrets/PII |
 | `outbox.replay` | Replay DEAD_LETTER Outbox | Fresh step-up, reason, immutable event identity, audit |
