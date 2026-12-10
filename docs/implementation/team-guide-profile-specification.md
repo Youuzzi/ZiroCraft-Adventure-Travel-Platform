@@ -43,7 +43,7 @@ Semua field konten bersifat opsional kecuali nama. UI menyembunyikan field berni
 - Perubahan profil mengikuti draft/published revision agar perubahan konten tidak mengubah halaman publik sebelum dipublikasikan.
 - Admin mengunggah foto melalui Media SG-008 dengan purpose CMS_CONTENT. Media harus CLEAN, PUBLIC, dan terikat ke revision profil sebelum tampil publik.
 - Admin bertanggung jawab atas kebenaran klaim pengalaman, jumlah trip, rating, ulasan, sertifikasi, keanggotaan, dan izin publikasi foto/biodata.
-- Nomor WhatsApp tujuan berasal dari kontak resmi instalasi/site configuration, bukan nomor pribadi anggota tim. Nomor kontak tidak disediakan oleh input profil publik.
+- Nomor WhatsApp tujuan berasal dari kontak resmi pada SiteConfigurationRevision yang dipublikasikan, bukan nomor pribadi anggota tim atau data source/draft. Nomor kontak tidak disediakan oleh input profil publik.
 
 ## 3. CTA WhatsApp — bukan booking
 
@@ -78,7 +78,7 @@ Untuk menjaga riwayat publikasi dan penggunaan ulang lintas klien, rancangan per
 - `TeamMemberProfile`: identitas stabil, slug, kategori, status aktif/arsip, urutan tampilan, dan pointer draft/published revision.
 - `TeamMemberProfileRevision`: snapshot immutable dari nama tampilan, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, serta referensi media.
 - Relasi media revision menggunakan pola owner/revision media yang eksplisit dan purpose `CMS_CONTENT`; jangan menyimpan binary pada PostgreSQL.
-- Kontak WhatsApp resmi berada pada SiteConfiguration/konfigurasi kontak instalasi yang sudah menjadi sumber kebenaran; tidak disalin ke setiap profil.
+- Kontak WhatsApp resmi berada pada snapshot `SiteConfigurationRevision` yang sedang dipublikasikan; bukan source/draft SiteConfiguration dan tidak disalin ke setiap profil. Jika belum ada snapshot published atau nomor resmi belum tersedia, API mengembalikan `cta: null`.
 - Statistik tim agregat dapat berada pada SiteConfigurationRevision atau konfigurasi halaman yang sesuai; bukan hasil query transaksi pada V1.
 
 ### 4.1 Kontrak field dan sumber kebenaran
@@ -151,7 +151,7 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Muta
 3. Field opsional kosong disembunyikan; klaim/statistik tidak dibuat otomatis.
 4. Admin dapat membuat, mengubah, mengurutkan, publish, unpublish, dan archive profil melalui Admin Dashboard sesuai permission.
 5. Draft tidak dapat diakses melalui endpoint publik atau cache publik.
-6. Foto hanya tampil jika MediaAsset CLEAN, PUBLIC, purpose CMS_CONTENT, dan terikat pada revision published.
+6. Foto hanya tampil jika MediaAsset CLEAN, PUBLIC, purpose CMS_CONTENT, dan terikat pada TeamMemberProfileRevision published yang ditunjuk published pointer dari profil ACTIVE.
 7. CTA menggunakan nomor resmi NUN dan pesan khas NUN yang menyebut nama serta jabatan/peran profil aktif.
 8. CTA hanya membuka WhatsApp; tidak membuat booking, request record, capacity allocation, payment, atau assignment.
 9. Profil publik tidak mengungkap data pribadi dan tidak menciptakan akun/role Identity.
