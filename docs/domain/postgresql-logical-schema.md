@@ -459,3 +459,12 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 - `mfa_credentials.last_accepted_counter` menyimpan counter TOTP terakhir yang dikonsumsi secara monotonik melalui conditional update.
 - `recovery_codes.revoked_at` membedakan kode yang dicabut saat rotation dari kode yang sudah digunakan.
 - `rate_limit_buckets` menyimpan HMAC scope dan counter per action/window; raw account identifier, IP, cookie, dan session token tidak disimpan.
+
+### Konsistensi ledger alokasi dan kompatibilitas Refund — 10 Desember 2026
+
+- `PaymentTransactionParticipantAllocation` dan `PaymentAllocationAdjustment` adalah target additive; keduanya belum tersedia pada Prisma/migration `main`.
+- Setiap transaksi agregat yang diakui dialokasikan ke seluruh peserta Booking berdasarkan snapshot harga dan payment stage; jumlah alokasi harus sama persis dengan transaksi sumber. Koreksi hanya melalui batch append-only zero-sum.
+- Adjustment wajib mempertahankan backing source Refund aktif: net allocation setelah seluruh adjustment tidak boleh lebih kecil daripada total source_amount yang telah dikomitmenkan oleh Refund REQUESTED/APPROVED/PROCESSING/PAID pada peserta dan transaksi yang sama.
+- Refund V1 baru bersifat participant-scoped dan harus mengacu pada BookingParticipant yang tepat. Satu Refund dapat memakai beberapa transaksi sumber melalui `refund_payment_transaction_sources` (misalnya DP dan BALANCE), tetapi setiap sumber harus memiliki allocation untuk peserta yang sama.
+- Prisma `main` masih memiliki `Refund.payment_transaction_id` NOT NULL dan belum memiliki `booking_participant_id` atau join source table. Migration additive harus mempertahankan pointer legacy sebagai nullable compatibility reference dan fail-closed bila mapping historis ke peserta/sumber dana tidak dapat diverifikasi; jangan mengarang data.
+- Precision `numeric(14,2)` hanya mendukung currency exponent 0–2. NUN V1 memakai IDR (0 digit pecahan), tanpa FX; currency exponent 3 memerlukan peningkatan precision sebelum diaktifkan.
