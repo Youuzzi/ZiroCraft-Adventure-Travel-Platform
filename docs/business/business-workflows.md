@@ -12,6 +12,16 @@
 - Frontend mengatur pengalaman pengguna, tetapi backend memvalidasi aturan dan izin.
 
 ## 2. Penjelajahan katalog publik
+
+### 2.1 Direktori Tim dan Profil Pemandu
+
+1. Pengunjung membuka halaman Tim untuk melihat anggota tim yang berstatus aktif dan telah dipublikasikan.
+2. Pengunjung dapat memfilter kategori Guide, Asisten, Porter, Dokumenter, atau Admin; kategori tanpa profil publik tidak ditampilkan.
+3. Pengunjung membuka detail profil untuk membaca biografi, pengalaman, spesialisasi, sertifikasi/kredensial, dan statistik editorial yang disediakan NUN.
+4. Tombol **Diskusikan Private Trip** membuka WhatsApp ke kontak resmi NUN dengan pesan awal yang menyebut nama anggota tim dan meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, serta durasi perjalanan.
+5. Percakapan dan tindak lanjut dilakukan oleh NUN di WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, alokasi kapasitas, pembayaran, atau penugasan guide dari CTA ini.
+6. Admin mengelola profil, foto, urutan, dan status publikasi melalui CMS. Foto mengikuti pipeline Media SG-008; statistik dan rating adalah input editorial, bukan agregasi transaksi/review otomatis.
+
 1. Pengunjung membuka website publik.
 2. Frontend meminta halaman terbit, destinasi, kategori pengalaman, dan katalog perjalanan.
 3. Pengunjung menggunakan filter yang tersedia.
