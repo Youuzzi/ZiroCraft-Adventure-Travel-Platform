@@ -656,7 +656,9 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-AUTH-005 — sensitive Finance writes:** Expense void, FinanceAdjustment create/reversal, and reconciliation create reject missing/stale step-up, missing reason/evidence where required, invalid source scope, or missing idempotency; no partial business mutation.
 - **FIN-AUTH-006 — audit fail-closed:** required AuditEvent failure rolls back Expense void, FinanceAdjustment, reconciliation, export authorization/download audit actions as specified; no unaudited sensitive transition is committed.
 
-### 9.2 Scheduling, capacity, reschedule, dan operator cancellation
+## Rangkaian pengujian tambahan lintas domain
+
+### Scheduling, capacity, reschedule, dan operator cancellation
 
 - **SCH-CAPACITY-015 — active allocation ownership:** setiap allocation ACTIVE harus menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED allocation boleh menunjuk Departure asal yang berbeda setelah reschedule.
 - **SCH-CAPACITY-016 — counter/ledger atomicity:** alokasi, pelepasan, dan perubahan unit memperbarui `departures.capacity_allocated` dan allocation ledger dalam satu transaksi; forced failure me-rollback keduanya.
@@ -680,7 +682,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **SCH-CANCEL-015 — no customer account:** Booker menyampaikan pilihan melalui kanal NUN; hanya Admin berwenang yang dapat mencatat keputusan, dengan actor/reason/audit. Tidak ada public endpoint, OTP, atau customer login.
 - **SCH-CANCEL-016 — module ownership:** Scheduling menulis event/resolution/allocation, Booking.CancelByOperator menulis Booking/BookingStatusHistory, dan Payment.CreateOperatorRefunds menulis Refund/source rows melalui command ports; tidak ada cross-module direct write.
 
-### 9.3 Private Trip Offer acceptance dan expiry race
+### Private Trip Offer acceptance dan expiry race
 
 - **BKG-PRIVATE-OFFER-017 — acceptance vs expiry:** acceptance dan expiry worker mengunci Request → access grant (bila dipakai) → Offer; database time `valid_until` menjadi otoritas. Hanya satu hasil terminal, dan Offer expired tidak dapat dikonversi walau worker belum berjalan.
 - **BKG-PRIVATE-OFFER-018 — accepted atomicity:** Departure, Booking, participants, snapshots, PaymentObligation, allocation GROUP, Request CONVERTED, Offer ACCEPTED/accepted_at, access-grant revocation, AuditEvent, dan Outbox commit bersama atau seluruhnya rollback.
@@ -689,7 +691,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **BKG-PRIVATE-OFFER-021 — immutable commercial snapshot:** perubahan master product/Meeting Point/itinerary setelah SENT tidak mengubah Offer; Booking mengambil nilai persis dari Offer accepted.
 - **BKG-PRIVATE-OFFER-022 — request closure:** close/cancel Request mencabut grant aktif dan menolak acceptance bersamaan tanpa Booking atau capacity allocation parsial.
 
-### 9.4 Manifest, execution, dan Departure History
+### Manifest, execution, dan Departure History
 
 - **OPS-MANIFEST-015 — active participant filter:** manifest hanya memasukkan Booking CONFIRMED, allocation ACTIVE yang cocok dengan Booking.departure_id, dan BookingParticipant ACTIVE; CANCELLED/FORFEITED tidak ditampilkan.
 - **OPS-MANIFEST-016 — reschedule visibility:** setelah reschedule commit, peserta hilang dari manifest Departure asal dan muncul pada manifest Departure tujuan tanpa duplikasi.
