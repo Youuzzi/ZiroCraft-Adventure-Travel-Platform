@@ -216,3 +216,21 @@ PR runtime di masa depan wajib:
 | MIDTRANS-REFUND-001 | Refund/Integration | Metode yang mendukung dan tidak mendukung refund API | Refund otomatis hanya bila didukung; jalur manual memiliki payout reference dan bukti |
 
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
+
+
+## 10. SG-001 cleanup test gate — tanpa KTP upload
+
+Audit terhadap `packages/database/prisma/tests` pada `main` menemukan `schema_catalog_assertions.sql` dan `sg008_media_purpose_behavior.sql`, tetapi belum ada dedicated PostgreSQL behavior probe untuk SG-001. Setelah migration cleanup, tambahkan probe SG-001 yang menguji:
+
+| Test ID | Skenario | Hasil wajib |
+|---|---|---|
+| SG001-NO-EVIDENCE-001 | Booking V1 lengkap dengan Booker attestation, seluruh peserta, dan slot valid tanpa RestrictedEvidence/upload | Commit berhasil; tidak ada record/file identitas yang dibuat. |
+| SG001-BOOKING-002 | Jumlah peserta kurang/lebih dari participant_count atau field wajib tidak lengkap | Commit ditolak oleh guard yang tetap aktif. |
+| SG001-SLOT-003 | Slot tidak ada, duplikat, atau berasal dari checkout context lain | Commit ditolak; tidak ada cross-context binding. |
+| SG001-CONTEXT-004 | Completion context dengan Booking target/count yang tidak cocok atau slot count tidak tepat | Commit ditolak. |
+| SG001-LEGACY-005 | Upgrade fixture dengan TemporaryRestrictedUpload/KTP_FRONT historis | Migration berhenti bila disposition belum disetujui; data/objek historis yang wajib dipertahankan tidak hilang. |
+| SG001-CATALOG-006 | Catalog sesudah cleanup | Tidak ada TemporaryRestrictedUpload, relation-dependent object, KTP pair CHECK/index, atau deferred evidence checkout trigger; semua jumlah catalog sesuai clean deploy. |
+
+Catalog assertion saja tidak membuktikan fungsi deferred trigger. Probe harus menjalankan transaksi nyata dan memeriksa hasil saat COMMIT, termasuk rollback saat guard gagal. Tambahkan clean deploy dari nol dan upgrade fixture dari schema setelah SG-001/SG-008, bukan hanya menjalankan SQL fragment terisolasi.
+
+Status saat audit: probe SG-001 tersebut belum ada pada `main`; ini blocker migration/runtime, bukan bukti bahwa checkout tanpa upload telah lulus pengujian database.
