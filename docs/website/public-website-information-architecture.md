@@ -28,6 +28,8 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /trip/private-trip | Penjelasan Private Trip | CMS dan katalog |
 | /experience/:slug | Kategori pengalaman seperti Camping/Tektok | Taksonomi pengalaman |
 | /about | Tentang perusahaan | CMS |
+| /team | Direktori Tim dan Pemandu | TeamMemberProfile published; filter kategori dan urutan CMS |
+| /team/:slug | Detail profil anggota tim/pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
 | /gallery | Galeri | Page CMS yang dipublikasikan dengan snapshot/relasi galeri tertanam; bukan endpoint Gallery mandiri |
 | /contact | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
 | /faq | Pertanyaan umum | CMS |
@@ -60,6 +62,7 @@ Rute /booking/:reference menggunakan `PublicBookingAccessGrant` cookie yang teri
 | /cms/pages | CMS | Halaman |
 | /cms/media | CMS | Media |
 | /cms/navigation | CMS | Navigasi |
+| /cms/team-members | CMS | Direktori profil Tim/Pemandu: draft, media, detail, publikasi, arsip, kategori, dan urutan |
 | /finance/dashboard | Finance | Ringkasan keuangan |
 | /finance/transactions | Finance | Referensi transaksi dan pembayaran yang diakui |
 | /finance/income | Finance | Pemasukan dan klasifikasi laporan |
@@ -109,7 +112,9 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 
 ## 8. Kriteria penerimaan
 - Semua URL publik memiliki definisi halaman dan sumber data.
-- Halaman detail menggunakan slug stabil.
+- Halaman detail menggunakan slug stabil, termasuk detail profil Tim/Pemandu.
+- Direktori Tim/Pemandu hanya menyajikan profil ACTIVE + PUBLISHED; halaman detail tidak membocorkan draft atau data pribadi.
+- CTA profil membuka WhatsApp dengan kontak resmi instalasi dan pesan NUN yang telah di-encode; CTA tidak membuat Booking atau penugasan kru.
 - Filter dan paginasi memiliki kontrak query terdokumentasi.
 - Status publikasi dihormati API.
 - Portal internal dan Finance berada pada satu aplikasi admin dengan kontrol izin.
