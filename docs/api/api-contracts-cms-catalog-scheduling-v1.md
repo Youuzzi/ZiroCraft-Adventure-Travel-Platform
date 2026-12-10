@@ -118,6 +118,8 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted order | Hanya profil pada scope instalasi; idempotent |
 | GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata | Tidak mengembalikan storage key/private data; slug published only |
+| GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
+| GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata | Tidak mengembalikan storage key/private data; slug published only |
 
 `contentSnapshot` memiliki field terstruktur allowlist: display name, role label, portrait/galeri, biography, experience label/start year, trip count, editorial rating/review count, specialties, credentials, dan sort order sesuai schema. Nilai statistik dan rating bukan agregasi Booking/Review pada V1. Kontak WhatsApp berasal dari SiteConfiguration kontak resmi; bukan nomor profil. CTA frontend hanya membentuk tautan WhatsApp dengan template khas instalasi dan nama anggota tim; tidak membuat Booking atau PrivateTripRequest.
 
@@ -303,7 +305,7 @@ Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PA
 
 Kode berikut memperluas katalog permission dasar. Kode harus didaftarkan pada permission catalog sebelum endpoint diimplementasikan:
 
-- CMS: `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
+- CMS: `cms.team_member.read`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
 - Catalog: `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`.
 - Pricing: `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling: `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`.
