@@ -183,4 +183,4 @@ Sebelum migration cleanup dan Prisma/SQL/catalog/test sinkron, checkout runtime 
 
 | SCH-009 | Departure, TripExecution | Scheduling.CompleteDeparture / Scheduling.AbortDeparture | Internal command ports invoked by Operations.CompleteExecution/AbortExecution | Scheduling owns Departure status; Operations owns TripExecution; only matching terminal execution command accepted; same transaction context; no direct cross-module writes | OPS-EXEC-001..006 | Command-port contract defined; runtime belum tersedia |
 
-| SCH-008 payout completion | DepartureCancellationResolution, Refund, RefundPayout | Scheduling.ConsumeRefundPayoutSucceeded | Internal consumer `refund.payout.succeeded.v1` | Resolution COMPLETED hanya setelah seluruh Refund terkait PAID; event delivery idempoten | SCH-CANCEL-017 | Event/query-port contract defined |
+| SCH-010 | DepartureCancellationResolution, Refund, RefundPayout | Scheduling.ConsumeRefundPayoutSucceeded | Internal consumer `refund.payout.succeeded.v1` | Resolution COMPLETED hanya setelah seluruh Refund terkait PAID; event delivery idempoten | SCH-CANCEL-017 | Event/query-port contract defined |
