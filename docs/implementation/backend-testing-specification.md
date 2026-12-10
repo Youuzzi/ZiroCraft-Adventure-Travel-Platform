@@ -58,8 +58,8 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-006: unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; publish ulang pointer yang sama mengaktifkan kembali profil tanpa membuat revision baru; archive menjadi ARCHIVED terminal; seluruh perubahan menginvalidasi cache tanpa menghapus histori revision/audit.
 - CMS-TEAM-007: role/category/content allowlist dan rich-text sanitization menolak script/HTML arbitrer/XSS.
 - CMS-TEAM-008: public response tidak mengandung phone pribadi, NIK, alamat, tanggal lahir, data kesehatan, kontak darurat, storage key, atau draft metadata.
-- CMS-TEAM-009: API detail mengembalikan `cta.label` dan `cta.whatsappUrl` yang valid, memakai nomor resmi dari SiteConfigurationRevision published serta nama profil dari revision published (tanpa roleLabel); encoding URL benar dan frontend tidak menyusun ulang pesan.
-- CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi atau tidak ada SiteConfigurationRevision published menghasilkan `cta: null` tanpa menghalangi pembacaan profil; tidak ada nomor contoh atau URL fallback yang tidak disetujui.
+- CMS-TEAM-009: API detail mengembalikan `cta.label` dan `cta.whatsappUrl` yang valid, memakai `contact.whatsappNumber` dari SiteConfigurationRevision published, dinormalisasi E.164 serta nama profil dari revision published (tanpa roleLabel); encoding URL benar dan frontend tidak menyusun ulang pesan.
+- CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi atau tidak ada SiteConfigurationRevision published menghasilkan `cta: null`; perubahan nomor pada draft tidak mengubah CTA publik sampai publish tanpa menghalangi pembacaan profil; tidak ada nomor contoh atau URL fallback yang tidak disetujui.
 - CMS-TEAM-011: CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, atau CrewAssignment.
 - CMS-TEAM-012: perubahan statistik editorial/rating tidak membuat atau mengubah transaksi/review dan nilai kosong tidak ditampilkan sebagai nol.
 - CMS-TEAM-013: TeamMemberProfile tidak memberi User/Role Identity dan tidak mengubah CrewProfile/DepartureCrewRosterEntry.
