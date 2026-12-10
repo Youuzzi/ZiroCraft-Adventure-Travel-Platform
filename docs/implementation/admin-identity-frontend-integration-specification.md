@@ -46,6 +46,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Enrollment memanggil `POST /api/v1/auth/mfa/enroll`, lalu verifikasi melalui `POST /api/v1/auth/mfa/enroll/verify`.
 - Secret/otpauth URI hanya ditampilkan pada proses enrollment saat server mengembalikannya; beri instruksi penyimpanan aman dan jangan kirim ke telemetry.
 - Recovery codes hanya ditampilkan sekali setelah enrollment berhasil. UI harus memperingatkan bahwa kode tidak dapat diminta ulang.
+- Rotation dilakukan oleh current user melalui `POST /api/v1/auth/mfa/recovery/rotate`; UI meminta fresh TOTP step-up pada session yang sama, menampilkan set baru hanya sekali setelah server sukses, dan memperingatkan bahwa semua recovery code lama yang belum dipakai langsung tidak berlaku. Tidak ada target user ID atau aksi Admin untuk merotasi recovery code orang lain.
 - Aksi yang memerlukan fresh TOTP step-up meminta kode melalui `POST /api/v1/auth/mfa/step-up` pada session yang sama. Step-up tidak boleh disubstitusi oleh flag frontend atau autentikasi ulang yang tidak sesuai kontrak.
 
 ## 4. Password recovery dan change
