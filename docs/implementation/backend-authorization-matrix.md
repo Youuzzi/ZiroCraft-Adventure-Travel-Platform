@@ -19,6 +19,14 @@
 10. Permission yang belum terdaftar tidak boleh diterima hanya karena pola nama atau role yang dikenal.
 11. Jabatan Admin tidak otomatis memberi akses Restricted Evidence. Search metadata, metadata detail, full identity, dan file access adalah permission terpisah. Role grants ditentukan NUN berdasarkan job responsibility; CMS/Finance/manifest permissions tidak imply evidence access.
 
+### Batas otorisasi Legal Hold dan Retention
+
+- `legal_hold.manage` hanya mengizinkan pembuatan/penutupan case dan pengaitan subject yang eksplisit. Setiap subject harus berada dalam scope instalasi dan memiliki `RetentionSubject` valid; create/close wajib reason, authority reference bila relevan, fresh step-up, AuditEvent, idempotency, serta transaksi atomik sesuai lock order. Permission ini tidak memberi hak mengubah `RetentionAssignment` atau menjalankan DELETE/ANONYMIZE/ARCHIVE.
+- `retention_policy.manage` hanya mengelola metadata policy melalui DRAFT → ACTIVE → RETIRED. Approval tidak boleh mengubah assignment snapshot yang sudah dibuat. Policy ACTIVE wajib memiliki basis, approver, effective period, action, dan durasi yang disetujui; tidak ada endpoint Admin untuk memaksa due date atau mengubah assignment.
+- `RetentionAssignment` hanya dibuat oleh trusted lifecycle service dari event sumber yang tervalidasi. Public checkout, Booker, CMS, dan Admin tidak boleh mengirim/menentukan `retentionStartedAt`, `dueAt`, `policyVersion`, `retentionBasisSnapshot`, `retentionActionSnapshot`, atau status assignment.
+- Claim, process, retry, resume, dan completion Retention Worker adalah internal workload operations melalui queue/job consumer; tidak ada public/Admin HTTP endpoint untuk menjalankan destructive worker. Workload identity terpisah dari sesi Admin dan hanya diberi akses minimum ke assignment/subject/hold/outbox/audit yang diperlukan.
+- Worker wajib fail-closed bila identity, assignment provenance, due timestamp, typed source, atau Legal Hold tidak dapat diverifikasi. Outbox replay umum tidak boleh melewati pemeriksaan Legal Hold pada setiap target eksternal.
+
 ## 2. Actor dan konteks akses
 
 | Actor | Identitas | Batas akses |
