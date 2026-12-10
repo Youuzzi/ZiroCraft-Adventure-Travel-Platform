@@ -74,7 +74,7 @@ Contoh ini menggambarkan schema template tetap. Template key, templateVersion, d
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
-| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata; revision-media table is canonical binary association |
+| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata, and public contact fields including `contact.whatsappNumber`; revision-media table is canonical binary association |
 | POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Admin-only |
 | POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together |
 | POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
@@ -92,13 +92,13 @@ SiteConfiguration merupakan batas publikasi untuk konten global website. Pengedi
 | PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
 | POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | `faqIds[]` berurutan | Urutan terbaru | Seluruh ID wajib berasal dari scope yang diizinkan |
 
-FAQ dan Navigation adalah record sumber yang dapat diubah; API publik tidak boleh membaca tabel tersebut secara langsung. API hanya membaca snapshot SiteConfigurationRevision yang sudah dipublikasikan.
+FAQ, Navigation, dan kontak publik adalah data sumber/draft yang dapat diubah; API publik tidak boleh membaca record sumber tersebut secara langsung. API hanya membaca snapshot SiteConfigurationRevision yang sudah dipublikasikan. `contact.whatsappNumber` dinormalisasi dan divalidasi dalam format E.164, disimpan tanpa format tampilan, dan boleh dikirim pada respons publik karena merupakan kontak resmi bisnis.
 
 ### 2.4 Endpoint CMS publik
 
 | Metode & path | Public response | Aturan |
 |---|---|---|
-| GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: header/footer, navigasi, FAQ, metadata global | Owner wajib berstatus PUBLISHED dan memiliki published revision |
+| GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: header/footer, navigasi, FAQ, metadata global, dan kontak publik terpilih termasuk `contact.whatsappNumber` | Owner wajib berstatus PUBLISHED dan memiliki published revision |
 | GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
 
 Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
@@ -119,7 +119,7 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata (NUN copy, official WhatsApp contact, selected profile identity) | Tidak mengembalikan storage key/private data; slug published only |
 
-`contentSnapshot` mengikuti allowlist field pada Spesifikasi Modul Profil Tim dan Pemandu: `displayName`, `roleLabel`, `biography`, `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, `reviewCount`, `specialties[]`, dan `credentials[]`. Media hanya berasal dari `TeamMemberProfileRevisionMedia`; `sortOrder` direktori hanya berada pada aggregate. Nilai statistik/rating editorial, bukan agregasi Booking/Review. Publish draft mengaktifkan aggregate dan mengganti published pointer; publish atas published pointer yang sama mengaktifkan kembali aggregate INACTIVE tanpa revision baru; unpublish mengubah status aggregate ke INACTIVE tetapi mempertahankan published pointer; archive bersifat terminal pada V1. Endpoint detail publik mengembalikan `cta: { label, whatsappUrl }` yang dibentuk server dari kontak WhatsApp resmi pada `SiteConfigurationRevision` yang sedang dipublikasikan (bukan source/draft SiteConfiguration) dan template NUN yang menyebut nama anggota tim dari revision terpilih. Jika tidak ada SiteConfiguration published atau kontak resmi belum dikonfigurasi, `cta` bernilai null; ketiadaan CTA tidak menghalangi pembacaan profil. Frontend hanya merender URL tersebut dan tidak menyusun ulang nomor/pesan; tautan tidak membuat Booking atau PrivateTripRequest.
+`contentSnapshot` mengikuti allowlist field pada Spesifikasi Modul Profil Tim dan Pemandu: `displayName`, `roleLabel`, `biography`, `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, `reviewCount`, `specialties[]`, dan `credentials[]`. Media hanya berasal dari `TeamMemberProfileRevisionMedia`; `sortOrder` direktori hanya berada pada aggregate. Nilai statistik/rating editorial, bukan agregasi Booking/Review. Publish draft mengaktifkan aggregate dan mengganti published pointer; publish atas published pointer yang sama mengaktifkan kembali aggregate INACTIVE tanpa revision baru; unpublish mengubah status aggregate ke INACTIVE tetapi mempertahankan published pointer; archive bersifat terminal pada V1. Endpoint detail publik mengembalikan `cta: { label, whatsappUrl }` yang dibentuk server dari `contact.whatsappNumber` pada `SiteConfigurationRevision` yang sedang dipublikasikan (bukan source/draft SiteConfiguration); nomor E.164 dikonversi ke digit internasional untuk path `wa.me` dan template NUN yang menyebut nama anggota tim dari revision terpilih. Jika tidak ada SiteConfiguration published atau kontak resmi belum dikonfigurasi, `cta` bernilai null; ketiadaan CTA tidak menghalangi pembacaan profil. Frontend hanya merender URL tersebut dan tidak menyusun ulang nomor/pesan; tautan tidak membuat Booking atau PrivateTripRequest.
 
 ## 3. Media dan galeri
 
