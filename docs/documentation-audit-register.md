@@ -912,3 +912,11 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - DDL row `booking_participants` diperjelas: kolom fisik `ktp_address_ciphertext` pada `main` adalah alamat yang diketik dan dienkripsi, bukan file/foto KTP; penggantian nama menjadi `registered_address_ciphertext` merupakan migrasi terpisah. Cleanup SG-001 tetap menghapus TemporaryRestrictedUpload/KTP_FRONT guard, bukan alamat ciphertext.
 - NUN V1 tetap policy WNI/NIK 16 digit tanpa upload KTP; shared Core tidak boleh menyimpulkan kewarganegaraan dari jenis dokumen, nomor dokumen, atau negara penerbit. Target field belum ada pada Prisma/main dan tidak ada migration/runtime yang dibuat dalam audit ini.
 - Status audit tetap cross-audit parsial; inventaris tetap 61 dokumen, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa.
+
+## Rekonsiliasi Booking dengan seluruh peserta terminal — 11 Desember 2026
+
+- Cross-audit menemukan frasa `Booking masuk proses penutupan/rekonsiliasi` saat semua peserta menjadi CANCELLED/FORFEITED, tetapi tidak ada state transition, worker, API, atau acceptance yang mendefinisikan proses tersebut.
+- Kontrak kini konsisten: lifecycle peserta terpisah dari Booking.status. Bila seluruh peserta terminal akibat cancellation/forfeiture participant-level, Booking mempertahankan status terakhir; tidak ada workflow penutupan otomatis, perubahan gross PaymentObligation/ledger, atau pelepasan CapacityAllocation. Manifest tidak menampilkan peserta terminal dan collectibleBalance menjadi nol bila tidak ada peserta ACTIVE.
+- Booking hanya menjadi CANCELLED melalui keputusan cancellation scope BOOKING atau operator Departure cancellation yang sah. Perubahan kapasitas tetap aksi Admin terpisah yang terotorisasi dan diaudit.
+- Status ini ditambahkan pada Status Lifecycle Catalog, Transaction Specification, Booking/Payment API, Use Case Catalog, Data Traceability, Readiness Matrix, dan acceptance `BKG-CANCEL-018`. Ini keputusan batas engineering yang menjaga pemisahan aggregate; tidak menambah keputusan bisnis baru untuk NUN.
+- Migration/runtime belum diimplementasikan; participant status dan cancellation scope tetap blocker schema. Status audit dokumen tidak dinaikkan.
