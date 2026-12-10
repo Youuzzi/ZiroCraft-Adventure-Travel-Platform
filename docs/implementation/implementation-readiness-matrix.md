@@ -74,7 +74,7 @@ Setiap PR implementasi wajib:
 
 ## 5. Kebijakan terkonfirmasi dan dependensi onboarding
 
-Tidak ada keputusan bisnis wajib tambahan dari NUN yang saat ini menghalangi desain V1. Butir berikut adalah batas komitmen publik, materi onboarding/compliance, atau konfigurasi yang dapat diselesaikan saat penyiapan instalasi; bukan blocker dokumentasi atau alasan untuk membuka kembali keputusan yang sudah CONFIRMED.
+Satu keputusan bisnis masih perlu dikonfirmasi NUN: apakah unpaid remainingAmount peserta CANCELLED sebelum H-3 dikeluarkan dari BALANCE agregat atau tetap menjadi tagihan Booking. Ini hanya memblokir perhitungan/penagihan BALANCE untuk kasus cancellation tersebut; pekerjaan domain, schema, API, dan implementasi lain tetap dapat berjalan tanpa mengasumsikan jawabannya. Butir berikut adalah batas komitmen publik, materi onboarding/compliance, atau konfigurasi yang dapat diselesaikan saat penyiapan instalasi; bukan blocker dokumentasi atau alasan untuk membuka kembali keputusan yang sudah CONFIRMED.
 
 - **Pembatalan yang diminta peserta:** kebijakan telah CONFIRMED mengikuti refund policy Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Pembatalan satu peserta hanya memengaruhi peserta tersebut; slot hangus dan tidak dialihkan. Reschedule maksimal satu kali, minimal H-7 sebelum jadwal awal, gratis, harga sama, dan mengikuti ketersediaan.
 - **SLA refund:** jangan menjanjikan target tujuh hari atau waktu lain kepada pelanggan sebelum NUN menetapkannya.
@@ -120,7 +120,7 @@ Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main
 - DP ditetapkan tepat 50%; tidak ada pilihan persentase atau nominal bebas.
 - FULL 100% tetap tersedia.
 - Semua produk Open Trip dan Private Trip mendukung DP.
-- Pelunasan seluruh sisa kewajiban paling lambat H-3.
+- Pelunasan collectibleBalance peserta ACTIVE paling lambat H-3; unpaid share peserta CANCELLED sebelum H-3 mengikuti keputusan NUN yang masih terbuka.
 - Data wajib Booker dan peserta mengikuti Register Keputusan Bisnis.
 - Satu akun bootstrap Owner yang nyata; tidak ada akun dummy. First Owner dibuat melalui one-time ZiroCraft deployment command, fixed Owner grant, invitation acceptance, dan BOOTSTRAP AuditEvent; tidak ada HTTP bootstrap endpoint/default credential. Password reset/change self-service dengan token hash-only, rate limit, session revoke-all, audit atomik, dan MFA preservation. Last privileged operator recovery tetap membutuhkan approved two-person break-glass runbook/tooling sebelum production.
 - Pembatalan oleh NUN memberi pilihan refund 100% dana yang diterima tanpa potongan atau reschedule tanpa biaya tambahan.
