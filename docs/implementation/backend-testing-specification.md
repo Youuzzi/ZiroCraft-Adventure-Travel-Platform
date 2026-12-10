@@ -313,6 +313,12 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 ## 9.3 Pengujian invitation dan staff lifecycle
 
+- **IAM-USER-READ-001 — permission gate:** direktori staf hanya dapat dibaca dengan `identity.user.read`; missing/revoked permission ditolak.
+- **IAM-USER-READ-002 — allowlisted query:** filter status/role/email dan pagination menerima hanya parameter allowlist serta batas page/pageSize; invalid/oversized query ditolak.
+- **IAM-USER-READ-003 — response minimization:** response tidak memuat password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau PII yang tidak diperlukan.
+- **IAM-USER-READ-004 — lifecycle visibility:** status INVITED/ACTIVE/SUSPENDED/DISABLED ditampilkan secara konsisten tanpa membuka credential atau mengubah lifecycle melalui read endpoint.
+
+
 - **IAM-LIFE-001 — status allowlist:** hanya INVITED, ACTIVE, SUSPENDED, DISABLED; transisi mengikuti katalog lifecycle dan DISABLED terminal.
 - **IAM-LIFE-002 — invitation token storage:** token acak, hash-only, expiry-bound; plaintext tidak muncul pada DB, logs, AuditEvent, analytics, atau plaintext Outbox.
 - **IAM-LIFE-003 — invitation accept:** token valid terikat ke user/email; password setup, token consumption, email verification, status ACTIVE, dan AuditEvent atomik.
