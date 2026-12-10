@@ -8,7 +8,7 @@
 
 Dokumen ini tunduk pada:
 - [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
-- [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md)
+- [Kontrak Input NIK dan Perlindungan Identitas](./restricted-evidence-and-checkout-upload-contract.md)
 - [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
 - [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
 - [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
