@@ -264,3 +264,55 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
+
+
+## 13. Integrasi frontend Admin — autentikasi dan pemulihan akun staf
+
+Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang tercantum pada Kontrak API V1 menggunakan base path `/api/v1`; frontend wajib memakai route, DTO, permission, dan error dari kontrak tersebut, bukan menurunkan endpoint dari nama tombol atau halaman.
+
+### 13.1 Login dan MFA
+
+- Form login mengirim email dan password melalui HTTPS ke `POST /api/v1/auth/login`. Password hanya berada di memory selama submit; jangan simpan di browser storage, query cache, analytics, atau telemetry.
+- Jika server mengembalikan MFA challenge, UI mempertahankan alur challenge melalui cookie HttpOnly dan hanya menampilkan input TOTP/recovery sesuai endpoint `/auth/mfa/verify` atau `/auth/mfa/recovery`. Jangan menganggap login berhasil atau membuka Admin routes sebelum server mengonfirmasi session penuh.
+- Enrollment TOTP memakai `/auth/mfa/enroll` lalu `/auth/mfa/enroll/verify`. Secret/otpauth URI hanya ditampilkan pada layar enrollment yang terautentikasi; recovery codes ditampilkan sekali dan pengguna diminta menyimpannya secara aman. Jangan mengirim nilai tersebut ke analytics, log, clipboard otomatis, atau telemetry.
+- Fresh step-up menggunakan `/auth/mfa/step-up`; UI tidak membuat timestamp/freshness sendiri dan mengikuti hasil server. MFA recovery-code rotation memakai `/auth/mfa/recovery/rotate` dan memerlukan step-up pada session yang sama.
+- Setelah Owner pertama menerima invitation dan login, UI hanya boleh membuka enrollment/verification MFA, logout, dan endpoint sesi yang diizinkan. Jangan menampilkan dashboard atau business/admin navigation sebelum server mengonfirmasi TOTP verified dan permission efektif.
+
+### 13.2 Self-service password reset
+
+- Halaman request mengirim email ke `POST /api/v1/auth/password/reset/request`. Selalu tampilkan pesan generik yang sama untuk alamat yang terdaftar maupun tidak; jangan menampilkan account existence, status User, atau status delivery.
+- Link email membawa token pada URL fragment, bukan query string. Client membaca token satu kali, segera menghapus fragment dari address bar/history sebelum memuat resource pihak ketiga, dan tidak menyimpan token pada localStorage/sessionStorage, analytics, logs, error reports, atau referrer.
+- Halaman konfirmasi mengirim hanya `token` dan `newPassword` melalui HTTPS POST ke `POST /api/v1/auth/password/reset/confirm`. Jangan menaruh token pada path/query, request header yang dicatat, atau URL navigasi setelah submit.
+- Validasi UI untuk kenyamanan tidak menggantikan policy backend. Jangan melakukan silent truncation atau mengirim password ke layanan pihak ketiga untuk pemeriksaan breached-password.
+- Saat berhasil, tampilkan instruksi login ulang. Reset tidak membuat session otomatis dan tidak menghapus TOTP/recovery codes; user MFA-enabled tetap harus menyelesaikan MFA pada login berikutnya.
+- Token invalid/expired/consumed/revoked menghasilkan pesan aman dan CTA meminta link baru; UI tidak membedakan apakah email memiliki akun aktif. Jangan retry otomatis dengan token baru atau mengubah token lama.
+
+### 13.3 Ganti password dari sesi aktif
+
+- Form mengirim `currentPassword`, `newPassword`, dan `Idempotency-Key` ke `POST /api/v1/auth/password/change`.
+- Bila MFA aktif, minta fresh TOTP step-up pada session yang sama sesuai response server; jangan menerima freshness dari session/tab lain.
+- Setelah berhasil, hapus state sensitif dari memory, hormati cookie clear dari server, kosongkan cache data Admin yang terautentikasi, lalu arahkan user ke login. Semua session lama dicabut; UI tidak boleh menganggap tab/perangkat lain masih aktif.
+- Tidak ada UI atau endpoint Admin untuk menetapkan/reset password milik staf lain.
+
+### 13.4 Invitation dan lifecycle staf
+
+- Penerimaan invitation memakai `POST /api/v1/auth/invitations/accept`; token diperlakukan seperti credential reset: tidak disimpan, tidak dicatat, dan hanya dikirim melalui HTTPS POST. Invitation acceptance menetapkan password, memverifikasi email, dan mengaktifkan User sesuai hasil server.
+- Halaman Admin staff menggunakan `GET /api/v1/admin/users`, endpoint invitation, suspend/reactivate/disable, serta revoke-all session yang tercantum pada Kontrak API V1. Action hanya ditampilkan berdasarkan permission dari server, tetapi backend tetap menjadi otoritas authorization.
+- Mutasi staff menampilkan konfirmasi alasan dan mengikuti fresh step-up, Idempotency-Key, scope, serta response status server. Setelah suspend/disable/revoke-all, UI memperbarui daftar/session state; jangan menganggap menyembunyikan tombol atau menghapus cache sebagai pencabutan akses.
+- Self-suspend/self-disable tidak ditawarkan. DISABLED terminal; reactivation hanya untuk SUSPENDED dan tidak memulihkan session lama.
+
+### 13.5 Batas Owner bootstrap
+
+- First Owner bootstrap bukan halaman, form, atau endpoint Admin/public. Tidak ada tombol “create Owner”, public signup, atau pengaturan role Owner dari frontend.
+- First Owner dibuat oleh ZiroCraft melalui deployment/bootstrap command. Setelah invitation acceptance, frontend hanya memandu MFA enrollment sampai server menyatakan privileged access aktif.
+- Last privileged operator recovery tidak memiliki UI self-service/Admin. Proses hanya melalui two-person deployment break-glass runbook yang disetujui; frontend tidak menyediakan bypass, temporary password, atau MFA reset darurat.
+
+### 13.6 Kriteria penerimaan frontend identity
+
+- Request password reset selalu memberi pesan generik; tidak ada account enumeration melalui copy, status, atau timing UI.
+- Reset/invitation token tidak pernah berada pada query string, browser storage, analytics, log, referrer, atau telemetry; fragment dihapus sebelum resource eksternal dimuat.
+- Reset sukses tidak auto-login dan tidak menonaktifkan MFA; seluruh session lama dianggap revoked.
+- Password change meminta current password dan same-session step-up bila MFA aktif, lalu membersihkan cookie/cache dan meminta login ulang.
+- MFA_PENDING tidak dapat mengakses Admin route; first Owner tidak dapat membuka privileged UI sebelum TOTP terverifikasi.
+- Bootstrap dan last-operator recovery tidak memiliki HTTP/frontend entry point.
+- Test UI/API harus menautkan IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, dan IAM-MFA-ADMIN-001..006 sesuai perilaku yang diuji. Definisi ID backend bukan bukti bahwa browser E2E telah tersedia atau lulus.
