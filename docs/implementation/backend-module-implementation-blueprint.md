@@ -247,11 +247,11 @@ Finance permission isolation, expense void audit, append-only adjustment, concur
 
 ### Outbox / Notification
 
-Outbox menyimpan pekerjaan eksternal secara atomik dengan transaksi sumber. Worker mengirim setelah commit. Notification memiliki delivery state/attempt dan provider adapters.
+Outbox menyimpan pekerjaan eksternal secara atomik dengan transaksi sumber. Worker menggunakan workload identity, melakukan claim/lease aman untuk multi-instance, lalu mengirim setelah commit. Notification memiliki delivery state/attempt append-only dan provider adapters. Admin hanya memantau metadata/error yang telah disanitasi; replay hanya untuk DEAD_LETTER dengan permission `outbox.replay`, fresh MFA step-up, reason, dan Idempotency-Key. Replay tidak mengubah event/payload/aggregate/deduplication identity. NotificationTemplate dikelola terpisah melalui `notification.template.read/manage`; `(code, channel)` unik, channel/content allowlist, create/update idempotent, PUT memakai `expectedUpdatedAt`, dan seluruh perubahan diaudit. EMAIL/IN_APP adalah channel otomatis awal; WHATSAPP/SMS memerlukan implementasi/konfigurasi terpisah, dan koordinasi WhatsApp NUN tetap manual.
 
-Invariant: tidak ada efek samping eksternal sebelum commit; worker claim/lease aman untuk multi-instance; retry memakai backoff; consumer idempoten; exactly-once delivery tidak diasumsikan; poison event menghasilkan dead-letter/alert; delivery state tidak mengubah source of truth Booking/Payment. Payload minimal dan tidak mengandung secret, token, full NIK, evidence, atau PII tidak perlu.
+Invariant: tidak ada efek samping eksternal sebelum commit; retry memakai bounded backoff + jitter; consumer/provider idempoten bila didukung; exactly-once delivery tidak diasumsikan; poison event menghasilkan dead-letter/alert; delivery state tidak mengubah source of truth Booking/Payment. Payload minimal dan tidak mengandung secret, token, full NIK, evidence, atau PII tidak perlu.
 
-Acceptance tests: atomic enqueue, double-claim prevention, retry/backoff, poison event, duplicate delivery, no send before commit, consumer idempotency, dan payload redaction.
+Acceptance tests: atomic enqueue, double-claim prevention, lease reclaim/stale owner, retry/backoff, poison event, duplicate delivery, controlled replay/idempotency, template validation/concurrency, no send before commit, consumer idempotency, channel activation, dan payload redaction.
 
 ### Audit
 
