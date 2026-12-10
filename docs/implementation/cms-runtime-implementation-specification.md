@@ -165,7 +165,7 @@ Aturan:
 8. Insert AuditEvent dan OutboxMessage `cms.content.published.v1` dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
-### 3.2.1 PublishTeamMemberProfileRevision transaction (target additive)
+#### 3.2.1 PublishTeamMemberProfileRevision transaction (target additive)
 
 1. Lock TeamMemberProfile aggregate (FOR UPDATE); validasi scope instalasi dan expectedRevisionId terhadap current draft pointer.
 2. Lock draft revision dan validasi owner ID, state DRAFT, schema/field allowlist, slug, kategori, statistik editorial, kredensial, serta batas media association.
@@ -177,7 +177,7 @@ Aturan:
 8. Archive mengubah aggregate menjadi ARCHIVED secara terminal dengan expected version/reason, mempertahankan revision/history, dan mengirim cms.team_member.archived.v1. Reorder mengubah sortOrder aggregate secara idempoten dan mengirim cms.team_member.reordered.v1.
 9. Semua consumer Outbox bersifat idempoten. Lookup publik memeriksa status ACTIVE dan published pointer; unpublish/archive tidak boleh bergantung hanya pada cache invalidation untuk menolak akses.
 
-### 3.2.2 Aturan bersama scan-state race dan cache
+#### 3.2.2 Aturan bersama scan-state race dan cache
 
 Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset yang sudah terasosiasi pada revision publik berubah menjadi REJECTED atau QUARANTINED, MediaDeliveryService langsung menolak delivery berdasarkan state sumber dan consumer mem-purge cache/derived variants yang terkait. CLEAN hasil re-scan tidak otomatis mengaktifkan kembali delivery tanpa pemeriksaan policy dan relasi publikasi. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
 
@@ -193,7 +193,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
 
-### 3.3.1 Kontak resmi dan tautan sosial
+#### 3.3.1 Kontak resmi dan tautan sosial
 
 - Kontak publik berasal dari SiteConfigurationRevision published, bukan environment variable yang ditampilkan sebagai konten, profile draft, atau field per anggota tim.
 - WhatsApp disimpan E.164; email dinormalisasi; URL Instagram/TikTok hanya HTTPS dan host platform allowlist. Nilai kosong menghasilkan tidak ada link, bukan fallback ke akun pribadi.
