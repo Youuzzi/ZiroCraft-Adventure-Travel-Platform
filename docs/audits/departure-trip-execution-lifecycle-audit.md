@@ -91,3 +91,9 @@ Departure History bukan live manifest. Saat finalisasi, referensi peserta diambi
 ### Keputusan bisnis terbuka — abort setelah trip dimulai
 
 Audit membedakan operator cancellation sebelum mulai (`Departure.CANCELLED`, dengan pilihan FULL_REFUND/RESCHEDULE yang telah dikonfirmasi) dari abort setelah TripExecution IN_PROGRESS (`Departure.ABORTED`). Remedy untuk layanan yang sudah digunakan sebagian belum ditetapkan NUN. Karena itu, target V1 hanya mencatat TripExecution/Departure ABORTED dan immutable History; tidak ada refund/reschedule/Booking/capacity side effect otomatis sampai NUN menentukan kebijakannya.
+
+### Verifikasi baseline Prisma dan migration `main`
+
+Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` menunjukkan `CapacityAllocation` sudah memiliki dua relasi FK independen: `booking_id → Booking.id` dan `departure_id → Departure.id`. Namun migration SQL `20261205090000_integrity_constraints` menambahkan FK komposit ekstra bernama `capacity_allocations_booking_departure_fkey` pada `(booking_id, departure_id) → bookings(id, departure_id)`. Ini adalah ketidaksinkronan antara Prisma model dan SQL migration yang menjadi penyebab reschedule historis tidak mungkin.
+
+Target migration additive: preflight memastikan setiap allocation memiliki Booking dan Departure valid serta allocation ACTIVE cocok dengan `Booking.departure_id`; lalu drop hanya `capacity_allocations_booking_departure_fkey`, pertahankan FK independen yang sudah ada, dan uji reschedule sequence 1 RELEASED + sequence 2 ACTIVE. Jangan mengubah data atau menghapus allocation historis.
