@@ -61,6 +61,7 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 | SG001-BKG-003 | Retry dengan key/payload sama dan key sama/payload berbeda | Konkurensi API + PostgreSQL | Retry menghasilkan satu hasil logis; payload berbeda menghasilkan conflict deterministik |
 | SG001-BKG-004 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
 | SG001-PRI-001 | Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
+| SG001-PRI-002 | Race acceptance/expiry, atomic conversion, GROUP capacity, and concurrent Offer mutation | PostgreSQL concurrency + API integration | Request → grant → Offer lock order and database-time expiry; one accepted Offer/Booking; Departure, Booking, participants, snapshots, PaymentObligation, GROUP allocation, revocation, AuditEvent, and Outbox commit atomically. Rujuk BKG-PRIVATE-OFFER-017..023. |
 | SG001-PRI-002 | Penerimaan Offer secara bersamaan | Konkurensi PostgreSQL | Satu Booking dan satu alokasi GROUP sesuai invariant Offer/Request |
 | SG001-PAY-001 | Batas nominal FULL dan DP agregat Booking pada kedua jenis perjalanan | Unit + API + PostgreSQL | FULL=100%; satu DP agregat tepat 50%; satu pelunasan sisa; PostgreSQL harus menerima tepat 50.00% dan menolak 49.99%, 50.01%, 99.99%, 100%, serta NULL; tanpa PaymentObligation/transaksi provider per peserta; ledger alokasi internal tetap tersedia |
 | SG001-PAY-002 | Bukti dikirim vs pembayaran diverifikasi vs transaksi diakui dan status agregat | Integrasi API | Submission saja tidak pernah menandai lunas/confirmed; UNPAID/PARTIALLY_PAID/PAID diturunkan dari kewajiban agregat Booking dan terpisah dari status Booking |
@@ -81,7 +82,7 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 |---|---|---|---|
 | SG008-PUR-001 | Taksonomi purpose dan penetapan dari server | Unit + API + PostgreSQL | Hanya lima purpose kanonis; client tidak dapat memilih purpose |
 | SG008-PUR-002 | Purpose tidak dapat diubah setelah dibuat | PostgreSQL | Update langsung ditolak oleh penegakan database |
-| SG008-ASSOC-001 | Seluruh guard asosiasi purpose | PostgreSQL behavior probes | Asosiasi purpose yang salah ditolak pada seluruh sembilan kelompok asosiasi target; delapan guard baseline sudah ada di main dan guard PaymentException memerlukan migration additive |
+| SG008-ASSOC-001 | Purpose-association guards baseline dan Team Directory | PostgreSQL behavior probes | Lima purpose-association triggers baseline menolak purpose salah pada lima tabel asosiasi CMS/Catalog; migration Team Directory menambah trigger keenam untuk `team_member_profile_revision_media`. Sembilan association/reference paths baseline tidak sama dengan jumlah purpose-association triggers. |
 | SG008-INT-001 | Pembuatan intent dan idempotency | API + PostgreSQL | Domain target, purpose, visibility, intent, audit/outbox sesuai |
 | SG008-UP-001 | Capability tulis satu objek saja dan expiry | Kontrak adapter storage | Tidak dapat list/read/overwrite; capability kedaluwarsa ditolak |
 | SG008-UP-002 | Verifikasi byte, ukuran, MIME, checksum, versi | Adapter storage + API | Ketidakcocokan ditolak; versi immutable yang tepat dikunci |
@@ -89,6 +90,8 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 | SG008-SCAN-002 | Scanner tidak tersedia, timeout, job duplikat, hasil palsu | Worker + keamanan | Fail closed; retry idempoten; identitas tidak tepercaya ditolak |
 | SG008-CLAIM-001 | Attach CMS/Catalog sesuai purpose domain | API + PostgreSQL | Hanya asset milik purpose dan target/penggunaan yang diizinkan diterima |
 | SG008-CLAIM-002 | Binding sumber tepat dan claim satu kali untuk Payment/Refund/Finance | Konkurensi PostgreSQL + API | Sumber/purpose salah atau claim duplikat ditolak |
+| SG008-CLAIM-003 | Typed claim bukti PaymentException RETURN_FUNDS | API + PostgreSQL + concurrency | `payment_exception_return_payout_attempt_id` adalah target additive financial-claim; harus menunjuk attempt milik exception yang sama, `REFUND_PROOF`, dan hanya di-claim saat RETURN_FUNDS berhasil; ini bukan purpose-association trigger baru. Rujuk PAY-EXCEPTION-009, 015–017 dan PAY-RECON-009/010. |
+| SG008-TEAM-001 | TeamMemberProfile revision-media isolation/publication | API + PostgreSQL + browser E2E | Target additive Team Directory hanya menerima CMS_CONTENT dari instalasi sama; attach CLEAN, draft PRIVATE diperbolehkan, publish/public delivery wajib CLEAN+PUBLIC+ACTIVE+published pointer. Rujuk CMS-TEAM-005, 015–025. |
 | SG008-PUB-001 | Publikasi hanya CLEAN + PUBLIC + revision aktif + role yang diizinkan | PostgreSQL + API | Transaksi publish ditolak jika salah satu syarat tidak terpenuhi |
 | SG008-READ-001 | List/read/attach lintas domain CMS/Catalog | API/keamanan | Akses lintas domain ditolak tanpa membocorkan keberadaan asset |
 | SG008-READ-002 | Permission metadata keuangan berbeda dari permission file | API/keamanan | Grant terpisah ditegakkan dan pembacaan file diaudit |
@@ -218,7 +221,7 @@ PR runtime di masa depan wajib:
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
 
 
-## 10. SG-001 cleanup test gate — tanpa KTP upload
+## 12. SG-001 cleanup test gate — tanpa KTP upload
 
 Audit terhadap `packages/database/prisma/tests` pada `main` menemukan `schema_catalog_assertions.sql` dan `sg008_media_purpose_behavior.sql`, tetapi belum ada dedicated PostgreSQL behavior probe untuk SG-001. Setelah migration cleanup, tambahkan probe SG-001 yang menguji:
 
@@ -236,11 +239,11 @@ Catalog assertion saja tidak membuktikan fungsi deferred trigger. Probe harus me
 Status saat audit: probe SG-001 tersebut belum ada pada `main`; ini blocker migration/runtime, bukan bukti bahwa checkout tanpa upload telah lulus pengujian database.
 
 
-## Audit gap DP fixed 50% — 10 Desember 2026
+## 13. Audit gap DP fixed 50% — 10 Desember 2026
 
 Migration SG-001 pada `main` saat ini masih mendefinisikan `payment_obligations_deposit_amount_ck` dengan batas `deposit_amount >= ROUND(amount_due * 0.50, 2)` dan `< amount_due`. Constraint tersebut menerima DP di atas 50%, sehingga belum menegakkan keputusan bisnis V1. Migration additive harus mengganti constraint menjadi equality `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk `DEPOSIT_AND_BALANCE`, tetap `deposit_amount IS NULL` untuk `FULL`, dan menggunakan preflight fail-closed jika ada kewajiban historis yang tidak sesuai. Jangan mengubah nominal transaksi historis otomatis. Dedicated behavior probe wajib menguji nominal 50.00% berhasil serta 49.99%, 50.01%, 99.99%, 100%, dan NULL ditolak. Probe catalog yang sekarang hanya menyalin CHECK produksi ke temporary table dan menguji batas minimum 50%; probe itu harus diperbarui bersamaan dengan migration.
 
-## Rekonsiliasi SG-001: hasil audit source main — 10 Desember 2026
+## 14. Rekonsiliasi SG-001: hasil audit source main — 10 Desember 2026
 
 **Field peserta:** API menerima NIK sebagai string 16 digit, sedangkan Prisma menyimpan identity_reference_ciphertext BYTEA tanpa kolom plaintext. SQL hanya mensyaratkan ciphertext nonkosong pada intake V1; format digit dan enkripsi adalah tanggung jawab runtime. DOB diwajibkan SQL, tetapi batas usia 17 tahun harus diuji pada server saat checkout karena belum ada CHECK usia. Gender MALE/FEMALE memiliki CHECK. Alamat KTP adalah teks yang diketik dan dienkripsi, bukan foto; emergency contact wajib dan health notes opsional. Status peserta main hanya ACTIVE; CANCELLED/FORFEITED membutuhkan migration additive.
 **DP:** Migration integrity awal menegakkan equality 50%, tetapi migration SG-001 menggantinya dengan rentang >=50% dan <100%. Catalog assertion saat ini memeriksa ekspresi rentang dan probe menerima 50.01% serta 99.99%. Karena keputusan Owner adalah DP tepat 50%, migration additive harus mengembalikan equality, preflight fail-closed untuk kewajiban legacy yang tidak cocok, dan catalog/behavior probes harus menerima hanya 50.00% serta menolak 49.99%, 50.01%, 99.99%, 100%, dan NULL. FULL tetap 100% dengan deposit_amount NULL. Tidak boleh ada perubahan otomatis terhadap riwayat transaksi.
@@ -255,7 +258,7 @@ Migration SG-001 pada `main` saat ini masih mendefinisikan `payment_obligations_
 - Test positif: checkout lengkap tanpa satu pun RestrictedEvidence/media upload dapat commit. Test negatif: participant count mismatch, participant field wajib tidak lengkap, context target mismatch, dan slot count mismatch tetap rollback. Test juga membuktikan RestrictedEvidence generik yang sah tetap dapat dibuat sesuai policy tanpa memengaruhi kelulusan checkout.
 
 
-## Ketepatan cakupan catalog assertion — 10 Desember 2026
+## 15. Ketepatan cakupan catalog assertion — 10 Desember 2026
 
 Audit ulang script catalog mengonfirmasi exact-count IF checks untuk 100 tabel, 100 PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger (`IF trigger_count <> 53`). Pemeriksaan nama trigger kritis tetap terpisah. Catalog assertion masih menyebut tabel/kolom/CHECK upload KTP, index KTP, trigger evidence deferred, dan trigger immutable temporary upload; hapus/ganti assertion tersebut dalam target migration cleanup, lalu hitung ulang semua exact count dari clean deploy. Jangan mengendurkan assertion trigger count atau menghapus pemeriksaan trigger kritis hanya untuk meloloskan cleanup.
 DP probe yang ada menyalin CHECK produksi ke temporary table dan saat ini menerima 50.00%, 50.01%, serta 99.99%. Probe harus diperbarui agar hanya menerima 50.00% dan menolak 49.99%, 50.01%, 99.99%, 100%, serta NULL. Ini tetap hanya CHECK behavior, bukan bukti deferred checkout behavior.
