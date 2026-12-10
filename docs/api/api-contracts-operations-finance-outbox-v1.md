@@ -161,14 +161,16 @@ Laporan merupakan read model turunan dengan definisi/date basis per metrik di Tr
 ### 7.1 Batas worker
 
 Outbox worker menggunakan workload identity, bukan sesi Admin. Worker melakukan langkah berikut:
-1. Claim eligible OutboxMessage rows using lease/locking (e.g. `FOR UPDATE SKIP LOCKED`).
-2. Proses dilakukan di luar transaksi sumber.
-3. Call provider adapter with event/delivery idempotency.
-4. Catat NotificationDelivery dan NotificationDeliveryAttempt yang bersifat append-only.
-5. Set Outbox status PROCESSED, RETRY_WAIT, or DEAD_LETTER according to result.
-6. Alert on poison/dead-letter and lease starvation.
+1. Claim eligible OutboxMessage rows berstatus PENDING/RETRY_WAIT dengan `available_at <= database_now`, row lock/`FOR UPDATE SKIP LOCKED`, dan lease atomik (`lease_owner`, `lease_until`). Claim tidak boleh menahan transaksi selama external I/O.
+2. Lease kedaluwarsa dapat direclaim worker lain. Setiap penyelesaian/perubahan status wajib conditional terhadap lease owner dan lease yang masih berlaku; worker lama yang kehilangan lease tidak boleh menimpa hasil claim baru. Gunakan database time, bukan jam worker.
+3. Proses external dilakukan di luar transaksi sumber. Setiap adapter menggunakan deterministic delivery idempotency key/deduplication key yang sama pada retry; jika provider tidak mendukung idempotency, lakukan lookup/reconciliation sebelum mengulang operasi yang hasilnya ambigu.
+4. Catat attempt metadata yang cukup untuk audit/diagnosis (attempt number, started/finished time, outcome, provider reference bila aman, normalized error code, next attempt time); jangan menyimpan secret, raw PII, atau payload sensitif. NotificationDelivery dan NotificationDeliveryAttempt tetap append-only.
+5. Hasil sukses mengubah status menjadi PROCESSED hanya dengan conditional lease ownership check. Kegagalan transient/timeout mengubah ke RETRY_WAIT dan menetapkan `available_at` dengan bounded exponential backoff + full jitter, dibatasi maksimum delay 6 jam. Timeout setelah provider mungkin berhasil selalu diperlakukan ambiguous dan wajib idempotency/lookup sebelum side effect diulang.
+6. Setelah 12 attempt gagal (default operasional yang dapat dikonfigurasi per adapter), atau error permanen/schema poison yang tidak dapat diproses, pindahkan ke DEAD_LETTER; simpan sanitized failure metadata dan alert owner operasional. Jangan retry tanpa batas dan jangan menghapus payload/event identity.
+7. DEAD_LETTER hanya dapat direplay oleh Admin dengan `outbox.replay`, fresh MFA step-up, reason, dan Idempotency-Key. Replay mengubah status DEAD_LETTER → RETRY_WAIT tanpa mengganti event, aggregate reference, payload, atau deduplication key. Perbaikan bug/configuration harus dilakukan sebelum replay; replay tidak melewati domain guard, Legal Hold, atau consumer idempotency.
+8. Alert pada dead-letter, retry exhaustion, lease starvation/expiry berulang, queue age/lag, provider outage, dan kegagalan consumer. Monitoring tidak boleh membocorkan payload/PII.
 
-Semantik pengiriman adalah at-least-once. Timeout provider setelah pengiriman berhasil dapat memicu retry; deduplication/idempotency harus mencegah efek ganda jika provider mendukungnya.
+Semantik pengiriman adalah at-least-once, bukan exactly-once. Timeout provider setelah pengiriman berhasil dapat memicu retry; deterministic idempotency, provider lookup, serta conditional lease ownership harus mencegah efek ganda dan stale worker overwrite.
 
 ### 7.2 Endpoint pemantauan Admin dan template
 
@@ -222,11 +224,14 @@ Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi 
 LegalHoldCase OPEN menahan hanya `RetentionSubject` yang ditautkan melalui `LegalHoldSubject.retention_subject_id`; create/close mengunci semua subject UUID menaik sebelum case/link mutation. Hold yang commit sebelum destructive DB commit menghentikan tindakan. Hold yang commit setelah DB commit menghentikan external propagation yang belum berjalan, tetapi tidak memulihkan data DB yang telah terhapus. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
 
 Retention worker harus:
-- claim `RetentionAssignment` berstatus eligible dan `due_at <= database_now`, dengan typed `RetentionSubject` serta composite policy/category/version provenance yang valid;
-- lock/recheck `LegalHoldSubject` untuk `retention_subject_id` pada destructive transaction boundary; hold aktif atau state hold tidak dapat diverifikasi berarti no-action/retry;
-- menghapus/menganonimkan sesuai policy dan data classification;
-- memproses deletion propagation ke object storage/index/cache melalui Outbox; consumer wajib recheck Legal Hold sebelum setiap target eksternal dan menahan target tersisa bila hold aktif;
-- mencatat AuditEvent tanpa menyalin PII; assignment hanya COMPLETED setelah seluruh target terkonfirmasi; hold selama propagation menempatkan assignment ON_HOLD dan Outbox target yang belum diproses tetap RETRY_WAIT; setiap target memiliki OutboxMessage idempoten dengan opaque reference tanpa PII, dan assignment COMPLETED hanya setelah seluruh target PROCESSED serta propagation counts sama;
+- claim `RetentionAssignment` berstatus eligible dan `due_at <= database_now`, dengan typed `RetentionSubject` serta composite policy/category/version provenance yang valid; claim memakai lease database-time dan `SKIP LOCKED`, lalu melepaskan claim transaction sebelum external I/O;
+- reclaim lease yang kedaluwarsa secara aman; update status/counter hanya jika lease owner masih cocok. Lease hilang, assignment invalid, atau worker crash tidak boleh menandai assignment COMPLETED;
+- lock/recheck `LegalHoldSubject` untuk `retention_subject_id` pada destructive transaction boundary; hold aktif atau state hold tidak dapat diverifikasi berarti no-action/ON_HOLD. Setiap propagation target wajib mengulang pemeriksaan hold tepat sebelum mutasi target;
+- menghapus/menganonimkan sesuai policy dan data classification hanya setelah dependency preflight, due timestamp database-side, immutable policy snapshot, typed source, dan hold state valid;
+- memproses deletion propagation ke object storage/index/cache/archive melalui satu OutboxMessage per target; consumer memakai deterministic deduplication key, opaque target reference tanpa PII, at-least-once delivery, bounded exponential backoff + jitter, lease recovery, dan DEAD_LETTER setelah retry limit. Target ambiguous harus diverifikasi/lookup sebelum retry;
+- saat hold muncul selama propagation, assignment menjadi ON_HOLD dan target belum diproses tetap RETRY_WAIT; setelah hold ditutup, worker dapat resume target tersisa tanpa mengulang target PROCESSED. ARCHIVE tidak melepaskan source pointer sebelum archive target tersimpan dan terverifikasi;
+- mencatat AuditEvent tanpa menyalin PII; assignment hanya COMPLETED setelah seluruh target terkonfirmasi dan counter completed sama dengan target count. Counter bertambah satu kali pada transisi target pertama ke PROCESSED; replay tidak boleh menaikkan counter lagi;
+- retry exhaustion, dead-letter, lease starvation, unresolved legacy subject, dan propagation mismatch menghasilkan alert/quarantine serta no destructive fallback. Admin tidak memiliki endpoint untuk menjalankan worker, mengubah due_at, atau memaksa completion;
 - menghormati backup retention yang terpisah dan tidak menjanjikan restore data yang telah dihapus secara permanen.
 
 ## 9. Penambahan katalog permission
