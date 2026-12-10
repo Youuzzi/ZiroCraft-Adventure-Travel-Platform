@@ -446,3 +446,49 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
 - [Review integritas skema PostgreSQL](./schema-ddl-audit.md)
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md)
+
+
+## 12. Audit urutan migration dan batas Prisma/SQL (10 Desember 2026)
+
+Audit langsung terhadap `main` pada 10 Desember 2026 menghasilkan baseline berikut:
+
+- `packages/database/prisma/schema.prisma` berisi 100 model; belum ada model `TeamMemberProfile`, `TeamMemberProfileRevision`, atau `TeamMemberProfileRevisionMedia`. Ketiganya tetap target additive dan tidak boleh dianggap sudah tersedia hanya karena Data Dictionary/DDL mendefinisikannya.
+- Direktori migration berisi delapan migration berurutan: initial schema, integrity constraints, MFA replay/challenge, durable rate limit, recovery-code rotation, SG-001 checkout, SG-008 media purpose, dan SG-003 execution checklist scope.
+- Migration SG-001 pada `main` masih membuat `temporary_restricted_uploads`, guard `KTP_FRONT`, dan catalog assertion terkait. Ini adalah artefak desain lama, bukan kebutuhan NUN V1. Migration cleanup harus additive/forward-only, mempertahankan data historis yang wajib disimpan, dan tidak boleh mengaktifkan kembali upload KTP.
+- SG-008 bergantung pada tabel/kolom dari initial schema dan SG-001; jangan memindahkan atau menjalankannya sebelum dependensi tersebut tersedia. SG-003 merupakan perubahan scope checklist yang berdiri setelah fondasi sebelumnya.
+- Migration SG-008 mendefinisikan tiga deferred constraint trigger untuk konsistensi payout/attempt dan claimed upload intent. Deferred trigger dievaluasi pada commit; pengujian harus mencakup urutan insert/update yang sah dalam satu transaksi serta rollback saat validasi commit gagal.
+
+### 12.1 Urutan migration target Team Directory
+
+Migration Team Directory harus menjadi migration additive setelah SG-008 dan setelah katalog schema baseline yang relevan stabil:
+
+1. Preflight konflik nama object, baseline sembilan purpose-association guards, serta inventaris referensi media/purpose. Preflight ini read-only dan tidak melakukan backfill.
+2. Buat `team_member_profiles` dan `team_member_profile_revisions` tanpa pointer FK yang mengarah ke tabel yang belum dibuat.
+3. Tambahkan PK/UNIQUE target revision, termasuk `(id, team_member_profile_id)`, dan index unik/partial yang diperlukan.
+4. Buat `team_member_profile_revision_media` setelah tabel revision dan MediaAsset tersedia; tambahkan FK dan RESTRICT.
+5. Tambahkan composite pointer FK dari aggregate ke revision setelah kedua sisi dan unique target tersedia. Gunakan deferred constraint trigger terpisah untuk memeriksa status pointer dan lifecycle pada akhir transaksi; jangan menganggap FK komposit saja menegakkan state revision.
+6. Tambahkan CHECK, partial unique index satu DRAFT dan satu PORTRAIT, trigger transisi/immutability, purpose guard asosiasi kesepuluh, dan publication gate Team.
+7. Jalankan catalog assertions serta behavior/concurrency probes khusus Team sebelum runtime/API/UI diaktifkan.
+
+FK komposit owner/revision dan trigger pointer adalah dua lapisan berbeda: FK membuktikan kepemilikan revision, sedangkan deferred trigger membuktikan state/pointer/lifecycle. Karena tabel target saling merujuk, seluruh tabel dan unique target harus tersedia sebelum FK siklik dipasang. Jangan menunda pemasangan FK sampai setelah aplikasi mulai menulis data.
+
+### 12.2 Batas Prisma schema dan SQL migration
+
+Prisma schema adalah representasi model/relasi dan sumber Prisma Client; constraint PostgreSQL yang tidak dapat direpresentasikan dengan aman oleh Prisma (partial/expression unique index, trigger, deferred constraint trigger, fungsi PL/pgSQL, dan beberapa CHECK/guard) tetap dimiliki SQL migration. Aturannya:
+
+- Jangan menghapus atau menyederhanakan SQL-only invariant ketika menjalankan `prisma migrate dev`, format, introspection, atau regenerasi schema.
+- Setiap perubahan model Prisma harus direkonsiliasi dengan SQL migration yang membuat/mengubah object fisik. Perubahan SQL-only harus dicatat di Data Dictionary dan DDL Audit meskipun tidak muncul sebagai field Prisma.
+- Jangan membuat dua sumber kebenaran yang bersaing: Prisma schema tidak menggantikan migration SQL, dan migration SQL tidak otomatis memperbarui Prisma Client.
+- Setelah migration, jalankan `prisma validate`, `prisma generate`, clean deploy, catalog assertions, serta pemeriksaan diff/introspection yang mengonfirmasi model/kolom/relasi Prisma sesuai dengan database. Periksa juga index/trigger/function SQL-only secara terpisah.
+
+### 12.3 Transaksi deployment dan rollback
+
+File migration SQL pada delapan direktori `main` tidak memiliki wrapper `BEGIN; ... COMMIT;` eksplisit; file preflight SG-008 yang terpisah justru menggunakan `BEGIN TRANSACTION READ ONLY; ... COMMIT;`. Karena itu, jangan mengasumsikan atomicity seluruh file migration dari bentuk SQL saja. Sebelum migration berisi data nyata dijalankan, verifikasi perilaku transaksi dari versi Prisma Migrate yang dipakai dan uji kegagalan di tengah migration pada PostgreSQL dengan versi yang sama. Jika migration perlu dibagi menjadi tahap yang tidak dapat berjalan dalam satu transaksi, dokumentasikan checkpoint, lock, retry/resume, dan kondisi aman sebelum mengeksekusi tahap berikutnya.
+
+Migration pada database berisi data diperlakukan forward-only. Jangan membuat down migration yang menghapus tabel, kolom, association, atau object storage yang sudah berisi data. Strategi pemulihan adalah menghentikan rollout, memperbaiki dengan migration forward yang kompatibel, atau restore database dan storage dari backup yang sudah diuji. Untuk perubahan storage/purpose, simpan source object dan manifest sampai rekonsiliasi serta jendela rollback ditutup.
+
+### 12.4 Batas bukti preflight SG-008
+
+SQL `sg008_media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
+
+Catalog assertion baseline juga mengunci jumlah object saat ini (100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, 53 user trigger). Angka 876 scalar columns adalah hasil inventaris schema/dictionary, bukan assertion tersendiri pada SQL catalog test saat ini. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
