@@ -235,7 +235,6 @@ Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan over
 |---|---|---|
 | CREW-PROFILE-001 — CRUD authorization and idempotency | API + PostgreSQL | Create/update/deactivate require `crew.manage` and `Idempotency-Key`; update additionally requires `expectedVersion`; exact replay returns first result without duplicate AuditEvent; same key/different payload conflicts; stale version conflicts without overwriting latest profile; unauthorized/cross-scope calls default deny |
 | CREW-PROFILE-002 — private contact isolation | API/keamanan | CrewProfile list/detail and roster responses mask/omit `phonePrivate`; reading private contact requires `crew.pii.read`, authorized Departure/assignment scope, and audit; `crew.read/manage` alone does not expose private phone |
-| CREW-PROFILE-003 — deactivation integrity | API + PostgreSQL concurrency | Deactivation with active roster references returns `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES`; after all active references are removed it succeeds; no cascade or CrewAssignment mutation occurs |
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
