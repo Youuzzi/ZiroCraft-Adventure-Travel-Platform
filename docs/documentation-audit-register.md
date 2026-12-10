@@ -758,3 +758,9 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Ditambahkan acceptance test SCH-CANCEL-017 dan traceability.
 
 SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability menunjuk SCH-CANCEL-017.
+
+## API contract reconciliation — operator cancellation — 10 Desember 2026
+
+- Endpoint operator cancellation diselaraskan: `POST /admin/scheduling/departures/{id}/cancel` membuat event + seluruh resolution PENDING untuk Booking dengan allocation ACTIVE; `GET` event membaca status; `POST /admin/scheduling/departure-cancellation-resolutions/{resolutionId}/decision` mencatat pilihan Booker yang diterima offline oleh Admin.
+- Decision endpoint memerlukan fresh MFA step-up, Idempotency-Key, expectedUpdatedAt, reason, dan targetDepartureId hanya untuk RESCHEDULE. Tidak ada public/customer endpoint atau client-supplied refund amount. Target tidak tersedia menghasilkan 409 dan resolution tetap PENDING.
+- API Contracts V1, Scheduling API, Use Case Catalog, Authorization Matrix/Traceability, dan readiness register diselaraskan. Ditambahkan SCH-CANCEL-018.
