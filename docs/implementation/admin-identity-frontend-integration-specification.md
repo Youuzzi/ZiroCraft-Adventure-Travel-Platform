@@ -55,8 +55,8 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/request`.
 2. Selalu tampilkan pesan generik yang sama, terlepas dari apakah akun ditemukan, aktif, atau memenuhi syarat. Jangan mengungkap keberadaan akun.
 3. Email reset hanya dikirim untuk User ACTIVE dengan email terverifikasi; UI tidak mengirim password melalui email.
-4. Halaman konfirmasi menerima token reset dari secure delivery flow dan mengirim `token` serta `newPassword` ke `POST /api/v1/auth/password/reset/confirm`.
-5. Token tidak boleh dimasukkan ke analytics, log, error report, referrer, atau persistent browser storage. Setelah token dibaca, hilangkan dari tampilan/navigasi client sesegera mungkin; jangan menambahkan token ke URL baru.
+4. Link email membawa token pada URL fragment (bukan query string). Halaman membaca token dari fragment, segera membersihkan fragment dari address bar/history, lalu mengirim `token` serta `newPassword` ke `POST /api/v1/auth/password/reset/confirm` melalui HTTPS POST body.
+5. Token tidak boleh dimasukkan ke analytics, log, error report, referrer, atau persistent browser storage. Jangan meneruskan token ke URL baru atau third-party origin.
 6. Validasi client untuk kenyamanan harus mengikuti kebijakan server: panjang 12–128 karakter, tanpa pemotongan diam-diam. Server tetap otoritatif.
 7. Setelah sukses, seluruh session dicabut, MFA tetap aktif, dan UI mengarahkan pengguna untuk login ulang. Jangan melakukan auto-login.
 
