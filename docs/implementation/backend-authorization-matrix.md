@@ -146,8 +146,8 @@
 
 `CrewAssignment` yang mungkin masih ada pada schema `main` bukan bagian dari roster V1 dan tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada permission `operations.crew.actual.manage`, actual/planned crew assignment lifecycle, confirmation state, overlap/buffer engine, atau handoff otomatis ke TripExecution. Roster V1 hanya menggunakan `DepartureCrewRosterEntry` yang dikelola Admin per Departure.
 
-| `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
-| `finance.expense.read` | Read expense | Evidence access separately restricted |
+| `finance.read` | Read Finance overview | Finance aggregate/read-model scope only; no source-domain mutation, no implicit `participant.pii.read`, `participant.identity.read_full`, or `evidence.*`; participant names/contact/NIK/full identity and evidence metadata/binary are excluded |
+| `finance.expense.read` | Read expense metadata/records | Expense scope only; does not grant attachment metadata beyond the Expense response contract or binary access; `finance.expense.attachment.read` remains separate and audited |
 | `finance.expense.attachment.read` | Membaca binary lampiran expense | Expense scope, reason/audit; metadata read tidak otomatis memberi binary access |
 | `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari client |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
