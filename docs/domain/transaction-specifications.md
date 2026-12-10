@@ -121,8 +121,8 @@ Pembuatan record key dan hasil bisnis harus berada pada transaksi yang sama. Jik
 
 - Pembuatan Booking.
 - Penerimaan PrivateTripOffer.
-- Pengiriman PaymentSubmission.
-- Verifikasi PaymentSubmission.
+- Pengiriman PaymentSubmission (generic manual-payment extension; tidak tersedia pada NUN V1 Midtrans).
+- Verifikasi PaymentSubmission (generic manual-payment extension; tidak tersedia pada NUN V1 Midtrans).
 - Webhook provider pembayaran.
 - Pembatalan Booking.
 - Pelepasan CapacityAllocation.
@@ -182,7 +182,7 @@ Penerimaan Private Trip Offer menggunakan kontrak peserta yang sama: checkout co
 
 **Re-scope SG-001 — direct participant checkout:** seluruh data peserta dikumpulkan pada form per orang di halaman checkout website publik. Checkout mengirim `participants[]`; satu Booker dapat mengisi seluruhnya dan mengirim satu Booker-level attestation. Backend membuat satu BookingParticipant per orang dalam transaksi Booking dan menyimpan slot ID yang sesuai. Tidak ada akun pelanggan, participant-intake token, invitation link, delivery channel, OTP, expiry, atau reissue. Backend menggunakan anonymous checkout context + participant slots untuk menjaga konsistensi slot peserta; tidak ada temporary upload KTP atau RestrictedEvidenceRecord KTP. `BookingParticipant.full_name` NOT NULL memastikan Booking tidak dibuat dengan placeholder kosong. Migration additive diperlukan untuk menghapus persistence dan deferred guard upload KTP lama sebelum runtime checkout diaktifkan. Kontrak payload/alur berada pada [API Booking & Payment](../api/api-contracts-booking-payment-v1.md) dan [Restricted Evidence dan Checkout Upload Contract](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
-Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Checkout Booking tidak mengunggah dokumen identitas dan tidak melakukan klaim Restricted Evidence. Unggahan media lain—seperti konten CMS/Katalog, bukti pembayaran, bukti payout refund, dan lampiran Finance—mengikuti lifecycle Media terpisah; verifikasi object/scanner dan claim asset tidak menjadi bagian dari transaksi finalisasi checkout identitas. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan checkout berada dalam satu transaksi dan urutan lock konsisten.
+Jika langkah apa pun gagal, rollback juga mengembalikan counter kapasitas. Checkout Booking tidak mengunggah dokumen identitas dan tidak melakukan klaim Restricted Evidence. Unggahan media lain—seperti konten CMS/Katalog, bukti payout refund manual, dan lampiran Finance—mengikuti lifecycle Media terpisah. Bukti pembayaran manual hanya merupakan generic extension untuk instalasi lain dan tidak digunakan pada NUN V1 Midtrans; verifikasi object/scanner dan claim asset tidak menjadi bagian dari transaksi finalisasi checkout identitas. Implementasi boleh mengalokasikan counter sebelum insert Booking atau setelah insert Booking, selama semua perubahan checkout berada dalam satu transaksi dan urutan lock konsisten.
 
 ### 4.3 Rumus kapasitas Open Trip
 
