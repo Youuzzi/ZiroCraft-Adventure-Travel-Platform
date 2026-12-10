@@ -140,7 +140,7 @@ Kemudian dalam satu transaksi, lock intent lalu asset, ubah `AUTHORIZED -> UPLOA
 
 ### 8.3 Pemindaian
 
-Authenticated scanner worker membaca versi objek immutable tepat yang telah dipin. Worker dapat mengubah scan state menjadi CLEAN, REJECTED, atau QUARANTINED, dengan timestamp scan dari server, engine, version, dan result code. Error/timeout scanner tetap diblokir dan dapat dicoba ulang; tidak pernah menjadi CLEAN. Hanya dedicated scanner identity yang dapat mengubah scan status; role DB aplikasi biasa tidak dapat melakukannya.
+Authenticated scanner worker membaca versi objek immutable tepat yang telah dipin. Worker dapat mengubah scan state menjadi CLEAN, REJECTED, atau QUARANTINED, dengan timestamp scan dari server, engine, version, dan result code. Error/timeout scanner tetap diblokir dan dapat dicoba ulang; tidak pernah menjadi CLEAN. Hanya dedicated scanner identity yang dapat mengubah scan status; role DB aplikasi biasa tidak dapat melakukannya. Perubahan scan state, provenance, AuditEvent, dan OutboxMessage harus disimpan atomik. Event membawa hanya asset ID, state transition, dan reference IDs minimum yang diperlukan untuk invalidasi; tidak memuat storage key, byte file, atau PII. Jika asset yang sudah dipublikasikan menjadi REJECTED/QUARANTINED, MediaDeliveryService menolak akses secara langsung dan consumer mem-purge cache/derived variants. Hasil re-scan CLEAN tidak otomatis memulihkan delivery tanpa pemeriksaan policy.
 
 ### 8.4 Attach/claim
 
@@ -237,7 +237,7 @@ Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan 
 - Scanner test untuk clean/rejected/quarantined, file rusak, timeout, outage, job duplikat, provenance, dan retry.
 - DB test untuk purpose immutable, seluruh purpose/association guard, financial claim satu kali, source binding, publication gate, dan konkurensi cleanup/claim.
 - Authorization test untuk setiap domain/purpose; kasus negatif lintas domain dan IDOR.
-- Public delivery test untuk asset draft/stale/private/unscanned/rejected dan cache invalidation.
+- Public delivery test untuk asset draft/stale/private/unscanned/rejected dan cache invalidation. Tambahkan race test publish-versus-scan-state transition: lock MediaAsset harus menghasilkan urutan serial yang deterministik; scan downgrade setelah publish harus menutup delivery dan mem-purge cache, sedangkan consumer retry tidak boleh membuka asset yang tidak CLEAN.
 - Restricted financial read test dengan permission metadata/binary terpisah dan audit.
 - Frontend test untuk progress upload, retry, expiry, pending scan, rejection, dan tidak ada purpose/status yang dikendalikan client.
 - E2E test lintas workflow sumber CMS, Catalog, Payment, PaymentException, Refund, dan Finance.
