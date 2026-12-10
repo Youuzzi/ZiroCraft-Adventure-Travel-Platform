@@ -293,6 +293,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
   - `refund_policies(code) WHERE status = 'ACTIVE'`
   - `product_media(travel_product_id) WHERE usage_role = 'COVER'`
   - `payment_instructions(payment_obligation_id, payment_stage) WHERE status = 'ACTIVE'`
+  - `finance_adjustments(reversal_of_adjustment_id) WHERE reversal_of_adjustment_id IS NOT NULL` (one reversal per original)
 - UNIQUE `payment_verifications(payment_submission_id)`, `payment_transactions(payment_submission_id)`, `booking_price_snapshots(booking_id)`, `booking_refund_policy_snapshots(booking_id)`, `payment_obligations(booking_id)`, dan dua partial UNIQUE cancellation request: satu scope BOOKING per Booking serta satu scope PARTICIPANT per peserta. Transaksi wajib mengunci Booking dan menolak request scope yang saling tumpang tindih.
 
 ### 5.2 Indeks akses operasional
@@ -328,8 +329,9 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
 | `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`request_id`) |
-| `expenses` | (`status, occurred_at`) |
-| `reconciliation_records` | (`payment_transaction_id, reconciled_at`) |
+| `expenses` | (`status, occurred_at`), (`voided_at`) WHERE status = 'VOIDED' |
+| `finance_adjustments` | (`created_at, currency`), (`reference_type, reference_id, created_at`) |
+| `reconciliation_records` | (`payment_transaction_id, reconciled_at`), (`refund_payout_id, reconciled_at`) |
 
 Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yang dipakai join/list/delete-protection/query; PostgreSQL tidak otomatis membuat index di sisi referencing. Jalankan EXPLAIN (ANALYZE, BUFFERS) terhadap query representatif sebelum menambah index lanjutan.
 
