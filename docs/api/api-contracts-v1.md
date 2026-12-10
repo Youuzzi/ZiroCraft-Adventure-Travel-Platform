@@ -299,8 +299,8 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and optional notes | Wajib |
 | GET `/admin/crew` | `crew.read` | CrewProfile metadata | — |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?`; response CrewProfile ACTIVE, tidak membuat User | Wajib |
-| PUT `/admin/crew/{crewProfileId}` | `crew.manage` | `Idempotency-Key`, mutable profile fields, `expectedVersion` | CrewProfile diperbarui; private phone tetap permissioned | Wajib |
-| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED; ditolak jika masih direferensikan roster aktif | Wajib |
+| PUT `/admin/crew/{crewProfileId}` | `crew.manage` | `Idempotency-Key`, mutable profile fields, `expectedVersion`; CrewProfile diperbarui, private phone tetap permissioned | Wajib |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason; INACTIVE/ARCHIVED, ditolak jika masih direferensikan roster aktif | Wajib |
 | GET `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.read` | Current Departure crew roster; phone_private excluded | — |
 | POST `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.manage` | `Idempotency-Key`, `crewProfileId`, `roleLabel`, `notes?` | Wajib |
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | Optional crewProfileId, roleLabel, notes, expectedVersion | Wajib |
