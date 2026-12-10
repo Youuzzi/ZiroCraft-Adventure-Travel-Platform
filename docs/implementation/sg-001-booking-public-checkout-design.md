@@ -235,3 +235,8 @@ Migration cleanup wajib fail-closed dan tidak boleh menghapus object storage ata
 Behavior probe PostgreSQL harus membuktikan checkout V1 dapat commit tanpa row RestrictedEvidence atau upload apa pun; jumlah peserta harus tepat; Booker attestation dan seluruh field wajib tetap enforced; slot harus berasal dari context yang sama dan context hanya COMPLETED untuk Booking yang cocok. Tambahkan negative probes untuk slot lintas context, jumlah peserta kurang/lebih, field wajib kosong, context target mismatch, dan manipulasi status/identity context. Tambahkan fixture legacy KTP/upload untuk memastikan migration berhenti atau mempertahankan data sesuai manifest, bukan menghapusnya.
 
 Perubahan ini merupakan migration additive/forward-only terhadap database yang sudah pernah menerapkan SG-001. Jangan mengedit migration historis yang sudah diterapkan, jangan menghapus evidence historis, dan jangan menyebut cleanup selesai sebelum Prisma schema, SQL migration, catalog assertion, behavior probes, serta upgrade fixture lulus. PR dokumentasi ini hanya menetapkan target; tidak mengubah schema/migration `main`.
+
+
+## Catatan rekonsiliasi database DP
+
+Keputusan produk V1 adalah DP tepat 50%, bukan DP minimal 50%. Audit `main` menemukan CHECK `payment_obligations_deposit_amount_ck` masih mengizinkan nilai lebih besar dari 50% selama di bawah 100%. Karena itu migration SG-001 historis tidak boleh diedit; migration additive sebelum runtime Booking wajib mengganti CHECK dengan equality terhadap `ROUND(amount_due * 0.50, 2)`, setelah preflight fail-closed untuk kewajiban lama yang tidak sesuai. FULL tetap 100% dengan `deposit_amount IS NULL`. Behavior probe harus membuktikan 50.00% diterima dan nilai di bawah maupun di atas 50% ditolak.
