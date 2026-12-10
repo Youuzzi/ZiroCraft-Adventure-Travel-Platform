@@ -262,7 +262,7 @@ Pengecualian yang telah ditetapkan:
 - Private Trip conversion: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.
 - Payment verification manual: Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → PaymentTransactionParticipantAllocation.
 - PaymentException application: Departure → Booking → PaymentObligation → PaymentException rows → PaymentTransaction → participant allocation rows; PaymentExceptionApplication dibuat atomik setelah transaksi/alokasi tervalidasi.
-- PaymentException resolution: PaymentException row → append-only PaymentExceptionResolution; proof RETURN_FUNDS harus terikat pada exception yang sama.
+- PaymentException RETURN_FUNDS: PaymentException row → PaymentExceptionReturnPayoutAttempt row → upload intent → MediaAsset; finalisasi attempt SUCCEEDED dan append-only PaymentExceptionResolution RETURN_FUNDS dalam transaksi yang sama. Proof intent terikat pada attempt yang dimiliki exception tersebut.
 - Participant allocation adjustment: Booking → PaymentObligation → PaymentTransaction → allocation rows dalam urutan stabil → adjustment batch rows; total delta wajib nol.
 - Cancellation decision: Departure → Booking → BookingCancellationRequest → PaymentObligation.
 - Refund approval: Departure → Booking → PaymentObligation → source PaymentTransaction → allocation peserta terkait → Refund → refund source rows.
