@@ -1004,3 +1004,8 @@ Gap PRIVATE→PUBLIC pada CMS/Catalog ditutup pada level kontrak dengan endpoint
 ### Detail kontrol MakeMediaPublic — version dan event
 
 Kontrak MakeMediaPublic kini memakai target additive `MediaAsset.updated_at` sebagai expectedUpdatedAt version. Scanner downgrade dan owner MakeMediaPublic memperbarui version secara atomik; promosi/clear latch menulis AuditEvent serta OutboxMessage `media.asset.public_delivery_approved.v1` untuk cache/derived variant invalidation. Kegagalan audit/outbox harus rollback perubahan. Field `public_delivery_blocked_at` dan `updated_at` belum ada pada main dan membutuhkan migration additive; status implementasi tetap OPEN — ENGINEERING.
+
+
+### Klarifikasi scope MakeMediaPublic
+
+`MakeMediaPublic` bersifat asset-wide karena `MediaAsset.visibility` adalah atribut asset, bukan association. Permission `cms.media.manage` dan `catalog.product.media.manage` memberi otorisasi pada seluruh asosiasi same-purpose yang valid dalam instalasi; delivery tetap dievaluasi terpisah untuk setiap published revision dan usage role. Dengan demikian, promosi satu asset dapat mengaktifkan delivery pada semua asosiasi publik yang sah dari asset tersebut, bukan hanya satu revision. Keputusan ini dicantumkan pada API, Authorization Matrix, Use Case Catalog, Traceability, dan acceptance scope test.
