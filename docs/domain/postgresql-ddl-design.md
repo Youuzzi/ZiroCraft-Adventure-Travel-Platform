@@ -270,7 +270,8 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 ### 5.1 Indeks unik
 
 - Semua PK dan UNIQUE yang tercantum pada tabel domain.
-- Unique expression index `lower(slug)` untuk pages, articles, article_categories, gallery_albums, destinations, experience_categories, travel_products.
+- Unique expression index `lower(slug)` untuk pages, articles, article_categories, gallery_albums, destinations, experience_categories, travel_products, dan target additive team_member_profiles.
+- Index komposit `(category_code, status, sort_order, id)` untuk filter dan urutan direktori profil tim; partial public-read index hanya bila query plan membuktikan manfaat dan tetap mengunci status ACTIVE/PUBLISHED.
 - Unique expression index `(entity_type, lower(old_slug))` untuk slug_redirects.
 - Partial unique index:
   - `page_revisions(page_id) WHERE publication_state = 'DRAFT'`
