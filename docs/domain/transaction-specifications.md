@@ -50,20 +50,21 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 6. CapacityAllocation rows yang terkait, urut berdasarkan Departure lalu Booking.
 7. BookingParticipant rows yang terlibat, urut berdasarkan UUID menaik; scope BOOKING mengunci seluruh peserta pada Booking.
 8. BookingCancellationRequest rows yang diputuskan, urut berdasarkan UUID menaik.
-9. PaymentObligation.
-10. PaymentException rows, urut UUID menaik bila lebih dari satu.
-11. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
-12. PaymentSubmission.
-13. PaymentTransaction.
-14. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
-15. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
-16. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
-17. Refund dan refund source rows.
-18. RefundPayoutAttempt dan RefundPayout rows. ReconciliationRecord rows yang terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
-19. TripExecution (existing row, atau insert di dalam transaksi start).
-20. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-21. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
-22. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+9. DepartureCancellationResolution rows yang diputuskan, urut berdasarkan UUID menaik.
+10. PaymentObligation.
+11. PaymentException rows, urut UUID menaik bila lebih dari satu.
+12. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
+13. PaymentSubmission.
+14. PaymentTransaction.
+15. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
+16. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+17. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
+18. Refund dan refund source rows.
+19. RefundPayoutAttempt dan RefundPayout rows. ReconciliationRecord rows yang terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
+20. TripExecution (existing row, atau insert di dalam transaksi start).
+21. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+22. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
+23. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant (untuk verifikasi/revoke grant) → PrivateTripOffer → Departure → PublicCheckoutContext/CheckoutParticipantSlots → Booking → CapacityAllocation → BookingParticipant rows → PaymentObligation. Create/revise/send/supersede/withdraw/accept/decline/expiry dan close Request harus mengunci parent Request terlebih dahulu, lalu grant (bila ada untuk public capability), lalu Offer agar revision mutation, acceptance, expiry, dan closure memiliki urutan konsisten. Grant Request yang dicabut pada penutupan/konversi harus dikunci setelah parent Request dan sebelum Offer/Departure. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
 
