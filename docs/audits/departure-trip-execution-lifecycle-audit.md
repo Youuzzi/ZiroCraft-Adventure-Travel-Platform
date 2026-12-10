@@ -1,6 +1,6 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
-> Otoritas saat ini: migration schema SG-001 dan SG-008 telah digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../implementation/operational-model-v1.md).
+> Otoritas saat ini: migration schema SG-001 dan SG-008 telah digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi; CrewAssignment adalah schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../implementation/operational-model-v1.md).
 
 ## Cakupan
 
