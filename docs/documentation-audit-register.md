@@ -113,13 +113,13 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/schema-design-reconciliation-identity-and-roster.md` | Identity abstraction, roster persistence, migration | Belum diaudit penuh |
 | `implementation/schema-gap-resolution-blueprint.md` | Schema gaps, safe migration, dependencies | Cross-audit PAY-EXCEPTION typed upload target diperbaiki ke payout attempt; audit gap/migration penuh masih berjalan |
 | `implementation/v1-implementation-workplan.md` | Urutan modul, dependencies, gates, scope | Belum diaudit penuh |
-| `implementation/README.md` | Indeks dan urutan baca spesifikasi implementasi | Belum diaudit penuh |
+| `implementation/README.md` | Indeks dan urutan baca spesifikasi implementasi | Audit penuh selesai; indeks implementasi dan semua rujukan relatif cocok dengan dokumen aktual; Docs-First gate tetap eksplisit |
 
 ### Audit dan referensi
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `audits/README.md` | Indeks audit dan status tindak lanjut | Belum diaudit penuh |
+| `audits/README.md` | Indeks audit dan status tindak lanjut | Audit penuh selesai; contoh blocker refund lama dikoreksi karena refund schedule telah CONFIRMED dan tidak menghalangi desain V1 |
 | `audits/cms-publication-versioning-media-audit.md` | CMS revision, publication, media, public delivery | Belum diaudit penuh |
 | `audits/departure-trip-execution-lifecycle-audit.md` | Departure, execution, roster, history lifecycle | Belum diaudit penuh |
 | `audits/finance-outbox-reconciliation-audit.md` | Finance facts, Outbox, reconciliation | Belum diaudit penuh |
