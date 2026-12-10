@@ -397,7 +397,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 10. **Booking children:** public_booking_access_grants, booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, booking_cancellation_requests, capacity_allocations, idempotency_records, departure_cancellation_resolutions.
 11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_exceptions, payment_transactions, payment_transaction_participant_allocations, payment_exception_applications, payment_exception_resolutions, payment_allocation_adjustments, refunds, refund_payment_transaction_sources, refund_payouts, refund_payout_attempts.
 12. **Finance:** expenses, finance_adjustments, reconciliation_records.
-13. **Operations children:** checklist_records, crew_assignments, operational_notes.
+13. **Operations children:** `departure_crew_roster_entries` (target additive; setelah Departure, CrewProfile, dan User tersedia), checklist_records, crew_assignments, operational_notes.
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
 15. **Retention/history/evidence:** data_retention_policies, departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
 
