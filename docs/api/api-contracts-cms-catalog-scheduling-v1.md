@@ -160,7 +160,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 
 - Public directory cache key mencakup filter, pagination, dan `directoryVersion`/generation yang berubah pada setiap reorder serta perubahan keanggotaan ACTIVE/PUBLISHED.
 - Public detail cache key mencakup `TeamMemberProfile.publishedRevisionId` dan ID `SiteConfigurationRevision` published yang memasok nomor WhatsApp CTA. Cache CTA harus diinvalidasi ketika SiteConfiguration published berubah, termasuk saat nomor kontak dihapus.
-- Publish/unpublish/archive/reorder memublikasikan Outbox event setelah commit; consumer menginvalidasi direktori dan detail terkait secara idempoten. `CMS_SITE_CONFIGURATION_PUBLISHED` juga menginvalidasi detail Team Directory karena CTA berubah.
+- Publish/unpublish/archive/reorder menulis OutboxMessage dalam transaksi perubahan aggregate yang sama; consumer memproses setelah commit dan menginvalidasi direktori serta detail terkait secara idempoten. `CMS_SITE_CONFIGURATION_PUBLISHED` juga menginvalidasi detail Team Directory karena CTA berubah.
 - Public response boleh menggunakan ETag yang terikat pada revision/generation tersebut; CDN/browser TTL ditetapkan deployment policy dan tidak boleh mempertahankan data setelah invalidasi. Unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan konten cache lama.
 - Preview Admin tidak pernah memakai public cache dan wajib mengirim `Cache-Control: no-store`.
 
