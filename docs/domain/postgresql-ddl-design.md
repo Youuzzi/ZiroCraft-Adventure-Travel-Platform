@@ -238,7 +238,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `expense_categories` | — | UNIQUE code |
 | `expenses` | `expense_category_id → expense_categories`, `attachment_media_asset_id → media_assets` nullable, `created_by_user_id → users` nullable | amount > 0; CHECK status IN ('RECORDED','VOIDED'); voiding requires reason and AuditEvent |
 | `finance_adjustments` | `created_by_user_id → users` nullable sesuai aksi sistem | append-only; reference_type/reference_id pointer audit non-FK yang eksplisit |
-| `reconciliation_records` | exactly one typed FK: `payment_transaction_id → payment_transactions` or `refund_payout_id → refund_payouts`; actor/idempotency FKs nullable only for documented system import | CHECK source_type/FK pairing; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference); reconciled_amount > 0; currency equals source; cumulative amount per source <= canonical source amount under source-row lock; append-only; no source mutation or cash recognition |
+| `reconciliation_records` (additive refinement; main baseline currently binds PaymentTransaction only) | exactly one typed FK: `payment_transaction_id → payment_transactions` or `refund_payout_id → refund_payouts`; actor/idempotency FKs nullable only for documented system import | CHECK source_type/FK pairing; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference); reconciled_amount > 0; currency equals source; cumulative amount per source <= canonical source amount under source-row lock; append-only; no source mutation or cash recognition |
 
 ### 4.7 Operations, notifications, audit
 
