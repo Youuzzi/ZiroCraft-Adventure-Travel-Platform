@@ -13,7 +13,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Kebutuhan | SG-001 | SG-008 |
 |---|---|---|
 | Desain kanonis | [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md) | [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md) |
-| Kontrak data/storage khusus | [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md) | Desain SG-008 §4–9 |
+| Kontrak data/storage khusus | [Kontrak Input NIK dan Perlindungan Identitas](./restricted-evidence-and-checkout-upload-contract.md) | Desain SG-008 §4–9 |
 | Implementasi runtime | [Spesifikasi Implementasi Runtime SG-001](./sg-001-runtime-implementation-specification.md) | [Spesifikasi Runtime Media SG-008](./sg-008-media-runtime-implementation-specification.md) dan [Rencana Runtime SG-008](./sg-008-runtime-implementation-plan.md) |
 | Kontrak expiry instruksi pembayaran awal | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) §4.1–4.2 dan [Spesifikasi Runtime SG-001](./sg-001-runtime-implementation-specification.md) | Tidak berlaku |
 | Kontrak API | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) | [API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md), ditambah API Booking/Payment untuk PAYMENT_PROOF |
