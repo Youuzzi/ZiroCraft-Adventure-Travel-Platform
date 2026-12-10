@@ -83,7 +83,7 @@ Tambahkan `departure_crew_roster_entries` sebagai catatan roster administratif y
 | `notes` | text | Opsional, hanya konteks operasional non-sensitif |
 | `created_by_user_id`, `updated_by_user_id` | UUID | FK actor wajib ke `users`, RESTRICT |
 | `created_at`, `updated_at` | timestamptz | Dibuat server |
-| `version` | integer | Opsional; hanya ditambahkan jika diperlukan oleh konvensi optimistic concurrency bersama |
+| `version` | integer NOT NULL DEFAULT 1 | Wajib; API update mensyaratkan `expectedVersion`, dan nilai harus > 0 |
 
 Index/constraint:
 
