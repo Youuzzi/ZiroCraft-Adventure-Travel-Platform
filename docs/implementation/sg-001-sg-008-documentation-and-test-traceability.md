@@ -246,6 +246,15 @@ Migration SG-001 pada `main` saat ini masih mendefinisikan `payment_obligations_
 **DP:** Migration integrity awal menegakkan equality 50%, tetapi migration SG-001 menggantinya dengan rentang >=50% dan <100%. Catalog assertion saat ini memeriksa ekspresi rentang dan probe menerima 50.01% serta 99.99%. Karena keputusan Owner adalah DP tepat 50%, migration additive harus mengembalikan equality, preflight fail-closed untuk kewajiban legacy yang tidak cocok, dan catalog/behavior probes harus menerima hanya 50.00% serta menolak 49.99%, 50.01%, 99.99%, 100%, dan NULL. FULL tetap 100% dengan deposit_amount NULL. Tidak boleh ada perubahan otomatis terhadap riwayat transaksi.
 **Keterbatasan bukti test saat ini:** schema_catalog_assertions.sql berisi catalog checks dan DP CHECK probe, tetapi bukan dedicated SG-001 transaction behavior probe. Test DP yang ada saat ini menguji rentang lama, bukan fixed 50%. Checkout tanpa evidence, Booker/participant/slot/context deferred guard, dan rollback transaksi harus diuji melalui dedicated probe yang menjalankan transaksi nyata setelah migration cleanup.
 
+**Dependency/trigger cleanup yang wajib dibuktikan pada probe SG-001:**
+- Commit Booking V1 tetap menjalankan deferred guard pada Booking dan BookingParticipant, tetapi tidak lagi memerlukan RestrictedEvidence atau upload KTP.
+- Penyelesaian PublicCheckoutContext tetap menjalankan deferred context guard untuk kecocokan target Booking, participant_count, dan exact slot count; tidak ada klaim upload/evidence.
+- Trigger RestrictedEvidence deferred dan temporary-upload immutable harus tidak ada; fungsi `prevent_claimed_temporary_upload_mutation()` tidak lagi tersisa sebagai fungsi yatim.
+- Trigger identity context, slot immutable, dan intake-version monotonic tetap ada.
+- Catalog test menghapus object-name assertions untuk temporary upload, KTP_FRONT unique index, deferred evidence trigger, dan upload immutable trigger. Pertahankan object assertions context/slot/participant-slot dan completion guards yang masih digunakan.
+- Test positif: checkout lengkap tanpa satu pun RestrictedEvidence/media upload dapat commit. Test negatif: participant count mismatch, participant field wajib tidak lengkap, context target mismatch, dan slot count mismatch tetap rollback. Test juga membuktikan RestrictedEvidence generik yang sah tetap dapat dibuat sesuai policy tanpa memengaruhi kelulusan checkout.
+
+
 ## Ketepatan cakupan catalog assertion — 10 Desember 2026
 
 Audit ulang script catalog mengonfirmasi exact-count IF checks untuk 100 tabel, 100 PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger (`IF trigger_count <> 53`). Pemeriksaan nama trigger kritis tetap terpisah. Catalog assertion masih menyebut tabel/kolom/CHECK upload KTP, index KTP, trigger evidence deferred, dan trigger immutable temporary upload; hapus/ganti assertion tersebut dalam target migration cleanup, lalu hitung ulang semua exact count dari clean deploy. Jangan mengendurkan assertion trigger count atau menghapus pemeriksaan trigger kritis hanya untuk meloloskan cleanup.
