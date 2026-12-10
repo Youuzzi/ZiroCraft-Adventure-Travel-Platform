@@ -51,7 +51,8 @@
 |---|---|---|
 | `identity.user.read` | Membaca daftar/detail staf | Data minimum; tidak membuka credential/session secret |
 | `identity.user.invite` | Mengundang staf | Hanya role/permission yang boleh didelegasikan oleh actor |
-| `identity.user.manage` | Suspend/disable/activate sesuai lifecycle | Tidak boleh mengubah system role atau menaikkan privilege sendiri |
+| `identity.user.manage` | Suspend, reactivate, atau disable sesuai lifecycle | Fresh TOTP step-up, reason, Idempotency-Key, audit atomik; self-suspend/self-disable ditolak; disable terminal |
+| `identity.session.revoke` | Mencabut seluruh session user lain | Fresh TOTP step-up, reason, Idempotency-Key; termasuk MFA_PENDING; tidak mengaktifkan ulang session |
 | `identity.role.read` | Membaca role/permission mapping | Tidak menampilkan secret |
 | `identity.role.manage` | Grant/revoke role yang sudah ada untuk user lain | Fresh step-up + reason + Idempotency-Key; role harus explicitly delegable; seluruh permission role target berada dalam delegation ceiling actor; self-target/self-grant ditolak; audit atomik; tidak dapat mengubah roles/permissions/role_permissions catalog |
 | `cms.page.read` | Membaca page/revision Admin | Draft hanya untuk actor dengan permission; preview terpisah |
@@ -175,6 +176,10 @@
 - `identity.role.manage` hanya mengelola assignment `user_roles` untuk role yang sudah ada. Role/permission catalog dan `role_permissions` dikelola ZiroCraft melalui deployment seed/migration, bukan Admin runtime.
 - Actor hanya boleh memberikan role yang tercantum dalam delegation allowlist dan seluruh permission efektif role target harus berada di dalam delegation ceiling actor. Permission `identity.role.manage` sendiri tidak berarti boleh mendelegasikan semua role.
 - Grant/revoke ke akun sendiri ditolak. Target harus user yang ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak memperoleh effective permissions.
+- Invitation create/resend/revoke memakai `identity.user.invite`, reason, Idempotency-Key, expiry, single-use token hash, dan audit. Role grant bukan bagian invitation payload.
+- Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING), AuditEvent, dan invalidasi permission cache. Login/MFA/session guard selalu memeriksa status User terkini.
+- Reactivate hanya menerima SUSPENDED; session lama tidak pernah dipulihkan. DISABLED terminal.
+- `identity.session.revoke` hanya untuk target user lain dan tidak menggantikan logout self-session. Self-suspend/self-disable ditolak.
 - Grant/revoke memerlukan fresh TOTP step-up dari session yang sama (maksimum 300 detik), reason, Idempotency-Key, scope check, dan AuditEvent dalam transaksi yang sama.
 - Revoke menghapus current assignment dan harus membuat effective permission tidak berlaku pada request berikutnya; cache harus di-invalidate atau divalidasi dengan permission version.
 - `user_roles` adalah current-state relation; AuditEvent menjadi histori append-only. Jangan menghapus atau mengubah AuditEvent ketika grant dicabut.
@@ -206,7 +211,8 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 | Operation | Minimum control |
 |---|---|
 | Change role/permission grants | Fresh MFA step-up |
-| Disable/suspend staff or revoke MFA | Fresh MFA step-up |
+| Invite/resend/revoke invitation, suspend/reactivate/disable staff, or revoke all sessions | Fresh MFA step-up + reason + Idempotency-Key + atomic AuditEvent |
+| Admin-assisted MFA reset | Blocked until ZiroCraft defines independent identity verification, dual-control decision, notification, session revocation, and re-enrollment policy |
 | Rotate recovery codes / replace MFA | Fresh MFA step-up |
 | Publish high-impact content/catalog revision | Step-up sesuai policy; audit |
 | Verify/reject payment | Fresh MFA step-up |
