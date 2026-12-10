@@ -82,7 +82,7 @@ Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operas
 - Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
 - Satu attestation Booker pada checkout menyatakan data seluruh peserta yang dikirim benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
 
-### 2.4.1 API-ACCESS-001 — akses Booker setelah checkout
+#### 2.4.1 API-ACCESS-001 — akses Booker setelah checkout
 
 Audit silang menemukan bahwa `PublicCheckoutContext` memiliki idle timeout 30 menit dan absolute lifetime 2 jam serta menjadi COMPLETED setelah Booking dibuat. Context tersebut tidak dapat menjadi credential untuk membaca instruksi pembayaran sampai H-3. Kontrak API sebelumnya menyebut verified Booker access context tetapi belum memiliki tabel/token persistence yang mendukungnya.
 
