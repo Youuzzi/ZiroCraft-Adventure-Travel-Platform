@@ -166,9 +166,9 @@ Pada baseline `main` sebelum PR #81, inventaris berisi **60 berkas Markdown di b
 6. **Referensi dan otoritas lintas dokumen perlu diperiksa.** Setiap aturan harus menunjuk sumber yang benar: keputusan bisnis ke register keputusan, invariant/lifecycle ke domain, persistence ke schema/data dictionary/DDL, atomisitas ke spesifikasi transaksi, transport ke API, orchestration ke spesifikasi aplikasi/integrasi, kontrol ke security, dan bukti penerimaan ke testing.
 7. **Referensi TigaDewa adalah acuan UI/UX, bukan sumber kebijakan bisnis NUN.** Dokumen riset harus memisahkan observasi tampilan/navigasi dari asumsi fitur dan tidak menjadikannya dasar untuk menanyakan struktur website kepada NUN. ZiroCraft bertanggung jawab merancang UI/UX dengan referensi tersebut.
 
-### Temuan khusus yang wajib ditindaklanjuti
+### Temuan khusus pada baseline awal — bukan status audit terkini
 
-| Dokumen/kelompok | Temuan yang terlihat | Tindakan audit |
+| Dokumen/kelompok | Temuan pada baseline awal | Tindak lanjut saat temuan awal (status terkini lihat inventaris di atas) |
 |---|---|---|
 | `business/client-decisions-and-open-items.md` | Status CLOSED terduplikasi di PENDING; pending bercampur antara keputusan bisnis, keputusan engineering, dan proses offline | Sudah direkonsiliasi pada cabang audit; validasi ulang dampak ke domain, API, transaksi, dan testing |
 | `business/nun-schema-gap-decision-brief.md` | Judul, tujuan, dan isi utama masih berbahasa Inggris | Terjemahkan dan ubah menjadi ringkasan keputusan yang konsisten dengan register utama; hapus pertanyaan yang sudah terjawab |
