@@ -238,7 +238,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `expense_categories` | — | UNIQUE code |
 | `expenses` | `expense_category_id → expense_categories`, `attachment_media_asset_id → media_assets` nullable, `created_by_user_id/voided_by_user_id → users` nullable/conditional | amount > 0; CHECK status IN ('RECORDED','VOIDED'); RECORDED requires void metadata NULL; VOIDED requires voided_at/by/reason; one-way transition guarded transactionally; core expense facts and void metadata immutable; AuditEvent in same transaction |
 | `finance_adjustments` | `created_by_user_id → users`, `reversal_of_adjustment_id → finance_adjustments` nullable, `idempotency_record_id → idempotency_records` nullable only for documented system path | amount <> 0 signed; UNIQUE partial reversal_of_adjustment_id; reversal exact negative/same currency/reference; append-only; reference_type/reference_id validated non-FK context pointer; reporting-only and excluded from cash/source metrics |
-| `finance_report_export_jobs` | `requested_by_user_id → users`, `idempotency_record_id → idempotency_records` | UNIQUE idempotency_record_id; status allowlist QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED; row_count >= 0; request/filter/date/currency snapshot immutable; private encrypted storage_key only for SUCCEEDED; expires_at required; no public URL; download authorization and expiry checked in service |
+| `finance_report_export_jobs` | `requested_by_user_id → users`, `idempotency_record_id → idempotency_records` | requester/snapshots/idempotency/created_at/expires_at required; UNIQUE idempotency_record_id; partial UNIQUE storage_key WHERE NOT NULL; status allowlist QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED; row_count >= 0; request/filter/date/currency snapshot immutable; private encrypted storage_key only for SUCCEEDED; expires_at required; no public URL; download authorization and expiry checked in service |
 | `reconciliation_records` (additive refinement; main baseline currently binds PaymentTransaction only) | exactly one typed FK: `payment_transaction_id → payment_transactions` or `refund_payout_id → refund_payouts`; actor/idempotency FKs nullable only for documented system import | CHECK source_type/FK pairing; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference); reconciled_amount > 0; currency equals source; cumulative amount per source <= canonical source amount under source-row lock; append-only; no source mutation or cash recognition |
 
 ### 4.7 Operations, notifications, audit
@@ -332,7 +332,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`request_id`) |
 | `expenses` | (`status, occurred_at`), (`voided_at`) WHERE status = 'VOIDED' |
 | `finance_adjustments` | (`created_at, currency`), (`reference_type, reference_id, created_at`) |
-| `finance_report_export_jobs` | (`requested_by_user_id, created_at DESC`), (`status, created_at`), (`expires_at`) |
+| `finance_report_export_jobs` | (`requested_by_user_id, created_at DESC`), (`status, created_at`), (`expires_at`), partial UNIQUE (`storage_key`) WHERE storage_key IS NOT NULL |
 | `reconciliation_records` | (`payment_transaction_id, reconciled_at`), (`refund_payout_id, reconciled_at`) |
 
 Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yang dipakai join/list/delete-protection/query; PostgreSQL tidak otomatis membuat index di sisi referencing. Jalankan EXPLAIN (ANALYZE, BUFFERS) terhadap query representatif sebelum menambah index lanjutan.
@@ -401,7 +401,7 @@ Urutan berikut adalah urutan topologis baseline agar seluruh FK tersedia saat di
 9. **Booking root:** bookings setelah PrivateTripOffer tersedia.
 10. **Booking children:** public_booking_access_grants, booking_participants, booking_add_ons, booking_price_snapshots, booking_refund_policy_snapshots, booking_status_history, booking_cancellation_requests, capacity_allocations, idempotency_records, departure_cancellation_resolutions.
 11. **Payment:** payment_obligations, payment_instructions, payment_submissions, payment_verifications, payment_exceptions, payment_transactions, payment_transaction_participant_allocations, payment_exception_applications, payment_exception_resolutions, payment_allocation_adjustments, refunds, refund_payment_transaction_sources, refund_payouts, refund_payout_attempts.
-12. **Finance:** expenses, finance_adjustments, reconciliation_records.
+12. **Finance:** expenses, finance_adjustments, finance_report_export_jobs, reconciliation_records.
 13. **Operations children:** `departure_crew_roster_entries` (target additive; setelah Departure, CrewProfile, dan User tersedia), checklist_records, crew_assignments, operational_notes.
 14. **Messaging/audit:** outbox_messages, notification_templates, notification_deliveries, notification_delivery_attempts, audit_events, app_settings.
 15. **Retention/history/evidence:** data_retention_policies, departure_history_records, departure_history_participants, restricted_evidence_records, legal_hold_cases, legal_hold_subjects.
