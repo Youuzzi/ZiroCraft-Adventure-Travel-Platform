@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migration, termasuk persistence checkout SG-001 (PR #40), isolasi purpose media SG-008 (PR #46), serta penutupan scope checklist SG-003 (PR #61). Pelacakan kehadiran fisik bukan bagian V1; manifest peserta diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang eligible. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, lint, typecheck, test, dan build lulus pada main CI #47932644722. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
+> Status: main per 10 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migration, termasuk persistence checkout SG-001 (PR #40), isolasi purpose media SG-008 (PR #46), serta penutupan scope checklist SG-003 (PR #61). Pelacakan kehadiran fisik bukan bagian V1; manifest peserta diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang eligible. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, lint, typecheck, test, dan build lulus pada main CI #47932644722. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
@@ -125,7 +125,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 ## 6. Informasi NUN yang masih diperlukan sebelum aktivasi tertentu
 
-Tidak ada keputusan bisnis tambahan yang wajib ditanyakan kepada Owner untuk mematangkan desain V1 berdasarkan pembahasan 9 Desember 2026. Hal-hal berikut merupakan materi onboarding atau gerbang operasional sebelum aktivasi, bukan alasan untuk mengulang discovery:
+Dua keputusan bisnis masih perlu dikonfirmasi kepada Owner sebelum aturan finansial/lifecycle terkait diaktifkan: (1) perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat; (2) remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Keduanya tercatat pada Register Keputusan Bisnis. Hal lain di bawah ini merupakan materi onboarding atau gerbang operasional sebelum aktivasi, bukan alasan untuk mengulang discovery:
 
 1. **Retensi data:** NUN perlu memasok durasi dan dasar hukum/operasional per kategori sebelum production retention policy diaktifkan. ZiroCraft tetap menentukan mekanisme konfigurasi, Legal Hold, penghapusan, dan propagasi ke backup.
 2. **Persyaratan dokumen per tujuan/izin:** hanya ditambahkan bila NUN menunjukkan ketentuan resmi spesifik dari otoritas tujuan. Tidak ada upload foto KTP pada NUN V1; checkout cukup meminta NIK.
@@ -136,7 +136,7 @@ SLA refund publik tidak dijanjikan pada V1. Penyesuaian harga Meeting Point defa
 
 Pelepasan CapacityAllocation, urutan transaksi/locking, model exception under/overpayment, alokasi pembayaran internal per peserta, provider integration, serta kontrol audit merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
 
-DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
+DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Perlakuan unpaid share peserta CANCELLED sebelum H-3 dan remedy setelah TripExecution ABORTED tetap OPEN DECISION. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
