@@ -149,7 +149,9 @@ ReconciliationRecord adalah snapshot/match append-only, bukan fakta uang. Tepat 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
-| POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same filters + export format | Export job/reference |
+| POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same allowlisted filters + `format` + `Idempotency-Key` | `FinanceReportExportJob` (QUEUED) |
+| GET `/admin/finance/reports/exports/{exportId}` | `finance.report.export` | Export ID + requester/source scope | Job status and safe metadata/failure code |
+| GET `/admin/finance/reports/exports/{exportId}/download` | `finance.report.download` + fresh step-up per policy | Export ID + reason if required | Short-lived download URL after scope/status/expiry checks |
 
 Laporan merupakan read model turunan dengan definisi/date basis per metrik di Transaction Specification §16.1. Booking value bukan pendapatan; PaymentSubmission/PaymentException bukan recognized cash; reconciliation amount bukan cash. Group by currency; jangan menjumlahkan mata uang berbeda. Join 1:N harus diagregasi per sumber lebih dahulu agar tidak menggandakan amount. Expense hanya RECORDED; FinanceAdjustment tampil sebagai metrik terpisah dan tidak memengaruhi kas/expense/Booking/refund. Filter/reportKey allowlisted; export idempotent, actor/filter/format/row count dicatat, akses dan unduhan diaudit; PII diminimalkan.
 
