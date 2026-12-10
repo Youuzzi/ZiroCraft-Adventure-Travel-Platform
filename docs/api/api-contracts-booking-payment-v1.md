@@ -310,6 +310,8 @@ Notifikasi provider diproses melalui adapter Midtrans terautentikasi dengan kont
 - PaymentTransaction hanya diakui bila status provider sukses dan nominal/currency/stage cocok dengan instruksi aktif. Ketidaksesuaian, callback atas Booking EXPIRED/CANCELLED, atau status dana yang belum final masuk PaymentException/reconciliation; tidak mengaktifkan Booking atau kapasitas otomatis.
 - Provider callback tidak boleh mengirim status Booking/PaymentObligation yang akan langsung dipercaya; backend menghitung transisi dari fakta provider tervalidasi. Browser redirect/return, screenshot pelanggan, dan callback tanpa signature valid bukan bukti pembayaran.
 
+Rujukan implementasi provider: [Midtrans HTTP(S) Notification/Webhooks](https://docs.midtrans.com/docs/https-notification-webhooks), [Signature Secret Key / Access Keys](https://docs.midtrans.com/docs/access-keys), [GET Status API](https://docs.midtrans.com/docs/get-status-api-requests), dan [Best Practices to Handle Notification](https://docs.midtrans.com/reference/best-practices-to-handle-notification). Kontrak adapter harus mengikuti dokumentasi Midtrans terbaru saat onboarding; jangan hardcode retry schedule provider sebagai retry policy internal Core.
+
 ### 4.5 Rekam transaksi dan audit Finance
 
 PaymentTransaction merupakan fakta uang yang diakui dan menjadi sumber Finance CMS. Simpan referensi provider/order, stage, amount, currency, status/fakta settlement yang relevan, `received_at`, serta relasi Booking/PaymentObligation. Simpan metadata event/idempotency dan AuditEvent yang cukup untuk menelusuri callback serta hasil validasi; jangan menyimpan secret, full raw payload yang tidak diperlukan, atau PII berlebihan pada log/AuditEvent.
