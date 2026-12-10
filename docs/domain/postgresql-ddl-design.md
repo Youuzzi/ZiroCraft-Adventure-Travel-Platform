@@ -492,3 +492,17 @@ Migration pada database berisi data diperlakukan forward-only. Jangan membuat do
 SQL `sg008_media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
 
 Catalog assertion baseline juga mengunci jumlah object saat ini (100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, 53 user trigger). Angka 876 scalar columns adalah hasil inventaris schema/dictionary, bukan assertion tersendiri pada SQL catalog test saat ini. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
+
+
+### 12.5 SG-001: cleanup upload KTP harus menghapus invariant checkout lama
+
+Migration `20261207100000_sg001_booking_public_checkout` pada `main` masih membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan dua deferred completion function yang mengharuskan KTP_FRONT per peserta. Cleanup additive harus menangani semuanya sebagai satu perubahan konsisten:
+
+- Pertahankan PublicCheckoutContext dan CheckoutParticipantSlot sebagai mekanisme anonim dan binding slot; completion hanya memeriksa Booking V1, target/count yang cocok, dan jumlah slot tepat.
+- Pertahankan Booker/participant completeness guard, tetapi hapus seluruh hitungan/join KTP_FRONT, temporary upload, dan RestrictedEvidence dari fungsi tersebut. Drop trigger deferred pada RestrictedEvidence yang hanya dipasang untuk checkout KTP.
+- Drop TemporaryRestrictedUpload, relasi Prisma dari context/slot/evidence, seluruh FK/index/CHECK/trigger/fungsi khusus upload, KTP pair CHECK, dan partial unique KTP_FRONT. Pertahankan composite FK generik participant/Booking.
+- Jalankan preflight row/status/storage/retention/Legal Hold terlebih dahulu. Jika ada row upload atau object legacy yang belum memiliki disposition, hentikan migration; tidak boleh ada penghapusan storage melalui efek samping DROP TABLE. Evidence historis yang harus dipertahankan tetap berada pada RestrictedEvidence dan object privat yang sesuai.
+- Catalog assertion harus menghapus ekspektasi object legacy yang dibuang dan menghitung ulang seluruh jumlah tabel, PK, FK, composite FK, unique/partial/operational index, CHECK, serta trigger dari hasil clean deploy. Jangan mengurangi angka secara perkiraan.
+- Behavior probe wajib membuktikan checkout sukses tanpa upload/evidence, dan tetap menolak peserta tidak lengkap, jumlah salah, slot lintas context, atau Booking/context target mismatch. Upgrade fixture membuktikan data historis tidak hilang.
+
+Jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Implementasi hanya melalui migration baru forward-only; PR dokumentasi ini belum mengubah Prisma maupun SQL.
