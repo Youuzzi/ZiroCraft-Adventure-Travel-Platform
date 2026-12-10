@@ -319,3 +319,16 @@ Inspeksi langsung `packages/database/prisma/schema.prisma` menunjukkan model Ref
 Migration harus mempertahankan referensi sumber lama, lalu menjadikannya nullable compatibility pointer setelah join table canonical tersedia. Mapping Refund historis ke peserta dan nominal sumber tidak dapat diinferensikan dari schema saat ini. Preflight harus meminta mapping/provenance terverifikasi untuk setiap row; jika tidak tersedia, migration berhenti dan row legacy dipertahankan tanpa dipaksa masuk alur refund peserta. Source join baru hanya boleh dibuat setelah participant, Booking, PaymentTransaction, currency, dan source_amount terverifikasi. Tidak boleh mengarang attribution atau nominal.
 
 PaymentTransactionParticipantAllocation dan PaymentAllocationAdjustment juga merupakan target additive yang belum ada pada Prisma `main`. Precision `numeric(14,2)` membatasi currency yang didukung pada exponent 0–2. NUN V1 menggunakan IDR (0 digit pecahan), tanpa FX; currency exponent 3 memerlukan peningkatan precision sebelum diaktifkan.
+
+
+## Addendum — target identity-policy abstraction (future schema, not present on main)
+
+Target reusable Core memisahkan jenis dokumen dari policy instalasi. Field berikut adalah target additive yang dijelaskan pada Schema Design Reconciliation; bukan kolom yang saat ini tersedia pada Prisma/SQL main:
+
+| Target field pada booking_participants | Tipe target | Semantik dan batas |
+|---|---|---|
+| `identity_document_type` | `varchar(32)` | Required untuk intake baru; controlled code seperti `NATIONAL_ID` atau `PASSPORT`, dipilih oleh identity policy instalasi. Tidak boleh mengunci seluruh Core pada NIK. |
+| `identity_issuing_country_code` | `char(2)` | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
+| `registered_address_ciphertext` | `bytea` | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Menggantikan nama field fisik legacy `ktp_address_ciphertext` melalui migration terpisah. |
+
+`identity_reference_ciphertext` tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan menganggap field target sudah ada di main.
