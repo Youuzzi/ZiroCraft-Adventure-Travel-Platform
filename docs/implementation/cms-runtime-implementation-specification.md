@@ -349,6 +349,10 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 Minimum events:
 - CMS_PAGE_PUBLISHED
 - CMS_PAGE_UNPUBLISHED
+- cms.team_member.published.v1
+- cms.team_member.unpublished.v1
+- cms.team_member.archived.v1
+- cms.team_member.reordered.v1
 - CMS_SITE_CONFIGURATION_PUBLISHED
 - CMS_MEDIA_SCAN_COMPLETED
 - CMS_MEDIA_REJECTED
