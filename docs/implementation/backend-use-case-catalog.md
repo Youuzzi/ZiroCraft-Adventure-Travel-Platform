@@ -175,7 +175,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | INT-005 | Record AuditEvent | Application/system | Record actor, action, entity, outcome, request and sanitized metadata | Append-only; allowlist redaction; fail-closed for sensitive actions | Audit failure, tamper denial, redaction |
 | INT-006 | Read AuditEvent | Admin; audit read | Query filtered event metadata | Restricted access; no secret/PII payload | Permission deny, pagination, redaction |
 | INT-007 | Sensitive read/disclosure | Admin; explicit sensitive permission and verified legal basis where applicable | Record purpose, scope, actor, recipient/outcome | No automatic authority disclosure; audit before/with action | Unauthorized disclosure, missing basis, audit failure |
-| INT-008 | Manage NotificationTemplate | Admin; `notification.template.read/manage` | Read, create, and update allowlisted channel templates | Create/update idempotent; `(code, channel)` unique; PUT uses `expectedUpdatedAt`; provider credentials are not stored/exposed; AuditEvent | Invalid template/channel, duplicate code/channel, replay/conflict, stale update, unauthorized change, secret exposure |
+| INT-008 | Manage NotificationTemplate | Admin; `notification.template.read/manage` | Read, create, and update allowlisted channel templates | Create/update idempotent; `(code, channel)` unique; PUT uses `expectedUpdatedAt`; provider credentials are not stored/exposed; AuditEvent | `INT-OUTBOX-010`: invalid template/channel, duplicate code/channel, replay/conflict, stale update, unauthorized change, secret exposure |
 
 ## 12. Orkestrasi lintas domain
 
