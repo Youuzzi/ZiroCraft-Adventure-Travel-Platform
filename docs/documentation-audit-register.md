@@ -1050,3 +1050,11 @@ User mendelegasikan keputusan desain engineering untuk jadwal retensi data Booki
 - DB mutation, source-pointer detachment, AuditEvent, assignment PROPAGATION_PENDING, dan Outbox intent merupakan satu transaksi. External I/O tidak dilakukan sambil memegang lock. Assignment COMPLETED hanya setelah seluruh target terkonfirmasi; hold selama propagation menempatkan assignment ON_HOLD.
 - Acceptance ditambahkan untuk create-vs-worker, close-vs-worker, hold di antara DB commit dan external propagation, multi-subject ordering, serta outbox replay.
 - Kontrak lock, lifecycle, API, DDL/data dictionary, logical schema, dan backend tests direkonsiliasi. Ini tetap desain/acceptance specification; tidak ada worker/migration/runtime yang diklaim selesai. Inventaris audit tidak dinaikkan.
+
+
+### Detail finalisasi Retention propagation
+
+- Diperjelas satu OutboxMessage per external target (object storage, search/index, cache, archive), deduplication key deterministik per assignment+target, dan opaque target reference tanpa PII.
+- RetentionAssignment menyimpan lease worker dan propagation target/completed counters. Counter completed hanya bertambah satu kali pada transisi target pertama ke PROCESSED; COMPLETED mensyaratkan semua target PROCESSED dan counter seimbang.
+- Outbox target yang belum diproses tetap RETRY_WAIT saat Legal Hold aktif; setelah hold ditutup worker boleh melanjutkan target tersisa. ARCHIVE tidak melepaskan source pointer sebelum archive target terkonfirmasi.
+- Perubahan ini memperjelas completion proof dan tidak mengubah status implementasi: migration, worker, adapter, dan acceptance executable masih OPEN — ENGINEERING.
