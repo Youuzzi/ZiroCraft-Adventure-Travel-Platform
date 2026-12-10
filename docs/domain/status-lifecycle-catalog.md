@@ -25,7 +25,7 @@ Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
 - SUSPENDED→ACTIVE tidak memulihkan session/cookie/challenge lama; pengguna harus login ulang. DISABLED tidak memiliki jalur reaktivasi V1.
 - Account lockout sementara dan MFA step-up adalah kontrol auth/session, bukan status user.
 
-### 2.1.1 UserInvitation dan PasswordResetToken
+#### 2.1.1 UserInvitation dan PasswordResetToken
 
 - UserInvitation: PENDING (token outstanding), CONSUMED, REVOKED, EXPIRED (derived saat expires_at terlewati; tidak perlu job untuk menegakkan expiry). Token consumed/revoked tidak dapat kembali ke PENDING.
 - PasswordResetToken: PENDING (token outstanding untuk User ACTIVE + email verified), CONSUMED, REVOKED, EXPIRED (derived dari expires_at). Maksimal satu token outstanding per User; penerbitan baru me-revoke token sebelumnya.
@@ -119,7 +119,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 - Satu request BOOKING aktif diperbolehkan per Booking; satu request PARTICIPANT aktif diperbolehkan per peserta. Peserta berbeda boleh memiliki request aktif bersamaan. Scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan pada Booking yang sama; transaksi mengunci Booking sebelum memeriksa konflik scope.
 - Approval tidak otomatis menentukan payout, refund amount, atau capacity release; keputusan tersebut tetap workflow terpisah.
 
-### 2.13.1 BookingReschedule
+#### 2.13.1 BookingReschedule
 
 Booking tidak memperoleh status baru saat reschedule. Reschedule merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule, paling lambat H-7 sebelum Departure awal. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan harga, snapshot, PaymentObligation, dan status Booking; tidak ada biaya tambahan atau repricing. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
 
@@ -178,7 +178,7 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
-### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
+#### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
 
 Target additive; belum tersedia pada Prisma/migration/runtime main. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
 
