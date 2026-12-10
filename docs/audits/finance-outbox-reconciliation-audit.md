@@ -22,9 +22,10 @@ Finance boleh:
 - Membaca total/snapshot Booking dan PaymentTransaction yang diakui sesuai permission Finance.
 - Membaca fakta jatuh tempo/terbayar/sisa PaymentObligation.
 - Membaca permintaan, keputusan, dan payout sukses Refund.
+- Membaca PaymentException sebagai antrean receipt/unapplied serta RETURN_FUNDS yang telah difinalisasi setelah payout attempt sukses; attempt PENDING/UNKNOWN/FAILED bukan fakta cash-out.
 - Membuat/mengelola Expense dan melampirkan evidence privat.
 - Membuat FinanceAdjustment append-only dengan alasan dan aktor.
-- Membuat ReconciliationRecord append-only terhadap PaymentTransaction yang diakui.
+- Membuat ReconciliationRecord append-only terhadap satu sumber canonical: PaymentTransaction yang diakui, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS yang telah difinalisasi setelah transfer berhasil.
 - Membuat laporan menggunakan ukuran yang diberi nama dan definisi eksplisit.
 
 Finance tidak boleh:
@@ -32,6 +33,7 @@ Finance tidak boleh:
 - Memverifikasi PaymentSubmission atau membuat PaymentTransaction.
 - Mengubah nominal PaymentObligation, payment stage, atau PaymentTransaction yang telah diakui.
 - Menyetujui refund atau menandai refund PAID hanya karena Finance mencatat expense/adjustment.
+- Membuat/mengubah PaymentExceptionResolution atau memfinalisasi payout attempt; mutasi tersebut tetap dimiliki use case Payment/PaymentException dengan permission, step-up, proof, idempotency, dan audit.
 - Menulis ulang snapshot sumber atau keputusan pembatalan operator/peserta.
 
 RBAC Finance bersifat independen. Akses CMS tidak memberi akses Finance; Finance read tidak memberi hak verifikasi Payment atau mutasi Booking.
@@ -108,8 +110,13 @@ Setiap transaksi sumber yang membutuhkan side effect pasca-commit memasukkan Out
 
 ## 9. Invariant locking dan konkurensi
 
-Urutan lock kanonis tetap:
+Urutan lock kanonis untuk transaksi Booking/Payment/Refund tetap:
 Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund.
+
+Jalur khusus PaymentException RETURN_FUNDS:
+PaymentException → PaymentExceptionReturnPayoutAttempt → MediaAssetUploadIntent → MediaAsset → PaymentExceptionResolution.
+
+Finalisasi payout attempt, claim bukti, resolution RETURN_FUNDS, dan AuditEvent harus atomik. Jalur ini tidak boleh mengambil lock Booking/PaymentObligation kecuali use case aplikasi receipt secara eksplisit memerlukan sumber tersebut; jika beberapa jalur bertemu, satu urutan global terdokumentasi wajib dipatuhi untuk menghindari deadlock.
 
 Jalur khusus konversi Private Trip:
 PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation.
@@ -118,7 +125,7 @@ Persyaratan tambahan:
 - Alokasi kapasitas dan pembaruan counter harus atomik/idempoten.
 - Keunikan payment stage ditegakkan melalui unique obligation/stage dan relasi transaction/verification.
 - Pemeriksaan Refund payout mengunci sumber pembayaran dan aggregate Refund.
-- Pemeriksaan rekonsiliasi mengunci PaymentTransaction sumber.
+- Pemeriksaan rekonsiliasi mengunci satu canonical source row sebelum memeriksa status/amount/currency: PaymentTransaction, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS yang finalized; statement-line tuple diklaim dalam transaksi yang sama.
 - Worker Outbox mengklaim pekerjaan melalui row lock/lease dengan SKIP LOCKED atau mekanisme aman yang setara.
 - Tidak ada network/provider call di dalam transaksi database; simpan intent/outbox, commit, lalu panggil provider.
 
