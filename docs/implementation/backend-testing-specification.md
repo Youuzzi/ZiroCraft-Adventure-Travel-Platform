@@ -48,6 +48,22 @@ Gunakan PostgreSQL versi sama dengan CI/target (saat ini pipeline memakai Postgr
 
 Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpisah dan sinkronisasi barrier yang deterministic. Assert final database state, bukan hanya HTTP response.
 
+### 4.1 Pengujian direktori profil tim/pemandu
+
+- CMS-TEAM-001: hanya profil ACTIVE + PUBLISHED muncul di direktori publik; draft/unpublished/archived tidak bocor.
+- CMS-TEAM-002: filter kategori hanya mengembalikan kategori yang cocok; kategori tanpa profil publik tidak ditampilkan.
+- CMS-TEAM-003: slug unik, slug collision ditolak, detail hanya dapat dibaca untuk published profile.
+- CMS-TEAM-004: draft edit dengan expectedRevisionId stale ditolak tanpa menimpa published snapshot.
+- CMS-TEAM-005: publish menolak media yang bukan CMS_CONTENT, bukan CLEAN/PUBLIC, atau tidak revision-owned.
+- CMS-TEAM-006: unpublish/archive menghilangkan paparan publik dan menginvalidasi cache tanpa menghapus histori revision/audit.
+- CMS-TEAM-007: role/category/content allowlist dan rich-text sanitization menolak script/HTML arbitrer/XSS.
+- CMS-TEAM-008: public response tidak mengandung phone pribadi, NIK, alamat, tanggal lahir, data kesehatan, kontak darurat, storage key, atau draft metadata.
+- CMS-TEAM-009: CTA meng-encode nama profil dan pesan ke URL WhatsApp secara benar serta memakai nomor resmi dari konfigurasi.
+- CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi menghasilkan fallback/CTA tersembunyi; tidak ada nomor contoh.
+- CMS-TEAM-011: CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, atau CrewAssignment.
+- CMS-TEAM-012: perubahan statistik editorial/rating tidak membuat atau mengubah transaksi/review dan nilai kosong tidak ditampilkan sebagai nol.
+- CMS-TEAM-013: TeamMemberProfile tidak memberi User/Role Identity dan tidak mengubah CrewProfile/DepartureCrewRosterEntry.
+
 ## 5. Rangkaian pengujian konkurensi kritis
 
 | Test group | Skenario | Hasil wajib |
