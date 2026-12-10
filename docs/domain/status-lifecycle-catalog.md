@@ -1,6 +1,6 @@
 # Katalog Status dan Lifecycle Domain V1
 
-> Status: baseline teknis allowlist dan state machine V1, diselaraskan dengan keputusan hingga 9 Desember 2026. Audit silang dengan seluruh kontrak domain/API/transaksi masih berjalan. Status teknis tidak menetapkan kebijakan bisnis NUN yang belum diputuskan.
+> Status: baseline teknis allowlist dan state machine V1, diselaraskan dengan keputusan hingga 10 Desember 2026 termasuk batas internal Departure ABORTED dan unpaid share peserta CANCELLED. Audit silang dengan seluruh kontrak domain/API/transaksi masih berjalan. Status teknis tidak menetapkan kebijakan bisnis NUN yang belum diputuskan.
 
 ## 1. Prinsip
 
