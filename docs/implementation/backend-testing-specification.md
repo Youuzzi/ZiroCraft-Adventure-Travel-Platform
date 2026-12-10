@@ -297,6 +297,10 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
+
+- **PAY-RECON-009 — Reconciliation terhadap PaymentException RETURN_FUNDS yang finalized | Tepat satu typed source `paymentExceptionResolutionId`; amount/currency cocok dan cumulative ceiling ditegakkan | 
+- **PAY-RECON-010 — Reconciliation terhadap pending/failed return attempt atau non-RETURN_FUNDS resolution | Ditolak; tidak ada statement-line claim atau reconciliation row |
+
 ## 9.1 Pengujian RBAC, delegation, dan role lifecycle
 
 - **IAM-RBAC-001 — role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
