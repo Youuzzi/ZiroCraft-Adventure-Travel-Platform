@@ -200,11 +200,11 @@ Public delivery hanya untuk:
 - `purpose = CMS_CONTENT` atau `CATALOG_CONTENT`;
 - `visibility = PUBLIC`;
 - `scan_status = CLEAN`;
-- association berasal dari revision yang saat ini dipublikasikan dan owner status PUBLISHED;
+- association berasal dari revision yang saat ini dipublikasikan; owner Page/SiteConfiguration/TravelProduct harus PUBLISHED, sedangkan TeamMemberProfile harus ACTIVE dan `published_revision_id` menunjuk revision pemilik media;
 - usage role diizinkan oleh template;
 - tidak ada kondisi unpublish/supersede/withdraw yang membatalkan delivery.
 
-`GalleryItem` dan `ProductMedia` merupakan relasi sumber/editing, bukan sumber delivery publik secara langsung. Website publik membaca snapshot PageRevisionMedia, SiteConfigurationRevisionMedia, atau TravelProductRevisionMedia sesuai owner. Status CLEAN + PUBLIC tanpa asosiasi revision yang dipublikasikan tidak menghasilkan public URL.
+`GalleryItem` dan `ProductMedia` merupakan relasi sumber/editing, bukan sumber delivery publik secara langsung. Website publik membaca snapshot PageRevisionMedia, SiteConfigurationRevisionMedia, TravelProductRevisionMedia, atau TeamMemberProfileRevisionMedia sesuai owner. Status CLEAN + PUBLIC tanpa asosiasi revision yang dipublikasikan tidak menghasilkan public URL.
 
 Asset Payment/refund/expense tidak pernah bersifat publik walaupun `visibility` salah dikonfigurasi menjadi PUBLIC; purpose guard pada delivery harus menolaknya. Sebagai defense-in-depth, purpose non-publik wajib menggunakan `visibility = RESTRICTED` saat dibuat dan delivery tetap harus menolak akses publik.
 
@@ -380,7 +380,7 @@ Bagian ini menutup keputusan teknis yang sebelumnya masih berupa rekomendasi. AP
 
 | Purpose | Visibility yang diizinkan | Pemilik upload | Perilaku claim | Delivery publik |
 |---|---|---|---|---|
-| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; dapat dipasang pada beberapa asosiasi CMS | Hanya revision Page/SiteConfiguration yang sedang dipublikasikan |
+| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; dapat dipasang pada beberapa asosiasi CMS | Hanya revision Page/SiteConfiguration yang sedang dipublikasikan atau TeamMemberProfile ACTIVE dengan published pointer yang cocok |
 | CATALOG_CONTENT | PUBLIC, PRIVATE | Catalog | UPLOADED; dapat dipasang pada beberapa asosiasi Catalog | Hanya revision TravelProduct yang sedang dipublikasikan |
 | PAYMENT_PROOF | RESTRICTED saja | Payment | Satu kali CLAIMED oleh satu PaymentSubmission | Tidak pernah |
 | REFUND_PROOF | RESTRICTED saja | Refund/Payment | Satu kali CLAIMED oleh satu RefundPayout atau satu PaymentExceptionResolution | Tidak pernah |
@@ -521,11 +521,11 @@ Database/migration:
 Application/security:
 - Uji permission untuk setiap route CMS/Catalog/Payment/PaymentException/Refund/Finance beserta scope resource-nya.
 - Purpose/visibility dan scan status yang dikirim client ditolak/diabaikan; callback scanner tanpa identitas worker terautentikasi ditolak.
-- CMS tidak dapat membuat daftar/membaca/memasang asset Catalog atau keuangan; Catalog tidak dapat membuat daftar/membaca/memasang asset CMS atau keuangan.
+- CMS tidak dapat membuat daftar/membaca/memasang asset Catalog atau keuangan; Catalog tidak dapat membuat daftar/membaca/memasang asset CMS atau keuangan. TeamMemberProfile hanya dapat memasang CMS_CONTENT yang CLEAN ke revision miliknya pada database instalasi yang sama; attach pending/rejected/quarantined ditolak dan publish memerlukan PUBLIC.
 - Bukti Payment hanya dapat di-claim oleh PaymentSubmission dengan PaymentObligation yang mengarah ke Booking yang sama dengan target intent.
 - Bukti Refund hanya dapat di-claim oleh RefundPayoutAttempt yang tepat dan terhubung ke RefundPayout hasil serta Refund yang sama.
 - Lampiran Finance hanya dapat di-claim oleh Expense yang tepat.
-- Delivery publik mensyaratkan CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi terkini + role yang diizinkan. Storage key/UUID/URL lama tidak boleh melewati MediaDeliveryService.
+- Delivery publik mensyaratkan CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi terkini + role yang diizinkan. Untuk TeamMemberProfile, owner harus ACTIVE dan pointer harus menunjuk revision pemilik media. Storage key/UUID/URL lama tidak boleh melewati MediaDeliveryService.
 - Pembacaan binary Payment/Refund/PaymentException/Finance memerlukan permission proof/attachment khusus, scope resource, alasan, audit, dan step-up bila ditetapkan. RestrictedEvidence identitas tidak pernah masuk ke MediaAsset.
 - Kegagalan scanner/storage harus fail-closed; kegagalan audit/outbox me-rollback transisi state DB terkait; signed URL, byte file, credential storage, PII, atau metadata proof lengkap tidak boleh masuk ke log/audit.
 
