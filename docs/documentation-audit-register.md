@@ -621,3 +621,12 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - IAM-BOOT-001..012
 
 **Status:** kontrak password recovery dan Owner bootstrap diperinci lintas dokumen. PasswordResetToken migration/Prisma, secure email delivery, bootstrap command, break-glass tooling/runbook, endpoints, dan runtime tests belum diimplementasikan atau diverifikasi pada main.
+
+
+### Rekonsiliasi implementasi password pada main
+
+- Inspeksi langsung `apps/api/src/modules/identity-access/security/password-hasher.ts` mengonfirmasi baseline scrypt: N=32768, r=8, p=1, maxmem 64 MiB, random salt 16 byte, derived key 64 byte, timing-safe compare.
+- `PasswordHasher` pada main hanya menolak password kosong; minimum 12/maximum 128 dan breached-password screening belum diterapkan. Target validation tersebut tidak boleh dianggap sudah aktif.
+- `auth.controller.ts` saat ini menyediakan login/logout/me; tidak ada password reset/change endpoint pada main.
+- `packages/database/prisma/schema.prisma` belum memiliki UserInvitation atau PasswordResetToken model. Target schema yang ditambahkan di dokumen tetap additive dan belum diimplementasikan.
+- Kontrak mempertahankan scrypt baseline untuk V1; perubahan algoritma/parameter wajib memakai encoded-hash versioning dan controlled rehash/migration.
