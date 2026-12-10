@@ -162,3 +162,29 @@ Urutan implementasi cleanup yang aman: (1) preflight + disposition manifest hist
 
 
 **Proyeksi aritmetis katalog (sementara, diturunkan dari definisi query catalog dan object migration):** jika cleanup hanya menghapus `temporary_restricted_uploads`, tiga FK-nya, dua unique constraints-nya, sembilan CHECK upload, dua partial unique upload index, dua operational upload index, satu KTP_FRONT CHECK, satu KTP_FRONT partial unique index, deferred evidence trigger, dan upload immutable trigger—tanpa object lain berubah—maka expected count kandidat menjadi: 99 tabel, 99 PK, 184 FK, 32 composite FK, 117 non-PK unique indexes, 22 partial/expression unique indexes, 46 operational indexes, 188 CHECK, dan 51 user triggers. Perhatian: partial unique indexes juga termasuk dalam total `unique_index_count`, sehingga total unique turun lima (dua unique constraint indexes + tiga partial unique indexes), bukan hanya dua. Ini proyeksi yang dapat diaudit dari inventory, tetapi bukan pengganti clean deploy; migration final dan CI harus membuktikan angka aktual sebelum expected values dikunci.
+
+## 7. Audit Domain ↔ Database ↔ Transaction Consistency — 10 Desember 2026
+
+### Baseline `main` yang diverifikasi
+
+Inspeksi langsung `packages/database/prisma/schema.prisma` dan migration SG-001 pada `main` menemukan:
+- `PaymentObligation.amount_due` dan `deposit_amount` memakai Decimal(14,2). SQL efektif SG-001 tetap menerima deposit `>= 50%` dan `< 100%`; ini tidak memenuhi keputusan produk fixed 50%.
+- Model `Refund` masih memiliki `payment_transaction_id` NOT NULL dan belum memiliki `booking_participant_id` maupun `RefundPaymentTransactionSource`/join table. Model Refund saat ini belum merepresentasikan refund peserta multi-sumber.
+- `PaymentTransactionParticipantAllocation` dan `PaymentAllocationAdjustment` belum ada pada Prisma/migration `main`; seluruh ledger per peserta dan adjustment merupakan target additive.
+- Status `BookingParticipant` pada main masih ACTIVE saja; lifecycle CANCELLED/FORFEITED dan scope cancellation participant tetap target migration additive.
+- Migration SG-001 masih membangun TemporaryRestrictedUpload/KTP_FRONT dan deferred completion guard berbasis evidence. Cleanup checkout tanpa upload KTP tetap menjadi migration gate terpisah yang sudah dicatat pada audit SG-001.
+
+### Temuan dan koreksi kontrak
+
+1. Spesifikasi transaksi global masih memakai frasa “DP terverifikasi minimal 50%”. Frasa diperbaiki menjadi tepat 50%; acceptance test DP sekarang menerima hanya 50.00% dan menolak 49.99%, 50.01%, 99.99%, 100%, dan NULL.
+2. DDL FK langsung `Refund.payment_transaction_id` ditandai sebagai pointer legacy nullable setelah migration; sumber canonical baru adalah `refund_payment_transaction_sources` yang dapat memuat DP dan BALANCE.
+3. Migration Refund wajib memetakan historis secara fail-closed. Main tidak menyimpan participant attribution pada Refund, sehingga peserta dan source_amount historis tidak boleh ditebak. Pointer legacy dipertahankan; source join hanya di-backfill bila semua identitas dan nominal dapat dibuktikan.
+4. Adjustment ledger diperketat: selain zero-sum dan nonnegative, net allocation peserta/transaksi tidak boleh turun di bawah source_amount Refund aktif yang telah dikomitmenkan. Race adjustment-versus-refund diuji dengan lock order kanonis.
+5. Precision uang `numeric(14,2)` membatasi currency exponent 0–2. NUN V1 memakai IDR (0 digit pecahan), tanpa FX; currency exponent 3 tidak boleh diaktifkan sebelum precision dan rounding contract diperluas.
+
+### Traceability dan test coverage
+
+- PAY-ALLOCATION-001..006 kini didefinisikan untuk pembagian per peserta, largest-remainder, komponen bersama, composite scope, dan read minimization.
+- PAY-ALLOC-007..012 kini didefinisikan untuk zero-sum, scope integrity, nonnegative conservation, refund backing, race condition, dan idempotency.
+- Data Traceability PAY-011/PAY-012 diperbarui untuk mencerminkan gap Prisma main dan test IDs yang kini benar-benar didefinisikan.
+- Semua perubahan hanya dokumentasi; tidak ada perubahan Prisma, migration SQL, database, atau runtime.
