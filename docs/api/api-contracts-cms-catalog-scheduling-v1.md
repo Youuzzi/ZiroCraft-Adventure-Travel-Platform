@@ -155,7 +155,15 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - `PORTRAIT` maksimal satu per revision; `GALLERY_IMAGE` dapat berulang dan diurutkan. `altText`/`caption` adalah teks konten yang disanitasi dan tidak boleh memuat HTML aktif.
 - Melepas asosiasi pada draft tidak menghapus asset. Penghapusan object yatim mengikuti lifecycle/retention SG-008; endpoint Team tidak boleh menghapus binary secara langsung.
 
-### 3.2 Invariant publikasi media
+#### 2.4.1 Cache dan invalidasi Team Directory
+
+- Public directory cache key mencakup filter, pagination, dan `directoryVersion`/generation yang berubah pada setiap reorder serta perubahan keanggotaan ACTIVE/PUBLISHED.
+- Public detail cache key mencakup `TeamMemberProfile.publishedRevisionId` dan ID `SiteConfigurationRevision` published yang memasok nomor WhatsApp CTA. Cache CTA harus diinvalidasi ketika SiteConfiguration published berubah, termasuk saat nomor kontak dihapus.
+- Publish/unpublish/archive/reorder memublikasikan Outbox event setelah commit; consumer menginvalidasi direktori dan detail terkait secara idempoten. `CMS_SITE_CONFIGURATION_PUBLISHED` juga menginvalidasi detail Team Directory karena CTA berubah.
+- Public response boleh menggunakan ETag yang terikat pada revision/generation tersebut; CDN/browser TTL ditetapkan deployment policy dan tidak boleh mempertahankan data setelah invalidasi. Unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan konten cache lama.
+- Preview Admin tidak pernah memakai public cache dan wajib mengirim `Cache-Control: no-store`.
+
+## 3.2 Invariant publikasi media
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
