@@ -82,7 +82,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
 ### 2.9 PrivateTripOffer
 Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 - DRAFT → SENT atau WITHDRAWN.
-- SENT → ACCEPTED, DECLINED, EXPIRED, atau SUPERSEDED.
+- SENT → ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, atau WITHDRAWN. WITHDRAWN adalah penarikan Admin atas Offer yang belum diterima, termasuk saat Request ditutup/dibatalkan.
 - ACCEPTED hanya jika konversi Departure + Booking + PaymentObligation + capacity allocation berhasil atomik.
 - ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN terminal untuk revision itu.
 - Perubahan material setelah SENT membuat revision baru; revision terkirim tidak diedit.
