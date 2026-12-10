@@ -37,6 +37,11 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 ### CMS, Catalog, dan media keuangan
 
+- Baseline `main` tetap memiliki 100 tabel/model dan 876 scalar columns; tiga tabel `team_member_profiles`, `team_member_profile_revisions`, dan `team_member_profile_revision_media` adalah target additive PR implementasi berikutnya dan tidak termasuk angka baseline tersebut.
+- Team Directory tidak mengganti `CrewProfile`/`CrewAssignment`; profil publik CMS adalah aggregate terpisah. DDL target mensyaratkan composite owner/revision pointer, satu draft per owner, lifecycle status terpisah, revision immutable, media association revision-bound, dan gate CMS_CONTENT + CLEAN + PUBLIC.
+- Migration Team Directory harus menambahkan unique slug/category/status/sort-order constraints, deferred owner/revision pointer validation, revision transition/immutability trigger, portrait partial unique index, owner/revision + purpose guard untuk asosiasi media, publication gate Team, dan coverage inventory/orphan cleanup asosiasi kesepuluh. Preflight tidak boleh mengklasifikasi ulang atau menghapus asset yang sudah ada.
+- Migration Team Directory tidak memerlukan backfill profil karena tabel target baru; tetap jalankan preflight read-only terhadap integritas purpose/asosiasi MediaAsset baseline, cek konflik nama tabel/index/trigger, dan pastikan seluruh sembilan association/media-integrity guards SG-008 baseline terpasang sebelum menambahkan guard asosiasi kesepuluh.
+
 - Allowlist purpose MediaAsset: CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT.
 - Asset CMS dan Catalog berada pada domain purpose terpisah. Bukti keuangan bersifat privat/terbatas.
 - OPERATIONAL_PRIVATE dikecualikan sampai terdapat asosiasi Operations/Crew yang nyata.
