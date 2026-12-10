@@ -158,7 +158,7 @@ DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit,
 ## 8. Urutan kerja berikutnya
 
 1. Implementasikan backend modules berdasarkan ownership, API contracts, transaction boundaries, authorization, and acceptance tests yang sudah ditetapkan.
-2. Prioritaskan Booking/Payment runtime, Restricted Evidence lifecycle, manifest read model, CMS/Catalog, dan Scheduling sesuai dependency.
+2. Setelah gerbang Docs-First dan otorisasi implementasi, prioritaskan alur Booking/Payment, CMS/Catalog termasuk TeamMemberProfile, manifest read model, dan Scheduling sesuai dependency. Restricted Evidence bukan kebutuhan aktif NUN V1; lifecycle hanya dibangun bila instalasi lain mengaktifkannya berdasarkan policy yang sah.
 3. Implementasikan roster kru sederhana setelah schema/API contract dan migration disetujui.
 4. Lengkapi integration/concurrency/security tests, provider/storage adapters, observability, backup/restore, dan deployment gates.
 5. Jangan membangun attendance/check-in workflow; konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN.
