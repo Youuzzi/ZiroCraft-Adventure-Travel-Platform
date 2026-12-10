@@ -311,6 +311,43 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **SEC-AUDIT-013 — append-only enforcement:** runtime DB role dan defensive trigger menolak UPDATE/DELETE atas AuditEvent, termasuk lewat direct SQL runtime credentials.
 - **SEC-AUDIT-014 — audit read boundary:** audit.read diperlukan, filter allowlisted/pagination bounded, response sanitized; audit read tidak memberi akses ke evidence/secret atau kemampuan mutasi event.
 
+## 9.3 Pengujian invitation dan staff lifecycle
+
+- **IAM-LIFE-001 — status allowlist:** hanya INVITED, ACTIVE, SUSPENDED, DISABLED; transisi mengikuti katalog lifecycle dan DISABLED terminal.
+- **IAM-LIFE-002 — invitation token storage:** token acak, hash-only, expiry-bound; plaintext tidak muncul pada DB, logs, AuditEvent, analytics, atau plaintext Outbox.
+- **IAM-LIFE-003 — invitation accept:** token valid terikat ke user/email; password setup, token consumption, email verification, status ACTIVE, dan AuditEvent atomik.
+- **IAM-LIFE-004 — invitation expiry/replay:** token expired, revoked, consumed, malformed, atau untuk target berbeda ditolak tanpa perubahan state.
+- **IAM-LIFE-005 — resend/revoke:** resend membatalkan token outstanding sebelumnya; revoke membuat token tidak dapat digunakan; concurrent resend/accept memiliki satu pemenang.
+- **IAM-LIFE-006 — invitation idempotency:** key/payload sama aman; key sama payload berbeda conflict; role assignment tidak dapat diselundupkan melalui invitation.
+- **IAM-LIFE-007 — no default credentials:** tidak ada default password, shared Owner, atau MFA secret bawaan; bootstrap harus authorized dan auditable.
+- **IAM-LIFE-008 — transition guard:** INVITED→ACTIVE hanya melalui invitation acceptance; ACTIVE→SUSPENDED/DISABLED; SUSPENDED→ACTIVE/DISABLED; DISABLED terminal.
+- **IAM-LIFE-009 — self-target denial:** actor tidak dapat suspend/disable akun sendiri; reactivation hanya untuk target SUSPENDED.
+- **IAM-LIFE-010 — step-up/reason/idempotency:** lifecycle mutation ditolak tanpa fresh TOTP step-up session yang sama, reason, atau Idempotency-Key.
+- **IAM-LIFE-011 — atomic audit:** kegagalan AuditEvent membatalkan perubahan User/invitation.
+- **IAM-LIFE-012 — concurrent transitions:** stale expected state/version dan request bersamaan tidak menghasilkan dua transisi yang bertentangan.
+- **IAM-LIFE-013 — email delivery safety:** secret invitation hanya dikirim ke target; retry memakai encrypted short-lived delivery envelope; tidak ada token pada telemetry.
+- **IAM-LIFE-014 — disabled terminal:** tidak ada endpoint reactivation untuk DISABLED; historis User dan referensi tidak cascade-delete.
+
+## 9.4 Pengujian session revocation dan authorization freshness
+
+- **IAM-SESSION-001 — revoke-all coverage:** semua session target dicabut, termasuk MFA_PENDING.
+- **IAM-SESSION-002 — atomic status/revocation:** suspend/disable, revoke sessions, AuditEvent berada dalam transaction boundary yang sama.
+- **IAM-SESSION-003 — old cookie denied:** cookie/token dari session revoked ditolak pada request berikutnya, lintas API instance.
+- **IAM-SESSION-004 — stale permission cache:** status dan permission cache invalidation/version check tidak mempertahankan akses setelah suspend/disable/revoke role.
+- **IAM-SESSION-005 — MFA challenge denied:** MFA_PENDING yang dicabut atau milik User non-ACTIVE tidak dapat menyelesaikan TOTP/recovery.
+- **IAM-SESSION-006 — reactivation does not restore:** SUSPENDED→ACTIVE tidak mengaktifkan session/cookie/challenge lama.
+- **IAM-SESSION-007 — idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
+- **IAM-SESSION-008 — refresh boundary:** tidak ada refresh-token endpoint V1; bila kelak ditambahkan, wajib memeriksa User status dan session revocation yang sama.
+
+## 9.5 Pengujian Admin-assisted MFA recovery policy gate
+
+- **IAM-MFA-ADMIN-001 — no generic reset:** Admin tidak dapat reset/revoke credential melalui generic user update atau RBAC permission.
+- **IAM-MFA-ADMIN-002 — self-service separation:** Admin reset tidak menggunakan current-user recovery rotation atas target user.
+- **IAM-MFA-ADMIN-003 — identity verification:** workflow belum dapat diaktifkan sebelum independent target identity verification policy disetujui ZiroCraft.
+- **IAM-MFA-ADMIN-004 — dual-control gate:** enforce keputusan dual-control setelah policy ditetapkan; tidak menganggap satu operator cukup secara default.
+- **IAM-MFA-ADMIN-005 — session and enrollment safety:** setiap approved reset mencabut semua session dan mengharuskan re-enrollment satu kali dengan expiry; tidak ada bypass/default secret.
+- **IAM-MFA-ADMIN-006 — audit and notification:** actor, target, approver bila berlaku, reason, outcome, dan out-of-band notice dicatat tanpa secret.
+
 ## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
 - Manifest mengagregasi seluruh Booking pada Departure.
