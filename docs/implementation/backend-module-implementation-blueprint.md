@@ -215,7 +215,7 @@ Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID
 
 ### Ownership dan use case
 
-Operations menyediakan manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, operational event, dan Departure History. Modul Crew memiliki CrewProfile, roster Departure sederhana, serta CrewAssignment aktual yang opsional dan terikat pada eksekusi. CrewProfile bukan otomatis akun staf.
+Operations menyediakan manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, operational event, Departure History, dan `DepartureCrewRosterEntry` sederhana per Departure. Modul Crew hanya memiliki katalog `CrewProfile` yang dipilih Admin pada roster. Model `CrewAssignment` yang mungkin masih ada pada schema `main` tidak digunakan/dibuat dalam V1; tidak ada actual/planned assignment lifecycle, confirmation state, source linkage, overlap/buffer engine, atau handoff otomatis ke TripExecution. CrewProfile bukan otomatis akun staf.
 
 Use case: menyusun manifest dari Booking CONFIRMED dan CapacityAllocation yang memenuhi syarat, mengelola roster Departure, memulai/memperbarui/menyelesaikan TripExecution, mengelola checklist eksekusi/catatan insiden, dan memfinalisasi Departure History yang immutable. Tidak ada workflow attendance/check-in atau keberangkatan aktual.
 
