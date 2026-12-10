@@ -118,8 +118,6 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted order | Hanya profil pada scope instalasi; idempotent |
 | GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata | Tidak mengembalikan storage key/private data; slug published only |
-| GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
-| GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata | Tidak mengembalikan storage key/private data; slug published only |
 
 `contentSnapshot` memiliki field terstruktur allowlist: display name, role label, portrait/galeri, biography, experience label/start year, trip count, editorial rating/review count, specialties, credentials, dan sort order sesuai schema. Nilai statistik dan rating bukan agregasi Booking/Review pada V1. Kontak WhatsApp berasal dari SiteConfiguration kontak resmi; bukan nomor profil. CTA frontend hanya membentuk tautan WhatsApp dengan template khas instalasi dan nama anggota tim; tidak membuat Booking atau PrivateTripRequest.
 
