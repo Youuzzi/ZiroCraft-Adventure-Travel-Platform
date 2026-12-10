@@ -80,7 +80,7 @@ Aturan:
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
-- DEPOSIT_AND_BALANCE = satu pembayaran DP dengan DP otomatis sebesar 50%; client hanya memilih payment plan, lalu satu kali pelunasan seluruh sisa kewajiban. Backend menghitung `depositAmount` dari trusted grand total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga.
+- DEPOSIT_AND_BALANCE = satu pembayaran DP dengan DP otomatis sebesar 50%; client hanya memilih payment plan, lalu satu kali pelunasan sebesar collectibleBalance peserta ACTIVE. Backend menghitung `depositAmount` dari trusted gross Booking total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga. Unpaid share peserta CANCELLED sebelum H-3 memerlukan keputusan NUN.
 - Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, OTP, atau unggahan foto KTP. NIK dikirim sebagai string dan dilindungi sebagai PII.
 
@@ -472,7 +472,7 @@ NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tam
 
 ### 12.2 Aturan pembayaran dan rekonsiliasi manual
 
-- FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP tepat 50%, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan tahap ketiga.
+- FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP tepat 50%, lalu satu kali pelunasan collectibleBalance peserta ACTIVE. Tanpa perubahan peserta, nilainya sama dengan gross sisa setelah DP. Tidak ada cicilan tahap ketiga.
 - Semua produk Open Trip dan Private Trip mendukung DP; pilihan FULL tetap tersedia.
 - Batas pelunasan adalah paling lambat H-3 sebelum Departure.
 - Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant atas nama Owner, credential, konfigurasi webhook, settlement, dan rekonsiliasi merupakan pekerjaan integrasi; metode tidak boleh diklaim aktif sebelum konfigurasi dan pengujian berhasil.
