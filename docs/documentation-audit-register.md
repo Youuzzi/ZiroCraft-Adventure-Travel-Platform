@@ -1058,3 +1058,10 @@ User mendelegasikan keputusan desain engineering untuk jadwal retensi data Booki
 - RetentionAssignment menyimpan lease worker dan propagation target/completed counters. Counter completed hanya bertambah satu kali pada transisi target pertama ke PROCESSED; COMPLETED mensyaratkan semua target PROCESSED dan counter seimbang.
 - Outbox target yang belum diproses tetap RETRY_WAIT saat Legal Hold aktif; setelah hold ditutup worker boleh melanjutkan target tersisa. ARCHIVE tidak melepaskan source pointer sebelum archive target terkonfirmasi.
 - Perubahan ini memperjelas completion proof dan tidak mengubah status implementasi: migration, worker, adapter, dan acceptance executable masih OPEN — ENGINEERING.
+
+
+### Baseline schema count vs target retention design
+
+- DDL Readiness kini menegaskan angka 100 tabel/876 kolom/delapan migration adalah snapshot baseline pada main, bukan hitungan schema target branch docs-first.
+- RetentionSubject, RetentionAssignment, lease/propagation counters, dan composite policy FK adalah target desain tambahan; tidak boleh disamakan dengan tabel/migration yang sudah ada di main.
+- Operational Readiness mensyaratkan propagation per target yang idempoten dan Legal Hold recheck sebelum target eksternal.
