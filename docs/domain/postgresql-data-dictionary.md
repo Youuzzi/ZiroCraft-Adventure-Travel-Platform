@@ -290,3 +290,12 @@ Kolom nullable `was_present`, `actually_departed`, dan `attendance_recorded_at` 
 - Setiap unique/check/partial index dapat diturunkan menjadi DDL tanpa asumsi tersembunyi.
 - Tidak ada secret/token mentah atau bukti pembayaran privat pada tabel publik.
 - Seluruh invariant lintas baris mempunyai transaksi atomik dan reconciliation test.
+
+
+### Status target cleanup SG-001 — artefak upload KTP
+
+Baris `temporary_restricted_uploads` di atas adalah inventaris baseline legacy pada `main`, bukan target schema. Migration additive sebelum runtime checkout wajib menghapus tabel tersebut, seluruh relasi/model Prisma, upload state, scanner metadata, storage reference, dan claim KTP setelah preflight/preservasi historis lulus. Target akhir `public_checkout_contexts` dan `checkout_participant_slots` tetap ada tanpa relasi upload.
+
+Pada `restricted_evidence_records`, pertahankan composite FK umum `(participant_id, booking_id)` untuk mencegah asosiasi lintas Booking. Hapus `restricted_evidence_records_ktp_front_pair_ck` dan `restricted_evidence_records_one_ktp_front_per_participant_uq` karena keduanya KTP-specific. Jangan menghapus tabel generik atau record KTP historis yang masih terikat retensi/Legal Hold; record/object historis harus dipreservasi dan tidak diekspos pada checkout NUN V1. Tidak ada intake KTP_FRONT baru pada NUN V1.
+
+Cleanup juga harus mengganti deferred guard Booking dan checkout context agar tetap memvalidasi Booker, peserta, dan slot yang benar tanpa menghitung evidence/upload. Menghapus tabel tanpa menghapus referensi KTP dari fungsi trigger bukan migration yang valid.
