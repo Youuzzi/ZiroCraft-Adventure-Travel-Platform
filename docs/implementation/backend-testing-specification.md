@@ -544,15 +544,16 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 
 ## FIN-RECON — Finance reconciliation acceptance tests
 
-- **FIN-RECON-001 — source coverage:** reconciliation list/report can distinguish PaymentTransaction inflows from successful RefundPayout outflows without treating either as a ReconciliationRecord cash fact.
+- **FIN-RECON-001 — source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
 - **FIN-RECON-002 — exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
 - **FIN-RECON-003 — statement reference deduplication:** provider + settlement account + statement line is unique and protected against concurrent claims.
 - **FIN-RECON-004 — replay behavior:** exact replay is idempotent; altered payload on same statement identity is a conflict.
 - **FIN-RECON-005 — cumulative source ceiling:** concurrent partial matches cannot exceed the canonical source amount.
 - **FIN-RECON-006 — payout eligibility:** only successful RefundPayout counts; failed/pending attempts never enter outgoing reconciliation or cash totals.
 - **FIN-RECON-011 — exception return outflow:** finalized PaymentExceptionResolution RETURN_FUNDS is a separately labelled outgoing-cash sub-metric; pending/failed return attempts are excluded.
+- **FIN-RECON-012 — exception return reconciliation isolation:** reconciliation match amount is a control metric only and never adds a second cash-out recognition beside its finalized RETURN_FUNDS source.
 - **FIN-RECON-007 — exception receipt non-duplication:** PaymentException receipt is not separately counted after application into PaymentTransaction; unresolved exception remains a separate unapplied-receipt measure.
-- **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction once for incoming and RefundPayout once for outgoing; never add linked ReconciliationRecord or payout attempt amounts.
+- **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction, RefundPayout, and finalized exception-return resolution once each in their own cash metric; never add linked ReconciliationRecord or payout attempt amounts.
 - **FIN-RECON-009 — discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
 - **FIN-RECON-010 — authorization and audit:** reject cross-source/account scope, unauthorized read/create, stale/missing required step-up, and missing reason; audit successful matching, reversal, export, and sensitive reference access.
 
@@ -561,7 +562,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 
 - **FIN-OVERVIEW-001 — Booking value is not cash:** Booking value uses Booking price snapshot and selected Booking status scope; never label it as revenue or add it to recognized inflow.
 - **FIN-OVERVIEW-002 — recognized inflow:** count each committed PaymentTransaction exactly once using received_at; exclude PaymentSubmission, PaymentException receipt, raw provider event, and ReconciliationRecord.
-- **FIN-OVERVIEW-003 — successful refund outflow:** count each RefundPayout exactly once using paid_at; exclude Refund requested/approved amount and PENDING/FAILED RefundPayoutAttempt.
+- **FIN-OVERVIEW-003 — successful refund outflow:** count each RefundPayout exactly once using paid_at; exclude Refund requested/approved amount and PENDING/FAILED RefundPayoutAttempt. Show finalized PaymentException RETURN_FUNDS separately using resolved_at.
 - **FIN-OVERVIEW-004 — outstanding obligation:** calculate only payable PaymentObligation balance as max(amount_due minus committed linked PaymentTransaction amounts, 0); exclude terminal/non-payable obligations and never treat as cash.
 - **FIN-OVERVIEW-005 — expense measure:** sum RECORDED Expense by occurred_at; exclude VOIDED rows and do not include attachment rows as expense facts.
 - **FIN-OVERVIEW-006 — FinanceAdjustment separation:** show signed FinanceAdjustment total separately by currency/created_at; do not add it to cash, refund, Expense, Booking value, or outstanding obligation.
