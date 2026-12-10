@@ -86,6 +86,7 @@ Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 - ACCEPTED hanya jika konversi Departure + Booking + PaymentObligation + capacity allocation berhasil atomik.
 - ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN terminal untuk revision itu.
 - Perubahan material setelah SENT membuat revision baru; revision terkirim tidak diedit.
+- Acceptance memeriksa `valid_until` terhadap database time di dalam transaksi yang mengunci Request → access grant (bila dipakai) → Offer; expiry worker tidak menjadi prasyarat penolakan Offer kedaluwarsa.
 - Maksimal satu ACCEPTED Offer per Request.
 
 ### 2.10 Departure
@@ -94,15 +95,17 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - PUBLISHED → CANCELLED sebelum trip dimulai; PUBLISHED → ABORTED jika operasi yang sudah dimulai dihentikan sebelum selesai; PUBLISHED → COMPLETED setelah TripExecution selesai.
 - CANCELLED, ABORTED, COMPLETED terminal.
 - FULL/capacity exhausted dan booking window open/closed diturunkan dari capacity dan timestamp, bukan status.
+- Allocation ACTIVE harus menunjuk Departure yang sama dengan `Booking.departure_id`; allocation RELEASED boleh mempertahankan Departure historis setelah reschedule.
 - IN_PROGRESS dimiliki TripExecution, bukan Departure.
 - Private Trip accepted offer membuat Departure yang terhubung dan berisi snapshot jadwal/Meeting Point/itinerary.
 
 ### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
-- Event allowlist: OPEN, RESOLVED, CLOSED. OPEN saat proses operator cancellation dibuat; RESOLVED setelah setiap Booking terdampak memiliki pilihan/resolution; CLOSED setelah semua resolution selesai.
+- Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
+- Resolution PENDING menunggu pilihan sehingga `customer_choice`, target, dan decision actor/time masih NULL; setelah dipilih, pilihan immutable dan status PROCESSING.
 - Resolution allowlist: PENDING, PROCESSING, COMPLETED, CANCELLED.
 - customer_choice: FULL_REFUND atau RESCHEDULE.
-- FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Refund payout 100% yang disetujui berhasil.
-- RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan; hanya dapat dilakukan jika Booking belum pernah memakai satu kali pemindahan yang diizinkan.
+- FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Booking dibatalkan, allocation sumber dilepas, dan seluruh paid-share refundable dibayar; bila tidak ada dana diakui, resolution selesai tanpa Refund/Payout sintetis.
+- RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan; hanya dapat dilakukan jika Booking belum pernah memakai satu kali pemindahan yang diizinkan. Jika target tidak tersedia, source allocation tetap dipertahankan dan resolution tidak boleh dinyatakan selesai.
 - Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta ditetapkan terpisah: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 sampai H-0 refund 0% dari nominal yang telah dibayar peserta terkait; lihat Register Keputusan Bisnis.
 
 ### 2.12 BookingParticipant
@@ -138,9 +141,9 @@ Allowlist: PENDING, SUCCEEDED, FAILED.
 
 ### 2.16 TripExecution
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
-- Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure.
+- Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure. Start hanya untuk Departure PUBLISHED dan mengunci Departure sebelum membuat execution; Departure terminal tidak dapat dimulai.
 - IN_PROGRESS → COMPLETED atau ABORTED.
-- COMPLETED dan ABORTED terminal. Penutupan membuat Departure History snapshot.
+- COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal serta membuat Departure History snapshot secara atomik. History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
 - Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
 
 ### 2.17 ChecklistRecord
