@@ -312,6 +312,7 @@ Setiap dana yang benar-benar diterima tetapi belum dapat diakui sebagai PaymentT
 - Untuk Booking EXPIRED/CANCELLED atau kapasitas yang telah dilepas, aplikasi receipt ke PaymentTransaction ditolak secara default. Pemulihan hanya melalui use case Admin terpisah yang mengunci Departure/Booking, memeriksa ketersediaan, mengalokasikan kapasitas secara atomik, dan mencatat alasan; tidak ada reaktivasi otomatis.
 - Underpayment yang belum dilengkapi tetap menjadi exception dan tidak dapat memenuhi tahap DP/BALANCE. Overpayment hanya dapat menerapkan nominal tahap yang sah; kelebihan harus dikembalikan atau tetap menjadi dana unapplied yang tercatat.
 - PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution merupakan ledger append-only. Koreksi dilakukan melalui resolusi baru; jangan menimpa fakta receipt atau resolusi sebelumnya.
+- Untuk setiap PaymentException, jumlah kumulatif `PaymentExceptionApplication.applied_amount` ditambah seluruh `PaymentExceptionResolution.resolved_amount` dengan kode `RETURN_FUNDS` tidak boleh melebihi `received_amount`. Lock row exception dan validasi lintas-row dilakukan atomik pada setiap aplikasi/resolusi; idempotency dan unique source reference mencegah receipt yang sama diaplikasikan atau dikembalikan dua kali. `CLOSE_DUPLICATE`/`CLOSE_INVALID` tidak mengalokasikan atau mengembalikan dana.
 
 ## 8. Pembatalan dan refund
 
