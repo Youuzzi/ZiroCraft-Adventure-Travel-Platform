@@ -350,6 +350,8 @@ Dalam satu transaksi setelah penawaran disetujui:
 4. Buat Booking dan peserta, snapshot penawaran, PaymentObligation, CapacityAllocation, serta perubahan status penawaran.
 5. Commit dan kirim notifikasi melalui outbox.
 
+PaymentInstruction NUN V1 menyimpan provider code, provider order reference, payment method, expiry provider, dan allowlisted instruction snapshot (mis. display value Virtual Account/payment code/QR payload/redirect target sesuai metode yang diaktifkan). Snapshot bersifat immutable setelah diterbitkan dan hanya memuat data yang aman ditampilkan kepada Booker; merchant secret, auth token, raw provider response/webhook, dan PII tidak boleh disimpan di dalamnya. PaymentTransaction terhubung ke PaymentInstruction yang dibayar serta menyimpan provider code + unique provider transaction reference. Kolom provider/instruction linkage merupakan target migration additive terhadap baseline.
+
 ### Pengakuan pembayaran Midtrans
 
 Dalam satu transaksi setelah provider callback/status tervalidasi, lock mengikuti urutan IdempotencyRecord provider event → Departure → Booking → PaymentObligation → PaymentInstruction/provider-reference claim → PaymentTransaction → participant allocation rows. PaymentSubmission/PaymentVerification tidak digunakan NUN V1. Buat PaymentTransaction hanya untuk provider transaction reference unik dengan status sukses, nominal, currency, dan stage yang cocok; alokasi peserta, status kewajiban/Booking, AuditEvent, dan Outbox harus commit atomik. Callback duplikat mengembalikan hasil idempoten; mismatch/late/terminal Booking masuk PaymentException tanpa reaktivasi otomatis.
