@@ -445,3 +445,19 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Urutan baseline delapan migration pada main konsisten: initial schema, integrity constraints, MFA replay/challenge, durable rate limit, recovery-code rotation, SG-001, SG-008, dan SG-003. SG-001 KTP/upload cleanup, fixed-50% DP constraint, participant lifecycle/cancellation scope, PaymentException, Team Directory, identity abstraction, dan Departure roster tetap perubahan additive yang belum tersedia; dependency masing-masing tidak boleh disamarkan sebagai baseline.
 - Tidak ditemukan konflik nama model/field inti lain pada cakupan audit ini. Detail SQL-only (partial/expression indexes, deferred triggers, PL/pgSQL guards, serta CHECK yang tidak terwakili Prisma) tetap perlu diverifikasi melalui catalog assertion dan clean deploy pada migration yang benar-benar mengimplementasikannya.
 - Perubahan dokumentasi dilakukan pada Data Dictionary, DDL Design, dan Schema Gap Blueprint. Tidak ada perubahan Prisma schema, migration SQL, runtime, atau database.
+
+## Koreksi taxonomy guard SG-008 — 10 Desember 2026
+
+- Koreksi atas bagian audit schema sebelumnya: hitungan “sembilan guard/media-integrity” dan “guard kesepuluh” mencampur beberapa keluarga trigger. Istilah ordinal gabungan tersebut tidak tepat untuk menjelaskan purpose-association trigger.
+- Migration SG-008 20261207150000_sg008_media_asset_purpose_isolation pada main secara eksplisit membuat lima purpose-association triggers: zz_gallery_items_media_purpose_guard, zz_page_revision_media_purpose_guard, zz_site_configuration_revision_media_purpose_guard, zz_product_media_purpose_guard, dan zz_travel_product_revision_media_purpose_guard.
+- Migration Team Directory menambah satu purpose-association trigger keenam untuk team_member_profile_revision_media. Target PaymentException menambah typed financial-claim validation untuk payment_exception_id; bukan purpose-association trigger. Lifecycle/immutability, visibility, dan deferred integrity triggers juga merupakan keluarga terpisah.
+- Blueprint, Data Dictionary, dan DDL Design dikoreksi agar menyebut keluarga dan jumlah yang tepat, tanpa ordinal campuran.
+- Audit nama field/model/FK/index juga memverifikasi: tiga tabel Team Directory tetap additive; identity_reference_ciphertext dan ktp_address_ciphertext adalah nama fisik main; registered_address_ciphertext adalah target rename terpisah; PaymentException typed target harus dipasang setelah tabel PaymentException/Resolution; roster Departure tetap terpisah dari CrewAssignment; hash token publik menggunakan digest HMAC biner 32-byte.
+- Tidak ditemukan konflik nama model/field inti lain pada cakupan empat dokumen utama. Semua target yang belum ada tetap ditandai additive dan tidak boleh dibaca sebagai baseline main.
+- Perubahan hanya dokumentasi; tidak ada Prisma schema, migration SQL, runtime, atau database yang diubah.
+
+## Validasi CI terbaru
+
+- Head PR: 62e38e6f30d10823892d536f75b1e6cc71cca645.
+- CI run #1325 sedang in_progress; container sudah siap dan dependency installation masih berjalan. Prisma validation, migration PostgreSQL, catalog assertions, SG-008 preflight/behavior, lint, typecheck, test, dan build belum selesai.
+- PR #81 tetap Draft/open/unmerged; branch 975 commits ahead dan 0 behind dari main.
