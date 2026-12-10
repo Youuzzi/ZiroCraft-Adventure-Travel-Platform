@@ -690,15 +690,15 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Operator cancellation mengubah Departure menjadi CANCELLED dan membuat resolution PENDING untuk setiap Booking dengan allocation ACTIVE secara atomik; choice nullable saat PENDING. FULL_REFUND membatalkan Booking dan melepas allocation; RESCHEDULE menggunakan transaksi reschedule yang sama. Tidak ada payout sintetis bila dana belum diterima.
 - Manifest dibatasi ke Booking CONFIRMED + allocation ACTIVE yang cocok + peserta ACTIVE. Departure History menunggu terminal state/resolution selesai dan tetap berupa snapshot referensi pendaftaran, bukan attendance.
 - Private Trip Offer acceptance memeriksa valid_until dengan database time; parent Request lock menyerialisasi acceptance vs expiry/close dan Offer revisions. Seluruh konversi dan grant revocation atomik.
-- TripExecution start dibatasi Departure PUBLISHED; complete/abort mengubah TripExecution dan Departure terminal serta membuat history dalam satu transaksi.
+- TripExecution start dibatasi Departure PUBLISHED; complete/abort mengubah TripExecution dan Departure terminal serta menulis AuditEvent/Outbox. Departure History difinalisasi Admin secara terpisah setelah Departure terminal.
 - Acceptance coverage ditambahkan untuk capacity/reschedule, operator cancellation, private offer expiry/conversion, manifest, history, dan execution; traceability diperbarui.
 - Perubahan docs-only; tidak ada runtime, Prisma, migration, database, atau Rush/tooling changes.
 
 ## Keputusan bisnis terbuka tambahan — Departure ABORTED setelah trip dimulai — 10 Desember 2026
 
 - Ditemukan batas kebijakan yang belum didefinisikan: pembatalan Departure sebelum mulai (`CANCELLED`) sudah memiliki pilihan 100% dana diterima atau no-cost reschedule, tetapi penghentian setelah TripExecution dimulai (`ABORTED`) belum memiliki remedy untuk layanan yang sudah digunakan sebagian.
-- Pertanyaan ditambahkan ke Register Keputusan Bisnis. Sampai NUN menjawab, abort hanya merekam fakta TripExecution/Departure/History; tidak ada perubahan Booking/payment/refund/capacity otomatis.
-- Complete normal menutup Booking CONFIRMED dengan participant ACTIVE pada allocation Departure menjadi COMPLETED atomik bersama TripExecution, Departure, dan History.
+- Pertanyaan ditambahkan ke Register Keputusan Bisnis. Sampai NUN menjawab, abort hanya merekam fakta TripExecution/Departure; History dapat difinalisasi Admin terpisah. Tidak ada perubahan Booking/payment/refund/capacity otomatis.
+- Complete normal menutup seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED atomik bersama TripExecution dan Departure; History difinalisasi Admin secara terpisah.
 - Ditambahkan acceptance coverage OPS-EXEC-003..005 dan SCH-CANCEL-013..014.
 
 ## Verifikasi baseline CapacityAllocation FK — 10 Desember 2026
