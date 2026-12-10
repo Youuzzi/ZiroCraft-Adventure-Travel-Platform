@@ -133,3 +133,11 @@ Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-
 ### Catatan blocker SG-001 legacy KTP
 
 Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop tabel: fungsi deferred Booking dan context masih menghitung/menautkan KTP_FRONT, trigger RestrictedEvidence masih memengaruhi commit checkout, Prisma masih memuat TemporaryRestrictedUpload dan relation fields, serta catalog assertion masih mengharapkan object legacy. Cleanup harus mempertahankan validasi Booker/peserta/slot, membuang seluruh dependency upload KTP, dan mem-preflight/preservasi record serta object historis yang terkena retention/Legal Hold. Checkout runtime tidak boleh dimulai sebelum migration additive, Prisma schema, catalog assertion, behavior probes, dan upgrade fixture lulus.
+
+## Audit detail SG-001: persistence dan batas implementasi — 10 Desember 2026
+
+- NIK pada API berupa string 16 digit; Prisma menyimpan identity_reference_ciphertext BYTEA, bukan plaintext. Validasi 16 digit dan enkripsi belum merupakan invariant SQL dan harus dilakukan runtime.
+- DOB wajib untuk intake V1, tetapi usia minimal 17 tahun belum memiliki CHECK database; server menghitung pada waktu checkout. Gender MALE/FEMALE memiliki CHECK. Alamat sesuai KTP adalah teks terenkripsi, bukan upload KTP. Emergency contact wajib; health notes opsional.
+- Participant status main hanya ACTIVE. Lifecycle CANCELLED/FORFEITED dan cancellation scope peserta tetap blocker migration additive.
+- DP tepat 50% adalah keputusan final V1, tetapi constraint efektif main dan catalog probe masih mengizinkan DP di atas 50%. Migration additive, preflight data legacy, catalog assertion equality, dan boundary probe fixed-50% wajib lulus sebelum runtime checkout/payment dinyatakan siap.
+- SG-001 clean deploy main saat ini tidak membuktikan checkout tanpa evidence; dedicated transaction behavior probe masih belum ada. Jangan menandai SG-001 siap sebelum probe commit/rollback tanpa KTP, upgrade fixture historis, serta test DP exact-50% tersedia dan lulus.
