@@ -152,3 +152,7 @@ Tabel dan laporan Finance membutuhkan permission Finance di backend. API publik 
 ## 12. Kesimpulan
 
 Schema/migration pada main menyediakan fondasi ledger, Outbox, dan Notification, tetapi belum cukup untuk menyatakan kontrak Payment/Finance siap diimplementasikan. Audit silang menemukan blocker PAY-EXCEPTION-001 (persistence dana diterima yang belum dapat diakui sebagai PaymentTransaction), API-ACCESS-001 (akses Booker pasca-checkout), dan API-ACCESS-002 (akses Request/Offer Private Trip). Ketiganya harus ditutup pada dokumentasi Domain/Database/API/Application/Security/Testing sebelum runtime bisnis dimulai. Setelah gerbang Docs-First ditutup, pekerjaan implementasi juga memerlukan integration/concurrency test, konfigurasi provider, dan definisi laporan Finance yang eksplisit.
+
+### Reconciliation note — collectible outstanding after participant forfeiture
+
+Finance outstanding is a collectible measure, not a gross cash-coverage gap. Calculate it as the sum of `remainingAmount` for ACTIVE BookingParticipants. Do not calculate it as gross `PaymentObligation.amount_due - recognized PaymentTransactions` after a participant becomes FORFEITED or CANCELLED. Keep gross payment gap and collectible receivable as separately labelled measures. For a participant CANCELLED before H-3 with unpaid remainingAmount, the collection treatment is pending NUN confirmation and must not be inferred.
