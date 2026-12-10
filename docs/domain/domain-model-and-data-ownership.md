@@ -153,7 +153,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 |---|---|
 | PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
 | PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
-| PaymentSubmission | Klaim pembayaran/bukti yang dikirim pemesan; dapat ditolak atau dikirim ulang |
+| PaymentSubmission | Generic manual-payment extension untuk instalasi yang mengaktifkannya; bukan alur NUN V1 Midtrans dan tidak menerima customer receipt upload pada instalasi NUN |
 | PaymentTransaction | Fakta pembayaran agregat yang telah diakui setelah verifikasi atau konfirmasi penyedia |
 | PaymentTransactionParticipantAllocation | Ledger immutable yang mengalokasikan nominal setiap transaksi agregat kepada peserta berdasarkan snapshot harga dan tahap pembayaran; tidak mengidentifikasi pengirim dana |
 | PaymentAllocationAdjustment | Batch koreksi append-only zero-sum yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber |
@@ -193,7 +193,7 @@ Manifest operasional merupakan query/view dari BookingParticipant yang dialokasi
 | FinanceAdjustment | Penyesuaian pencatatan dengan alasan, aktor, dan referensi |
 | ReconciliationRecord | Catatan pencocokan fakta pembayaran dengan kas/bank bila ruang lingkup rekonsiliasi disetujui |
 
-Finance membaca fakta pembayaran melalui kontrak Payment. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
+Finance membaca fakta pembayaran melalui kontrak Payment. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Pada NUN V1, Midtrans callback/Get Status tervalidasi adalah sumber pengakuan transaksi; tidak ada PaymentSubmission atau PAYMENT_PROOF MediaAsset untuk pelanggan. Refund payout evidence dan Expense attachment tetap merupakan media privat terpisah. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
 ### Notification dan Audit
 
