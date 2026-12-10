@@ -652,3 +652,5 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **OPS-EXEC-005 — start vs operator cancellation:** lock Departure menentukan satu pemenang; setelah TripExecution IN_PROGRESS, pre-trip cancellation ditolak dan jalur ABORTED digunakan.
 - **SCH-CANCEL-013 — payment callback vs operator cancellation:** jika cancellation commit lebih dahulu, callback tidak boleh mengonfirmasi Booking/reaktivasi allocation dan receipt masuk exception/reconciliation; jika payment verification commit lebih dahulu, Booking masuk resolution set cancellation.
 - **SCH-CANCEL-014 — execution start vs operator cancellation:** Departure lock memastikan cancellation atau start yang menang; tidak boleh Departure CANCELLED dengan TripExecution IN_PROGRESS.
+
+- **BKG-PRIVATE-OFFER-023 — offer mutation vs acceptance:** create/revise/send/supersede/withdraw berlomba dengan acceptance; parent Request lock menyerialisasi operasi, acceptance hanya dapat memakai revision SENT yang masih valid, dan tidak ada Booking ganda.
