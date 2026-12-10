@@ -125,6 +125,16 @@ CMS juga memiliki aggregate terstruktur TeamMemberProfile untuk direktori publik
 
 ## 3. Revision lifecycle dan transaction boundaries
 
+### 3.0 TeamMemberProfile lifecycle (target additive)
+
+TeamMemberProfile tidak memakai enum status Page. Aggregate memakai `ACTIVE`, `INACTIVE`, `ARCHIVED`; revision memakai `DRAFT`, `PUBLISHED`, `SUPERSEDED`, `DISCARDED`. Publish draft memvalidasi expected draft pointer, seluruh field dan media, lalu mengaktifkan aggregate serta mengganti pointer secara atomik. Re-activate INACTIVE dapat menunjuk kembali published revision yang sama dengan expected pointer; unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; ARCHIVED terminal V1. Public query hanya membaca aggregate ACTIVE + pointer published yang konsisten.
+
+Preview memakai revision ID eksplisit, permission `cms.team_member.preview`, owner/revision scope, session valid, dan `Cache-Control: no-store`. Permission `cms.team_member.read` tidak memberikan preview secara implisit.
+
+TeamMemberProfileRevisionMedia menerima hanya asset CMS_CONTENT dari database instalasi yang sama dan berstatus CLEAN saat attach. PRIVATE boleh terkait draft; publish memerlukan CLEAN + PUBLIC. Public delivery memerlukan owner ACTIVE, published pointer yang menunjuk revision pemilik media, dan role yang valid.
+
+
+
 ### 3.1 Page lifecycle
 
 Owner status: DRAFT, PUBLISHED, UNPUBLISHED.  
@@ -152,7 +162,7 @@ PublishPageRevision transaction:
 4. Validasi setiap referenced MediaAsset: purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
-7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, set owner status PUBLISHED.
+7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, set owner status PUBLISHED; untuk TeamMemberProfile, owner status ACTIVE dan published pointer harus menunjuk revision yang sama.
 8. Insert AuditEvent dan OutboxMessage (CMS_PAGE_PUBLISHED) dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
@@ -196,7 +206,7 @@ Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
 | createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry + uploadIntentId | Upload ke private quarantine; short-lived |
 | verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
 | readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
-| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + attached published revision + allowed usage role |
+| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration/TeamMemberProfile or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + attached published revision + allowed usage role; TeamMemberProfile owner ACTIVE + matching published pointer |
 | deleteObject | storage key | result | Hanya setelah reference/retention check; outbox/retry |
 
 Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih. API contract tidak boleh mengunci provider-specific headers, bucket name, CDN hostname, atau presigned URL format.
@@ -210,14 +220,14 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
 6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
-8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS dan CATALOG_CONTENT untuk Catalog; untuk publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TravelProduct revision.
+8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
 
 ### 4.4 Public/private media policy
 
-- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
+- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
 - CLEAN + PUBLIC tanpa published association tidak boleh menghasilkan public URL.
 - Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
 - PRIVATE dan RESTRICTED tidak memiliki public delivery route.
@@ -328,8 +338,9 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 
 - Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
 - Cache key includes owner ID/slug + published revision ID. New publish/unpublish emits an Outbox event for cache invalidation.
-- Draft preview never shares public cache.
-- Saat owner berstatus UNPUBLISHED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten.
+- Draft preview never shares public cache; TeamMemberProfile preview uses its dedicated permission and `Cache-Control: no-store`.
+- Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten.
+- Team directory cache key mencakup query/filter/pagination dan directory generation; detail cache key mencakup published profile revision serta published SiteConfigurationRevision untuk CTA. Reorder, profile lifecycle, dan SiteConfiguration publish menginvalidasi cache terkait melalui Outbox.
 - Slug redirect mengembalikan permanent redirect sesuai kontrak API dan tidak boleh mengekspos perubahan slug draft.
 - Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, detail scan, dan konteks audit.
 
@@ -346,7 +357,7 @@ Minimum events:
 Event envelope includes event ID, event type, occurred time, aggregate type/ID, revision ID, schema version, request/correlation ID, and minimal non-PII metadata.
 
 Audit actions:
-- page created/updated/previewed/published/unpublished/slug-renamed;
+- page created/updated/previewed/published/unpublished/slug-renamed;\n- TeamMemberProfile created/updated/previewed/published/unpublished/archived/reordered;
 - site configuration updated/published/unpublished;
 - navigation/FAQ/gallery source updated;
 - media upload intent created/completed, scan result, rescan, attach/detach, access denied.
@@ -380,7 +391,7 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-CMS_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
-| CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
+| CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |\n| CMS-TEAM-PREVIEW-001 | Preview without cms.team_member.preview or outside owner/revision scope | 403/404; no draft data or media URL leakage |\n| CMS-TEAM-PREVIEW-002 | Preview response | `Cache-Control: no-store`; absent from public/CDN cache |\n| CMS-TEAM-CACHE-001 | Reorder/publish/unpublish/archive | Directory and affected detail caches invalidated idempotently |\n| CMS-TEAM-CACHE-002 | SiteConfiguration contact publish changes/removes official WhatsApp | Team detail CTA cache invalidated; new response reflects published contact or `cta: null` |
 
 Required evidence:
 - unit tests for template registry and DTO validation;
