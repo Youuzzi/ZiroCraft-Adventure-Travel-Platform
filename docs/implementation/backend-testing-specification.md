@@ -617,6 +617,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **SCH-RESCHEDULE-004 — stale source:** Booking departure berubah sebelum lock diperoleh; transaksi membaca ulang dan retry aman, tidak melepas allocation yang bukan sumber aktif.
 - **SCH-RESCHEDULE-005 — one-time limit:** sequence 1→2 berhasil; sequence 3 atau reschedule kedua dari jalur lain ditolak, termasuk operator cancellation resolution.
 - **SCH-RESCHEDULE-006 — rollback after target reserve:** kegagalan setelah reserve target me-rollback target counter, source release, Booking departure, dan allocation baru.
+- **SCH-RESCHEDULE-007 — schema upgrade compatibility:** migration dari main menghapus `capacity_allocations_booking_departure_fkey`, mempertahankan FK independen Booking/Departure, menolak active-allocation mismatch saat preflight, dan tetap mempertahankan RELEASED allocation historis.
 - **SCH-CANCEL-007 — operator cancellation atomic set:** Departure berubah CANCELLED dan satu resolution PENDING dibuat untuk setiap Booking dengan allocation ACTIVE dalam transaksi yang sama; checkout/reschedule paralel terserialisasi oleh lock Departure.
 - **SCH-CANCEL-008 — pending choice:** resolution PENDING belum memiliki customer_choice/target/decision actor; event tetap OPEN sampai seluruh Booker terdampak memilih.
 - **SCH-CANCEL-009 — FULL_REFUND release:** Booking menjadi CANCELLED, allocation sumber RELEASED, counter berkurang tepat sekali, refund hanya sebesar dana yang benar-benar diterima; tanpa paid-share tidak dibuat payout sintetis.
