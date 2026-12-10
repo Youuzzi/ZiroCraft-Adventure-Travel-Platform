@@ -540,3 +540,16 @@ DP catalog probe mengambil definisi CHECK produksi lalu menyalinnya ke temporary
 
 
 **Proyeksi katalog cleanup SG-001 (sementara):** dengan asumsi hanya object KTP/upload yang tercantum di atas dihapus dan tidak ada object tambahan berubah, query katalog saat ini menghasilkan kandidat 99 tabel, 99 PK, 184 FK, 32 FK komposit, 117 unique index non-PK, 22 partial/expression unique index, 46 operational index, 188 CHECK, dan 51 trigger. Total unique index turun lima karena `unique_index_count` menghitung semua non-PK unique indexes termasuk tiga partial unique indexes yang dihapus, ditambah dua unique constraint indexes milik upload table. Nilai ini harus dikonfirmasi oleh clean deploy dan query CI sesudah migration final; jangan menyalin proyeksi menjadi assertion final tanpa bukti.
+
+
+## Addendum — target DDL staff invitation dan session revocation
+
+Bagian ini adalah target migration additive; bukan klaim bahwa tabel/constraint telah tersedia pada `main`.
+
+- Tambahkan `user_invitations` dengan PK UUID, FK `user_id → users(id)` dan `created_by_user_id → users(id)` memakai ON DELETE RESTRICT, `token_hash NOT NULL UNIQUE`, `expires_at > created_at`, serta nullable `consumed_at` dan `revoked_at`.
+- CHECK mencegah invitation sekaligus consumed dan revoked. Partial UNIQUE index memastikan maksimal satu invitation outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`). Expiry tetap divalidasi terhadap waktu server pada setiap acceptance; expiry tidak mengandalkan job cleanup.
+- Token mentah tidak disimpan pada tabel. Notification delivery retry harus menggunakan encrypted short-lived delivery envelope dengan akses terbatas; AuditEvent/telemetry hanya menyimpan invitation ID dan metadata aman.
+- Invitation acceptance mengunci row invitation dan User dengan urutan lock konsisten, memeriksa token hash/expiry/email binding/unused state, lalu mengisi password_hash, email_verified_at, status ACTIVE, consumed_at, dan AuditEvent dalam satu transaksi. Dua acceptance paralel menghasilkan tepat satu sukses.
+- Suspend/disable mengunci User, memvalidasi expected current status, mengubah status, mengisi revoked_at untuk semua Session aktif termasuk MFA_PENDING, dan menulis AuditEvent dalam satu transaksi. Kegagalan AuditEvent membatalkan seluruh mutasi.
+- Revoke-all standalone mengunci User lalu mencabut seluruh Session; tidak menghapus row session. Reactivation hanya mengubah SUSPENDED→ACTIVE dan tidak menyentuh revoked session.
+- Tidak diperlukan auth_epoch pada baseline ini; sessions.revoked_at dan pemeriksaan status User adalah mekanisme invalidasi kanonis. Jangan menambahkan epoch/version invalidation kedua tanpa bukti kebutuhan.
