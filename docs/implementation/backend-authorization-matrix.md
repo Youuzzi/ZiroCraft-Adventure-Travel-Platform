@@ -134,7 +134,8 @@
 | `crew.manage` | Membuat/mengubah/deaktivasi CrewProfile | Create/deactivate POST requires Idempotency-Key; PUT requires expectedVersion; tidak membuat User/Admin account; private phone tidak otomatis terbaca |
 | `operations.crew.roster.read` | Membaca roster kru aktif untuk Departure | Scope Departure; hanya field tampilan/CrewProfile publik; tidak pernah mengekspos nomor telepon privat |
 | `operations.crew.roster.manage` | Add, edit, and remove current Departure crew roster entries | Departure scope; ACTIVE CrewProfile for new/changed assignments; non-empty role label; administrative AuditEvent |
-| `operations.crew.actual.manage` | Add/remove actual CrewAssignment after TripExecution start (if this separate execution-only workflow is retained) | Execution scope; reason for ad-hoc add/remove; soft removal + audit; no overlap/buffer automation |
+
+`CrewAssignment` yang mungkin masih ada pada schema `main` bukan bagian dari roster V1 dan tidak digunakan/dibuat oleh runtime V1. Tidak ada permission `operations.crew.actual.manage`, actual/planned crew assignment lifecycle, confirmation state, overlap/buffer engine, atau handoff otomatis ke TripExecution. Roster V1 hanya menggunakan `DepartureCrewRosterEntry` yang dikelola Admin per Departure.
 | `crew.pii.read` | Membaca phone/contact private CrewProfile | Assignment/Departure scope, field-level redaction, audit bila sensitif |
 
 | `finance.read` | Read Finance overview | Finance domain only; no source-domain mutation |
@@ -220,7 +221,7 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 | Verify/reject payment | Fresh MFA step-up |
 | Approve/reject refund | Fresh MFA step-up |
 | Record refund payout success | Fresh MFA step-up |
-| Resolve PaymentException / record return-funds proof | Fresh MFA step-up; proof upload intent terikat ke exception; AuditEvent |
+| Resolve PaymentException / record return-funds proof | Fresh MFA step-up; proof upload intent terikat ke PaymentExceptionReturnPayoutAttempt milik exception yang sama; finalisasi attempt + resolution + AuditEvent atomik |
 | Read PaymentException return-funds proof | `payment.exception.proof.read` + fresh step-up + reason + audit |
 | Void Expense (`finance.expense.void`) | Fresh MFA step-up + non-empty reason + idempotency + atomic AuditEvent |
 | Create/reverse FinanceAdjustment (`finance.adjustment.create`) | Fresh MFA step-up + non-empty reason + source-context scope + idempotency + AuditEvent |
@@ -307,4 +308,4 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 > Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md).
 
 
-CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. Payment, Refund, dan Finance masing-masing menetapkan PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT melalui alur server-side. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. Migration SG-008, backfill aman, dan seluruh delapan purpose guard menjadi blocker sebelum runtime media CMS/Catalog diaktifkan.
+CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. Payment, Refund, dan Finance masing-masing menetapkan PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT melalui alur server-side. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. Migration SG-008, backfill aman, lima purpose-association trigger baseline dari 13 trigger SG-008, serta trigger keenam untuk Team Directory pada migration target harus diverifikasi sebelum runtime media CMS/Catalog diaktifkan.
