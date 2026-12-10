@@ -401,7 +401,7 @@ Detail endpoint, payload, response, permission, dan error untuk CMS, Catalog, Pr
 - Implementasi endpoint harus menambahkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, serta audit/idempotency sesuai matriks.
 - Nama endpoint dan field hanya dapat diubah melalui perubahan kontrak terdokumentasi; frontend tidak boleh menebak dari nama tabel Prisma.
 - OpenAPI machine-readable harus dihasilkan sebelum integrasi frontend dianggap contract-complete.
-- Dua keputusan bisnis masih terbuka pada Register Keputusan Bisnis: unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat, dan remedy jika TripExecution ABORTED setelah perjalanan dimulai. SLA refund publik hanya menjadi keputusan tambahan jika NUN ingin menjanjikan target waktu; kontak resmi, brand asset, dan dokumen merchant merupakan materi onboarding. Kapasitas peserta yang hangus tidak dilepas otomatis; penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit.
+- Satu keputusan bisnis masih terbuka pada Register Keputusan Bisnis: remedy jika TripExecution ABORTED setelah perjalanan dimulai. Unpaid remainingAmount peserta CANCELLED sebelum H-3 telah dikonfirmasi Owner pada 10 Desember 2026: dikeluarkan dari collectibleBalance, tidak dialihkan ke peserta lain, dan paid-share mengikuti refund policy snapshot. SLA refund publik hanya menjadi keputusan tambahan jika NUN ingin menjanjikan target waktu; kontak resmi, brand asset, dan dokumen merchant merupakan materi onboarding. Kapasitas peserta yang hangus tidak dilepas otomatis; penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit.
 
 
 ## Persyaratan pembayaran dan peserta yang telah dikonfirmasi klien
