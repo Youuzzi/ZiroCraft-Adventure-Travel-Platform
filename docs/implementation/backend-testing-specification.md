@@ -441,7 +441,15 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-SESSION-007 — idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
 - **IAM-SESSION-008 — refresh boundary:** tidak ada refresh-token endpoint V1; bila kelak ditambahkan, wajib memeriksa User status dan session revocation yang sama.
 
-### 9.5 Pengujian Admin-assisted MFA recovery policy gate
+### 9.5 Pengujian recovery-code rotation self-service
+
+- **IAM-MFA-ROTATE-001 — current-session ownership:** hanya full session milik current user yang dapat merotasi recovery code; MFA_PENDING, target user ID, dan staff RBAC permission tidak menjadi jalur otorisasi.
+- **IAM-MFA-ROTATE-002 — fresh same-session TOTP:** rotation memerlukan fresh TOTP step-up dari session yang sama; recovery-code login atau step-up pada session lain tidak memenuhi guard; freshness dikonsumsi setelah rotation.
+- **IAM-MFA-ROTATE-003 — atomic replacement:** seluruh unused code lama direvoke dan hash code baru disimpan dalam satu transaksi; AuditEvent wajib atomik; kegagalan transaksi mempertahankan set lama.
+- **IAM-MFA-ROTATE-004 — one-time disclosure and redaction:** plaintext set baru hanya dikembalikan sekali setelah commit; tidak masuk DB, log, AuditEvent, Outbox, telemetry, atau response berikutnya.
+- **IAM-MFA-ROTATE-005 — concurrent rotation:** dua request memakai freshness yang sama tidak dapat menghasilkan dua set valid; hanya satu rotation berhasil dan request berikutnya memerlukan fresh step-up baru.
+
+### 9.6 Pengujian Admin-assisted MFA recovery policy gate
 
 - **IAM-MFA-ADMIN-001 — no generic reset:** Admin tidak dapat reset/revoke credential melalui generic user update atau RBAC permission.
 - **IAM-MFA-ADMIN-002 — self-service separation:** Admin reset tidak menggunakan current-user recovery rotation atas target user.
