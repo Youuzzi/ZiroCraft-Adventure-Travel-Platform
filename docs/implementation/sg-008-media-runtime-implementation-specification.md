@@ -46,8 +46,8 @@ Purpose V1 yang diizinkan hanya:
 
 | Purpose | Domain pemilik | Visibility bawaan | Delivery publik |
 |---|---|---|---|
-| CMS_CONTENT | CMS | PUBLIC hanya saat sengaja dipublikasikan; selain itu PRIVATE | Hanya CLEAN + PUBLIC + direferensikan revision publikasi aktif + usage yang diizinkan |
-| CATALOG_CONTENT | Catalog | PUBLIC hanya saat sengaja dipublikasikan; selain itu PRIVATE | Hanya CLEAN + PUBLIC + direferensikan revision publikasi aktif + usage yang diizinkan |
+| CMS_CONTENT | CMS | PRIVATE secara default; PUBLIC hanya setelah MakeMediaPublic | Hanya CLEAN + PUBLIC + latch NULL + direferensikan revision publikasi aktif + usage yang diizinkan |
+| CATALOG_CONTENT | Catalog | PRIVATE secara default; PUBLIC hanya setelah MakeMediaPublic | Hanya CLEAN + PUBLIC + latch NULL + direferensikan revision publikasi aktif + usage yang diizinkan |
 | PAYMENT_PROOF | Payment | RESTRICTED | Tidak pernah |
 | REFUND_PROOF | Refund/Payment | RESTRICTED | Tidak pernah |
 | EXPENSE_ATTACHMENT | Finance | RESTRICTED | Tidak pernah |
