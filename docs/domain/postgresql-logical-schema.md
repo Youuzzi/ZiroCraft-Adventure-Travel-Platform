@@ -350,18 +350,13 @@ Dalam satu transaksi setelah penawaran disetujui:
 4. Buat Booking dan peserta, snapshot penawaran, PaymentObligation, CapacityAllocation, serta perubahan status penawaran.
 5. Commit dan kirim notifikasi melalui outbox.
 
-### Verifikasi pembayaran
+### Pengakuan pembayaran Midtrans
 
-Dalam satu transaksi, lock mengikuti urutan Booking → PaymentObligation → PaymentSubmission:
-1. Kunci Booking, PaymentObligation, lalu PaymentSubmission.
-2. Pastikan submission belum diputuskan.
-3. Catat keputusan verifikasi.
-4. Jika diterima, buat PaymentTransaction dan validasi batas tahap/nominal.
-5. Hitung ulang status kewajiban dari transaksi dan refund yang selesai.
-6. Jalankan transisi Booking yang diizinkan.
-7. Simpan audit dan outbox.
-8. Commit.
+Dalam satu transaksi setelah provider callback/status tervalidasi, lock mengikuti urutan IdempotencyRecord provider event → Departure → Booking → PaymentObligation → PaymentInstruction/provider-reference claim → PaymentTransaction → participant allocation rows. PaymentSubmission/PaymentVerification tidak digunakan NUN V1. Buat PaymentTransaction hanya untuk provider transaction reference unik dengan status sukses, nominal, currency, dan stage yang cocok; alokasi peserta, status kewajiban/Booking, AuditEvent, dan Outbox harus commit atomik. Callback duplikat mengembalikan hasil idempoten; mismatch/late/terminal Booking masuk PaymentException tanpa reaktivasi otomatis.
 
+### Generic manual-payment extension
+
+PaymentSubmission dan PaymentVerification tetap model generik untuk instalasi lain yang memilih pembayaran manual, tetapi tidak menjadi bagian dari NUN V1 Midtrans.
 ### Pembatalan dan refund
 
 Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund merupakan proses berbeda. Pelepasan kapasitas terjadi pada transisi pembatalan yang sah dan idempoten. Refund baru berstatus selesai setelah dana benar-benar dikembalikan dan referensinya dicatat. Persetujuan refund harus mengunci kewajiban/transaksi terkait dan menghitung total refund selesai serta yang sudah disetujui/menunggu payout agar akumulasi tidak melampaui pembayaran bersih yang diterima.
