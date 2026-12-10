@@ -83,3 +83,7 @@ DDL sebelumnya mendefinisikan `capacity_allocations(booking_id, departure_id) â†
 - TripExecution start hanya untuk Departure PUBLISHED; complete/abort mengunci Departure â†’ TripExecution dan menutup Departure + membuat history secara atomik.
 - Ditambahkan acceptance tests SCH-RESCHEDULE-001..006, SCH-CANCEL-007..012, BKG-PRIVATE-OFFER-017..022, OPS-MANIFEST-015..016, OPS-HISTORY-011..013, OPS-EXEC-001..002, dan SCH-CAPACITY-015..017.
 - Perubahan docs-only; tidak ada Prisma, migration SQL, runtime, database, atau Rush/tooling changes.
+
+### Penegasan sumber snapshot History
+
+Departure History bukan live manifest. Saat finalisasi, referensi peserta diambil dari BookingParticipant yang pernah terhubung ke allocation pada Departure tersebut, termasuk allocation RELEASED akibat reschedule atau operator cancellation. Snapshot tetap hanya opaque participant/Booking references; tidak menyalin NIK, nama peserta, dokumen, atau status kehadiran. Untuk operator cancellation, finalisasi menunggu event CLOSED dan semua resolution terminal.
