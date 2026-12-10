@@ -102,3 +102,7 @@ Target migration additive: preflight memastikan setiap allocation memiliki Booki
 ### Klarifikasi pemisahan execution close dan History finalization
 
 Kontrak API menyediakan endpoint Admin `POST /admin/operations/departures/{departureId}/history/finalize` dengan `expectedUpdatedAt`, reason, permission, dan step-up. Karena itu, TripExecution complete/abort hanya menutup TripExecution + Departure dan menulis AuditEvent/Outbox secara atomik; ia tidak membuat DepartureHistory otomatis. Admin memfinalisasi snapshot melalui transaksi terpisah setelah Departure terminal; operator-cancelled Departure wajib menunggu event CLOSED dan semua resolution terminal. Koreksi setelahnya membuat revision baru.
+
+### Source-mode guard untuk reschedule
+
+Reschedule normal yang diajukan Booker hanya berlaku dari Departure PUBLISHED dan harus memenuhi batas H-7 sebelum jadwal asal. Operator-cancellation resolution boleh memindahkan Booking dari Departure CANCELLED, tetapi hanya jika ada event/resolution PENDING yang sah; jalur khusus ini tidak melonggarkan batas H-7 untuk permintaan pelanggan. Kedua jalur berbagi one-time allocation sequence 1→2, target compatibility/capacity guard, dan transaksi atomic yang sama.
