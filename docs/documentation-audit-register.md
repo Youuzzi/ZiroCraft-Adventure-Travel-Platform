@@ -822,6 +822,18 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 ### Validasi PR
 
 - PR #81 tetap Draft/open/unmerged.
-- Head terakhir sebelum pembaruan register ini: `d575df5618460a93c44482faa91e1a585c846291`; verifikasi ulang head/CI wajib setelah commit audit ini.
-- CI untuk exact head sebelumnya belum mengembalikan run; jangan klaim lulus.
+- Final sweep memeriksa seluruh 60 dokumen isi + indeks `docs/README.md` untuk konsistensi keputusan lintas domain dan frontend; empat dokumen Product/Feature Scope/Reference/Website IA tidak menunjukkan konflik pada pemeriksaan cross-cutting ini. Pemeriksaan manual mendalam per area tetap harus dipertahankan sebagai acceptance review sebelum global sign-off.
+- SiteConfiguration snapshot/API diperluas secara dokumentatif untuk `contact.email`, `social.instagramUrl`, dan `social.tiktokUrl` selain `contact.whatsappNumber`; URL sosial dibatasi HTTPS + host resmi. Ditambahkan CMS-SITE-003..006 dan traceability. Tidak ada kolom DB baru karena semua nilai berada pada `content_snapshot` JSONB.
+- Kontak resmi NUN diterima sebagai seed data frontend/CMS; WhatsApp harus dinormalisasi E.164 dan diverifikasi sebelum publish produksi. Tidak menjadi konstanta backend.
+- CTA Team Directory diselaraskan: label “Konsultasi Private Trip”; pesan menyebut nama profil saja, tanpa jabatan/peran.
+- Head sebelum pembaruan validasi ini: `92169af8e4b71cd85826e287b255db3a3968780d`; CI exact head #48573029103 masih in_progress, belum lulus.
 - Rush + PNPM tetap ditunda sampai Docs-First sign-off.
+
+
+## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Pemeriksaan seluruh 61 file Markdown pada PR (60 dokumen isi + indeks) dilakukan untuk menemukan drift pada keputusan DP, KTP, unpaid share, ABORTED, refund/payout, CTA Team Directory, dan batas operasional V1.
+- Ditemukan gap baru: frontend integration spec menyebut Instagram, TikTok, dan email publik berasal dari SiteConfigurationRevision, sementara allowlist API/Data Dictionary/Logical Schema sebelumnya hanya mendefinisikan WhatsApp. Gap ditutup dengan field JSON snapshot `contact.email`, `social.instagramUrl`, `social.tiktokUrl`, validasi email/E.164, HTTPS-only dan platform-host allowlist; public response hanya membaca published snapshot.
+- CMS-SITE-003..006 menguji URL/contact invalid, draft isolation, publish/remove, public response, dan cache invalidation. Traceability CMS-001..006 merujuk acceptance IDs tersebut.
+- Kontak yang diterima Owner: Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, email `nalurinegriadventureindonesia@gmail.com`. Data menjadi seed SiteConfiguration/CMS, bukan hardcoded frontend/backend constants. Format E.164 WhatsApp yang diperkirakan `+6285782002725` harus dikonfirmasi saat onboarding.
+- Audit ini menutup gap kontrak data kontak, bukan implementasi CMS/frontend. Tidak ada runtime, Prisma, migration, database, atau UI yang diubah.
