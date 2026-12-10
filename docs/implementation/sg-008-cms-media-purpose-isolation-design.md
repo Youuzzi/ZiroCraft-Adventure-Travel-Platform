@@ -380,7 +380,7 @@ Bagian ini menutup keputusan teknis yang sebelumnya masih berupa rekomendasi. AP
 
 | Purpose | Visibility yang diizinkan | Pemilik upload | Perilaku claim | Delivery publik |
 |---|---|---|---|---|
-| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; dapat dipasang pada beberapa asosiasi CMS | Hanya revision Page/SiteConfiguration yang sedang dipublikasikan atau TeamMemberProfile ACTIVE dengan published pointer yang cocok |
+| CMS_CONTENT | PUBLIC, PRIVATE | CMS | UPLOADED; dapat dipasang pada beberapa asosiasi CMS | Hanya revision Page/SiteConfiguration yang sedang dipublikasikan, TravelProduct yang sedang dipublikasikan, atau TeamMemberProfile ACTIVE dengan published pointer yang cocok |
 | CATALOG_CONTENT | PUBLIC, PRIVATE | Catalog | UPLOADED; dapat dipasang pada beberapa asosiasi Catalog | Hanya revision TravelProduct yang sedang dipublikasikan |
 | PAYMENT_PROOF | RESTRICTED saja | Payment | Satu kali CLAIMED oleh satu PaymentSubmission | Tidak pernah |
 | REFUND_PROOF | RESTRICTED saja | Refund/Payment | Satu kali CLAIMED oleh satu RefundPayout atau satu PaymentExceptionResolution | Tidak pernah |
