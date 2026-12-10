@@ -245,7 +245,7 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 | `POST /admin/private-trip-requests/{requestId}/offers` | `booking.private_trip.offer` | Jadwal usulan, Meeting Point, itinerary, line items, peserta, valid_until | Wajib |
 | `PUT /admin/private-trip-offers/{offerId}` | `booking.private_trip.offer` | Perubahan field DRAFT | Wajib |
 | `POST /admin/private-trip-offers/{offerId}/send` | `booking.private_trip.offer` | `expectedUpdatedAt` | Wajib |
-| `POST /admin/private-trip-offers/{offerId}/withdraw` | `booking.private_trip.offer` | Alasan penarikan | Wajib |
+| `POST /admin/private-trip-offers/{offerId}/withdraw` | `booking.private_trip.offer` | Alasan, `expectedUpdatedAt`; hanya DRAFT/SENT, snapshot tidak diubah | Wajib |
 
 Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObligation, dan GROUP CapacityAllocation secara atomik. Offer SENT/ACCEPTED immutable; perubahan material membuat revision baru. Public read/accept/decline wajib menggunakan cookie `PublicPrivateTripRequestAccessGrant` hash-only yang scope-nya satu Request; `offerReference` hanya locator. Penerimaan juga memerlukan checkout context yang terikat pada Offer dan Booker-level participant data.
 
