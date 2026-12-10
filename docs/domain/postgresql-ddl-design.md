@@ -506,3 +506,12 @@ Migration `20261207100000_sg001_booking_public_checkout` pada `main` masih membu
 - Behavior probe wajib membuktikan checkout sukses tanpa upload/evidence, dan tetap menolak peserta tidak lengkap, jumlah salah, slot lintas context, atau Booking/context target mismatch. Upgrade fixture membuktikan data historis tidak hilang.
 
 Jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Implementasi hanya melalui migration baru forward-only; PR dokumentasi ini belum mengubah Prisma maupun SQL.
+
+## Audit invariant SG-001: field peserta, lifecycle, dan DP — 10 Desember 2026
+
+Audit source SQL/Prisma pada main membedakan invariant berikut:
+1. NIK API adalah string 16 digit, sedangkan kolom persistence adalah booking_participants.identity_reference_ciphertext BYTEA, bukan plaintext NIK. SQL hanya memeriksa ciphertext tersedia/nonkosong pada intake versi 1; validasi format dan enkripsi merupakan tanggung jawab aplikasi.
+2. date_of_birth DATE diwajibkan untuk intake versi 1, tetapi SQL belum memiliki CHECK usia minimal 17 tahun. Runtime menghitung usia pada waktu checkout. Gender memiliki CHECK MALE/FEMALE; alamat KTP disimpan sebagai ciphertext teks alamat, bukan foto; emergency contact wajib dan health notes opsional.
+3. Constraint participant status pada main hanya menerima ACTIVE. Lifecycle target ACTIVE/CANCELLED/FORFEITED dan scope pembatalan peserta harus ditambahkan secara additive sebelum runtime lifecycle diaktifkan.
+4. DP: migration integrity awal memakai equality 50%, tetapi SG-001 secara eksplisit mengganti constraint menjadi deposit_amount >= ROUND(amount_due * 0.50, 2) AND deposit_amount < amount_due. Efektifnya clean deploy saat ini menerima DP lebih dari 50%. Target migration additive wajib mengganti CHECK dengan equality tepat 50%, FULL tetap NULL, dan preflight fail-closed untuk data kewajiban legacy yang tidak sesuai.
+5. Catalog assertion dan probe DP yang ada masih mengunci perilaku rentang: 50.01% dan 99.99% saat ini diterima. Ubah assertion untuk memeriksa equality dan boundary probe untuk menolak 49.99%, 50.01%, 99.99%, 100%, serta NULL; 50.00% harus diterima. Probe harus mengambil definisi CHECK produksi, tetapi acceptance cases harus mencerminkan kebijakan fixed 50%.
