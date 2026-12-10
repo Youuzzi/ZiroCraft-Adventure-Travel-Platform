@@ -682,3 +682,14 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Status PaymentObligation tetap menunjukkan coverage cash terhadap gross amount_due; UI/API wajib membedakannya dari collectibleBalance agar tidak menyajikan gross gap sebagai tagihan yang masih dapat ditagih.
 - Pertanyaan unpaid share peserta CANCELLED sebelum H-3 ditambahkan sebagai OPEN DECISION pada Register Keputusan Bisnis. PAY-BALANCE-001..004 didefinisikan dan ditautkan ke PAY-001..002.
 - Perubahan docs-only; tidak ada schema/runtime/migration/database/tooling changes.
+
+## Audit lanjutan — CapacityAllocation, Departure, Private Trip Offer, dan TripExecution — 10 Desember 2026
+
+- Kontradiksi DDL ditemukan: composite FK `capacity_allocations(booking_id, departure_id) → bookings(id, departure_id)` tidak memungkinkan allocation RELEASED tetap menyimpan Departure asal setelah `Booking.departure_id` berpindah. Target relasi dikoreksi menjadi dua FK independen; allocation ACTIVE wajib cocok dengan Booking.departure_id melalui transaksi/reconciliation, allocation RELEASED boleh historis.
+- Reschedule diperjelas: lock Departure asal/tujuan UUID menaik → Booking → allocation; reserve target counter, release source allocation/counter, update Booking departure, insert sequence 2 ACTIVE, AuditEvent/Outbox; atomik dan rollback penuh bila target gagal.
+- Operator cancellation mengubah Departure menjadi CANCELLED dan membuat resolution PENDING untuk setiap Booking dengan allocation ACTIVE secara atomik; choice nullable saat PENDING. FULL_REFUND membatalkan Booking dan melepas allocation; RESCHEDULE menggunakan transaksi reschedule yang sama. Tidak ada payout sintetis bila dana belum diterima.
+- Manifest dibatasi ke Booking CONFIRMED + allocation ACTIVE yang cocok + peserta ACTIVE. Departure History menunggu terminal state/resolution selesai dan tetap berupa snapshot referensi pendaftaran, bukan attendance.
+- Private Trip Offer acceptance memeriksa valid_until dengan database time; parent Request lock menyerialisasi acceptance vs expiry/close dan Offer revisions. Seluruh konversi dan grant revocation atomik.
+- TripExecution start dibatasi Departure PUBLISHED; complete/abort mengubah TripExecution dan Departure terminal serta membuat history dalam satu transaksi.
+- Acceptance coverage ditambahkan untuk capacity/reschedule, operator cancellation, private offer expiry/conversion, manifest, history, dan execution; traceability diperbarui.
+- Perubahan docs-only; tidak ada runtime, Prisma, migration, database, atau Rush/tooling changes.
