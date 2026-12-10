@@ -73,6 +73,8 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-021: preview mengirim `Cache-Control: no-store`, tidak menghasilkan public media URL, dan tidak masuk CDN/public/query cache.
 - CMS-TEAM-022: reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi direktori serta detail terkait; unpublish/archive menghasilkan 404 setelah invalidasi.
 - CMS-TEAM-023: perubahan/penghapusan nomor WhatsApp melalui SiteConfiguration publish menginvalidasi cache detail Team dan response baru mencerminkan nomor published atau `cta: null`.
+- CMS-TEAM-024: perubahan/detach media draft menghasilkan revision draft pengganti; revision dan association row lama tidak berubah, dan MediaAsset/binary tidak dihapus bila masih direferensikan.
+- CMS-TEAM-025: publish-versus-scan-state transition mengunci MediaAsset secara konsisten; scan downgrade setelah publish langsung menolak delivery dan menginvalidasi cache/variant melalui Outbox; consumer retry idempoten dan re-scan CLEAN tidak otomatis membuka delivery.
 
 ## 5. Rangkaian pengujian konkurensi kritis
 
