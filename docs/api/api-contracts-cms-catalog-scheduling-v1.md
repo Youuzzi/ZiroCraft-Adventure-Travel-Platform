@@ -103,7 +103,7 @@ FAQ, Navigation, dan kontak publik adalah data sumber/draft yang dapat diubah; A
 
 Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
 
-## 2.5 Direktori profil tim dan pemandu
+### 2.5 Direktori profil tim dan pemandu
 
 Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusus; bukan Page arbitrary dan bukan CrewProfile operasional.
 
@@ -156,7 +156,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - `PORTRAIT` maksimal satu per revision; `GALLERY_IMAGE` dapat berulang dan diurutkan. `altText`/`caption` adalah teks konten yang disanitasi dan tidak boleh memuat HTML aktif.
 - Melepas asosiasi pada draft tidak menghapus asset. Penghapusan object yatim mengikuti lifecycle/retention SG-008; endpoint Team tidak boleh menghapus binary secara langsung.
 
-#### 2.4.1 Cache dan invalidasi Team Directory
+#### 3.1.2.1 Cache dan invalidasi Team Directory
 
 - Public directory cache key mencakup filter, pagination, dan `directoryVersion`/generation yang berubah pada setiap reorder serta perubahan keanggotaan ACTIVE/PUBLISHED.
 - Public detail cache key mencakup `TeamMemberProfile.publishedRevisionId` dan ID `SiteConfigurationRevision` published yang memasok nomor WhatsApp CTA. Cache CTA harus diinvalidasi ketika SiteConfiguration published berubah, termasuk saat nomor kontak dihapus.
