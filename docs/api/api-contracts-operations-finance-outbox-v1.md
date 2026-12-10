@@ -219,14 +219,14 @@ Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi 
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Policy ACTIVE beserta approver |
 | POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason/effective date | RETIRED policy |
 
-LegalHoldCase OPEN menahan hanya `RetentionSubject` yang ditautkan melalui `LegalHoldSubject.retention_subject_id`; CLOSED melepas hold setelah proses penutupan tercatat. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
+LegalHoldCase OPEN menahan hanya `RetentionSubject` yang ditautkan melalui `LegalHoldSubject.retention_subject_id`; create/close mengunci semua subject UUID menaik sebelum case/link mutation. Hold yang commit sebelum destructive DB commit menghentikan tindakan. Hold yang commit setelah DB commit menghentikan external propagation yang belum berjalan, tetapi tidak memulihkan data DB yang telah terhapus. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
 
 Retention worker harus:
 - claim `RetentionAssignment` berstatus eligible dan `due_at <= database_now`, dengan typed `RetentionSubject` serta composite policy/category/version provenance yang valid;
 - lock/recheck `LegalHoldSubject` untuk `retention_subject_id` pada destructive transaction boundary; hold aktif atau state hold tidak dapat diverifikasi berarti no-action/retry;
 - menghapus/menganonimkan sesuai policy dan data classification;
-- memproses deletion propagation ke object storage/index/cache;
-- mencatat AuditEvent tanpa menyalin PII;
+- memproses deletion propagation ke object storage/index/cache melalui Outbox; consumer wajib recheck Legal Hold sebelum setiap target eksternal dan menahan target tersisa bila hold aktif;
+- mencatat AuditEvent tanpa menyalin PII; assignment hanya COMPLETED setelah seluruh target terkonfirmasi; hold selama propagation menempatkan assignment ON_HOLD;
 - menghormati backup retention yang terpisah dan tidak menjanjikan restore data yang telah dihapus secara permanen.
 
 ## 9. Penambahan katalog permission
