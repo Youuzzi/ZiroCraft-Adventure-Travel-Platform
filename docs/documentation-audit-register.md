@@ -53,10 +53,10 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 |---|---|---|
 | `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Belum diaudit penuh |
 | `architecture/deployment-and-data-isolation.md` | Database-per-client, konfigurasi, deployment, backup/recovery | Audit penuh selesai; detail provider/infrastruktur tetap pending sesuai klasifikasi onboarding/deployment |
-| `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Audit penuh selesai; klaim CI/quality gates harus mengikuti workflow aktual |
+| `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Audit penuh selesai; CI aktif diverifikasi terhadap workflow, format check belum menjadi step CI |
 | `architecture/prisma-schema-implementation-status.md` | Akurasi status schema/migration terhadap branch main | Belum diaudit penuh |
 | `architecture/public-admin-finance-architecture.md` | Boundary website publik, Admin, Finance, session/origin | Audit penuh selesai; Team Profile V1 diselaraskan dengan scope dan spesifikasi CMS |
-| `architecture/technology-selection.md` | Stack, versi, alasan pemilihan, batas dan konsekuensi | Belum diaudit penuh |
+| `architecture/technology-selection.md` | Stack, versi, alasan pemilihan, batas dan konsekuensi | Audit penuh selesai; Node 26/PNPM 12/NestJS 12/Prisma 7/PostgreSQL 18.7 cocok dengan repo; format CI dibedakan dari script lokal |
 
 ### Domain
 
