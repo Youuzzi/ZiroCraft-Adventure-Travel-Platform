@@ -312,6 +312,16 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Gallery source records do not expose standalone public endpoint; only published revision associations render.
 - CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
 
+### CAT-PUBLIC — acceptance tests
+
+- **CAT-PUBLIC-001 — destination list publication filter:** `GET /public/destinations` hanya mengembalikan destination yang dipublikasikan; draft/inactive/unpublished tidak bocor.
+- **CAT-PUBLIC-002 — destination detail relation isolation:** `GET /public/destinations/{slug}` hanya mengembalikan related products yang juga published; draft relation dan internal editing fields tidak ikut.
+- **CAT-PUBLIC-003 — product card publication:** `GET /public/travel-products` hanya menampilkan product dengan published revision dan package yang dapat dipesan; participation type dan experience label berasal dari data publik yang tervalidasi.
+- **CAT-PUBLIC-004 — safe starting price:** harga mulai hanya ditampilkan bila dapat dihitung dari package/policy yang valid dan terpublikasi; tidak ada seed price, angka contoh, atau nilai nol palsu ketika harga belum dikonfigurasi.
+- **CAT-PUBLIC-005 — published snapshot source:** `GET /public/travel-products/{slug}` membaca complete published revision snapshot; tidak melakukan join ke mutable editing records untuk response. Edit draft tidak mengubah output sampai publish berhasil.
+- **CAT-PUBLIC-006 — catalog media delivery:** media publik harus CATALOG_CONTENT + CLEAN + PUBLIC + terasosiasi pada TravelProductRevision published dengan usageRole valid; CMS_CONTENT, private, pending-scan, rejected, detached, atau stale-revision asset tidak pernah dideliver.
+- **CAT-PUBLIC-007 — package/itinerary compatibility:** detail publik hanya menampilkan package/inclusion/itinerary yang aktif dan sesuai product/package/Meeting Point mapping; variant tidak kompatibel atau inactive tidak menjadi pilihan Booking.
+- **CAT-PUBLIC-008 — public data minimization:** response publik tidak memuat draft metadata, internal IDs yang tidak perlu, storage key, private URL, payment/refund/expense evidence, participant PII, atau data Admin.
 ### PRICE-CALC — acceptance tests
 
 - **PRICE-CALC-001 — package slot uniqueness:** satu TravelProduct hanya dapat memiliki maksimum tiga slot package berkode A/B/C; code unik per product. Percobaan slot keempat atau duplikasi code ditolak secara deterministik.
