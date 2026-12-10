@@ -42,7 +42,7 @@ Laporan harus memisahkan ukuran berikut:
 
 1. Nilai komersial Booking (grand_total/snapshot harga immutable).
 2. Kas yang diterima dan diakui (jumlah PaymentTransaction immutable); ledger alokasi peserta harus direkonsiliasi persis terhadap transaksi sumber.
-3. Sisa kewajiban pembayaran (amount_due dikurangi pembayaran yang diakui).
+3. Collectible outstanding (jumlah remainingAmount peserta ACTIVE); gross payment gap (amount_due dikurangi pembayaran yang diakui) dilaporkan terpisah dan bukan otomatis tagihan setelah forfeiture.
 4. Refund yang diminta.
 5. Refund yang disetujui.
 6. Uang keluar aktual yang berhasil (jumlah row RefundPayout).
@@ -50,7 +50,7 @@ Laporan harus memisahkan ukuran berikut:
 8. FinanceAdjustment.
 9. Nilai rekonsiliasi yang terhubung ke fakta pembayaran yang diakui.
 
-Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP tepat 50% dan satu pelunasan seluruh sisa kewajiban. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
+Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP tepat 50% dan satu pelunasan collectibleBalance peserta ACTIVE; tanpa perubahan peserta nilainya sama dengan gross remainder setelah DP. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
 
 Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, pajak, penutupan periode akuntansi, chart of accounts, dan laporan keuangan wajib tetap di luar schema sampai kebijakan NUN/akuntansi ditetapkan.
 
