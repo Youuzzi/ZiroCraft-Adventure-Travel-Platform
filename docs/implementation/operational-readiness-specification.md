@@ -99,7 +99,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 
 Workflow main saat ini menjalankan dependency install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, lint, typecheck, tests, dan build. Workflow belum memiliki separate formatting step; jangan melaporkan formatting check aktif sampai workflow benar-benar menambahkannya.
 
-CI green adalah syarat merge, bukan bukti deployment production siap.
+CI yang lulus adalah syarat merge, bukan bukti bahwa deployment production sudah siap.
 
 ## 5. Health dan perilaku runtime
 
@@ -129,7 +129,7 @@ Setiap worker memiliki:
 - Max attempts/dead-letter.
 - Alert untuk queue lag, lease starvation dan repeated failure.
 - Graceful shutdown.
-- No external network call inside source DB transaction.
+- Jangan melakukan panggilan jaringan eksternal di dalam transaksi database sumber.
 
 Jadwal dan worker harus menjalankan keputusan yang telah ditetapkan: instruksi awal `FULL`/`DEPOSIT` kedaluwarsa setelah 15 menit; pembayaran terlambat tidak mengaktifkan ulang Booking atau merebut kapasitas secara otomatis; peserta yang belum melunasi sampai H-3 menjadi `FORFEITED`, slotnya hangus, dan seluruh alokasi dana peserta tersebut tidak dikembalikan. Pembatalan satu peserta tidak membatalkan peserta lain. Jangan membuat pelepasan atau pengalihan slot peserta secara otomatis yang bertentangan dengan kebijakan tersebut. Masa berlaku instruksi `BALANCE` tersendiri masih merupakan detail engineering yang harus diputuskan ZiroCraft sebelum diaktifkan; hal ini tidak mengubah tenggat pembayaran H-3.
 
@@ -140,7 +140,7 @@ Storage class terpisah:
 - PRIVATE: payment proof, refund proof, expense attachments, dan file privat lain yang memang digunakan modul V1.
 - RESTRICTED: hanya untuk capability Restricted Evidence generik pada instalasi yang secara eksplisit mengaktifkannya; capability ini tidak aktif pada NUN V1.
 
-Requirements:
+Persyaratan:
 - TLS in transit dan encryption at rest.
 - Bucket/container/prefix dan access policy terpisah per class/installation.
 - Private/restricted objects tidak memiliki public ACL atau permanent public URL.
@@ -151,7 +151,7 @@ Requirements:
 - Deletion/anonymization harus dipropagasikan ke object storage sesuai retention policy.
 - Backup storage mengikuti backup retention; bukan arsip PII permanen.
 
-Provider storage dan malware scanner belum dipilih.
+Penyedia object storage dan pemindai malware belum dipilih.
 
 ## 8. Observability dan logging
 
@@ -172,11 +172,11 @@ Jangan log:
 - raw request/response payload yang belum disanitasi;
 - private phone/email bila tidak dibutuhkan untuk debugging.
 
-Application logs, AuditEvent, metrics, and traces memiliki tujuan/retention/access berbeda. AuditEvent bukan pengganti application log dan sebaliknya.
+Log aplikasi, AuditEvent, metrik, dan trace memiliki tujuan, retensi, serta kontrol akses yang berbeda. AuditEvent bukan pengganti log aplikasi dan sebaliknya.
 
 ### 8.2 Metrik dan kategori peringatan
 
-Minimum metrics/alerts:
+Metrik dan peringatan minimum:
 - API availability, latency percentiles, 4xx/5xx rate.
 - Login failures, MFA challenge failures/replay, rate-limit spikes, session revocation.
 - DB connection pool, connection saturation, slow queries, deadlocks, lock wait, migration failures.
@@ -215,11 +215,11 @@ Runbook minimum untuk insiden:
 - Gangguan provider: pertahankan state transaksi sumber secara durable, lakukan retry melalui Outbox, dan hindari efek bisnis duplikat.
 - Kegagalan database/storage: hentikan write yang tidak aman dan pulihkan hanya melalui rencana recovery yang disetujui.
 
-Setiap insiden harus mencatat severity, incident commander/owner, timeline, instalasi terdampak, scope, keputusan, bukti, komunikasi, verifikasi pemulihan, dan tindakan pascainsiden.
+Setiap insiden harus mencatat tingkat keparahan, penanggung jawab insiden, linimasa, instalasi terdampak, cakupan, keputusan, bukti, komunikasi, verifikasi pemulihan, dan tindakan pascainsiden.
 
 ## 11. Runbook operasional
 
-Runbook berikut wajib tersedia sebelum production:
+Panduan operasi berikut wajib tersedia sebelum production:
 
 1. Provisioning instalasi pertama dan aktivasi Owner.
 2. Deploy dan verifikasi release.
