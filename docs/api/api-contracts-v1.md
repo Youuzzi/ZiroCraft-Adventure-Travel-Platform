@@ -313,11 +313,17 @@ Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengu
 | Metode & path | Permission | Permintaan/respons inti | Idempotency |
 |---|---|---|---|
 | GET `/admin/users` | `identity.user.read` | Filter/pagination | — |
-| POST `/admin/users/invitations` | `identity.user.invite` | Email, role/permission assignment yang diizinkan, expiry | Wajib |
-| POST `/admin/users/{id}/suspend` | `identity.user.manage` | Alasan | Wajib |
-| POST `/admin/users/{id}/disable` | `identity.user.manage` | Alasan | Wajib |
-| GET `/admin/roles` | `identity.role.read` | Role dan permission mapping | — |
-| PUT `/admin/roles/{id}/permissions` | `identity.role.manage` + step-up | Daftar permission yang diizinkan | Wajib |
+| POST `/admin/users/invitations` | `identity.user.invite` + fresh step-up | Email, displayName opsional, reason; role assignment terpisah | Wajib |
+| POST `/admin/users/{id}/invitations/resend` | `identity.user.invite` + fresh step-up | Reason | Wajib |
+| POST `/admin/users/{id}/invitations/revoke` | `identity.user.invite` + fresh step-up | Reason | Wajib |
+| POST `/auth/invitations/accept` | Public + rate limit + origin policy | Token sekali pakai, password baru | Single-use + replay-safe |
+| POST `/admin/users/{id}/suspend` | `identity.user.manage` + fresh step-up | Reason | Wajib |
+| POST `/admin/users/{id}/reactivate` | `identity.user.manage` + fresh step-up | Reason; hanya SUSPENDED | Wajib |
+| POST `/admin/users/{id}/disable` | `identity.user.manage` + fresh step-up | Reason; terminal | Wajib |
+| POST `/admin/users/{id}/sessions/revoke-all` | `identity.session.revoke` + fresh step-up | Reason | Wajib |
+| GET `/admin/roles` | `identity.role.read` | Role catalog dan permission mapping read-only | — |
+| POST `/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + fresh step-up | Reason | Wajib |
+| POST `/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + fresh step-up | Reason | Wajib |
 | GET `/admin/audit-events` | `audit.read` | Filter aktor/aksi/entity/tanggal, pagination | — |
 | GET `/admin/integrations/outbox` | `outbox.read` | Queue metadata, status/event filters | — |
 | POST `/admin/integrations/outbox/{messageId}/replay` | `outbox.replay` + step-up | Reason; hanya DEAD_LETTER | Wajib |
@@ -339,6 +345,10 @@ Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunaka
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
+### 9.1 Batas lifecycle User dan MFA Admin
+
+Status User hanya `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`; `DISABLED` terminal. Suspend/disable wajib mencabut semua session termasuk MFA_PENDING dalam transaksi yang sama dengan perubahan status dan AuditEvent. Reactivation hanya SUSPENDED→ACTIVE dan tidak memulihkan session lama. Self-suspend/self-disable ditolak. Invitation token hash-only, single-use, expiry-bound, dapat direvoke, dan tidak boleh muncul pada log/AuditEvent/plaintext Outbox. Penerimaan invitation mengonsumsi token, memasang password baru, memverifikasi email, dan mengaktifkan User secara atomik. Admin-assisted MFA reset bukan endpoint umum; tunggu policy verifikasi identitas, dual-control, notifikasi, dan enrollment ulang dari ZiroCraft.
+
 ## 10. Idempotency dan konkurensi
 
 Header `Idempotency-Key` wajib untuk mutasi yang membuat resource atau upload intent, mengubah revision/publikasi/relasi, membuat transaksi, mengubah status sensitif, mengalokasikan kapasitas, mengakui pembayaran, membuat payout, atau menjadwalkan side effect. Pengecualian hanya berlaku jika tabel kontrak secara eksplisit menandai `—`.
@@ -351,7 +361,7 @@ Idempotency tidak menggantikan constraint database. Unique business key, conditi
 
 Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-permission assignment adalah konfigurasi instalasi dan tidak ditetapkan oleh nama role di frontend.
 
-- Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`. MFA self-service is authorized by current-session ownership rather than staff RBAC grants; cross-user MFA administration requires a separate future permission/workflow.
+- Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`. MFA self-service is authorized by current-session ownership rather than staff RBAC grants; Admin-assisted MFA reset remains blocked pending a separate ZiroCraft security policy and is not a V1 API endpoint.
 - CMS: `cms.team_member.read`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`, `booking.reschedule.manage`.
