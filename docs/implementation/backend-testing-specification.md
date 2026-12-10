@@ -137,7 +137,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-ALLOC-008 | Adjustment memakai allocation dari Booking/peserta/transaksi/currency lain | FK komposit menolak tuple sumber yang tidak cocok; tidak ada row parsial |
 | PAY-ALLOC-009 | Adjustment membuat saldo net peserta negatif atau total allocation berubah | Ditolak; saldo setiap peserta nonnegatif dan total net allocation tetap sama dengan transaksi sumber |
 | PAY-ALLOC-010 | Adjustment mengurangi allocation di bawah source_amount Refund aktif | Ditolak bila net allocation menjadi lebih kecil daripada source commitment Refund REQUESTED/APPROVED/PROCESSING/PAID untuk peserta/transaksi yang sama |
-| PAY-ALLOC-011 | Adjustment bersamaan dengan Refund approval terhadap allocation yang sama | Lock order PaymentObligation → PaymentTransaction → allocation → adjustment → Refund/source mencegah refund over-commit atau adjustment menghapus backing source |
+| PAY-ALLOC-011 | Adjustment bersamaan dengan Refund approval terhadap allocation yang sama | Kedua use case memakai lock order PaymentObligation → PaymentTransaction → allocation → Refund → Refund source → adjustment; satu transaksi menang, transaksi lain menghitung ulang reservation dan ditolak bila ceiling/backing tidak cukup |
 | PAY-ALLOC-012 | Adjustment di-replay atau key sama dipakai dengan payload berbeda | Key/payload sama idempoten; payload berbeda konflik; ledger adjustment lama tidak diubah atau dihapus |
 | PAY-REFUND-001 | Admin membuat Refund dari pembatalan peserta | Satu Refund REQUESTED dibuat untuk BookingParticipant yang tepat; tidak ada endpoint/form refund publik; peserta lain tidak berubah |
 | PAY-REFUND-002 | Request mengirim transaksi sumber yang tidak memiliki alokasi untuk peserta Refund | Ditolak; semua sumber wajib memiliki PaymentTransactionParticipantAllocation untuk peserta yang sama |
@@ -155,7 +155,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-REFUND-014 | Payout attempt gagal lalu Admin melakukan retry | Attempt gagal tetap tercatat dan bukan uang keluar; retry membuat attempt_number baru, tidak mengubah attempt lama |
 | PAY-REFUND-015 | Payout sukses dicatat atau completion sukses di-replay | Refund menjadi PAID hanya dengan satu payout tepat approved_amount; replay tidak membuat payout kedua |
 | PAY-REFUND-016 | Actor membaca binary proof payout tanpa permission/scope/step-up/reason | Ditolak; pembacaan binary tercatat di AuditEvent dan metadata read tidak memberi binary access |
-| PAY-REFUND-017 | Dua payout attempt berbeda untuk Refund yang sama menyelesaikan transfer sukses secara bersamaan atau payout sukses kedua diinsert | Hanya satu RefundPayout dapat tercatat; UNIQUE (`refund_id`) menolak payout kedua dan Refund tetap memiliki amount payout tepat `approved_amount` |
+| PAY-REFUND-017 | Dua payout attempt berbeda untuk Refund yang sama menyelesaikan transfer sukses secara bersamaan atau payout sukses kedua diinsert | Hanya satu RefundPayout dapat tercatat; UNIQUE (`refund_id`) menolak payout kedua. Jika dua transfer eksternal sama-sama berhasil, duplikasi ditangani sebagai PaymentException/reconciliation incident; DB uniqueness tidak membatalkan transfer eksternal |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
