@@ -502,3 +502,14 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Head PR: `b71faa1f56cac70d6335c12b7df98ab3fbb11cb0`.
 - CI pull_request run #1341 berstatus `in_progress`; belum ada conclusion, sehingga CI belum dapat dinyatakan lulus.
 - PR #81 tetap Draft/open/unmerged; semua perubahan pada putaran ini hanya dokumentasi.
+
+
+### Audit Finance reporting, Expense, dan FinanceAdjustment — 10 Desember 2026
+
+- Finance overview sebelumnya menyebut metrik terpisah secara umum tanpa date basis, currency grouping, status inclusion, atau perlindungan join 1:N. Kontrak kini menetapkan source/date basis untuk Booking value, PaymentTransaction inflow, RefundPayout outflow, outstanding obligation, Expense, FinanceAdjustment, PaymentException queue, dan reconciliation status. Setiap currency dihitung terpisah; sumber 1:N diagregasi sebelum join.
+- Ditemukan kontradiksi formula PaymentException queue pada kontrak laporan: pengurangan aplikasi + RETURN_FUNDS saja akan salah mengklasifikasikan exception yang ditutup sebagai CLOSE_DUPLICATE/CLOSE_INVALID. Formula tersebut dihapus. Queue ditampilkan berdasarkan status terkini; exception receipt tidak menjadi recognized cash.
+- Expense API/DDL sebelumnya menyebut VOIDED dan reason/audit tetapi Data Dictionary tidak menyediakan metadata void. Target schema kini menambahkan voided_at, voided_by_user_id, void_reason; Expense core facts immutable; lifecycle hanya RECORDED→VOIDED, satu kali, dengan step-up, idempotency, dan AuditEvent atomik. VOIDED dikecualikan dari recorded expense total.
+- FinanceAdjustment sebelumnya hanya append-only secara umum, tanpa batas pengaruh terhadap metrik atau kontrak reversal. Kini ditegaskan sebagai signed, non-zero, reporting-only adjustment; tidak boleh mengubah source facts atau menambah/mengurangi cash, refund, Expense, Booking value, maupun outstanding. Reversal harus berupa row baru dengan nilai negatif persis, currency/reference sama, dan maksimal satu reversal per original.
+- Finance report/export kini memiliki allowlist, date/currency semantics, aggregate-before-join, idempotency, metadata audit, scoped download, dan PII minimization.
+- Acceptance tests FIN-OVERVIEW-001..008, FIN-EXPENSE-001..010, FIN-ADJUSTMENT-001..008, dan FIN-REPORT-001..010 telah ditambahkan; traceability FIN-001/002/003/004/006 diperbarui.
+- Dokumen yang diperbarui: Transaction Specification, Finance API Contract, Data Dictionary, DDL Design, Use Case Catalog, Authorization Matrix, Data Traceability, Backend Testing Specification, Audit Register. Target kontrak/schema saja; tidak ada Prisma, migration, database, atau runtime changes.
