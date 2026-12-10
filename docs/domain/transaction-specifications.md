@@ -552,3 +552,43 @@ Each imported/entered bank or provider statement line has a stable tuple `(state
 - A correction never edits/deletes a prior reconciliation match. Record an explicit reversal/unmatch or superseding reconciliation event with actor, reason, evidence/reference, idempotency key, and AuditEvent. Re-match requires a new statement-line identity or a formally reversed prior match.
 - Admin resolution of a discrepancy is a separate authorized use case with source/statement locks, reason, step-up where policy requires, idempotency, and audit. It may create the appropriate source-domain fact only through the owning Payment/Refund/PaymentException use case; reconciliation itself cannot do so.
 - PaymentException RETURN_FUNDS is a distinct outgoing receipt disposition. It is not a RefundPayout and must be reported separately unless/until the owning PaymentException design explicitly models a canonical successful return-payment fact. It must not be inferred from a reconciliation row.
+
+
+## 16. Finance reporting, Expense lifecycle, and FinanceAdjustment boundaries
+
+### 16.1 Finance overview and report metric contract
+
+Finance overview is a set of separately labelled operational measures, not one additive "total revenue/cash" number. Every metric is calculated in the source currency and grouped by currency; do not sum unlike currencies or apply an implicit FX rate.
+
+| Metric | Canonical source and date basis | Calculation / exclusions |
+|---|---|---|
+| Booking value | Booking; `Booking.created_at` | Sum the Booking price snapshot for the selected Booking statuses. It is booked commercial value, not recognized revenue or received cash. Always show status scope. |
+| Recognized inflow | committed `PaymentTransaction`; `received_at` | Sum amount once per PaymentTransaction. Exclude PaymentSubmission, PaymentException receipts, provider events, and reconciliation rows. |
+| Successful refund outflow | `RefundPayout`; `paid_at` | Sum amount once per successful immutable payout. Exclude Refund requests/approved amounts and PENDING/FAILED payout attempts. |
+| Outstanding obligation | `PaymentObligation`; due-date basis for date filtering | For payable obligations only, max(amount_due minus linked committed PaymentTransaction amounts, 0). This is a receivable/operational balance, not cash; terminal/non-payable obligations are excluded according to the obligation state machine. |
+| Recorded expenses | `Expense`; `occurred_at` | Sum only status RECORDED. VOIDED expenses are excluded; show void count/value separately if useful. |
+| Finance adjustments | `FinanceAdjustment`; `created_at` | Sum signed adjustment rows as a separate reporting-only measure by currency. Never add them to recognized inflow, refund outflow, expense, Booking value, or outstanding obligation. |
+| Payment exception queue | `PaymentException`; `received_at` and current status | Display exception count/amount by status as an operational queue measure. It is not a cash measure and must not be added to PaymentTransaction totals. Do not derive unresolved value by subtracting only application/RETURN_FUNDS without accounting for CLOSE_DUPLICATE/CLOSE_INVALID terminal resolutions. |
+| Reconciliation status | `ReconciliationRecord`; `reconciled_at` | Show matched/partial/unmatched/discrepancy amounts separately as a control measure; never add reconciled amount to source cash. |
+
+Date filters apply using each metric's stated date basis, not one shared timestamp. The response must disclose the date basis and currency. The same source record must appear at most once per metric; joins across one-to-many relations must aggregate each source independently before joining to avoid row multiplication. Reports must not sum totals across currencies.
+
+### 16.2 Expense lifecycle
+
+- Expense is an operational expense record, not a PaymentTransaction or cash-source event. A new Expense requires an active category, amount > 0, ISO currency, and occurred_at; its amount/currency/category/occurred_at/description and attachment identity are immutable after creation.
+- The only V1 lifecycle transition is RECORDED → VOIDED. Void is a one-time controlled state transition, not deletion or edit of the original facts. It requires a non-empty reason, actor, timestamp, required step-up, and AuditEvent in one transaction. Store `voided_at`, `voided_by_user_id`, and `void_reason`; once populated they are immutable. No reactivation or second void.
+- Expense totals include RECORDED only. VOIDED records remain queryable for audit and are excluded from net recorded expense totals; reports may expose their count/value separately. Voiding never creates cash inflow/outflow and never changes Payment/Booking/Refund.
+- An attachment remains purpose-bound to the exact Expense, RESTRICTED, and accessible only through the separately authorized attachment-read flow. Voiding does not reassign or publicly expose the attachment.
+
+### 16.3 FinanceAdjustment — reporting-only, signed, append-only
+
+- FinanceAdjustment is a manual operational reporting annotation/correction only. It is not a payment, refund, expense, receivable, journal entry, or cash fact. It cannot create, mutate, or reverse Booking, PaymentTransaction, Refund, RefundPayout, Expense, PaymentException, or ReconciliationRecord.
+- `amount` is signed and non-zero; positive/negative values are allowed to represent the direction of the reporting correction. Keep currency explicit. Each row requires a reason and actor and is immutable after creation. `reference_type/reference_id` is a validated, non-FK reference to the affected operational context; it does not grant write authority over that source.
+- A reversal is a new FinanceAdjustment row linked by `reversal_of_adjustment_id`, with exactly the opposite amount, same currency, and same reference target as the original. Only one reversal per original is allowed. No UPDATE/DELETE or silent overwrite.
+- FinanceAdjustment contributes only to the separately labelled Finance adjustments measure. It is never added into recognized cash, refund outflow, expenses, Booking value, or outstanding obligations. If a future requirement needs an actual cash correction, it must use a canonical Payment/Refund/PaymentException source-domain use case, not FinanceAdjustment.
+
+### 16.4 Reporting and export controls
+
+- Report keys and filter fields are allowlisted; callers cannot choose arbitrary model/table/column names or supply raw query fragments.
+- Report/export uses the same source scopes and metric definitions as overview. Each export records actor, report key, normalized filters, currency/date basis, format, row count, creation time, and AuditEvent; exported data is minimized and no NIK/full participant identity or evidence binary is included by default.
+- Replaying an export request with the same idempotency scope returns the original job; changed filters under the same key conflict. Download is separately authorized and audited. Step-up/approval applies according to sensitivity policy.
