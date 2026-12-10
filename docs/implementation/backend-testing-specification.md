@@ -659,3 +659,5 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **SCH-CANCEL-014 — execution start vs operator cancellation:** Departure lock memastikan cancellation atau start yang menang; tidak boleh Departure CANCELLED dengan TripExecution IN_PROGRESS.
 
 - **BKG-PRIVATE-OFFER-023 — offer mutation vs acceptance:** create/revise/send/supersede/withdraw berlomba dengan acceptance; parent Request lock menyerialisasi operasi, acceptance hanya dapat memakai revision SENT yang masih valid, dan tidak ada Booking ganda.
+
+- **SCH-CANCEL-017 — multi-refund payout completion:** resolution tetap PROCESSING sampai seluruh Refund yang terikat ke `departure_cancellation_resolution_id` berstatus PAID; event `refund.payout.succeeded.v1` diproses idempoten, event duplikat tidak menyelesaikan ulang resolution.
