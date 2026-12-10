@@ -37,7 +37,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT → CONFIRMED ketika payment confirmation rule yang berlaku terpenuhi.
 - PENDING_PAYMENT → EXPIRED ketika hold/deadline yang ditetapkan habis dan expiry transaction berhasil.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
-- CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal; penutupan mengubah Booking CONFIRMED yang masih memiliki peserta ACTIVE pada allocation Departure tersebut secara atomik bersama TripExecution, Departure, dan initial Departure History.
+- CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal; penutupan mengubah seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure tersebut secara atomik bersama TripExecution dan Departure. Departure History difinalisasi melalui use case Admin terpisah, bukan dibuat otomatis saat execution close.
 - CANCELLED, EXPIRED, COMPLETED terminal.
 - Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi pada DP 50% atau pembayaran FULL 100%. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
