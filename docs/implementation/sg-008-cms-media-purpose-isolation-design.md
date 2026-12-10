@@ -403,7 +403,7 @@ MediaAssetUploadIntent:
 - purpose VARCHAR(32) NOT NULL
 - booking_id UUID NULL
 - refund_payout_attempt_id UUID NULL
-- payment_exception_id UUID NULL (target additive; belum ada di main)
+- payment_exception_return_payout_attempt_id UUID NULL (target additive; belum ada di main)
 - expense_id UUID NULL
 - status VARCHAR(24) NOT NULL
 - expires_at TIMESTAMPTZ NOT NULL
