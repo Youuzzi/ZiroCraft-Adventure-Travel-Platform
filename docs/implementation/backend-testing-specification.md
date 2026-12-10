@@ -92,7 +92,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-SITE-005: perubahan draft contact/social tanpa publish tidak mengubah `/public/site` atau Team CTA.
 - CMS-SITE-006: publish atau penghapusan kanal memperbarui public response atomik dan menginvalidasi cache Team CTA; tidak ada fallback ke kontak pribadi/staf.
 
-### 4.3 Legal Hold dan Data Retention acceptance
+### 4.4 Legal Hold dan Data Retention acceptance
 
 - **LEGAL-HOLD-001 — scoped hold creation:** create LegalHoldCase dengan reason/actor dan subject references yang valid; hanya subject yang tercantum yang ditahan, tidak ada hold global implisit.
 - **LEGAL-HOLD-002 — scoped deletion block:** retention worker menolak DELETE/ANONYMIZE/ARCHIVE hanya untuk subject yang masih memiliki LegalHoldCase OPEN; subject lain tetap dapat diproses sesuai policy aktif.
