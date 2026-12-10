@@ -77,7 +77,7 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 
 - `Refund.status` mewakili lifecycle permintaan/keputusan/pemrosesan.
 - RefundPayout mewakili transfer uang keluar yang benar-benar berhasil. Record membutuhkan amount, currency, payout reference, proof media, paid_at, dan konteks actor/system.
-- RefundPayoutAttempt mewakili percobaan transfer. Attempt FAILED tidak pernah dihitung sebagai uang keluar; retry menggunakan attempt_number baru.
+- RefundPayoutAttempt mewakili percobaan transfer. Attempt FAILED/UNKNOWN tidak dihitung sebagai uang keluar; UNKNOWN berarti hasil eksternal belum pasti dan menahan retry; retry menggunakan attempt_number baru hanya setelah FAILED.
 - Satu attempt hanya dapat difinalisasi sekali dari PENDING menjadi SUCCEEDED/FAILED. Attempt sukses harus terhubung ke satu RefundPayout; attempt gagal harus memiliki detail kegagalan.
 - Refund.status PAID hanya diizinkan setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference payout tersedia; target schema menegakkan UNIQUE (refund_id).
 - Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan seluruh Refund reservation REQUESTED/APPROVED/PROCESSING/PAID; total source commitment tidak boleh melebihi net allocation peserta, paid-share, atau total pembayaran bersih. Approval tidak melepas/menambah reservation; perubahan sumber memerlukan amendment yang mengulang ceiling check.
