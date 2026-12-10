@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Per 10 Desember 2026, Logical Schema, Data Dictionary, DDL, dan Prisma selaras pada 100 model/tabel, 876 kolom skalar, dan delapan migration (termasuk SG-001 checkout, SG-008 media-purpose isolation, serta SG-003 checklist-scope constraint). PR #66–#68 hanya memperbarui dokumentasi API, Schema, dan Business/Product; tidak mengubah Prisma schema atau migration. Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime masih terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
+> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Per 10 Desember 2026, Logical Schema, Data Dictionary, DDL, dan Prisma selaras pada 100 model/tabel, 876 kolom skalar, dan delapan migration (termasuk SG-001 checkout, SG-008 media-purpose isolation, serta SG-003 checklist-scope constraint). PR #66–#68 dan perubahan dokumentasi pada PR #81 tidak mengubah Prisma schema atau migration; PR #81 masih Draft/open dan belum merged. Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime masih terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
 
 ## Gaya arsitektur
 
@@ -25,7 +25,7 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Domain | Tanggung jawab |
 |---|---|
 | Identity and Access | Akun staf, autentikasi, sesi, role, permission, MFA |
-| CMS and Media | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, media, publikasi; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
+| CMS and Media | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, media, publikasi, dan direktori profil Tim/Pemandu melalui TeamMemberProfile; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
 | Destination Catalog | Destinasi, produk perjalanan, kategori pengalaman, itinerary, fasilitas, persyaratan |
 | Pricing | Paket, titik kumpul, add-on, kalkulasi, kutipan dan snapshot harga |
 | Scheduling | Keberangkatan, ketersediaan, kapasitas, alokasi |
