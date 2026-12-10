@@ -43,7 +43,7 @@ Semua field konten bersifat opsional kecuali nama. UI menyembunyikan field berni
 - Perubahan profil mengikuti draft/published revision agar perubahan konten tidak mengubah halaman publik sebelum dipublikasikan.
 - Admin mengunggah foto melalui Media SG-008 dengan purpose CMS_CONTENT. Media harus CLEAN, PUBLIC, dan terikat ke revision profil sebelum tampil publik.
 - Admin bertanggung jawab atas kebenaran klaim pengalaman, jumlah trip, rating, ulasan, sertifikasi, keanggotaan, dan izin publikasi foto/biodata.
-- Nomor WhatsApp tujuan berasal dari kontak resmi pada SiteConfigurationRevision yang dipublikasikan, bukan nomor pribadi anggota tim atau data source/draft. Nomor kontak tidak disediakan oleh input profil publik.
+- Nomor WhatsApp tujuan berasal dari `contact.whatsappNumber` pada SiteConfigurationRevision yang dipublikasikan, bukan nomor pribadi anggota tim atau data source/draft. Nomor kontak tidak disediakan oleh input profil publik.
 
 ## 3. CTA WhatsApp — bukan booking
 
