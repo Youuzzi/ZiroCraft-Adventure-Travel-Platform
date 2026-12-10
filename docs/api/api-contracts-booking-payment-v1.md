@@ -10,7 +10,7 @@
 - Booking snapshot membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan master tidak mengubah Booking lama.
 - Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
 - Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
-- PaymentSubmission, PaymentVerification, PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah entitas terpisah.
+- PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah fakta domain terpisah. PaymentSubmission/PaymentVerification tetap capability generik untuk metode manual pada instalasi lain, tetapi tidak digunakan pada NUN V1 Midtrans.
 - Kebijakan pembatalan/refund peserta mengikuti keputusan Owner 9 Desember 2026 dan harus dievaluasi dari snapshot policy serta jumlah yang telah dibayar untuk peserta terkait.
 - V1 tidak menyediakan formulir permintaan refund publik. Pelanggan menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
 
