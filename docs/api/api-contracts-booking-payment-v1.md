@@ -453,7 +453,7 @@ Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout:
 
 NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tampilan biasa, permission backend dan access log yang ketat, serta redaksi NIK lengkap dari audit/log biasa. NIK bukan primary key. Format tanggal UI adalah DD/MM/YYYY. NUN V1 tidak menerima atau menyimpan foto/scan KTP; tidak ada batas ukuran, MIME, upload intent, atau scanner KTP.
 
-### 12.2 Aturan pembayaran dan rekonsiliasi manual
+### 12.2 Aturan pembayaran Midtrans dan rekonsiliasi
 
 - FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP tepat 50%, lalu satu kali pelunasan collectibleBalance peserta ACTIVE. Tanpa perubahan peserta, nilainya sama dengan gross sisa setelah DP. Tidak ada cicilan tahap ketiga.
 - Semua produk Open Trip dan Private Trip mendukung DP; pilihan FULL tetap tersedia.
