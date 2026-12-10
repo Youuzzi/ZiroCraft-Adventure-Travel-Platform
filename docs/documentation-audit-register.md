@@ -45,7 +45,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 |---|---|---|
 | `business/business-workflows.md` | Peta proses end-to-end dan rujukan sumber aturan | Audit penuh selesai; alur publik/Booking/Payment/Operations/Finance selaras; kepemilikan TeamMemberProfile dikoreksi terpisah dari Page/CrewProfile |
 | `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Audit penuh selesai; register mengonfirmasi tidak ada keputusan bisnis yang memblokir desain Core V1, ABORTED adalah SOP internal, dan keputusan unpaid share CLOSED |
-| `business/nun-schema-gap-decision-brief.md` | Keputusan gap schema dan konsistensi dengan register utama | Belum diaudit penuh |
+| `business/nun-schema-gap-decision-brief.md` | Keputusan gap schema dan konsistensi dengan register utama | Audit penuh selesai; WNI/usia/checkout Booker, no KTP upload, PRE_TRIP offline, roster sederhana konsisten dengan register |
 
 ### Architecture
 
@@ -125,8 +125,8 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `audits/finance-outbox-reconciliation-audit.md` | Finance facts, Outbox, reconciliation | Belum diaudit penuh |
 | `audits/identity-access-audit-trail.md` | Identity/access, auditability, sensitive actions | Belum diaudit penuh |
 | `audits/private-trip-request-offer-lifecycle-audit.md` | PrivateTripRequest/Offer lifecycle dan conversion | Belum diaudit penuh |
-| `reference-research/tiga-dewa-adventure-analysis.md` | Referensi eksternal, fakta vs asumsi, relevansi | Belum diaudit penuh |
-| `website/public-website-information-architecture.md` | Sitemap, page ownership, route, public content | Belum diaudit penuh |
+| `reference-research/tiga-dewa-adventure-analysis.md` | Referensi eksternal, fakta vs asumsi, relevansi | Audit penuh selesai; fakta referensi dipisahkan dari scope NUN; rekomendasi artikel/blog ditegaskan di luar V1 |
+| `website/public-website-information-architecture.md` | Sitemap, page ownership, route, public content | Audit penuh selesai; public/admin routes, Team Directory, private access grants, Finance origin, dan out-of-scope selaras |
 
 ## Kriteria penutupan audit per dokumen
 
