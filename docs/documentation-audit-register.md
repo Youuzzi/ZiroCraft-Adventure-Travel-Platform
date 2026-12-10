@@ -521,3 +521,11 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Kontrak kini menambahkan FinanceReportExportJob dengan immutable normalized filter/date/currency/report/format snapshot, status lifecycle, row count, private storage key/checksum, idempotency, actor, timestamps, dan expiry.
 - Download dipisahkan ke permission `finance.report.download`; hanya job SUCCEEDED dan belum expired dengan requester/resource scope yang valid dapat menerbitkan short-lived URL. Artifact selalu private/encrypted; public URL tidak disimpan.
 - FIN-REPORT-011..012 ditambahkan; traceability FIN-006 diperbarui. Ini target schema/API/acceptance contract saja; belum ada Prisma model, migration, atau runtime.
+
+
+### Audit authorization Finance: permission separation, step-up, dan audit lifecycle — 10 Desember 2026
+- Pemeriksaan Finance Authorization Matrix menemukan bahwa permission catalog sudah memisahkan `finance.report.read`, `finance.report.export`, dan `finance.report.download`, tetapi separation rule dan negative authorization matrix belum menguji batas tersebut secara eksplisit.
+- Step-up policy matrix belum merinci operasi Finance yang sudah diwajibkan oleh permission/use-case contract: Expense void, FinanceAdjustment create/reversal, reconciliation create, serta download export. Kini setiap operasi dicantumkan dengan reason/scope/idempotency/AuditEvent yang sesuai; report download tetap terpisah dari export dan memerlukan fresh step-up.
+- Separation rule kini menegaskan Finance recordkeeping tidak memberi akses ke Payment verification/exception resolution/refund approval/payout atau mutasi Booking/Payment/Refund source facts. `finance.read` tidak mewariskan report/export/download; `finance.report.export` tidak memberi download.
+- Acceptance tests FIN-AUTH-001..006 ditambahkan untuk permission separation, requester/resource scope, status/expiry, step-up, source-domain boundary, dan fail-closed audit. FIN-006 traceability diperbarui.
+- Ini audit konsistensi kontrak authorization dan acceptance coverage. Tidak ada perubahan Prisma, migration, database, atau runtime; role-to-permission assignment final tetap keputusan konfigurasi NUN setelah onboarding.
