@@ -141,15 +141,15 @@
 | `finance.expense.attachment.read` | Membaca binary lampiran expense | Expense scope, reason/audit; metadata read tidak otomatis memberi binary access |
 | `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari client |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
-| `finance.expense.void` | Void expense | Reason required; append-only history |
+| `finance.expense.void` | One-way RECORDED→VOIDED | Fresh step-up per policy; non-empty reason; actor/time metadata; idempotency; immutable facts; AuditEvent; no reactivation |
 | `finance.expense_category.read` | Membaca ExpenseCategory | Kategori aktif untuk input baru |
 | `finance.expense_category.manage` | Mengelola ExpenseCategory | Tidak mengubah expense historis |
 | `finance.adjustment.read` | Read adjustment | Finance scope |
-| `finance.adjustment.create` | Append adjustment/reversal | Cannot mutate source Payment/Booking |
+| `finance.adjustment.create` | Append signed reporting-only adjustment/exact reversal | Step-up per policy; reason; idempotency; source context scope; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
 | `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction or successful RefundPayout; statement/account references masked as needed |
 | `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
-| `finance.report.read` | Read reports | Allowlisted filters; data minimization |
-| `finance.report.export` | Export reports | Step-up/approval per policy; audit export metadata |
+| `finance.report.read` | Read report projections | Allowlisted report keys/filters; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
+| `finance.report.export` | Create/download export | Step-up/approval per policy; export idempotency; actor/filter/format/row count metadata; audit creation and download; PII minimized |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
 | `outbox.read` | Memantau Outbox metadata | Payload/error redacted; no secrets/PII |
 | `outbox.replay` | Replay DEAD_LETTER Outbox | Fresh step-up, reason, immutable event identity, audit |
