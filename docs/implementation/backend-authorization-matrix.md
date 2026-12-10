@@ -32,7 +32,7 @@
 | Actor | Identitas | Batas akses |
 |---|---|---|
 | Pengunjung publik | Anonim | Site/Catalog yang telah dipublikasikan, pembacaan ketersediaan, pembuatan Request/Booking publik; akses privat mengikuti capability terpisah |
-| Booker | Cookie `PublicBookingAccessGrant` yang valid untuk satu Booking | Ringkasan aman Booking, instruksi pembayaran, upload bukti, dan PaymentSubmission; tidak otomatis melihat PII peserta |
+| Booker | Cookie `PublicBookingAccessGrant` yang valid untuk satu Booking | Ringkasan aman Booking dan instruksi/status pembayaran Midtrans; tidak memiliki upload bukti, PaymentSubmission, binary evidence, Finance, atau PII peserta |
 | Admin staff | User + session + effective permissions | Hanya resource/action yang diizinkan; scope berdasarkan modul dan konteks resource |
 | System worker | Workload identity | Hanya job/action yang diberikan service permission; tidak menggunakan akun Admin manusia |
 | Payment provider | Verified provider identity/signature | Hanya callback/event yang sesuai integrasi aktif; tidak dapat memilih status internal |
