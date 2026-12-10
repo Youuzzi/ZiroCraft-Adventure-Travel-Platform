@@ -561,7 +561,7 @@ Bagian ini additive target design; belum ada migration/Prisma/runtime pada main.
 
 ### PasswordResetToken
 
-- Buat tabel `password_reset_tokens`: UUID PK, `user_id` FK ke `users(id)` ON DELETE RESTRICT, `token_hash` NOT NULL UNIQUE, `expires_at` NOT NULL, nullable `consumed_at`/`revoked_at`, dan `created_at`.
+- Buat tabel `password_reset_tokens`: UUID PK, `user_id` FK ke `users(id)` ON DELETE RESTRICT, `token_hash` NOT NULL UNIQUE (SHA-256 digest dari token random 32-byte), `expires_at` NOT NULL, nullable `consumed_at`/`revoked_at`, dan `created_at`.
 - CHECK: `expires_at > created_at`; token tidak boleh sekaligus consumed dan revoked. Partial UNIQUE index untuk satu token outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`); index tambahan pada `user_id` dan `expires_at`.
 - Token plaintext tidak pernah disimpan. Expiry selalu diperiksa terhadap waktu server pada request, bukan bergantung cleanup job.
 - Reset confirmation mengunci User lalu token (lock order konsisten), memeriksa status ACTIVE, email_verified_at, hash, expiry, unused/revoked; update password_hash + consumed_at + revoke semua Session (termasuk MFA_PENDING) + AuditEvent dalam satu transaksi. Audit failure rollback semua perubahan.
