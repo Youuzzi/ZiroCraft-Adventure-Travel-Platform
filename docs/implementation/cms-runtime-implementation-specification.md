@@ -158,7 +158,7 @@ Aturan:
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
 3. Lock draft revision dan validasi owner ID, state DRAFT, schema version, template version, required fields, slug, SEO, dan media associations.
-4. Lock seluruh MediaAsset yang direferensikan dalam urutan ID stabil, lalu validasi CMS_CONTENT + CLEAN + PUBLIC dan association scope/usage role. Lock ini disinkronkan dengan transaksi scanner agar publish tidak lolos berdasarkan scan state usang.
+4. Lock seluruh MediaAsset yang direferensikan dalam urutan ID stabil, lalu validasi CMS_CONTENT + CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` dan association scope/usage role. Asset PRIVATE/blocked harus lebih dahulu melalui `POST /admin/cms/media/{mediaAssetId}/make-public`; command tersebut memerlukan cms.media.manage + fresh step-up + reason + expectedUpdatedAt + Idempotency-Key, mengunci asset, dan mengaudit promosi/clear latch. Lock ini disinkronkan dengan transaksi scanner agar publish tidak lolos berdasarkan scan state usang.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
 7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, dan set Page menjadi PUBLISHED.
@@ -169,7 +169,7 @@ Aturan:
 
 1. Lock TeamMemberProfile aggregate (FOR UPDATE); validasi scope instalasi dan expectedRevisionId terhadap current draft pointer.
 2. Lock draft revision dan validasi owner ID, state DRAFT, schema/field allowlist, slug, kategori, statistik editorial, kredensial, serta batas media association.
-3. Lock semua MediaAsset yang dirujuk dalam urutan ID stabil. Validasi database instalasi yang sama, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, usageRole allowlist, maksimal satu PORTRAIT, dan association benar-benar milik revision tersebut.
+3. Lock semua MediaAsset yang dirujuk dalam urutan ID stabil. Validasi database instalasi yang sama, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, `public_delivery_blocked_at IS NULL`, usageRole allowlist, maksimal satu PORTRAIT, dan association benar-benar milik revision tersebut. Asset PRIVATE/blocked harus lebih dahulu disetujui melalui MakeMediaPublic; re-activation memakai endpoint yang sama dengan expectedPublishedRevisionId dan tetap mengaudit.
 4. Ubah revision published sebelumnya menjadi SUPERSEDED; promosikan draft menjadi PUBLISHED; set published pointer ke revision baru, kosongkan draft pointer, dan ubah aggregate menjadi ACTIVE.
 5. Insert AuditEvent dan OutboxMessage cms.team_member.published.v1 dalam transaksi yang sama; kegagalan salah satunya me-rollback seluruh perubahan.
 6. Untuk re-activate, lock aggregate dan published revision yang ditunjuk; validasi expectedPublishedRevisionId sama dengan pointer saat ini, status INACTIVE, status revision PUBLISHED, dan validasi ulang seluruh media dengan syarat yang sama. Ubah aggregate menjadi ACTIVE dan kirim event lifecycle Team tanpa membuat revision baru.
@@ -179,7 +179,7 @@ Aturan:
 
 #### 3.2.2 Aturan bersama scan-state race dan cache
 
-Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset yang sudah terasosiasi pada revision publik berubah menjadi REJECTED atau QUARANTINED, MediaDeliveryService langsung menolak delivery berdasarkan state sumber dan consumer mem-purge cache/derived variants yang terkait. CLEAN hasil re-scan tidak otomatis mengaktifkan kembali delivery tanpa pemeriksaan policy dan relasi publikasi. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
+Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset yang sudah terasosiasi pada revision publik berubah menjadi REJECTED atau QUARANTINED, scanner menetapkan `public_delivery_blocked_at` secara atomik; MediaDeliveryService langsung menolak delivery berdasarkan state sumber/latch dan consumer mem-purge cache/derived variants. CLEAN hasil re-scan tidak menghapus latch; owner harus mengotorisasi ulang melalui MakeMediaPublic setelah policy dan association checks. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
 
 
 ### 3.3 SiteConfiguration publication
@@ -227,7 +227,7 @@ Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
 | createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry + uploadIntentId | Upload ke private quarantine; short-lived |
 | verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
 | readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
-| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration/TeamMemberProfile or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + attached published revision + allowed usage role; TeamMemberProfile owner ACTIVE + matching published pointer |
+| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration/TeamMemberProfile or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + attached published revision + allowed usage role; TeamMemberProfile owner ACTIVE + matching published pointer |
 | deleteObject | storage key | result | Hanya setelah reference/retention check; outbox/retry |
 
 Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih. API contract tidak boleh mengunci provider-specific headers, bucket name, CDN hostname, atau presigned URL format.
@@ -243,7 +243,7 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
 8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Untuk menjaga revision immutable, perubahan atau detach asosiasi pada draft membuat revision draft pengganti dan tidak mengubah association row revision lama. Publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
 
-Kontrak upload-intent tidak menerima visibility dari browser; server menetapkan visibility awal sesuai policy owner CMS/Catalog. Namun, kontrak owner-authorized transition PRIVATE → PUBLIC yang dibutuhkan sebelum publish belum ditetapkan sebagai API endpoint atau application command tersendiri. Ini OPEN — ENGINEERING: tentukan command, permission/scope, audit, idempotency/concurrency, serta transaksi dan rekonsiliasi cache sebelum CMS/Catalog dinyatakan Ready. Jangan menambahkan field visibility pada request upload untuk menutup gap ini.
+Kontrak upload-intent tidak menerima visibility dari browser; server menetapkan visibility awal PRIVATE dan `public_delivery_blocked_at = NULL`. Owner-authorized transition kini ditetapkan sebagai `POST /admin/cms/media/{mediaAssetId}/make-public` (permission `cms.media.manage`) dan `POST /admin/catalog/media/{mediaAssetId}/make-public` (permission `catalog.product.media.manage`), keduanya memerlukan fresh step-up, reason, expectedUpdatedAt, dan Idempotency-Key. Command hanya menerima asset purpose domain yang benar, CLEAN, dan sudah memiliki owner association; command mempromosikan PRIVATE→PUBLIC, menghapus delivery-revocation latch, menulis AuditEvent atomik, serta tidak mengembalikan URL/storage key. Public delivery tetap mensyaratkan published revision association/usage role. Scanner downgrade menetapkan latch dan CLEAN rescan tidak menghapusnya; re-approval eksplisit diperlukan. Jangan menambahkan field visibility pada request upload.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
