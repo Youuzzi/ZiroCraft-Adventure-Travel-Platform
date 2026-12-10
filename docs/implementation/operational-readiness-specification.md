@@ -248,7 +248,7 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - [ ] Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
 - [ ] Durable rate limiting telah diaktifkan.
 - [ ] Database migration dan catalog assertion lulus pada PostgreSQL yang menyerupai production.
-- [ ] Latihan backup/restore berhasil; RPO/RTO disetujui.
+- [ ] Latihan backup/restore berhasil; RPO/RTO disetujui; restore drill membuktikan tombstone/deletion ledger dan Legal Hold direkonsiliasi sebelum traffic dibuka.
 - [ ] Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi; NUN Midtrans tidak mengaktifkan customer payment-proof upload/PAYMENT_PROOF.
 - [ ] Outbox/notification worker dan alert dead-letter beroperasi.
 - [ ] Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
