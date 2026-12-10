@@ -1009,3 +1009,8 @@ Kontrak MakeMediaPublic kini memakai target additive `MediaAsset.updated_at` seb
 ### Klarifikasi scope MakeMediaPublic
 
 `MakeMediaPublic` bersifat asset-wide karena `MediaAsset.visibility` adalah atribut asset, bukan association. Permission `cms.media.manage` dan `catalog.product.media.manage` memberi otorisasi pada seluruh asosiasi same-purpose yang valid dalam instalasi; delivery tetap dievaluasi terpisah untuk setiap published revision dan usage role. Dengan demikian, promosi satu asset dapat mengaktifkan delivery pada semua asosiasi publik yang sah dari asset tersebut, bukan hanya satu revision. Keputusan ini dicantumkan pada API, Authorization Matrix, Use Case Catalog, Traceability, dan acceptance scope test.
+
+
+## Rekonsiliasi status implementasi MFA self-service vs Admin-assisted reset — 11 Desember 2026
+
+Cross-audit Identity menemukan row `IAM-006..009` di Data Traceability memberi status implemented pada rentang yang juga mencakup `IAM-009` (MFA credential revoke/replace oleh Admin), padahal Use Case Catalog, Authorization Matrix, API, dan Identity Security Specification menahan operasi tersebut pada policy gate `IAM-019` dan tidak mengizinkan endpoint V1. Row kini dipersempit menjadi `IAM-006..008` untuk MFA self-service, termasuk recovery-code rotation `IAM-008`; `IAM-009` tetap hanya tercakup pada policy-gate row bersama IAM-019. Acceptance testing generik juga kini membedakan pencabutan session pada suspend/disable/password change dari MFA credential replacement yang hanya boleh dilakukan setelah policy Admin-assisted recovery disetujui. Tidak ada perubahan runtime/schema; audit status tidak dinaikkan.
