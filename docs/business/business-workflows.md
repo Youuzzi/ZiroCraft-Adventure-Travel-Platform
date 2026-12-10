@@ -18,9 +18,23 @@
 1. Pengunjung membuka halaman Tim untuk melihat anggota tim yang berstatus aktif dan telah dipublikasikan.
 2. Pengunjung dapat memfilter kategori Guide, Asisten, Porter, Dokumenter, atau Admin; kategori tanpa profil publik tidak ditampilkan.
 3. Pengunjung membuka detail profil untuk membaca biografi, pengalaman, spesialisasi, sertifikasi/kredensial, dan statistik editorial yang disediakan NUN.
-4. Tombol **Diskusikan Private Trip** membuka WhatsApp ke kontak resmi NUN dengan pesan awal yang menyebut nama anggota tim dan meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, serta durasi perjalanan.
-5. Percakapan dan tindak lanjut dilakukan oleh NUN di WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, alokasi kapasitas, pembayaran, atau penugasan guide dari CTA ini.
-6. Admin mengelola profil, foto, urutan, dan status publikasi melalui CMS. Foto mengikuti pipeline Media SG-008; statistik dan rating adalah input editorial, bukan agregasi transaksi/review otomatis.
+4. Tombol **Konsultasi Private Trip** membuka WhatsApp ke kontak resmi NUN. Pesan awal menyebut nama anggota tim yang dipilih dan meminta informasi rencana perjalanan dengan bahasa NUN, bukan menyalin template operator lain. Template kanonis:
+
+   > Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
+   >
+   > Berikut gambaran perjalanan yang ingin saya rencanakan:
+   > - Tujuan/gunung:
+   > - Tanggal rencana:
+   > - Jumlah peserta:
+   > - Durasi perjalanan:
+   >
+   > Mohon arahan dan informasi lebih lanjut. Terima kasih.
+
+5. Nama anggota tim diisi dari profil yang sedang dibuka; nomor tujuan berasal dari kontak WhatsApp resmi pada konfigurasi instalasi. Pesan harus di-URL-encode dengan benar.
+6. Percakapan dan tindak lanjut dilakukan oleh NUN di WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, alokasi kapasitas, pembayaran, atau penugasan guide dari CTA ini.
+7. Admin mengelola profil, foto, urutan, dan status publikasi melalui CMS. Foto mengikuti pipeline Media SG-008; statistik dan rating adalah input editorial, bukan agregasi transaksi/review otomatis.
+
+### 2.2 Penjelajahan katalog perjalanan
 
 1. Pengunjung membuka website publik.
 2. Frontend meminta halaman terbit, destinasi, kategori pengalaman, dan katalog perjalanan.
