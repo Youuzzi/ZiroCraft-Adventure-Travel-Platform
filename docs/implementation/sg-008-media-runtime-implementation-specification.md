@@ -148,7 +148,7 @@ Authenticated scanner worker membaca versi objek immutable tepat yang telah dipi
 - Payment/Refund/Finance hanya dapat claim purpose dan target domain tepat; claim satu kali harus atomik dengan asosiasi sumber.
 - Claim bukti/lampiran keuangan tetap diblokir dengan retryable `MEDIA_SCAN_PENDING` sampai CLEAN. Jangan membuat asosiasi sumber atau menandai intent CLAIMED sebelum scan tepercaya.
 - Purpose tidak dapat diubah agar asset cocok dengan domain lain. Unggah asset baru dengan purpose yang benar.
-- Integritas asosiasi dan target baseline ditegakkan oleh database constraint/trigger yang sudah digabung; target `payment_exception_id` untuk bukti RETURN_FUNDS memerlukan migration additive sebelum runtime diaktifkan. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
+- Integritas asosiasi dan target baseline ditegakkan oleh database constraint/trigger yang sudah digabung; target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS memerlukan migration additive sebelum runtime diaktifkan. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
 
 ## 9. Integrasi API domain
 
@@ -160,7 +160,7 @@ Pertahankan route dan DTO tepat seperti pada [Kontrak API CMS/Catalog](../api/ap
 | Catalog | `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CATALOG_CONTENT | Ditentukan server |
 | Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, lalu alur payment submission | PAYMENT_PROOF | RESTRICTED |
 | Refund | Refund payout-attempt proof upload intent dan alur completion payout-attempt | REFUND_PROOF | RESTRICTED |
-| PaymentException | `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents`, lalu resolution RETURN_FUNDS | REFUND_PROOF, target `payment_exception_id` (migration additive) | RESTRICTED |
+| PaymentException RETURN_FUNDS | `POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents`, lalu finalisasi payout attempt sukses dan resolution RETURN_FUNDS | REFUND_PROOF, target `payment_exception_return_payout_attempt_id` (migration additive) | RESTRICTED |
 | Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, lalu route asosiasi attachment | EXPENSE_ATTACHMENT | RESTRICTED |
 
 Bentuk request/response/error tepat tetap dimiliki dokumen API kanonis. Field yang hilang atau konflik semantik harus diajukan sebagai discrepancy kontrak, bukan dikarang pada frontend/runtime.
