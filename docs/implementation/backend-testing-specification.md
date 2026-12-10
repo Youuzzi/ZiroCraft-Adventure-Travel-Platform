@@ -279,6 +279,38 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
+## 9.1 Pengujian RBAC, delegation, dan role lifecycle
+
+- **IAM-RBAC-001 — role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
+- **IAM-RBAC-002 — valid grant:** grant hanya untuk role existing yang secara eksplisit delegable dan target User INVITED/ACTIVE; current assignment terbentuk satu kali.
+- **IAM-RBAC-003 — delegation ceiling:** tolak grant bila actor tidak memiliki delegation allowlist atau role target membawa permission di luar delegation ceiling actor, termasuk privilege tidak langsung.
+- **IAM-RBAC-004 — self-target denial:** actor tidak dapat grant/revoke role pada akunnya sendiri atau memakai user lain untuk menaikkan permission dirinya.
+- **IAM-RBAC-005 — catalog protection:** Admin runtime tidak dapat create/update/delete Role, Permission, atau RolePermission; system role tidak dapat diubah/dihapus melalui API.
+- **IAM-RBAC-006 — revoke effectiveness:** setelah revoke commit, effective permission hilang pada request berikutnya; stale cache/session tidak mempertahankan akses.
+- **IAM-RBAC-007 — inactive target:** SUSPENDED/DISABLED/unknown user tidak dapat menerima grant atau memakai permission; tidak ada resource enumeration.
+- **IAM-RBAC-008 — concurrent grant:** grant identik paralel menghasilkan satu current assignment dan satu logical USER_ROLE_GRANTED AuditEvent; replay key sama mengembalikan hasil aman.
+- **IAM-RBAC-009 — grant idempotency conflict:** key sama dengan target/role/reason payload berbeda menghasilkan conflict; tidak membuat grant kedua.
+- **IAM-RBAC-010 — revoke idempotency:** revoke current grant menghapus assignment sekali; replay identik tidak menghidupkan atau menghapus assignment lain.
+- **IAM-RBAC-011 — step-up and reason:** grant/revoke ditolak untuk missing/stale step-up, missing reason, missing idempotency, atau wrong session freshness.
+- **IAM-RBAC-012 — atomic audit and scope:** AuditEvent failure membatalkan grant/revoke; actor di luar target/delegation scope ditolak tanpa perubahan permission.
+
+## 9.2 Pengujian AuditEvent envelope, integrity, dan redaction
+
+- **SEC-AUDIT-001 — human actor:** HUMAN event mewajibkan actor_user_id valid dan tidak menerima actor_reference sebagai pengganti.
+- **SEC-AUDIT-002 — workload actor:** SYSTEM_WORKER/PROVIDER/BOOTSTRAP event menggunakan actor_reference allowlisted dan actor_user_id NULL; tidak membuat User palsu.
+- **SEC-AUDIT-003 — actor envelope constraints:** kombinasi actor_type/actor_user_id/actor_reference yang tidak sah ditolak oleh database/application validation.
+- **SEC-AUDIT-004 — request/job correlation:** HTTP event mencatat server request_id; worker event membawa stable job/correlation reference tanpa menerima client-supplied spoofed identity.
+- **SEC-AUDIT-005 — action/entity taxonomy:** action code dan entity type mengikuti allowlist per domain; event menyebut actor, target entity, optional subject, outcome, dan timestamp.
+- **SEC-AUDIT-006 — RBAC before/after:** USER_ROLE_GRANTED/REVOKED merekam role code dan target User secara tepat; tidak menyimpan full User/Role object atau credential.
+- **SEC-AUDIT-007 — Finance audit payload:** Expense void, FinanceAdjustment, reconciliation, dan report export/download merekam reason, actor, target, amount/currency bila relevan, serta idempotency/job reference tanpa PII berlebihan.
+- **SEC-AUDIT-008 — secret redaction:** password/hash, session/cookie/token, TOTP/recovery code, encryption key/ciphertext, provider secret/raw payload, full NIK, evidence bytes, storage key, dan signed URL tidak muncul di AuditEvent.
+- **SEC-AUDIT-009 — payload allowlist:** before_data/after_data/metadata mengikuti schema per action, ukuran/depth limit, dan denylist; unknown sensitive keys ditolak atau dihapus.
+- **SEC-AUDIT-010 — reason/legal basis:** reason wajib untuk privilege change, Finance void/adjustment/reconciliation, sensitive read/disclosure; legal_basis_reference wajib hanya pada action yang secara policy memerlukannya.
+- **SEC-AUDIT-011 — denied/failed outcomes:** DENIED/FAILED event tidak mengubah state bisnis; response tidak membocorkan data target di luar scope.
+- **SEC-AUDIT-012 — fail-closed transaction:** kegagalan AuditEvent pada sensitive mutation membatalkan perubahan bisnis dalam transaction yang sama.
+- **SEC-AUDIT-013 — append-only enforcement:** runtime DB role dan defensive trigger menolak UPDATE/DELETE atas AuditEvent, termasuk lewat direct SQL runtime credentials.
+- **SEC-AUDIT-014 — audit read boundary:** audit.read diperlukan, filter allowlisted/pagination bounded, response sanitized; audit read tidak memberi akses ke evidence/secret atau kemampuan mutasi event.
+
 ## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
 - Manifest mengagregasi seluruh Booking pada Departure.
