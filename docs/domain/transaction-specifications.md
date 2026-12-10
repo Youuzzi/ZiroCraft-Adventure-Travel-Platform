@@ -400,10 +400,10 @@ Dalam satu transaksi:
 2. Baca Departure asal Booking tanpa lock, lalu kunci Departure asal dan tujuan dengan urutan UUID menaik.
 3. Kunci Booking dan validasi ulang Departure asal serta status sesuai source mode: CUSTOMER_REQUEST mensyaratkan Departure PUBLISHED dan masih memenuhi batas H-7; OPERATOR_CANCELLATION mensyaratkan Departure CANCELLED serta resolution PENDING dari event yang sah. Pastikan Booking belum pernah di-reschedule.
 4. Validasi Departure tujuan, produk/participation type, capacity unit, tanggal, booking window, Meeting Point, dan kapasitas.
-5. Reserve counter kapasitas Departure tujuan menggunakan conditional UPDATE (`capacity_allocated + requested_units <= capacity_total`) di dalam transaksi; belum membuat row allocation ACTIVE baru karena partial UNIQUE hanya mengizinkan satu allocation ACTIVE per Booking.
-6. Ubah allocation asal ACTIVE → RELEASED dan kurangi counter asal tepat satu kali.
-7. Perbarui `bookings.departure_id` ke Departure tujuan tanpa mengubah status Booking, participant_count, harga, PaymentObligation, atau snapshot.
-8. Buat allocation tujuan ACTIVE dengan `allocation_sequence = 2`; pada commit harus menjadi satu-satunya allocation ACTIVE dan `departure_id`-nya sama dengan `bookings.departure_id`.
+5. Booking.Reschedule memanggil Scheduling `ReserveCapacityForReschedule` command port yang conditional-reserve counter Departure tujuan; belum membuat row allocation ACTIVE baru karena partial UNIQUE hanya mengizinkan satu allocation ACTIVE per Booking.
+6. Scheduling `ReleaseCapacityForReschedule` mengubah allocation asal ACTIVE → RELEASED dan mengurangi counter asal tepat satu kali.
+7. Booking module memperbarui `bookings.departure_id` miliknya melalui command port. Status BookingParticipant tidak berubah; CANCELLED/FORFEITED tetap terminal dan tidak direaktivasi. `participant_count` dan `capacity_units` snapshot dibawa sesuai allocation sumber; harga, PaymentObligation, dan snapshot komersial tidak berubah.
+8. Scheduling membuat allocation tujuan ACTIVE dengan `allocation_sequence = 2`; pada commit harus menjadi satu-satunya allocation ACTIVE dan `departure_id`-nya sama dengan `bookings.departure_id`. Semua command port memakai TransactionRunner yang sama.
 9. Simpan AuditEvent dan OutboxMessage `booking.rescheduled.v1`; tidak membuat BookingStatusHistory karena status Booking tidak berubah.
 10. Simpan hasil idempotency dan commit.
 
