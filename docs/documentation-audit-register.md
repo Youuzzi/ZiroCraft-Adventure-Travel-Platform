@@ -69,9 +69,9 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `domain/schema-ddl-audit.md` | Bukti keselarasan schema, DDL, migration, catalog | Belum diaudit penuh |
 | `domain/ddl-readiness-and-open-decisions.md` | Readiness, preflight, keputusan terbuka sebelum DDL | Belum diaudit penuh |
 | `domain/status-lifecycle-catalog.md` | Status allowlist, transition, actor, precondition | Belum diaudit penuh |
-| `domain/transaction-and-state-boundaries.md` | Batas aggregate, state, atomic operation | Belum diaudit penuh |
+| `domain/transaction-and-state-boundaries.md` | Batas aggregate, state, atomic operation | Audit penuh selesai; reschedule row dipindahkan ke tabel utama dan COMPLETED vs ABORTED dipisah tanpa Booking/Payment side effect pada abort |
 | `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Belum diaudit penuh |
-| `domain/README.md` | Indeks, urutan baca, otoritas dokumen domain | Belum diaudit penuh |
+| `domain/README.md` | Indeks, urutan baca, otoritas dokumen domain | Audit penuh selesai; indeks domain dan rujukan dokumen cocok dengan struktur aktual |
 
 ### API
 
