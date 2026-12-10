@@ -358,6 +358,7 @@ Aturan:
 - Booking EXPIRED/CANCELLED atau kapasitas yang telah dilepas tidak dapat dipulihkan otomatis. Penerapan dana memerlukan use case pemulihan Admin terpisah yang memeriksa dan mengalokasikan kapasitas atomik.
 - Callback signature tidak valid tidak menjadi receipt exception; hanya dicatat sebagai security event.
 - Setiap resolusi memerlukan aktor, alasan, step-up, sumber bukti, idempotency, dan AuditEvent.
+- Total kumulatif receipt yang diaplikasikan ke PaymentTransaction ditambah `resolvedAmount` untuk RETURN_FUNDS tidak boleh melampaui `received_amount`; server mengunci exception dan menolak resolusi/aplikasi yang melebihi sisa dana. CLOSE_DUPLICATE/CLOSE_INVALID tidak boleh digunakan untuk menutup receipt yang masih memiliki dana unapplied.
 
 ## 7. Permintaan pembatalan dan reschedule oleh pelanggan
 
