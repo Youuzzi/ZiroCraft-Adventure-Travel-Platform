@@ -58,7 +58,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-006: unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; publish ulang pointer yang sama mengaktifkan kembali profil tanpa membuat revision baru; archive menjadi ARCHIVED terminal; seluruh perubahan menginvalidasi cache tanpa menghapus histori revision/audit.
 - CMS-TEAM-007: role/category/content allowlist dan rich-text sanitization menolak script/HTML arbitrer/XSS.
 - CMS-TEAM-008: public response tidak mengandung phone pribadi, NIK, alamat, tanggal lahir, data kesehatan, kontak darurat, storage key, atau draft metadata.
-- CMS-TEAM-009: API detail mengembalikan `cta.label` dan `cta.whatsappUrl` yang valid, memakai nomor resmi konfigurasi serta nama/roleLabel revision published; encoding URL benar dan frontend tidak menyusun ulang pesan.
+- CMS-TEAM-009: API detail mengembalikan `cta.label` dan `cta.whatsappUrl` yang valid, memakai nomor resmi dari SiteConfigurationRevision published serta nama profil dari revision published (tanpa roleLabel); encoding URL benar dan frontend tidak menyusun ulang pesan.
 - CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi menghasilkan `cta: null`; tidak ada nomor contoh atau URL fallback yang tidak disetujui.
 - CMS-TEAM-011: CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, atau CrewAssignment.
 - CMS-TEAM-012: perubahan statistik editorial/rating tidak membuat atau mengubah transaksi/review dan nilai kosong tidak ditampilkan sebagai nol.
@@ -196,7 +196,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Unpublish menghentikan public visibility tetapi menyimpan history.
 - Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
 - MediaAsset purpose immutable dan scoped; CMS_CONTENT hanya dapat diakses CMS, CATALOG_CONTENT hanya oleh Catalog, dan tidak satu pun dapat list/attach Payment, Refund, atau Expense assets.
-- Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
+- Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
 - RestrictedEvidenceRecord generik tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search; NUN V1 tidak mengaktifkan penyimpanan foto KTP.
 - Delapan association INSERT/UPDATE guard baseline yang sudah ada di main menolak purpose yang salah; guard kesembilan untuk PaymentExceptionResolution RETURN_FUNDS memerlukan migration additive. Pembacaan binary bukti payment/refund/exception/expense memerlukan permission dan resource scope masing-masing.
 - Target MediaAssetUploadIntent harus cocok dengan Booking/RefundPayoutAttempt/PaymentException/Expense; `REFUND_PROOF` untuk PaymentException hanya dapat di-claim pada exception yang sama; intent keuangan tidak dapat di-claim dua kali atau dipasang ke resource lain; intent CMS/Catalog tetap dibatasi pada purpose masing-masing.
