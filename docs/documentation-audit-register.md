@@ -4,7 +4,7 @@
 
 ## Tujuan
 
-Register ini melacak seluruh dokumen isi di bawah `docs/` (60 berkas), di luar `docs/README.md` yang berfungsi sebagai indeks. Setiap dokumen harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
+Register ini melacak seluruh dokumen isi di bawah `docs/` (61 berkas), di luar `docs/README.md` yang berfungsi sebagai indeks. Setiap dokumen harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
 
 ## Standar bahasa
 
@@ -142,7 +142,7 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 
 ## Status program Docs-First
 
-- Audit inventaris: daftar 60 dokumen isi telah dibuat; pemeriksaan semantik per dokumen masih berjalan.
+- Audit inventaris: daftar 61 dokumen isi telah dibuat; pemeriksaan semantik per dokumen masih berjalan.
 - Perapihan bahasa: belum selesai.
 - Rekonsiliasi Product/Business/Domain/Database: belum selesai.
 - API contract dan OpenAPI: belum final.
