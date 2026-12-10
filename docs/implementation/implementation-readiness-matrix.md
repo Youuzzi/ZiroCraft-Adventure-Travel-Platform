@@ -132,7 +132,7 @@ Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-
 
 ### Catatan blocker SG-001 legacy KTP
 
-Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop tabel: fungsi deferred Booking dan context masih menghitung/menautkan KTP_FRONT, trigger RestrictedEvidence masih memengaruhi commit checkout, Prisma masih memuat TemporaryRestrictedUpload dan relation fields, serta catalog assertion masih mengharapkan object legacy. Cleanup harus mempertahankan validasi Booker/peserta/slot, membuang seluruh dependency upload KTP, dan mem-preflight/preservasi record serta object historis yang terkena retention/Legal Hold. Checkout runtime tidak boleh dimulai sebelum migration additive, Prisma schema, catalog assertion, behavior probes, dan upgrade fixture lulus.
+Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop tabel: fungsi deferred Booking dan context masih menghitung/menautkan KTP_FRONT, trigger RestrictedEvidence masih memengaruhi commit checkout, Prisma masih memuat TemporaryRestrictedUpload dan relation fields, serta catalog assertion masih mengharapkan object legacy. Cleanup harus mempertahankan validasi Booker/peserta/slot, membuang seluruh dependency upload KTP, dan mem-preflight/preservasi record serta object historis yang terkena retention/Legal Hold. `ktp_address_ciphertext` tetap menyimpan alamat terdaftar yang diketik dan dienkripsi; field tersebut bukan bagian dari penghapusan upload KTP. Checkout runtime tidak boleh dimulai sebelum migration additive, Prisma schema, catalog assertion, behavior probes, dan upgrade fixture lulus.
 
 ## Audit detail SG-001: persistence dan batas implementasi — 10 Desember 2026
 
@@ -141,3 +141,12 @@ Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop
 - Participant status main hanya ACTIVE. Lifecycle CANCELLED/FORFEITED dan cancellation scope peserta tetap blocker migration additive.
 - DP tepat 50% adalah keputusan final V1, tetapi constraint efektif main dan catalog probe masih mengizinkan DP di atas 50%. Migration additive, preflight data legacy, catalog assertion equality, dan boundary probe fixed-50% wajib lulus sebelum runtime checkout/payment dinyatakan siap.
 - SG-001 clean deploy main saat ini tidak membuktikan checkout tanpa evidence; dedicated transaction behavior probe masih belum ada. Jangan menandai SG-001 siap sebelum probe commit/rollback tanpa KTP, upgrade fixture historis, serta test DP exact-50% tersedia dan lulus.
+
+
+### Gerbang verifikasi catalog setelah cleanup SG-001
+
+- Angka baseline `main` yang saat ini ditegakkan catalog assertion adalah 100 tabel, 100 PK, 187 FK, 33 FK komposit, 122 non-PK unique indexes, 25 partial/expression unique indexes, 48 operational indexes, 198 CHECK, dan 53 user triggers.
+- Proyeksi jika hanya object upload/KTP yang diaudit di blueprint dihapus adalah 99 tabel, 99 PK, 184 FK, 32 FK komposit, 117 non-PK unique indexes, 22 partial/expression unique indexes, 46 operational indexes, 188 CHECK, dan 51 user triggers. Angka ini **provisional**, bukan target assertion yang boleh disalin tanpa bukti.
+- `unique_index_count` mencakup partial unique indexes; penurunan lima index terdiri dari dua unique-constraint indexes pada tabel upload dan tiga partial unique indexes upload/KTP. CHECK berkurang sepuluh dan trigger berkurang dua hanya jika tidak ada object lain berubah.
+- Migration final wajib menjalankan clean deploy dan upgrade fixture, menghitung ulang seluruh kategori katalog dari PostgreSQL aktual, lalu memperbarui exact-count serta name assertions secara atomik. Jangan mengendurkan assertion atau menganggap proyeksi sebagai bukti.
+- Gate behavior terpisah wajib membuktikan checkout commit tanpa RestrictedEvidence/upload, sementara Booker attestation, kelengkapan/count peserta, context target, dan exact slot binding tetap menolak transaksi invalid. Upgrade fixture wajib membuktikan preservasi row/object historis sesuai manifest dan Legal Hold.
