@@ -48,7 +48,7 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 - Checklist template V1 hanya memiliki scope ON_TRIP/POST_TRIP; PRE_TRIP tidak menjadi checklist operasional. Database scope CHECK menolak PRE_TRIP template.
 - ChecklistRecord tetap terikat pada TripExecution dan menyimpan snapshot nama checklist, scope, label item, sort order, dan required flag agar perubahan template tidak mengubah makna historis.
 - CrewProfile bukan akun login. SG-004 roster adalah record administratif Departure dengan role label bebas; konfirmasi/availability offline. Departure History menyimpan snapshot display name dan role label, tanpa private phone.
-- CrewAssignment yang sudah ada tetap menjadi fakta aktual yang terikat TripExecution, terpisah dari Departure roster dan tanpa planned-to-actual source link.
+- CrewAssignment yang sudah ada pada schema `main` tetap merupakan model fakta aktual yang terikat TripExecution, terpisah dari Departure roster dan tanpa planned-to-actual source link; model ini tidak digunakan/dibuat/diekspose pada NUN V1 dan tidak memiliki lifecycle/API V1.
 
 ## Invariant lifecycle yang harus diimplementasikan
 
