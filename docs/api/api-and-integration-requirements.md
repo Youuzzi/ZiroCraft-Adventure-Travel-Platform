@@ -37,7 +37,7 @@ Portal Admin identity/session dan staff lifecycle frontend mengikuti [Spesifikas
 Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 
 ### Publik dan CMS
-- Membaca navigasi, halaman statis, FAQ, galeri, dan metadata SEO yang telah terbit. Konten profil/tim, bila diperlukan, dikelola melalui field pada template Page; Article bukan bagian CMS V1.
+- Membaca navigasi, halaman statis, FAQ, galeri, metadata SEO, dan direktori/detail profil Tim/Pemandu yang telah terbit. Team Directory menggunakan aggregate CMS tersendiri `TeamMemberProfile` beserta revision/media lifecycle; bukan field bebas pada template Page. Article bukan bagian CMS V1.
 - Membaca daftar/detail destinasi dan perjalanan berdasarkan slug.
 - Membaca kategori pengalaman dan jadwal tersedia.
 - Mengirim formulir kontak bila diaktifkan.
