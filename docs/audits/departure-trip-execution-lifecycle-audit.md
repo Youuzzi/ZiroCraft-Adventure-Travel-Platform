@@ -87,3 +87,7 @@ DDL sebelumnya mendefinisikan `capacity_allocations(booking_id, departure_id) â†
 ### Penegasan sumber snapshot History
 
 Departure History bukan live manifest. Saat finalisasi, referensi peserta diambil dari BookingParticipant yang pernah terhubung ke allocation pada Departure tersebut, termasuk allocation RELEASED akibat reschedule atau operator cancellation. Snapshot tetap hanya opaque participant/Booking references; tidak menyalin NIK, nama peserta, dokumen, atau status kehadiran. Untuk operator cancellation, finalisasi menunggu event CLOSED dan semua resolution terminal.
+
+### Keputusan bisnis terbuka â€” abort setelah trip dimulai
+
+Audit membedakan operator cancellation sebelum mulai (`Departure.CANCELLED`, dengan pilihan FULL_REFUND/RESCHEDULE yang telah dikonfirmasi) dari abort setelah TripExecution IN_PROGRESS (`Departure.ABORTED`). Remedy untuk layanan yang sudah digunakan sebagian belum ditetapkan NUN. Karena itu, target V1 hanya mencatat TripExecution/Departure ABORTED dan immutable History; tidak ada refund/reschedule/Booking/capacity side effect otomatis sampai NUN menentukan kebijakannya.
