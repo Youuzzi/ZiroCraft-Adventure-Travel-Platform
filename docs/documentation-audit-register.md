@@ -154,7 +154,7 @@ Jangan memulai implementasi modul bisnis hanya karena satu kelompok dokumen atau
 
 ## Temuan audit menyeluruh — putaran awal 9 Desember 2026
 
-Pada baseline `main` sebelum PR #81, inventaris berisi **60 berkas Markdown di bawah `docs/`**, terdiri dari **59 dokumen isi dan 1 indeks utama**. PR #81 menambahkan register audit sebagai dokumen isi ke-60; pada head PR, jumlahnya menjadi **61 berkas Markdown**, terdiri dari **60 dokumen isi dan 1 indeks utama**. Tidak ada dasar untuk menyebut audit semantik seluruh dokumen telah selesai hanya karena inventaris tersedia.
+Pada baseline `main` sebelum PR #81, inventaris berisi **60 berkas Markdown di bawah `docs/`**, terdiri dari **59 dokumen isi dan 1 indeks utama**. Head PR #81 menambahkan tiga berkas: dua dokumen isi (`admin-identity-frontend-integration-specification.md` dan `team-guide-profile-specification.md`) serta register audit. Karena itu, head PR berisi **63 berkas Markdown**: **61 dokumen isi yang tercantum dalam inventaris**, 1 register audit, dan 1 indeks utama `docs/README.md`. Tidak ada dasar untuk menyebut audit semantik seluruh dokumen telah selesai hanya karena inventaris tersedia.
 
 ### Temuan lintas kelompok
 
@@ -314,7 +314,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 1. `PublicBookingAccessGrant` telah tercantum pada Domain, Logical Schema, Data Dictionary, API, dan Transaction Specification, tetapi semula terlewat dari tabel target dan urutan pembuatan pada DDL. Baris tabel dan urutan DDL kini telah ditambahkan; migration additive tetap belum ada di `main`.
 2. `RefundPayout` pada Prisma `main` hanya memiliki UNIQUE (`refund_id`, `payout_sequence`), sehingga belum menegakkan keputusan satu payout sukses per Refund. Gap `REFUND-PAYOUT-001` ditambahkan; target Data Dictionary/DDL kini menegakkan UNIQUE (`refund_id`), sedangkan percobaan gagal tetap berada pada `RefundPayoutAttempt`. Migration additive dan uji konkurensi masih diperlukan.
 3. Target `media_asset_upload_intents.payment_exception_id` sudah dipetakan di Data Dictionary/DDL dan tetap berstatus migration additive yang belum ada di `main`; urutan migration harus membuat PaymentException lebih dahulu sebelum menambah FK/CHECK dan association guard.
-4. Inventaris head PR #81 adalah 61 berkas Markdown (60 dokumen isi + 1 indeks); angka baseline `main` sebelum PR #81 tetap 60 berkas (59 dokumen isi + 1 indeks). Register dan indeks telah diperjelas agar kedua hitungan tidak tercampur.
+4. Inventaris head PR #81 adalah 63 berkas Markdown (61 dokumen isi + 1 register audit + 1 indeks); angka baseline `main` sebelum PR #81 tetap 60 berkas (59 dokumen isi + 1 indeks).
 
 ### Temuan lintas domain baru yang sudah dicatat
 
@@ -814,7 +814,7 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 3. Penanganan Departure ABORTED setelah TripExecution dimulai merupakan SOP/internal NUN di luar workflow Core V1; Core hanya mencatat lifecycle abort dan Departure History.
 4. Kontak sosial/WhatsApp/email resmi NUN merupakan data konfigurasi konten frontend/CMS, bukan konstanta backend atau identity credential. Nilai yang diberikan Owner harus dimasukkan ke SiteConfiguration melalui onboarding/CMS dan diverifikasi/ditampilkan sesuai published revision.
 5. Target schema dalam dokumen tidak boleh dibaca sebagai kondisi `main`. Migration additive dan preflight tetap diperlukan untuk legacy KTP cleanup, exact-50% DP, participant lifecycle/cancellation, allocation/refund source ledger, CapacityAllocation FK correction, PaymentException, Team Directory, invitation/password reset, dan crew roster.
-6. Perlu final pemeriksaan seluruh 60 dokumen isi, link, endpoint, acceptance ID, serta test-to-use-case traceability. Inventaris 61 Markdown files (60 content docs + docs index) tetap konsisten.
+6. Perlu final pemeriksaan seluruh 61 dokumen isi, link, endpoint, acceptance ID, serta test-to-use-case traceability. Inventaris head PR adalah 63 Markdown files (61 dokumen isi + 1 register audit + 1 docs index).
 
 ### Kesimpulan audit
 
@@ -823,7 +823,7 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 ### Validasi PR
 
 - PR #81 tetap Draft/open/unmerged.
-- Final sweep memeriksa seluruh 60 dokumen isi + indeks `docs/README.md` untuk konsistensi keputusan lintas domain dan frontend; empat dokumen Product/Feature Scope/Reference/Website IA tidak menunjukkan konflik pada pemeriksaan cross-cutting ini. Pemeriksaan manual mendalam per area tetap harus dipertahankan sebagai acceptance review sebelum global sign-off.
+- Pemeriksaan cross-cutting sebelumnya mencakup 61 dokumen isi dan indeks `docs/README.md`; empat dokumen Product/Feature Scope/Reference/Website IA tidak menunjukkan konflik pada pemeriksaan tersebut. Ini bukan pengganti pemeriksaan manual mendalam per area, dan register audit sendiri juga harus direview sebelum global sign-off.
 - SiteConfiguration snapshot/API diperluas secara dokumentatif untuk `contact.email`, `social.instagramUrl`, dan `social.tiktokUrl` selain `contact.whatsappNumber`; URL sosial dibatasi HTTPS + host resmi. Ditambahkan CMS-SITE-003..006 dan traceability. Tidak ada kolom DB baru karena semua nilai berada pada `content_snapshot` JSONB.
 - Kontak resmi NUN diterima sebagai seed data frontend/CMS; WhatsApp harus dinormalisasi E.164 dan diverifikasi sebelum publish produksi. Tidak menjadi konstanta backend.
 - CTA Team Directory diselaraskan: label “Konsultasi Private Trip”; pesan menyebut nama profil saja, tanpa jabatan/peran.
@@ -833,7 +833,7 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
 
-- Pemeriksaan seluruh 61 file Markdown pada PR (60 dokumen isi + indeks) dilakukan untuk menemukan drift pada keputusan DP, KTP, unpaid share, ABORTED, refund/payout, CTA Team Directory, dan batas operasional V1.
+- Pemeriksaan cross-cutting terhadap inventaris PR yang saat itu berjumlah 63 file Markdown (61 dokumen isi + register audit + indeks) digunakan untuk mencari drift pada keputusan DP, KTP, unpaid share, ABORTED, refund/payout, CTA Team Directory, dan batas operasional V1. Pemeriksaan tersebut tidak menggantikan audit penuh setiap dokumen.
 - Ditemukan gap baru: frontend integration spec menyebut Instagram, TikTok, dan email publik berasal dari SiteConfigurationRevision, sementara allowlist API/Data Dictionary/Logical Schema sebelumnya hanya mendefinisikan WhatsApp. Gap ditutup dengan field JSON snapshot `contact.email`, `social.instagramUrl`, `social.tiktokUrl`, validasi email/E.164, HTTPS-only dan platform-host allowlist; public response hanya membaca published snapshot.
 - CMS-SITE-003..006 menguji URL/contact invalid, draft isolation, publish/remove, public response, dan cache invalidation. Traceability CMS-001..006 merujuk acceptance IDs tersebut.
 - Kontak yang diterima Owner: Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, email `nalurinegriadventureindonesia@gmail.com`. Data menjadi seed SiteConfiguration/CMS, bukan hardcoded frontend/backend constants. Format E.164 WhatsApp yang diperkirakan `+6285782002725` harus dikonfirmasi saat onboarding.
