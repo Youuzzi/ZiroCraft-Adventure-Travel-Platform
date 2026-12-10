@@ -22,7 +22,7 @@
 | SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implementasikan DepartureCrewRosterEntry sederhana sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai melalui PR #29; pengujian PostgreSQL multi-client lulus |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; expiry challenge tetap diverifikasi melalui pencarian unique session token | Selesai melalui PR #29; catalog assertion lulus |
-| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, delapan association-purpose guard pada baseline `main` dan target guard kesembilan untuk bukti RETURN_FUNDS pada PaymentException, publication/claim protections; RestrictedEvidence tetap terpisah | Database diimplementasikan melalui PR #46; gerbang runtime dan lingkungan target masih harus dipenuhi |
+| SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, lima purpose-association triggers pada baseline `main`, satu target purpose-association trigger tambahan untuk Team Directory, serta typed financial-claim target PaymentException yang terpisah; RestrictedEvidence tetap terpisah | Database diimplementasikan melalui PR #46; gerbang runtime dan lingkungan target masih harus dipenuhi |
 
 Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounded context agar review, strategi rollback, dan ownership tetap jelas.
 
@@ -185,7 +185,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ### 7.1 Implemented schema baseline
 
-Migration Prisma/SQL `20261207150000_sg008_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, delapan association-purpose guard baseline, financial claim binding, dan pemeriksaan publikasi berbasis purpose. Guard kesembilan untuk `PaymentExceptionResolution` RETURN_FUNDS merupakan target migration additive bersama `payment_exception_id` pada upload intent. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
+Migration Prisma/SQL `20261207150000_sg008_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_id` untuk `PaymentExceptionResolution` RETURN_FUNDS menambah typed financial-claim validation setelah tabel PaymentException tersedia; ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
 
 ### 7.2 Proposed V1 purpose vocabulary
 
@@ -239,7 +239,7 @@ Rate limiting PostgreSQL yang persisten dan perilaku expiry MFA challenge merupa
 2. IDENTITY-001: matangkan policy dokumen identitas generik, model/version persistence, migration kompatibilitas, dan acceptance tests sesuai [Rekonsiliasi Desain Schema Identity dan Roster](./schema-design-reconciliation-identity-and-roster.md).
 3. API-ACCESS-001: review dan migration additive `PublicBookingAccessGrant` sesuai §2.4.1 sebelum kontrak API Booking difinalisasi.
 4. API-ACCESS-002: desain grant Request-scoped, endpoint public read Request/Offer, dan accept/decline telah ditetapkan; migration, expiry/revocation worker, dan runtime belum dibuat.
-5. PAY-EXCEPTION-001: desain PaymentException, PaymentExceptionApplication, PaymentExceptionResolution, endpoint Admin, dan acceptance test telah ditetapkan; migration dan runtime persistence belum dibuat. Migration membuat tabel exception/resolution terlebih dahulu, lalu menambah `media_asset_upload_intents.payment_exception_id` beserta FK/CHECK dan association guard kesembilan untuk proof RETURN_FUNDS.
+5. PAY-EXCEPTION-001: desain PaymentException, PaymentExceptionApplication, PaymentExceptionResolution, endpoint Admin, dan acceptance test telah ditetapkan; migration dan runtime persistence belum dibuat. Migration membuat tabel exception/resolution terlebih dahulu, lalu menambah `media_asset_upload_intents.payment_exception_id` beserta FK/CHECK dan typed financial-claim validation untuk proof RETURN_FUNDS (bukan purpose-association guard).
 
 Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
 
