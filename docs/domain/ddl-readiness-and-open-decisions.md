@@ -38,14 +38,14 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 |---|---|---|
 | Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking tepat 50%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
 | Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Tidak melunasi sampai H-3 menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund. |
-| Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
-| Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
+| Kebijakan refund | Persentase/policy pembatalan peserta yang telah dikonfirmasi disimpan sebagai policy berversi dan snapshot Booking; jangan seed angka contoh | NUN menyediakan/menyetujui redaksi konten final untuk dipublikasikan dan ditampilkan sebelum checkout; persentase bisnis tidak menunggu keputusan ulang |
+| Pembatalan dan forfeiture | Pembatalan peserta mengikuti jadwal refund/forfeiture yang telah dikonfirmasi; pembatalan Departure oleh NUN mengikuti 100% refund atau reschedule tanpa biaya; remedy setelah TripExecution ABORTED adalah SOP offline | Pertahankan policy/snapshot dan lifecycle terpisah; tidak ada persentase biaya pembatalan baru yang menunggu keputusan NUN untuk V1 |
 | Pilihan FULL/DP | Payment plan tersimpan pada kewajiban | CONFIRMED: semua produk Open Trip dan Private Trip mendukung DP; FULL tetap tersedia |
 | Booking/payment-instruction expiry | Deadline instruksi awal FULL/DEPOSIT ditetapkan 15 menit sejak instruksi berhasil diterbitkan; `validUntil` dari server adalah otoritas | Implementasikan expiry atomik, pelepasan kapasitas sekali, revoke instruksi, dan rekonsiliasi pembayaran terlambat tanpa auto-reactivation; kebijakan H-3 tetap dipisahkan |
 | Private Trip temporary hold | Tidak ada hold default; request/offer tidak menahan kapasitas | Jika ingin hold, tentukan durasi, trigger, pelepasan, dan expiry sebelum fitur diaktifkan |
-| Laporan Finance | Catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan | Definisikan kas/akrual, pengakuan pendapatan, periode, pajak, dan format laporan sebelum menyebutnya laporan akuntansi formal |
+| Laporan Finance | Finance V1 adalah finance-lite: catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan; bukan general ledger atau mesin akuntansi/pajak | Jangan menyebut output V1 sebagai laporan akuntansi formal; kas/akrual, pengakuan pendapatan, pajak, dan format akuntansi formal berada di luar scope V1 |
 
-## 4. Keputusan bisnis yang masih harus ditutup sebelum go-live
+## 4. Rekonsiliasi baseline dan gerbang engineering sebelum go-live
 
 ### 4.1 Model Departure Private Trip
 - [x] Model mendukung satu atau beberapa rombongan per Departure tanpa kardinalitas hardcoded.
