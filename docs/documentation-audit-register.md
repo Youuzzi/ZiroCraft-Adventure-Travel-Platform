@@ -751,3 +751,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 - Initial migration `20261205080000_initial_schema` membuat unique index `bookings_id_departure_id_key` dari Prisma `@@unique([id, departure_id])`; integrity migration menambahkan `capacity_allocations_booking_departure_fkey` yang menggunakannya.
 - Target migration forward-only harus melepas composite FK lebih dahulu, lalu unique index pendukung, dan menghapus deklarasi `@@unique([id, departure_id])` dari Prisma schema. Dua FK independen CapacityAllocation tetap dipertahankan. Preflight memeriksa tidak ada FK lain yang bergantung pada unique index tersebut.
+
+## Refund payout fan-in — operator cancellation — 10 Desember 2026
+
+- Diperjelas bahwa satu resolution dapat mencakup beberapa Refund peserta dan sumber transaksi. Scheduling hanya menyelesaikan resolution setelah seluruh Refund PAID, menggunakan event `refund.payout.succeeded.v1` dan Payment query port; duplicate event idempoten.
+- Ditambahkan acceptance test SCH-CANCEL-017 dan traceability.
