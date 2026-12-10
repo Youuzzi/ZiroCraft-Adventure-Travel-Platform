@@ -61,3 +61,11 @@ Audit alur Private Trip Request → revisi Offer → pembacaan dan keputusan pel
 - Kanal/bukti penerimaan Offer dan detail aktor dapat ditingkatkan nanti tanpa mengubah invariant konversi; jangan mengarang model akun eksternal sekarang.
 - Kebijakan pembatalan/refund peserta telah dikonfirmasi pada Register Keputusan Bisnis: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; reschedule maksimal satu kali, minimal H-7, gratis, harga sama, sesuai ketersediaan. Audit Private Trip ini tidak mengubah policy tersebut.
 - Schema constraint yang sudah ada bukan bukti runtime siap. Endpoint Request/Offer, grant cookie, acceptance transaction, locking, idempotency, konversi Booking, dan kapasitas tetap harus diimplementasikan serta diuji sebelum modul dinyatakan siap.
+
+## Audit lanjutan — Private Trip acceptance/expiry race — 10 Desember 2026
+
+- Acceptance wajib memeriksa `valid_until` menggunakan database time di dalam transaksi; status Offer EXPIRED yang belum dipersist oleh worker tidak boleh memungkinkan acceptance kedaluwarsa.
+- Acceptance dan expiry/close mengunci parent Request sebelum grant dan Offer. Request/Offer/Departure/Booking/participant/snapshot/PaymentObligation/GROUP allocation/Offer ACCEPTED + accepted_at/Request CONVERTED/grant revocation/AuditEvent/Outbox harus commit atomik.
+- Dua revisi Offer pada Request yang sama diserialisasi melalui parent Request lock dan dilindungi partial UNIQUE satu ACCEPTED per Request; satu Offer juga hanya menghasilkan satu Booking.
+- Allocation GROUP tetap satu unit per Booking, terpisah dari jumlah peserta; concurrent acceptance pada Departure GROUP berbagi kapasitas dengan conditional update/row lock.
+- Ditambahkan acceptance tests BKG-PRIVATE-OFFER-017..022. Tidak ada akun pelanggan, OTP, magic link, capacity hold sebelum acceptance, atau runtime implementation yang diklaim tersedia.
