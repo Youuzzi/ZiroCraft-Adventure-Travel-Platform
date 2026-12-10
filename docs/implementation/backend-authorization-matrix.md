@@ -155,10 +155,10 @@
 | `finance.report.download` | Download successful export | Fresh step-up per policy; requester/resource scope; SUCCEEDED + not expired; short-lived private URL; audit download |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
 | `outbox.read` | Memantau Outbox metadata | Payload/error redacted; no secrets/PII |
-| `outbox.replay` | Replay DEAD_LETTER Outbox | Fresh step-up, reason, immutable event identity, audit |
+| `outbox.replay` | Replay DEAD_LETTER Outbox | Fresh step-up, reason, Idempotency-Key, immutable event identity/payload/deduplication key, audit; only DEAD_LETTER may transition to RETRY_WAIT |
 | `notification.delivery.read` | Membaca delivery metadata | Recipient masked/normalized; no provider secrets |
 | `notification.template.read` | Membaca template notification | Provider credentials tidak ditampilkan |
-| `notification.template.manage` | Mengubah template notification | Template validation/versioning and audit |
+| `notification.template.manage` | Membuat/mengubah template notification | Idempotency-Key; PUT requires `expectedUpdatedAt` optimistic concurrency; channel/content validation, unique `(code, channel)`, AuditEvent; provider credentials never editable/readable |
 | `evidence.intake` | Terima/claim Restricted Evidence generik bila diaktifkan oleh policy instalasi | Service/use-case only; subject scope, scan CLEAN, retention policy; tidak digunakan untuk foto KTP/checkout NUN V1 dan bukan grant pencarian/download Admin |
 | `legal_hold.read` | Membaca Legal Hold cases | Subject-scoped access |
 | `legal_hold.manage` | Membuat/menutup Legal Hold | Fresh step-up, reason/authority, audit |
