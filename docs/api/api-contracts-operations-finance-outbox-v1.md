@@ -226,7 +226,7 @@ Retention worker harus:
 - lock/recheck `LegalHoldSubject` untuk `retention_subject_id` pada destructive transaction boundary; hold aktif atau state hold tidak dapat diverifikasi berarti no-action/retry;
 - menghapus/menganonimkan sesuai policy dan data classification;
 - memproses deletion propagation ke object storage/index/cache melalui Outbox; consumer wajib recheck Legal Hold sebelum setiap target eksternal dan menahan target tersisa bila hold aktif;
-- mencatat AuditEvent tanpa menyalin PII; assignment hanya COMPLETED setelah seluruh target terkonfirmasi; hold selama propagation menempatkan assignment ON_HOLD;
+- mencatat AuditEvent tanpa menyalin PII; assignment hanya COMPLETED setelah seluruh target terkonfirmasi; hold selama propagation menempatkan assignment ON_HOLD dan Outbox target yang belum diproses tetap RETRY_WAIT; setiap target memiliki OutboxMessage idempoten dengan opaque reference tanpa PII, dan assignment COMPLETED hanya setelah seluruh target PROCESSED serta propagation counts sama;
 - menghormati backup retention yang terpisah dan tidak menjanjikan restore data yang telah dihapus secara permanen.
 
 ## 9. Penambahan katalog permission
