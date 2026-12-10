@@ -583,3 +583,41 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Perubahan Staff Lifecycle & Session Revocation sudah tercatat pada PR #81 dan seluruh kontrak lintas dokumen diperbarui.
 - Tidak ada workflow `pull_request` yang terdaftar untuk head sebelum pembaruan register ini; CI tidak diklaim lulus.
 - PR tetap Draft/open/unmerged; semua perubahan tetap dokumentasi, tanpa Prisma, migration, database, atau runtime.
+
+
+## Audit Password Recovery & Owner Bootstrap — 10 Desember 2026
+
+### Temuan
+
+- Use case IAM-012 hanya menyebut "verified recovery context" tanpa kontrak reset request/confirmation, enumeration resistance, token lifecycle, delivery secrecy, session invalidation, dan MFA preservation.
+- First Owner bootstrap disebut sebagai authorized operator tetapi belum membedakan deployment bootstrap dari Admin invitation API; belum ada idempotency/concurrency lock, fixed role assignment, atau completion marker.
+- Last privileged operator recovery masih hanya disebut sebagai unresolved security policy gate tanpa prosedur minimum dan bukti acceptance.
+
+### Keputusan kontrak
+
+- Password reset self-service untuk User ACTIVE + email verified. Reset request selalu generik; token acak hash-only, single-use, 15 menit, satu outstanding per User, resend me-revoke token sebelumnya.
+- Reset confirmation mengonsumsi token, mengganti password, revoke semua session termasuk MFA_PENDING, dan menulis AuditEvent atomik; tidak auto-login dan tidak mengubah MFA. Password change memakai current password + same-session TOTP step-up bila MFA enabled, lalu revoke semua session.
+- Tidak ada Admin endpoint untuk menetapkan password staf lain. Password policy baseline: 12–128 karakter, no silent truncation, common/breached password block bila checker tersedia, memory-hard versioned hasher; tidak ada composition rules atau forced periodic rotation.
+- First Owner hanya melalui one-time ZiroCraft deployment/bootstrap command non-HTTP, authorized deployment identity, fixed versioned Owner role, hash-only invitation, BOOTSTRAP AuditEvent, DB advisory lock, dan completion marker non-secret di app_settings. Invitation acceptance menetapkan password dan mengaktifkan akun.
+- Last privileged operator recovery memakai two-person break-glass runbook: independent installation-owner verification, requester/approver berbeda, time-bound scoped deployment identity, forced MFA re-enrollment, session revocation, immutable BOOTSTRAP audit, dan post-event review. Belum ada API/runtime; tooling/runbook approval adalah production gate.
+- Tidak ada bypass MFA, default/shared password, direct SQL credential mutation, dummy account, atau reopen bootstrap marker.
+
+### Dokumen diperbarui
+
+- Identity & Security Implementation Specification
+- API Contracts V1
+- Authentication & Authorization
+- Backend Authorization Matrix
+- Backend Use Case Catalog
+- Backend Testing Specification
+- Backend Data Traceability
+- PostgreSQL Data Dictionary, Logical Schema, dan DDL Design
+- User Status Lifecycle Catalog
+- Implementation Readiness Matrix
+
+### Acceptance coverage
+
+- IAM-PASS-001..014
+- IAM-BOOT-001..012
+
+**Status:** kontrak password recovery dan Owner bootstrap diperinci lintas dokumen. PasswordResetToken migration/Prisma, secure email delivery, bootstrap command, break-glass tooling/runbook, endpoints, dan runtime tests belum diimplementasikan atau diverifikasi pada main.
