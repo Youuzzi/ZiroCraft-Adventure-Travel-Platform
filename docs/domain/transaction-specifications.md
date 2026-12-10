@@ -146,7 +146,7 @@ Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkrip
 
 > Detail checkout, data peserta, akses Booker, transaksi, dan kriteria penerimaan: [Desain SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md). Checkout context dan slot peserta adalah state intake sementara; tidak ada upload foto KTP.
 
-### 4.2.1 Urutan transaksi Booking
+#### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim IdempotencyRecord.
 2. Untuk Open Trip, kunci Departure. Untuk Private Trip, gunakan urutan khusus PrivateTripRequest → PrivateTripOffer → Departure.
