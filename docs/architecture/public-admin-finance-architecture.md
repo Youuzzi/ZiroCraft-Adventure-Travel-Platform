@@ -23,7 +23,7 @@ Pembagian kepemilikan konten dan data:
 - **Scheduling:** Departure, jadwal, ketersediaan, dan Capacity.
 - **Booking/Payment:** data pemesanan, data peserta, checkout, instruksi pembayaran, dan status transaksi.
 
-NUN mengisi dan mengelola konten bisnis melalui CMS/Admin setelah handoff. API publik hanya menyajikan data yang memang berstatus publik/terbit. Endpoint publik tidak boleh mengekspos draft, data pemesan/peserta, bukti pembayaran, catatan internal, data kru privat, atau laporan Finance. Artikel/blog publik dan halaman profil tim bukan bagian V1.
+NUN mengisi dan mengelola konten bisnis melalui CMS/Admin setelah handoff. API publik hanya menyajikan data yang memang berstatus publik/terbit. Endpoint publik tidak boleh mengekspos draft, data pemesan/peserta, bukti pembayaran, catatan internal, data kru privat, atau laporan Finance. Artikel/blog publik bukan bagian V1. Direktori profil tim/pemandu publik termasuk V1 sebagai konten terstruktur CMS dengan daftar, filter, halaman detail, dan CTA WhatsApp; pengelolaannya tidak mengubah batas antara TeamMemberProfile (CMS) dan CrewProfile/roster operasional.
 
 ## 3. Satu Admin Dashboard
 
