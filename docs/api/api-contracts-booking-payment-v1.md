@@ -294,27 +294,27 @@ Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstruct
 
 ### 4.4 Pembayaran otomatis melalui Midtrans — NUN V1
 
-NUN V1 menggunakan Midtrans sebagai jalur pembayaran pelanggan. Pelanggan tidak mengunggah foto struk, screenshot QRIS, bukti transfer, atau file pembayaran lain. Tidak ada endpoint publik \`payment-proof-upload-intents\`, \`payment-submissions\`, atau akses binary \`PAYMENT_PROOF\` untuk checkout NUN V1.
+NUN V1 menggunakan Midtrans sebagai jalur pembayaran pelanggan. Pelanggan tidak mengunggah foto struk, screenshot QRIS, bukti transfer, atau file pembayaran lain. Tidak ada endpoint publik `payment-proof-upload-intents`, `payment-submissions`, atau akses binary `PAYMENT_PROOF` untuk checkout NUN V1.
 
-Backend membuat instruksi/transaksi provider berdasarkan PaymentObligation dan payment stage FULL, DEPOSIT, atau BALANCE. \`order_id\`/provider reference harus terikat pada satu Booking, PaymentObligation, dan stage; nominal/currency ditentukan backend dan tidak pernah diterima sebagai nilai otoritatif dari browser.
+Backend membuat instruksi/transaksi provider berdasarkan PaymentObligation dan payment stage FULL, DEPOSIT, atau BALANCE. `order_id`/provider reference harus terikat pada satu Booking, PaymentObligation, dan stage; nominal/currency ditentukan backend dan tidak pernah diterima sebagai nilai otoritatif dari browser.
 
 Notifikasi provider diproses melalui adapter Midtrans terautentikasi:
 - Validasi signature/authenticity, provider, order/reference, nominal, currency, status provider yang diakui, dan timestamp transaksi.
 - Verifikasi status melalui Get Status API bila callback tidak lengkap, meragukan, tidak berurutan, atau perlu rekonsiliasi. Redirect/return browser bukan bukti pembayaran.
 - Deduplikasi event provider dengan idempotency scope yang stabil dan unique provider transaction reference. Callback berulang tidak membuat transaksi/alokasi ganda.
-- \`received_at\` berasal dari timestamp transaksi provider yang tervalidasi, bukan waktu webhook diterima.
+- `received_at` berasal dari timestamp transaksi provider yang tervalidasi, bukan waktu webhook diterima.
 - PaymentTransaction hanya diakui bila status provider sukses dan nominal/currency/stage cocok dengan instruksi aktif. Ketidaksesuaian atau callback atas Booking yang sudah EXPIRED/CANCELLED masuk PaymentException/reconciliation; tidak mengaktifkan Booking atau kapasitas otomatis.
 - Provider callback tidak boleh mengirim status Booking/PaymentObligation yang akan langsung dipercaya; backend menghitung transisi dari fakta provider yang tervalidasi.
 
 ### 4.5 Rekam transaksi dan audit Finance
 
-PaymentTransaction merupakan fakta uang yang diakui dan menjadi sumber Finance CMS. Simpan referensi provider/order, stage, amount, currency, status/fakta settlement yang relevan, \`received_at\`, serta relasi Booking/PaymentObligation. Simpan metadata event/idempotency dan AuditEvent yang cukup untuk menelusuri callback serta hasil validasi; jangan menyimpan secret, full raw payload yang tidak diperlukan, atau PII berlebihan pada log/AuditEvent.
+PaymentTransaction merupakan fakta uang yang diakui dan menjadi sumber Finance CMS. Simpan referensi provider/order, stage, amount, currency, status/fakta settlement yang relevan, `received_at`, serta relasi Booking/PaymentObligation. Simpan metadata event/idempotency dan AuditEvent yang cukup untuk menelusuri callback serta hasil validasi; jangan menyimpan secret, full raw payload yang tidak diperlukan, atau PII berlebihan pada log/AuditEvent.
 
 PaymentTransactionParticipantAllocation tetap dibuat immutable oleh backend dari price snapshot dan stage. Jumlah seluruh alokasi harus sama persis dengan nominal PaymentTransaction. Finance membaca PaymentTransaction, allocation, PaymentException, Refund/Payout, dan reconciliation; Finance tidak mengubah source facts atau memutuskan status pembayaran.
 
 ### 4.6 Batas MediaAsset pembayaran
 
-\`PAYMENT_PROOF\` dan PaymentSubmission merupakan capability generik untuk instalasi yang secara eksplisit memakai metode pembayaran manual; keduanya tidak digunakan atau diaktifkan pada NUN V1 Midtrans. Jangan membuat MediaAsset, upload intent, atau storage object untuk bukti transaksi Midtrans. \`REFUND_PROOF\` tetap digunakan bila NUN melakukan refund/return-funds secara manual dan membutuhkan bukti payout yang diunggah Admin.
+`PAYMENT_PROOF` dan PaymentSubmission merupakan capability generik untuk instalasi yang secara eksplisit memakai metode pembayaran manual; keduanya tidak digunakan atau diaktifkan pada NUN V1 Midtrans. Jangan membuat MediaAsset, upload intent, atau storage object untuk bukti transaksi Midtrans. `REFUND_PROOF` tetap digunakan bila NUN melakukan refund/return-funds secara manual dan membutuhkan bukti payout yang diunggah Admin.
 
 ## 6. Exception pembayaran dan rekonsiliasi dana
 
