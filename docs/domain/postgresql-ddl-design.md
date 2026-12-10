@@ -145,7 +145,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `faq_items` | — | CHECK sort_order >= 0; draft source only; public FAQ is in SiteConfigurationRevision snapshot |
 | `navigation_menus` | — | UNIQUE `code`; draft source only; public navigation is in SiteConfigurationRevision snapshot |
 | `navigation_items` | `menu_id → navigation_menus`, `parent_id → navigation_items` nullable | CHECK sort_order >= 0; self-parent dilarang; siklus tree dicegah di service; draft source only |
-| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE storage_key; CHECK purpose allowlist (CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT) and purpose/visibility matrix; immutable purpose/storage identity; public delivery requires CMS_CONTENT/CATALOG_CONTENT + CLEAN + PUBLIC + published revision |
+| `media_assets` | `uploaded_by_user_id → users` nullable | UNIQUE storage_key; CHECK purpose allowlist (CMS_CONTENT, CATALOG_CONTENT, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT) and purpose/visibility matrix; immutable purpose/storage identity; public delivery requires CMS_CONTENT/CATALOG_CONTENT + CLEAN + PUBLIC + published revision (Page/SiteConfiguration/TeamMemberProfile/TravelProduct) |
 | `media_asset_upload_intents` | `media_asset_id,purpose → media_assets(id,purpose)`, optional typed `booking_id`, `refund_payout_attempt_id`, `expense_id`, and target `payment_exception_id` (additive migration not yet in main), `created_by_user_id → users` | UNIQUE media_asset_id and (media_asset_id,purpose); target-shape/status CHECKs memastikan target sesuai purpose; target `payment_exception_id` memerlukan migration additive yang belum ada di main; `REFUND_PROOF` dapat menargetkan RefundPayoutAttempt atau PaymentException (tepat satu); indexes status/expiry and purpose/status/uploaded; one-time financial claim; no CMS/Catalog financial target mixing |
 | `gallery_albums` | — | UNIQUE lower(slug); CHECK status IN ('DRAFT','PUBLISHED','UNPUBLISHED'); hanya menjadi sumber draft sampai snapshot publikasi galeri dipasang pada revision |
 | `gallery_items` | `album_id → gallery_albums`, `media_asset_id → media_assets` | CHECK sort_order >= 0; index album/order; draft source only |
@@ -357,13 +357,13 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
 - add-on dipilih hanya jika tersedia untuk travel product terkait;
 - tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;
-- API CMS publik hanya membaca `owner.published_revision_id` saat status PUBLISHED; preview Admin hanya membaca `current_draft_revision_id`; kalkulasi harga Booking menggunakan snapshot TravelProduct yang telah dipublikasikan, bukan tabel draft yang masih dapat berubah.
+- API CMS publik hanya membaca `owner.published_revision_id` saat status PUBLISHED (untuk TeamMemberProfile status ACTIVE); preview Admin hanya membaca `current_draft_revision_id`; kalkulasi harga Booking menggunakan snapshot TravelProduct yang telah dipublikasikan, bukan tabel draft yang masih dapat berubah.
 
 Jangan menggunakan CHECK yang memanggil query ke tabel lain; PostgreSQL tidak menjamin integritas lintas baris dengan pola tersebut.
 
 ## 7. Strategi immutable dan audit
 
-- Konten revision Page/TravelProduct/SiteConfiguration yang telah dipublikasikan bersifat immutable. Satu-satunya perubahan state revision yang diizinkan setelah publish adalah PUBLISHED → SUPERSEDED; asosiasi media revision yang telah dipublikasikan tidak dapat ditambah, diubah, atau dihapus.
+- Konten revision Page/TravelProduct/SiteConfiguration/TeamMemberProfile yang telah dipublikasikan bersifat immutable. Satu-satunya perubahan state revision yang diizinkan setelah publish adalah PUBLISHED → SUPERSEDED; asosiasi media revision yang telah dipublikasikan tidak dapat ditambah, diubah, atau dihapus.
 - Konten PrivateTripOffer dan offer line menjadi immutable saat SENT. Hanya status lifecycle Offer dan `accepted_at` yang boleh berubah satu kali dari SENT ke hasil terminal.
 - PaymentTransaction, PaymentVerification, RefundPayout, BookingStatusHistory, BookingPriceSnapshot, BookingRefundPolicySnapshot, DepartureHistory, FinanceAdjustment, ReconciliationRecord, and AuditEvent are append-only.
 - RefundPayoutAttempt dan NotificationDeliveryAttempt hanya mengizinkan satu finalisasi hasil (PENDING/STARTED → SUCCEEDED/FAILED); identitas dan nominal attempt bersifat immutable serta attempt tidak dapat dihapus.
