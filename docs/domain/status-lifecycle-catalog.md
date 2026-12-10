@@ -20,6 +20,9 @@ Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
 - ACTIVE → SUSPENDED atau DISABLED.
 - SUSPENDED → ACTIVE atau DISABLED.
 - DISABLED terminal. Login hanya untuk ACTIVE.
+- Invitation acceptance adalah satu-satunya transisi INVITED→ACTIVE; aktivasi mengonsumsi invitation token sekali pakai dan menetapkan password baru.
+- ACTIVE→SUSPENDED/DISABLED mencabut seluruh session, termasuk MFA_PENDING, dalam transaksi yang sama dengan perubahan status dan AuditEvent.
+- SUSPENDED→ACTIVE tidak memulihkan session/cookie/challenge lama; pengguna harus login ulang. DISABLED tidak memiliki jalur reaktivasi V1.
 - Account lockout sementara dan MFA step-up adalah kontrol auth/session, bukan status user.
 
 ### 2.2 Booking
