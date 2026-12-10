@@ -535,15 +535,24 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Uji batch adjustment append-only: minimal dua peserta berbeda, jumlah delta nol, satu Booking/transaksi sumber, saldo net peserta tidak negatif, total alokasi tetap sama dengan transaksi sumber, batch atomik/idempoten, dan ledger alokasi lama tidak berubah. Uji single-sided/non-zero-sum batch harus ditolak.
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
-### 15.2 Forfeiture H-3 dan pembatalan H-0
+### 15.2 Forfeiture H-3, expiry instruksi awal, dan worker Booking
+
 - Peserta ACTIVE yang masih memiliki remainingAmount saat H-3 berubah menjadi FORFEITED; slot dan paid-share hangus tanpa refund, unpaid remainder tidak lagi ditagih, peserta lain yang telah lunas tetap ACTIVE.
 - Peserta lain dalam Booking yang sama tetap aktif bila kewajibannya terpenuhi.
 - H-0 cancellation menghasilkan refund 0%, status peserta terminal, dan slot hangus.
 - Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
 - Callback/payment yang terlambat tidak boleh mengaktifkan kembali peserta atau Booking secara otomatis.
 - Pastikan atribusi paid-share, rounding, forfeiture, dan rekonsiliasi agregat tidak membuat total alokasi peserta melebihi PaymentTransaction/PaymentObligation.
+- **BKG-LIFECYCLE-001 — initial instruction deadline:** sebelum PaymentInstruction.valid_until (issued_at + 15 menit), worker tidak mengubah Booking, instruction, atau allocation. Setelah deadline tanpa pembayaran tepat waktu yang diakui, Booking menjadi EXPIRED, instruction awal ACTIVE menjadi REVOKED, dan CapacityAllocation ACTIVE menjadi RELEASED dalam satu transaksi.
+- **BKG-LIFECYCLE-002 — exactly-once expiry:** worker diulang atau berjalan paralel; Booking hanya ditransisikan sekali, allocation counter berkurang sekali, serta satu set BookingStatusHistory/AuditEvent/Outbox yang konsisten tercatat.
+- **BKG-LIFECYCLE-003 — authenticated provider time:** callback yang diterima setelah deadline tetapi memiliki provider transaction timestamp terautentikasi sebelum deadline tidak salah diklasifikasikan sebagai late payment. Jika Booking sudah EXPIRED dan allocation RELEASED, tidak ada reaktivasi atau reacquisition otomatis; kasus direkonsiliasi Admin.
+- **BKG-LIFECYCLE-004 — genuinely late/ambiguous payment:** timestamp provider setelah deadline atau bukti waktu tidak tepercaya masuk PaymentException/reconciliation; tidak membuat Booking CONFIRMED, tidak mengubah PaymentObligation menjadi PAID, dan tidak mengambil kapasitas kembali otomatis.
+- **BKG-LIFECYCLE-005 — H-3 participant forfeiture:** pada H-3, hanya BookingParticipant ACTIVE dengan remainingAmount > 0 menjadi FORFEITED; paid-share hangus, unpaid remainder dikeluarkan dari collectibleBalance, peserta yang telah lunas tetap ACTIVE, dan tidak dibuat Refund.
+- **BKG-LIFECYCLE-006 — H-3 idempotency/concurrency:** dua worker atau worker yang berlomba dengan cancellation/payment verification menghasilkan satu state terminal yang sah, satu efek kapasitas bila memang relevan, dan tidak ada double forfeiture/refund/audit/outbox.
+- **BKG-LIFECYCLE-007 — BALANCE deadline separation:** instruksi BALANCE tidak mewarisi expiry 15 menit instruksi awal. H-3 adalah deadline pelunasan peserta, bukan instruksi expiry baru; worker tidak mengubah Booking menjadi EXPIRED hanya karena instruksi BALANCE berumur 15 menit.
 
-### 15.3 Reschedule
+### 15.3 Reschedule Booking
+
 - Reschedule atas permintaan pelanggan memindahkan seluruh Booking dan semua peserta; pemindahan sebagian peserta tidak didukung V1.
 - Maksimal satu pemindahan Departure per Booking; permintaan pelanggan yang diterima setelah batas H-7 sebelum jadwal awal ditolak. RESCHEDULE dari pembatalan operator memakai resolution operator dan batas satu pemindahan yang sama.
 - Target harus kompatibel pada product/participation type/capacity unit, menyediakan Meeting Point yang sama, dan memiliki kapasitas.
@@ -551,15 +560,28 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - Uji alokasi tujuan lebih dahulu; jika tujuan penuh atau gagal, transaksi rollback dan alokasi asal tetap ACTIVE.
 - Uji allocation_sequence 1 untuk alokasi awal dan 2 untuk satu pemindahan; pemindahan kedua ditolak dan tidak membuat sequence ketiga.
 - Uji replay idempotency, konflik key sama dengan payload berbeda, dua reschedule bersamaan, dan audit aktor/alasan/Departure asal-tujuan.
+- **BKG-RESCHEDULE-001 — authorization and command boundary:** hanya Admin dengan booking.reschedule.manage, fresh MFA step-up, reason, dan Idempotency-Key dapat mencatat permintaan pelanggan; pelanggan tidak memiliki endpoint mutasi reschedule langsung.
+- **BKG-RESCHEDULE-002 — customer policy:** CUSTOMER_REQUEST hanya diterima ketika Departure asal PUBLISHED dan permintaan diterima paling lambat H-7; target harus sesuai product/participation type dan Meeting Point compatibility serta memiliki kapasitas.
+- **BKG-RESCHEDULE-003 — whole Booking and terminal participants:** semua peserta dan Booking dipindahkan bersama; peserta CANCELLED/FORFEITED tetap terminal dan tidak masuk manifest tujuan; participant_count/capacity snapshot tidak dikurangi.
+- **BKG-RESCHEDULE-004 — commercial immutability:** harga, BookingPriceSnapshot, refund-policy snapshot, add-on snapshot, dan PaymentObligation tidak berubah; tidak ada biaya tambahan, repricing, atau refund selisih.
+- **BKG-RESCHEDULE-005 — shared one-time limit:** setelah satu reschedule customer atau operator digunakan, jalur lain tidak dapat melakukan pemindahan kedua; operator path harus berasal dari DepartureCancellationResolution yang sah.
+- **BKG-RESCHEDULE-006 — rollback and replay:** target penuh, stale source, atau forced failure tidak mengubah Booking/source allocation/counter; replay idempotent mengembalikan hasil pertama dan payload berbeda konflik.
 
-### 15.4 Input NIK tanpa unggahan KTP
+### 15.4 Snapshot komersial Booking
+
+- **BKG-SNAPSHOT-001 — Open Trip source snapshot:** saat Open Trip checkout commit, Booking menyimpan product/package, harga efektif, currency, Meeting Point, itinerary, add-on, terms, dan refund-policy snapshot yang berasal dari pilihan/konfigurasi yang tervalidasi pada transaksi tersebut.
+- **BKG-SNAPSHOT-002 — Private Trip source snapshot:** saat Offer diterima, Booking mengambil nilai komersial dari Offer SENT yang diterima dan membekukan harga, currency, participant_count, Meeting Point, itinerary, line items, terms, dan policy yang disepakati; bukan membaca ulang harga master publik.
+- **BKG-SNAPSHOT-003 — master revision isolation:** perubahan atau publikasi baru pada Product, PricePackage, MeetingPoint, itinerary, add-on, atau refund policy setelah Booking commit tidak mengubah snapshot Booking yang sudah ada.
+- **BKG-SNAPSHOT-004 — atomicity and immutability:** kegagalan checkout/Offer acceptance me-rollback Booking, participant, snapshot, PaymentObligation, dan CapacityAllocation bersama-sama; snapshot historis tidak dapat diedit/dihapus melalui Admin API atau mutasi master.
+- Uji source-to-snapshot currency/amount consistency dan pastikan nilai Open Trip serta Private Trip tidak tercampur atau diambil dari source revision yang salah.
+### 15.5 Input NIK tanpa unggahan KTP
 - Checkout berhasil tanpa file identitas.
 - NIK divalidasi sebagai string 16 digit; angka nol di depan tidak hilang.
 - NIK disimpan terenkripsi, dimasking pada response/tampilan, dan tidak muncul di log, analytics, tracing, atau error telemetry.
 - API/UI tidak menyediakan endpoint, tombol, upload intent, scanner status, atau penyimpanan foto KTP.
 - Legacy upload KTP schema guard masih ada pada baseline `main` dan wajib dihapus melalui migration additive sebelum runtime checkout diaktifkan; test migrasi harus membuktikan constraint/trigger KTP_FRONT tidak lagi berlaku.
 
-### 15.5 Integrasi Midtrans
+### 15.6 Integrasi Midtrans
 - Sandbox menguji instruksi FULL, DEPOSIT, BALANCE, webhook signature, duplicate/replay, out-of-order, amount/currency mismatch, expiry, dan callback terlambat.
 - Browser redirect atau response frontend tidak dapat mengubah status pembayaran.
 - Merchant secret tidak pernah muncul di frontend, repository, atau log.
