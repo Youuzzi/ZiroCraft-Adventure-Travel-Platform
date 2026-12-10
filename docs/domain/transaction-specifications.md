@@ -66,7 +66,22 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 22. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
 23. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
-### 2.3 Module ownership dan command-port transaction
+### 2.3 Urutan lock khusus Legal Hold dan Retention
+
+Retention merupakan lock domain tersendiri dan tidak menambahkan Booking/payment lock ke urutan kanonis umum. Semua jalur Legal Hold dan destructive retention wajib mengikuti urutan berikut:
+
+1. Worker mengklaim satu `RetentionAssignment` due menggunakan row lock/lease dan `SKIP LOCKED`; assignment claim tidak boleh menahan transaksi saat memanggil storage/provider.
+2. Worker mengunci `RetentionSubject` terkait (`FOR UPDATE`).
+3. Worker mengunci/membaca seluruh `LegalHoldSubject` untuk retention subject tersebut, lalu `LegalHoldCase` terkait dalam urutan UUID menaik; status OPEN berarti hold aktif.
+4. Worker memvalidasi ulang assignment, immutable policy snapshot, due timestamp berbasis database time, typed source pointer, dan status hold. Hold aktif atau status hold tidak dapat diverifikasi menghasilkan no-action/ON_HOLD; tidak ada destructive DB mutation.
+5. Jika tidak ada hold, tindakan database DELETE/ANONYMIZE, pelepasan typed source pointer, perubahan assignment ke PROPAGATION_PENDING, AuditEvent, dan Outbox intent dilakukan atomik dalam transaksi yang sama. Tidak ada external I/O saat lock ditahan.
+6. Outbox consumer untuk setiap target eksternal wajib mengunci RetentionSubject lalu memeriksa ulang Legal Hold sebelum menghapus/mengubah object/index/cache. Hold yang sudah commit menghentikan target yang belum diproses dan menunda assignment; target yang telah selesai tidak dapat dipulihkan oleh hold yang datang belakangan.
+
+Pembuatan Legal Hold wajib mengunci semua RetentionSubject target dalam urutan UUID menaik sebelum memasukkan LegalHoldSubject; penutupan Legal Hold wajib mengunci semua RetentionSubject tertaut dalam urutan yang sama, lalu LegalHoldCase, sebelum mengubah status menjadi CLOSED. Dengan demikian worker, create, dan close memakai urutan RetentionSubject → LegalHoldSubject → LegalHoldCase dan tidak membentuk lock inversion. Insert case dan link subject tetap satu transaksi; kegagalan satu subject membatalkan seluruh batch. Untuk hold dengan banyak subject, lock seluruh subject secara terurut sebelum menulis link pertama.
+
+**Titik linearization:** hold yang commit sebelum transaksi destructive DB commit wajib menang dan membatalkan/no-op tindakan database. Hold yang commit setelah destructive DB commit tidak membalikkan perubahan database yang sudah commit, tetapi wajib menghentikan propagation eksternal yang belum berjalan. API/operasional tidak boleh menyatakan data yang sudah dihapus dapat dipulihkan oleh Legal Hold. Assignment baru berstatus COMPLETED hanya setelah seluruh target yang diwajibkan terkonfirmasi; hold selama propagation membuat assignment ON_HOLD dan menyisakan target yang belum diproses.
+
+### 2.4 Module ownership dan command-port transaction
 
 Setiap module hanya menulis tabel milik domainnya. Orchestrator boleh mengoordinasikan beberapa module dalam satu TransactionRunner/connection, tetapi perubahan ke tabel module lain wajib melalui application command port milik module tersebut; query lintas module menggunakan query port/read contract. Jangan menggunakan repository/Prisma model module lain untuk direct table write. Command ports menerima transaction context yang sama sehingga atomicity tidak berubah menjadi beberapa commit. Outbox/event dipakai untuk efek setelah commit seperti payout, notifikasi, dan sinkronisasi resolution.
 
@@ -82,7 +97,7 @@ Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: I
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
 
-### 2.4 Batas waktu dan retry
+### 2.5 Batas waktu dan retry
 
 Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengiriman notifikasi, atau kalkulasi eksternal dikerjakan di luar transaksi. Gunakan batas retry kecil dengan jitter untuk deadlock/serialization failure; jangan retry semua error database. Unique violation yang menunjukkan request duplikat harus dibaca sebagai hasil idempotensi atau konflik domain.
 
