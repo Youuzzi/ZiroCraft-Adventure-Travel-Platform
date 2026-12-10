@@ -118,7 +118,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Akun merchant Midtrans NUN belum tersedia. Pendaftaran dan verifikasi merchant dilakukan menggunakan identitas/dokumen usaha Owner; rekening pencairan menggunakan rekening atas nama Owner.
 - Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati, dengan metode pembayaran mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN. Biaya transaksi/provider ditanggung NUN.
 - Domain dan hosting **di luar** harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN.
-- Kontak resmi (WhatsApp, email, alamat, media sosial) akan dikirim Owner kemudian.
+- Kontak resmi untuk frontend telah diterima Owner pada 10 Desember 2026: Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, dan email `nalurinegriadventureindonesia@gmail.com`. Nilai tersebut menjadi seed `SiteConfiguration`/CMS, bukan konstanta backend; normalisasi WhatsApp ke E.164 dan verifikasi kanal dilakukan sebelum publish produksi. Alamat publik masih perlu dikonfirmasi bila ingin ditampilkan.
 - Identitas brand final, logo, dan aset brand dikumpulkan sebagai materi onboarding. UI/UX dan struktur website dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi.
 - Konten halaman, foto/video, paket, destinasi, itinerary, inclusions/exclusions, galeri, profil perusahaan, dan informasi bisnis dikelola NUN melalui CMS/Catalog setelah sistem tersedia.
 
@@ -129,7 +129,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi spesifik. Tidak ada upload foto KTP pada V1; peserta cukup memasukkan NIK.
 
 ### 3.5 Kesimpulan untuk pertemuan Owner
-Satu pertanyaan keputusan bisnis masih perlu diajukan: remedy bila perjalanan ABORTED setelah TripExecution dimulai (lihat OPEN DECISION di bagian akhir). Perlakuan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Item lain yang masih menunggu (kontak resmi, brand asset, dokumen merchant, detail domain/hosting) adalah materi onboarding/administrasi.
+Satu pertanyaan keputusan bisnis masih perlu diajukan: remedy bila perjalanan ABORTED setelah TripExecution dimulai (lihat OPEN DECISION di bagian akhir). Perlakuan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Kontak sosial/WhatsApp/email telah diterima sebagai seed konfigurasi frontend; brand asset, dokumen merchant, alamat publik (jika digunakan), serta detail domain/hosting tetap materi onboarding/administrasi.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
