@@ -97,6 +97,17 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - Aktor/permission untuk menyetujui pembatalan dan refund ditetapkan melalui desain RBAC dan separation of duties oleh ZiroCraft; tidak menjadi pertanyaan desain untuk NUN.
 - Aturan uang dan aturan kapasitas tetap terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
 
+## 4.6 Profil Tim dan Pemandu — tambahan scope 10 Desember 2026
+
+- [x] Keputusan scope V1 disetujui Owner dan termasuk nilai proyek Rp7.800.000; profil dikelola Admin sebagai konten CMS terstruktur.
+- [x] Bentuk aggregate konseptual ditetapkan: `TeamMemberProfile`, `TeamMemberProfileRevision`, dan `TeamMemberProfileRevisionMedia`; terpisah dari `CrewProfile` dan `DepartureCrewRosterEntry`.
+- [x] Field editorial, kategori, slug, status aktif/arsip, draft/published pointer, revision immutable, dan asosiasi media `CMS_CONTENT` terdokumentasi pada Logical Schema, Data Dictionary, dan DDL Design.
+- [x] Kontrak target Admin/public API, permission, audit, WhatsApp CTA, dan acceptance test tersedia pada dokumen terkait.
+- [ ] Persistence tersebut belum tersedia pada Prisma/schema `main`; jangan menyebut jumlah tabel main bertambah atau mengklaim modul telah diimplementasikan.
+- [ ] Lengkapi rekonsiliasi nama/tipe field, FK komposit owner-revision, status dan constraint publikasi, indeks slug/kategori/urutan, relasi media, migration additive, serta preflight terhadap database NUN sebelum implementasi runtime.
+- [ ] Tambahkan Prisma model, SQL migration, catalog assertions, repository/application services, API/OpenAPI, Admin UI, public directory/detail UI, dan PostgreSQL integration/security tests setelah gerbang Docs-First.
+- [ ] CTA hanya membuka WhatsApp dengan nomor resmi SiteConfiguration dan template NUN; tidak membuat Booking, PrivateTripRequest, Offer, kapasitas, pembayaran, atau assignment.
+
 ## 5. Verifikasi teknis setelah baseline migration
 
 | Area | Kondisi aktual | Pekerjaan tersisa |
