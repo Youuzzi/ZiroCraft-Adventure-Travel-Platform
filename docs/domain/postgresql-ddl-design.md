@@ -553,3 +553,30 @@ Bagian ini adalah target migration additive; bukan klaim bahwa tabel/constraint 
 - Suspend/disable mengunci User, memvalidasi expected current status, mengubah status, mengisi revoked_at untuk semua Session aktif termasuk MFA_PENDING, dan menulis AuditEvent dalam satu transaksi. Kegagalan AuditEvent membatalkan seluruh mutasi.
 - Revoke-all standalone mengunci User lalu mencabut seluruh Session; tidak menghapus row session. Reactivation hanya mengubah SUSPENDED→ACTIVE dan tidak menyentuh revoked session.
 - Tidak diperlukan auth_epoch pada baseline ini; sessions.revoked_at dan pemeriksaan status User adalah mekanisme invalidasi kanonis. Jangan menambahkan epoch/version invalidation kedua tanpa bukti kebutuhan.
+
+
+## Addendum — target DDL password reset dan first Owner bootstrap
+
+Bagian ini additive target design; belum ada migration/Prisma/runtime pada main.
+
+### PasswordResetToken
+
+- Buat tabel `password_reset_tokens`: UUID PK, `user_id` FK ke `users(id)` ON DELETE RESTRICT, `token_hash` NOT NULL UNIQUE, `expires_at` NOT NULL, nullable `consumed_at`/`revoked_at`, dan `created_at`.
+- CHECK: `expires_at > created_at`; token tidak boleh sekaligus consumed dan revoked. Partial UNIQUE index untuk satu token outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`); index tambahan pada `user_id` dan `expires_at`.
+- Token plaintext tidak pernah disimpan. Expiry selalu diperiksa terhadap waktu server pada request, bukan bergantung cleanup job.
+- Reset confirmation mengunci User lalu token (lock order konsisten), memeriksa status ACTIVE, email_verified_at, hash, expiry, unused/revoked; update password_hash + consumed_at + revoke semua Session (termasuk MFA_PENDING) + AuditEvent dalam satu transaksi. Audit failure rollback semua perubahan.
+- Reset request concurrent/resend harus serializable melalui lock User; request baru revoke token outstanding sebelumnya lalu membuat token baru. Confirmation bersamaan hanya satu sukses.
+
+### One-time first Owner bootstrap
+
+- Tidak ada tabel credential/bootstrap secret baru. Gunakan `app_settings` dengan `setting_key='identity.bootstrap.owner.completed'` sebagai durable completion marker dan operation reference; value hanya metadata non-secret (owner user ID, completion timestamp, deployment operation reference).
+- Bootstrap command memperoleh PostgreSQL transaction-scoped advisory lock untuk key identity bootstrap yang tetap, lalu memeriksa marker dan effective Owner grant. Marker dibuat/diubah pada transaksi yang sama dengan User INVITED, invitation token hash, fixed Owner `user_roles` grant, dan BOOTSTRAP AuditEvent.
+- `setting_key` UNIQUE memastikan marker tunggal; bootstrap command menolak bila marker sudah ada atau Owner bootstrap state sudah pernah diselesaikan. Retry operation reference identik idempotent; reference sama dengan payload berbeda ditolak. Dua command paralel hanya satu berhasil.
+- `user_roles.assigned_by_user_id` NULL diperbolehkan hanya untuk grant bootstrap dan harus disertai BOOTSTRAP AuditEvent dengan stable actor_reference; role ID harus berasal dari versioned deployment catalog.
+- Bootstrap command tidak boleh mengeluarkan password, menyimpan invitation plaintext, atau mencetak token/email sensitif ke stdout/stderr/shell history/CI logs. Token dikirim melalui encrypted short-lived delivery envelope.
+- Last privileged operator recovery tidak menggunakan bootstrap completion marker untuk membuka ulang first-owner flow. Recovery hanya melalui runbook break-glass terpisah dengan dua-person approval dan BOOTSTRAP AuditEvent; tidak ada API atau direct SQL credential mutation.
+
+### Password hashing policy
+
+- `users.password_hash` tetap menyimpan encoded password-hasher output, bukan plaintext. Hasher memory-hard dan parameter versioned; parameter update/re-hash harus memiliki compatibility strategy dan tidak boleh melemahkan hash existing.
+- Jangan menambahkan kolom password plaintext, reversible password encryption, atau password/token pada AuditEvent/Outbox/telemetry.
