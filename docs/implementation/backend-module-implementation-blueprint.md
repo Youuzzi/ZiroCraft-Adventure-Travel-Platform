@@ -231,13 +231,13 @@ Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment 
 
 ### Ownership dan use case
 
-Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment/Refund facts melalui interface read-only.
+Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment facts melalui interface read-only, termasuk PaymentException queue/application/resolution dan RefundPayout.
 
 Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan recognized PaymentTransaction, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo kewajiban provider ditampilkan agregat per Booking. Ledger alokasi internal per peserta tersedia bagi Finance/Admin berizin untuk menghitung paid-share, sisa kewajiban, refundable ceiling, dan forfeiture; tidak ada transaksi provider atau PaymentObligation individual per peserta.
 
 ### Invariants
 
-Finance tidak mengubah Booking, Payment verification, PaymentTransaction, Refund approval, atau payout. Booking value bukan otomatis cash received atau formal accounting revenue. Expense void membutuhkan reason/audit. Reconciliation tidak boleh melebihi sumber PaymentTransaction dan harus menggunakan lock order konsisten. General ledger, pengakuan pendapatan, pajak, kebijakan kas/akrual, dan periode penutupan berada di luar V1 sampai diputuskan.
+Finance tidak mengubah Booking, Payment verification, PaymentTransaction, PaymentException, Refund approval, atau payout. Booking value bukan otomatis cash received atau formal accounting revenue. Expense void membutuhkan reason/audit. Reconciliation hanya mengikat satu typed canonical source (PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS), tidak boleh melebihi nominal source tersebut, dan harus menggunakan lock order konsisten. General ledger, pengakuan pendapatan, pajak, kebijakan kas/akrual, dan periode penutupan berada di luar V1 sampai diputuskan.
 
 ### Acceptance tests
 
