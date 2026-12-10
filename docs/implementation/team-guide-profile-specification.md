@@ -64,11 +64,11 @@ Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 Ketentuan:
 - Nama anggota tim diisi dari profil published yang sedang dibuka. Jabatan/peran tetap ditampilkan pada profil, tetapi tidak ditambahkan ke template WhatsApp.
 - Teks pesan merupakan template milik ZiroCraft/NUN, bukan salinan teks operator referensi. Perubahan template dilakukan melalui konfigurasi versi yang dikontrol, bukan parameter bebas dari URL.
-- Nomor WhatsApp adalah kontak resmi NUN yang telah diverifikasi saat onboarding.
-- URL WhatsApp dibentuk dengan encoding parameter yang benar; nomor tujuan dan isi pesan tidak boleh berasal dari input query pengunjung.
+- Nomor WhatsApp adalah `contact.whatsappNumber` pada SiteConfigurationRevision published, kontak resmi NUN yang telah diverifikasi saat onboarding dan disimpan dalam format E.164.
+- URL WhatsApp dibentuk server sebagai `https://wa.me/{internationalDigits}?text={urlEncodedMessage}`; `internationalDigits` berasal dari nomor E.164 dengan tanda `+` dihapus. Parameter pesan di-URL-encode UTF-8; nomor tujuan dan isi pesan tidak boleh berasal dari input query pengunjung.
 - CTA hanya membuka aplikasi/situs WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, capacity hold, pembayaran, atau penugasan guide.
 - Tidak ada webhook atau callback yang menganggap pesan WhatsApp telah dikirim/dibaca/diterima.
-- Jika nomor resmi belum dikonfigurasi, CTA disembunyikan atau tampilkan fallback kontak resmi yang telah disetujui; jangan membuat nomor contoh.
+- Jika nomor resmi belum dikonfigurasi atau belum ada SiteConfigurationRevision published, API mengembalikan `cta: null`; jangan membuat fallback, nomor contoh, atau membaca nomor dari source/draft.
 
 ## 4. Batas data dan domain
 
