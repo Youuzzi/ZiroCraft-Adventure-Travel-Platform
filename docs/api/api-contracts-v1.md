@@ -364,16 +364,15 @@ Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunaka
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
 
+### 9.1 Batas lifecycle User dan MFA Admin
+
+Status User hanya `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`; `DISABLED` terminal. Suspend/disable wajib mencabut semua session termasuk MFA_PENDING dalam transaksi yang sama dengan perubahan status dan AuditEvent. Reactivation hanya SUSPENDED→ACTIVE dan tidak memulihkan session lama. Self-suspend/self-disable ditolak. Invitation token hash-only, single-use, expiry-bound, dapat direvoke, dan tidak boleh muncul pada log/AuditEvent/plaintext Outbox. Penerimaan invitation mengonsumsi token, memasang password baru, memverifikasi email, dan mengaktifkan User secara atomik. Admin-assisted MFA reset bukan endpoint umum; tunggu policy verifikasi identitas, dual-control, notifikasi, dan enrollment ulang dari ZiroCraft.
+
 ### 9.2 Password recovery dan Owner bootstrap
 
 Password reset bersifat self-service untuk User ACTIVE dengan email verified. Request selalu memberi response generik, reset token hash-only/single-use/expiry 15 menit, dan reset confirmation mengubah password + mencabut semua session + menulis AuditEvent secara atomik. Reset tidak mengubah MFA; user wajib menyelesaikan MFA pada login berikutnya. Password change memerlukan current password dan fresh TOTP step-up bila MFA enabled. Tidak ada Admin password reset endpoint.
 
 First Owner dibuat hanya melalui one-time ZiroCraft deployment/bootstrap command, bukan public signup atau endpoint HTTP. Command memberi grant Owner fixed dari deployment role catalog, membuat invitation, dan mencatat BOOTSTRAP AuditEvent; password ditetapkan melalui invitation acceptance. Setelah aktivasi, hanya MFA enrollment/verification dan logout/session endpoints yang diizinkan sampai TOTP terverifikasi; privileged permission ditolak. Last privileged operator recovery memakai break-glass runbook dua-orang yang disetujui ZiroCraft; bukan bypass API. Runbook, tooling, dan dual-control evidence tetap production gate.
-
-### 9.1 Batas lifecycle User dan MFA Admin
-
-Status User hanya `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`; `DISABLED` terminal. Suspend/disable wajib mencabut semua session termasuk MFA_PENDING dalam transaksi yang sama dengan perubahan status dan AuditEvent. Reactivation hanya SUSPENDED→ACTIVE dan tidak memulihkan session lama. Self-suspend/self-disable ditolak. Invitation token hash-only, single-use, expiry-bound, dapat direvoke, dan tidak boleh muncul pada log/AuditEvent/plaintext Outbox. Penerimaan invitation mengonsumsi token, memasang password baru, memverifikasi email, dan mengaktifkan User secara atomik. Admin-assisted MFA reset bukan endpoint umum; tunggu policy verifikasi identitas, dual-control, notifikasi, dan enrollment ulang dari ZiroCraft.
-
 ## 10. Idempotency dan konkurensi
 
 Header `Idempotency-Key` wajib untuk mutasi yang membuat resource atau upload intent, mengubah revision/publikasi/relasi, membuat transaksi, mengubah status sensitif, mengalokasikan kapasitas, mengakui pembayaran, membuat payout, atau menjadwalkan side effect. Pengecualian hanya berlaku jika tabel kontrak secara eksplisit menandai `—`.
