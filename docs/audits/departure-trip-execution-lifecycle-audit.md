@@ -24,7 +24,7 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 - Private Trip menggunakan `capacity_unit = GROUP`, sehingga satu Booking mengalokasikan satu unit rombongan sambil tetap menyimpan jumlah peserta sebenarnya.
 - Row allocation, counter Departure, dan transisi Booking diperbarui secara atomik. Counter adalah cache; row active allocation tetap menjadi sumber untuk rekonsiliasi.
 - Satu active allocation diizinkan per Booking. Allocation yang dilepas tetap disimpan sebagai histori; reschedule melepas allocation lama dan membuat sequence allocation baru pada Departure tujuan.
-- Live manifest menggabungkan peserta dari active allocation dan Booking terkait. Departure History yang difinalisasi menggunakan snapshot participant reference immutable, bukan query Booking live.
+- Live manifest hanya menggabungkan Booking CONFIRMED, allocation ACTIVE yang cocok dengan `Booking.departure_id`, dan BookingParticipant ACTIVE. Departure History yang difinalisasi menggunakan snapshot participant reference immutable, bukan query Booking live.
 
 ### 3. Pembatalan oleh operator dan reschedule
 
@@ -39,7 +39,7 @@ Audit kontrak Departure, penetapan Meeting Point, alokasi kapasitas, pembatalan 
 
 - `trip_executions` adalah record operasional yang unik per Departure. Record dibuat ketika Departure benar-benar dimulai; Departure yang dibatalkan sebelum mulai tidak memiliki TripExecution.
 - Lifecycle TripExecution terpisah dari status Booking dan lifecycle Departure. TripExecution melacak progres pelaksanaan; bukan arsip immutable.
-- Departure terminal menghasilkan snapshot `departure_history_records` yang immutable, termasuk ketika Departure dibatalkan sebelum pelaksanaan. Karena itu, `trip_execution_id` pada history boleh null.
+- Departure terminal dapat difinalisasi menjadi snapshot `departure_history_records` immutable melalui use case Admin terpisah, termasuk ketika Departure dibatalkan sebelum pelaksanaan. Execution close tidak membuat History otomatis. Karena itu, `trip_execution_id` pada history boleh null.
 - Snapshot mencatat Departure/product/package/Meeting Point/itinerary/crew dan fakta operasional. Koreksi ditambahkan sebagai revisi baru; histori sebelumnya tidak ditimpa.
 - ``departure_history_participants` menyimpan snapshot referensi peserta terdaftar dan Booking; tidak menyimpan kehadiran fisik, nama, NIK, atau dokumen identitas. FK peserta boleh menjadi null setelah penghapusan yang sah, sementara snapshot opaque reference tetap dipertahankan.
 
@@ -80,7 +80,7 @@ DDL sebelumnya mendefinisikan `capacity_allocations(booking_id, departure_id) �
 - Manifest hanya membaca Booking CONFIRMED + allocation ACTIVE yang cocok dengan Booking.departure_id + BookingParticipant ACTIVE. Reschedule menghapus peserta dari manifest asal dan memasukkannya pada tujuan.
 - Operator cancellation mengubah Departure menjadi CANCELLED dan membuat resolution PENDING untuk setiap Booking yang memiliki allocation ACTIVE secara atomik. Resolution menunggu pilihan Booker; FULL_REFUND membatalkan Booking dan melepas allocation, RESCHEDULE memakai transaksi reschedule yang sama. Dana yang belum diterima tidak menghasilkan Refund/Payout sintetis.
 - Departure History difinalisasi setelah Departure terminal; operator-cancelled Departure menunggu semua resolution terminal. History adalah snapshot referensi pendaftaran, bukan attendance. Koreksi revision append-only.
-- TripExecution start hanya untuk Departure PUBLISHED; complete/abort mengunci Departure → TripExecution dan menutup Departure + membuat history secara atomik.
+- TripExecution start hanya untuk Departure PUBLISHED. Complete/abort mengunci Departure → Booking → allocation → participant → TripExecution dan menutup Departure/Booking sesuai hasil execution secara atomik; History difinalisasi melalui use case Admin terpisah setelah terminal.
 - Ditambahkan acceptance tests SCH-RESCHEDULE-001..006, SCH-CANCEL-007..012, BKG-PRIVATE-OFFER-017..022, OPS-MANIFEST-015..016, OPS-HISTORY-011..013, OPS-EXEC-001..002, dan SCH-CAPACITY-015..017.
 - Perubahan docs-only; tidak ada Prisma, migration SQL, runtime, database, atau Rush/tooling changes.
 
