@@ -795,3 +795,33 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - Gross `PaymentObligation.amount_due` dan transaksi provider historis tidak ditulis ulang. Recompute collectibleBalance serta revoke/supersede PaymentInstruction BALANCE stale harus atomik/idempoten.
 - Paid-share peserta CANCELLED tetap mengikuti refund schedule snapshot: H-14+ 100%, H-13..H-7 50%, di bawah H-7..H-0 0%. Pada H-3 atau lebih dekat, tidak ada refund; unpaid remainder tidak ditagih; slot hangus.
 - OPEN DECISION unpaid share ditutup; satu OPEN DECISION yang tersisa adalah remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Acceptance PAY-BALANCE-004..006 ditambahkan.
+
+
+## Audit akhir lintas domain — 10 Desember 2026
+
+### Area yang telah diaudit pada level kontrak
+
+- Identity & access: login/MFA, RBAC delegation, AuditEvent, staff lifecycle, session revocation, password reset, one-time Owner bootstrap, dan break-glass boundary.
+- Booking/Scheduling/Operations: CapacityAllocation historis setelah reschedule, deterministic lock/transaction boundaries, command-port module ownership, operator cancellation, TripExecution complete/abort, manifest, dan Departure History.
+- Payment/Finance: participant cancellation/unpaid share CLOSED, Refund source reservation, allocation-adjustment protection, payout attempt UNKNOWN/retry, satu successful payout per Refund, PaymentException RETURN_FUNDS sebagai typed cash-out source, dan reconciliation/Finance metric isolation.
+- Frontend contracts: website checkout tanpa upload KTP, Admin identity UI, Team Directory CTA, dan batas bahwa kontak resmi dibaca dari published SiteConfigurationRevision.
+
+### Temuan rekonsiliasi yang masih harus ditutup
+
+1. Readiness Matrix sebelumnya masih menyebut beberapa audit sebagai belum dimulai/berjalan tanpa memasukkan hasil audit identitas, kapasitas, dan Finance terbaru. Matriks diperbarui untuk membedakan audit sub-area selesai dari global sign-off.
+2. Register audit sebelumnya belum mencatat audit refund/payout concurrency dan typed PaymentException RETURN_FUNDS terbaru. Catatan ini menambahkan hasil serta acceptance references PAY-REFUND-018..019 dan FIN-RECON-012.
+3. Satu OPEN DECISION tetap ada: remedy Departure ABORTED setelah TripExecution dimulai. Ini harus diisolasi; tidak boleh menghalangi desain/implementasi modul yang tidak bergantung padanya, dan tidak boleh di-hardcode.
+4. Kontak sosial/WhatsApp/email resmi NUN merupakan data konfigurasi konten frontend/CMS, bukan konstanta backend atau identity credential. Nilai yang diberikan Owner harus dimasukkan ke SiteConfiguration melalui onboarding/CMS dan diverifikasi/ditampilkan sesuai published revision.
+5. Target schema dalam dokumen tidak boleh dibaca sebagai kondisi `main`. Migration additive dan preflight tetap diperlukan untuk legacy KTP cleanup, exact-50% DP, participant lifecycle/cancellation, allocation/refund source ledger, CapacityAllocation FK correction, PaymentException, Team Directory, invitation/password reset, dan crew roster.
+6. Perlu final pemeriksaan seluruh 60 dokumen isi, link, endpoint, acceptance ID, serta test-to-use-case traceability. Inventaris 61 Markdown files (60 content docs + docs index) tetap konsisten.
+
+### Kesimpulan audit
+
+**Audit lintas domain utama telah dilakukan, tetapi Docs-First belum memperoleh global sign-off.** Dokumen desain modul sebagian besar sudah rinci untuk implementasi bertahap; belum aman menyatakan keseluruhan docs siap implementasi sampai final sweep, rekonsiliasi `main`, dan CI exact-head selesai. Tidak ada perubahan runtime, Prisma, migration, database, frontend, atau Rush pada audit ini.
+
+### Validasi PR
+
+- PR #81 tetap Draft/open/unmerged.
+- Head terakhir sebelum pembaruan register ini: `d575df5618460a93c44482faa91e1a585c846291`; verifikasi ulang head/CI wajib setelah commit audit ini.
+- CI untuk exact head sebelumnya belum mengembalikan run; jangan klaim lulus.
+- Rush + PNPM tetap ditunda sampai Docs-First sign-off.
