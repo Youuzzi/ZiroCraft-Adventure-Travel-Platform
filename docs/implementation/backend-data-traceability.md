@@ -146,3 +146,17 @@ Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi
 
 
 Persyaratan data dan batas policy yang telah dikonfirmasi klien diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Persyaratan field peserta bukan keputusan terbuka; pekerjaan engineering yang tersisa adalah memastikan persistence BookingParticipant mendukung formulir checkout langsung. Tidak diperlukan infrastruktur delivery link, token, atau OTP.
+
+
+### SG-001 migration cleanup traceability
+
+SG-001 pada `main` belum sepenuhnya sesuai keputusan NUN tanpa foto KTP: migration lama masih mewajibkan KTP_FRONT pada dua deferred completion function dan memiliki TemporaryRestrictedUpload di Prisma/SQL. Target cleanup adalah:
+
+- Booking V1 commit tanpa RestrictedEvidence atau upload; Booker attestation, field wajib, participant count, dan slot/context binding tetap diwajibkan.
+- PublicCheckoutContext completion memeriksa Booking target/count dan tepat satu slot per peserta, bukan upload CLAIMED.
+- RestrictedEvidence generik tetap opsional dan terpisah; composite FK participant/Booking dipertahankan, sedangkan KTP pair CHECK, partial unique KTP index, dan evidence deferred checkout trigger dihapus.
+- TemporaryRestrictedUpload beserta model/relations, upload lifecycle, storage references, scanner metadata, dan claim KTP dilepas melalui migration additive.
+- Preflight harus membuktikan row upload, claimed evidence, object storage/version/checksum, retention, dan Legal Hold telah memiliki disposition; data historis tidak dihapus otomatis.
+- Tambahkan PostgreSQL behavior probes untuk sukses tanpa evidence/upload dan kegagalan pada peserta/slot/context yang tidak cocok, serta upgrade fixtures untuk bukti historis.
+
+Sebelum migration cleanup dan Prisma/SQL/catalog/test sinkron, checkout runtime SG-001 tetap diblokir. Perubahan ini belum tersedia di `main` dan belum diimplementasikan oleh PR dokumentasi.
