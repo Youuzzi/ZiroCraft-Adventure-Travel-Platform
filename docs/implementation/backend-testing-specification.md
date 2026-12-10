@@ -132,7 +132,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | PAY-ALLOC-008 | Adjustment memakai allocation dari Booking/peserta/transaksi/currency lain | FK komposit menolak tuple sumber yang tidak cocok; tidak ada row parsial |
 | PAY-ALLOC-009 | Adjustment membuat saldo net peserta negatif atau total allocation berubah | Ditolak; saldo setiap peserta nonnegatif dan total net allocation tetap sama dengan transaksi sumber |
 | PAY-ALLOC-010 | Adjustment mengurangi allocation di bawah source_amount Refund aktif | Ditolak bila net allocation menjadi lebih kecil daripada source commitment Refund REQUESTED/APPROVED/PROCESSING/PAID untuk peserta/transaksi yang sama |
-| PAY-ALLOC-011 | Adjustment bersamaan dengan Refund approval terhadap allocation yang sama | Lock order allocation → adjustment → Refund/source mencegah refund over-commit atau adjustment menghapus backing source |
+| PAY-ALLOC-011 | Adjustment bersamaan dengan Refund approval terhadap allocation yang sama | Lock order PaymentObligation → PaymentTransaction → allocation → adjustment → Refund/source mencegah refund over-commit atau adjustment menghapus backing source |
 | PAY-ALLOC-012 | Adjustment di-replay atau key sama dipakai dengan payload berbeda | Key/payload sama idempoten; payload berbeda konflik; ledger adjustment lama tidak diubah atau dihapus |
 | PAY-REFUND-001 | Admin membuat Refund dari pembatalan peserta | Satu Refund REQUESTED dibuat untuk BookingParticipant yang tepat; tidak ada endpoint/form refund publik; peserta lain tidak berubah |
 | PAY-REFUND-002 | Request mengirim transaksi sumber yang tidak memiliki alokasi untuk peserta Refund | Ditolak; semua sumber wajib memiliki PaymentTransactionParticipantAllocation untuk peserta yang sama |
