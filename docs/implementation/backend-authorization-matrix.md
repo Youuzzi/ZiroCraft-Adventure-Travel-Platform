@@ -180,6 +180,8 @@
 - Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING), AuditEvent, dan invalidasi permission cache. Login/MFA/session guard selalu memeriksa status User terkini.
 - Reactivate hanya menerima SUSPENDED; session lama tidak pernah dipulihkan. DISABLED terminal.
 - `identity.session.revoke` hanya untuk target user lain dan tidak menggantikan logout self-session. Self-suspend/self-disable ditolak.
+- Password reset/change adalah current-user self-service, bukan permission Admin untuk menetapkan password target lain. Reset request publik tetap generik; confirmation token single-use dan revoke-all session atomik.
+- First Owner bootstrap hanya dijalankan oleh authorized ZiroCraft deployment identity melalui non-HTTP command; Admin NUN tidak memiliki permission bootstrap. Last privileged operator recovery bukan Admin API dan memerlukan approved two-person break-glass runbook.
 - Grant/revoke memerlukan fresh TOTP step-up dari session yang sama (maksimum 300 detik), reason, Idempotency-Key, scope check, dan AuditEvent dalam transaksi yang sama.
 - Revoke menghapus current assignment dan harus membuat effective permission tidak berlaku pada request berikutnya; cache harus di-invalidate atau divalidasi dengan permission version.
 - `user_roles` adalah current-state relation; AuditEvent menjadi histori append-only. Jangan menghapus atau mengubah AuditEvent ketika grant dicabut.
