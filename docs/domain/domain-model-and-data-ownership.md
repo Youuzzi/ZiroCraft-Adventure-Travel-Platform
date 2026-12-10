@@ -25,14 +25,15 @@ Setiap instalasi klien berdiri sendiri. Karena itu, tabel bisnis tidak memerluka
 | Domain | Data yang dimiliki | Batas tanggung jawab |
 |---|---|---|
 | Identity and Access | Akun staf, role, permission, sesi, MFA, recovery | Autentikasi dan keputusan otorisasi; bukan profil kru atau status bisnis |
-| CMS and Media | Halaman, artikel, FAQ, navigasi, galeri, media, publikasi | Konten dan status publikasi |
+| CMS and Media | Halaman, artikel legacy, FAQ, navigasi, galeri, media, profil tim/pemandu publik, publikasi | Konten dan status publikasi; termasuk profil profesional publik yang bukan data roster operasional |
 | Destination Catalog | Destinasi, produk perjalanan, klasifikasi pengalaman, itinerary, fasilitas, persyaratan | Informasi produk yang ditawarkan |
 | Pricing | Paket publik, titik kumpul yang dapat dipilih, add-on, aturan harga, dan kalkulasi harga | Sumber harga standar dan kalkulasi; tidak memiliki lifecycle Booking/quotation |
 | Scheduling | Keberangkatan, kapasitas, ketersediaan, alokasi kapasitas | Satu-satunya pemilik kapasitas keberangkatan |
 | Booking | Pemesan, peserta, permintaan dan penawaran Private Trip, snapshot harga/kebijakan, pemesanan, transisi status | Siklus hidup pemesanan dan kesepakatan komersial khusus |
 | Payment | Tagihan/kewajiban, instruksi, bukti pembayaran, transaksi yang diakui, verifikasi, refund | Fakta dan status pembayaran |
 | Operations | Manifest, checklist, pelaksanaan perjalanan, penugasan | Pelaksanaan perjalanan, bukan status pembayaran |
-| Crew | Profil kru dan data kualifikasi yang relevan | Identitas profesional kru; tidak memberi hak login |
+| Crew | CrewProfile dan data kualifikasi operasional | Identitas kru untuk roster/operasi; bukan sumber profil publik CMS dan tidak memberi hak login |
+| Team Profile (CMS-owned) | Profil publik anggota tim/pemandu, kategori, biografi, statistik editorial, spesialisasi, kredensial, media, dan revision | Direktori publik dan halaman detail; tidak mengelola HR, booking guide, ketersediaan, atau penugasan |
 | Finance | Kategori biaya, biaya, penyesuaian, rekonsiliasi dan laporan yang disepakati | Pencatatan biaya dan pelaporan; tidak mengubah fakta Booking/Payment |
 | Notification | Template, permintaan pengiriman, hasil pengiriman | Pengiriman pesan setelah perubahan domain berhasil |
 | Audit | Catatan tindakan dan perubahan sensitif | Jejak audit yang tidak menjadi sumber kebenaran status domain |
@@ -73,8 +74,9 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, dan status pemindaian |
 | SlugRedirect | Pemetaan slug lama ke tujuan baru untuk menjaga tautan yang sudah dibagikan |
+| TeamMemberProfile | Identitas stabil, slug, kategori, status, urutan, pointer draft/published revision profil publik |
 
-Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
+| TeamMemberProfileRevision | Snapshot immutable biodata, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, dan referensi media profil |\n\nBerkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
 ### Katalog Destinasi
 
