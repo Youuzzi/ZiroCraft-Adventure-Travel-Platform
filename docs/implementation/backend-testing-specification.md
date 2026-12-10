@@ -836,3 +836,14 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **SCH-CANCEL-017 — multi-refund payout completion:** resolution tetap PROCESSING sampai seluruh Refund yang terikat ke `departure_cancellation_resolution_id` berstatus PAID; event `refund.payout.succeeded.v1` diproses idempoten, event duplikat tidak menyelesaikan ulang resolution.
 
 - **SCH-CANCEL-018 — Admin resolution API contract:** event-create endpoint creates the complete PENDING resolution set; decision endpoint addresses `resolutionId`, requires Idempotency-Key + expectedUpdatedAt + fresh step-up, and records offline Booker choice. Target-capacity conflict returns 409 while leaving resolution PENDING; no public resolution route exists.
+
+
+### Retention cross-domain acceptance tests
+
+- **RETENTION-PII-001 — participant with immutable finance references:** saat Participant telah jatuh tempo tetapi masih direferensikan PaymentTransactionParticipantAllocation/Refund/history, worker melakukan ANONYMIZE terhadap atribut PII yang disetujui, mempertahankan row/FK opaque minimum, tidak menghapus ledger atau fakta uang, dan melepas RetentionSubject source pointer hanya setelah commit.
+- **RETENTION-PII-002 — hard-delete dependency gate:** DELETE ditolak/fail-closed jika masih ada FK, ledger, history, financial source, media association, atau Legal Hold yang memerlukan row; tidak ada cascade deletion.
+- **RETENTION-BOOKING-001 — booking financial preservation:** erasure PII Booking tidak mengubah BookingPriceSnapshot, PaymentObligation/Transaction, participant allocation, Refund/Payout, Expense, FinanceAdjustment, atau ReconciliationRecord yang wajib dipertahankan.
+- **RETENTION-MEDIA-001 — purpose-aware asset retention:** MediaAsset memiliki RetentionAssignment kategori/purpose; asset yang masih dipakai published revision atau sumber Finance yang masih wajib disimpan tidak dihapus; setiap object version/variant/cache/index target diproses idempoten dan Legal Hold direcheck.
+- **RETENTION-MEDIA-002 — independent financial evidence retention:** anonymization Participant tidak menghapus bukti pembayaran/refund/Expense yang terikat sumber keuangan; bukti tetap private dan mengikuti policy sumber Finance yang disetujui.
+- **RETENTION-BACKUP-001 — restore-time tombstone replay:** restore dari backup yang masih memuat data yang sudah dihapus/anonymized wajib quarantine, replay tombstone/deletion ledger, memverifikasi object/version/cache target, dan baru membuka traffic setelah reconciliation sukses.
+- **RETENTION-BACKUP-002 — backup expiry boundary:** worker tidak mengklaim immediate purge dari immutable backup; tombstone dipertahankan sampai seluruh backup/version yang mungkin memuat data melewati expiry atau telah diverifikasi bersih.
