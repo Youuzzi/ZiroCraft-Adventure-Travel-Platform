@@ -753,6 +753,15 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Initial migration `20261205080000_initial_schema` membuat unique index `bookings_id_departure_id_key` dari Prisma `@@unique([id, departure_id])`; integrity migration menambahkan `capacity_allocations_booking_departure_fkey` yang menggunakannya.
 - Target migration forward-only harus melepas composite FK lebih dahulu, lalu unique index pendukung, dan menghapus deklarasi `@@unique([id, departure_id])` dari Prisma schema. Dua FK independen CapacityAllocation tetap dipertahankan. Preflight memeriksa tidak ada FK lain yang bergantung pada unique index tersebut.
 
+## Refund/payout concurrency dan finance cash-out — 10 Desember 2026
+
+- Refund REQUESTED mengunci source_amount pada ledger sumber; seluruh Refund REQUESTED/APPROVED/PROCESSING/PAID dihitung sebagai reservation terhadap net allocation peserta dan paid-share. Approval tidak mengubah reservation; amendment harus mengulang ceiling check.
+- Refund approval, participant allocation adjustment, dan cancellation memakai lock order konsisten: PaymentObligation → PaymentTransaction (UUID) → participant allocation (UUID) → Refund (UUID) → Refund source (UUID) → adjustment. Rejection/cancellation terminal melepas reservation atomik.
+- Payout retry hanya setelah FAILED; timeout/hasil eksternal tidak pasti menjadi UNKNOWN, tetap PROCESSING, dan menahan attempt kedua sampai provider/bank mengonfirmasi hasil. Partial unique satu attempt PENDING/UNKNOWN per Refund dan UNIQUE satu RefundPayout sukses per Refund menjadi guard database.
+- Satu payout sukses harus sama dengan approved_amount; jika transfer ganda eksternal terkonfirmasi, catat sebagai payout exception terpisah dan rekonsiliasikan, jangan menandai attempt kedua FAILED.
+- PaymentException RETURN_FUNDS menjadi cash-out fact hanya setelah attempt SUCCEEDED dan resolution RETURN_FUNDS dibuat atomik; typed reconciliation PAYMENT_EXCEPTION_RETURN, proof bound ke attempt, Finance metric terpisah.
+- Ditambahkan PAY-REFUND-018..019 dan FIN-RECON-012; diperbaiki logical schema, DDL, Data Dictionary, API, traceability, transaction spec, dan audit register. Tetap docs-only; tidak ada Prisma/migration/runtime.
+
 ## Refund payout fan-in — operator cancellation — 10 Desember 2026
 
 - Diperjelas bahwa satu resolution dapat mencakup beberapa Refund peserta dan sumber transaksi. Scheduling hanya menyelesaikan resolution setelah seluruh Refund PAID, menggunakan event `refund.payout.succeeded.v1` dan Payment query port; duplicate event idempoten.
