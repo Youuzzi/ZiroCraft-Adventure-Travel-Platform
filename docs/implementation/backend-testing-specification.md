@@ -65,6 +65,10 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-013: TeamMemberProfile tidak memberi User/Role Identity dan tidak mengubah CrewProfile/DepartureCrewRosterEntry.
 - CMS-TEAM-014: `contentSnapshot` hanya menerima field allowlist; media hanya berasal dari revision-media; maksimal satu PORTRAIT per revision; kategori, rating/reviewCount, tahun pengalaman, dan sortOrder tervalidasi.
 - CMS-TEAM-015: media profil publik hanya dapat disajikan jika owner ACTIVE, published pointer menunjuk revision yang sama, media CMS_CONTENT CLEAN/PUBLIC, dan usageRole diizinkan; draft/unpublished/archived tidak menghasilkan delivery URL.
+- CMS-TEAM-016: asosiasi media hanya menerima MediaAsset yang ditemukan dalam database instalasi aktif dan ber-purpose CMS_CONTENT; ID dari instalasi lain, purpose Catalog/Finance, atau asset yang tidak ditemukan ditolak tanpa resource enumeration.
+- CMS-TEAM-017: draft boleh menyimpan asosiasi media PENDING_SCAN, tetapi publish menolak PENDING_SCAN, REJECTED, QUARANTINED, PRIVATE, atau asset yang tidak lagi memenuhi syarat saat transaksi publish berlangsung.
+- CMS-TEAM-018: validasi asosiasi menegakkan maksimal satu PORTRAIT per revision, `usageRole` allowlist, `sortOrder` non-negatif, dan sanitasi `altText`/`caption`; melepas asosiasi tidak menghapus binary yang masih dirujuk revision lain.
+- CMS-TEAM-019: upload intent menetapkan purpose CMS_CONTENT di server; client tidak dapat mengubah purpose, `storageKey`, atau status scan; hanya scanner terautentikasi dapat mengubah status scan.
 
 ## 5. Rangkaian pengujian konkurensi kritis
 
