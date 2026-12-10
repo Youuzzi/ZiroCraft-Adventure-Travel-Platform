@@ -66,6 +66,7 @@ Setiap PR implementasi wajib:
 - Memperbarui kontrak API/OpenAPI bila relevan, matriks otorisasi, data traceability, kontrak integrasi, spesifikasi transaksi, dan spesifikasi pengujian.
 - Menyertakan migration dan pemeriksaan katalog bila schema berubah.
 - Menyertakan unit test serta PostgreSQL integration/concurrency test untuk invariant database.
+- Memastikan setiap Test ID kritis memiliki skenario eksplisit pada Backend Testing Specification atau spec test khusus; rentang placeholder di Data Traceability bukan acceptance evidence sampai case dan file test tersedia.
 - Menyertakan pengujian otorisasi positif dan negatif.
 - Menyertakan AuditEvent/Outbox sesuai kebutuhan.
 - Tidak mengodekan kebijakan bisnis yang belum diputuskan sebagai nilai default.
