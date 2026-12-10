@@ -47,7 +47,7 @@ Core V1 tidak menyediakan attendance/check-in, status hadir/tidak hadir, actual-
 - Restricted Evidence terpisah dari MediaAsset dan tidak pernah menjadi media CMS publik.
 - Departure History menyimpan snapshot Departure, Booking, dan referensi peserta terdaftar; tidak menyatakan kehadiran fisik.
 - TripExecution merepresentasikan pelaksanaan aktual, bukan persiapan PRE_TRIP.
-- Departure crew roster dan execution-bound CrewAssignment adalah dua fakta yang berbeda.
+- Departure crew roster adalah satu-satunya fakta penugasan kru yang dikelola sistem pada NUN V1. `CrewAssignment` execution-bound yang sudah ada pada schema `main` tetap deferred; tidak dibuat/dibaca melalui runtime/API V1 dan tidak ada actual/planned assignment lifecycle atau handoff.
 - Tidak ada klaim kesiapan production tanpa bukti integrasi, keamanan, operasi, backup/restore, dan deployment.
 
 ## 6. Urutan implementasi yang disepakati
