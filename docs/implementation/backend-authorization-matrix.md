@@ -217,8 +217,8 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 |---|---|
 | Change role/permission grants | Fresh MFA step-up |
 | Invite/resend/revoke invitation, suspend/reactivate/disable staff, or revoke all sessions | Fresh MFA step-up + reason + Idempotency-Key + atomic AuditEvent |
-| Admin-assisted MFA reset | Blocked until ZiroCraft defines independent identity verification, dual-control decision, notification, session revocation, and re-enrollment policy |
-| Rotate recovery codes / replace MFA | Fresh MFA step-up |
+| Recovery-code rotation (current user) | Current-user full session + same-session fresh TOTP step-up + rate limit; no staff RBAC permission |
+| MFA credential revoke/replace (Admin-assisted) | Blocked until ZiroCraft defines independent identity verification, dual-control decision, notification, session revocation, and forced re-enrollment policy; no V1 endpoint |
 | Publish high-impact content/catalog revision | Step-up sesuai policy; audit |
 | Verify/reject payment | Fresh MFA step-up |
 | Approve/reject refund | Fresh MFA step-up |
