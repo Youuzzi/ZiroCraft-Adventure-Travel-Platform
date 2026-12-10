@@ -90,24 +90,24 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 |---|---|---|
 | `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD, TeamMemberProfile CMS ownership | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
 | `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
-| `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Belum diaudit penuh |
+| `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Cross-audit identitas/KTP dan checkout selesai; audit use case penuh masih berjalan |
 | `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Belum diaudit penuh |
-| `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Belum diaudit penuh |
-| `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Belum diaudit penuh |
-| `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | TeamMemberProfile tercatat sebagai schema/API/UI target additive; audit penuh tetap berjalan |
+| `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Cross-audit identitas/KTP, RestrictedEvidence, dan checkout selesai; audit traceability penuh masih berjalan |
+| `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Cross-audit checkout tanpa upload KTP/evidence selesai; audit testing penuh masih berjalan |
+| `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Cross-audit cleanup KTP, schema gap, dan catalog gates selesai; audit readiness penuh masih berjalan |
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Belum diaudit penuh |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
-| `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Belum diaudit penuh |
+| `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Audit kontrak KTP/retensi historis selesai; review keamanan/retensi penuh masih berjalan |
 | `implementation/team-guide-profile-specification.md` | Direktori publik tim/pemandu, CMS management, profile detail, WhatsApp CTA | Baru ditambahkan 10 Desember; audit awal selesai, audit silang berlanjut |
-| `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Belum diaudit penuh |
+| `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Cross-audit checkout tanpa upload/evidence dan legacy SQL dependency selesai; review SG-001 penuh masih berjalan |
 | `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
-| `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Belum diaudit penuh |
-| `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Belum diaudit penuh |
+| `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Cross-audit checkout tanpa upload KTP selesai; audit integrasi frontend penuh masih berjalan |
+| `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Cross-audit KTP cleanup/catalog/behavior gates selesai; audit traceability penuh masih berjalan |
 | `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Belum diaudit penuh |
-| `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Belum diaudit penuh |
-| `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Belum diaudit penuh |
+| `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Cross-audit batas RestrictedEvidence vs MediaAsset selesai; audit SG-008 penuh masih berjalan |
+| `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Cross-audit pemisahan RestrictedEvidence/MediaAsset selesai; audit runtime media penuh masih berjalan |
 | `implementation/sg-008-runtime-implementation-plan.md` | Tahapan runtime, dependency, acceptance evidence | Belum diaudit penuh |
 | `implementation/schema-design-reconciliation-identity-and-roster.md` | Identity abstraction, roster persistence, migration | Belum diaudit penuh |
 | `implementation/schema-gap-resolution-blueprint.md` | Schema gaps, safe migration, dependencies | Belum diaudit penuh |
@@ -401,3 +401,14 @@ Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluru
 - Rating, review count, pengalaman, trip count, spesialisasi, dan sertifikasi adalah data editorial yang diinput/diverifikasi Admin. Tidak ada sistem review pelanggan atau agregasi statistik otomatis pada V1.
 - Keputusan pemodelan: profil publik tidak disimpan langsung ke CrewProfile. Target additive adalah TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; ketiganya belum ada pada Prisma/schema `main`. CrewProfile dan DepartureCrewRosterEntry tetap khusus operasi/roster.
 - Tidak ada perubahan Prisma schema, migration, runtime backend, atau frontend pada putaran Docs-First ini. Implementasi schema/API/Admin UI/public UI menunggu audit dokumentasi selesai dan gerbang implementasi dibuka.
+
+
+### Audit lintas dokumen identitas dan checkout — 10 Desember 2026
+
+- Pemindaian terarah dilakukan pada kontrak API, business decisions, Domain/Logical Schema/Data Dictionary/DDL, transaction specs, implementation blueprint, use-case catalog, authorization/data traceability, testing, readiness, frontend, SG-001 runtime/design, SG-008 media design/runtime, product scope, dan website IA.
+- Tidak ditemukan requirement API/UI/readiness baru yang meminta KTP_FRONT, foto KTP, upload intent, scanner, atau RestrictedEvidence sebagai prasyarat checkout NUN V1. API Booking/Payment dan kontrak integrasi konsisten dengan NIK teks 16 digit yang dienkripsi.
+- Temuan legacy yang masih nyata pada schema `main` sudah terpetakan: TemporaryRestrictedUpload, KTP_FRONT checks/index, dan deferred checkout dependency. Semuanya tetap blocker migration additive; tidak ada dokumen yang boleh menyatakan cleanup sudah terjadi.
+- `ktp_address_ciphertext` tetap menyimpan alamat sesuai KTP yang diketik dan dienkripsi, bukan file KTP. Tidak termasuk scope drop upload KTP. Rename field generik adalah perubahan schema terpisah.
+- RestrictedEvidence tetap capability generik opsional, terpisah dari MediaAsset; bukan checkout NUN V1. Bukti pembayaran/refund/Finance tetap melalui private MediaAsset dengan purpose khusus.
+- Beberapa frasa pada dokumen SG-008 diperjelas agar tidak menyiratkan subsystem KTP aktif; tabel audit diperbarui hanya untuk menandai sub-audit identitas/checkout selesai, bukan audit dokumen penuh.
+- Scope perubahan tetap docs-only; Prisma, migration, runtime, dan database tidak diubah.
