@@ -158,8 +158,8 @@
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
 | `evidence.restricted.search` | Cari metadata Restricted Evidence bila diaktifkan oleh policy instalasi | Opsional; wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing; tidak diaktifkan pada NUN V1 |
 | `evidence.restricted.metadata.read` | Membaca metadata satu evidence bila diaktifkan | Opsional; subject/Booking scope; data minimum; PII permission terpisah; tidak diaktifkan pada NUN V1 |
-| `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence | Explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access |
-| `evidence.disclose` | Disclose evidence to authorized recipient | Verify authority/legal basis, subject scope, recipient; audit before/with disclosure |
+| `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
+| `evidence.disclose` | Mengungkapkan Restricted Evidence kepada penerima berwenang bila capability diaktifkan | Opsional; verifikasi kewenangan/dasar hukum, subject scope, dan penerima; audit sebelum/bersamaan disclosure; tidak diaktifkan pada NUN V1 |
 
 ## 4. Rekomendasi pemisahan kontrol (bukan penetapan role final NUN)
 
@@ -175,7 +175,7 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Finance | Tidak memiliki write permission ke Booking/Payment source of truth |
 | Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
 | Identity administration | Role grant terbatas pada delegation boundary; tidak dapat menaikkan privilege sendiri |
-| Restricted evidence | Search metadata hanya melalui Booking/participant/Departure scope; file access terpisah, subject-scoped, step-up + reason + audit; tidak ada folder global/bulk export |
+| Restricted evidence | Capability generik opsional dan nonaktif pada NUN V1; jika diaktifkan instalasi lain, search metadata hanya melalui Booking/participant/Departure scope; file access terpisah, subject-scoped, step-up + reason + audit; tidak ada folder global/bulk export |
 | System worker | Service identity terpisah dari user Admin; scope hanya job yang dibutuhkan |
 
 ## 5. Step-up policy matrix
@@ -240,13 +240,13 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 - ZiroCraft menetapkan katalog role bawaan, role-to-permission mapping, permission code, scope, guard, dan aturan delegation. NUN tidak diminta merancang atau menamai struktur RBAC teknis.
 - ZiroCraft menetapkan apakah refund approval dan payout harus dipisahkan sebagai dual control, berdasarkan threat/risk dan kebutuhan audit. Ini bukan pertanyaan desain untuk NUN.
-- ZiroCraft menetapkan operasi yang memerlukan step-up berdasarkan klasifikasi risiko, termasuk export Finance dan pembacaan Restricted Evidence.
+- ZiroCraft menetapkan operasi yang memerlukan step-up berdasarkan klasifikasi risiko, termasuk export Finance dan pembacaan Restricted Evidence bila capability tersebut diaktifkan pada instalasi terkait.
 - ZiroCraft menetapkan default grant paling rendah (default-deny) dan memastikan permission lintas domain tidak diwariskan implisit.
 
 ### 8.2 Konfigurasi akses NUN saat onboarding
 
 - NUN menetapkan orang/staf nyata yang membutuhkan akses berdasarkan pekerjaan dan tanggung jawabnya.
-- NUN menentukan staf mana yang secara operasional perlu melakukan pencarian metadata Restricted Evidence, membaca metadata, atau membuka file. Ketiganya merupakan permission terpisah; NUN tidak menentukan kode permission atau cara teknis penegakannya.
+- Jika suatu instalasi kelak mengaktifkan Restricted Evidence berdasarkan kebutuhan sah, NUN/owner instalasi menentukan staf yang secara operasional memerlukan akses tersebut. Capability ini tidak digunakan pada NUN V1; NUN tidak perlu menetapkan grant Restricted Evidence saat onboarding V1.
 - Penetapan staf dan grant aktual dilakukan saat provisioning/onboarding, bukan menjadi pertanyaan untuk merancang sistem pada pertemuan discovery.
 
 ## Batas otorisasi MFA mandiri
