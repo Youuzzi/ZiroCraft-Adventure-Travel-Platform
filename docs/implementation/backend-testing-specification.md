@@ -322,7 +322,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 
 
-## 9.1 Pengujian RBAC, delegation, dan role lifecycle
+### 9.1 Pengujian RBAC, delegation, dan role lifecycle
 
 - **IAM-RBAC-001 — role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
 - **IAM-RBAC-002 — valid grant:** grant hanya untuk role existing yang secara eksplisit delegable dan target User INVITED/ACTIVE; current assignment terbentuk satu kali.
@@ -337,7 +337,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-RBAC-011 — step-up and reason:** grant/revoke ditolak untuk missing/stale step-up, missing reason, missing idempotency, atau wrong session freshness.
 - **IAM-RBAC-012 — atomic audit and scope:** AuditEvent failure membatalkan grant/revoke; actor di luar target/delegation scope ditolak tanpa perubahan permission.
 
-## 9.2 Pengujian AuditEvent envelope, integrity, dan redaction
+### 9.2 Pengujian AuditEvent envelope, integrity, dan redaction
 
 - **SEC-AUDIT-001 — human actor:** HUMAN event mewajibkan actor_user_id valid dan tidak menerima actor_reference sebagai pengganti.
 - **SEC-AUDIT-002 — workload actor:** SYSTEM_WORKER/PROVIDER/BOOTSTRAP event menggunakan actor_reference allowlisted dan actor_user_id NULL; tidak membuat User palsu.
@@ -354,7 +354,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **SEC-AUDIT-013 — append-only enforcement:** runtime DB role dan defensive trigger menolak UPDATE/DELETE atas AuditEvent, termasuk lewat direct SQL runtime credentials.
 - **SEC-AUDIT-014 — audit read boundary:** audit.read diperlukan, filter allowlisted/pagination bounded, response sanitized; audit read tidak memberi akses ke evidence/secret atau kemampuan mutasi event.
 
-## 9.3 Pengujian invitation dan staff lifecycle
+### 9.3 Pengujian invitation dan staff lifecycle
 
 - **IAM-USER-READ-001 — permission gate:** direktori staf hanya dapat dibaca dengan `identity.user.read`; missing/revoked permission ditolak.
 - **IAM-USER-READ-002 — allowlisted query:** filter status/role/email dan pagination menerima hanya parameter allowlist serta batas page/pageSize; invalid/oversized query ditolak.
@@ -377,7 +377,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-LIFE-013 — email delivery safety:** secret invitation hanya dikirim ke target; retry memakai encrypted short-lived delivery envelope; tidak ada token pada telemetry.
 - **IAM-LIFE-014 — disabled terminal:** tidak ada endpoint reactivation untuk DISABLED; historis User dan referensi tidak cascade-delete.
 
-## 9.4 Pengujian session revocation dan authorization freshness
+### 9.4 Pengujian session revocation dan authorization freshness
 
 - **IAM-SESSION-001 — revoke-all coverage:** semua session target dicabut, termasuk MFA_PENDING.
 - **IAM-SESSION-002 — atomic status/revocation:** suspend/disable, revoke sessions, AuditEvent berada dalam transaction boundary yang sama.
@@ -388,7 +388,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-SESSION-007 — idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
 - **IAM-SESSION-008 — refresh boundary:** tidak ada refresh-token endpoint V1; bila kelak ditambahkan, wajib memeriksa User status dan session revocation yang sama.
 
-## 9.5 Pengujian Admin-assisted MFA recovery policy gate
+### 9.5 Pengujian Admin-assisted MFA recovery policy gate
 
 - **IAM-MFA-ADMIN-001 — no generic reset:** Admin tidak dapat reset/revoke credential melalui generic user update atau RBAC permission.
 - **IAM-MFA-ADMIN-002 — self-service separation:** Admin reset tidak menggunakan current-user recovery rotation atas target user.
@@ -397,7 +397,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-MFA-ADMIN-005 — session and enrollment safety:** setiap approved reset mencabut semua session dan mengharuskan re-enrollment satu kali dengan expiry; tidak ada bypass/default secret.
 - **IAM-MFA-ADMIN-006 — audit and notification:** actor, target, approver bila berlaku, reason, outcome, dan out-of-band notice dicatat tanpa secret.
 
-## 9.6 Pengujian password recovery dan password change
+### 9.6 Pengujian password recovery dan password change
 
 - **IAM-PASS-001 — enumeration resistance:** request untuk email unknown, unverified, INVITED, ACTIVE, SUSPENDED, dan DISABLED menghasilkan response shape/status generik yang sama; timing tidak menjadi oracle yang praktis.
 - **IAM-PASS-002 — eligibility:** hanya User ACTIVE + email_verified_at yang menerima delivery; invitation acceptance tetap jalur untuk INVITED.
@@ -414,7 +414,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-PASS-013 — password change:** current password wajib benar; MFA-enabled user memerlukan same-session fresh TOTP step-up; all sessions revoked dan cookie clear.
 - **IAM-PASS-014 — password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext; anonymous request memakai SYSTEM_WORKER identity + HMAC scope dan tidak mengungkap account match.
 
-## 9.7 Pengujian first Owner bootstrap dan privileged-access recovery
+### 9.7 Pengujian first Owner bootstrap dan privileged-access recovery
 
 - **IAM-BOOT-001 — no public bootstrap:** tidak ada HTTP/public signup route untuk first Owner atau last-operator recovery.
 - **IAM-BOOT-002 — authorized deployment actor:** bootstrap hanya menerima authorized ZiroCraft deployment identity; event actor_type BOOTSTRAP, actor_user_id NULL, stable actor_reference.
