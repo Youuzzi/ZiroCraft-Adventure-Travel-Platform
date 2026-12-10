@@ -70,6 +70,7 @@
 | `cms.gallery.read` | Membaca album/item galeri | Hanya metadata; media download tetap terpisah |
 | `cms.gallery.manage` | Mengelola album/item galeri | Hanya media yang sesuai ownership/visibility |
 | `cms.team_member.read` | Membaca daftar/profil sumber pada Admin | Draft hanya sesuai resource scope; tidak membuka PII staf atau CrewProfile private fields |
+| `cms.team_member.preview` | Preview revision profil Tim/Pemandu | Session valid, resource/revision scope; `no-store`; tidak memberikan URL media publik atau akses preview anonim |
 | `cms.team_member.create` | Membuat profil tim/pemandu draft | Category allowlist, fixed content schema, slug unik |
 | `cms.team_member.update` | Mengubah draft profil | Expected revision, owner check, optimistic concurrency |
 | `cms.team_member.publish` | Publish/unpublish/reaktivasi profil | Expected revision/published pointer; media CMS_CONTENT CLEAN/PUBLIC revision-owned; audit/cache invalidation; tidak memberi akses ke source SiteConfiguration atau media purpose lain |
