@@ -45,11 +45,11 @@ Nama tabel/model kanonis adalah `DepartureCrewRosterEntry` / `departure_crew_ros
 ## 4. Usulan bentuk API
 
 - GET `/admin/operations/departures/{departureId}/crew-roster` — membaca roster saat ini.
-- POST `/admin/operations/departures/{departureId}/crew-roster` — menambahkan `{ crewProfileId, roleLabel, notes? }`.
-- PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — mengubah `{ crewProfileId?, roleLabel?, notes?, expectedVersion } (`expectedVersion` wajib)`.
-- DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — menghapus entri roster aktif dan menulis AuditEvent.
+- POST `/admin/operations/departures/{departureId}/crew-roster` — menambahkan `{ crewProfileId, roleLabel, notes? }`; wajib `Idempotency-Key`.
+- PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — mengubah `{ crewProfileId?, roleLabel?, notes?, expectedVersion }`; `expectedVersion` dan `Idempotency-Key` wajib.
+- DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — menghapus entri roster aktif dan menulis AuditEvent; wajib `Idempotency-Key`.
 
-Seluruh operasi memerlukan autentikasi Admin, kontrol akses lokal instalasi, otorisasi scope Departure, dan perilaku not-found yang aman. Request perubahan mengikuti konvensi idempotency/concurrency repository bila relevan. Server menentukan actor dan timestamp. Client tidak boleh mengirim actor/waktu sendiri.
+Seluruh operasi memerlukan autentikasi Admin, permission `operations.crew.roster.read/manage` yang sesuai, kontrol resource-scope Departure, dan perilaku not-found yang aman. Mutasi memakai idempotency key dengan scope operasi/resource dan hash payload kanonis; replay key/payload sama mengembalikan hasil pertama, sedangkan key sama dengan payload berbeda menghasilkan conflict. Update juga wajib memeriksa optimistic concurrency melalui `expectedVersion`. Server menentukan actor dan timestamp. Client tidak boleh mengirim actor/waktu sendiri.
 
 ## 5. Permission dan privasi
 
