@@ -188,10 +188,17 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 - NavigationMenu/NavigationItem dan FaqItem adalah mutable editing records.
 - Perubahan source record tidak mengubah public website secara langsung.
-- SiteConfigurationRevision.content_snapshot membekukan header/footer, navigation tree, FAQ list, global SEO/default metadata, dan konfigurasi public chrome.
-- Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, dan global schema.
+- SiteConfigurationRevision.content_snapshot membekukan header/footer, navigation tree, FAQ list, global SEO/default metadata, dan kontak/sosial publik. Allowlist V1: `contact.whatsappNumber` (E.164), `contact.email` (normalized email), `social.instagramUrl` (HTTPS instagram.com/www.instagram.com), dan `social.tiktokUrl` (HTTPS tiktok.com/www.tiktok.com); seluruh field boleh null bila kanal tidak digunakan. Tolak URL dengan credential, port non-default, scheme selain HTTPS, host tidak sesuai, atau redirect URL yang tidak canonical. Nilai hanya berubah melalui draft + publish.
+- Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, global schema, format WhatsApp/email, dan allowlist host sosial.
 - Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
+
+### 3.3.1 Kontak resmi dan tautan sosial
+
+- Kontak publik berasal dari SiteConfigurationRevision published, bukan environment variable yang ditampilkan sebagai konten, profile draft, atau field per anggota tim.
+- WhatsApp disimpan E.164; email dinormalisasi; URL Instagram/TikTok hanya HTTPS dan host platform allowlist. Nilai kosong menghasilkan tidak ada link, bukan fallback ke akun pribadi.
+- Frontend hanya merender URL kanonis dari `GET /public/site`; jangan menyusun link dari handle mentah atau menerima URL dari query pengunjung.
+- Perubahan draft tidak mengubah website sampai publish. Publish memicu `cms.content.published.v1` dan cache invalidation untuk header/footer/contact/social serta CTA Team Directory.
 
 ### 3.4 Slug dan routing
 
