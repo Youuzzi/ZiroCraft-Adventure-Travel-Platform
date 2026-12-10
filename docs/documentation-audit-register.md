@@ -37,13 +37,13 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `product/product-vision-and-requirements.md` | Tujuan produk, pengguna, kebutuhan, batas produk, kriteria keberhasilan | Audit penuh selesai; sinkronisasi lintas kontrak akhir tetap menjadi gerbang Docs-First |
-| `product/v1-feature-scope.md` | In-scope/out-of-scope V1, prioritas, dependensi, acceptance | Belum diaudit penuh |
+| `product/v1-feature-scope.md` | In-scope/out-of-scope V1, prioritas, dependensi, acceptance | Audit penuh selesai; Team Directory V1, DP 50%, KTP/NIK, H-3, finance-lite, dan out-of-scope diselaraskan |
 
 ### Business
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `business/business-workflows.md` | Peta proses end-to-end dan rujukan sumber aturan | Status/otoritas diperjelas; audit isi lanjut |
+| `business/business-workflows.md` | Peta proses end-to-end dan rujukan sumber aturan | Audit penuh selesai; alur publik/Booking/Payment/Operations/Finance selaras; kepemilikan TeamMemberProfile dikoreksi terpisah dari Page/CrewProfile |
 | `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Audit penuh selesai; register mengonfirmasi tidak ada keputusan bisnis yang memblokir desain Core V1, ABORTED adalah SOP internal, dan keputusan unpaid share CLOSED |
 | `business/nun-schema-gap-decision-brief.md` | Keputusan gap schema dan konsistensi dengan register utama | Belum diaudit penuh |
 
