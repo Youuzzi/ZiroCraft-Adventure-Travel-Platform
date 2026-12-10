@@ -1,6 +1,6 @@
 # Audit Teknis Domain
 
-Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunakan sebagai acuan implementasi backend. Keputusan bisnis NUN yang belum disepakati tidak boleh ditebak atau di-hardcode. Keputusan tersebut tidak menghambat desain teknis yang tidak bergantung padanya, tetapi dapat menjadi blocker untuk use case atau go-live tertentu, misalnya checkout berbayar sebelum kebijakan refund resmi dipublikasikan dan disetujui.
+Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunakan sebagai acuan implementasi backend. Keputusan bisnis NUN yang belum disepakati tidak boleh ditebak atau di-hardcode. Saat ini tidak ada keputusan bisnis yang menghalangi desain Core V1. Item opsional seperti SLA refund publik atau penyesuaian harga Meeting Point non-nol hanya perlu diputuskan bila NUN ingin membuat komitmen publik atau mengaktifkan konfigurasi tersebut; hal itu tidak membuka kembali refund schedule yang sudah CONFIRMED.
 
 - [Audit Departure dan Trip Execution](./departure-trip-execution-lifecycle-audit.md) — Departure, Meeting Point, kapasitas, manifest, pembatalan/reschedule oleh operator, TripExecution, kru/checklist, dan Departure History.
 - [Audit Private Trip Request dan Offer](./private-trip-request-offer-lifecycle-audit.md) — Request, revisi Offer, acceptance, snapshot, dan konversi atomik menjadi Departure/Booking/Payment/Capacity.
