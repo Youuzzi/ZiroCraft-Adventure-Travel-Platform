@@ -44,7 +44,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `business/business-workflows.md` | Peta proses end-to-end dan rujukan sumber aturan | Status/otoritas diperjelas; audit isi lanjut |
-| `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Belum diaudit penuh |
+| `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Audit penuh selesai; register mengonfirmasi tidak ada keputusan bisnis yang memblokir desain Core V1, ABORTED adalah SOP internal, dan keputusan unpaid share CLOSED |
 | `business/nun-schema-gap-decision-brief.md` | Keputusan gap schema dan konsistensi dengan register utama | Belum diaudit penuh |
 
 ### Architecture
