@@ -115,7 +115,7 @@ Target endpoint: POST /auth/mfa/recovery/rotate.
 
 Requirements:
 1. Sesi penuh yang terautentikasi, bukan MFA_PENDING; route terikat pada user saat ini dan tidak menerima target user ID.
-2. Permission self-management dan fresh MFA step-up.
+2. Current-user full-session ownership (bukan staff RBAC permission) dan fresh MFA step-up dari session yang sama.
 3. Dalam satu transaksi: lock user/credential, revoke seluruh unused recovery codes lama, generate/hash/insert set baru, tulis AuditEvent.
 4. Return plaintext codes hanya sekali setelah commit.
 5. Jika transaction gagal, set lama tetap valid dan tidak boleh terjadi kondisi tanpa recovery codes.
