@@ -290,6 +290,18 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
 - Meeting Point dan itinerary compatibility eksplisit; tidak ada implicit wildcard.
+
+### CAT-ITINERARY — acceptance tests
+
+- **CAT-ITINERARY-001 — create variant scope:** create hanya berhasil bila TravelProduct ada dan PricePackage dimiliki product yang sama; `duration_days > 0`; relasi composite product/package tetap konsisten. Package milik product lain ditolak tanpa row parsial.
+- **CAT-ITINERARY-002 — day/item integrity:** setiap day memiliki `day_number > 0` dan unik dalam variant; setiap item memiliki `sort_order >= 0` dan tetap berada di day/variant pemiliknya. Duplicate day number, nilai invalid, atau foreign child ID ditolak dan transaksi tidak meninggalkan tree parsial.
+- **CAT-ITINERARY-003 — optimistic update:** PUT memerlukan `expectedUpdatedAt`; update dengan versi terkini berhasil, sedangkan versi stale menghasilkan conflict deterministik. Penggantian tree days/items bersifat atomik dan tidak menimpa perubahan concurrent.
+- **CAT-ITINERARY-004 — read/manage authorization:** `catalog.itinerary.read` hanya dapat membaca variant dalam product/package scope; permission read tidak memberi hak create/update/deactivate. Actor di luar product scope menerima deny tanpa membocorkan resource.
+- **CAT-ITINERARY-005 — Meeting Point compatibility:** mapping Departure Open Trip hanya menerima Meeting Point yang diizinkan PricePackage dan itinerary variant yang cocok dengan TravelProduct serta PricePackage Departure. Ketidakcocokan ditolak dengan domain error yang sesuai; tidak ada implicit wildcard.
+- **CAT-ITINERARY-006 — configuration versus booking gate:** `itinerary_variant_id` boleh NULL selama konfigurasi Departure Meeting Point, tetapi Booking tidak dapat dibuat dari mapping yang belum memiliki itinerary variant wajib. Setelah variant valid dipilih, mapping dapat dipakai sesuai scope product/package.
+- **CAT-ITINERARY-007 — deactivation and historical references:** deactivate menandai variant tidak aktif dan tidak menghapus variant/day/item atau referensi historis. Variant nonaktif tidak dapat dipilih untuk konfigurasi/Booking baru; Booking dan Departure History lama tetap mempertahankan snapshot yang telah disimpan.
+- **CAT-ITINERARY-008 — snapshot isolation:** Open Trip Booking membekukan itinerary dari Departure + Meeting Point yang dipilih; edit/deactivate master variant setelah commit tidak mengubah snapshot Booking. Itinerary khusus Private Trip tetap berasal dari immutable Offer snapshot dan tidak dipaksa menjadi ItineraryVariant katalog publik.
+
 - Price calculation decimal/currency dan tamper resistance.
 - Template registry rejects unknown template/field/schema versions; templateVersion remains compatible with published revisions.
 - Page draft optimistic concurrency and partial unique one-draft invariant are enforced.
