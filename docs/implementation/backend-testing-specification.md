@@ -476,3 +476,9 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 
 - **FIN-REPORT-011 — persisted export job:** create FinanceReportExportJob with immutable normalized filter/date/currency/report/format snapshot; job status transitions QUEUED→RUNNING→SUCCEEDED/FAILED and expiry is recorded.
 - **FIN-REPORT-012 — private artifact lifecycle:** output stored only in private encrypted storage; no public URL; only SUCCEEDED, unexpired, requester/scope-authorized job can issue short-lived download URL; expired/failed/foreign job download is denied and audited.
+- **FIN-AUTH-001 — permission separation:** `finance.read` does not imply `finance.report.read`, `finance.report.export`, or `finance.report.download`; each endpoint requires its exact capability.
+- **FIN-AUTH-002 — export/download split:** `finance.report.export` may create/read only requester- and source-scoped job status; it does not authorize artifact download without `finance.report.download`.
+- **FIN-AUTH-003 — download gates:** deny download for missing/stale step-up, foreign requester/resource scope, non-SUCCEEDED job, expired job, or revoked permission; never reveal storage key/public URL.
+- **FIN-AUTH-004 — Finance/source boundary:** Finance read/write permissions cannot verify/resolve Payment, approve/pay refunds, or mutate Booking/Payment/Refund source facts without the separate owning-domain permission and use case.
+- **FIN-AUTH-005 — sensitive Finance writes:** Expense void, FinanceAdjustment create/reversal, and reconciliation create reject missing/stale step-up, missing reason/evidence where required, invalid source scope, or missing idempotency; no partial business mutation.
+- **FIN-AUTH-006 — audit fail-closed:** required AuditEvent failure rolls back Expense void, FinanceAdjustment, reconciliation, export authorization/download audit actions as specified; no unaudited sensitive transition is committed.
