@@ -76,7 +76,7 @@ Contoh ini menggambarkan schema template tetap. Template key, templateVersion, d
 | GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
 | PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata, and public contact/social fields: `contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`; revision-media table is canonical binary association |
 | POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Admin-only |
-| POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together |
+| POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together; media must be CLEAN + PUBLIC + latch NULL; use `cms.media.manage` MakeMediaPublic before publish |
 | POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
 
 SiteConfiguration merupakan batas publikasi untuk konten global website. Pengeditan record sumber navigasi/FAQ tidak langsung mengubah tampilan publik; draft SiteConfiguration baru harus dipreview dan dipublikasikan.
