@@ -88,6 +88,10 @@ Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token s
 | `POST /auth/mfa/enroll` | Staf | Active full session; current-user self scope | Tidak ada | `credentialId`, `secret`, `otpauthUrl` (secret/URI hanya ditampilkan saat enrollment dimulai) | Tidak |
 | `POST /auth/mfa/enroll/verify` | Staf | Active full session; current-user self scope | `credentialId`, `code` | Credential aktif dan recovery code sekali tampil | Replay-protected |
 | `POST /auth/mfa/recovery/rotate` | Staf | Active full session; current-user self scope + fresh TOTP step-up 300s | Tidak ada body; session step-up yang sama | Recovery code baru; seluruh unused code lama direvoke | Transactional; repeat rotation requires a new step-up |
+| `POST /auth/password/reset/request` | Public | `email` | Response generik; reset instruction hanya untuk User ACTIVE dengan email verified | Rate-limited; no account enumeration |
+| `POST /auth/password/reset/confirm` | Public | `token`, `newPassword` | Password hash diperbarui; seluruh session dicabut; tidak auto-login | Token hash-only, expiry 15 menit, single-use, atomic |
+| `POST /auth/password/change` | Staf | Full session; current password; fresh TOTP step-up bila MFA enabled | Password sendiri diperbarui; seluruh session dicabut dan cookie dibersihkan | Idempotency-Key; transactional + audit |
+| Bootstrap Owner | ZiroCraft deployment operator (non-HTTP) | Installation reference + target email + operation reference | One-time INVITED User + fixed Owner role grant; invitation acceptance mengaktifkan akun | One-time, locked, idempotent, BOOTSTRAP audit; no HTTP endpoint |
 | `POST /auth/mfa/step-up` | Staf | Session aktif | `code` | Freshness/step-up context | Replay-protected |
 | `GET /admin/roles` | Admin | `identity.role.read` | Filter/pagination allowlist | Katalog role dan permission codes aman; read-only | — |
 | `GET /admin/users/{userId}/roles` | Admin | `identity.role.read` + user scope | Target user | Current role grants dan metadata aman | — |
@@ -344,6 +348,12 @@ Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengu
 Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunakan semantik at-least-once dan efek eksternal dilakukan setelah commit. AuditEvent bersifat append-only. Restricted Evidence merupakan subsistem generik opsional untuk instalasi yang benar-benar memiliki kebutuhan evidence terbatas; jika diaktifkan, data dienkripsi, privat, subject-scoped, purpose-bound, dan tidak pernah memiliki public URL. Subsistem ini tidak digunakan untuk foto KTP, checkout, atau pencarian NIK pada NUN V1. Search, metadata read, dan file read merupakan permission terpisah; file read memerlukan fresh step-up, purpose/reason, dan audit. Hak Admin tidak otomatis memberikan akses ke Restricted Evidence. Legal Hold hanya menahan subject yang tertaut; retention worker mengikuti policy aktif dan melewati subject yang masih berada dalam Legal Hold.
 
 Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
+
+### 9.2 Password recovery dan Owner bootstrap
+
+Password reset bersifat self-service untuk User ACTIVE dengan email verified. Request selalu memberi response generik, reset token hash-only/single-use/expiry 15 menit, dan reset confirmation mengubah password + mencabut semua session + menulis AuditEvent secara atomik. Reset tidak mengubah MFA; user wajib menyelesaikan MFA pada login berikutnya. Password change memerlukan current password dan fresh TOTP step-up bila MFA enabled. Tidak ada Admin password reset endpoint.
+
+First Owner dibuat hanya melalui one-time ZiroCraft deployment/bootstrap command, bukan public signup atau endpoint HTTP. Command memberi grant Owner fixed dari deployment role catalog, membuat invitation, dan mencatat BOOTSTRAP AuditEvent; password ditetapkan melalui invitation acceptance. Last privileged operator recovery memakai break-glass runbook dua-orang yang disetujui ZiroCraft; bukan bypass API. Runbook, tooling, dan dual-control evidence tetap production gate.
 
 ### 9.1 Batas lifecycle User dan MFA Admin
 
