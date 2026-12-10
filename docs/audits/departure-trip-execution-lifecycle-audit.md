@@ -112,3 +112,7 @@ Reschedule normal yang diajukan Booker hanya berlaku dari Departure PUBLISHED da
 ### Reschedule mempertahankan lifecycle peserta
 
 Reschedule memindahkan Booking secara keseluruhan tetapi tidak mengubah status BookingParticipant. Peserta CANCELLED/FORFEITED tetap terminal dan tidak direaktivasi; capacity_units serta participant_count snapshot dibawa dari allocation sumber. Manifest Departure tujuan tetap hanya menampilkan peserta ACTIVE. Test SCH-RESCHEDULE-010 menutup regresi reaktivasi/kapasitas.
+
+### Unique index pendukung composite FK
+
+Prisma `main` juga mendeklarasikan `Booking @@unique([id, departure_id])`; initial migration membuat unique index `bookings_id_departure_id_key`, dan integrity migration memakai index tersebut sebagai target `capacity_allocations_booking_departure_fkey`. Karena tidak ada relasi lain yang membutuhkan pasangan itu pada target schema, migration forward-only harus menghapus FK komposit terlebih dahulu lalu unique index pendukung, serta menghapus deklarasi `@@unique([id, departure_id])` dari Prisma schema. Jangan menghapus unique index sebelum semua FK dependennya dilepas.
