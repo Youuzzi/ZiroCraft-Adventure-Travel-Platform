@@ -131,7 +131,7 @@ Setiap worker memiliki:
 - Graceful shutdown.
 - No external network call inside source DB transaction.
 
-Jadwal dan worker tidak boleh mengimplementasikan kebijakan bisnis yang masih open, seperti masa berlaku instruksi `BALANCE`, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, atau pelepasan kapasitas setelah pembatalan peserta. Initial `FULL`/`DEPOSIT` instruction expiry 15 menit dan late-payment reconciliation sudah diputuskan; jangan menandainya sebagai open policy.
+Jadwal dan worker harus menjalankan keputusan yang telah ditetapkan: instruksi awal `FULL`/`DEPOSIT` kedaluwarsa setelah 15 menit; pembayaran terlambat tidak mengaktifkan ulang Booking atau merebut kapasitas secara otomatis; peserta yang belum melunasi sampai H-3 menjadi `FORFEITED`, slotnya hangus, dan seluruh alokasi dana peserta tersebut tidak dikembalikan. Pembatalan satu peserta tidak membatalkan peserta lain. Jangan membuat pelepasan atau pengalihan slot peserta secara otomatis yang bertentangan dengan kebijakan tersebut. Masa berlaku instruksi `BALANCE` tersendiri masih merupakan detail engineering yang harus diputuskan ZiroCraft sebelum diaktifkan; hal ini tidak mengubah tenggat pembayaran H-3.
 
 ## 7. Object storage dan keamanan media
 
