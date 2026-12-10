@@ -712,3 +712,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Audit menemukan kontrak API menyediakan endpoint Admin eksplisit untuk finalisasi History dengan expectedUpdatedAt, reason, permission, dan step-up, sementara beberapa kalimat domain menyiratkan snapshot otomatis saat execution close.
 - Diselaraskan: TripExecution complete/abort menutup TripExecution + Departure dan menulis AuditEvent/Outbox; tidak membuat DepartureHistory otomatis. Admin melakukan finalisasi snapshot pada transaksi terpisah setelah Departure terminal; operator-cancelled Departure harus menunggu event CLOSED dan seluruh resolution terminal.
 - Test coverage OPS-HISTORY-014..015 menambahkan explicit finalization, optimistic concurrency, dan correction race.
+
+## Guard source mode pada Booking.Reschedule — 10 Desember 2026
+
+- Diperjelas dua source mode yang memakai transaction engine sama: CUSTOMER_REQUEST harus dari Departure PUBLISHED dan memenuhi H-7; OPERATOR_CANCELLATION hanya dari Departure CANCELLED dengan event/resolution PENDING yang sah dan tidak memakai H-7.
+- Keduanya tetap berbagi target availability/compatibility, capacity locking, satu kali pemindahan, allocation sequence 1→2, dan atomic rollback. Ditambahkan SCH-RESCHEDULE-008.
