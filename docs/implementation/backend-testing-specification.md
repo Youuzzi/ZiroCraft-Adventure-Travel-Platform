@@ -363,7 +363,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-PASS-011 — password policy:** minimum 12, maximum 128, no silent truncation, common/breached password deny bila checker tersedia; plaintext tidak dikirim ke pihak ketiga.
 - **IAM-PASS-012 — self-service only:** Admin tidak dapat reset password target user; reset/change selalu terikat pada self identity dan verified recovery context.
 - **IAM-PASS-013 — password change:** current password wajib benar; MFA-enabled user memerlukan same-session fresh TOTP step-up; all sessions revoked dan cookie clear.
-- **IAM-PASS-014 — password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext yang tidak perlu.
+- **IAM-PASS-014 — password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext; anonymous request memakai SYSTEM_WORKER identity + HMAC scope dan tidak mengungkap account match.
 
 ## 9.7 Pengujian first Owner bootstrap dan privileged-access recovery
 
@@ -375,7 +375,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-BOOT-006 — transaction/audit:** User, invitation, fixed Owner grant, completion marker, dan BOOTSTRAP AuditEvent atomik; audit failure rollback.
 - **IAM-BOOT-007 — idempotency/concurrency:** operation reference + payload sama idempotent; payload berbeda conflict; dua bootstrap paralel hanya satu sukses.
 - **IAM-BOOT-008 — secret hygiene:** email/token/password tidak muncul pada shell history, stdout/stderr, CI/deployment logs, DB plaintext, atau AuditEvent.
-- **IAM-BOOT-009 — forced MFA:** Owner tidak memperoleh privileged full access sebelum MFA enrollment/verification sesuai deployment policy.
+- **IAM-BOOT-009 — forced MFA:** setelah invitation acceptance, Owner hanya dapat mengakses current-user MFA enrollment/verification dan logout/session endpoints; seluruh privileged Admin/business permission ditolak sampai TOTP credential verified.
 - **IAM-BOOT-010 — break-glass two-person:** last privileged operator recovery ditolak tanpa independent owner verification + requester/approver berbeda + valid time-bound authorization; tidak ada single-person bypass.
 - **IAM-BOOT-011 — recovery audit/post-review:** recovery tooling menulis immutable BOOTSTRAP AuditEvent, revokes all sessions, forces MFA re-enrollment, dan menyimpan post-event review reference tanpa secret.
 - **IAM-BOOT-012 — no direct credential mutation:** direct SQL password/MFA credential edits, dummy account, shared password, atau reopen bootstrap marker tidak menjadi supported recovery path.
