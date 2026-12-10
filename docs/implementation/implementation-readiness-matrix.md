@@ -74,7 +74,7 @@ Setiap PR implementasi wajib:
 
 ## 5. Kebijakan terkonfirmasi dan dependensi onboarding
 
-Dua keputusan bisnis masih perlu dikonfirmasi NUN: perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat, dan remedy pelanggan bila trip dihentikan setelah TripExecution dimulai (Departure ABORTED). Yang kedua hanya memblokir otomasi state Booking/refund/reschedule setelah abort; pencatatan fakta execution/Departure ABORTED dan history tetap dapat dirancang tanpa asumsi kebijakan. Butir berikut adalah batas komitmen publik, materi onboarding/compliance, atau konfigurasi yang dapat diselesaikan saat penyiapan instalasi; bukan blocker dokumentasi atau alasan untuk membuka kembali keputusan yang sudah CONFIRMED.
+Satu keputusan bisnis masih perlu dikonfirmasi NUN: remedy pelanggan bila trip dihentikan setelah TripExecution dimulai (Departure ABORTED). Perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 sudah dikonfirmasi pada 10 Desember 2026: unpaid remainder dihapus dari collectibleBalance dan tidak dialihkan ke peserta lain; paid-share mengikuti refund policy snapshot. Remedy ABORTED hanya memblokir otomasi state Booking/refund/reschedule setelah abort. Butir berikut adalah batas komitmen publik, materi onboarding/compliance, atau konfigurasi yang dapat diselesaikan saat penyiapan instalasi; bukan blocker dokumentasi atau alasan untuk membuka kembali keputusan yang sudah CONFIRMED.
 
 - **Pembatalan yang diminta peserta:** kebijakan telah CONFIRMED mengikuti refund policy Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
 - **Trip dihentikan setelah mulai (ABORTED):** belum ada keputusan remedy NUN. Jangan otomatis membuat refund, reschedule, mengubah Booking status, atau melepaskan kapasitas setelah abort sampai kebijakan dicatat. Pembatalan satu peserta hanya memengaruhi peserta tersebut; slot hangus dan tidak dialihkan. Reschedule maksimal satu kali, minimal H-7 sebelum jadwal awal, gratis, harga sama, dan mengikuti ketersediaan.
@@ -121,7 +121,7 @@ Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main
 - DP ditetapkan tepat 50%; tidak ada pilihan persentase atau nominal bebas.
 - FULL 100% tetap tersedia.
 - Semua produk Open Trip dan Private Trip mendukung DP.
-- Pelunasan collectibleBalance peserta ACTIVE paling lambat H-3; unpaid share peserta CANCELLED sebelum H-3 mengikuti keputusan NUN yang masih terbuka.
+- Pelunasan collectibleBalance peserta ACTIVE paling lambat H-3; peserta CANCELLED langsung dikeluarkan dari collectibleBalance dan unpaid remainder tidak dialihkan ke peserta lain.
 - Data wajib Booker dan peserta mengikuti Register Keputusan Bisnis.
 - Satu akun bootstrap Owner yang nyata; tidak ada akun dummy. First Owner dibuat melalui one-time ZiroCraft deployment command, fixed Owner grant, invitation acceptance, dan BOOTSTRAP AuditEvent; tidak ada HTTP bootstrap endpoint/default credential. Password reset/change self-service dengan token hash-only, rate limit, session revoke-all, audit atomik, dan MFA preservation. Last privileged operator recovery tetap membutuhkan approved two-person break-glass runbook/tooling sebelum production.
 - Pembatalan oleh NUN memberi pilihan refund 100% dana yang diterima tanpa potongan atau reschedule tanpa biaya tambahan.
