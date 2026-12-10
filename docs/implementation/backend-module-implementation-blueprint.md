@@ -41,7 +41,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | Belum ada runtime module |
 | Audit | AuditEvent, sensitive-read/disclosure trace, redaction | Fondasi writer awal ada pada Identity; coverage domain belum lengkap |
 
-Status di atas adalah baseline setelah merge dokumentasi PR #18. Perubahan status wajib diverifikasi dari main dan CI, bukan disimpulkan dari schema atau dokumen.
+Status di atas adalah baseline dokumentasi yang harus diverifikasi ulang terhadap `main` pada setiap audit/PR. Perubahan status wajib didukung file runtime, test, authorization, dan CI; tidak boleh disimpulkan dari schema atau dokumen.
 
 ## 4. API bootstrap, Health, dan Database
 
