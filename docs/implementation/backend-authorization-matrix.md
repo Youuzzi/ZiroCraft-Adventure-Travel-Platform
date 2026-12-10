@@ -77,14 +77,14 @@
 | `cms.team_member.publish` | Publish/unpublish/reaktivasi profil | Expected revision/published pointer; media CMS_CONTENT CLEAN/PUBLIC/unblocked revision-owned; explicit media promotion memerlukan `cms.media.manage`; audit/cache invalidation; tidak memberi akses ke source SiteConfiguration atau media purpose lain |
 | `cms.team_member.archive` | Mengarsipkan profil | Tidak menghapus revision/audit yang direferensikan |
 | `cms.team_member.reorder` | Mengubah urutan profil publik | Hanya ID profil dalam scope instalasi; idempotent; audit |
-| `cms.media.manage` | Rescan dan explicit PRIVATE→PUBLIC approval CMS media | Fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN + CMS_CONTENT + owner association, clear delivery-revocation latch, AuditEvent; tidak dapat menandai CLEAN atau mengubah purpose |
+| `cms.media.manage` | Rescan dan explicit PRIVATE→PUBLIC approval CMS media | Fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN + CMS_CONTENT + owner association, clear delivery-revocation latch + updated_at, AuditEvent/OutboxMessage atomik; tidak dapat menandai CLEAN atau mengubah purpose |
 | `catalog.product.read` | Membaca katalog Admin | Draft scope; tidak membuka private evidence |
 | `catalog.product.create` | Membuat product draft | Field/category allowlist |
 | `catalog.product.update` | Mengubah product draft | Expected revision; snapshot transaksi tidak berubah |
 | `catalog.product.publish` | Publish catalog revision | Step-up sesuai policy; media CATALOG_CONTENT CLEAN/PUBLIC/unblocked + revision-owned; explicit media promotion memerlukan `catalog.product.media.manage`; audit |
 | `catalog.product.media.read` | Membaca metadata media Catalog | Hanya purpose CATALOG_CONTENT; tidak membaca CMS/payment/refund/finance assets |
 | `catalog.product.media.upload` | Upload media Catalog ke quarantine | Server menetapkan CATALOG_CONTENT; scanner worker only may set CLEAN |
-| `catalog.product.media.manage` | Attach/detach dan explicit PRIVATE→PUBLIC approval media Product | Catalog media-library scope; fresh step-up, reason, expectedUpdatedAt, Idempotency-Key; hanya CATALOG_CONTENT + CLEAN + owner association; clear delivery-revocation latch + AuditEvent; historical revision association tetap immutable |
+| `catalog.product.media.manage` | Attach/detach dan explicit PRIVATE→PUBLIC approval media Product | Catalog media-library scope; fresh step-up, reason, expectedUpdatedAt, Idempotency-Key; hanya CATALOG_CONTENT + CLEAN + owner association; clear delivery-revocation latch + updated_at + AuditEvent/OutboxMessage atomik; historical revision association tetap immutable |
 | `catalog.destination.read` | Membaca destination | Draft/public distinction |
 | `catalog.destination.manage` | Create/update destination | Tidak mengubah Booking snapshot |
 | `catalog.experience_category.read` | Membaca kategori pengalaman | Participation type tetap terpisah |
