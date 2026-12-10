@@ -74,9 +74,18 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - CMS-TEAM-022: reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi direktori serta detail terkait; unpublish/archive menghasilkan 404 setelah invalidasi.
 - CMS-TEAM-023: perubahan/penghapusan nomor WhatsApp melalui SiteConfiguration publish menginvalidasi cache detail Team dan response baru mencerminkan nomor published atau `cta: null`.
 - CMS-TEAM-024: perubahan/detach media draft menghasilkan revision draft pengganti; revision dan association row lama tidak berubah, dan MediaAsset/binary tidak dihapus bila masih direferensikan.
-- CMS-TEAM-025: publish-versus-scan-state transition mengunci MediaAsset secara konsisten; scan downgrade setelah publish langsung menolak delivery dan menginvalidasi cache/variant melalui Outbox; consumer retry idempoten dan re-scan CLEAN tidak otomatis membuka delivery.
+- CMS-TEAM-025: publish-versus-scan-state transition mengunci MediaAsset secara konsisten; scan downgrade menetapkan `public_delivery_blocked_at`, langsung menolak delivery dan menginvalidasi cache/variant melalui Outbox; consumer retry idempoten, CLEAN rescan tidak menghapus latch, dan owner harus melakukan MakeMediaPublic lagi.
 
-### 4.2 Kontak publik dan tautan sosial SiteConfiguration
+### 4.2 Acceptance media public visibility dan delivery revocation
+
+- **MEDIA-PUBLIC-001 — explicit owner approval:** PRIVATE→PUBLIC hanya melalui MakeMediaPublic endpoint pada media domain yang tepat; wajib permission manager, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, dan AuditEvent. Upload-intent tidak menerima visibility.
+- **MEDIA-PUBLIC-002 — purpose/scan/association gate:** hanya CMS_CONTENT atau CATALOG_CONTENT yang CLEAN dan memiliki owner association valid dapat dipromosikan; financial/restricted/wrong-purpose/orphan asset ditolak. PUBLIC tanpa published revision association tetap tidak menghasilkan delivery URL.
+- **MEDIA-PUBLIC-003 — atomic promotion:** MakeMediaPublic mengubah visibility ke PUBLIC dan menghapus `public_delivery_blocked_at` dalam satu transaksi dengan AuditEvent; audit failure rollback; replay identik tidak membuat event ganda; stale version/payload conflict ditolak.
+- **MEDIA-PUBLIC-004 — scan downgrade latch:** downgrade CLEAN→REJECTED/QUARANTINED pada asset yang pernah public/published menetapkan latch atomik dan mem-purge cache; CLEAN rescan tidak menghapus latch; delivery tetap denied sampai MakeMediaPublic disetujui ulang.
+- **MEDIA-PUBLIC-005 — publish/scanner race:** publish, MakeMediaPublic, dan scanner mengunci MediaAsset secara konsisten; tidak ada publish/delivery berdasarkan scan state atau latch yang stale.
+- **MEDIA-PUBLIC-006 — scope isolation:** CMS manager hanya dapat mempromosikan CMS_CONTENT dan Catalog manager hanya CATALOG_CONTENT; tidak ada cross-purpose lookup, finance/evidence exposure, atau storage key pada response/audit.
+
+### 4.3 Kontak publik dan tautan sosial SiteConfiguration
 
 - CMS-SITE-003: publish konfigurasi valid; WhatsApp E.164, email normalized, Instagram/TikTok HTTPS URL pada host allowlist tampil hanya dari `/public/site` published snapshot.
 - CMS-SITE-004: URL sosial non-HTTPS, URL dengan credential, host tidak sesuai, URL malformed, atau format kontak tidak valid ditolak; published revision lama tetap aktif.
