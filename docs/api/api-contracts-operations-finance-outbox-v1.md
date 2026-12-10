@@ -123,13 +123,13 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Booking value, recognized cash, outstanding, successful refund payout, expense totals as separate measures |
+| GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Separate currency-grouped measures: Booking value, recognized inflow, outstanding obligation, successful refund outflow, RECORDED expenses, FinanceAdjustment, PaymentException queue, reconciliation status |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `code`, `name` | Category |
 | PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Kategori yang telah diperbarui |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Date/category/status filters | Expense list |
-| POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?` | RECORDED expense |
-| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up per policy | `reason` | VOIDED expense + AuditEvent |
+| POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `Idempotency-Key` | RECORDED expense |
+| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + fresh step-up per policy | `reason`, `Idempotency-Key` | VOIDED expense + immutable void metadata + AuditEvent |
 
 Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan scope Expense dan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete.
 
@@ -138,7 +138,7 @@ Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan v
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filters/pagination | Adjustment list |
-| POST `/admin/finance/adjustments` | `finance.adjustment.create` | `referenceType`, `referenceId`, `amount`, `currency`, `reason` | Append-only FinanceAdjustment |
+| POST `/admin/finance/adjustments` | `finance.adjustment.create` + step-up per policy | `referenceType`, `referenceId`, signed non-zero `amount`, `currency`, `reason`, `reversalOfAdjustmentId?`, `Idempotency-Key` | Append-only reporting-only FinanceAdjustment; exact reversal row when linked |
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Source type/ID, statement provider/account/date filters, pagination | Reconciliation list + discrepancy status |
 | POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `sourceType` (PAYMENT_TRANSACTION/REFUND_PAYOUT), exactly one `paymentTransactionId` or `refundPayoutId`, `statementProvider`, `settlementAccountReference`, `statementLineReference`, `reconciledAmount`, `reconciledAt`, `currency`, `referenceNote?`, `Idempotency-Key` | Immutable ReconciliationRecord; duplicate key/payload returns first result |
 
@@ -151,7 +151,7 @@ ReconciliationRecord adalah snapshot/match append-only, bukan fakta uang. Tepat 
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same filters + export format | Export job/reference |
 
-Laporan merupakan read model turunan. Setiap metrik harus memiliki definisi tertulis; jangan menyebut nilai Booking sebagai pendapatan atau PaymentSubmission sebagai uang yang telah diterima. Akses dan unduhan ekspor diaudit; PII diminimalkan.
+Laporan merupakan read model turunan dengan definisi/date basis per metrik di Transaction Specification §16.1. Booking value bukan pendapatan; PaymentSubmission/PaymentException bukan recognized cash; reconciliation amount bukan cash. Group by currency; jangan menjumlahkan mata uang berbeda. Join 1:N harus diagregasi per sumber lebih dahulu agar tidak menggandakan amount. Expense hanya RECORDED; FinanceAdjustment tampil sebagai metrik terpisah dan tidak memengaruhi kas/expense/Booking/refund. Filter/reportKey allowlisted; export idempotent, actor/filter/format/row count dicatat, akses dan unduhan diaudit; PII diminimalkan.
 
 ## 7. Outbox dan Notification
 
