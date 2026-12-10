@@ -12,7 +12,7 @@ Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung
 - Admin Dashboard: admin.nunadventure.com.
 - Backend API: api.nunadventure.com.
 - PostgreSQL database khusus instalasi NUN.
-- Private object storage untuk media/evidence.
+- Private object storage untuk bukti pembayaran/refund dan lampiran Finance yang digunakan V1.
 - Background workers untuk Outbox/Notification, media scanning, retention, expiry, dan maintenance jobs.
 - Secret management, observability, backup, dan alerting.
 
@@ -137,8 +137,8 @@ Jadwal dan worker harus menjalankan keputusan yang telah ditetapkan: instruksi a
 
 Storage class terpisah:
 - PUBLIC: media yang sudah lolos scan dan dipublikasikan.
-- PRIVATE: payment proof, expense attachments, operational/private files.
-- RESTRICTED: identity/evidence archive dengan encryption dan access case-scoped.
+- PRIVATE: payment proof, refund proof, expense attachments, dan file privat lain yang memang digunakan modul V1.
+- RESTRICTED: hanya untuk capability Restricted Evidence generik pada instalasi yang secara eksplisit mengaktifkannya; capability ini tidak aktif pada NUN V1.
 
 Requirements:
 - TLS in transit dan encryption at rest.
