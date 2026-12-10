@@ -68,6 +68,7 @@ Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime men
    - Media runtime/storage/scanner untuk purpose SG-008 yang digunakan V1. Restricted Evidence adalah capability generik opsional yang ditunda dan tidak menjadi dependensi Core Foundation maupun checkout NUN V1; aktifkan hanya pada instalasi yang memiliki kebutuhan sah dan policy terpisah.
 3. **Content & Catalog**
    - CMS structured content, revision, preview, publication.
+   - Direktori profil tim/pemandu: TeamMemberProfile + revision/media persistence, Admin management, public directory/detail, filter/order, dan CTA WhatsApp tanpa booking side effect.
    - TravelProduct, destination, package, media association, dan public catalog.
 4. **Commercial Engine**
    - Pricing, package inclusion, tier/price rules, Meeting Point adjustment, dan add-on.
