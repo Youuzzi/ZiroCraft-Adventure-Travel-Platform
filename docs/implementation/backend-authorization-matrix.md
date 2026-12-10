@@ -148,7 +148,7 @@
 | `finance.expense_category.manage` | Mengelola ExpenseCategory | Tidak mengubah expense historis |
 | `finance.adjustment.read` | Read adjustment | Finance scope |
 | `finance.adjustment.create` | Append signed reporting-only adjustment/exact reversal | Step-up per policy; reason; idempotency; source context scope; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
-| `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction or successful RefundPayout; statement/account references masked as needed |
+| `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction, successful RefundPayout, or finalized PaymentExceptionResolution RETURN_FUNDS; statement/account references masked as needed |
 | `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
 | `finance.report.read` | Read report projections | Allowlisted report keys/filters; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
 | `finance.report.export` | Create/read own scoped export job status | Step-up/approval per policy; export idempotency; actor/filter/format/row count metadata; audit creation; PII minimized |
