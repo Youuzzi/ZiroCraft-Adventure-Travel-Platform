@@ -273,6 +273,10 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | POST /auth/mfa/recovery | MFA_PENDING + rate limit | recovery code | Promote challenge session to full session |
 | POST /auth/mfa/step-up | Full session + rate limit | code | Refresh current session MFA freshness |
 | POST /auth/mfa/recovery/rotate | Full session + fresh step-up (300s) + rate limit | — | New recovery codes once; old unused codes revoked |
+| POST /auth/password/reset/request | Public + rate limit + origin policy | `email` | Generic accepted response; sends short-lived reset token only for eligible verified ACTIVE user |
+| POST /auth/password/reset/confirm | Public + rate limit + origin policy | `token`, `newPassword` | Consume reset token once; update password; revoke all sessions; no automatic login |
+| POST /auth/password/change | Full session + current password + fresh TOTP step-up when MFA enabled | `currentPassword`, `newPassword`, `Idempotency-Key` | Change own password; revoke all sessions; clear current cookie |
+| Bootstrap command (no HTTP route) | Authorized ZiroCraft deployment identity | installation reference, target Owner email, operation reference | One-time first Owner invitation + fixed Owner grant + BOOTSTRAP AuditEvent |
 | GET /admin/roles | Full session + `identity.role.read` | Allowlisted filters/pagination | Role catalog and effective permission-code definitions; no secrets |
 | GET /admin/users/{userId}/roles | Full session + `identity.role.read` | User scope | Current role grants and safe assignment metadata |
 | POST /admin/users/{userId}/roles/{roleCode}/grant | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Grant existing delegable role; AuditEvent; idempotent |
@@ -309,6 +313,33 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 - Admin-assisted reset adalah use case terpisah; belum ada endpoint/runtime contract yang boleh diaktifkan.
 - Sebelum kontrak API ditetapkan, ZiroCraft harus menetapkan verifikasi identitas independen target, apakah dual control wajib, siapa approver, notifikasi out-of-band, expiry setup, revoke seluruh session/challenge, audit, dan mekanisme enrollment ulang. Ini bukan keputusan yang dibebankan kepada NUN.
 - Tidak boleh ada bypass MFA atau temporary password/default MFA secret.
+
+### 11.4 Password recovery dan password change
+
+- Password reset hanya self-service. Admin tidak boleh menetapkan, membaca, atau mengirim password staf lain; Admin-assisted account recovery bukan pengganti verified self-service recovery.
+- Reset request menerima email dan selalu memberi response generik yang sama untuk akun ada/tidak ada, status berbeda, atau email belum verified. Response time dan response shape tidak boleh menjadi account-enumeration oracle.
+- Hanya User ACTIVE dengan email_verified_at yang boleh menerima reset instruction. INVITED menggunakan invitation acceptance; SUSPENDED/DISABLED tidak dapat memperoleh session atau reset yang memulihkan akses.
+- Reset token dibuat dari cryptographically secure random bytes, hash-only di database, single-use, email/User-bound, expiry default 15 menit (deployment boleh memperketat dalam batas 5–60 menit), dapat direvoke, dan hanya satu token outstanding per User. Resend membatalkan token outstanding sebelumnya.
+- Reset token tidak boleh diletakkan pada query string, logs, AuditEvent, analytics, Outbox plaintext, referrer, atau third-party telemetry. Email delivery menggunakan encrypted short-lived delivery envelope; frontend menghapus token dari URL fragment/history setelah membacanya dan mengirimkannya hanya pada HTTPS POST body.
+- Reset confirmation mengunci User dan token, memvalidasi hash/expiry/unused/revoked/status, lalu mengonsumsi token, mengganti password hash, mencabut semua session termasuk MFA_PENDING, dan menulis AuditEvent dalam satu transaksi. Audit failure membatalkan seluruh perubahan. Tidak membuat session/login otomatis.
+- Password reset tidak menghapus, mengganti, atau menonaktifkan MFA credential/recovery codes. User MFA-enabled wajib menyelesaikan MFA pada login berikutnya. Kehilangan authenticator dan seluruh recovery code tetap melalui Admin-assisted MFA recovery policy gate, bukan password reset.
+- Reset request/confirm memakai durable rate limit per account HMAC dan trusted client IP, response generik, anti-CSRF/Origin, no-store, token hash, dan single-use race protection. Tidak ada permanent account lockout.
+- Password change dari session aktif memerlukan verifikasi current password; jika MFA enabled, fresh same-session TOTP step-up. Password change mencabut seluruh session; response harus clear cookie, lalu user login kembali.
+- Password policy: minimum 12 karakter, maximum 128 karakter, tidak boleh dipotong diam-diam, blokir password umum/terkompromi bila breach-check tersedia tanpa mengirim plaintext ke pihak ketiga; tidak ada aturan komposisi wajib atau rotasi periodik paksa. Password disimpan memakai password hasher memory-hard yang disetujui ZiroCraft dan parameter versioned; algorithm/parameter migration tidak boleh melemahkan hash existing.
+- Audit action: PASSWORD_RESET_REQUESTED, PASSWORD_RESET_COMPLETED, PASSWORD_CHANGED, PASSWORD_RESET_DENIED. Payload tidak pernah memuat password, password hash, token, atau email plaintext bila tidak diperlukan.
+
+### 11.5 First Owner bootstrap dan privileged-access recovery
+
+- First Owner tidak dibuat melalui public signup, generic Admin invitation endpoint, SQL manual tanpa audit, default credential, atau password yang dibagikan.
+- Provisioning pertama dilakukan melalui one-time ZiroCraft deployment/bootstrap command yang berjalan dengan deployment identity terotorisasi; tidak ada HTTP endpoint bootstrap pada V1.
+- Command memverifikasi installation/database target, memastikan belum ada Owner bootstrap completion dan tidak ada Owner grant aktif, mengunci bootstrap state secara transaksional, lalu membuat User INVITED, invitation hash-only, grant role Owner yang telah ditentukan deployment, dan BOOTSTRAP AuditEvent. Invitation acceptance tetap menjadi satu-satunya cara menetapkan password, verifikasi email, dan mengaktifkan User.
+- Bootstrap operation harus memiliki immutable operation reference/idempotency reference. Retry dengan operation reference + payload sama mengembalikan hasil yang sama; reference sama dengan payload berbeda ditolak. Concurrent bootstrap hanya menghasilkan satu Owner bootstrap.
+- Target email harus diberikan melalui secure deployment input dan diverifikasi melalui invitation acceptance; email/token/password tidak boleh masuk command log, shell history, CI log, deployment artifact, atau AuditEvent.
+- Bootstrap role assignment merupakan pengecualian terbatas untuk first Owner saja: role code harus berasal dari versioned ZiroCraft seed/catalog, tidak boleh menerima arbitrary role/permission dari input. Event actor memakai actor_type=BOOTSTRAP, actor_user_id NULL, dan stable deployment actor_reference.
+- Tidak ada bootstrap endpoint, backdoor password, shared account, direct database credential update, atau bypass MFA. First Owner wajib mengaktifkan MFA sebelum mendapat akses privileged penuh sesuai deployment policy.
+- Last privileged operator recovery adalah break-glass deployment procedure terpisah, bukan self-service/API/Admin permission. Sebelum production, ZiroCraft wajib menyetujui runbook dua-orang (requester + independent approver), verifikasi otoritas pemilik instalasi melalui kanal terpisah, time-bound deployment credential, scoped one-time operation, audit BOOTSTRAP yang immutable, forced MFA enrollment, session revoke, dan post-event review. Bila persetujuan/identitas tidak dapat diverifikasi, recovery ditolak.
+- Runbook tidak boleh mengubah role_permissions, membuat akun dummy, menampilkan credential lama, atau menulis password plaintext. Tidak ada live emergency bypass; implementasi recovery tooling dan dual-control approval tetap production gate.
+
 
 ### 11.1 Batas role catalog dan grant lifecycle
 
