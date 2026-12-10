@@ -332,7 +332,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `expenses` | (`status, occurred_at`), (`voided_at`) WHERE status = 'VOIDED' |
 | `finance_adjustments` | (`created_at, currency`), (`reference_type, reference_id, created_at`) |
 | `finance_report_export_jobs` | (`requested_by_user_id, created_at DESC`), (`status, created_at`), (`expires_at`), partial UNIQUE (`storage_key`) WHERE storage_key IS NOT NULL |
-| `reconciliation_records` | (`payment_transaction_id, reconciled_at`), (`refund_payout_id, reconciled_at`) |
+| `reconciliation_records` | (`payment_transaction_id, reconciled_at`), (`refund_payout_id, reconciled_at`), (`payment_exception_resolution_id, reconciled_at`) |
 
 Jangan menambahkan index pada setiap FK secara otomatis. Buat index untuk FK yang dipakai join/list/delete-protection/query; PostgreSQL tidak otomatis membuat index di sisi referencing. Jalankan EXPLAIN (ANALYZE, BUFFERS) terhadap query representatif sebelum menambah index lanjutan.
 
