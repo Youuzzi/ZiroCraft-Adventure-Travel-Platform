@@ -191,7 +191,7 @@ Inspeksi langsung `packages/database/prisma/schema.prisma` dan migration SG-001 
 
 ### 7.1 Gross obligation vs collectible balance
 
-`PaymentObligation.amount_due` tetap gross Booking snapshot. CollectibleBalance untuk penagihan dihitung dari remainingAmount peserta ACTIVE; peserta FORFEITED dikeluarkan dari collectible balance tanpa mengubah gross amount_due atau transaksi historis. Status PaymentObligation tetap mengukur coverage terhadap gross amount_due dan bukan ukuran collectible outstanding. Unpaid share peserta CANCELLED sebelum H-3 memerlukan keputusan NUN; jangan mengasumsikan apakah nilai itu dihapus dari atau tetap menjadi bagian BALANCE rombongan.
+`PaymentObligation.amount_due` tetap gross Booking snapshot. CollectibleBalance untuk penagihan dihitung dari remainingAmount peserta ACTIVE; peserta CANCELLED/FORFEITED dikeluarkan dari collectible balance tanpa mengubah gross amount_due atau transaksi historis. Unpaid share peserta CANCELLED tidak dialihkan ke peserta lain; paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap mengukur coverage terhadap gross amount_due dan bukan ukuran collectible outstanding.
 
 ## 6.6 Audit FK CapacityAllocation — Prisma vs migration — 10 Desember 2026
 
