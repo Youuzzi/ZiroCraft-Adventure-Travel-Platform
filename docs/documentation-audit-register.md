@@ -883,3 +883,10 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - CMS-SITE-003..006 menguji URL/contact invalid, draft isolation, publish/remove, public response, dan cache invalidation. Traceability CMS-001..006 merujuk acceptance IDs tersebut.
 - Kontak yang diterima Owner: Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, email `nalurinegriadventureindonesia@gmail.com`. Data menjadi seed SiteConfiguration/CMS, bukan hardcoded frontend/backend constants. Format E.164 WhatsApp yang diperkirakan `+6285782002725` harus dikonfirmasi saat onboarding.
 - Audit ini menutup gap kontrak data kontak, bukan implementasi CMS/frontend. Tidak ada runtime, Prisma, migration, database, atau UI yang diubah.
+
+
+## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
+
+- `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
+- `domain/postgresql-logical-schema.md`: pengulangan definisi pengecualian peserta CANCELLED/FORFEITED dari `collectibleBalance` dihapus; definisi lengkap tetap satu kali pada subbagian Gross PaymentObligation dan collectible balance.
+- Temuan tersebut bersifat editorial/kejelasan kontrak; tidak mengubah keputusan bisnis, schema target, atau status implementasi. Kedua dokumen tetap `Cross-audit parsial`; tidak ada status audit penuh yang dinaikkan.
