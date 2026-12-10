@@ -895,3 +895,12 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 - SG-008 cross-audit lanjutan: matriks `CMS Media upload` pada desain purpose sebelumnya belum mencantumkan `TeamMemberProfileRevisionMedia`, padahal asosiasi target tersebut sudah didefinisikan sebagai `CMS_CONTENT` pada inventory association, matriks purpose guard, CMS API, dan runtime specification. Matriks upload diperbarui agar mencakup asosiasi Team Directory. Ini koreksi traceability dokumentasi; tidak mengubah schema/runtime dan status audit tetap cross-audit parsial.
+
+
+## Rekonsiliasi Booking lifecycle, reschedule, dan snapshot — 11 Desember 2026
+
+- Cross-audit menemukan mismatch identifier: Use Case Catalog mendefinisikan reschedule sebagai `BKG-011`, sedangkan Data Traceability menaruhnya pada `BKG-016`. Traceability kini menggunakan `BKG-011`, selaras dengan katalog; acceptance Booking-specific dipisahkan dari acceptance kapasitas Scheduling.
+- Baris gabungan `BKG-010..012` yang sebelumnya bertanda `TBD` dipecah menjadi tiga kontrak: worker expiry/forfeiture (`BKG-010`), reschedule (`BKG-011`), dan immutable commercial snapshot (`BKG-012`). Snapshot dinyatakan sebagai side effect atomik saat Open Trip checkout atau Private Trip Offer acceptance, bukan endpoint mandiri.
+- `backend-testing-specification.md` kini mendefinisikan `BKG-LIFECYCLE-001..007` untuk expiry 15 menit, provider timestamp terlambat, H-3 forfeiture, idempotency/concurrency, dan pemisahan deadline BALANCE; `BKG-RESCHEDULE-001..006` untuk authorization, H-7, whole-Booking move, terminal participant, snapshot, one-time limit, rollback/idempotency; serta `BKG-SNAPSHOT-001..004` untuk source snapshot Open/Private Trip, master revision isolation, atomicity, dan immutability.
+- H-3 forfeiture tidak melepaskan CapacityAllocation otomatis; expiry Booking awal FULL/DEPOSIT melepaskan allocation satu kali melalui Scheduling command port. Batas ini dinyatakan eksplisit pada acceptance tests.
+- Ini rekonsiliasi kontrak dokumentasi dan acceptance specification, bukan klaim migration/runtime/test implementation. Status register tidak dinaikkan; inventaris dan status audit tetap 61 dokumen, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa.
