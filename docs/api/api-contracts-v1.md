@@ -298,7 +298,7 @@ Cancellation request dibuat Admin setelah customer menghubungi kanal resmi; tida
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | Execution-bound ChecklistRecord snapshots | — |
 | PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | COMPLETED/SKIPPED and optional notes | Wajib |
 | GET `/admin/crew` | `crew.read` | CrewProfile metadata | — |
-| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; tidak membuat User |
+| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?`; response CrewProfile ACTIVE, tidak membuat User | Wajib |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | `Idempotency-Key`, mutable profile fields, `expectedVersion` | CrewProfile diperbarui; private phone tetap permissioned | Wajib |
 | POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED; ditolak jika masih direferensikan roster aktif | Wajib |
 | GET `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.read` | Current Departure crew roster; phone_private excluded | — |
@@ -314,20 +314,20 @@ Manifest menampilkan hanya Booking CONFIRMED, allocation ACTIVE yang cocok denga
 
 | Metode & path | Permission | Permintaan/respons inti | Idempotency |
 |---|---|---|---|
-| GET `/admin/finance/overview` | `finance.read` | Booking value, cash recognized, outstanding, refund payout, expense sebagai measure terpisah | — |
+| GET `/admin/finance/overview` | `finance.read` | Booking value, recognized inflow, outstanding obligation, successful RefundPayout outflow, finalized PaymentException RETURN_FUNDS exception-return outflow, PaymentException queue, Expense, adjustment, dan reconciliation sebagai measure terpisah per currency | — |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | Expense categories | — |
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | Expense category | Wajib |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
 | POST `/admin/finance/expenses` | `finance.expense.create` | Kategori, nominal, currency, occurredAt, description, private attachment opsional | Wajib |
-| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up sesuai policy | `reason` | VOIDED expense + AuditEvent |
+| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + step-up sesuai policy | `reason`, `Idempotency-Key`; response VOIDED expense + AuditEvent | Wajib |
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filter dan pagination | — |
 | POST `/admin/finance/adjustments` | `finance.adjustment.create` | Referensi sumber, nominal, currency, reason | Wajib |
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Filter sumber/tanggal | — |
-| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` | PaymentTransaction, nominal, waktu, reference note | Wajib |
+| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up sesuai policy | Tepat satu canonical source: committed PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS; nominal, waktu, statement-line reference | Wajib |
 | GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range dan filter allowlist | — |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` | Parameter laporan | Wajib |
 
-Finance hanya membaca fakta Booking/Payment yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, atau keputusan Refund. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan. Lampiran Expense dibuat melalui endpoint upload/attach terpisah setelah Expense dibuat; endpoint create Expense tidak menerima binary attachment.
+Finance hanya membaca fakta Booking/Payment/PaymentException/Refund yang otoritatif. Finance tidak mengubah Booking, PaymentSubmission, PaymentTransaction, PaymentException/PaymentExceptionResolution, Refund, atau payout. PaymentException receipt/queue dan attempt yang belum sukses bukan cash; finalized RETURN_FUNDS resolution merupakan exception-return cash-out source terpisah. Semantik akuntansi formal dan periode laporan yang belum diputuskan tidak boleh diasumsikan. Lampiran Expense dibuat melalui endpoint upload/attach terpisah setelah Expense dibuat; endpoint create Expense tidak menerima binary attachment.
 
 ## 9. Identitas, akses, audit, Outbox, dan Restricted Evidence opsional (tidak diaktifkan pada NUN V1)
 
