@@ -98,7 +98,7 @@ Purpose dan visibility tidak pernah dapat dipilih client. Tidak ada route yang m
 - Hapus metadata EXIF/lokasi gambar dan buat safe variant untuk delivery.
 - Upload capability: 15 menit, satu objek, write-only, tanpa list/read/overwrite. Asset UPLOADED yang sudah diverifikasi tidak kedaluwarsa hanya karena TTL capability kemudian lewat.
 - Jangan pernah mengekspos storage_key, bucket URL, credential scanner, private signed URL, byte bukti, atau PII pada log, metadata audit, DTO publik, atau pesan error.
-- RestrictedEvidenceRecord/KTP tetap menjadi subsystem evidence terenkripsi terpisah, bukan MediaAsset.
+- RestrictedEvidenceRecord generik, bila diaktifkan oleh policy instalasi yang sah, tetap menjadi subsistem terenkripsi terpisah dan bukan MediaAsset. NUN V1 tidak membuat evidence identitas/KTP.
 
 ## 6. Urutan implementasi
 
