@@ -169,7 +169,7 @@ Satu pertanyaan keputusan bisnis masih perlu diajukan: remedy bila perjalanan AB
 - Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
 - Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
 - Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
-- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label awal: **Diskusikan Private Trip**. Pesan menyebut nama dan jabatan/peran anggota tim yang sedang dilihat (misalnya `Nama | Owner`) serta meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak resmi NUN dari konfigurasi instalasi.
+- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label CTA: **Konsultasi Private Trip**. Pesan menyebut nama profil anggota tim yang sedang dilihat saja (tanpa jabatan/peran), lalu meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak WhatsApp resmi NUN dari `SiteConfigurationRevision` published; frontend tidak boleh menyusun nomor atau pesan sendiri.
 - CTA hanya membuka WhatsApp; tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, pembayaran, atau penugasan guide.
 - Profil publik adalah aggregate CMS terpisah dari CrewProfile/DepartureCrewRosterEntry operasional dan tidak menciptakan User/Role Identity.
 - Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
@@ -188,3 +188,8 @@ Lifecycle teknis membedakan pembatalan Departure sebelum trip dimulai (`CANCELLE
 Pertanyaan untuk NUN: **Jika perjalanan sudah dimulai lalu harus dihentikan karena cuaca, keselamatan, force majeure, atau kondisi operasional, apa remedy untuk peserta—refund penuh/parsial berdasarkan layanan yang sudah digunakan, reschedule, atau kebijakan lain? Apakah perhitungannya berbeda menurut alasan dan bagian perjalanan yang sudah terlaksana?**
 
 Sampai keputusan dicatat, Core hanya merekam TripExecution ABORTED, Departure ABORTED, dan Departure History. Jangan otomatis mengubah Booking, mengakui Refund, menjadwalkan ulang, atau mengubah kapasitas. Booking/payment facts tetap utuh untuk penanganan manual yang berwenang.
+
+
+### Materi kontak resmi untuk konfigurasi frontend — diterima 10 Desember 2026
+
+Owner telah memberikan akun Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, dan email `nalurinegriadventureindonesia@gmail.com`. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia `+6285782002725`) dan diverifikasi oleh Owner sebelum link `wa.me` produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
