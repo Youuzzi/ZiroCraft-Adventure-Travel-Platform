@@ -1065,3 +1065,11 @@ User mendelegasikan keputusan desain engineering untuk jadwal retensi data Booki
 - DDL Readiness kini menegaskan angka 100 tabel/876 kolom/delapan migration adalah snapshot baseline pada main, bukan hitungan schema target branch docs-first.
 - RetentionSubject, RetentionAssignment, lease/propagation counters, dan composite policy FK adalah target desain tambahan; tidak boleh disamakan dengan tabel/migration yang sudah ada di main.
 - Operational Readiness mensyaratkan propagation per target yang idempoten dan Legal Hold recheck sebelum target eksternal.
+
+## Cross-audit privacy lifecycle Booking, Participant, Finance, Media, dan Backup — 11 Desember 2026
+
+- Departure History V1 hanya menyimpan opaque participant/Booking references; tidak menyalin nama/NIK/dokumen. FK peserta dapat menjadi NULL setelah erasure yang sah.
+- PaymentTransactionParticipantAllocation dan relasi Refund dapat tetap membutuhkan row BookingParticipant. Karena itu ANONYMIZE menjadi default saat masih ada FK/ledger/history yang sah; hard DELETE hanya jika dependency preflight membuktikan tidak ada referensi atau kewajiban. Fakta uang, allocation ledger, Refund/Payout, Expense, FinanceAdjustment, dan ReconciliationRecord tidak boleh terhapus sebagai efek samping erasure identitas.
+- MediaAsset memerlukan RetentionSubject typed source MEDIA_ASSET sebagai target migration additive; assignment berbasis purpose/lifecycle, exact object version, derived variants, cache/index, dan Legal Hold per target. Bukti keuangan mengikuti retensi sumber keuangan yang disetujui, bukan retensi identitas peserta.
+- Backup/PITR/object versioning tidak dijanjikan immediate purge. Restore wajib quarantine dan replay tombstone/deletion ledger sebelum traffic dibuka.
+- Acceptance RETENTION-PII-001..002, RETENTION-BOOKING-001, RETENTION-MEDIA-001..002, dan RETENTION-BACKUP-001..002 ditambahkan sebagai specification-only. Typed MediaAsset migration, worker runtime, restore reconciliation, provider propagation, dan executable tests tetap OPEN — ENGINEERING. Durasi serta dasar hukum kategori Finance/PII tetap menunggu NUN/legal owner; tidak ada nilai legal yang diasumsikan.
