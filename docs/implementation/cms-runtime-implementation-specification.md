@@ -179,7 +179,7 @@ Aturan:
 
 #### 3.2.2 Aturan bersama scan-state race dan cache
 
-Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset yang sudah terasosiasi pada revision publik berubah menjadi REJECTED atau QUARANTINED, scanner menetapkan `public_delivery_blocked_at` secara atomik; MediaDeliveryService langsung menolak delivery berdasarkan state sumber/latch dan consumer mem-purge cache/derived variants. CLEAN hasil re-scan tidak menghapus latch; owner harus mengotorisasi ulang melalui MakeMediaPublic setelah policy dan association checks. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
+Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset yang sudah terasosiasi pada revision publik berubah menjadi REJECTED atau QUARANTINED, scanner menetapkan `public_delivery_blocked_at` dan memperbarui `updated_at` secara atomik; MediaDeliveryService langsung menolak delivery berdasarkan state sumber/latch dan consumer mem-purge cache/derived variants. CLEAN hasil re-scan tidak menghapus latch; owner harus mengotorisasi ulang melalui MakeMediaPublic setelah policy dan association checks. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
 
 
 ### 3.3 SiteConfiguration publication
