@@ -133,7 +133,7 @@ Main melalui PR #29 menyediakan `POST /auth/mfa/recovery/rotate`, protected by a
 - MFA disabled atau missing/stale freshness pada operation yang mewajibkan step-up harus ditolak.
 
 Minimal operations requiring step-up:
-- Role/permission grant, staff disable/suspend, MFA credential revoke/replace/recovery rotation.
+- Role grant/revoke, staff disable/suspend, MFA credential revoke/replace/recovery rotation.
 - Payment verification.
 - Refund approval dan payout.
 - Sensitive participant full identity access.
@@ -212,6 +212,35 @@ Code mendukung dual-version read dan active-version write, dengan unit test V1â†
 
 ## 10. Kontrak audit
 
+### 10.1 Aktor dan envelope AuditEvent
+
+Setiap AuditEvent wajib memiliki klasifikasi aktor eksplisit:
+- `HUMAN`: actor_user_id wajib menunjuk User yang melakukan aksi.
+- `SYSTEM_WORKER`: actor_user_id NULL; actor_reference wajib berisi workload identity stabil yang di-allowlist.
+- `PROVIDER`: actor_user_id NULL; actor_reference wajib berisi adapter/provider identity yang tervalidasi; jangan memakai nama/header mentah dari callback.
+- `BOOTSTRAP`: actor_user_id NULL; actor_reference wajib berisi deployment/migration execution identity yang stabil.
+
+`actor_user_id` dan `actor_reference` tidak boleh saling menggantikan untuk HUMAN; non-human actor tidak boleh dibuat sebagai User palsu. Setiap event mencatat action code, entity target, optional subject, outcome, created_at, dan request_id bila tersedia. Request ID berasal dari server; worker event yang tidak memiliki HTTP request harus membawa correlation/request ID job yang stabil. Jangan menyalin raw credential atau provider payload ke reference.
+
+### 10.2 Event taxonomy dan payload allowlist
+
+Event minimum mencakup:
+- Authentication/session/MFA: AUTH_LOGIN, AUTH_LOGOUT, MFA_ENROLLMENT_*, MFA_LOGIN_CHALLENGE, MFA_RECOVERY_*, MFA_STEP_UP, SESSION_REVOKED, SESSION_REVOKE_ALL, RATE_LIMIT_TRIGGERED, ORIGIN_VALIDATION_DENIED, KEY_DECRYPTION_FAILURE.
+- Staff lifecycle: USER_INVITED, USER_ACTIVATED, USER_SUSPENDED, USER_DISABLED.
+- RBAC: USER_ROLE_GRANTED, USER_ROLE_REVOKED. Perubahan katalog `roles`/`permissions`/`role_permissions` hanya melalui versioned ZiroCraft deployment seed/migration dan dicatat sebagai BOOTSTRAP event, bukan endpoint Admin NUN.
+- Finance: FINANCE_EXPENSE_CREATED, FINANCE_EXPENSE_VOIDED, FINANCE_ADJUSTMENT_CREATED, FINANCE_ADJUSTMENT_REVERSED, FINANCE_RECONCILIATION_CREATED, FINANCE_RECONCILIATION_REVERSED, FINANCE_REPORT_EXPORT_REQUESTED, FINANCE_REPORT_EXPORT_APPROVED, FINANCE_REPORT_EXPORT_SUCCEEDED, FINANCE_REPORT_EXPORT_FAILED, FINANCE_REPORT_DOWNLOADED.
+
+Untuk RBAC, event grant/revoke harus mengidentifikasi target User sebagai subject dan role code sebagai allowlisted metadata; before/after snapshot hanya memuat role code dan effective permission codes yang relevan. Untuk Finance, catat entity ID, currency/amount bila memang diperlukan untuk audit tindakan uang, reason, idempotency reference, dan status; jangan menyalin NIK, evidence bytes, bank credentials, payment provider secrets, atau seluruh request/response.
+
+### 10.3 Integritas dan redaksi
+
+- AuditEvent append-only; tidak ada Admin endpoint create/update/delete. Aplikasi menulis melalui AuditRecordPort.
+- Operasi sensitif yang mensyaratkan audit harus menulis event pada transaction boundary yang sama dengan mutasi bisnis; kegagalan insert audit membatalkan mutasi (fail closed).
+- DENIED/FAILED attempt yang tidak mengubah state tetap dicatat setelah keputusan penolakan bila audit policy mewajibkan; kegagalan audit tidak boleh mengubah denial menjadi allow.
+- `before_data`, `after_data`, dan `metadata` memakai schema/allowlist per action, batas ukuran/depth, dan redaction denylist. Default tidak menyimpan full entity snapshot.
+- Dilarang menyimpan password/hash, TOTP/recovery code, session/cookie/token, MFA ciphertext, secret/key, full NIK, PII peserta, evidence binary, upload URL, storage key, atau raw provider payload.
+- Audit read memerlukan `audit.read`, filter allowlist, pagination terbatas, dan response tersanitasi. AuditEvent tidak boleh dapat diubah melalui endpoint audit read.
+
 Security events minimum:
 - AUTH_LOGIN success/denied.
 - AUTH_LOGOUT.
@@ -241,8 +270,24 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | POST /auth/mfa/recovery | MFA_PENDING + rate limit | recovery code | Promote challenge session to full session |
 | POST /auth/mfa/step-up | Full session + rate limit | code | Refresh current session MFA freshness |
 | POST /auth/mfa/recovery/rotate | Full session + fresh step-up (300s) + rate limit | â€” | New recovery codes once; old unused codes revoked |
+| GET /admin/roles | Full session + `identity.role.read` | Allowlisted filters/pagination | Role catalog and effective permission-code definitions; no secrets |
+| GET /admin/users/{userId}/roles | Full session + `identity.role.read` | User scope | Current role grants and safe assignment metadata |
+| POST /admin/users/{userId}/roles/{roleCode}/grant | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Grant existing delegable role; AuditEvent; idempotent |
+| POST /admin/users/{userId}/roles/{roleCode}/revoke | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Revoke current role grant; AuditEvent; idempotent |
 
 Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-user self scope dan fresh TOTP step-up.
+
+### 11.1 Batas role catalog dan grant lifecycle
+
+- `roles`, `permissions`, dan `role_permissions` adalah katalog/capability map yang dikelola ZiroCraft melalui versioned seed/migration. Admin NUN tidak dapat membuat/mengubah/menghapus role, permission code, atau role-permission mapping.
+- `user_roles` adalah current-state assignment relation. Grant membuat relasi unik; revoke menghapus relasi aktif. Histori grant/revoke tidak disimpan dengan soft-delete pada `user_roles`, tetapi wajib dipertahankan sebagai AuditEvent append-only.
+- Grant hanya dapat memilih role yang sudah ada dan secara eksplisit dapat didelegasikan kepada actor. Seluruh permission yang dibawa role target harus berada dalam delegation ceiling actor; role yang membawa permission di luar ceiling ditolak, meskipun actor memiliki `identity.role.manage`.
+- Self-grant dan perubahan grant pada akun actor sendiri ditolak. Actor tidak dapat memberi role yang lebih tinggi atau mengubah permission dirinya melalui user lain.
+- Target user harus ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak menerima effective permission. User lifecycle tetap melalui use case terpisah.
+- Grant/revoke wajib reason, fresh TOTP step-up dari session yang sama (maksimum 300 detik), Idempotency-Key, resource/delegation checks, dan AuditEvent atomik. Revoke segera memengaruhi effective permissions pada request berikutnya; permission cache harus di-invalidate/version-check sebelum authorization berikutnya.
+- Duplicate grant/revoke dengan key dan payload identik idempotent; key sama dengan payload berbeda menghasilkan conflict. Actor/resource scope wajib diperiksa ulang pada replay.
+- System role dan permission mapping tidak dapat diedit/dihapus oleh Admin. Bootstrap/deployment changes dicatat sebagai BOOTSTRAP AuditEvent dengan deployment reference; tidak ada akun Owner default atau credential bawaan.
+
 
 ## 12. Pengujian PostgreSQL dan keamanan yang diwajibkan
 
