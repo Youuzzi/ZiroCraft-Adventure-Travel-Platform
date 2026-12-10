@@ -312,6 +312,21 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Gallery source records do not expose standalone public endpoint; only published revision associations render.
 - CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
 
+### PRICE-CALC — acceptance tests
+
+- **PRICE-CALC-001 — package slot uniqueness:** satu TravelProduct hanya dapat memiliki maksimum tiga slot package berkode A/B/C; code unik per product. Percobaan slot keempat atau duplikasi code ditolak secara deterministik.
+- **PRICE-CALC-002 — package bookability:** package yang belum dipublikasikan, inactive, atau berada di luar masa berlaku tidak ditampilkan sebagai pilihan publik dan ditolak saat Booking; label A/B/C tidak menyiratkan urutan harga atau tier.
+- **PRICE-CALC-003 — participant bounds:** jumlah peserta harus memenuhi `minParticipants` dan `maxParticipants` package; nilai di luar batas ditolak sebelum kapasitas/payment dibuat.
+- **PRICE-CALC-004 — inclusion versus add-on:** PackageInclusion adalah bagian dari harga paket dan dibekukan pada Booking snapshot; tidak diperlakukan sebagai AddOn berbayar atau dihitung dua kali. Perubahan inclusion master tidak mengubah Booking lama.
+- **PRICE-CALC-005 — Meeting Point eligibility:** Meeting Point hanya valid untuk package bila ada row PackageMeetingPointPrice yang cocok; ketiadaan row menolak pilihan walaupun MeetingPoint master aktif.
+- **PRICE-CALC-006 — full-price override and currency:** `fullPriceOverride` menggantikan harga penuh package, bukan menjadi surcharge; NULL memakai `price_packages.base_amount`. Currency row harus sama dengan currency package; mismatch ditolak.
+- **PRICE-CALC-007 — Departure Meeting Point adjustment:** default `price_adjustment` adalah nol. Nilai non-zero tidak boleh ditafsirkan otomatis sebagai per-peserta atau per-Booking; quote ditolak/ditahan sampai basis penerapan eksplisit tersedia dalam konfigurasi/policy.
+- **PRICE-CALC-008 — AddOn ownership and scope:** AddOn hanya dapat dipetakan ke TravelProduct yang sah sebagai layanan pelengkap perjalanan; mapping lintas product/currency ditolak. Tidak ada alur merchandise, rental alat, atau AddOn mandiri.
+- **PRICE-CALC-009 — AddOn availability and quantity:** AddOn inactive/unavailable tidak dapat dipesan; quantity harus memenuhi min/max dan price override tidak boleh negatif atau berbeda currency dari sumber yang berlaku.
+- **PRICE-CALC-010 — authoritative calculation:** backend menghitung ulang total dari package, participant count, Meeting Point, dan AddOn yang valid; nominal/total dari browser tidak dipercaya. Decimal precision dan currency konsisten, tanpa floating-point arithmetic.
+- **PRICE-CALC-011 — stale catalog revalidation:** quote awal bukan reservasi; checkout mengulang validasi status/publikasi, periode, package, Meeting Point, AddOn, participant bounds, dan harga dari sumber server yang konsisten. Master yang sudah tidak bookable ditolak sebelum commit.
+- **PRICE-CALC-012 — commercial snapshot isolation:** Booking membekukan package, inclusion, harga/override, Meeting Point, AddOn, dan itinerary yang dipilih. Edit/deactivate master setelah commit tidak mengubah snapshot Booking atau nominal historis.
+
 ## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
