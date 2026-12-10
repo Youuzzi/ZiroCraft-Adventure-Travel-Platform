@@ -172,6 +172,8 @@
 | `legal_hold.manage` | Membuat/menutup Legal Hold | Fresh step-up, reason/authority, audit |
 | `retention_policy.read` | Membaca retention policies | Policy metadata only |
 | `retention_policy.manage` | Membuat/approve/retire retention policy | Fresh step-up; approver/basis/effective period wajib |
+| `participant.privacy.access.fulfill` | Memenuhi permintaan akses/salinan data pribadi yang telah diverifikasi NUN melalui email/WhatsApp | Booking/participant scope; field allowlist; requester identity verification; export private/short-lived; reason + AuditEvent; no unrestricted bulk export |
+| `participant.privacy.erasure.review` | Menilai dan merekam disposition permintaan penghapusan setelah trip | Reason + AuditEvent; per-category retention/Legal Hold/financial dependency check; cannot directly delete or bypass trusted RetentionAssignment worker; step-up and approval per policy |
 | `participant.pii.read` | Membaca PII peserta yang diizinkan | Terikat purpose dan scope Departure/Booking; default masked |
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by default |
 | `evidence.restricted.search` | Cari metadata Restricted Evidence bila diaktifkan oleh policy instalasi | Opsional; wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing; tidak diaktifkan pada NUN V1 |
