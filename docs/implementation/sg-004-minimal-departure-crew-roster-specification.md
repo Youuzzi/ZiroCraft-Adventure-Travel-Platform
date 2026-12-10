@@ -72,9 +72,9 @@ Jangan membuat snapshot nomor telepon privat atau credential. Revision riwayat t
 
 ## 7. Batas TripExecution
 
-Pembuatan atau pengubahan roster Departure tidak membuat execution assignment aktual. Memulai TripExecution tidak mensyaratkan roster terisi atau terkonfirmasi dan tidak menyalin baris roster ke CrewAssignment yang terikat pada eksekusi.
+Pembuatan atau pengubahan roster Departure tidak membuat execution assignment aktual. Memulai TripExecution tidak mensyaratkan roster terisi atau terkonfirmasi dan tidak menyalin baris roster ke `CrewAssignment` yang terikat pada eksekusi.
 
-Jika Operations tetap mencatat kru aktual selama TripExecution berstatus IN_PROGRESS, catatan tersebut tetap merupakan fakta eksekusi terpisah dengan otorisasi dan lifecycle yang sudah ada. V1 tidak mewajibkan handoff roster ke eksekusi.
+NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` yang mungkin sudah ada pada schema `main` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
 
 ## 8. Pengecualian eksplisit
 
