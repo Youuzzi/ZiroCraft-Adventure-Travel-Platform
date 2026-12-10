@@ -195,7 +195,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 ### 4.5 Customer cancellation, operator cancellation, refund
 
 - Customer cancellation: Booking menangani request dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
-- Operator Departure cancellation: Scheduling mencatat cancellation event/resolution per Booking terdampak. Pilihan pelanggan yang disepakati adalah 100% refund dana diterima atau reschedule tanpa biaya. Booking, Payment, dan Scheduling mengorkestrasi hasil sesuai kontrak.
+- Operator Departure cancellation: Scheduling memiliki Departure, cancellation event/resolution, dan CapacityAllocation. Scheduling mengambil affected Booking IDs melalui Booking query/lock port, lalu mengorkestrasi `Booking.CancelByOperator` atau `Booking.Reschedule` dan `Payment.CreateOperatorRefunds` melalui command ports dalam transaction context yang sama. Payment menjalankan payout setelah commit dan menerbitkan `refund.payout.succeeded.v1`; Scheduling mengonsumsi event tersebut untuk menutup resolution setelah seluruh payout yang diwajibkan sukses. Tidak ada direct write ke tabel Booking/Payment oleh Scheduling.
 - Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
 - Kebijakan pembatalan peserta mengikuti policy snapshot: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Refund dibuat per peserta; setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama dan source amount tidak boleh melebihi refundable share alokasi tersebut. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Satu Refund yang disetujui hanya memiliki satu payout sukses; payout attempt gagal dicatat terpisah.
 
@@ -204,7 +204,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 - Pelanggan menghubungi Admin melalui kanal resmi; tidak ada formulir reschedule publik. Admin menjalankan `POST /admin/bookings/{bookingId}/reschedules` dengan permission `booking.reschedule.manage`, fresh MFA step-up, alasan, target Departure, dan Idempotency-Key.
 - V1 memindahkan seluruh Booking beserta semua peserta; tidak ada reschedule sebagian peserta. Maksimal satu pemindahan per Booking. Permintaan pelanggan harus diterima paling lambat H-7 sebelum Departure awal.
 - Target harus memiliki TravelProduct/participation type dan capacity unit yang kompatibel, masih bookable, memiliki kapasitas, dan menyediakan Meeting Point yang sama dengan snapshot Booking.
-- Booking Orchestrator mengunci Departure asal dan tujuan dalam urutan UUID menaik, lalu Booking; memvalidasi ulang kelayakan dan `allocation_sequence`; mengalokasikan kapasitas tujuan lebih dahulu; memperbarui `Booking.departure_id`; kemudian melepas alokasi asal. Seluruh langkah, counter, AuditEvent, Outbox, dan idempotency result berada dalam satu transaksi.
+- Booking.Reschedule mengunci Departure asal/tujuan UUID menaik lalu Booking; Booking module menulis `Booking.departure_id` miliknya dan memanggil Scheduling `ReserveCapacityForReschedule`/`ReleaseCapacityForReschedule` command ports untuk counter dan CapacityAllocation. Reserve target → release source → update Booking pointer → insert sequence 2 ACTIVE berlangsung dalam satu TransactionRunner. Setiap module hanya menulis tabel miliknya; AuditEvent, Outbox, dan idempotency result commit atomik.
 - Harga, price/terms/refund-policy snapshot, PaymentObligation, status Booking, dan data peserta tidak berubah. Tidak ada charge, refund selisih, atau repricing. Bila alokasi tujuan gagal, seluruh transaksi rollback dan alokasi asal tetap ACTIVE.
 - Riwayat CapacityAllocation mencatat sequence 1 untuk alokasi awal dan sequence 2 untuk satu kali reschedule. Tidak boleh ada alokasi sequence ketiga. BookingStatusHistory tidak dibuat karena status Booking tidak berubah; AuditEvent mencatat aktor, alasan, Departure asal/tujuan, dan waktu.
 - Pilihan RESCHEDULE pada resolution pembatalan Departure oleh NUN tetap melalui alur operator tersendiri dan tidak tunduk pada batas H-7 untuk permintaan pelanggan, tetapi menggunakan batas satu pemindahan total per Booking yang sama. Jika batas telah digunakan, resolution operator hanya dapat memilih FULL_REFUND.
@@ -217,7 +217,11 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 
  > Kontrak SG-003 saat ini: tidak ada persistence operasional PRE_TRIP atau gerbang readiness. Panduan peserta merupakan konten editorial CMS yang sudah tersedia; koordinasi offline tetap menjadi proses NUN.
 
-Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan peserta dari Booking CONFIRMED dan CapacityAllocation eligible; Booking PENDING_PAYMENT/CANCELLED/EXPIRED atau allocation RELEASED tidak masuk manifest aktif. Manifest adalah read model dari sumber Booking dan Allocation, bukan salinan attendance. NUN mengonfirmasi kehadiran dan mengoordinasikan peserta secara personal melalui kanal operasional seperti WhatsApp. Departure History menyimpan snapshot referensi peserta terdaftar, bukan status kehadiran fisik.
+Operations membaca BookingParticipant melalui ManifestParticipantQuery yang hanya mengembalikan Booking CONFIRMED, CapacityAllocation ACTIVE yang cocok dengan `Booking.departure_id`, dan BookingParticipant ACTIVE; Booking PENDING_PAYMENT/CANCELLED/EXPIRED, participant CANCELLED/FORFEITED, atau allocation RELEASED tidak masuk manifest aktif. Manifest adalah read model dari Booking dan Scheduling, bukan salinan attendance. NUN mengonfirmasi kehadiran dan mengoordinasikan peserta secara personal melalui kanal operasional seperti WhatsApp.
+
+TripExecution completion adalah orchestrasi Operations: Operations menulis TripExecution, memanggil `Scheduling.CompleteDeparture` untuk status Departure, dan `Booking.CompleteForDeparture` untuk Booking CONFIRMED yang memiliki allocation ACTIVE; Booking menulis BookingStatusHistory. Semua command ports berbagi transaction context. Abort memanggil `Scheduling.AbortDeparture` tetapi tidak mengubah Booking/Payment sampai remedy NUN ditentukan. Operations tidak menulis tabel Booking atau Scheduling secara langsung.
+
+Departure History dimiliki Operations dan difinalisasi melalui Admin use case terpisah setelah Departure terminal (dan operator-cancellation event CLOSED). Snapshot membaca data Booking, Scheduling, dan Crew melalui query ports; Operations hanya menulis tabel History miliknya. Snapshot bukan status kehadiran fisik.
 
 ### 4.7 Pembacaan Finance dan rekonsiliasi
 
@@ -233,20 +237,25 @@ Urutan lock kanonis dari Transaction Specifications:
 2. Departure terkait, urut UUID menaik bila lebih dari satu.
 3. PublicCheckoutContext dan CheckoutParticipantSlot (khusus finalisasi checkout).
 4. Booking, urut UUID menaik bila lebih dari satu.
-5. BookingCancellationRequest bila cancellation.
-6. PaymentObligation.
-7. PaymentException rows, urut UUID menaik bila lebih dari satu.
-8. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
-9. PaymentSubmission.
-10. PaymentTransaction.
-11. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
-12. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
-13. PaymentAllocationAdjustment rows/batch setelah allocation sumber dikunci.
-14. Refund dan RefundPaymentTransactionSource rows.
-15. RefundPayoutAttempt dan RefundPayout rows.
-16. TripExecution.
-17. CrewProfile rows, urut UUID menaik untuk roster writes.
-18. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+5. CapacityAllocation rows terkait, urut Departure lalu Booking.
+6. BookingParticipant rows, urut UUID menaik.
+7. BookingCancellationRequest dan DepartureCancellationResolution rows yang diputuskan, urut UUID menaik.
+8. PaymentObligation.
+9. PaymentException rows, urut UUID menaik bila lebih dari satu.
+10. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
+11. PaymentSubmission.
+12. PaymentTransaction.
+13. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
+14. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
+15. PaymentAllocationAdjustment rows/batch setelah allocation sumber dikunci.
+16. Refund dan RefundPaymentTransactionSource rows.
+17. RefundPayoutAttempt dan RefundPayout rows.
+18. TripExecution.
+19. CrewProfile rows, urut UUID menaik untuk roster writes.
+20. DepartureCrewRosterEntry rows, urut UUID menaik bila snapshot/finalisasi History memerlukannya.
+21. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+
+BookingStatusHistory bersifat append-only dan dibuat setelah lock Booking; tidak memerlukan row lock terpisah. Semua module memakai urutan dan transaction context yang sama.
 
 Pengecualian yang telah ditetapkan:
 - Private Trip conversion: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.
