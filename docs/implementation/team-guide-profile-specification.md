@@ -34,7 +34,7 @@ Detail profil dapat memuat:
 - Sertifikasi, keanggotaan asosiasi, atau kredensial yang telah diverifikasi oleh Admin.
 - CTA **Konsultasi Private Trip** untuk menghubungi NUN bersama anggota tim tersebut.
 
-Semua field konten bersifat opsional kecuali nama. UI menyembunyikan field bernilai null/kosong; nilai nol yang secara eksplisit dimasukkan Admin tetap merupakan data editorial yang sah. Jika rating diisi, nilainya 0–5 dan jumlah review bilangan bulat tidak negatif; trip count juga bilangan bulat tidak negatif. Tahun mulai pengalaman harus valid dan tidak berada di masa depan. Backend tidak menghitung rating atau pengalaman dari transaksi.
+Semua field konten bersifat opsional kecuali nama. UI menyembunyikan field bernilai null/kosong; nilai nol yang secara eksplisit dimasukkan Admin tetap merupakan data editorial yang sah untuk trip count dan statistik numerik lain yang mengizinkannya. `ratingValue` dan `reviewCount` harus sama-sama null bila statistik review tidak ditampilkan; jika diisi, rating berada pada rentang 0–5 dan reviewCount adalah integer minimal 1. Trip count adalah integer non-negatif sehingga nilai 0 tetap sah. Tahun mulai pengalaman harus valid dan tidak berada di masa depan. Backend tidak menghitung rating atau pengalaman dari transaksi.
 
 ### 2.3 Pengelolaan melalui Admin Dashboard
 
