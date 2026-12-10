@@ -173,3 +173,11 @@ Tidak ada pertanyaan keputusan bisnis tambahan yang wajib diajukan sekarang. Ite
 - Profil publik adalah aggregate CMS terpisah dari CrewProfile/DepartureCrewRosterEntry operasional dan tidak menciptakan User/Role Identity.
 - Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
 - ZiroCraft bertanggung jawab atas desain Core, schema, API, authorization, dan implementasi; NUN menyediakan serta memverifikasi data/foto/kredensial profil dan kontak resmi.
+
+### 2.11 Keputusan klien yang perlu dikonfirmasi — unpaid share saat peserta CANCELLED sebelum H-3
+
+Satu aturan finansial belum eksplisit: bila pembatalan satu peserta disetujui sebelum H-3 ketika Booking masih memiliki saldo DP, apakah unpaid `remainingAmount` peserta CANCELLED dikeluarkan dari BALANCE agregat sehingga peserta ACTIVE lain hanya membayar sisa bagian mereka, atau unpaid share tersebut tetap menjadi bagian tagihan Booking?
+
+Pertanyaan untuk NUN: **Jika satu peserta membatalkan sebelum H-3, apakah sisa pembayaran yang belum dibayar untuk peserta itu ikut dihapus dari jumlah BALANCE yang ditagih ke rombongan, atau tetap harus dibayar sebagai bagian total Booking?**
+
+Sampai jawaban dicatat, jangan mengasumsikan salah satu perlakuan. PaymentObligation gross amount_due tetap snapshot; perhitungan collectibleBalance untuk kasus dengan participant CANCELLED dan unpaid remainingAmount ditandai sebagai decision gate.
