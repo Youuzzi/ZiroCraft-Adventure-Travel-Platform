@@ -123,7 +123,7 @@ Pembatalan Departure oleh NUN sebelum trip dimulai karena cuaca/force majeure/ku
 
 ## 8. Pengelolaan konten
 1. Content Editor membuat atau mengubah Page statis dan SiteConfiguration melalui template/field yang diizinkan; mengelola FAQ, navigasi, galeri, dan media sesuai kontrak.
-2. Konten profil/tim, bila dipakai, menjadi field pada template Page yang sesuai; Article bukan bagian CMS V1.
+2. Profil tim/pemandu dikelola sebagai aggregate/revision CMS khusus `TeamMemberProfile`, terpisah dari Page statis dan `CrewProfile` operasional; Article bukan bagian CMS V1.
 3. Package, inclusion, itinerary, dan informasi produk perjalanan dikelola melalui capability Catalog/Pricing yang tersedia pada Admin content workspace; CMS Page tidak menjadi pemilik data produk.
 4. Backend memvalidasi schema, revision, relasi, media purpose, dan izin.
 5. Konten disimpan sebagai draf dan diterbitkan melalui revision lifecycle.
