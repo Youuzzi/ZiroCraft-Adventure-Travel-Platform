@@ -361,7 +361,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 ## 15. Status keputusan bisnis NUN
 
-Satu keputusan bisnis masih terbuka: remedy pelanggan jika TripExecution ABORTED setelah perjalanan dimulai. Perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 telah dikonfirmasi Owner pada 10 Desember 2026: unpaid share dihapus dari collectibleBalance, tidak dialihkan ke peserta lain, dan paid-share mengikuti refund schedule. Materi yang masih menunggu (kontak resmi, brand asset, dokumen merchant Midtrans) merupakan onboarding. Domain dan hosting dibayar terpisah dari harga pembangunan Rp7.800.000. SLA refund publik tidak dijanjikan sampai NUN menetapkan target.
+Tidak ada keputusan bisnis yang saat ini menunggu konfirmasi untuk desain sistem Core V1. Penanganan peserta dan remedy komersial setelah TripExecution ABORTED merupakan SOP/internal NUN di luar workflow Core. Core hanya mencatat lifecycle ABORTED dan Departure History; tidak ada workflow remedy, refund/kompensasi/reschedule otomatis, atau perubahan Booking, Payment, Refund, maupun CapacityAllocation. Unpaid remainingAmount peserta CANCELLED sebelum H-3 dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta lain; paid-share mengikuti refund policy snapshot. Kontak resmi, brand asset, dan dokumen merchant Midtrans merupakan materi onboarding. Domain dan hosting dibayar terpisah dari harga pembangunan Rp7.800.000. SLA refund publik tidak dijanjikan.
 
 Masa berlaku instruksi BALANCE, jendela resubmission, atribusi pembayaran agregat per peserta, pelepasan kapasitas, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
 
