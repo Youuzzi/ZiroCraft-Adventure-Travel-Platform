@@ -88,13 +88,13 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD | Belum diaudit penuh |
-| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure | Belum diaudit penuh |
+| `implementation/backend-module-implementation-blueprint.md` | Boundary, module ownership, dependency, DoD, TeamMemberProfile CMS ownership | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
+| `implementation/backend-module-integration-contracts.md` | Application ports, orchestration, events, failure, TeamMemberProfile public/admin boundaries | Audit silang TeamMemberProfile diperbarui; audit penuh tetap berjalan |
 | `implementation/backend-use-case-catalog.md` | Actor, precondition, outcome, invariant, tests | Belum diaudit penuh |
 | `implementation/backend-authorization-matrix.md` | Actor, permission, scope, step-up, negative tests | Belum diaudit penuh |
 | `implementation/backend-data-traceability.md` | Use case ke model, API, permission, test evidence | Belum diaudit penuh |
 | `implementation/backend-testing-specification.md` | Test layers, scenario, evidence, release gates | Belum diaudit penuh |
-| `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Belum diaudit penuh |
+| `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | TeamMemberProfile tercatat sebagai schema/API/UI target additive; audit penuh tetap berjalan |
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Belum diaudit penuh |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
