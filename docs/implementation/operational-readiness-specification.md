@@ -288,3 +288,10 @@ Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar la
 Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
 
 Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
+
+
+### Restore-time enforcement untuk erasure dan anonymization
+
+Backup/PITR dan object versioning memiliki expiry schedule tersendiri; penghapusan dari database aktif tidak berarti seluruh backup langsung terhapus. Setiap erasure/anonymization yang telah commit harus menghasilkan tombstone/deletion ledger non-PII yang tahan terhadap restore dan mencatat opaque subject/target references serta versi tindakan, tanpa menyimpan payload identitas yang dihapus.
+
+Setelah restore database atau object storage, instalasi wajib masuk quarantine/non-public mode. Sebelum traffic atau worker bisnis dibuka, restore reconciliation memutar ulang tombstone dan RetentionAssignment yang telah COMPLETED/PROPAGATION_PENDING terhadap data hasil restore, memeriksa Legal Hold yang masih berlaku, lalu memverifikasi bahwa objek/versi yang seharusnya sudah dihapus tidak kembali dapat diakses. Hanya setelah reconciliation dan audit sukses, layanan dapat dibuka. Tombstone tidak boleh dihapus sebelum seluruh backup/version yang mungkin memuat data tersebut melewati expiry atau telah diverifikasi bersih. Provider, backup TTL, PITR window, object version expiry, dan RPO/RTO tetap menjadi deployment decisions; tidak boleh dijanjikan immediate purge dari backup yang immutable.
