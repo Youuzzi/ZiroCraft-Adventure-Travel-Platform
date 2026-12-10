@@ -128,3 +128,8 @@ Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main
 - Manifest peserta berasal dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat; bukan daftar attendance.
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai sumber keputusan bisnis terkonfirmasi dan materi onboarding/legal-operasional yang masih menunggu.
+
+
+### Catatan blocker SG-001 legacy KTP
+
+Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop tabel: fungsi deferred Booking dan context masih menghitung/menautkan KTP_FRONT, trigger RestrictedEvidence masih memengaruhi commit checkout, Prisma masih memuat TemporaryRestrictedUpload dan relation fields, serta catalog assertion masih mengharapkan object legacy. Cleanup harus mempertahankan validasi Booker/peserta/slot, membuang seluruh dependency upload KTP, dan mem-preflight/preservasi record serta object historis yang terkena retention/Legal Hold. Checkout runtime tidak boleh dimulai sebelum migration additive, Prisma schema, catalog assertion, behavior probes, dan upgrade fixture lulus.
