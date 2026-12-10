@@ -28,7 +28,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 
 ## Kendali kematangan dokumentasi
 
-- [Register Audit dan Kematangan Dokumentasi](./documentation-audit-register.md) — inventaris 61 dokumen isi, hierarki sumber kebenaran, kriteria audit, dan status program Docs-First.
+- [Register Audit dan Kematangan Dokumentasi](./documentation-audit-register.md) — inventaris dokumen, hierarki sumber kebenaran, kriteria audit, dan status program Docs-First.
 
 ## Acuan utama
 
@@ -48,6 +48,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Kontrak API detail Booking, Payment, Cancellation, dan Refund](api/api-contracts-booking-payment-v1.md)
 - [Kontrak API detail Operations, Crew, Finance, Outbox, dan Audit](api/api-contracts-operations-finance-outbox-v1.md)
 - [Spesifikasi Implementasi Identity dan Security V1](implementation/identity-security-implementation-specification.md)
+- [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](implementation/admin-identity-frontend-integration-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
 - [Rencana Kerja Implementasi V1 — Schema dan Runtime](implementation/v1-implementation-workplan.md)
