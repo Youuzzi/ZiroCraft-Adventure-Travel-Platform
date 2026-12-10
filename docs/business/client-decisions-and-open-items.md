@@ -55,7 +55,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
-- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP tepat **50%** dari gross total Booking, lalu satu kali pelunasan collectibleBalance peserta ACTIVE. Perlakuan unpaid share peserta CANCELLED sebelum H-3 masih memerlukan konfirmasi. Tidak ada nominal DP bebas, pilihan 80%/90%, atau cicilan tahap ketiga.
+- Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP tepat **50%** dari gross total Booking, lalu satu kali pelunasan collectibleBalance peserta ACTIVE. Jika peserta CANCELLED, unpaid remainingAmount miliknya langsung dikeluarkan dari collectibleBalance; peserta ACTIVE lain tidak menanggungnya. Paid-share peserta CANCELLED mengikuti refund schedule yang telah disepakati. Tidak ada nominal DP bebas, pilihan 80%/90%, atau cicilan tahap ketiga.
 - Pilihan pembayaran yang ditampilkan pada frontend hanya **FULL 100%** atau **DP 50%**. Tidak ada pilihan DP 60%, 70%, persentase lain, atau nominal bebas. Booker hanya memilih `paymentPlan`; backend otomatis menghitung DP tepat 50% dari total Booking menggunakan pembulatan mata uang. Request tidak menerima `depositPercentage` atau `depositAmount` dari client.
 - Satu Booking memiliki satu PaymentObligation untuk total tagihan dan satu transaksi provider agregat per tahap pembayaran. Walaupun demikian, Core wajib menyimpan atribusi/alokasi nominal internal per peserta agar pembatalan, refund, pelunasan, dan forfeiture dapat dihitung per peserta. Alokasi bukan transaksi provider individual dan tidak menyatakan siapa yang secara pribadi mengirim uang. Rincian algoritme, pembulatan, rekonsiliasi, dan koreksi audit merupakan tanggung jawab engineering ZiroCraft.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
@@ -98,7 +98,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
 
-**Dua keputusan bisnis masih terbuka:** (1) perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap BALANCE agregat; dan (2) remedy pelanggan bila Departure/TripExecution harus ABORTED setelah perjalanan benar-benar dimulai. Pertanyaan dan batasnya dicatat pada OPEN DECISION di bagian akhir. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
+**Satu keputusan bisnis masih terbuka:** remedy pelanggan bila Departure/TripExecution harus ABORTED setelah perjalanan benar-benar dimulai. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
 
 ### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
 - Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
@@ -175,13 +175,11 @@ Dua pertanyaan keputusan bisnis masih perlu diajukan: unpaid share peserta CANCE
 - Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
 - ZiroCraft bertanggung jawab atas desain Core, schema, API, authorization, dan implementasi; NUN menyediakan serta memverifikasi data/foto/kredensial profil dan kontak resmi.
 
-## OPEN DECISION — unpaid share saat peserta CANCELLED sebelum H-3
+## KEPUTUSAN CLOSED — unpaid share saat peserta CANCELLED sebelum H-3 — 10 Desember 2026
 
-Satu aturan finansial belum eksplisit: bila pembatalan satu peserta disetujui sebelum H-3 ketika Booking masih memiliki saldo DP, apakah unpaid `remainingAmount` peserta CANCELLED dikeluarkan dari BALANCE agregat sehingga peserta ACTIVE lain hanya membayar sisa bagian mereka, atau unpaid share tersebut tetap menjadi bagian tagihan Booking?
+Jika pembatalan satu peserta disetujui sebelum H-3, seluruh unpaid `remainingAmount` peserta tersebut langsung dikeluarkan dari `collectibleBalance`/tagihan BALANCE Booking. Tidak ada kewajiban bagi peserta ACTIVE lain untuk menanggung unpaid share tersebut; tidak ada penagihan sisa atas nama peserta CANCELLED. Gross `PaymentObligation.amount_due` dan transaksi provider historis tetap menjadi snapshot/fakta agregat dan tidak ditulis ulang. Paid-share peserta CANCELLED tetap dihitung secara individual dan refund mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0%. Slot peserta hangus dan tidak dialihkan otomatis. Pada H-3 atau lebih dekat, tidak ada refund; unpaid remainder tetap dihapus dari collectibleBalance dan slot hangus. Status peserta tetap terminal `CANCELLED`.
 
-Pertanyaan untuk NUN: **Jika satu peserta membatalkan sebelum H-3, apakah sisa pembayaran yang belum dibayar untuk peserta itu ikut dihapus dari jumlah BALANCE yang ditagih ke rombongan, atau tetap harus dibayar sebagai bagian total Booking?**
-
-Sampai jawaban dicatat, jangan mengasumsikan salah satu perlakuan. PaymentObligation gross amount_due tetap snapshot; perhitungan collectibleBalance untuk kasus dengan participant CANCELLED dan unpaid remainingAmount ditandai sebagai decision gate.
+Keputusan ini dikonfirmasi Owner pada 10 Desember 2026. Engineering harus memperbarui collectibleBalance dan merevoke/supersede PaymentInstruction BALANCE yang stale secara atomik/idempoten setelah cancellation disetujui.
 
 ## OPEN DECISION — remedy jika trip dihentikan setelah dimulai (Departure ABORTED)
 
