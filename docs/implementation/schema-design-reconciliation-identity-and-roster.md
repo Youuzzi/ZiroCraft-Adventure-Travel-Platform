@@ -89,7 +89,7 @@ Index/constraint:
 
 - PK pada `id`; FK ke Departure, CrewProfile, dan actor User.
 - Unique current row pada `(departure_id, crew_profile_id, lower(btrim(role_label)))` untuk mencegah duplikasi setelah normalisasi. Gunakan SQL expression index jika Prisma tidak dapat merepresentasikannya.
-- CHECK `length(btrim(role_label)) > 0`; CHECK version positif bila field version digunakan.
+- CHECK `length(btrim(role_label)) > 0`; CHECK `version > 0` wajib karena `version` merupakan kolom concurrency wajib.
 - CrewProfile harus berstatus ACTIVE saat ditambahkan atau diganti. Tegakkan dalam transaksi application dengan mengunci row CrewProfile; CHECK biasa tidak dapat menegakkan status lintas tabel secara aman.
 - Tidak ada kolom status/lifecycle, katalog peran tetap, pemeriksaan overlap, aturan multi-peran, mesin kapasitas/buffer, source link, atau handoff TripExecution.
 
