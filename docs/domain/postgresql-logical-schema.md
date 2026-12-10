@@ -359,7 +359,7 @@ Pembatalan Booking, pelepasan kapasitas, keputusan refund, dan pembayaran refund
 
 ## 15. Status keputusan bisnis NUN
 
-Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Kebijakan refund peserta, reschedule, H-3/H-0 forfeiture, dan input NIK tanpa foto KTP telah CONFIRMED. Materi yang masih menunggu (kontak resmi, brand asset, dokumen merchant Midtrans) merupakan onboarding. Domain dan hosting dibayar terpisah dari harga pembangunan Rp7.800.000. SLA refund publik tidak dijanjikan sampai NUN menetapkan target.
+Satu keputusan bisnis masih terbuka: remedy pelanggan jika TripExecution ABORTED setelah perjalanan dimulai. Perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 telah dikonfirmasi Owner pada 10 Desember 2026: unpaid share dihapus dari collectibleBalance, tidak dialihkan ke peserta lain, dan paid-share mengikuti refund schedule. Materi yang masih menunggu (kontak resmi, brand asset, dokumen merchant Midtrans) merupakan onboarding. Domain dan hosting dibayar terpisah dari harga pembangunan Rp7.800.000. SLA refund publik tidak dijanjikan sampai NUN menetapkan target.
 
 Masa berlaku instruksi BALANCE, jendela resubmission, atribusi pembayaran agregat per peserta, pelepasan kapasitas, locking, rekonsiliasi kas/bank, PostgreSQL/collation/connection pool, dan strategi migration merupakan keputusan engineering ZiroCraft.
 
@@ -471,4 +471,4 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 
 ### Gross PaymentObligation dan collectible balance
 
-`PaymentObligation.amount_due` menyimpan gross Booking snapshot dan tidak ditulis ulang saat peserta CANCELLED/FORFEITED. Paid-share dan remainingAmount diturunkan per peserta dari price snapshot dan ledger alokasi. CollectibleBalance adalah jumlah remainingAmount peserta ACTIVE; peserta FORFEITED dikeluarkan dari tagihan, sedangkan paid-share mereka tetap tercatat sebagai hangus. Status PaymentObligation tetap mengukur coverage pembayaran terhadap gross amount_due, sehingga bukan pengganti collectibleBalance. Unpaid share peserta CANCELLED sebelum H-3 memerlukan keputusan NUN yang dicatat pada Register Keputusan Bisnis.
+`PaymentObligation.amount_due` menyimpan gross Booking snapshot dan tidak ditulis ulang saat peserta CANCELLED/FORFEITED. Paid-share dan remainingAmount diturunkan per peserta dari price snapshot dan ledger alokasi. CollectibleBalance adalah jumlah remainingAmount peserta ACTIVE; peserta FORFEITED dikeluarkan dari tagihan, sedangkan paid-share mereka tetap tercatat sebagai hangus. Status PaymentObligation tetap mengukur coverage pembayaran terhadap gross amount_due, sehingga bukan pengganti collectibleBalance. Peserta CANCELLED dan FORFEITED dikeluarkan dari collectibleBalance; unpaid share peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot.
