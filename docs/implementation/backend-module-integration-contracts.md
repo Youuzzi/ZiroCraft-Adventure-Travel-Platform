@@ -164,15 +164,14 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 
 ### 4.4 Midtrans payment event dan Booking transition
 
-1. Klaim IdempotencyRecord terlebih dahulu. Untuk verifikasi manual, baca `departure_id` Booking tanpa lock, kunci Departure, lalu kunci Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation → PaymentSubmission sesuai urutan transaksi kanonis.
-2. Validasi submission, aktor/permission, fresh MFA step-up, tahap pembayaran, nominal aktual, dan belum adanya transaksi yang diakui untuk tahap tersebut.
-3. Catat PaymentVerification secara append-only. Jika ditolak, simpan alasan dan jangan membuat PaymentTransaction.
-4. Jika diterima, buat tepat satu PaymentTransaction agregat dengan referensi submission unik.
-5. Buat PaymentTransactionParticipantAllocation immutable untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran. Jumlah seluruh alokasi wajib sama persis dengan nominal PaymentTransaction.
-6. Hitung ulang status/nominal PaymentObligation agregat dan paid-share/saldo peserta dari ledger alokasi.
-7. Minta BookingPaymentTransitionPort menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran. Booking menjadi CONFIRMED setelah pembayaran awal DP/FULL yang dipilih berhasil diverifikasi.
-8. Simpan PaymentTransaction, alokasi peserta, perubahan PaymentObligation/Booking, PaymentVerification, AuditEvent, dan OutboxMessage dalam satu transaction boundary. Tidak ada Operations registration port atau attendance write.
-9. Finance hanya membaca fakta Booking, PaymentTransaction, PaymentException/Application/Resolution, RefundPayout, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
+1. Payment adapter memvalidasi callback Midtrans di luar transaksi bisnis: signature/authenticity, provider, order/reference, nominal, currency, status sukses yang diakui, dan timestamp transaksi. Callback tidak valid ditolak dan dicatat sebagai security event tanpa membuat PaymentTransaction/PaymentException.
+2. Klaim IdempotencyRecord/provider-event key sebelum transaksi bisnis. Baca `departure_id` Booking tanpa lock, kunci Departure, lalu Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation dan validasi stage/instruction/provider reference; jangan mengunci PaymentSubmission pada NUN V1.
+3. Callback duplikat mengembalikan hasil pertama. Callback valid yang amount/currency/stage-nya cocok menghasilkan tepat satu PaymentTransaction agregat dengan unique provider transaction reference; tidak ada PaymentSubmission atau PaymentVerification manual.
+4. Buat PaymentTransactionParticipantAllocation immutable untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran. Jumlah seluruh alokasi wajib sama persis dengan nominal PaymentTransaction.
+5. Hitung ulang status/nominal PaymentObligation agregat dan paid-share/saldo peserta dari ledger alokasi.
+6. Minta BookingPaymentTransitionPort menerapkan transisi Booking yang diizinkan berdasarkan fakta provider yang tervalidasi. Booking menjadi CONFIRMED setelah pembayaran awal DP/FULL yang dipilih berhasil diakui.
+7. Simpan PaymentTransaction, alokasi peserta, perubahan PaymentObligation/Booking, idempotency result, AuditEvent, dan OutboxMessage dalam satu transaction boundary. Tidak ada Operations registration port atau attendance write.
+8. Finance hanya membaca fakta Booking, PaymentTransaction, PaymentException/Application/Resolution, RefundPayout, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
 
 Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk transaksi yang wajib atomik, jangan diam-diam mengubahnya menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
 
