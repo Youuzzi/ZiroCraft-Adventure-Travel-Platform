@@ -693,3 +693,10 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - TripExecution start dibatasi Departure PUBLISHED; complete/abort mengubah TripExecution dan Departure terminal serta membuat history dalam satu transaksi.
 - Acceptance coverage ditambahkan untuk capacity/reschedule, operator cancellation, private offer expiry/conversion, manifest, history, dan execution; traceability diperbarui.
 - Perubahan docs-only; tidak ada runtime, Prisma, migration, database, atau Rush/tooling changes.
+
+## Keputusan bisnis terbuka tambahan — Departure ABORTED setelah trip dimulai — 10 Desember 2026
+
+- Ditemukan batas kebijakan yang belum didefinisikan: pembatalan Departure sebelum mulai (`CANCELLED`) sudah memiliki pilihan 100% dana diterima atau no-cost reschedule, tetapi penghentian setelah TripExecution dimulai (`ABORTED`) belum memiliki remedy untuk layanan yang sudah digunakan sebagian.
+- Pertanyaan ditambahkan ke Register Keputusan Bisnis. Sampai NUN menjawab, abort hanya merekam fakta TripExecution/Departure/History; tidak ada perubahan Booking/payment/refund/capacity otomatis.
+- Complete normal menutup Booking CONFIRMED dengan participant ACTIVE pada allocation Departure menjadi COMPLETED atomik bersama TripExecution, Departure, dan History.
+- Ditambahkan acceptance coverage OPS-EXEC-003..005 dan SCH-CANCEL-013..014.
