@@ -127,7 +127,7 @@ Jangan menghapus composite FK `restricted_evidence_records_participant_booking_f
 
 Setelah implementasi, schema catalog assertion harus tidak lagi mengharapkan tabel, index, CHECK, dan trigger KTP/upload yang dihapus. Jumlah catalog baru dihitung dari clean deploy aktual. Tambahkan behavior probe checkout tanpa evidence serta upgrade fixture legacy; catalog-only assertion tidak membuktikan behavior deferred trigger.
 
-## 6.3 Audit field peserta dan DP SG-001 — 10 Desember 2026
+## 6.6 Audit field peserta dan DP SG-001 — 10 Desember 2026
 
 - API menerima NIK sebagai string 16 digit; Prisma tidak memiliki kolom NIK plaintext dan menyimpan ciphertext pada identity_reference_ciphertext BYTEA. SQL SG-001 hanya memeriksa ciphertext tidak kosong. Format NIK dan enkripsi adalah tanggung jawab runtime; belum ada validasi format pada CHECK database.
 - DOB diwajibkan pada intake versi 1, tetapi batas usia 17 tahun tidak ditegakkan oleh SQL CHECK. Server harus menghitung usia pada waktu checkout. Gender MALE/FEMALE sudah memiliki CHECK. ktp_address_ciphertext adalah alamat yang diketik, bukan file KTP; emergency contact wajib dan health notes opsional.
@@ -135,7 +135,7 @@ Setelah implementasi, schema catalog assertion harus tidak lagi mengharapkan tab
 - SQL efektif DP pada main tidak tepat 50%: integrity migration awal menetapkan equality, lalu SG-001 menggantinya menjadi >=50% dan <100%. Catalog assertion dan probe DP juga menerima 50.01%/99.99%. Target migration dan assertion harus diperketat bersama menjadi equality 50%; preflight fail-closed untuk kewajiban legacy di luar 50%, tanpa mengubah riwayat pembayaran.
 - Katalog baseline 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger tetap merupakan hasil clean deploy main saat ini. Koreksi ekspresi CHECK DP tidak dengan sendirinya mengubah jumlah CHECK; jumlah final sesudah cleanup KTP harus dihitung ulang dari clean deploy, bukan ditebak.
 
-### 6.4 Audit kekuatan assertion catalog dan probe DP
+### 6.6.1 Audit kekuatan assertion catalog dan probe DP
 
 Pembacaan langsung script `schema_catalog_assertions.sql` memperjelas perbedaan angka yang benar-benar ditegakkan dan angka yang hanya dilaporkan:
 - Script memiliki IF assertion exact untuk 100 tabel, 100 PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, dan 198 CHECK.
@@ -144,7 +144,7 @@ Pembacaan langsung script `schema_catalog_assertions.sql` memperjelas perbedaan 
 - DP probe menyalin CHECK produksi dari `pg_constraint` ke temporary table. Pada kondisi main sekarang, probe secara eksplisit memasukkan 50.00%, 50.01%, dan 99.99% sebagai nilai yang diharapkan valid, lalu hanya menolak 49.99%, 100%, dan NULL. Ini membuktikan rentang lama, bukan aturan fixed 50%. Perbarui accepted set menjadi hanya 50.00%; uji penolakan 49.99%, 50.01%, 99.99%, 100%, dan NULL.
 - Probe saat ini berada di dalam catalog assertion SQL, tetapi belum menguji deferred checkout trigger dengan transaksi Booking nyata. Dedicated SG-001 behavior probe tetap wajib; jangan menyamakan DP CHECK probe dengan end-to-end SG-001 behavior coverage.
 
-### 6.5 Dampak cleanup KTP terhadap catalog
+### 6.6.2 Dampak cleanup KTP terhadap catalog
 
 Migration SG-001 membentuk temporary_restricted_uploads dengan satu PK, tiga FK, beberapa UNIQUE/CHECK constraints, dua partial unique indexes, dua operational indexes, serta satu trigger claimed-immutable. Ia juga menambah FK/unique relation ke tabel upload dari context, slot, dan RestrictedEvidence. Cleanup tidak boleh memperkirakan delta total hanya dari drop table: seluruh constraint/index/FK dan relation-backed object harus dihitung dari hasil clean deploy sesudah migration additive. Drop deferred evidence trigger dan penggantian fungsi guard juga mengubah user-trigger/function catalog. Catalog final harus diverifikasi dengan query yang sama seperti assertion CI dan dibandingkan terhadap expected inventory yang direview.
 
@@ -193,7 +193,7 @@ Inspeksi langsung `packages/database/prisma/schema.prisma` dan migration SG-001 
 
 `PaymentObligation.amount_due` tetap gross Booking snapshot. CollectibleBalance untuk penagihan dihitung dari remainingAmount peserta ACTIVE; peserta CANCELLED/FORFEITED dikeluarkan dari collectible balance tanpa mengubah gross amount_due atau transaksi historis. Unpaid share peserta CANCELLED tidak dialihkan ke peserta lain; paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap mengukur coverage terhadap gross amount_due dan bukan ukuran collectible outstanding.
 
-## 6.6 Audit FK CapacityAllocation — Prisma vs migration — 10 Desember 2026
+## 8. Audit FK CapacityAllocation — Prisma vs migration — 10 Desember 2026
 
 Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` dan migration `20261205090000_integrity_constraints` menemukan drift spesifik:
 
@@ -203,6 +203,6 @@ Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` dan migra
 
 Migration additive yang direncanakan harus melakukan preflight referential integrity dan memastikan allocation ACTIVE cocok dengan Booking.departure_id, kemudian menghapus hanya `capacity_allocations_booking_departure_fkey`. Dua FK independen yang sudah ada tetap dipertahankan. Tidak ada backfill atau perubahan row allocation; test upgrade harus membuktikan row RELEASED historis tetap valid dan sequence 2 ACTIVE menunjuk Departure baru.
 
-### Dampak unique index pendukung
+### 8.1 Dampak unique index pendukung
 
 Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure_id_key`; Prisma model `Booking` mendeklarasikan `@@unique([id, departure_id])`. Integrity migration berikutnya memakai pasangan tersebut sebagai target composite FK CapacityAllocation. Karena target model menggunakan FK independen dan allocation RELEASED harus menyimpan Departure historis, migration forward-only harus melepas `capacity_allocations_booking_departure_fkey` terlebih dahulu, lalu menghapus `bookings_id_departure_id_key` dan deklarasi Prisma `@@unique([id, departure_id])`. Preflight harus memastikan tidak ada FK lain yang bergantung pada index tersebut.
