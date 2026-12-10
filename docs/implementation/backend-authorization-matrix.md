@@ -105,7 +105,7 @@
 | `booking.read` | Membaca Booking | Field-level PII policy; booking scope sesuai tanggung jawab |
 | `booking.private_trip.read` | Membaca Private Trip Request/Offer pada Dashboard Admin | Kontak dan quotation dibatasi pada kebutuhan tugas |
 | `booking.private_trip.public.read` | Membaca Request/Offer melalui browser pelanggan | Hanya cookie `PublicPrivateTripRequestAccessGrant` yang valid; scope satu Request; tidak ada PII peserta atau internal notes |
-| `booking.private_trip.offer` | Membuat/revisi/kirim Offer | Step-up bila mengubah nilai/komitmen; snapshot immutable setelah sent |
+| `booking.private_trip.offer` | Membuat/revisi/kirim/menarik Offer | Step-up bila mengubah nilai/komitmen; penarikan DRAFT/SENT mempertahankan snapshot historis; snapshot SENT tidak dapat diedit |
 | `booking.private_trip.close` | Menutup atau membatalkan PrivateTripRequest melalui target status yang diizinkan lifecycle | Fresh MFA step-up, reason, `expectedUpdatedAt`, Idempotency-Key; parent Request lock, revoke seluruh grant aktif, AuditEvent atomik; tidak membuat Booking/Departure/Payment/Capacity |
 | `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |
