@@ -166,7 +166,7 @@ V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan
 
 ### 2.20 Roster kru Departure
 
-Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan state machine. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Lihat spesifikasi roster sederhana. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah.
+Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan state machine. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Lihat spesifikasi roster sederhana. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah pada schema `main`, tetapi tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada lifecycle actual/planned assignment dalam scope roster sederhana.
 
 ### 2.21 Pemilik CMS dan revision
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
