@@ -239,6 +239,11 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Tenggat H-3 dan konsekuensi forfeiture telah diputuskan: peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang telah dibayar hangus tanpa refund. API harus mengekspos state otoritatif dari backend dan tidak menilai status berdasarkan timer browser.
 - Status PaymentObligation diturunkan dari agregat PaymentTransaction yang diakui terhadap gross `amount_due` snapshot; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah gross amount_due; `PAID` berarti agregat dana yang diakui telah memenuhi gross amount_due. Status tersebut bukan ukuran collectible balance setelah forfeiture. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah nilai kewajiban; `PAID` berarti agregat dana yang diakui telah memenuhi seluruh kewajiban. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
 
+
+### 4.1.1 Gross obligation vs collectible balance
+
+`PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal instruksi dan transaksi BALANCE harus sama persis dengan collectibleBalance saat ini. Instruksi lama harus direvoke/supersede bila nilai berubah.
+
 ### 4.2 Membaca alokasi pembayaran per peserta
 
 Ledger alokasi adalah proyeksi internal dari transaksi provider agregat. Endpoint ini tidak membuka atau mengubah transaksi provider dan hanya tersedia bagi staf yang memiliki permission khusus.
@@ -494,7 +499,3 @@ Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-
 ### Catatan dependency migration SG-001 legacy KTP
 
 Kontrak request checkout di atas sudah tidak memerlukan KTP upload, tetapi SQL migration `main` masih mempunyai deferred Booking/context guard yang mewajibkan KTP_FRONT dan tabel/model TemporaryRestrictedUpload. Karena itu, kontrak API yang bebas upload belum dapat dianggap didukung schema aktual sampai migration cleanup additive mengganti kedua guard, menghapus dependency KTP/temporary upload, dan mempertahankan validasi Booker, peserta, serta slot/context. Preflight wajib melindungi record/object historis dan Legal Hold; jangan mengubah migration historis yang sudah diterapkan. Tidak ada endpoint KTP upload yang boleh dibangun selama masa transisi.
-
-### 4.1.1 Gross obligation vs collectible balance
-
-`PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal instruksi dan transaksi BALANCE harus sama persis dengan collectibleBalance saat ini. Instruksi lama harus direvoke/supersede bila nilai berubah.
