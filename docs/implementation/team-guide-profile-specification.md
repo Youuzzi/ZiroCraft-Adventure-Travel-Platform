@@ -4,7 +4,7 @@
 
 ## 1. Tujuan
 
-Modul Profil Tim dan Pemandu menyediakan direktori publik anggota tim operator perjalanan beserta halaman detail profil. Pengunjung dapat mengenali orang yang mendampingi perjalanan, melihat pengalaman/keahlian/kredensial yang dipublikasikan, lalu menghubungi NUN untuk mendiskusikan Private Trip dengan anggota tim yang dipilih.
+Modul Profil Tim dan Pemandu menyediakan direktori publik anggota tim operator perjalanan beserta halaman detail profil. Pengunjung dapat mengenali orang yang mendampingi perjalanan, melihat pengalaman/keahlian/kredensial yang dipublikasikan, lalu menghubungi NUN untuk berkonsultasi mengenai rencana Private Trip bersama anggota tim yang dipilih.
 
 Modul ini adalah katalog profil publik dan konten terstruktur yang dikelola melalui Admin Dashboard. Modul bukan sistem HR, bukan akun kru, bukan penjadwalan ketersediaan, dan bukan sistem pemesanan/penugasan guide.
 
@@ -47,19 +47,19 @@ Semua field bersifat opsional kecuali nama, slug, kategori, dan status publikasi
 
 ## 3. CTA WhatsApp — bukan booking
 
-Tombol pada halaman detail menggunakan label berbahasa NUN, misalnya **“Diskusikan Private Trip”**. CTA membuka WhatsApp ke nomor resmi NUN dengan pesan awal yang dibuat Core dan disesuaikan dengan identitas profil yang sedang dibuka.
+Tombol pada halaman detail menggunakan label berbahasa NUN, **“Konsultasi Private Trip”**. CTA membuka WhatsApp ke nomor resmi NUN dengan pesan awal yang dibuat Core dan disesuaikan dengan identitas profil yang sedang dibuka.
 
 Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 
-> Halo NUN ADVENTURE, saya ingin berdiskusi mengenai Private Trip bersama [Nama Anggota Tim] | [Jabatan/Peran].  
+> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim] | [Jabatan/Peran]**.  
 >   
-> Berikut gambaran rencana perjalanan saya:  
+> Berikut gambaran perjalanan yang ingin saya rencanakan:  
 > - Tujuan/gunung:  
-> - Rencana tanggal:  
+> - Tanggal rencana:  
 > - Jumlah peserta:  
 > - Durasi perjalanan:  
 >   
-> Mohon informasi dan arahan lebih lanjut. Terima kasih.
+> Mohon arahan dan informasi lebih lanjut. Terima kasih!
 
 Ketentuan:
 - Nama dan label jabatan/peran anggota tim diisi dari profil published yang sedang dibuka; contoh format tampilan: `Muhammad Rifqi Maulana | Owner`.
