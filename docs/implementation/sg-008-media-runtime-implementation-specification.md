@@ -144,7 +144,7 @@ Authenticated scanner worker membaca versi objek immutable tepat yang telah dipi
 
 ### 8.4 Attach/claim
 
-- CMS/Catalog hanya dapat attach asset CLEAN yang purpose dan owner/target-nya tepat untuk domain tersebut serta usage role yang diizinkan.
+- CMS/Catalog hanya dapat attach asset CLEAN yang purpose dan owner/target-nya tepat untuk domain tersebut serta usage role yang diizinkan. TeamMemberProfile memakai `TeamMemberProfileRevisionMedia` (target additive), hanya menerima `CMS_CONTENT` dari database instalasi aktif, dan validasi owner/revision; asset PRIVATE boleh berada pada draft, tetapi publication wajib CLEAN + PUBLIC. Owner harus ACTIVE dan `published_revision_id` harus menunjuk revision pemilik media sebelum public delivery.
 - Payment/Refund/Finance hanya dapat claim purpose dan target domain tepat; claim satu kali harus atomik dengan asosiasi sumber.
 - Claim bukti/lampiran keuangan tetap diblokir dengan retryable `MEDIA_SCAN_PENDING` sampai CLEAN. Jangan membuat asosiasi sumber atau menandai intent CLAIMED sebelum scan tepercaya.
 - Purpose tidak dapat diubah agar asset cocok dengan domain lain. Unggah asset baru dengan purpose yang benar.
@@ -156,7 +156,7 @@ Pertahankan route dan DTO tepat seperti pada [Kontrak API CMS/Catalog](../api/ap
 
 | Domain | Jalur intent/completion/claim | Purpose | Visibility |
 |---|---|---|---|
-| CMS | `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CMS_CONTENT | Ditentukan server |
+| CMS | `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia; Team Directory attach melalui `PUT /admin/team-members/{id}/draft` | CMS_CONTENT | Ditentukan server |
 | Catalog | `POST /admin/catalog/media/upload-intents`, `POST /admin/catalog/media/{mediaAssetId}/complete`, route list/read/attach yang tersedia | CATALOG_CONTENT | Ditentukan server |
 | Payment | `POST /public/bookings/{bookingReference}/payment-proof-upload-intents`, lalu alur payment submission | PAYMENT_PROOF | RESTRICTED |
 | Refund | Refund payout-attempt proof upload intent dan alur completion payout-attempt | REFUND_PROOF | RESTRICTED |
@@ -173,7 +173,7 @@ Delivery publik mensyaratkan seluruh kondisi:
 - Purpose adalah CMS_CONTENT atau CATALOG_CONTENT.
 - Visibility PUBLIC.
 - Scan status CLEAN.
-- Asset terasosiasi dengan revision/resource yang saat ini dipublikasikan.
+- Asset terasosiasi dengan revision/resource yang saat ini dipublikasikan. Untuk TeamMemberProfile, aggregate harus ACTIVE dan `published_revision_id` harus menunjuk tepat pada revision pemilik asosiasi.
 - Usage role diizinkan oleh resource dan revision tersebut.
 - Pemeriksaan authorization/publication terkini berhasil.
 
