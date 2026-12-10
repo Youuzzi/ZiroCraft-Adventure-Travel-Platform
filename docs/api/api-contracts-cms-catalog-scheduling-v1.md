@@ -347,6 +347,10 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 | `DEPARTURE_NOT_BOOKABLE` | 409 | Departure status atau booking window tidak lagi mengizinkan Booking; konflik terhadap state Departure saat ini |
 | `RESCHEDULE_LIMIT_REACHED` | 409 | Booking telah menggunakan satu kali pemindahan Departure yang diizinkan |
 | `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Target Departure tidak kompatibel dengan Booking/Meeting Point snapshot |
+| `DEPARTURE_EXECUTION_ALREADY_STARTED` | 409 | TripExecution sudah IN_PROGRESS; pre-trip cancellation ditolak, gunakan abort flow |
+| `CANCELLATION_RESOLUTION_NOT_PENDING` | 409 | Resolution sudah diproses atau terminal |
+| `CANCELLATION_RESOLUTION_STALE` | 409 | expectedUpdatedAt tidak cocok; refresh resolution sebelum retry |
+| `RESOLUTION_TARGET_UNAVAILABLE` | 409 | Target tidak memiliki kapasitas; transaksi rollback dan resolution tetap PENDING |
 | `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made |
 
 ## 10. Daftar periksa kelengkapan kontrak
