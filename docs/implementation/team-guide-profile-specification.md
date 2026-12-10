@@ -112,6 +112,7 @@ Path berikut merupakan target kontrak dan harus diselaraskan dengan convention A
 - `GET /public/team-members`: daftar profil published, filter kategori, pagination, dan urutan tampilan.
 - `GET /public/team-members/{slug}`: detail profil published beserta safe media delivery reference dan CTA metadata.
 - `GET /admin/team-members`: daftar sumber/draft/published sesuai permission.
+- `POST /admin/team-members/{id}/preview`: merender revision ID eksplisit untuk actor CMS berizin `cms.team_member.preview`; wajib session, resource-scope check, dan `Cache-Control: no-store`, tidak menerbitkan URL media publik atau membagikan preview anonim.
 - `POST /admin/team-members`: membuat profil dan revision draft.
 - `PUT /admin/team-members/{id}/draft`: membuat/memperbarui draft dengan `expectedRevisionId` dan optimistic concurrency.
 - `POST /admin/team-members/{id}/publish`: memublikasikan revision setelah validasi field dan media.
@@ -125,13 +126,14 @@ Semua endpoint Admin memerlukan session dan permission eksplisit. Public endpoin
 
 Permission target:
 - `cms.team_member.read`
+- `cms.team_member.preview`
 - `cms.team_member.create`
 - `cms.team_member.update`
 - `cms.team_member.publish`
 - `cms.team_member.archive`
 - `cms.team_member.reorder`
 
-Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Mutasi dan publikasi dicatat dalam AuditEvent dengan actor, resource, revision, waktu, dan hasil. Akses media mengikuti permission/media scope CMS; tidak ada akses binary hanya karena pengguna dapat membaca profil.
+Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Preview dipisahkan dari read: permission read tidak otomatis memberi akses preview draft. Mutasi dan publikasi dicatat dalam AuditEvent dengan actor, resource, revision, waktu, dan hasil. Akses media mengikuti permission/media scope CMS; tidak ada akses binary hanya karena pengguna dapat membaca profil.
 
 ## 7. Keamanan, privasi, dan konten
 
@@ -156,7 +158,9 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Muta
 8. CTA hanya membuka WhatsApp; tidak membuat booking, request record, capacity allocation, payment, atau assignment.
 9. Profil publik tidak mengungkap data pribadi dan tidak menciptakan akun/role Identity.
 10. CrewProfile/DepartureCrewRosterEntry tetap menjadi sumber data roster operasional dan tidak digabung dengan katalog profil publik.
-11. Perubahan publish/unpublish, pengurutan, dan pengelolaan profil tercatat audit dan aman terhadap concurrent edit. Reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi cache direktori dan detail terkait.
+11. Perubahan publish/unpublish, pengurutan, dan pengelolaan profil tercatat audit dan aman terhadap concurrent edit. Reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi cache direktori dan detail terkait. Perubahan SiteConfiguration yang mengganti nomor WhatsApp resmi juga menginvalidasi cache detail profil karena CTA bergantung pada published SiteConfigurationRevision.
+12. Preview revision hanya tersedia untuk actor terautentikasi dengan permission preview dan selalu `no-store`; draft tidak boleh masuk CDN/public cache atau menghasilkan public media URL.
+13. Cache publik menggunakan revision TeamMemberProfile yang dipublikasikan serta versi direktori untuk hasil list; cache detail juga memperhitungkan revision SiteConfiguration yang memasok kontak CTA. Publish/unpublish/archive/reorder dan publish SiteConfiguration mengirim Outbox event untuk invalidasi idempoten; unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan menyajikan cache lama.
 12. Test meliputi permission deny, draft isolation, media rejection, slug collision, XSS/rich-text sanitization, invalid WhatsApp configuration, URL encoding, dan tidak adanya efek samping Booking.
 
 ## 9. Di luar V1
