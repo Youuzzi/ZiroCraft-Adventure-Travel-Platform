@@ -44,6 +44,7 @@ Migration 0002 juga sudah mempunyai publish-time trigger untuk Page, TravelProdu
 | `gallery_items.media_asset_id` | CMS | `CMS_CONTENT` | NOT NULL; source/editing gallery record |
 | `page_revision_media.media_asset_id` | CMS | `CMS_CONTENT` | NOT NULL; revision snapshot; draft-only association guard sudah ada |
 | `site_configuration_revision_media.media_asset_id` | CMS | `CMS_CONTENT` | NOT NULL; revision snapshot; draft-only association guard sudah ada |
+| `team_member_profile_revision_media.media_asset_id` | CMS / Team Directory | `CMS_CONTENT` | Target additive; revision snapshot; owner/revision guard wajib; publish mensyaratkan owner ACTIVE + published pointer menunjuk revision ini + CLEAN/PUBLIC |
 | `product_media.media_asset_id` | Catalog | `CATALOG_CONTENT` | NOT NULL; source/editing relation |
 | `travel_product_revision_media.media_asset_id` | Catalog | `CATALOG_CONTENT` | NOT NULL; revision snapshot; draft-only association guard sudah ada |
 | `payment_submissions.proof_media_asset_id` | Payment | `PAYMENT_PROOF` | Nullable until proof submitted |
@@ -87,9 +88,9 @@ Usulan:
 
 ### 4.2 Pemetaan asosiasi ke purpose
 
-Database harus menegakkan pemetaan di §2.2 untuk semua INSERT dan UPDATE FK media. Association tidak boleh berpindah ke asset dengan purpose lain.
+Database harus menegakkan pemetaan di §2.2 untuk semua INSERT dan UPDATE FK media. Association tidak boleh berpindah ke asset dengan purpose lain. `team_member_profile_revision_media` adalah asosiasi target additive yang belum ada di main; migration Team Directory wajib menambahkan purpose guard CMS_CONTENT pada INSERT/UPDATE serta owner/revision guard yang memastikan revision milik aggregate yang sama. Publication gate juga harus memastikan aggregate ACTIVE dan `published_revision_id` menunjuk revision pemilik media. Jangan menghitung guard target ini sebagai bagian dari sembilan guard baseline yang sudah ada di main sebelum migration tersebut digabung.
 
-**Rekomendasi penegakan V1:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan dipasang pada sembilan tabel asosiasi. Trigger:
+**Rekomendasi penegakan V1:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan dipasang pada sembilan tabel asosiasi baseline; migration Team Directory menambahkan guard kesepuluh untuk `team_member_profile_revision_media`. Trigger:
 1. berjalan sebelum INSERT atau UPDATE kolom `media_asset_id`;
 2. jika media ID NULL dan relasi memang nullable, lanjutkan;
 3. membaca `media_assets.purpose` dari parent row;
@@ -141,6 +142,7 @@ Target-binding guard pada asosiasi keuangan wajib memvalidasi purpose dan resour
 | gallery_items | CMS_CONTENT | No |
 | page_revision_media | CMS_CONTENT | No |
 | site_configuration_revision_media | CMS_CONTENT | No |
+| team_member_profile_revision_media (target additive) | CMS_CONTENT | No |
 | product_media | CATALOG_CONTENT | No |
 | travel_product_revision_media | CATALOG_CONTENT | No |
 | payment_submissions.proof_media_asset_id | PAYMENT_PROOF | Yes |
@@ -212,7 +214,7 @@ Asset Payment/refund/expense tidak pernah bersifat publik walaupun `visibility` 
 
 Sebelum migration enforcement:
 1. Hitung seluruh MediaAsset.
-2. Hitung references dari masing-masing sembilan association columns.
+2. Hitung references dari sembilan association columns yang tersedia pada baseline saat preflight dijalankan. Setelah migration Team Directory menambahkan `team_member_profile_revision_media`, perluas inventory/cleanup ke seluruh sepuluh association columns.
 3. Bentuk reference set per asset ID dan kelompokkan menurut purpose.
 4. Audit asal upload dan metadata audit bila asset belum memiliki asosiasi.
 5. Simpan manifest asset sumber, jumlah referensi, checksum, versi object storage, dan klasifikasi yang diusulkan.
@@ -319,7 +321,7 @@ Semua langkah harus idempotent dan resumable. SQL rollback tidak boleh menghapus
 - **Tahap A — Perluasan:** tambahkan purpose nullable tanpa default; tambahkan migration job/manifest bila terdapat penyalinan lintas purpose. Penulisan dari aplikasi yang sudah ada harus mulai mengirim purpose sebelum penegakan ketat diaktifkan.
 - **Tahap B — Klasifikasi/pemisahan:** lakukan inventarisasi dan backfill; selesaikan penggunaan ulang lintas purpose maupun penggunaan ulang asset finansial dalam purpose yang sama; buat MediaAssetUploadIntent CLAIMED untuk setiap proof/lampiran finansial legacy; karantina asset yang tidak dikenal/orphan.
 - **Tahap C — Verifikasi:** pastikan setiap asset yang direferensikan memiliki tepat satu purpose yang konsisten dengan seluruh asosiasinya; pastikan tidak ada penggunaan ulang lintas purpose atau penggunaan ulang finansial dalam purpose yang sama; pastikan setiap asosiasi finansial memiliki satu upload intent CLAIMED yang terikat ke resource sumber yang tepat; pastikan object storage tersedia dan checksum/versinya cocok.
-- **Tahap D — Penegakan:** tetapkan purpose sebagai NOT NULL; tambahkan CHECK allowlist; pasang trigger immutable untuk purpose/storage_key; pasang sembilan association-purpose guard; perluas publication trigger agar memeriksa CMS_CONTENT/CATALOG_CONTENT sesuai pemilik revision.
+- **Tahap D — Penegakan:** tetapkan purpose sebagai NOT NULL; tambahkan CHECK allowlist; pasang trigger immutable untuk purpose/storage_key; pasang sembilan association-purpose guard baseline; migration Team Directory menambahkan guard kesepuluh untuk `team_member_profile_revision_media`; perluas publication trigger agar memeriksa CMS_CONTENT/CATALOG_CONTENT sesuai pemilik revision.
 - **Tahap E — Penutupan:** hapus jalur fallback/filter transisi; perbarui API list/read/attach/delivery dan monitoring; simpan manifest migration untuk audit sampai jendela rollback ditutup.
 
 Jika masih ada asset yang belum terselesaikan, Stage D wajib gagal daripada menetapkan default private/public generik. Asset yang tidak diketahui tetap diblokir dan harus diselesaikan secara eksplisit.
@@ -342,7 +344,7 @@ Jika masih ada asset yang belum terselesaikan, Stage D wajib gagal daripada mene
 | Cleanup races with association insert | FK/trigger/locking and post-commit orphan check prevent deletion of referenced object |
 | Migration rollback | Restore association mapping from manifest; preserve both objects until verified |
 
-Penghapusan asset bukan endpoint CMS. Orphan cleanup memeriksa seluruh sembilan tabel asosiasi, state upload, Legal Hold, dan retensi. Asosiasi revision historis dan transaksi tetap dilindungi RESTRICT; jangan menghapus binary hanya karena sudah dilepas dari draft saat ini.
+Penghapusan asset bukan endpoint CMS. Orphan cleanup baseline memeriksa sembilan tabel asosiasi yang sudah ada; setelah migration Team Directory, inventory, orphan cleanup, dan race guard wajib memeriksa seluruh sepuluh tabel asosiasi, state upload, Legal Hold, dan retensi. Asosiasi revision historis dan transaksi tetap dilindungi RESTRICT; jangan menghapus binary hanya karena sudah dilepas dari draft saat ini.
 
 ## 8. Kriteria penerimaan dan pengujian database
 
@@ -350,9 +352,9 @@ Penghapusan asset bukan endpoint CMS. Orphan cleanup memeriksa seluruh sembilan 
 - Asset PAYMENT_PROOF tidak dapat dipasang ke lebih dari satu PaymentSubmission; REFUND_PROOF tidak dapat digunakan ulang pada row RefundPayout atau PaymentExceptionResolution berbeda; EXPENSE_ATTACHMENT tidak dapat digunakan ulang pada row Expense berbeda.
 - Migration membuat satu MediaAssetUploadIntent CLAIMED yang terikat pada setiap record sumber finansial legacy; penggunaan ulang asset finansial dalam purpose yang sama dipisahkan per sumber; asset CMS/Catalog legacy boleh tidak memiliki upload intent.
 - Kolom target dan purpose MediaAssetUploadIntent bersifat immutable; transisi status yang tidak valid ditolak; ketidakcocokan target Booking/RefundPayoutAttempt/PaymentException/Expense ditolak; intent yang sudah di-claim tidak dapat di-claim ulang.
-- Each of nine associations accepts only its expected purpose.
-- Seluruh sembilan jalur INSERT asosiasi harus menolak asset dengan purpose yang salah.
-- All nine UPDATE paths reject reassignment to wrong-purpose asset.
+- Sembilan asosiasi baseline menerima hanya purpose yang diharapkan; setelah migration Team Directory, pengujian mencakup asosiasi kesepuluh `team_member_profile_revision_media`.
+- Seluruh sembilan jalur INSERT baseline dan jalur kesepuluh target Team Directory harus menolak asset dengan purpose yang salah.
+- Seluruh sembilan jalur UPDATE baseline dan jalur kesepuluh target Team Directory menolak reassignment ke asset dengan purpose yang salah.
 - Referensi media PaymentSubmission/Expense yang nullable boleh tetap NULL, tetapi tidak boleh menunjuk purpose yang salah jika diisi.
 - RefundPayout tetap mewajibkan proof dengan purpose REFUND_PROOF; PaymentExceptionResolution RETURN_FUNDS juga mewajibkan REFUND_PROOF yang terikat pada exception yang sama.
 - Purpose MediaAsset tidak dapat diubah setelah dibuat; `storage_key` tidak dapat diganti setelah dibuat.
@@ -425,7 +427,7 @@ Nine association guards:
 - Guard dijalankan pada INSERT dan UPDATE referensi media, menolak asset yang hilang/purpose salah/sedang dihapus, serta mempertahankan FK yang sudah ada.
 - Untuk alur keuangan, validasi target-binding juga memeriksa resource sumber yang tepat dan one-time intent claim. Alur PaymentException memeriksa exception yang sama dan hanya RETURN_FUNDS. Alur CMS/Catalog hanya memeriksa purpose tetap beserta owner/revision guard yang sudah ada.
 - Trigger mengambil lock dalam urutan kanonis: domain aggregate/attempt → upload intent → MediaAsset. Trigger tidak boleh mengunci MediaAsset terlebih dahulu lalu menunggu upload intent ketika transaksi claim lain memegang row tersebut dalam urutan terbalik.
-- Publication trigger untuk Page, SiteConfiguration, dan TravelProduct juga memverifikasi purpose yang sesuai (CMS_CONTENT atau CATALOG_CONTENT) selain pemeriksaan CLEAN + PUBLIC yang sudah ada.
+- Publication trigger untuk Page, SiteConfiguration, dan TravelProduct memverifikasi purpose yang sesuai (CMS_CONTENT atau CATALOG_CONTENT) selain CLEAN + PUBLIC. Migration Team Directory wajib menambah gate untuk TeamMemberProfile: CMS_CONTENT + CLEAN + PUBLIC + revision yang sama dengan published pointer + owner ACTIVE.
 
 ### 9.3 Siklus hidup intent upload dan semantik kedaluwarsa
 
@@ -498,7 +500,7 @@ Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman
 
 - Otorisasi upload kedaluwarsa setelah 15 menit. Intent AUTHORIZED yang melewati expiry berubah menjadi EXPIRED. Asset keuangan berstatus UPLOADED tetapi belum di-claim menjadi kandidat cleanup setelah 24 jam; asset CMS/Catalog berstatus UPLOADED tetap tersedia pada Media Library dan baru menjadi kandidat cleanup setelah 30 hari tanpa asosiasi.
 - Asset REJECTED/QUARANTINED mengikuti aturan investigasi keamanan/retensi tersendiri; asset tersebut tidak langsung dihapus oleh orphan cleanup biasa.
-- Cleanup memeriksa ulang seluruh sembilan tabel asosiasi, state upload intent, Legal Hold, dan DataRetentionPolicy aktif. Gunakan protokol row-lock/conditional delete agar asosiasi konkuren yang commit lebih dahulu akan terlihat/ditolak oleh cleanup, atau kalah terhadap penghapusan asset/FK. Referensi revision historis dan keuangan tetap dilindungi RESTRICT.
+- Cleanup baseline memeriksa sembilan tabel asosiasi yang ada; setelah migration Team Directory, cleanup wajib memeriksa seluruh sepuluh tabel asosiasi, state upload intent, Legal Hold, dan DataRetentionPolicy aktif. Gunakan protokol row-lock/conditional delete agar asosiasi konkuren yang commit lebih dahulu akan terlihat/ditolak oleh cleanup, atau kalah terhadap penghapusan asset/FK. Referensi revision historis dan keuangan tetap dilindungi RESTRICT.
 - Untuk asset eligible yang tidak direferensikan, satu transaksi DB mencatat event deletion Outbox internal dan menghapus row upload-intent/MediaAsset yang belum di-claim; worker Outbox menghapus object immutable yang tepat setelah commit. Penghapusan storage bersifat idempoten/dapat di-retry. Jangan mengekspos storage key internal pada API, proyeksi Outbox publik, atau AuditEvent.
 - Asset keuangan yang telah di-claim tetap disimpan bersama record sumbernya sesuai retention policy aktif dan Legal Hold. Penggantian lampiran Expense memerlukan intent baru; intent dan asset lama yang sudah di-claim tetap dapat diaudit/disimpan dan tidak digunakan ulang.
 - Penyalinan lintas purpose mengikuti urutan copy → verifikasi checksum/version → remap asosiasi SQL + insert asset baru → rekonsiliasi. Object sumber tidak pernah dihapus selama jendela migration/rollback.
@@ -511,7 +513,7 @@ Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman
 Database/migration:
 - Deploy migration PostgreSQL yang bersih serta jalankan Prisma validate/generate.
 - Jalankan upgrade fixture test untuk: satu purpose CMS, satu purpose Catalog, satu purpose finansial, penggunaan ulang lintas purpose CMS+Catalog, penggunaan ulang CMS+finansial, penggunaan ulang asset finansial dalam purpose yang sama pada beberapa row sumber, orphan dengan provenance, orphan tanpa provenance, object hilang, checksum tidak cocok, dan payout refund tanpa attempt sukses yang cocok.
-- Seluruh jalur INSERT dan UPDATE pada sembilan asosiasi menolak purpose yang salah; referensi PaymentSubmission/Expense yang nullable tetap boleh NULL; bukti RefundPayout tetap wajib.
+- Seluruh jalur INSERT/UPDATE pada sembilan asosiasi baseline menolak purpose yang salah; migration Team Directory menambah coverage asosiasi kesepuluh. Referensi PaymentSubmission/Expense yang nullable tetap boleh NULL; bukti RefundPayout tetap wajib.
 - Uji CHECK untuk lima purpose, matriks purpose/visibility, XOR target upload intent, konsistensi status/timestamp, dan penolakan purpose yang tidak dikenal.
 - Uji konkurensi untuk double claim, dua row sumber yang bersaing meng-claim satu intent, race antara asosiasi dan cleanup, retry scanner, serta percobaan mengubah purpose/storage key yang immutable.
 - Pemisahan lintas purpose bersifat idempoten, dapat dilanjutkan, mempertahankan checksum, dan membiarkan object sumber tetap utuh sampai jendela rollback ditutup.
@@ -530,7 +532,7 @@ Application/security:
 ## 10. Kesiapan implementasi dan urutan kerja
 
 ### Keputusan desain yang telah ditetapkan ZiroCraft
-- Allowlist lima purpose dan seluruh sembilan pemetaan asosiasi telah ditetapkan untuk V1.
+- Allowlist lima purpose dan sembilan pemetaan asosiasi baseline telah ditetapkan; Team Directory menambahkan pemetaan CMS_CONTENT kesepuluh melalui migration additive sebelum runtime diaktifkan.
 - OPERATIONAL_PRIVATE is excluded until a real Operations/Crew MediaAsset association is designed.
 - RestrictedEvidenceRecord and KTP remain separate from MediaAsset.
 - Invarian purpose/visibility/status/target-binding, kontrak object immutable, semantik kedaluwarsa upload, batas API, permission, transaction lock, perilaku backfill, cleanup, dan acceptance test telah ditetapkan dalam dokumen ini.
@@ -540,7 +542,7 @@ Application/security:
 1. Jalankan preflight read-only terhadap setiap database target dan lingkungan storage yang sebenarnya; validasi schema CI repository tidak membuktikan data production/dev kosong atau object storage lengkap.
 2. Catat bukti hasil nol row atau setujui migration manifest berversi untuk klasifikasi/pemisahan/quarantine. Hentikan proses jika provenance ambigu, object hilang, checksum tidak cocok, atau referensi lintas purpose belum terselesaikan.
 3. Vendor provider/scanner/CDN bukan penghambat schema. Sebelum runtime upload diaktifkan, pilih adapter provider dan verifikasi private quarantine, semantik object immutable, akses scan khusus worker, invalidasi delivery, dan retry penghapusan.
-4. Implementasikan Prisma model + migration additive + CHECK purpose/visibility + guard immutable purpose/storage + sembilan association guard + perluasan publication trigger + constraint keunikan finansial dan pengikatan sumber.
+4. Implementasikan Prisma model + migration additive + CHECK purpose/visibility + guard immutable purpose/storage + sembilan association guard baseline + guard kesepuluh Team Directory + perluasan publication trigger + constraint keunikan finansial dan pengikatan sumber.
 5. Luluskan pengujian migration PostgreSQL, fixture backfill, keamanan, konkurensi, dan rollback sebelum schema PR digabung.
 6. Implementasikan alur upload/complete/attach/read yang dibatasi domain serta worker storage/scanner hanya setelah penegakan DB digabung. Jangan merilis endpoint media generik.
 7. Aktifkan runtime media CMS/Catalog hanya setelah DB guard SG-008 dan adapter storage/scanner netral provider diverifikasi. Alur bukti Payment/Refund/Finance menggunakan batas Media yang sama dengan purpose dan permission masing-masing.
