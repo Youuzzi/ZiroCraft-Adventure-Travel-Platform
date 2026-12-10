@@ -309,6 +309,8 @@ Indeks query utama:
 - `payment_transactions(payment_obligation_id, received_at)`.
 - `payment_transaction_participant_allocations(booking_participant_id, created_at)`.
 - `refunds(status, requested_at)`.
+- Target additive `public_private_trip_request_access_grants(expires_at, revoked_at)` untuk pencarian grant kedaluwarsa/dicabut.
+- Target additive Team Directory `team_member_profiles(category_code, status, sort_order, id)` untuk filter dan urutan direktori.
 - `outbox_messages(status, available_at)`.
 - Indeks unik slug dan kode yang telah disebutkan.
 
