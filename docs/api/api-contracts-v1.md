@@ -368,7 +368,7 @@ Outbox worker memakai workload identity, bukan sesi Admin. Pengiriman menggunaka
 
 Legal Hold dan Retention API hanya mengekspos pembacaan case/policy serta command Admin yang terotorisasi untuk membuat/menutup Legal Hold dan membuat/approve/retire policy. Semua command wajib scope check, reason/authority yang relevan, fresh MFA step-up, Idempotency-Key, dan AuditEvent atomik. `RetentionAssignment` dibuat hanya oleh trusted lifecycle service; tidak ada API untuk membuat, mengedit, menjadwalkan ulang, menjalankan, retry, atau menyelesaikan assignment secara manual. Claim/process/propagation worker berjalan sebagai internal workload consumer, bukan endpoint publik/Admin. Admin tidak dapat memicu DELETE/ANONYMIZE/ARCHIVE langsung. Worker hanya memproses assignment due dengan typed source dan composite policy/category/version provenance valid, serta mengunci/recheck Legal Hold pada destructive boundary dan setiap target eksternal.
 
-Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access.
+Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor tidak otomatis memiliki Finance, Payment verification, participant PII, Restricted Evidence, atau Audit access. `payment.transaction.read` memberi akses metadata transaksi Midtrans yang diakui untuk audit Finance; permission ini tidak memberi hak mengubah transaksi atau mengakses binary bukti payout.
 
 ### 9.1 Batas lifecycle User dan MFA Admin
 
