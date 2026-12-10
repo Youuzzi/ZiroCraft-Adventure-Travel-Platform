@@ -123,7 +123,7 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Separate currency-grouped measures: Booking value, recognized inflow, outstanding obligation, successful refund outflow, RECORDED expenses, FinanceAdjustment, PaymentException queue, reconciliation status |
+| GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Separate currency-grouped measures: Booking value, recognized inflow, outstanding obligation, successful refund outflow, successful PaymentException return outflow (separate metric), RECORDED expenses, FinanceAdjustment, PaymentException queue, reconciliation status |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `code`, `name` | Category |
 | PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Kategori yang telah diperbarui |
