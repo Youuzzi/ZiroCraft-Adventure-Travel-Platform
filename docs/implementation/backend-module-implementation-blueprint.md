@@ -29,7 +29,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Health | Liveness dan readiness | Module tersedia |
 | Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA security merged via PR #29; invitation/provisioning dan lifecycle lanjutan masih partial |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
-| CMS and Media | Structured content, revisions, publication, media lifecycle | Belum ada runtime module |
+| CMS and Media | Structured content, revisions, publication, media lifecycle, direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
@@ -88,7 +88,7 @@ Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race,
 
 ### Ownership dan use case
 
-CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, metadata MediaAsset, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik.
+CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, metadata MediaAsset, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik. CMS juga memiliki katalog profil Tim/Pemandu terstruktur melalui TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; modul ini terpisah dari Crew operasional dan bukan Page generic. Rancangan rinci mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md).
 
 Catalog memiliki TravelProduct/TravelProductRevision serta seluruh relasi produk/harga/jadwal. Halaman detail Open Trip/Private Trip publik merupakan halaman TravelProduct milik Catalog, bukan Page CMS kedua. CMS boleh menggunakan CatalogPublishedReadPort untuk kartu produk homepage, tetapi tidak boleh menulis tabel Catalog.
 
