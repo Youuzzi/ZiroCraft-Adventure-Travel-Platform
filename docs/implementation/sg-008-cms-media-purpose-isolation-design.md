@@ -90,7 +90,7 @@ Usulan:
 
 Database harus menegakkan pemetaan di §2.2 untuk semua INSERT dan UPDATE FK media. Association tidak boleh berpindah ke asset dengan purpose lain. `team_member_profile_revision_media` adalah asosiasi target additive yang belum ada di main; migration Team Directory wajib menambahkan purpose guard CMS_CONTENT pada INSERT/UPDATE serta owner/revision guard yang memastikan revision milik aggregate yang sama. Publication gate juga harus memastikan aggregate ACTIVE dan `published_revision_id` menunjuk revision pemilik media. Jangan menghitung guard target ini sebagai bagian dari sembilan guard baseline yang sudah ada di main sebelum migration tersebut digabung.
 
-**Rekomendasi penegakan V1:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan dipasang pada sembilan tabel asosiasi baseline; migration Team Directory menambahkan guard kesepuluh untuk `team_member_profile_revision_media`. Trigger:
+**Rekomendasi penegakan V1:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan dipasang pada lima tabel asosiasi CMS/Catalog baseline; migration Team Directory menambahkan purpose-association trigger keenam untuk `team_member_profile_revision_media`. Jalur finansial memakai claimed-source/typed-target validation terpisah. Trigger:
 1. berjalan sebelum INSERT atau UPDATE kolom `media_asset_id`;
 2. jika media ID NULL dan relasi memang nullable, lanjutkan;
 3. membaca `media_assets.purpose` dari parent row;
@@ -592,4 +592,4 @@ Audit terhadap file aktual pada `main` membedakan bukti database dari bukti obje
 4. Jalankan clean migration deploy serta behavior probe SG-008 pada PostgreSQL 18.7 yang sama dengan CI; jalankan juga failure-injection untuk memastikan recovery bila migration terhenti.
 5. Verifikasi scanner, storage write-once/versioning, private/public delivery, CDN invalidation, retensi, Legal Hold, dan cleanup race secara terpisah sebelum mengaktifkan runtime media.
 
-Angka sembilan guard baseline berlaku untuk lima asosiasi CMS/Catalog dan empat jalur finansial sesuai mapping SG-008. Team Directory menambah satu guard asosiasi CMS_CONTENT sebagai guard kesepuluh setelah migration additive. PaymentException typed claim target tetap extension finansial terpisah, bukan guard asosiasi media.
+Baseline memiliki sembilan MediaAsset association/reference paths: satu relasi upload intent, lima asosiasi CMS/Catalog, dan tiga sumber finansial (PaymentSubmission, RefundPayout, Expense). Hanya lima di antaranya menggunakan purpose-association triggers; Team Directory menambah association path kesepuluh dan purpose-association trigger keenam. Trigger lifecycle/immutability/visibility/claimed-source/deferred integrity dihitung sebagai keluarga enforcement terpisah. PaymentException typed claim target merupakan extension validasi finansial, bukan purpose-association trigger atau association path CMS/Catalog.
