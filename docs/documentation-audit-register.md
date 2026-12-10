@@ -36,15 +36,15 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `product/product-vision-and-requirements.md` | Tujuan produk, pengguna, kebutuhan, batas produk, kriteria keberhasilan | Belum diaudit penuh |
-| `product/v1-feature-scope.md` | In-scope/out-of-scope V1, prioritas, dependensi, acceptance | Belum diaudit penuh |
+| `product/product-vision-and-requirements.md` | Tujuan produk, pengguna, kebutuhan, batas produk, kriteria keberhasilan | Audit fondasi produk dan batas V1 selesai; cross-check final lintas kontrak tetap berjalan |
+| `product/v1-feature-scope.md` | In-scope/out-of-scope V1, prioritas, dependensi, acceptance | Audit scope dan pengecualian lini bisnis selesai; cross-check final lintas kontrak tetap berjalan |
 
 ### Business
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `business/business-workflows.md` | Peta proses end-to-end dan rujukan sumber aturan | Status/otoritas diperjelas; audit isi lanjut |
-| `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Belum diaudit penuh |
+| `business/client-decisions-and-open-items.md` | Keputusan terkonfirmasi, pending, pemilik keputusan, dampak | Audit register keputusan dan klasifikasi OPEN selesai; konsistensi turunan tetap diperiksa |
 | `business/nun-schema-gap-decision-brief.md` | Keputusan gap schema dan konsistensi dengan register utama | Belum diaudit penuh |
 
 ### Architecture
@@ -52,10 +52,10 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Belum diaudit penuh |
-| `architecture/deployment-and-data-isolation.md` | Database-per-client, konfigurasi, deployment, backup/recovery | Belum diaudit penuh |
-| `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Belum diaudit penuh |
+| `architecture/deployment-and-data-isolation.md` | Database-per-client, konfigurasi, deployment, backup/recovery | Audit model instalasi, cookie/origin, provisioning, backup, dan deployment selesai; detail provider tetap pending |
+| `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Audit quality gates dan klaim CI selesai; status harus mengikuti workflow aktual |
 | `architecture/prisma-schema-implementation-status.md` | Akurasi status schema/migration terhadap branch main | Belum diaudit penuh |
-| `architecture/public-admin-finance-architecture.md` | Boundary website publik, Admin, Finance, session/origin | Belum diaudit penuh |
+| `architecture/public-admin-finance-architecture.md` | Boundary website publik, Admin, Finance, session/origin | Audit boundary public/admin/finance selesai; koreksi Team Profile V1 diselaraskan dengan scope dan spesifikasi CMS |
 | `architecture/technology-selection.md` | Stack, versi, alasan pemilihan, batas dan konsekuensi | Belum diaudit penuh |
 
 ### Domain
