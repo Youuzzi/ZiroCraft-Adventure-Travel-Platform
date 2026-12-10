@@ -654,3 +654,14 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Test traceability frontend mengacu pada FEA-IAM-001..011 dan backend IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, IAM-RBAC-001..012, IAM-MFA-ADMIN-001..006, serta IAM-USER-READ-001..004 untuk staff directory. ID backend didefinisikan pada Backend Testing Specification; browser E2E tetap belum tersedia dan tidak diklaim lulus.
 - Tidak ditemukan kebutuhan untuk menambahkan Admin password reset endpoint atau HTTP Owner bootstrap route; keduanya tetap dilarang.
 - Perubahan audit ini hanya dokumentasi. Tidak ada runtime, Prisma schema, migration, database, atau workspace/tooling changes. Rush tetap ditunda sampai seluruh audit dokumentasi selesai.
+
+## Audit Domain ↔ Database ↔ Transaction Consistency — 10 Desember 2026
+
+- Baseline diverifikasi langsung pada `main`: Prisma `PaymentObligation` menggunakan Decimal(14,2), sedangkan CHECK efektif SG-001 masih menerima DP >=50% dan <100%; target harus tepat 50%.
+- Prisma `Refund` pada main masih memiliki `payment_transaction_id` NOT NULL, belum memiliki `booking_participant_id`, dan belum memiliki tabel canonical `refund_payment_transaction_sources`. Desain target Refund peserta multi-sumber belum tersedia pada runtime/schema main.
+- PaymentTransactionParticipantAllocation dan PaymentAllocationAdjustment belum ada pada Prisma/migration main. Status peserta main masih ACTIVE; CANCELLED/FORFEITED dan cancellation scope peserta tetap migration additive.
+- Diperbaiki kontradiksi frasa DP “minimal 50%” menjadi tepat 50%, DDL pointer refund legacy, serta ketentuan migration fail-closed untuk participant/source mapping historis. Tidak ada atribusi peserta atau nominal sumber yang boleh direka.
+- Adjustment allocation kini wajib mempertahankan backing source Refund aktif; net allocation tidak boleh turun di bawah source_amount yang sudah dikomitmenkan. Ditambahkan acceptance coverage untuk race adjustment-vs-refund.
+- Precision numeric(14,2) dibatasi pada currency exponent 0–2; NUN V1 menggunakan IDR tanpa FX. Currency exponent 3 membutuhkan peningkatan precision sebelum diaktifkan.
+- Test PAY-ALLOCATION-001..006 dan PAY-ALLOC-007..012 kini didefinisikan; traceability PAY-011/PAY-012 diselaraskan.
+- Perubahan docs-only. Tidak ada Prisma schema, migration, database, runtime, atau Rush/workspace tooling yang diubah.
