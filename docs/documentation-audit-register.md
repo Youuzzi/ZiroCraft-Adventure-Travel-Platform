@@ -717,3 +717,9 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 - Diperjelas dua source mode yang memakai transaction engine sama: CUSTOMER_REQUEST harus dari Departure PUBLISHED dan memenuhi H-7; OPERATOR_CANCELLATION hanya dari Departure CANCELLED dengan event/resolution PENDING yang sah dan tidak memakai H-7.
 - Keduanya tetap berbagi target availability/compatibility, capacity locking, satu kali pemindahan, allocation sequence 1→2, dan atomic rollback. Ditambahkan SCH-RESCHEDULE-008.
+
+## Private Trip Offer revision race — 10 Desember 2026
+
+- Lock parent Request diperluas ke seluruh mutasi Offer: create/revise/send/supersede/withdraw/decline/accept/expiry dan Request close/cancel memakai Request → grant (bila relevan) → Offer.
+- Ini mencegah Offer revision yang sedang diubah diterima secara paralel dari snapshot stale. Partial UNIQUE accepted-per-Request tetap menjadi guard database terakhir.
+- Ditambahkan acceptance test BKG-PRIVATE-OFFER-023.
