@@ -571,3 +571,24 @@ PR implementasi wajib mengikuti dokumen ini dan tidak boleh mengubahnya sebagai 
 - [Booking/Payment API Contracts](../api/api-contracts-booking-payment-v1.md)
 - [Operations/Finance API Contracts](../api/api-contracts-operations-finance-outbox-v1.md)
 - [Backend Transaction Specifications](../domain/transaction-specifications.md)
+
+
+## 12. Hasil audit SQL preflight dan migration aktual (10 Desember 2026)
+
+Audit terhadap file aktual pada `main` membedakan bukti database dari bukti object storage:
+
+- `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` menjalankan transaksi READ ONLY dan menginventarisasi jumlah referensi, purpose, reuse finansial, orphan, visibility, storage key kosong, checksum kosong, ukuran tidak valid, serta payout yang tidak memiliki attempt sukses yang cocok.
+- Script tersebut secara eksplisit tidak memeriksa apakah object benar-benar ada di provider storage, versi object yang immutable, byte count aktual, atau checksum yang dihitung dari bytes. Status `REVIEW: VERIFY_STORAGE_OBJECT_AND_CLASSIFICATION` bukan hasil verifikasi object; ini adalah pekerjaan lanjutan pada adapter/manifest storage.
+- Blok preflight di migration SG-008 kembali menolak orphan, cross-purpose, reuse finansial, visibility mismatch, metadata kosong/tidak valid, dan payout/attempt yang tidak cocok sebelum menambahkan purpose. Setelah itu migration melakukan backfill purpose dari association yang tidak ambigu, membuat MediaAssetUploadIntent CLAIMED untuk sumber keuangan legacy, dan mencatat AuditEvent. Jadi migration ini memodifikasi data; jangan menyebutnya DDL-only atau menjalankannya tanpa hasil preflight dan rencana rekonsiliasi.
+- Script behavior probe SG-008 berjalan dalam transaksi dan diakhiri ROLLBACK; ia menguji lifecycle intent, immutability purpose/storage key, matrix purpose/visibility, target binding, expiry, serta purpose guard generik. Probe tersebut bukan bukti integrasi storage/scanner provider.
+- Trigger publikasi Page, TravelProduct, dan SiteConfiguration yang sudah ada diganti implementasi fungsinya oleh migration SG-008 agar memeriksa purpose + CLEAN + PUBLIC. Migration Team wajib menambahkan publication gate tersendiri untuk TeamMemberProfile; tidak ada trigger Team pada `main`.
+
+### 12.1 Kriteria bukti sebelum enforce atau aktivasi runtime
+
+1. Simpan output SQL preflight read-only per database target dengan timestamp, identitas environment, dan checksum artefak migration.
+2. Lampirkan hasil inventory storage yang mencocokkan setiap asset yang direferensikan terhadap object/version, byte count, dan checksum aktual. Jangan menandai storage preflight lulus hanya karena kolom metadata tidak kosong.
+3. Selesaikan manifest copy/quarantine/remap untuk orphan atau reuse lintas purpose; pastikan idempotent, resumable, dan sumber object tetap tersedia sampai rekonsiliasi.
+4. Jalankan clean migration deploy serta behavior probe SG-008 pada PostgreSQL 18.7 yang sama dengan CI; jalankan juga failure-injection untuk memastikan recovery bila migration terhenti.
+5. Verifikasi scanner, storage write-once/versioning, private/public delivery, CDN invalidation, retensi, Legal Hold, dan cleanup race secara terpisah sebelum mengaktifkan runtime media.
+
+Angka sembilan guard baseline berlaku untuk lima asosiasi CMS/Catalog dan empat jalur finansial sesuai mapping SG-008. Team Directory menambah satu guard asosiasi CMS_CONTENT sebagai guard kesepuluh setelah migration additive. PaymentException typed claim target tetap extension finansial terpisah, bukan guard asosiasi media.
