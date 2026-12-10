@@ -300,6 +300,8 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `sessions` | (`user_id, expires_at`), (`expires_at`) untuk cleanup |
 | `recovery_codes` | (`user_id`, `used_at`) |
 | `rate_limit_buckets` | (`expires_at`) untuk cleanup bucket kedaluwarsa |
+| `public_private_trip_request_access_grants` | (`expires_at`, `revoked_at`) untuk pencarian grant kedaluwarsa/dicabut (target additive) |
+| `team_member_profiles` | (`category_code`, `status`, `sort_order`, `id`) untuk filter dan urutan direktori (target additive) |
 | `navigation_items` | (`menu_id, parent_id, sort_order`) |
 | `page_revisions` | (`page_id, revision_number DESC`) |
 | `travel_product_revisions` | (`travel_product_id, revision_number DESC`) |
