@@ -274,6 +274,7 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
 | `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
 | `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
+| `media.asset.orphan_cleanup_requested.v1` | Media | Retention/cleanup policy confirms an unreferenced object is eligible for cleanup |
 | `catalog.product.published.v1` | Catalog | Product revision commit |
 | `booking.created.v1` | Booking | Booking + capacity + obligation commit |
 | `booking.cancelled.v1` | Booking | Cancellation decision commit |
