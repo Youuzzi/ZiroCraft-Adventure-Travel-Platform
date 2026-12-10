@@ -240,7 +240,7 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Status `PaymentObligation` diturunkan dari agregat `PaymentTransaction` yang diakui terhadap gross `amount_due` snapshot; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah gross `amount_due`; `PAID` berarti agregat dana yang diakui telah memenuhi gross `amount_due`. Status ini bukan ukuran `collectibleBalance` setelah lifecycle peserta berubah. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
 
 
-### 4.1.1 Gross obligation vs collectible balance
+#### 4.1.1 Gross obligation vs collectible balance
 
 `PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal instruksi dan transaksi BALANCE harus sama persis dengan collectibleBalance saat ini. Instruksi lama harus direvoke/supersede bila nilai berubah.
 
