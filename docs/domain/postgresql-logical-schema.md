@@ -485,7 +485,7 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 
 ### Rekonsiliasi retensi lintas domain
 
-`RetentionSubject` memakai tepat satu typed source FK: Booking, Participant, atau MediaAsset. `MEDIA_ASSET` adalah target additive yang memungkinkan jadwal per kategori/purpose serta Legal Hold langsung pada asset. Ini belum ada pada baseline main dan memerlukan migration additive serta penyesuaian Prisma, DDL, Data Dictionary, worker, dan tests.
+`RetentionSubject` memakai tepat satu typed source FK: Booking, Participant, atau target additive MediaAsset. `MEDIA_ASSET` adalah target additive yang memungkinkan jadwal per kategori/purpose serta Legal Hold langsung pada asset. Ini belum ada pada baseline main dan memerlukan migration additive serta penyesuaian Prisma, DDL, Data Dictionary, worker, dan tests.
 
 Retensi Participant/Booking tidak boleh menghapus fakta uang. Jika BookingParticipant masih direferensikan `PaymentTransactionParticipantAllocation` atau Refund/history, tindakan default adalah ANONYMIZE atribut identitas dan kontak sambil mempertahankan row/FK minimum sebagai tombstone non-identifying. Hard DELETE hanya setelah dependency preflight membuktikan tidak ada relasi yang wajib dipertahankan. Booking, PaymentTransaction, allocation, Refund/Payout, Expense, FinanceAdjustment, dan ReconciliationRecord tidak dihapus sebagai efek samping erasure peserta. Departure History tetap menyimpan opaque reference snapshot, bukan identitas.
 
