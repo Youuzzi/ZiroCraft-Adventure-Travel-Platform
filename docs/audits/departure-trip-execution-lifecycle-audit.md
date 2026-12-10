@@ -90,7 +90,7 @@ Departure History bukan live manifest. Saat finalisasi, referensi peserta diambi
 
 ### Keputusan bisnis terbuka — abort setelah trip dimulai
 
-Audit membedakan operator cancellation sebelum mulai (`Departure.CANCELLED`, dengan pilihan FULL_REFUND/RESCHEDULE yang telah dikonfirmasi) dari abort setelah TripExecution IN_PROGRESS (`Departure.ABORTED`). Remedy untuk layanan yang sudah digunakan sebagian belum ditetapkan NUN. Karena itu, target V1 hanya mencatat TripExecution/Departure ABORTED dan immutable History; tidak ada refund/reschedule/Booking/capacity side effect otomatis sampai NUN menentukan kebijakannya.
+Audit membedakan operator cancellation sebelum mulai (`Departure.CANCELLED`, dengan pilihan FULL_REFUND/RESCHEDULE yang telah dikonfirmasi) dari abort setelah TripExecution IN_PROGRESS (`Departure.ABORTED`). Remedy untuk layanan yang sudah digunakan sebagian belum ditetapkan NUN. Karena itu, target V1 hanya mencatat TripExecution/Departure ABORTED; Departure History dapat difinalisasi Admin secara terpisah setelah terminal. Tidak ada refund/reschedule/Booking/capacity side effect otomatis sampai NUN menentukan kebijakannya.
 
 ### Verifikasi baseline Prisma dan migration `main`
 
