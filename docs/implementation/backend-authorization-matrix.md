@@ -181,6 +181,9 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Payment verification | Terpisah dari refund approval dan refund payout |
 | Refund approval vs payout | Sebaiknya dipisahkan untuk dual control; jika instalasi memilih satu actor, wajib keputusan eksplisit dan audit tambahan |
 | Finance | Tidak memiliki write permission ke Booking/Payment source of truth |
+| Finance reporting | `finance.read`, `finance.report.read`, `finance.report.export`, dan `finance.report.download` adalah capability terpisah; tidak saling memberi akses implisit. Export job status tetap requester/resource-scoped; download memerlukan permission tersendiri dan fresh step-up. |
+| Finance recordkeeping | Expense create/void, FinanceAdjustment create/reversal, dan reconciliation create adalah permission terpisah; tidak memberi hak mengubah Booking/Payment/Refund source facts. Void/adjustment/reconciliation wajib reason, step-up sesuai matrix, idempotency, dan AuditEvent. |
+| Finance vs Payment operations | Finance permissions tidak memberi `payment.submission.verify`, `payment.exception.resolve`, `payment.refund.approve`, atau `payment.refund.payout`; Payment permissions juga tidak memberi Finance report/export/download. |
 | Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
 | Identity administration | Role grant terbatas pada delegation boundary; tidak dapat menaikkan privilege sendiri |
 | Restricted evidence | Capability generik opsional dan nonaktif pada NUN V1; jika diaktifkan instalasi lain, search metadata hanya melalui Booking/participant/Departure scope; file access terpisah, subject-scoped, step-up + reason + audit; tidak ada folder global/bulk export |
@@ -201,7 +204,11 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 | Record refund payout success | Fresh MFA step-up |
 | Resolve PaymentException / record return-funds proof | Fresh MFA step-up; proof upload intent terikat ke exception; AuditEvent |
 | Read PaymentException return-funds proof | `payment.exception.proof.read` + fresh step-up + reason + audit |
-| Export Finance report | Step-up atau approval sesuai klasifikasi |
+| Void Expense (`finance.expense.void`) | Fresh MFA step-up + non-empty reason + idempotency + atomic AuditEvent |
+| Create/reverse FinanceAdjustment (`finance.adjustment.create`) | Fresh MFA step-up + non-empty reason + source-context scope + idempotency + AuditEvent |
+| Create reconciliation (`finance.reconciliation.create`) | Fresh MFA step-up + non-empty reason/evidence reference + source/settlement-account scope + idempotency + AuditEvent |
+| Export Finance report (`finance.report.export`) | Step-up atau approval sesuai klasifikasi; persist actor/filter/format and audit lifecycle |
+| Download Finance report (`finance.report.download`) | Separate permission + fresh MFA step-up; requester/resource scope; SUCCEEDED and unexpired job; short-lived private URL; audit download |
 | Read full participant identity | Fresh step-up + purpose/reason + audit |
 | Search restricted evidence metadata | Explicit search permission + Booking/participant/Departure scope + audit metadata |
 | Read restricted evidence metadata | Explicit metadata permission + subject scope + audit |
@@ -233,6 +240,9 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Permission benar tetapi resource di luar scope → deny tanpa membocorkan keberadaan resource.
 - CMS-only actor mencoba Finance → deny.
 - Finance actor mencoba verify Payment atau update Booking → deny.
+- `finance.read`-only actor mencoba membaca report atau membuat/mengunduh export tanpa permission terpisah → deny.
+- `finance.report.export` actor mencoba download tanpa `finance.report.download`, fresh step-up, requester/resource scope, atau sebelum SUCCEEDED/sebelum expiry → deny.
+- Finance actor mencoba resolve PaymentException, approve/payout refund, atau mengubah source Booking/Payment → deny kecuali capability domain tersebut diberikan secara eksplisit.
 - Payment verifier mencoba approve/payout refund tanpa permission terpisah → deny.
 - Manifest reader mencoba full identity/evidence → masked/deny.
 - User mencoba mengubah permission dirinya melewati delegation boundary → deny.
