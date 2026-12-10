@@ -233,7 +233,7 @@ Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment 
 
 Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment facts melalui interface read-only, termasuk PaymentException queue/application/resolution dan RefundPayout.
 
-Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan recognized PaymentTransaction, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo kewajiban provider ditampilkan agregat per Booking. Ledger alokasi internal per peserta tersedia bagi Finance/Admin berizin untuk menghitung paid-share, sisa kewajiban, refundable ceiling, dan forfeiture; tidak ada transaksi provider atau PaymentObligation individual per peserta.
+Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan committed PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo kewajiban provider ditampilkan agregat per Booking. Ledger alokasi internal per peserta tersedia bagi Finance/Admin berizin untuk menghitung paid-share, sisa kewajiban, refundable ceiling, dan forfeiture; tidak ada transaksi provider atau PaymentObligation individual per peserta.
 
 ### Invariants
 
