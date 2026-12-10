@@ -481,3 +481,12 @@ Migration awal belum boleh dibuat sebelum seluruh kriteria berikut memiliki ranc
 ### Gross PaymentObligation dan collectible balance
 
 `PaymentObligation.amount_due` menyimpan gross Booking snapshot dan tidak ditulis ulang saat peserta CANCELLED/FORFEITED. Paid-share dan remainingAmount diturunkan per peserta dari price snapshot dan ledger alokasi. CollectibleBalance adalah jumlah remainingAmount peserta ACTIVE saja; peserta CANCELLED/FORFEITED dikeluarkan dari tagihan. Unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain; paid-share CANCELLED mengikuti refund policy snapshot, sedangkan paid-share FORFEITED hangus tanpa refund. Status PaymentObligation tetap mengukur coverage pembayaran terhadap gross `amount_due`, sehingga bukan pengganti `collectibleBalance`.
+
+
+### Rekonsiliasi retensi lintas domain
+
+`RetentionSubject` memakai tepat satu typed source FK: Booking, Participant, atau MediaAsset. `MEDIA_ASSET` adalah target additive yang memungkinkan jadwal per kategori/purpose serta Legal Hold langsung pada asset. Ini belum ada pada baseline main dan memerlukan migration additive serta penyesuaian Prisma, DDL, Data Dictionary, worker, dan tests.
+
+Retensi Participant/Booking tidak boleh menghapus fakta uang. Jika BookingParticipant masih direferensikan `PaymentTransactionParticipantAllocation` atau Refund/history, tindakan default adalah ANONYMIZE atribut identitas dan kontak sambil mempertahankan row/FK minimum sebagai tombstone non-identifying. Hard DELETE hanya setelah dependency preflight membuktikan tidak ada relasi yang wajib dipertahankan. Booking, PaymentTransaction, allocation, Refund/Payout, Expense, FinanceAdjustment, dan ReconciliationRecord tidak dihapus sebagai efek samping erasure peserta. Departure History tetap menyimpan opaque reference snapshot, bukan identitas.
+
+MediaAsset mengikuti assignment terpisah berbasis purpose/lifecycle; exact object version, variants, cache/index, dan backup expiry masuk propagation. Financial evidence harus tetap tersedia selama kewajiban retensi sumber keuangan berlaku. RestrictedEvidence generik tetap nonaktif untuk NUN V1 dan memerlukan kontrak retensi/Legal Hold tersendiri sebelum diaktifkan.
