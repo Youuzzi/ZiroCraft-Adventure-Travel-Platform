@@ -97,9 +97,10 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Belum diaudit penuh |
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Belum diaudit penuh |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Belum diaudit penuh |
-| `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read | Belum diaudit penuh |
+| `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
 | `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Belum diaudit penuh |
+| `implementation/team-guide-profile-specification.md` | Direktori publik tim/pemandu, CMS management, profile detail, WhatsApp CTA | Baru ditambahkan 10 Desember; audit awal selesai, audit silang berlanjut |
 | `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Belum diaudit penuh |
 | `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Belum diaudit penuh |
@@ -389,3 +390,14 @@ Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluru
 - Dokumen identitas checkout diperjelas sebagai kontrak input NIK dan perlindungan PII, bukan spesifikasi upload atau aktivasi Restricted Evidence. Batas capability generik opsional dijelaskan terpisah.
 - Kontrak API pembayaran dikoreksi agar tenggat pelunasan BALANCE H-3 tidak disamakan dengan masa berlaku/expiry PaymentInstruction BALANCE. Masa berlaku instruksi BALANCE tetap detail engineering terpisah yang harus diputuskan sebelum diaktifkan.
 - Narasi traceability roster dan bukti implementasi Identity dinormalisasi ke Bahasa Indonesia tanpa mengubah identifier teknis.
+
+
+### Penambahan scope V1 — Profil Tim dan Pemandu (10 Desember 2026)
+
+- Owner meminta modul direktori Tim/Pemandu seperti referensi yang dibagikan, dengan kosa kata, konten, dan pesan CTA milik NUN ADVENTURE sendiri. Modul ditambahkan ke scope V1 Rp7.800.000 sebagai fitur CMS terstruktur.
+- Dibuat [Spesifikasi Modul Profil Tim dan Pemandu](./implementation/team-guide-profile-specification.md), lalu dirujuk dari CMS runtime, Product Scope, Business Workflow, Domain Ownership, Logical Schema, DDL Design, API overview/detail, Use Case, Authorization, Traceability, Testing, Workplan, dan Readiness.
+- Public UI: direktori, filter Guide/Asisten/Porter/Dokumenter/Admin, kartu profil, detail profil, biografi, pengalaman, trip count, statistik rating/review editorial, spesialisasi, sertifikasi/kredensial, dan urutan Admin.
+- CTA menggunakan label NUN "Diskusikan Private Trip" dan pesan WhatsApp khas NUN; nama profil diisi dinamis, nomor tujuan berasal dari kontak resmi instalasi. CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, payment, atau assignment.
+- Rating, review count, pengalaman, trip count, spesialisasi, dan sertifikasi adalah data editorial yang diinput/diverifikasi Admin. Tidak ada sistem review pelanggan atau agregasi statistik otomatis pada V1.
+- Keputusan pemodelan: profil publik tidak disimpan langsung ke CrewProfile. Target additive adalah TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; ketiganya belum ada pada Prisma/schema `main`. CrewProfile dan DepartureCrewRosterEntry tetap khusus operasi/roster.
+- Tidak ada perubahan Prisma schema, migration, runtime backend, atau frontend pada putaran Docs-First ini. Implementasi schema/API/Admin UI/public UI menunggu audit dokumentasi selesai dan gerbang implementasi dibuka.
