@@ -69,3 +69,7 @@ Audit alur Private Trip Request → revisi Offer → pembacaan dan keputusan pel
 - Dua revisi Offer pada Request yang sama diserialisasi melalui parent Request lock dan dilindungi partial UNIQUE satu ACCEPTED per Request; satu Offer juga hanya menghasilkan satu Booking.
 - Allocation GROUP tetap satu unit per Booking, terpisah dari jumlah peserta; concurrent acceptance pada Departure GROUP berbagi kapasitas dengan conditional update/row lock.
 - Ditambahkan acceptance tests BKG-PRIVATE-OFFER-017..022. Tidak ada akun pelanggan, OTP, magic link, capacity hold sebelum acceptance, atau runtime implementation yang diklaim tersedia.
+
+### Konsistensi seluruh mutasi Offer
+
+Lock parent Request bukan hanya untuk acceptance/expiry: create, revise, send, supersede, withdraw, decline, acceptance, expiry, serta close/cancel Request wajib memakai urutan Request → access grant (bila relevan) → Offer. Dengan begitu, Offer revision yang sedang diubah tidak dapat diterima secara paralel dari snapshot stale; partial UNIQUE satu ACCEPTED per Request tetap menjadi guard terakhir.
