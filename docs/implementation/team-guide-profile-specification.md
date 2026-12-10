@@ -51,7 +51,7 @@ Tombol pada halaman detail menggunakan label berbahasa NUN, **“Konsultasi Priv
 
 Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 
-> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim] | [Jabatan/Peran]**.  
+> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.  
 >   
 > Berikut gambaran perjalanan yang ingin saya rencanakan:  
 > - Tujuan/gunung:  
@@ -62,7 +62,7 @@ Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 > Mohon arahan dan informasi lebih lanjut. Terima kasih!
 
 Ketentuan:
-- Nama dan label jabatan/peran anggota tim diisi dari profil published yang sedang dibuka; contoh format tampilan: `Muhammad Rifqi Maulana | Owner`.
+- Nama anggota tim diisi dari profil published yang sedang dibuka. Jabatan/peran tetap ditampilkan pada profil, tetapi tidak ditambahkan ke template WhatsApp.
 - Teks pesan merupakan template milik ZiroCraft/NUN, bukan salinan teks operator referensi. Perubahan template dilakukan melalui konfigurasi versi yang dikontrol, bukan parameter bebas dari URL.
 - Nomor WhatsApp adalah kontak resmi NUN yang telah diverifikasi saat onboarding.
 - URL WhatsApp dibentuk dengan encoding parameter yang benar; nomor tujuan dan isi pesan tidak boleh berasal dari input query pengunjung.
