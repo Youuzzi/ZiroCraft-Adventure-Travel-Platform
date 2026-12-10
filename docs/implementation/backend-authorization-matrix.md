@@ -121,9 +121,7 @@
 | `payment.obligation.read` | Membaca PaymentObligation agregat | Read-only; tidak mengubah Booking |
 | `payment.allocation.read` | Membaca atribusi nominal pembayaran per peserta | Scope wajib pada Booking; tidak menampilkan NIK; read-only |
 | `payment.allocation.adjust` | Mengoreksi ledger alokasi peserta melalui batch adjustment append-only zero-sum | Fresh step-up, alasan dan `sourceReference` wajib, minimal dua peserta berbeda pada Booking/transaksi yang sama, total delta batch wajib nol, saldo net peserta tidak negatif, idempotency dan audit; tidak dapat mengubah allocation sumber |
-| `payment.submission.read` | Membaca submission metadata/evidence | Evidence download memerlukan scope/permission khusus jika diperlukan |
-| `payment.submission.proof.read` | Membaca binary bukti pembayaran | Booking/obligation scope, audit; tidak otomatis diberikan oleh metadata read atau verify |
-| `payment.submission.verify` | Verify/reject payment claim | Step-up; tidak otomatis memberikan refund/payout permission |
+| `payment.submission.read` / `payment.submission.proof.read` / `payment.submission.verify` | Generic manual-payment extension only | Tidak diberikan/diaktifkan pada NUN V1 Midtrans; tidak ada endpoint customer upload atau Admin proof verification untuk pembayaran pelanggan |
 | `payment.exception.read` | Membaca dana yang belum dapat diakui sebagai PaymentTransaction | PAY-EXCEPTION-001; scope Booking/PaymentObligation/receipt, masking PII, audit |
 | `payment.exception.resolve` | Mencatat aplikasi receipt dan resolusi exception/unapplied receipt | PAY-EXCEPTION-001; fresh step-up, reason, source evidence, audit; tidak otomatis memberi izin verifikasi atau payout |
 | `payment.exception.proof.read` | Membaca binary bukti pengembalian dana dari PaymentException | Exception scope; fresh step-up, reason, AuditEvent; tidak otomatis memberi akses Refund payout proof lain |
