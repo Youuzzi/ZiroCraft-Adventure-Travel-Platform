@@ -82,7 +82,7 @@ DDL sebelumnya mendefinisikan `capacity_allocations(booking_id, departure_id) �
 - Departure History difinalisasi setelah Departure terminal; operator-cancelled Departure menunggu semua resolution terminal. History adalah snapshot referensi pendaftaran, bukan attendance. Koreksi revision append-only.
 - TripExecution start hanya untuk Departure PUBLISHED. Complete/abort mengunci Departure → Booking → allocation → participant → TripExecution dan menutup Departure/Booking sesuai hasil execution secara atomik; History difinalisasi melalui use case Admin terpisah setelah terminal.
 - Setiap perubahan status Booking oleh FULL_REFUND atau TripExecution complete juga menulis BookingStatusHistory atomik.
-- Ditambahkan acceptance tests SCH-RESCHEDULE-001..007, SCH-CANCEL-007..015, BKG-PRIVATE-OFFER-017..022, OPS-MANIFEST-015..016, OPS-HISTORY-011..015, OPS-EXEC-001..005, dan SCH-CAPACITY-015..017.
+- Ditambahkan acceptance tests SCH-RESCHEDULE-001..008, SCH-CANCEL-007..015, BKG-PRIVATE-OFFER-017..023, OPS-MANIFEST-015..016, OPS-HISTORY-011..016, OPS-EXEC-001..005, dan SCH-CAPACITY-015..017.
 - Perubahan docs-only; tidak ada Prisma, migration SQL, runtime, database, atau Rush/tooling changes.
 
 ### Penegasan sumber snapshot History
