@@ -993,6 +993,8 @@ Cross-audit menemukan API menyediakan satu endpoint finalisasi History, sementar
 
 ## Rekonsiliasi acceptance Legal Hold dan Data Retention — 11 Desember 2026
 
+Cross-audit lanjutan memeriksa authorization dan transaction boundary retention. Ditegaskan bahwa Admin hanya mengelola Legal Hold yang scoped dan metadata policy; trusted lifecycle service satu-satunya pembuat RetentionAssignment; claim/process/retry/resume/propagation hanya internal least-privilege workload consumer tanpa HTTP endpoint; client/Admin tidak dapat menentukan jadwal atau memicu destructive action. Worker memvalidasi provenance, due timestamp database-side, typed source, dependency, dan Legal Hold; outbox replay tetap melewati hold guard per target. API summary, authorization matrix, use case, integration contract, traceability, dan RETENTION-AUTH-011..014 diselaraskan. Ini keputusan desain/documentation, bukan runtime implementation; status audit tidak dinaikkan.
+
 Cross-audit API/privacy menemukan endpoint `POST /admin/data-retention-policies/{id}/retire` sudah didefinisikan pada kontrak API detail tetapi terlewat dari endpoint inventory ringkas `api-contracts-v1.md`. Ringkasan kini diselaraskan. Kontrak rinci tetap menjadi otoritas untuk payload/semantik. Ini koreksi dokumentasi, bukan perubahan runtime; audit API dan privacy tetap parsial sampai seluruh route, scope authorization, schema, worker transaction, dan test evidence diperiksa penuh.
 
 
