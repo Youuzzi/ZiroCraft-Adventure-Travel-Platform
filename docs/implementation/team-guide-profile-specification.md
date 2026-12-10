@@ -112,7 +112,7 @@ Path berikut merupakan target kontrak dan harus diselaraskan dengan convention A
 - `GET /public/team-members`: daftar profil published, filter kategori, pagination, dan urutan tampilan.
 - `GET /public/team-members/{slug}`: detail profil published beserta safe media delivery reference dan CTA metadata.
 - `GET /admin/team-members`: daftar sumber/draft/published sesuai permission.
-- `POST /admin/team-members/{id}/preview`: merender revision ID eksplisit untuk actor CMS berizin `cms.team_member.preview`; wajib session, resource-scope check, dan `Cache-Control: no-store`, tidak menerbitkan URL media publik atau membagikan preview anonim.
+- `POST /admin/team-members/{id}/preview`: merender revision ID eksplisit untuk actor CMS berizin `cms.team_member.preview`; wajib session, resource-scope check, dan `Cache-Control: no-store`. Draft media hanya dapat dilihat melalui MediaDeliveryService Admin yang terotorisasi, berumur pendek, dan no-store; preview tidak menerbitkan URL media publik, storage key, atau tautan anonim/shareable.
 - `POST /admin/team-members`: membuat profil dan revision draft.
 - `PUT /admin/team-members/{id}/draft`: membuat/memperbarui draft dengan `expectedRevisionId` dan optimistic concurrency.
 - `POST /admin/team-members/{id}/publish`: memublikasikan revision setelah validasi field dan media.
