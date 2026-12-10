@@ -62,13 +62,13 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `domain/domain-model-and-data-ownership.md` | Aggregate, entity, ownership, relasi, data sensitivity | Belum diaudit penuh |
+| `domain/domain-model-and-data-ownership.md` | Aggregate, entity, ownership, relasi, data sensitivity | Cross-audit Booking/Payment/Operations ownership, TeamMemberProfile vs CrewProfile/CrewAssignment, NIK-only checkout, fixed DP 50%, refund/forfeiture, dan manifest tanpa attendance; seluruh entity/relasi belum diaudit penuh |
 | `domain/postgresql-logical-schema.md` | Logical model dan relasi lintas domain | Cross-audit parsial: Team Directory, ownership TeamMemberProfile vs CrewProfile, media revision binding, dan target additive direkonsiliasi dengan Data Dictionary/DDL; seluruh domain dan relasi belum diaudit penuh |
 | `domain/postgresql-data-dictionary.md` | Field, tipe, nullability, default, semantics | Cross-audit parsial: tiga tabel Team Directory, lifecycle pointer/revision, media-purpose binding, serta baseline/target SG-008 direkonsiliasi; seluruh field/domain belum diaudit penuh |
 | `domain/postgresql-ddl-design.md` | DDL, constraint, index, trigger, migration strategy | Cross-audit parsial: Team Directory target additive dan SG-008 taxonomy diverifikasi terhadap Data Dictionary/schema main; entri partial unique index duplikat diperbaiki; seluruh DDL/preflight belum diaudit penuh |
-| `domain/schema-ddl-audit.md` | Bukti keselarasan schema, DDL, migration, catalog | Belum diaudit penuh |
+| `domain/schema-ddl-audit.md` | Bukti keselarasan schema, DDL, migration, catalog | Cross-audit SG-001 KTP cleanup, fixed DP probe, catalog assertion, Team Directory gate, dan FK CapacityAllocation; penomoran sub-audit 6.6/7/8 dirapikan; seluruh evidence SQL/CI belum diaudit penuh |
 | `domain/ddl-readiness-and-open-decisions.md` | Readiness, preflight, keputusan terbuka sebelum DDL | Belum diaudit penuh |
-| `domain/status-lifecycle-catalog.md` | Status allowlist, transition, actor, precondition | Belum diaudit penuh |
+| `domain/status-lifecycle-catalog.md` | Status allowlist, transition, actor, precondition | Cross-audit lifecycle Booking/Payment/Participant/Departure/TripExecution, ABORTED internal SOP, participant CANCELLED/FORFEITED, roster tanpa state machine, dan TeamMemberProfile revision; seluruh transition matrix belum diaudit penuh |
 | `domain/transaction-and-state-boundaries.md` | Batas aggregate, state, atomic operation | Audit penuh selesai; reschedule row dipindahkan ke tabel utama dan COMPLETED vs ABORTED dipisah tanpa Booking/Payment side effect pada abort |
 | `domain/transaction-specifications.md` | Lock, idempotency, rollback, concurrency, side effect | Cross-audit ABORTED, PaymentException payout attempt, collectibleBalance, dan module ownership diselaraskan; aturan collectibleBalance dipindahkan ke bagian Payment dan penomoran Finance dirapikan; seluruh transaksi/lock matrix masih perlu audit penuh |
 | `domain/README.md` | Indeks, urutan baca, otoritas dokumen domain | Audit penuh selesai; indeks domain dan rujukan dokumen cocok dengan struktur aktual |
@@ -78,7 +78,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Belum diaudit penuh |
-| `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit summary endpoint RETURN_FUNDS kini mengikuti payout attempt; ABORTED decision reference ditutup; audit seluruh API masih berjalan |
+| `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit endpoint Booking/Payment/Operations/Finance/Identity, permission boundaries, Restricted Evidence exclusions, dan RETURN_FUNDS source; bagian Identity 9.1/9.2 diurutkan; seluruh route/response masih perlu audit penuh |
 | `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Cross-audit membuktikan proof upload/read terikat PaymentExceptionReturnPayoutAttempt dan resolution RETURN_FUNDS hanya setelah payout sukses; full route review masih berjalan |
 | `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Cross-audit parsial: Team Directory endpoint, permission, preview, media, published CTA, dan cache contract dicocokkan dengan CMS runtime, Team Profile spec, authorization, traceability, dan test CMS-TEAM-001..025; seluruh Catalog/Pricing/Scheduling route belum diaudit penuh |
 | `api/api-contracts-operations-finance-outbox-v1.md` | Operations, Crew, Finance, Outbox API | Cross-audit execution response tidak menyajikan actual CrewAssignment pada NUN V1; Finance canonical source dan ABORTED boundaries diselaraskan |
@@ -98,7 +98,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Cross-audit PRE_TRIP/attendance offline, NIK tanpa KTP upload, roster sederhana, CrewAssignment deferred; full operational review pending |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Cross-audit PII retention wording clarified: no KTP image NUN V1, Restricted Evidence only if authorized use case enabled; full operational review remains |
 | `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
-| `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Belum diaudit penuh |
+| `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Cross-audit session/MFA_PENDING, TOTP anti-replay, recovery, step-up, staff lifecycle, invitation/password reset, Owner bootstrap, AuditEvent redaction; bagian 11.1 dipindah sebelum 11.2; deployment/restore/E2E masih gap |
 | `implementation/admin-identity-frontend-integration-specification.md` | Admin identity frontend, session/MFA UX, API integration, security states | Audit penuh selesai; selaras dengan Auth API, Identity Security, Authorization Matrix, dan FEA acceptance IDs; runtime tetap target |
 | `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Audit penuh selesai; NIK typed/encrypted/masked, tidak ada foto KTP/checkout upload, Restricted Evidence generik terpisah dan opsional |
 | `implementation/team-guide-profile-specification.md` | Direktori publik tim/pemandu, CMS management, profile detail, WhatsApp CTA | Audit penuh selesai; TeamMemberProfile terpisah dari CrewProfile, CTA/permissions/media/schema/API selaras; rating/review validation direkonsiliasi |
@@ -826,6 +826,9 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Audit lanjutan Domain/API/Identity: Domain Model dan Status Lifecycle dicocokkan dengan keputusan peserta, pembayaran, ABORTED, roster, Team Directory; Schema DDL Audit diperiksa terhadap dependency KTP legacy, DP fixed 50%, catalog assertion, dan FK CapacityAllocation; API V1 serta Identity/Security contract diperiksa silang dengan permission, session/MFA, dan route boundaries. Status hanya dinaikkan ke cross-audit parsial.
+- Struktur diperbaiki tanpa mengubah semantics: `api-contracts-v1.md` mengurutkan 9.1 sebelum 9.2; `identity-security-implementation-specification.md` mengurutkan 11.1 sebelum 11.2; `api-contracts-booking-payment-v1.md` memindahkan 4.1.1 ke bawah 4.1; `schema-ddl-audit.md` memakai penomoran 6.6, 7, dan 8 tanpa nomor duplikat.
 
 - Audit lanjutan Domain/API/CMS: Logical Schema, Data Dictionary, DDL Design, Team Profile specification, CMS runtime/API, Authorization Matrix, Data Traceability, dan CMS-TEAM-001..025 dicocokkan secara parsial. Status register hanya dinaikkan ke `Cross-audit parsial`; tidak ada klaim audit penuh.
 - `transaction-specifications.md`: subbagian collectibleBalance ditempatkan kembali di bagian Payment sebelum pembatalan/refund; bagian Finance diberi nomor 17–18 agar tidak bertabrakan dengan bagian 15–16 sebelumnya. Isi kebijakan tidak diubah.
