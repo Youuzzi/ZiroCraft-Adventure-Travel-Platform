@@ -113,9 +113,9 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | POST `/admin/team-members` | `cms.team_member.create` | Slug, categoryCode, initial draft content | Profil + revision draft | Slug unik; fixed schema; audit; idempotent |
 | PUT `/admin/team-members/{id}/draft` | `cms.team_member.update` | `expectedRevisionId`, structured content, media associations | Revision draft baru | Optimistic concurrency; published snapshot tidak berubah |
 | POST `/admin/team-members/{id}/publish` | `cms.team_member.publish` | `expectedRevisionId` | Published revision metadata | Validasi snapshot, media CMS_CONTENT CLEAN/PUBLIC, audit/cache invalidation |
-| POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedRevisionId` | Unpublished state | Public endpoint berhenti menyajikan profil; history retained |
-| POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | Reason | Archived profile state | Tidak menghapus histori revision/audit |
-| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted order | Hanya profil pada scope instalasi; idempotent |
+| POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedPublishedRevisionId` | Aggregate INACTIVE; published pointer retained | Public endpoint berhenti menyajikan profil; revision/audit retained; cache invalidation |
+| POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | `reason`, `expectedVersion` | Aggregate ARCHIVED | Terminal pada V1; tidak menghapus histori revision/audit; cache invalidation |
+| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted aggregate `sortOrder` | Hanya profil pada scope instalasi; idempotent; tidak membuat content revision |
 | GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + editorial team summary | Hanya profil published/active; no PII/draft |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata (NUN copy, official WhatsApp contact, selected profile identity) | Tidak mengembalikan storage key/private data; slug published only |
 
