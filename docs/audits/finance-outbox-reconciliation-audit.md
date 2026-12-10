@@ -68,11 +68,12 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 
 ## 5. Rekonsiliasi
 
-- ReconciliationRecord terhubung ke satu PaymentTransaction yang diakui dan mencatat nominal, waktu, aktor, serta catatan referensi opsional.
-- Rekonsiliasi adalah bukti bahwa fakta pembayaran yang diterima cocok dengan statement bank/provider eksternal; rekonsiliasi tidak membuat PaymentTransaction atau mengubah status Booking.
-- Akumulasi nominal rekonsiliasi tidak boleh melebihi nominal PaymentTransaction sumber.
-- Rekonsiliasi bersamaan mengunci PaymentTransaction sumber (dengan urutan lock stabil) sebelum memeriksa sisa nominal dan memasukkan record immutable baru.
-- Koreksi menggunakan record reconciliation/reversal baru dengan alasan; histori rekonsiliasi tidak ditimpa.
+- ReconciliationRecord mengikat tepat satu canonical source melalui typed source/FK pair: PaymentTransaction committed/diakui (inflow), RefundPayout sukses (refund outflow), atau PaymentExceptionResolution RETURN_FUNDS yang finalized setelah transfer sukses (exception-return outflow). Receipt PaymentException mentah, PaymentSubmission, payout attempt PENDING/FAILED/UNKNOWN, dan resolution non-RETURN_FUNDS bukan source rekonsiliasi.
+- Rekonsiliasi adalah bukti kontrol bahwa fakta uang dari source canonical cocok dengan statement bank/provider eksternal; record ini bukan fakta uang, tidak membuat PaymentTransaction/RefundPayout/Resolution, dan tidak mengubah Booking atau source state.
+- Setiap statement line memiliki identitas unik `(statementProvider, settlementAccountReference, statementLineReference)` dan hanya boleh diklaim satu kali. Satu source dapat memiliki partial matches, tetapi cumulative reconciled amount tidak boleh melebihi nominal source dan currency harus sama.
+- Request Admin wajib menyertakan reason/evidence reference (`referenceNote`), permission, step-up sesuai policy, Idempotency-Key, dan AuditEvent. System import boleh tidak mengisi referenceNote hanya bila provenance serta idempotency ekuivalen tersedia dan tercatat.
+- Rekonsiliasi bersamaan mengunci canonical source row dan statement-line identity secara atomik sebelum memeriksa status/amount/currency dan menyimpan immutable match; lock order stabil mencegah over-reconciliation serta duplicate statement claim.
+- Unmatched/duplicate/mismatch menghasilkan discrepancy/audit finding saja. Koreksi menggunakan record reversal/unmatch dan re-match baru dengan alasan, aktor, bukti, idempotency, dan AuditEvent; histori tidak ditimpa.
 - Workflow status/variance rekonsiliasi dan format impor bank statement merupakan keputusan desain engineering berdasarkan sumber data/provider yang benar-benar digunakan; jangan menjadikannya pertanyaan desain kepada NUN.
 
 ## 6. Refund dibanding payout aktual
