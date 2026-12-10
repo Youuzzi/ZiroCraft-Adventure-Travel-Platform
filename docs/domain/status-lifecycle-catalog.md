@@ -101,7 +101,7 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 
 ### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
 - Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
-- Resolution PENDING menunggu pilihan sehingga `customer_choice`, target, dan decision actor/time masih NULL; setelah dipilih, pilihan immutable dan status PROCESSING.
+- Resolution PENDING menunggu pilihan sehingga `customer_choice`, target, dan decision actor/time masih NULL. Booker menyampaikan pilihan melalui kanal NUN dan Admin berwenang mencatatnya; tidak ada customer account/public resolution endpoint. Setelah diproses, pilihan immutable.
 - Resolution allowlist: PENDING, PROCESSING, COMPLETED, CANCELLED.
 - customer_choice: FULL_REFUND atau RESCHEDULE.
 - FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Booking dibatalkan, allocation sumber dilepas, dan seluruh paid-share refundable dibayar; bila tidak ada dana diakui, resolution selesai tanpa Refund/Payout sintetis.
