@@ -2,7 +2,7 @@
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-> Status: penilaian ulang 10 Desember 2026 setelah audit identitas/staff lifecycle, password reset/Owner bootstrap, kapasitas/reschedule/module ownership, refund/payout, PaymentException, dan Finance reconciliation. Audit semantik seluruh 60 dokumen isi dan rekonsiliasi final dengan `main` masih berlangsung. **Gerbang Docs-First belum ditutup dan dokumen ini bukan persetujuan mulai runtime modul bisnis.**
+> Status: penilaian ulang 10 Desember 2026 setelah audit identitas/staff lifecycle, password reset/Owner bootstrap, kapasitas/reschedule/module ownership, refund/payout, PaymentException, dan Finance reconciliation. Audit semantik seluruh 61 dokumen isi dan rekonsiliasi final dengan `main` masih berlangsung. **Gerbang Docs-First belum ditutup dan dokumen ini bukan persetujuan mulai runtime modul bisnis.**
 
 ## 1. Baseline repository
 
