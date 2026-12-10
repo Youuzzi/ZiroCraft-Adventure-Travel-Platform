@@ -139,7 +139,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 ### 6.1 Website publik
 
 - `/team` memanggil `GET /public/team-members`; filter hanya menampilkan kategori yang tersedia dari hasil published dan pagination mengikuti cursor/metadata server.
-- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender published snapshot, media delivery reference yang sah, serta `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi juga dibaca dari published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender published snapshot, media delivery reference yang sah, serta `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi dibaca dari field `social.instagramUrl`, `social.tiktokUrl`, `contact.email`, dan `contact.whatsappNumber` pada `GET /public/site` published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
 - Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
 
