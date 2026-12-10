@@ -229,6 +229,14 @@ Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan over
 | SG004-ROSTER-010 — role label uniqueness dan active profile race | PostgreSQL concurrency | Normalisasi `lower(btrim(roleLabel))` mencegah entri aktif duplikat; penambahan/pergantian profil mengunci dan memvalidasi CrewProfile ACTIVE sehingga race deactivation tidak menghasilkan assignment invalid |
 | SG004-ROSTER-011 — deactivation dengan roster aktif | API + PostgreSQL concurrency | Deaktivasi CrewProfile ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada roster aktif; setelah Admin menghapus seluruh entri, deactivation dapat commit; race add/change roster vs deactivate diserialisasi oleh lock CrewProfile dan tidak meninggalkan referensi aktif ke profil nonaktif |
 
+### CrewProfile administrative lifecycle acceptance tests
+
+| ID | Area | Acceptance criteria |
+|---|---|---|
+| CREW-PROFILE-001 — CRUD authorization and idempotency | API + PostgreSQL | Create/update/deactivate require `crew.manage` and `Idempotency-Key`; update additionally requires `expectedVersion`; exact replay returns first result without duplicate AuditEvent; same key/different payload conflicts; stale version conflicts without overwriting latest profile; unauthorized/cross-scope calls default deny |
+| CREW-PROFILE-002 — private contact isolation | API/keamanan | CrewProfile list/detail and roster responses mask/omit `phonePrivate`; reading private contact requires `crew.pii.read`, authorized Departure/assignment scope, and audit; `crew.read/manage` alone does not expose private phone |
+| CREW-PROFILE-003 — deactivation integrity | API + PostgreSQL concurrency | Deactivation with active roster references returns `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES`; after all active references are removed it succeeds; no cascade or CrewAssignment mutation occurs |
+
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
 Setiap Admin endpoint harus memiliki:
