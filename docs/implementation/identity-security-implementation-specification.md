@@ -23,9 +23,12 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 - Generate token dengan cryptographically secure random bytes; token tidak boleh berasal dari user ID, timestamp, email, atau booking reference.
 - Database menyimpan hash token (token_hash), bukan token plaintext.
 - Token tidak boleh muncul pada logs, AuditEvent, response body, error, Outbox payload atau analytics.
-- Session memiliki expires_at, revoked_at, user ownership, dan auth level.
+- Session memiliki expires_at, revoked_at, user ownership, dan auth level; session MFA_PENDING juga termasuk session yang harus dicabut.
 - Logout/revocation idempoten; session revoked tidak dapat digunakan kembali.
-- User SUSPENDED/DISABLED tidak boleh mengautentikasi session yang masih aktif.
+- Setiap autentikasi request memeriksa status User terkini dan revoked_at session; cache tidak boleh membuat status lama tetap berlaku.
+- Transisi ACTIVE→SUSPENDED/DISABLED dan pencabutan seluruh session (termasuk MFA_PENDING) dilakukan dalam satu transaksi bersama AuditEvent. Jika audit gagal, transisi dibatalkan.
+- Reactivation SUSPENDED→ACTIVE tidak menghidupkan session lama; user harus login kembali dan menyelesaikan MFA sesuai policy.
+- User SUSPENDED/DISABLED tidak boleh login, menyelesaikan MFA_PENDING, atau memakai session aktif.
 
 ### 3.2 Cookie
 
@@ -226,7 +229,7 @@ Setiap AuditEvent wajib memiliki klasifikasi aktor eksplisit:
 
 Event minimum mencakup:
 - Authentication/session/MFA: AUTH_LOGIN, AUTH_LOGOUT, MFA_ENROLLMENT_*, MFA_LOGIN_CHALLENGE, MFA_RECOVERY_*, MFA_STEP_UP, SESSION_REVOKED, SESSION_REVOKE_ALL, RATE_LIMIT_TRIGGERED, ORIGIN_VALIDATION_DENIED, KEY_DECRYPTION_FAILURE.
-- Staff lifecycle: USER_INVITED, USER_ACTIVATED, USER_SUSPENDED, USER_DISABLED.
+- Staff lifecycle: USER_INVITED, USER_INVITATION_RESENT, USER_INVITATION_REVOKED, USER_ACTIVATED, USER_SUSPENDED, USER_REACTIVATED, USER_DISABLED.
 - RBAC: USER_ROLE_GRANTED, USER_ROLE_REVOKED. Perubahan katalog `roles`/`permissions`/`role_permissions` hanya melalui versioned ZiroCraft deployment seed/migration dan dicatat sebagai BOOTSTRAP event, bukan endpoint Admin NUN.
 - Finance: FINANCE_EXPENSE_CREATED, FINANCE_EXPENSE_VOIDED, FINANCE_ADJUSTMENT_CREATED, FINANCE_ADJUSTMENT_REVERSED, FINANCE_RECONCILIATION_CREATED, FINANCE_RECONCILIATION_REVERSED, FINANCE_REPORT_EXPORT_REQUESTED, FINANCE_REPORT_EXPORT_APPROVED, FINANCE_REPORT_EXPORT_SUCCEEDED, FINANCE_REPORT_EXPORT_FAILED, FINANCE_REPORT_DOWNLOADED.
 
@@ -274,8 +277,38 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | GET /admin/users/{userId}/roles | Full session + `identity.role.read` | User scope | Current role grants and safe assignment metadata |
 | POST /admin/users/{userId}/roles/{roleCode}/grant | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Grant existing delegable role; AuditEvent; idempotent |
 | POST /admin/users/{userId}/roles/{roleCode}/revoke | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Revoke current role grant; AuditEvent; idempotent |
+| GET /admin/users | Full session + `identity.user.read` | Allowlisted filters/pagination | Minimal staff directory; no credential/session secrets |
+| POST /admin/users/invitations | Full session + `identity.user.invite` + fresh step-up | `email`, `displayName?`, `reason`, `Idempotency-Key` | Create INVITED user + one-time invitation; role grant handled separately |
+| POST /admin/users/{userId}/invitations/resend | Full session + `identity.user.invite` + fresh step-up | `reason`, `Idempotency-Key` | Revoke prior outstanding invitation and issue replacement |
+| POST /admin/users/{userId}/invitations/revoke | Full session + `identity.user.invite` + fresh step-up | `reason`, `Idempotency-Key` | Revoke outstanding invitation |
+| POST /auth/invitations/accept | Public + rate limit + origin policy | `token`, `password` | Consume valid invitation once; set password and activate User |
+| POST /admin/users/{userId}/suspend | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | SUSPENDED + revoke all sessions atomically |
+| POST /admin/users/{userId}/reactivate | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | SUSPENDED→ACTIVE; no session restoration |
+| POST /admin/users/{userId}/disable | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | ACTIVE/SUSPENDED→DISABLED + revoke all sessions atomically |
+| POST /admin/users/{userId}/sessions/revoke-all | Full session + `identity.session.revoke` + fresh step-up | `reason`, `Idempotency-Key` | Revoke all target sessions, including MFA_PENDING; idempotent |
 
 Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-user self scope dan fresh TOTP step-up.
+
+### 11.2 Staff invitation, activation, status transition, dan session revocation
+
+- Allowlist User: `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`. Transisi hanya `INVITED→ACTIVE`, `ACTIVE→SUSPENDED|DISABLED`, dan `SUSPENDED→ACTIVE|DISABLED`; `DISABLED` terminal.
+- Invitation membuat User INVITED tanpa password/default credential. Token acak berentropi tinggi disimpan hash-only, memiliki expiry, single-use, subject/email binding, dan dapat direvoke. Resend membatalkan token outstanding sebelumnya sebelum menerbitkan token baru; accept/revoke/resend harus race-safe.
+- Invitation token plaintext hanya boleh muncul pada delivery yang ditujukan ke penerima dan tidak boleh masuk log, AuditEvent, analytics, atau plaintext Outbox payload. Retry delivery memakai secret envelope terenkripsi dengan TTL dan akses terbatas; audit hanya mencatat invitation ID, target User, expiry metadata, actor, dan outcome.
+- `POST /auth/invitations/accept` memvalidasi token hash, expiry, unused/revoked state, dan email binding; password setup + consume token + INVITED→ACTIVE + email_verified_at + AuditEvent berada dalam satu transaksi. Token invalid/expired/replayed tidak mengubah state. Password tidak pernah dikirim melalui email.
+- Invitation create/resend/revoke memerlukan `identity.user.invite`, reason, Idempotency-Key, rate limit dan audit. Role assignment terpisah melalui RBAC grant; invitation payload tidak boleh menetapkan permission arbitrer.
+- Suspend/disable memerlukan `identity.user.manage`, fresh TOTP step-up dari session actor yang sama (maksimum 300 detik), reason, Idempotency-Key, target scope, dan AuditEvent atomik. Self-suspend/self-disable ditolak.
+- Suspend/disable mencabut semua session target, termasuk MFA_PENDING. Permission cache harus di-invalidate/version-check sebelum request berikutnya. Login, MFA verify/recovery, dan session guard harus memeriksa status User terkini.
+- Reactivation hanya untuk SUSPENDED; tidak mengembalikan session, cookie, atau MFA challenge lama. DISABLED tidak dapat diaktifkan kembali.
+- Revoke-all session untuk target lain memerlukan `identity.session.revoke`, fresh step-up, reason, Idempotency-Key, dan AuditEvent atomik. Self logout tetap memakai endpoint logout. Pencabutan semua session tidak menghapus histori session.
+- Tidak ada `auth_epoch` tambahan: `sessions.revoked_at` + pemeriksaan status User adalah sumber invalidasi kanonis. Tidak ada refresh-token API V1 yang ditetapkan.
+- Proteksi last privileged operator/bootstrap recovery harus ditetapkan sebagai deployment/security policy sebelum production; jangan membuat endpoint darurat yang melewati MFA/audit.
+
+### 11.3 Admin-assisted MFA recovery — policy gate
+
+- MFA self-service enrollment dan recovery-code rotation tetap current-user only. Admin tidak boleh membaca TOTP secret, recovery code, atau mengubah MFA state melalui generic user update.
+- Admin-assisted reset adalah use case terpisah; belum ada endpoint/runtime contract yang boleh diaktifkan.
+- Sebelum kontrak API ditetapkan, ZiroCraft harus menetapkan verifikasi identitas independen target, apakah dual control wajib, siapa approver, notifikasi out-of-band, expiry setup, revoke seluruh session/challenge, audit, dan mekanisme enrollment ulang. Ini bukan keputusan yang dibebankan kepada NUN.
+- Tidak boleh ada bypass MFA atau temporary password/default MFA secret.
 
 ### 11.1 Batas role catalog dan grant lifecycle
 
