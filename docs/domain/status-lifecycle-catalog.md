@@ -143,7 +143,7 @@ Allowlist: PENDING, SUCCEEDED, FAILED.
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
 - Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure. Start hanya untuk Departure PUBLISHED dan mengunci Departure sebelum membuat execution; Departure terminal tidak dapat dimulai.
 - IN_PROGRESS → COMPLETED atau ABORTED. ABORTED setelah trip dimulai tidak otomatis membatalkan Booking atau membuat Refund/reschedule; policy remedy dan state komersial memerlukan keputusan NUN.
-- COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal serta membuat Departure History snapshot secara atomik. History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
+- COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal secara atomik. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
 - Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
 
 ### 2.17 ChecklistRecord
