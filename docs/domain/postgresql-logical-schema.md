@@ -236,7 +236,7 @@ Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai
 |---|---|---|
 | `trip_executions` | `id`, `departure_id`, `status`, `started_at` (required), `completed_at`, `summary` | UNIQUE (`departure_id`) and composite UNIQUE (`id`, `departure_id`) for CrewAssignment FK; dibuat saat Departure benar-benar dimulai; Departure yang dibatalkan sebelum mulai tidak memiliki TripExecution; completed_at nullable sampai eksekusi berakhir |
 | `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status`, timestamps | Profil kru; bukan akun login; private phone hanya melalui permission/audit terpisah |
-| `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`, timestamps | Existing execution-bound actual crew fact; no Departure roster source link |
+| `crew_assignments` | `id`, `trip_execution_id`, `crew_profile_id`, `assignment_role`, `notes`, timestamps | Existing execution-bound actual crew fact pada schema `main`; no Departure roster source link. Tidak digunakan/dibuat/diekspose pada NUN V1; deferred di luar scope roster sederhana |
 | `operational_notes` | `id`, `trip_execution_id`, `category`, `content`, `created_by_user_id`, `created_at` | Execution-scoped operational notes; restricted access |
 | `operational_checklists` | `id`, `name`, `scope`, `is_active` | Template checklist hanya untuk ON_TRIP/POST_TRIP; scope PRE_TRIP ditolak oleh DB CHECK |
 | `checklist_items` | `id`, `operational_checklist_id`, `label`, `sort_order`, `is_required` | Item template checklist eksekusi ON_TRIP/POST_TRIP; tidak ada snapshot PRE_TRIP atau workflow readiness |
