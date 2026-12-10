@@ -18,9 +18,9 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 
 | Area | Status saat ini |
 |---|---|
-| Dokumentasi V1 | Audit semantik dan rekonsiliasi lintas dokumen masih berlangsung; belum ada sign-off global. |
+| Dokumentasi V1 | Inventaris 61 dokumen isi: 17 audit penuh, 13 cross-audit parsial, 30 belum diaudit penuh, dan 1 status non-final; rekonsiliasi lintas dokumen masih berlangsung, belum ada sign-off global. |
 | Keputusan bisnis NUN V1 | Tidak ada keputusan bisnis terbuka yang saat ini memblokir desain sistem. Materi onboarding/legal dan konfigurasi deployment tetap ditangani terpisah. |
-| Keputusan engineering | Gap schema, migration, API, integrasi, dan acceptance masih harus ditutup sesuai [Matriks Kesiapan](./docs/implementation/implementation-readiness-matrix.md). |
+| Keputusan engineering | Gap schema, migration, API, integrasi, dan acceptance masih harus ditutup sesuai [Matriks Kesiapan](./docs/implementation/implementation-readiness-matrix.md). Sebagian rentang Test ID pada Data Traceability masih placeholder dan belum menjadi skenario/acceptance evidence. |
 | Backend / frontend runtime | Modul bisnis belum tersedia sebagai runtime; pengembangan terkoordinasi dimulai setelah Docs-First sign-off. |
 | Onboarding / deployment | Pending sampai konfigurasi provider, storage, operasional, backup, dan release gates diselesaikan. |
 | Implementation Master Checklist | Belum dibuat; dibuat satu kali setelah seluruh dokumen matang dan Docs-First disetujui. |
