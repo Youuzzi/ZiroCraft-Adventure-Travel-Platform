@@ -43,7 +43,7 @@
 | Domain modules | Outbox | EnqueueOutboxPort | Mengirim notifikasi/provider call sebelum commit |
 | Outbox worker | Notification/provider adapters | DeliveryPort | Mengubah source state domain karena delivery gagal |
 
-Setiap interface memiliki owner, input/output typed, actor context, resource scope, transaction behavior, error taxonomy, dan test contract. Untuk TeamMemberProfile, CMS memiliki seluruh operasi draft/publish/archive/reorder dan asosiasi media; website publik hanya membaca published projection. CTA WhatsApp dibentuk pada frontend dari metadata profil terbit dan kontak resmi instalasi, tanpa command ke Booking, Scheduling, Payment, atau Crew.
+Setiap interface memiliki owner, input/output typed, actor context, resource scope, transaction behavior, error taxonomy, dan test contract. Untuk TeamMemberProfile, CMS memiliki seluruh operasi draft/publish/archive/reorder dan asosiasi media; website publik hanya membaca published projection. CTA WhatsApp dibentuk server-side oleh PublishedTeamDirectoryQuery dari published profile revision dan `SiteConfigurationRevision` kontak resmi; frontend hanya merender URL yang dikembalikan. Tidak ada command ke Booking, Scheduling, Payment, atau Crew.
 
 ## 3. Pola application interface
 
@@ -110,7 +110,7 @@ Publikasi SiteConfiguration membuat snapshot Header/Footer/Navigation/FAQ/SEO gl
 
 Publikasi produk Catalog mengikuti pola revision-pointer yang sama dalam kepemilikan Catalog dan menerbitkan event catalog.product.published.v1. CMS tidak memublikasikan TravelProduct atas nama Catalog.
 
-Pembacaan publik hanya mengambil owner berstatus PUBLISHED dan `published_revision_id`. Preview draft memerlukan autentikasi dan `no-store`. Pengiriman media publik juga mensyaratkan CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan; media payment/refund/expense/Restricted Evidence dikecualikan.
+Pembacaan publik Page/SiteConfiguration mengambil owner berstatus PUBLISHED; TeamMemberProfile memakai status ACTIVE dan `published_revision_id` yang valid. Preview draft memerlukan autentikasi, permission preview terpisah, owner/revision scope, dan `no-store`. Pengiriman media publik juga mensyaratkan CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan; untuk TeamMemberProfile owner harus ACTIVE dan pointer harus menunjuk revision pemilik media. Media payment/refund/expense/Restricted Evidence dikecualikan.
 
 
 ### 4.2 Open Trip Booking
@@ -267,7 +267,7 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 
 | Event type | Owner | Dipublikasikan setelah |
 |---|---|---|
-| `cms.content.published.v1` | CMS | Published revision commit |
+| `cms.content.published.v1` | CMS | Published revision commit |\n| `cms.team_member.published.v1` | CMS Team Profile | TeamMemberProfile published pointer commit |\n| `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate menjadi INACTIVE |\n| `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |\n| `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
 | `catalog.product.published.v1` | Catalog | Product revision commit |
 | `booking.created.v1` | Booking | Booking + capacity + obligation commit |
 | `booking.cancelled.v1` | Booking | Cancellation decision commit |
