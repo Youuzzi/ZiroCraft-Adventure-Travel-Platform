@@ -65,7 +65,7 @@ Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime men
 2. **Core Foundation**
    - Identity/Access dan provisioning.
    - Konfigurasi instalasi, audit, security foundation, dan shared infrastructure.
-   - Restricted Evidence serta Media runtime/storage/scanner foundation dengan domain terpisah.
+   - Media runtime/storage/scanner untuk purpose SG-008 yang digunakan V1. Restricted Evidence adalah capability generik opsional yang ditunda dan tidak menjadi dependensi Core Foundation maupun checkout NUN V1; aktifkan hanya pada instalasi yang memiliki kebutuhan sah dan policy terpisah.
 3. **Content & Catalog**
    - CMS structured content, revision, preview, publication.
    - TravelProduct, destination, package, media association, dan public catalog.
