@@ -746,3 +746,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 - Diperjelas bahwa pemindahan seluruh Booking tidak berarti mengaktifkan kembali peserta CANCELLED/FORFEITED. Status peserta dan snapshot capacity_units/participant_count dipertahankan; manifest tujuan tetap hanya menampilkan peserta ACTIVE.
 - Ditambahkan acceptance test SCH-RESCHEDULE-010 dan traceability.
+
+## Penajaman migration target CapacityAllocation FK — 10 Desember 2026
+
+- Initial migration `20261205080000_initial_schema` membuat unique index `bookings_id_departure_id_key` dari Prisma `@@unique([id, departure_id])`; integrity migration menambahkan `capacity_allocations_booking_departure_fkey` yang menggunakannya.
+- Target migration forward-only harus melepas composite FK lebih dahulu, lalu unique index pendukung, dan menghapus deklarasi `@@unique([id, departure_id])` dari Prisma schema. Dua FK independen CapacityAllocation tetap dipertahankan. Preflight memeriksa tidak ada FK lain yang bergantung pada unique index tersebut.
