@@ -476,3 +476,11 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Ditambahkan 12 skenario: provenance receipt tepercaya, deduplikasi provider event, under/overpayment, receipt gabungan, batas aplikasi per receipt/transaksi, timestamp provider untuk late callback, Booking expired/cancelled, RETURN_FUNDS proof binding, CLOSE_DUPLICATE/CLOSE_INVALID, append-only/idempotency/lock/step-up, dan authorization/PII scope.
 - API, schema, dan transaction contract tetap menjadi sumber aturan; penambahan ini hanya melengkapi test traceability, bukan menyatakan fitur sudah diimplementasikan atau diuji.
 - Perubahan hanya dokumentasi; tidak ada Prisma, migration, database, atau runtime.
+
+
+## Audit konsistensi Refund dan disposition PaymentException — 10 Desember 2026
+- Traceability PAY-006..008 merujuk `PAY-REFUND-001..017`, tetapi Backend Testing Specification sebelumnya hanya memiliki test generik PAY-REFUND dan PAY-REFUND-017. Ditambahkan definisi PAY-REFUND-001..016 untuk participant/source scope, policy snapshot, partial refund, ceiling, concurrent approval, decision, payout attempt, proof binding, completion, retry, PAID replay, dan proof read authorization.
+- Audit PaymentException menemukan bahwa schema/API membatasi aplikasi receipt secara kumulatif terhadap `received_amount`, tetapi belum secara eksplisit menghitung RETURN_FUNDS sebagai disposition dari receipt yang sama. Ini membuka risiko receipt diaplikasikan dan dikembalikan melebihi dana aktual melalui operasi terpisah.
+- Kontrak diperjelas: untuk setiap PaymentException, SUM(PaymentExceptionApplication.applied_amount) + SUM(PaymentExceptionResolution.resolved_amount untuk RETURN_FUNDS) tidak boleh melebihi `received_amount`. Validasi dilakukan atomik dengan lock row exception; idempotency/unique source reference mencegah double disposition. CLOSE_DUPLICATE/CLOSE_INVALID tidak mengalokasikan atau mengembalikan dana.
+- Ditambahkan PAY-EXCEPTION-013..014 untuk batas disposition kumulatif dan race/replay. Transaction Specification, API contract, Data Dictionary, DDL Design, Backend Testing Specification, dan audit register diperbarui.
+- Ini adalah koreksi target contract dan acceptance coverage; tidak menyatakan migration/runtime sudah ada. Perubahan docs-only, tanpa Prisma, migration, database, atau runtime.
