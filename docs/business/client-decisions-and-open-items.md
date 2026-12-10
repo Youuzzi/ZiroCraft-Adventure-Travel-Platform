@@ -107,6 +107,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga jadwal pengganti sama.
 - Refund pada rentang H-13 sampai H-7 adalah 50% dari nominal yang telah dibayar peserta terkait. Satu Refund memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak termasuk V1.
 - Pembatalan H-0 tidak mendapat refund dan slot peserta hangus.
+- Pada pembatalan Departure oleh NUN sebelum trip dimulai, Booker dihubungi melalui kanal operasional resmi; pilihan FULL_REFUND/RESCHEDULE disampaikan ke NUN dan dicatat oleh Admin berwenang. Tidak ada customer account, OTP, customer portal, atau public resolution endpoint.
 
 ### 3.2 Pelunasan H-3 — CONFIRMED
 - Jika sisa pembayaran peserta tidak dilunasi sampai H-3, peserta tersebut hangus, slotnya hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi.
@@ -128,7 +129,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi spesifik. Tidak ada upload foto KTP pada V1; peserta cukup memasukkan NIK.
 
 ### 3.5 Kesimpulan untuk pertemuan Owner
-Tidak ada pertanyaan keputusan bisnis tambahan yang wajib diajukan sekarang. Item yang masih menunggu (kontak resmi, brand asset, dokumen merchant, detail domain/hosting) adalah materi onboarding/administrasi, bukan keputusan arsitektur atau fitur.
+Dua pertanyaan keputusan bisnis masih perlu diajukan: unpaid share peserta CANCELLED sebelum H-3 dan remedy bila perjalanan ABORTED setelah TripExecution dimulai (lihat OPEN DECISION di bagian akhir). Item lain yang masih menunggu (kontak resmi, brand asset, dokumen merchant, detail domain/hosting) adalah materi onboarding/administrasi, bukan keputusan arsitektur atau fitur.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
