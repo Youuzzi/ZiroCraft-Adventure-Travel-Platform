@@ -189,7 +189,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 ## 13. Keputusan dan pekerjaan yang masih terbuka
 
 ### 13.1 Keputusan NUN
-Dua keputusan bisnis masih terbuka dan dicatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md): unpaid share peserta CANCELLED sebelum H-3 terhadap BALANCE agregat, dan remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Keputusan tersebut tidak boleh diasumsikan oleh engineering. SLA refund publik hanya perlu ditetapkan jika NUN ingin menjanjikan target waktu; hal ini tidak menghalangi pencatatan refund internal. Kontak resmi, brand asset, dokumen merchant Midtrans, serta informasi domain/hosting merupakan materi onboarding.
+Satu keputusan bisnis masih terbuka dan dicatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md): remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Perlakuan unpaid share peserta CANCELLED sebelum H-3 sudah dikonfirmasi Owner pada 10 Desember 2026: unpaid remainder dihapus dari collectibleBalance, tidak dialihkan ke peserta lain, dan paid-share mengikuti refund policy snapshot. SLA refund publik hanya perlu ditetapkan jika NUN ingin menjanjikan target waktu; hal ini tidak menghalangi pencatatan refund internal. Kontak resmi, brand asset, dokumen merchant Midtrans, serta informasi domain/hosting merupakan materi onboarding.
 
 ### 13.2 Pekerjaan engineering ZiroCraft
 
