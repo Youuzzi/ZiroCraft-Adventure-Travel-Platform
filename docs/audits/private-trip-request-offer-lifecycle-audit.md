@@ -73,3 +73,11 @@ Audit alur Private Trip Request → revisi Offer → pembacaan dan keputusan pel
 ### Konsistensi seluruh mutasi Offer
 
 Lock parent Request bukan hanya untuk acceptance/expiry: create, revise, send, supersede, withdraw, decline, acceptance, expiry, serta close/cancel Request wajib memakai urutan Request → access grant (bila relevan) → Offer. Dengan begitu, Offer revision yang sedang diubah tidak dapat diterima secara paralel dari snapshot stale; partial UNIQUE satu ACCEPTED per Request tetap menjadi guard terakhir.
+
+
+## Audit lanjutan — Request closure dan Offer withdrawal — 11 Desember 2026
+
+- Cross-audit API ↔ lifecycle menemukan endpoint Admin `POST /admin/private-trip-offers/{offerId}/withdraw` mengizinkan penarikan Offer, tetapi state machine sebelumnya hanya mengizinkan DRAFT → WITHDRAWN dan tidak mengizinkan SENT → WITHDRAWN. Lifecycle kini mengizinkan penarikan Admin atas Offer SENT tanpa mengubah snapshot komersial; hanya status revision yang berubah.
+- Request terminalisasi sebelumnya belum memiliki endpoint Admin. Kontrak kini menyediakan `POST /admin/private-trip-requests/{requestId}/close` dengan target CANCELLED/CLOSED yang dibatasi transisi state machine, reason, expectedUpdatedAt, Idempotency-Key, fresh step-up, parent Request lock, dan pencabutan grant aktif.
+- Untuk mencegah Offer DRAFT/SENT tetap terlihat aktif setelah Request ditutup, closure atomik mengubah semua revision DRAFT/SENT milik Request menjadi WITHDRAWN, mencabut seluruh grant aktif, dan menulis AuditEvent/Outbox. Offer ACCEPTED tidak dapat ditutup melalui jalur ini karena Request CONVERTED bersifat terminal. Tidak ada Booking, Departure, PaymentObligation, atau CapacityAllocation yang dibuat/diubah oleh closure.
+- BKG-016 dan acceptance BKG-PRIVATE-REQUEST-007..010 serta BKG-PRIVATE-OFFER-024 mengikat transisi, withdrawal-vs-acceptance race, rollback, dan replay. Ini koreksi kontrak/acceptance; migration, runtime, dan test execution belum tersedia. Status audit/inventaris tidak dinaikkan.
