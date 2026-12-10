@@ -216,8 +216,8 @@ Endpoint Restricted Evidence pada tabel berikut hanya tersedia bila policy insta
 | `POST /admin/cms/pages/{pageId}/unpublish` | `cms.page.publish` | Alasan opsional; status UNPUBLISHED, revision tetap | Wajib |
 | `POST /admin/cms/media/upload-intents` | `cms.media.upload` | Nama, content type, size, checksum | Wajib |
 | `POST /admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | Upload reference; status scan PENDING_SCAN | Wajib |
-| `GET /admin/cms/media` | `cms.media.read` | Filter/pagination | — |
-| `POST /admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | Reason, expectedUpdatedAt; promote CMS_CONTENT CLEAN media, clear delivery-revocation latch | Wajib |
+| `GET /admin/cms/media` | `cms.media.read` | Filter/pagination; metadata includes `updatedAt` | — |
+| `POST /admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | Reason, expectedUpdatedAt; promote CMS_CONTENT CLEAN media, clear delivery-revocation latch; return updatedAt | Wajib |
 
 Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi field yang disediakan; tidak dapat membuat arbitrary layout/page builder. SiteConfiguration, navigasi, FAQ, galeri, dan media mengikuti batas snapshot publikasi pada audit CMS.
 
@@ -229,7 +229,7 @@ Konten Page menggunakan fixed template dan field terstruktur. Admin mengisi fiel
 | `POST /admin/catalog/travel-products` | `catalog.product.create` | Identitas produk dan draft snapshot | Wajib |
 | `PUT /admin/catalog/travel-products/{productId}/draft` | `catalog.product.update` | `expectedRevisionId`, konten dan relasi draft | Wajib |
 | `POST /admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Wajib |
-| `POST /admin/catalog/media/{mediaAssetId}/make-public` | `catalog.product.media.manage` + fresh step-up | Reason, expectedUpdatedAt; promote CATALOG_CONTENT CLEAN media, clear delivery-revocation latch | Wajib |
+| `POST /admin/catalog/media/{mediaAssetId}/make-public` | `catalog.product.media.manage` + fresh step-up | Reason, expectedUpdatedAt; promote CATALOG_CONTENT CLEAN media, clear delivery-revocation latch; return updatedAt | Wajib |
 | `GET /admin/catalog/destinations` | `catalog.destination.read` | Filter/pagination | — |
 | `POST /admin/catalog/destinations` | `catalog.destination.manage` | Nama, slug, deskripsi, media | Wajib |
 | `GET /admin/pricing/packages` | `pricing.package.read` | Filter produk/status | — |
