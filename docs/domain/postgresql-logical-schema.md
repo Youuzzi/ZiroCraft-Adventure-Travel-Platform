@@ -80,6 +80,9 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 | `gallery_albums` | `id`, `slug`, `title`, `description`, `status` | Sumber draft; media galeri publik disalin ke revision media Page/TravelProduct; `slug` unik |
 | `gallery_items` | `id`, `album_id`, `media_asset_id`, `caption`, `sort_order` | Draft source; public gallery media is copied into revision media; FK ke album dan media |
 | `slug_redirects` | `id`, `entity_type`, `old_slug`, `target_path`, `created_at` | UNIQUE (`entity_type`, `old_slug`) |
+| `team_member_profiles` (target additive) | `id`, `slug`, `category_code`, `status`, `sort_order`, `current_draft_revision_id`, `published_revision_id`, timestamps | Aggregate CMS-owned untuk direktori profil publik; UNIQUE slug; draft/published pointer; belum ada pada Prisma/main |
+| `team_member_profile_revisions` (target additive) | `id`, `team_member_profile_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | Snapshot immutable biodata, role label, statistik editorial, spesialisasi, sertifikasi, dan media; UNIQUE owner/revision; belum ada pada Prisma/main |
+| `team_member_profile_revision_media` (target additive) | `id`, `team_member_profile_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | Referensi foto/galeri immutable; hanya CMS_CONTENT + CLEAN + PUBLIC pada published revision; belum ada pada Prisma/main |
 
 Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pada jalur media publik.
 
