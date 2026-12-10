@@ -148,7 +148,7 @@ Persyaratan:
 - Upload melalui quarantine; server memvalidasi MIME/type/size/checksum dan scanner result.
 - Client tidak dapat mengubah scan_status menjadi CLEAN.
 - Object key tidak dikembalikan sebagai URL publik.
-- Deletion/anonymization harus dipropagasikan ke object storage sesuai retention policy.
+- Deletion/anonymization/archive harus dipropagasikan per target melalui Outbox idempoten; Legal Hold direcheck sebelum tiap target eksternal; assignment tidak COMPLETED sebelum seluruh target terkonfirmasi.
 - Backup storage mengikuti backup retention; bukan arsip PII permanen.
 
 Penyedia object storage dan pemindai malware belum dipilih.
