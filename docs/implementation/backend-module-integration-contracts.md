@@ -242,7 +242,8 @@ Urutan lock kanonis dari Transaction Specifications:
 7. BookingCancellationRequest dan DepartureCancellationResolution rows yang diputuskan, urut UUID menaik.
 8. PaymentObligation.
 9. PaymentException rows, urut UUID menaik bila lebih dari satu.
-10. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
+10. PaymentExceptionReturnPayoutAttempt rows, urut UUID menaik, bila transfer RETURN_FUNDS sedang difinalisasi.
+11. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
 11. PaymentSubmission.
 12. PaymentTransaction.
 13. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
