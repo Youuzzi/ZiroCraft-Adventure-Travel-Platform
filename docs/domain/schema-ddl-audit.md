@@ -70,3 +70,40 @@ Belum diverifikasi:
 ## 5. Keputusan
 
 Schema pada `main` telah melewati validasi migration/catalog CI untuk baseline yang dinyatakan di atas. Hal tersebut **bukan** persetujuan untuk production atau bukti bahwa runtime domain telah tersedia. Schema gap yang tersisa, audit dokumen, migration target berisi data, adapter provider, dan bukti runtime harus ditutup secara terpisah sebelum setiap modul dinyatakan siap.
+
+
+## 6. Audit langsung migration dan catalog assertion (10 Desember 2026)
+
+Pemeriksaan terhadap `main` pada 10 Desember 2026 mengonfirmasi 100 model Prisma, 100 tabel baseline, dan delapan direktori migration. Tiga model Team Directory belum ada pada Prisma maupun migration `main`; ketiganya adalah target additive. Model PaymentException, ledger alokasi transaksi-peserta, dan batch adjustment yang tercantum dalam desain juga belum tersedia pada Prisma `main` dan tetap membutuhkan migration tersendiri.
+
+### 6.1 Urutan dan dependensi yang benar-benar ada
+
+| Urutan | Migration | Fakta implementasi pada `main` |
+|---|---|---|
+| 1 | `20261205080000_initial_schema` | Membuat baseline 100 tabel beserta PK/index/FK awal. |
+| 2 | `20261205090000_integrity_constraints` | Menambahkan FK komposit, unique/partial/expression index, CHECK, fungsi dan trigger integritas termasuk deferred pointer checks untuk Page, TravelProduct, dan SiteConfiguration. |
+| 3–5 | MFA, rate-limit, recovery-code | Perubahan keamanan identitas yang berurutan; tidak menambahkan tabel Team Directory. |
+| 6 | `20261207100000_sg001_booking_public_checkout` | Menambahkan checkout context/slot dan field peserta; juga masih membuat `temporary_restricted_uploads` serta guard KTP_FRONT warisan desain lama. |
+| 7 | `20261207150000_sg008_media_asset_purpose_isolation` | Menambahkan purpose MediaAsset, upload intent, backfill purpose/intent finansial, unique proof binding, sembilan purpose-association guards, dan deferred claim/payout checks. |
+| 8 | `20261208100000_sg003_execution_checklist_scopes` | Menutup scope checklist PRE_TRIP; migration berhenti bila menemukan scope legacy/unknown yang belum ditangani. |
+
+SG-008 bergantung pada relasi ke Booking, RefundPayoutAttempt, Expense, User, serta association tables yang dibuat sebelum migration tersebut. Urutan saat ini memenuhi dependensi itu. Team Directory harus dipasang setelah MediaAsset purpose dan guard SG-008 tersedia agar asosiasi media kesepuluh dapat langsung ditegakkan; tidak boleh ada periode runtime yang menerima asosiasi Team tanpa purpose guard.
+
+### 6.2 Catalog assertion yang dijalankan saat ini
+
+SQL `packages/database/prisma/tests/schema_catalog_assertions.sql` saat ini menegakkan angka baseline berikut: 100 tabel dan PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Script juga memeriksa object spesifik SG-001, SG-003, SG-008, serta beberapa trigger kritis. Angka 876 scalar columns dicatat oleh inventaris schema, tetapi tidak dihitung sebagai assertion eksplisit dalam script ini.
+
+Angka catalog tersebut adalah baseline `main`, bukan target final setelah migration Team, PaymentException, participant lifecycle, atau ledger alokasi. Setiap migration baru wajib memperbarui angka dan daftar object yang diharapkan berdasarkan DDL yang benar-benar dibuat, lalu menguji clean deploy dari nol. Jangan mengubah ekspektasi hanya agar test lulus tanpa rekonsiliasi Prisma, migration, Data Dictionary, dan DDL.
+
+### 6.3 Batas preflight dan deployment
+
+- SG-008 memiliki dua lapisan preflight: blok `DO` di dalam migration yang fail-closed sebelum perubahan purpose, dan script read-only terpisah `preflight/sg008_media_asset_purpose_preflight.sql` untuk inventaris sebelum deploy.
+- Script read-only hanya membuktikan konsistensi referensi/metadata database. Ia tidak memeriksa object storage, object version, byte aktual, atau checksum terhadap object. Verifikasi storage harus menjadi hasil terpisah dari adapter/manifest; metadata checksum yang terisi tidak cukup.
+- Migration SG-008 sendiri melakukan update purpose MediaAsset, backfill MediaAssetUploadIntent untuk bukti finansial legacy, dan menulis AuditEvent. Ini bukan migration DDL-only dan tidak boleh diperlakukan seperti perubahan tanpa data.
+- Delapan file migration `main` tidak memiliki wrapper transaksi eksplisit. Atomicity/partial-apply behavior harus dibuktikan terhadap versi Prisma Migrate yang dipakai, termasuk uji kegagalan di tengah file dan prosedur recovery; jangan menyimpulkannya hanya dari PostgreSQL DDL yang umumnya transaksional.
+- Migration rollback untuk data/purpose/storage harus forward-fix atau restore terverifikasi. Tidak boleh menghapus object sumber atau data historis sebagai upaya rollback otomatis.
+- SG-001 masih mempertahankan struktur upload KTP legacy. Penghapusan `temporary_restricted_uploads`, guard/constraint KTP_FRONT, dan ekspektasi catalog terkait merupakan migration cleanup additive tersendiri sebelum checkout runtime NUN; jangan menghapusnya langsung dari `main` atau menganggapnya sudah dibersihkan.
+
+### 6.4 Gate Team Directory
+
+Sebelum migration Team Directory diterima, catalog assertion harus memverifikasi tiga tabel target, semua FK owner/revision dan media, partial unique index satu DRAFT dan satu PORTRAIT, CHECK category/status/sort_order/revision state, trigger deferred pointer/lifecycle, trigger revision/association immutability, purpose guard kesepuluh, dan publication gate CLEAN + PUBLIC. Tambahkan behavior probes dan concurrency tests; jumlah object baru harus diturunkan dari migration final, bukan diperkirakan sekarang.
