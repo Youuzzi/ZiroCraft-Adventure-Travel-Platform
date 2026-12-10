@@ -25,6 +25,13 @@ Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
 - SUSPENDED→ACTIVE tidak memulihkan session/cookie/challenge lama; pengguna harus login ulang. DISABLED tidak memiliki jalur reaktivasi V1.
 - Account lockout sementara dan MFA step-up adalah kontrol auth/session, bukan status user.
 
+### 2.1.1 UserInvitation dan PasswordResetToken
+
+- UserInvitation: PENDING (token outstanding), CONSUMED, REVOKED, EXPIRED (derived saat expires_at terlewati; tidak perlu job untuk menegakkan expiry). Token consumed/revoked tidak dapat kembali ke PENDING.
+- PasswordResetToken: PENDING (token outstanding untuk User ACTIVE + email verified), CONSUMED, REVOKED, EXPIRED (derived dari expires_at). Maksimal satu token outstanding per User; penerbitan baru me-revoke token sebelumnya.
+- Token state adalah lifecycle credential sementara, bukan status User. Password reset tidak mengubah status User atau MFA credential; hanya mengganti password, consume token, dan revoke semua session secara atomik.
+- Bootstrap completion marker bersifat one-way: NOT_COMPLETED→COMPLETED; tidak ada reset marker atau reopen first-Owner bootstrap melalui API.
+
 ### 2.2 Booking
 Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT → CONFIRMED ketika payment confirmation rule yang berlaku terpenuhi.
