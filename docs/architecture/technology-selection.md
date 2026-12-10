@@ -73,7 +73,7 @@ PNPM Workspace sudah cukup untuk memisahkan aplikasi API dan package internal. A
 
 ### Penilaian
 
-Prisma ORM 7 merupakan rilis stabil dan masih mendapat dukungan. Prisma ORM 7 mendukung PostgreSQL serta menggunakan driver adapter untuk koneksi langsung melalui driver seperti `pg` dan `@prisma/adapter-pg`. Prisma ORM 7 juga mengharuskan konfigurasi datasource URL melalui `prisma.config.ts` dan output generator client yang ditentukan.
+Prisma ORM 7 merupakan rilis stabil dan masih mendapat dukungan. Prisma ORM 7 mendukung PostgreSQL serta menggunakan driver adapter untuk koneksi langsung melalui driver seperti `pg` dan `@prisma/adapter-pg`. Prisma ORM 7 mengharuskan konfigurasi datasource URL melalui file konfigurasi Prisma dan output generator client yang ditentukan. Repository ini menggunakan `packages/database/prisma7.config.ts` dan script package secara eksplisit menunjuk file tersebut.
 
 Pada tanggal evaluasi, Prisma ORM 8 masih berstatus Release Candidate. Dokumentasi Prisma menyatakan API release candidate dapat berubah dan kompatibilitas antar-release candidate tidak dijamin. Karena platform ini memerlukan fondasi produksi yang dapat direproduksi, release candidate tidak dipilih untuk implementasi awal.
 
@@ -128,7 +128,7 @@ Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa b
 - Gunakan filter workspace untuk menjalankan lint, typecheck, test, dan build pada package yang relevan.
 - Gunakan Vitest untuk unit test dan integration test awal.
 - Integration test menggunakan PostgreSQL sungguhan dengan versi yang sama seperti target deployment, bukan SQLite sebagai pengganti.
-- Jalankan pemeriksaan format, lint, typecheck, unit test, integration test, dan build di CI.
+- Gunakan Prettier dan sediakan `format:check` untuk pemeriksaan lokal. Workflow CI saat ini belum memiliki step format terpisah; CI aktif menjalankan lint, typecheck, unit/integration test yang tersedia, migration/catalog assertion, dan build. Jika format check diputuskan sebagai required CI gate, tambahkan step eksplisit dan verifikasi pada exact head sebelum menyebutnya aktif.
 - Tambahkan task runner atau build cache hanya jika durasi dan dependensi build sudah menunjukkan kebutuhan terukur.
 - Versi Node.js, PNPM, NestJS, Prisma, adapter, dan toolchain harus dipatok dan diperbarui secara terkontrol.
 
