@@ -334,8 +334,8 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - API belum matang: API-ACCESS-001 masih membutuhkan review final; API-ACCESS-002 dan PAY-EXCEPTION-001 telah memiliki kontrak desain, tetapi migration/runtime belum tersedia. Review DTO/error/status/auth/transaction/idempotency/concurrency/OpenAPI seluruh endpoint masih harus diselesaikan.
 - Database belum matang: target additive baru belum boleh dianggap tersedia pada `main`; identity abstraction generik dan roster SG-004 tetap memiliki gerbang terpisah.
 - Application/Integration/Security/Testing belum boleh dinyatakan lengkap sebelum seluruh use case kritis memiliki kontrak dan acceptance evidence yang konsisten.
-- Audit bahasa seluruh 60 dokumen isi pada head PR #81 masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
-- PR #81 tetap Draft dan belum digabung ke `main`; CI perlu diperiksa ulang pada head terbaru sebelum status PR dilaporkan.
+- Audit bahasa seluruh dokumen pada PR #81 masih berlanjut. Pemeriksaan kandidat kalimat berbahasa Inggris harus diteruskan pada kelompok dokumen yang belum diperiksa secara rinci.
+- PR #81 tetap Draft dan belum digabung ke `main`; status CI hanya boleh dilaporkan berdasarkan workflow run yang terkait dengan head terbaru.
 
 
 ## Rekonsiliasi keputusan Owner — 9 Desember 2026
@@ -376,3 +376,12 @@ Rekonsiliasi keputusan pembayaran terbaru: pilihan pelanggan hanya FULL 100% ata
 Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluruh dokumen. Pemeriksaan semantik seluruh API endpoint, DDL/Data Dictionary, matriks authorization, integrasi, acceptance tests, dan normalisasi bahasa seluruh dokumen tetap harus dilanjutkan.
 6. Satu transaksi provider agregat menghasilkan ledger alokasi internal per peserta. Dana under/overpayment yang belum diakui tidak dialokasikan; koreksi hanya melalui adjustment append-only dengan otorisasi dan audit. Endpoint baca/koreksi alokasi, permission, model data, dan acceptance test telah ditambahkan sebagai rancangan, belum diimplementasikan.
 
+
+
+### Temuan dan koreksi lanjutan — 10 Desember 2026
+
+- Spesifikasi operational readiness masih menyebut konsekuensi H-3 sebagai kebijakan terbuka dan pelepasan kapasitas setelah pembatalan peserta sebagai keputusan yang belum final. Narasi diperbaiki: H-3/forfeiture, larangan aktivasi ulang otomatis untuk pembayaran terlambat, serta slot peserta yang hangus dan tidak dialihkan otomatis mengikuti keputusan Owner; masa berlaku instruksi BALANCE tersendiri tetap merupakan detail engineering yang harus ditetapkan sebelum diaktifkan.
+- Matriks authorization memperjelas bahwa seluruh permission Restricted Evidence, termasuk file read dan disclosure, bersifat opsional dan tidak aktif pada NUN V1. NUN tidak perlu menentukan grant capability tersebut saat onboarding V1.
+- Workplan SG-001 tidak lagi menyatakan binding Restricted Evidence tersedia/diwajibkan untuk checkout, dan tidak lagi menempatkan evidence storage/scanner pada SG-001. Upload bukti pembayaran/media tetap mengikuti SG-008.
+- Workplan Core Foundation tidak lagi menjadikan Restricted Evidence sebagai fondasi wajib; capability tersebut ditunda dan hanya dapat diaktifkan per instalasi dengan kebutuhan serta policy yang sah.
+- Narasi traceability roster dan bukti implementasi Identity dinormalisasi ke Bahasa Indonesia tanpa mengubah identifier teknis.
