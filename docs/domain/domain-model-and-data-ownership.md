@@ -77,6 +77,7 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | TeamMemberProfile | Identitas stabil, slug, kategori, status, urutan, pointer draft/published revision profil publik |
 
 | TeamMemberProfileRevision | Snapshot immutable biodata, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, dan referensi media profil |
+| TeamMemberProfileRevisionMedia | Referensi immutable foto utama/galeri ke MediaAsset CMS_CONTENT untuk revision profil |
 
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
