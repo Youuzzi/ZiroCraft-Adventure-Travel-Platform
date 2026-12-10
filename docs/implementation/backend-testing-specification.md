@@ -421,3 +421,52 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction once for incoming and RefundPayout once for outgoing; never add linked ReconciliationRecord or payout attempt amounts.
 - **FIN-RECON-009 — discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
 - **FIN-RECON-010 — authorization and audit:** reject cross-source/account scope, unauthorized read/create, stale/missing required step-up, and missing reason; audit successful matching, reversal, export, and sensitive reference access.
+
+
+## FIN-OVERVIEW — Finance overview acceptance tests
+
+- **FIN-OVERVIEW-001 — Booking value is not cash:** Booking value uses Booking price snapshot and selected Booking status scope; never label it as revenue or add it to recognized inflow.
+- **FIN-OVERVIEW-002 — recognized inflow:** count each committed PaymentTransaction exactly once using received_at; exclude PaymentSubmission, PaymentException receipt, raw provider event, and ReconciliationRecord.
+- **FIN-OVERVIEW-003 — successful refund outflow:** count each RefundPayout exactly once using paid_at; exclude Refund requested/approved amount and PENDING/FAILED RefundPayoutAttempt.
+- **FIN-OVERVIEW-004 — outstanding obligation:** calculate only payable PaymentObligation balance as max(amount_due minus committed linked PaymentTransaction amounts, 0); exclude terminal/non-payable obligations and never treat as cash.
+- **FIN-OVERVIEW-005 — expense measure:** sum RECORDED Expense by occurred_at; exclude VOIDED rows and do not include attachment rows as expense facts.
+- **FIN-OVERVIEW-006 — FinanceAdjustment separation:** show signed FinanceAdjustment total separately by currency/created_at; do not add it to cash, refund, Expense, Booking value, or outstanding obligation.
+- **FIN-OVERVIEW-007 — PaymentException queue:** show count/amount by current status; OPEN/UNDER_REVIEW queue is not cash, and CLOSE_DUPLICATE/CLOSE_INVALID terminal resolutions must not be misclassified as unresolved cash or outflow.
+- **FIN-OVERVIEW-008 — currency/date/join safety:** group by currency, apply each metric's own date basis, and aggregate one-to-many sources before joins so allocations/attachments/reconciliation matches cannot multiply source amounts.
+
+## FIN-EXPENSE — Expense lifecycle acceptance tests
+
+- **FIN-EXPENSE-001 — create validation:** require active category, positive amount, explicit ISO currency, occurred_at, and valid description length; reject inactive/missing category.
+- **FIN-EXPENSE-002 — idempotent creation:** same Idempotency-Key and payload returns the original Expense; changed payload conflicts and creates no duplicate.
+- **FIN-EXPENSE-003 — immutable expense facts:** amount, currency, category, occurred_at, description, creator, and attachment identity cannot be silently edited after creation.
+- **FIN-EXPENSE-004 — one-way void:** only RECORDED may transition to VOIDED; require non-empty reason, actor, timestamp, and fresh step-up per policy.
+- **FIN-EXPENSE-005 — void metadata:** VOIDED requires voided_at, voided_by_user_id, and void_reason; metadata cannot be altered or cleared.
+- **FIN-EXPENSE-006 — concurrent void:** concurrent/replayed void requests produce one terminal void fact and one logical AuditEvent; no second void/re-activation.
+- **FIN-EXPENSE-007 — atomic audit:** if AuditEvent/void persistence fails, the state transition rolls back; unauthorized/missing reason/step-up does not mutate Expense.
+- **FIN-EXPENSE-008 — category history:** deactivating a category blocks new Expense creation but does not alter historical Expense/category snapshots.
+- **FIN-EXPENSE-009 — attachment binding:** attachment must be CLEAN, RESTRICTED, purpose EXPENSE_ATTACHMENT, and claimed once by the exact Expense; cross-Expense reuse is rejected.
+- **FIN-EXPENSE-010 — voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, reasoned, and audited.
+
+## FIN-ADJUSTMENT — FinanceAdjustment acceptance tests
+
+- **FIN-ADJUSTMENT-001 — signed non-zero amount:** accept positive/negative non-zero amount with explicit currency; reject zero and unsupported precision/range.
+- **FIN-ADJUSTMENT-002 — actor and reason:** require authorized actor and non-empty reason; record immutable created_at and AuditEvent.
+- **FIN-ADJUSTMENT-003 — reporting-only isolation:** adjustment never creates or changes PaymentTransaction, RefundPayout, Refund, Expense, Booking, PaymentException, or ReconciliationRecord and never affects recognized cash/expense totals.
+- **FIN-ADJUSTMENT-004 — source pointer scope:** reference_type/reference_id is validated against allowed operational context and caller scope; it is not a write-through FK or source mutation capability.
+- **FIN-ADJUSTMENT-005 — exact reversal:** reversal links original, has exact opposite amount, same currency/reference, and new reason/actor; original row remains immutable.
+- **FIN-ADJUSTMENT-006 — one reversal only:** partial-index/transaction guard rejects second or concurrent reversal for same original.
+- **FIN-ADJUSTMENT-007 — idempotency:** exact replay returns first adjustment; same key with changed payload conflicts.
+- **FIN-ADJUSTMENT-008 — authorization and audit:** reject unauthorized, cross-scope, missing step-up, and missing reason; audit creation and reversal.
+
+## FIN-REPORT — Finance reporting/export acceptance tests
+
+- **FIN-REPORT-001 — report key/filter allowlist:** reject unknown report keys, unsupported filters, raw SQL/query fragments, and unbounded export requests.
+- **FIN-REPORT-002 — metric date basis:** Booking.created_at, PaymentTransaction.received_at, RefundPayout.paid_at, Expense.occurred_at, FinanceAdjustment.created_at, and ReconciliationRecord.reconciled_at are applied independently.
+- **FIN-REPORT-003 — currency isolation:** report groups by currency and never sums unlike currencies or applies implicit FX.
+- **FIN-REPORT-004 — no row multiplication:** one-to-many allocations, payout attempts, attachments, exception applications, and reconciliation rows cannot multiply canonical source amounts.
+- **FIN-REPORT-005 — source/metric semantics:** Booking value, outstanding obligations, recognized inflow, refund outflow, Expense, FinanceAdjustment, exception queue, and reconciliation status remain distinct measures.
+- **FIN-REPORT-006 — export metadata:** persist actor, report key, normalized filters, date basis, currency, format, row count, created_at, and AuditEvent.
+- **FIN-REPORT-007 — export idempotency:** identical request replay returns original export job; changed filters/format under same key conflicts.
+- **FIN-REPORT-008 — PII minimization:** default exports omit NIK/full participant identity, evidence binary, provider secrets, and unnecessary personal fields.
+- **FIN-REPORT-009 — step-up and download scope:** sensitive export requires policy step-up/approval; download is separately authorized and scoped.
+- **FIN-REPORT-010 — audit lifecycle:** audit export creation, approval, generation outcome, and download; failed generation must not leak partial output.
