@@ -728,3 +728,11 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 - Finalisasi History mengunci CrewProfile lalu DepartureCrewRosterEntry (UUID menaik) sebelum menulis revision, konsisten dengan lock order roster writes.
 - Ditambahkan acceptance test OPS-HISTORY-016 untuk mencegah snapshot kru campuran ketika roster berubah paralel.
+
+## Audit module ownership untuk cross-domain transaction — 10 Desember 2026
+
+- Audit menemukan beberapa lifecycle transaction harus mengubah fakta milik Booking, Scheduling, Payment, dan Operations dalam satu atomic unit. Diselaraskan dengan prinsip module-owned writes: orchestrator menggunakan command/query ports dan satu TransactionRunner context; tidak ada direct cross-module table writes.
+- Booking.Reschedule menulis Booking pointer melalui Booking module dan reserve/release CapacityAllocation melalui Scheduling command ports.
+- Scheduling.OperatorCancellation menulis Departure/event/resolution/allocation, memanggil Booking.CancelByOperator/Reschedule dan Payment.CreateOperatorRefunds. Payment payout berjalan setelah commit; `refund.payout.succeeded.v1` menyelesaikan resolution setelah semua payout sukses.
+- Operations.CompleteExecution menulis TripExecution, memanggil Scheduling.CompleteDeparture dan Booking.CompleteForDeparture; Booking membuat BookingStatusHistory. Abort memanggil Scheduling.AbortDeparture tanpa komersial side effect otomatis.
+- Use cases BKG-017/018 dan acceptance tests SCH-RESCHEDULE-009, SCH-CANCEL-016, OPS-EXEC-006 ditambahkan; traceability diperbarui.
