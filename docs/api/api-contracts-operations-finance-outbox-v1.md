@@ -176,11 +176,11 @@ Semantik pengiriman adalah at-least-once. Timeout provider setelah pengiriman be
 |---|---|---|---|
 | GET `/admin/integrations/outbox` | `outbox.read` | Status/event/date filters | Sanitized queue metadata |
 | GET `/admin/integrations/outbox/{messageId}` | `outbox.read` | — | Event metadata and sanitized error; payload redacted |
-| POST `/admin/integrations/outbox/{messageId}/replay` | `outbox.replay` + fresh MFA step-up | `reason` | Message moved DEAD_LETTER → RETRY_WAIT |
+| POST `/admin/integrations/outbox/{messageId}/replay` | `outbox.replay` + fresh MFA step-up | `Idempotency-Key`, `reason` | Message moved DEAD_LETTER → RETRY_WAIT; replay tidak mengubah event/payload/deduplication key |
 | GET `/admin/notifications/deliveries` | `notification.delivery.read` | Recipient hash/channel/status/date filters | Delivery metadata |
 | GET `/admin/notifications/templates` | `notification.template.read` | Channel/status filters | Template list |
-| POST `/admin/notifications/templates` | `notification.template.manage` | `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template |
-| PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | Konten template/status aktif | Template yang telah diperbarui |
+| POST `/admin/notifications/templates` | `notification.template.manage` | `Idempotency-Key`, `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template baru; validasi channel/content dan uniqueness `(code, channel)` |
+| PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | `Idempotency-Key`, `expectedUpdatedAt`, konten template/status aktif | Template diperbarui; stale `expectedUpdatedAt` menghasilkan conflict |
 
 Replay tidak mengubah payload, identitas event, referensi aggregate, atau deduplication key. Replay diaudit dan hanya diizinkan untuk DEAD_LETTER. Jangan menampilkan payload PII mentah, credential, evidence, atau secret provider pada tampilan antrean Admin.
 
