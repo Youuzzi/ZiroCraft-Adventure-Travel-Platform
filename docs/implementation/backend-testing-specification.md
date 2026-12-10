@@ -458,7 +458,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-MFA-ADMIN-005 — session and enrollment safety:** setiap approved reset mencabut semua session dan mengharuskan re-enrollment satu kali dengan expiry; tidak ada bypass/default secret.
 - **IAM-MFA-ADMIN-006 — audit and notification:** actor, target, approver bila berlaku, reason, outcome, dan out-of-band notice dicatat tanpa secret.
 
-### 9.6 Pengujian password recovery dan password change
+### 9.7 Pengujian password recovery dan password change
 
 - **IAM-PASS-001 — enumeration resistance:** request untuk email unknown, unverified, INVITED, ACTIVE, SUSPENDED, dan DISABLED menghasilkan response shape/status generik yang sama; timing tidak menjadi oracle yang praktis.
 - **IAM-PASS-002 — eligibility:** hanya User ACTIVE + email_verified_at yang menerima delivery; invitation acceptance tetap jalur untuk INVITED.
@@ -475,7 +475,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-PASS-013 — password change:** current password wajib benar; MFA-enabled user memerlukan same-session fresh TOTP step-up; all sessions revoked dan cookie clear.
 - **IAM-PASS-014 — password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext; anonymous request memakai SYSTEM_WORKER identity + HMAC scope dan tidak mengungkap account match.
 
-### 9.7 Pengujian first Owner bootstrap dan privileged-access recovery
+### 9.8 Pengujian first Owner bootstrap dan privileged-access recovery
 
 - **IAM-BOOT-001 — no public bootstrap:** tidak ada HTTP/public signup route untuk first Owner atau last-operator recovery.
 - **IAM-BOOT-002 — authorized deployment actor:** bootstrap hanya menerima authorized ZiroCraft deployment identity; event actor_type BOOTSTRAP, actor_user_id NULL, stable actor_reference.
