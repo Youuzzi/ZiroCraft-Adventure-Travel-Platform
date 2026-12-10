@@ -470,7 +470,7 @@ Audit langsung terhadap `main` pada 10 Desember 2026 menghasilkan baseline berik
 
 Migration Team Directory harus menjadi migration additive setelah SG-008 dan setelah katalog schema baseline yang relevan stabil:
 
-1. Preflight konflik nama object, baseline sembilan purpose-association guards, serta inventaris referensi media/purpose. Preflight ini read-only dan tidak melakukan backfill.
+1. Preflight konflik nama object, baseline sembilan MediaAsset association/reference paths, lima purpose-association triggers, dan keluarga guard SG-008 lain; inventaris referensi media/purpose. Preflight ini read-only dan tidak melakukan backfill.
 2. Buat `team_member_profiles` dan `team_member_profile_revisions` tanpa pointer FK yang mengarah ke tabel yang belum dibuat.
 3. Tambahkan PK/UNIQUE target revision, termasuk `(id, team_member_profile_id)`, dan index unik/partial yang diperlukan.
 4. Buat `team_member_profile_revision_media` setelah tabel revision dan MediaAsset tersedia; tambahkan FK dan RESTRICT.
