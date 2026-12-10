@@ -12,6 +12,8 @@ Modul ini adalah katalog profil publik dan konten terstruktur yang dikelola mela
 
 ### 2.1 Halaman publik daftar tim
 
+Kode kategori kanonis: `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI Bahasa Indonesia/brand dapat diubah melalui registry terkontrol tanpa mengubah kode penyimpanan.
+
 - Route publik berupa halaman daftar anggota tim dengan judul, pengantar, dan statistik ringkas tim yang dapat diisi Admin.
 - Kategori/filter awal: Guide, Asisten, Porter, Dokumenter, dan Admin. Kategori yang tidak memiliki profil aktif/published tidak perlu ditampilkan sebagai filter yang dapat dipilih.
 - Kartu profil menampilkan foto utama, nama, label jabatan/peran, ringkasan pengalaman (tahun atau durasi sesuai format tampilan), jumlah trip yang ditangani, dan rating/ringkasan ulasan jika diisi.
@@ -32,7 +34,7 @@ Detail profil dapat memuat:
 - Sertifikasi, keanggotaan asosiasi, atau kredensial yang telah diverifikasi oleh Admin.
 - CTA untuk menghubungi NUN dan mendiskusikan Private Trip bersama anggota tim tersebut.
 
-Semua field bersifat opsional kecuali nama, slug, kategori, dan status publikasi. UI menyembunyikan field yang kosong; tidak menampilkan angka nol atau klaim default seolah-olah fakta.
+Semua field bersifat opsional kecuali nama, slug, kategori, dan status publikasi. UI menyembunyikan field yang kosong; tidak menampilkan angka nol atau klaim default seolah-olah fakta. Jika rating diisi, nilainya 0–5 dan jumlah review bilangan bulat tidak negatif; trip count juga bilangan bulat tidak negatif. Tahun mulai pengalaman harus valid dan tidak berada di masa depan. Backend tidak menghitung rating atau pengalaman dari transaksi.
 
 ### 2.3 Pengelolaan melalui Admin Dashboard
 
@@ -47,7 +49,7 @@ Semua field bersifat opsional kecuali nama, slug, kategori, dan status publikasi
 
 Tombol pada halaman detail menggunakan label berbahasa NUN, misalnya **“Diskusikan Private Trip”**. CTA membuka WhatsApp ke nomor resmi NUN dengan pesan awal yang dibuat Core dan disesuaikan dengan identitas profil yang sedang dibuka.
 
-Pesan awal V1:
+Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
 
 > Halo NUN ADVENTURE, saya ingin berdiskusi mengenai Private Trip bersama [Nama Anggota Tim].  
 >   
