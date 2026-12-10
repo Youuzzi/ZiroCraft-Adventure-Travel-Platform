@@ -605,3 +605,40 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-AUTH-004 — Finance/source boundary:** Finance read/write permissions cannot verify/resolve Payment, approve/pay refunds, or mutate Booking/Payment/Refund source facts without the separate owning-domain permission and use case.
 - **FIN-AUTH-005 — sensitive Finance writes:** Expense void, FinanceAdjustment create/reversal, and reconciliation create reject missing/stale step-up, missing reason/evidence where required, invalid source scope, or missing idempotency; no partial business mutation.
 - **FIN-AUTH-006 — audit fail-closed:** required AuditEvent failure rolls back Expense void, FinanceAdjustment, reconciliation, export authorization/download audit actions as specified; no unaudited sensitive transition is committed.
+
+### 9.2 Scheduling, capacity, reschedule, dan operator cancellation
+
+- **SCH-CAPACITY-015 — active allocation ownership:** setiap allocation ACTIVE harus menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED allocation boleh menunjuk Departure asal yang berbeda setelah reschedule.
+- **SCH-CAPACITY-016 — counter/ledger atomicity:** alokasi, pelepasan, dan perubahan unit memperbarui `departures.capacity_allocated` dan allocation ledger dalam satu transaksi; forced failure me-rollback keduanya.
+- **SCH-CAPACITY-017 — partial participant cancellation/forfeiture:** `Booking.participant_count` dan allocation snapshot tidak turun otomatis; slot tidak dialihkan ke peserta lain. Capacity unit hanya berubah melalui aksi Admin terotorisasi dan diaudit.
+- **SCH-RESCHEDULE-001 — historical allocation FK:** reschedule memindahkan Booking, menyimpan allocation sequence 1 RELEASED pada Departure asal, dan sequence 2 ACTIVE pada Departure tujuan; FK tidak menolak row historis.
+- **SCH-RESCHEDULE-002 — target capacity race:** dua Booking/reschedule berebut unit terakhir; tepat satu berhasil dan transaksi gagal tidak mengubah source Booking/allocation/counter.
+- **SCH-RESCHEDULE-003 — opposite lock order:** dua operasi reschedule dengan source/target input terbalik mengunci Departure berdasarkan UUID menaik dan tidak menimbulkan deadlock yang dapat dihindari.
+- **SCH-RESCHEDULE-004 — stale source:** Booking departure berubah sebelum lock diperoleh; transaksi membaca ulang dan retry aman, tidak melepas allocation yang bukan sumber aktif.
+- **SCH-RESCHEDULE-005 — one-time limit:** sequence 1→2 berhasil; sequence 3 atau reschedule kedua dari jalur lain ditolak, termasuk operator cancellation resolution.
+- **SCH-RESCHEDULE-006 — rollback after target reserve:** kegagalan setelah reserve target me-rollback target counter, source release, Booking departure, dan allocation baru.
+- **SCH-CANCEL-007 — operator cancellation atomic set:** Departure berubah CANCELLED dan satu resolution PENDING dibuat untuk setiap Booking dengan allocation ACTIVE dalam transaksi yang sama; checkout/reschedule paralel terserialisasi oleh lock Departure.
+- **SCH-CANCEL-008 — pending choice:** resolution PENDING belum memiliki customer_choice/target/decision actor; event tetap OPEN sampai seluruh Booker terdampak memilih.
+- **SCH-CANCEL-009 — FULL_REFUND release:** Booking menjadi CANCELLED, allocation sumber RELEASED, counter berkurang tepat sekali, refund hanya sebesar dana yang benar-benar diterima; tanpa paid-share tidak dibuat payout sintetis.
+- **SCH-CANCEL-010 — RESCHEDULE atomicity:** resolution memindahkan allocation dan Booking dengan transaksi reschedule; jika target penuh, allocation sumber tetap ada dan resolution belum dinyatakan selesai.
+- **SCH-CANCEL-011 — event closure:** event tidak dapat RESOLVED sebelum seluruh resolution meninggalkan PENDING dan tidak dapat CLOSED sebelum seluruh resolution terminal.
+- **SCH-CANCEL-012 — duplicate resolution:** unique `(departure_cancellation_event_id, booking_id)` dan idempotency mencegah resolution ganda saat retry/worker paralel.
+
+### 9.3 Private Trip Offer acceptance dan expiry race
+
+- **BKG-PRIVATE-OFFER-017 — acceptance vs expiry:** acceptance dan expiry worker mengunci Request → access grant (bila dipakai) → Offer; database time `valid_until` menjadi otoritas. Hanya satu hasil terminal, dan Offer expired tidak dapat dikonversi walau worker belum berjalan.
+- **BKG-PRIVATE-OFFER-018 — accepted atomicity:** Departure, Booking, participants, snapshots, PaymentObligation, allocation GROUP, Request CONVERTED, Offer ACCEPTED/accepted_at, access-grant revocation, AuditEvent, dan Outbox commit bersama atau seluruhnya rollback.
+- **BKG-PRIVATE-OFFER-019 — request scope race:** dua Offer revisions dari Request sama diterima bersamaan; tepat satu accepted/Booking dan partial unique index tetap menjadi pertahanan terakhir.
+- **BKG-PRIVATE-OFFER-020 — capacity group race:** dua Offer yang berbeda mencoba mengalokasikan unit terakhir pada Departure GROUP yang sama; tepat satu berhasil.
+- **BKG-PRIVATE-OFFER-021 — immutable commercial snapshot:** perubahan master product/Meeting Point/itinerary setelah SENT tidak mengubah Offer; Booking mengambil nilai persis dari Offer accepted.
+- **BKG-PRIVATE-OFFER-022 — request closure:** close/cancel Request mencabut grant aktif dan menolak acceptance bersamaan tanpa Booking atau capacity allocation parsial.
+
+### 9.4 Manifest, execution, dan Departure History
+
+- **OPS-MANIFEST-015 — active participant filter:** manifest hanya memasukkan Booking CONFIRMED, allocation ACTIVE yang cocok dengan Booking.departure_id, dan BookingParticipant ACTIVE; CANCELLED/FORFEITED tidak ditampilkan.
+- **OPS-MANIFEST-016 — reschedule visibility:** setelah reschedule commit, peserta hilang dari manifest Departure asal dan muncul pada manifest Departure tujuan tanpa duplikasi.
+- **OPS-HISTORY-011 — terminal guard:** Departure History hanya difinalisasi setelah Departure terminal; untuk operator cancellation, event harus CLOSED dan semua resolution terminal.
+- **OPS-HISTORY-012 — immutable registration snapshot:** snapshot menyimpan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED untuk histori reschedule/cancellation; tidak menyatakan attendance/presence/departed.
+- **OPS-HISTORY-013 — correction:** koreksi membuat revision baru dengan reason/actor; revision lama dan participant snapshots lama tidak berubah.
+- **OPS-EXEC-001 — start guard:** TripExecution hanya dapat dibuat sekali untuk Departure PUBLISHED yang benar-benar dimulai; Departure CANCELLED/ABORTED/COMPLETED tidak dapat dimulai.
+- **OPS-EXEC-002 — terminal atomicity:** complete/abort mengunci Departure → TripExecution, mengubah TripExecution dan Departure ke status terminal, serta membuat initial Departure History snapshot dalam satu transaksi; timestamp server-authoritative.
