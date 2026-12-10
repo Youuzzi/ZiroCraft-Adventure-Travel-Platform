@@ -77,7 +77,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Cross-audit checkout participants[]/Booker attestation, FULL/DP 50%, H-3, expiry 15 menit, Midtrans webhook/late payment, manual WhatsApp boundary, typed reconciliation/refund facts; OpenAPI/consumer contract dan semua route masih perlu audit penuh |
+| `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Cross-audit checkout participants[]/Booker attestation, FULL/DP 50%, H-3, expiry 15 menit, Midtrans webhook/late payment, manual WhatsApp boundary, typed reconciliation/refund facts, serta koreksi Team Directory sebagai TeamMemberProfile aggregate tersendiri (bukan Page template fields); OpenAPI/consumer contract dan semua route masih perlu audit penuh |
 | `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit endpoint Booking/Payment/Operations/Finance/Identity, permission boundaries, Restricted Evidence exclusions, dan RETURN_FUNDS source; bagian Identity 9.1/9.2 diurutkan; seluruh route/response masih perlu audit penuh |
 | `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Cross-audit checkout NIK-only, FULL/DP 50%, expiry 15 menit, H-3 forfeiture, gross obligation vs collectibleBalance, participant refund/reschedule, dan typed RETURN_FUNDS proof; section 4.1.1 diposisikan ulang dan definisi status duplikat dibersihkan; full route review masih berjalan |
 | `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Cross-audit parsial: Team Directory endpoint, permission, preview, media, published CTA, dan cache contract dicocokkan dengan CMS runtime, Team Profile spec, authorization, traceability, dan test CMS-TEAM-001..025; seluruh Catalog/Pricing/Scheduling route belum diaudit penuh |
@@ -826,6 +826,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Koreksi API/integration requirements: public CMS read kini secara eksplisit mencakup Team Directory melalui `TeamMemberProfile` aggregate dan revision/media lifecycle tersendiri; menghapus wording lama yang menempatkan profil Tim sebagai field template Page. Selaras dengan CMS runtime spec, publication/media audit, dan API contract.
 
 - Audit silang sisa sembilan dokumen: arsitektur backend, API/integrasi, SG-001 runtime, schema identity/roster, workplan V1, CMS publication/media, Finance/Outbox/reconciliation, Identity/access, dan Private Trip lifecycle dicocokkan dengan keputusan NUN, API contracts, logical schema/DDL, transaction specs, SG-008, serta implementasi `main`. Seluruhnya baru berstatus cross-audit parsial; route-level trace, complete acceptance/test evidence, dan readiness proof belum ditutup.
 - Finance audit diperbaiki agar batas domain mencakup canonical `PaymentExceptionResolution RETURN_FUNDS`, typed reconciliation source, dan jalur lock PaymentException → payout attempt → upload intent → media → resolution; attempt PENDING/UNKNOWN/FAILED bukan cash-out. Perubahan menyelaraskan audit dengan transaction spec, API Operations/Finance, DDL, dan SG-008.
