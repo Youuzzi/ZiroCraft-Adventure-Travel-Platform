@@ -20,7 +20,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 - Foreign key/constraint database adalah pertahanan integritas tambahan, bukan pengganti authorization.
 - Service name di bawah adalah nama konseptual. Penamaan akhir harus konsisten dengan NestJS module boundaries.
 - Endpoint bertanda **TBD** wajib dilengkapi pada API contract sebelum modul dinyatakan Ready.
-- Test ID adalah identifier target untuk file/spec test; path final ditetapkan ketika struktur test diimplementasikan.
+- Test ID adalah identifier target untuk file/spec test; path final ditetapkan ketika struktur test diimplementasikan. Rentang ID pada matriks merupakan rencana evidence, bukan klaim seluruh case sudah dijabarkan atau dijalankan. Case yang belum dijabarkan pada Backend Testing Specification atau spec test khusus tetap berstatus placeholder dan tidak boleh dipakai untuk menyatakan modul Ready.
 
 ## 3. Traceability setiap domain
 
