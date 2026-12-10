@@ -944,3 +944,8 @@ Cross-audit menemukan baris CAT-009 masih menyatakan endpoint itinerary TBD, pad
 ## Rekonsiliasi Pricing dan quote acceptance — 11 Desember 2026
 
 Cross-audit CAT-004..008 menemukan traceability masih memakai wildcard `/admin/pricing/*` dan belum menguraikan permission untuk package, Meeting Point, AddOn, serta product mapping. Data Traceability kini memetakan endpoint detail dan permission sesuai API contract. Backend Testing Specification menambahkan PRICE-CALC-001..012 untuk package slot/bookability, batas peserta, inclusion vs AddOn, eligibility dan override Meeting Point, currency, default-zero/non-zero adjustment guard, AddOn bounds, kalkulasi server-side, stale catalog revalidation, serta snapshot immutability. Ini spesifikasi acceptance; bukan klaim runtime/test execution. Nilai non-zero `price_adjustment` tetap tidak ditafsirkan sebelum basis per-peserta/per-Booking ditetapkan melalui konfigurasi yang eksplisit; default tetap nol. Status audit/inventaris tidak dinaikkan.
+
+
+## Status evidence Scheduling setelah audit itinerary — 11 Desember 2026
+
+Pemeriksaan silang menunjukkan acceptance `CAT-ITINERARY-005..006` secara eksplisit mencakup kompatibilitas Meeting Point/itinerary dan gate konfigurasi-versus-Booking. Namun `SCH-DEPARTURE-001..010` belum memiliki skenario eksplisit yang ditemukan pada Backend Testing Specification; ID tersebut tetap placeholder dan tidak boleh diperlakukan sebagai bukti acceptance. Data Traceability kini menyatakan batas ini secara langsung. Audit tidak menaikkan status dokumen atau kesiapan modul Scheduling.
