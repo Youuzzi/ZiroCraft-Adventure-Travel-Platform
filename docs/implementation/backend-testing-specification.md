@@ -624,6 +624,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **SCH-CANCEL-010 — RESCHEDULE atomicity:** resolution memindahkan allocation dan Booking dengan transaksi reschedule; jika target penuh, allocation sumber tetap ada dan resolution belum dinyatakan selesai.
 - **SCH-CANCEL-011 — event closure:** event tidak dapat RESOLVED sebelum seluruh resolution meninggalkan PENDING dan tidak dapat CLOSED sebelum seluruh resolution terminal.
 - **SCH-CANCEL-012 — duplicate resolution:** unique `(departure_cancellation_event_id, booking_id)` dan idempotency mencegah resolution ganda saat retry/worker paralel.
+- **SCH-CANCEL-015 — no customer account:** Booker menyampaikan pilihan melalui kanal NUN; hanya Admin berwenang yang dapat mencatat keputusan, dengan actor/reason/audit. Tidak ada public endpoint, OTP, atau customer login.
 
 ### 9.3 Private Trip Offer acceptance dan expiry race
 
