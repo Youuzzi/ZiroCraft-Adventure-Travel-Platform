@@ -49,7 +49,7 @@ Status Booking, status kewajiban pembayaran, status bukti pembayaran, status ref
 | `users` | `id`, `email`, `normalized_email`, `display_name`, `password_hash`, `status`, `email_verified_at`, `last_login_at`, timestamps | `normalized_email` menyimpan bentuk normalisasi untuk UNIQUE; akun staf instalasi, bukan pelanggan booking |
 | `roles` | `id`, `code`, `name`, `description`, `is_system` | `code` unik; contoh Owner, Admin, Finance, Content Editor, Operations |
 | `permissions` | `id`, `code`, `description` | `code` unik |
-| `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; tabel assignment legacy, tidak digunakan oleh runtime CMS V1; FK ke users dan roles |
+| `user_roles` | `user_id`, `role_id`, `assigned_by_user_id`, `created_at` | PK gabungan; current-state role assignment; grant/revoke wajib AuditEvent append-only; FK RESTRICT ke users dan roles |
 | `role_permissions` | `role_id`, `permission_id` | PK gabungan |
 | `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `challenge_expires_at`, `revoked_at`, `device_metadata`, `created_at` | Token mentah tidak disimpan; indeks `user_id`, `expires_at`; metadata perangkat dibatasi |
 | `mfa_credentials` | `id`, `user_id`, `type`, `secret_ciphertext`, `last_accepted_counter`, `verified_at`, `revoked_at` | Secret dienkripsi; jangan pernah dicatat di log |
@@ -266,7 +266,7 @@ Finance V1 adalah pencatatan biaya dan laporan dasar. Modul ini bukan buku besar
 | `notification_templates` | `id`, `code`, `channel`, `subject_template`, `body_template`, `is_active` | UNIQUE (`code`, `channel`) |
 | `notification_deliveries` | `id`, `outbox_message_id`, `recipient`, `recipient_normalized`, `channel`, `status`, `provider_reference`, `delivered_at` | Satu delivery per pesan/penerima/kanal; recipient_normalized menyimpan bentuk kanonis sesuai channel; UNIQUE (outbox_message_id, recipient_normalized, channel) |
 | `notification_delivery_attempts` | `id`, `notification_delivery_id`, `attempt_number`, `status`, `provider_reference`, `error_code`, `error_detail`, `attempted_at`, `next_attempt_at` | UNIQUE (`notification_delivery_id`, `attempt_number`); append-only untuk jejak retry |
-| `audit_events` | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `subject_type`, `subject_id`, `request_id`, `outcome`, `reason`, `legal_basis_reference`, `source_ip`, `user_agent`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; pisahkan actor, target record, dan data subject; catat akses sensitif, ekspor, disclosure, outcome, dan request correlation; redaksi PII/secrets |
+| `audit_events` | `id`, `actor_type`, `actor_user_id`, `actor_reference`, `action`, `entity_type`, `entity_id`, `subject_type`, `subject_id`, `request_id`, `outcome`, `reason`, `legal_basis_reference`, `source_ip`, `user_agent`, `before_data`, `after_data`, `metadata`, `created_at` | Append-only; HUMAN terikat ke User; SYSTEM_WORKER/PROVIDER/BOOTSTRAP memakai actor_reference tanpa User palsu; pisahkan actor, target, dan subject; action-specific payload allowlist, request/job correlation, redaksi PII/secrets |
 | `app_settings` | `id`, `setting_key`, `setting_value`, `updated_by_user_id`, `updated_at` | Hanya untuk konfigurasi non-secret; rahasia berada di secret manager/env |
 
 ## 13. Constraint dan indeks penting
