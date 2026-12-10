@@ -60,6 +60,11 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | CMS-011 | Process media scan | System scanner worker | Set scan result dan emit event | Authenticated workload; error tidak pernah dianggap CLEAN | Spoofed callback, malware rejection, retry/idempotency |
 | CMS-012 | Manage gallery source records | Admin; cms.gallery.manage | Kelola GalleryAlbum/GalleryItem source records | Gallery bukan standalone public owner; media harus di-attach ke published revision | Cross-owner attach denied, no standalone public gallery |
 | CMS-013 | Rename static Page slug | Admin; cms.page.update | Update slug dan buat SlugRedirect atomik | Reject collision/cycle; edit content tidak otomatis rename | Redirect old slug, cycle prevention, concurrent rename |
+| CMS-014 | Manage team member profile draft | Admin; cms.team_member.create/update | Membuat dan mengubah profil tim/pemandu terstruktur beserta revision draft | Slug unik; category allowlist; optimistic concurrency; bukan CrewProfile/User | Duplicate slug, stale revision, field validation, public isolation |
+| CMS-015 | Publish/unpublish/archive team member profile | Admin; cms.team_member.publish/archive | Mempublikasikan atau menghentikan paparan profil dan mempertahankan histori | Expected revision; media CMS_CONTENT CLEAN/PUBLIC; audit/cache invalidation | Concurrent publish, draft leak, media rejection, unpublish visibility |
+| CMS-016 | Reorder team member profiles | Admin; cms.team_member.reorder | Menyimpan urutan profil aktif/published | Scope instalasi; idempotent; tidak mengubah isi revision | Duplicate/missing IDs, stale version, order persistence |
+| CMS-017 | Read public team directory/profile | Public | Menyajikan daftar, filter kategori, ringkasan editorial, dan detail profil published | No draft/PII; hanya published/active; rating/statistik editorial bukan agregasi otomatis | Category filter, slug lookup, hidden empty fields, cache invalidation |
+| CMS-018 | Open WhatsApp Private Trip discussion | Public browser | Membentuk tautan WhatsApp dengan kontak resmi dan template NUN yang menyebut profil terpilih | Tidak membuat Booking/PrivateTripRequest/Offer/payment/capacity/assignment; nomor resmi dari konfigurasi | URL encoding, missing official contact, no booking side effect, template identity |
 
 ## 5. Katalog Destinasi dan Pricing
 
