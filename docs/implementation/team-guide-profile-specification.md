@@ -151,7 +151,7 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Muta
 3. Field opsional kosong disembunyikan; klaim/statistik tidak dibuat otomatis.
 4. Admin dapat membuat, mengubah, mengurutkan, publish, unpublish, dan archive profil melalui Admin Dashboard sesuai permission.
 5. Draft tidak dapat diakses melalui endpoint publik atau cache publik.
-6. Foto hanya tampil jika MediaAsset CLEAN, PUBLIC, purpose CMS_CONTENT, dan terikat pada TeamMemberProfileRevision published yang ditunjuk published pointer dari profil ACTIVE.
+6. Foto hanya tampil jika MediaAsset CLEAN, PUBLIC, purpose CMS_CONTENT, dan terikat pada TeamMemberProfileRevision published yang ditunjuk published pointer dari profil ACTIVE. URL delivery tidak boleh diterbitkan untuk draft, inactive, archived, atau revision superseded.
 7. CTA menggunakan nomor resmi NUN dan pesan khas NUN yang menyebut nama serta jabatan/peran profil aktif.
 8. CTA hanya membuka WhatsApp; tidak membuat booking, request record, capacity allocation, payment, atau assignment.
 9. Profil publik tidak mengungkap data pribadi dan tidak menciptakan akun/role Identity.
