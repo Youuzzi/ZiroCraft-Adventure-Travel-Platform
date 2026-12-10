@@ -423,7 +423,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Manifest hanya menampilkan peserta terdaftar dari Booking CONFIRMED dan CapacityAllocation eligible; konfirmasi kehadiran tetap SOP NUN.
 - Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port; manifest hanya membaca Booking dan CapacityAllocation.
-- Memulai TripExecution tidak bergantung pada readiness PRE_TRIP. Scope template checklist hanya ON_TRIP/POST_TRIP; database menolak template PRE_TRIP. CRUD roster kru Departure dibatasi scope dan diaudit serta terpisah dari CrewAssignment yang terikat pada eksekusi; tidak diperlukan handoff otomatis, multi-role, overlap, atau mesin buffer.
+- Memulai TripExecution tidak bergantung pada readiness PRE_TRIP. Scope template checklist hanya ON_TRIP/POST_TRIP; database menolak template PRE_TRIP. CRUD roster kru Departure dibatasi scope dan diaudit. `CrewAssignment` yang terikat pada eksekusi hanya schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada actual/planned assignment lifecycle, confirmation, source link, handoff otomatis, multi-role, overlap, atau mesin buffer.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
