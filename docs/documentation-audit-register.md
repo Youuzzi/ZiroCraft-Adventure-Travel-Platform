@@ -827,6 +827,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
 
+- Link check untuk sembilan dokumen yang baru di-cross-audit: 46 relative Markdown links menuju 28 target unik; seluruh target berhasil ditemukan pada branch audit. Pemeriksaan ini tidak menyatakan anchor fragments atau seluruh link pada 61 dokumen telah selesai diverifikasi.
+
 - Koreksi API/integration requirements: public CMS read kini secara eksplisit mencakup Team Directory melalui `TeamMemberProfile` aggregate dan revision/media lifecycle tersendiri; menghapus wording lama yang menempatkan profil Tim sebagai field template Page. Selaras dengan CMS runtime spec, publication/media audit, dan API contract.
 
 - Audit silang sisa sembilan dokumen: arsitektur backend, API/integrasi, SG-001 runtime, schema identity/roster, workplan V1, CMS publication/media, Finance/Outbox/reconciliation, Identity/access, dan Private Trip lifecycle dicocokkan dengan keputusan NUN, API contracts, logical schema/DDL, transaction specs, SG-008, serta implementasi `main`. Seluruhnya baru berstatus cross-audit parsial; route-level trace, complete acceptance/test evidence, dan readiness proof belum ditutup.
