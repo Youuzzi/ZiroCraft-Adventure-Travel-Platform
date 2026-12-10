@@ -384,4 +384,7 @@ Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluru
 - Matriks authorization memperjelas bahwa seluruh permission Restricted Evidence, termasuk file read dan disclosure, bersifat opsional dan tidak aktif pada NUN V1. NUN tidak perlu menentukan grant capability tersebut saat onboarding V1.
 - Workplan SG-001 tidak lagi menyatakan binding Restricted Evidence tersedia/diwajibkan untuk checkout, dan tidak lagi menempatkan evidence storage/scanner pada SG-001. Upload bukti pembayaran/media tetap mengikuti SG-008.
 - Workplan Core Foundation tidak lagi menjadikan Restricted Evidence sebagai fondasi wajib; capability tersebut ditunda dan hanya dapat diaktifkan per instalasi dengan kebutuhan serta policy yang sah.
+
+- Spesifikasi operational readiness membatasi storage RESTRICTED pada instalasi yang secara eksplisit mengaktifkan capability Restricted Evidence; NUN V1 hanya menggunakan storage PUBLIC/PRIVATE untuk purpose media yang dipakai.
+- Dokumen identitas checkout diperjelas sebagai kontrak input NIK dan perlindungan PII, bukan spesifikasi upload atau aktivasi Restricted Evidence. Batas capability generik opsional dijelaskan terpisah.
 - Narasi traceability roster dan bukti implementasi Identity dinormalisasi ke Bahasa Indonesia tanpa mengubah identifier teknis.
