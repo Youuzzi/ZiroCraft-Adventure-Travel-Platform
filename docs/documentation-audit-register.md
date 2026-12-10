@@ -540,3 +540,41 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - AuditEvent sebelumnya tidak membedakan actor manusia dan workload/provider/bootstrap secara eksplisit. Logical Schema, Data Dictionary, DDL, dan Identity Security Spec kini menambahkan `actor_type` + `actor_reference`; HUMAN terikat User, sedangkan SYSTEM_WORKER/PROVIDER/BOOTSTRAP memakai stable reference tanpa User palsu.
 - Ditambahkan action taxonomy untuk RBAC, staff lifecycle, Finance sensitive actions, serta audit payload allowlist dan redaction rules. SEC-AUDIT-001..014 kini didefinisikan untuk actor envelope, request/job correlation, RBAC/Finance payload, secret redaction, allowlist, reason/legal basis, denied/failed outcomes, fail-closed transaction, append-only enforcement, dan audit read boundary.
 - Traceability IAM-010..015 dan INT-005..007 diperbarui. Ini target contract/schema dan acceptance coverage; tidak ada Prisma, migration, database, atau runtime change. Penambahan kolom AuditEvent dan RBAC endpoint harus menjadi migration/runtime PR tersendiri setelah review.
+
+
+## Audit Staff Lifecycle & Session Revocation — 10 Desember 2026
+
+### Temuan dan koreksi
+
+- Katalog lifecycle telah menetapkan User status `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`, tetapi kontrak invitation, activation, reactivation, disable, dan session revocation belum lengkap lintas API/security/traceability.
+- Kontrak API lama masih mencantumkan perubahan `role_permissions` melalui Admin. Dihapus dan diganti read-only role catalog serta grant/revoke assignment `user_roles`; role/permission catalog tetap deployment-managed oleh ZiroCraft.
+- Session revocation belum secara eksplisit mencakup `MFA_PENDING`, atomicity dengan suspend/disable, dan larangan memulihkan session lama saat reactivation.
+- Admin-assisted MFA reset berisiko disamakan dengan recovery-code rotation self-service. Kini dipisahkan sebagai policy gate; tidak ada endpoint atau permission yang boleh digunakan sebelum ZiroCraft menetapkan verifikasi identitas independen, keputusan dual-control, notifikasi out-of-band, session revocation, dan re-enrollment.
+
+### Keputusan kontrak yang dikunci
+
+- Invitation token hash-only, expiry-bound, single-use, email-bound, dapat di-resend/revoke; role assignment terpisah. Tidak ada default password atau Owner account.
+- `INVITED→ACTIVE` hanya melalui invitation acceptance; password setup, token consumption, email verification, status transition, dan AuditEvent atomik.
+- `ACTIVE→SUSPENDED|DISABLED`; `SUSPENDED→ACTIVE|DISABLED`; `DISABLED` terminal. Self-suspend/self-disable ditolak.
+- Suspend/disable mencabut seluruh session termasuk MFA_PENDING dalam transaksi yang sama dengan perubahan status dan AuditEvent. Reactivation tidak memulihkan session lama.
+- `sessions.revoked_at` dan pemeriksaan status User menjadi mekanisme invalidasi kanonis; tidak menambah `auth_epoch` kedua. Tidak ada refresh-token endpoint V1.
+- `identity.session.revoke` ditambahkan untuk revoke-all target user lain. Last privileged operator/bootstrap recovery tetap menjadi deployment/security policy gate sebelum production.
+
+### Dokumen yang diperbarui
+
+- Identity & Security Implementation Specification
+- Authentication & Authorization API
+- API Contracts V1
+- Backend Authorization Matrix
+- Backend Use Case Catalog
+- Backend Testing Specification
+- Backend Data Traceability
+- PostgreSQL Data Dictionary, Logical Schema, dan DDL Design
+
+### Acceptance coverage
+
+- `IAM-LIFE-001..014`
+- `IAM-SESSION-001..008`
+- `IAM-MFA-ADMIN-001..006` (policy gate; bukan bukti implementasi)
+
+**Status:** audit kontrak lintas dokumen selesai untuk staff lifecycle/session revocation. Migration, endpoint runtime, secure notification delivery, E2E, dan production deployment tetap belum diimplementasikan/terverifikasi.
