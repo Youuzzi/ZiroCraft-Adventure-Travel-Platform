@@ -764,3 +764,10 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - Endpoint operator cancellation diselaraskan: `POST /admin/scheduling/departures/{id}/cancel` membuat event + seluruh resolution PENDING untuk Booking dengan allocation ACTIVE; `GET` event membaca status; `POST /admin/scheduling/departure-cancellation-resolutions/{resolutionId}/decision` mencatat pilihan Booker yang diterima offline oleh Admin.
 - Decision endpoint memerlukan fresh MFA step-up, Idempotency-Key, expectedUpdatedAt, reason, dan targetDepartureId hanya untuk RESCHEDULE. Tidak ada public/customer endpoint atau client-supplied refund amount. Target tidak tersedia menghasilkan 409 dan resolution tetap PENDING.
 - API Contracts V1, Scheduling API, Use Case Catalog, Authorization Matrix/Traceability, dan readiness register diselaraskan. Ditambahkan SCH-CANCEL-018.
+
+## Rekonsiliasi API V1 dan Operations V1 — 10 Desember 2026
+
+- Consolidated API V1 diselaraskan dengan dedicated Scheduling/Operations contracts: event creation membuat resolution PENDING set, decision endpoint mengacu pada `resolutionId`, memakai Idempotency-Key/expectedUpdatedAt/fresh step-up, dan tidak ada public resolution endpoint.
+- TripExecution start/complete/abort idempotency, server timestamp, PUBLISHED start guard, command-port orchestration, BookingStatusHistory, dan no automatic commercial side effect after abort diselaraskan lintas API V1, Operations API, use case catalog, authorization, dan traceability.
+- Manifest filter ditegaskan: Booking CONFIRMED + allocation ACTIVE cocok dengan Booking.departure_id + BookingParticipant ACTIVE. Departure History difinalisasi Admin terpisah setelah Departure terminal.
+- Diperbarui error codes untuk execution-start race, stale/non-pending resolution, dan target capacity unavailable. Test SCH-CANCEL-018 menutup Admin resolution API contract.
