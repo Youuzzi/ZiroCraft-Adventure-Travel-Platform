@@ -14,7 +14,7 @@ Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nun
 | Portal admin | Autentikasi, dashboard, katalog, jadwal, pemesanan, pembayaran, operasional, kru, Finance, CMS |
 | Layanan email | Pemberitahuan berdasarkan kejadian |
 | Penyimpanan media | Berkas publik dan privat dengan kontrol akses |
-| Penyedia pembayaran | Integrasi opsional setelah penyedia dan alurnya disepakati |
+| Penyedia pembayaran | Midtrans untuk pembayaran otomatis NUN V1; metode yang ditampilkan mengikuti aktivasi merchant, dan webhook/rekonsiliasi mengikuti kontrak Payment |
 
 ## 3. Prinsip API
 1. Versi awal menggunakan prefix /api/v1.
@@ -126,7 +126,7 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 - Frontend hanya mengakses API, bukan basis data.
 - Notifikasi dipicu setelah kejadian domain berhasil dikomit.
 - Gangguan email tidak membatalkan pemesanan yang sudah tersimpan.
-- Webhook pembayaran harus memverifikasi tanda tangan, memeriksa sumber, menerapkan idempotensi, dan mencatat referensi penyedia.
+- Midtrans adalah provider terpilih untuk NUN V1; integrasi otomatis termasuk scope pembangunan. Aktivasi metode pembayaran bergantung pada verifikasi merchant dan konfigurasi akun NUN; jangan menganggap seluruh metode/refund otomatis tersedia sebelum provider mengaktifkannya. Webhook Midtrans harus memverifikasi signature/authenticity, order/reference, timestamp, status, amount, currency, idempotensi, dan replay protection.
 - Finance mengonsumsi fakta pembayaran otoritatif.
 - Integrasi eksternal memiliki timeout, retry aman, pencatatan kegagalan, dan pengelolaan rahasia.
 
