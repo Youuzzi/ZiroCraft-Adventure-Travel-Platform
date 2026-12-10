@@ -164,7 +164,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - Public response boleh menggunakan ETag yang terikat pada revision/generation tersebut; CDN/browser TTL ditetapkan deployment policy dan tidak boleh mempertahankan data setelah invalidasi. Unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan konten cache lama.
 - Preview Admin tidak pernah memakai public cache dan wajib mengirim `Cache-Control: no-store`.
 
-## 3.2 Invariant publikasi media
+### 3.2 Invariant publikasi media
 
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
