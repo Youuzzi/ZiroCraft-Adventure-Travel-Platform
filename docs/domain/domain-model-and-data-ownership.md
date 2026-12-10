@@ -179,7 +179,7 @@ Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak 
 | ChecklistRecord | Snapshot checklist ON_TRIP/POST_TRIP yang terikat pada TripExecution |
 | CrewProfile | Data kru untuk kebutuhan roster/operasi Departure; bukan katalog profil publik CMS dan bukan User/Admin account |
 | DepartureCrewRosterEntry | Roster administratif CrewProfile per Departure dengan role label bebas, catatan opsional, dan audit; tidak memiliki state konfirmasi atau handoff |
-| CrewAssignment | Fakta kru aktual yang terikat pada TripExecution; independen dari roster Departure dan tanpa source link ke roster |
+| CrewAssignment | Model fakta kru aktual yang sudah ada pada schema; independen dari roster Departure dan tanpa source link. Tidak digunakan/dibuat oleh runtime NUN V1 dan tidak memiliki use case/API V1; tetap deferred di luar scope roster sederhana |
 | OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
 
 Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant immutable yang menyimpan referensi peserta terdaftar saja. Snapshot tidak membedakan hadir/tidak hadir atau benar-benar berangkat, dan tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
