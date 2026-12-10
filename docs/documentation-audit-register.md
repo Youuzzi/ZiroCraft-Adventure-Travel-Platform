@@ -484,3 +484,15 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Kontrak diperjelas: untuk setiap PaymentException, SUM(PaymentExceptionApplication.applied_amount) + SUM(PaymentExceptionResolution.resolved_amount untuk RETURN_FUNDS) tidak boleh melebihi `received_amount`. Validasi dilakukan atomik dengan lock row exception; idempotency/unique source reference mencegah double disposition. CLOSE_DUPLICATE/CLOSE_INVALID tidak mengalokasikan atau mengembalikan dana.
 - Ditambahkan PAY-EXCEPTION-013..014 untuk batas disposition kumulatif dan race/replay. Transaction Specification, API contract, Data Dictionary, DDL Design, Backend Testing Specification, dan audit register diperbarui.
 - Ini adalah koreksi target contract dan acceptance coverage; tidak menyatakan migration/runtime sudah ada. Perubahan docs-only, tanpa Prisma, migration, database, atau runtime.
+
+
+### Audit Finance reconciliation — 10 Desember 2026
+
+- PAY-009/FIN-005 traceability sebelumnya menyebut PaymentTransaction, RefundPayout, dan ReconciliationRecord, tetapi API hanya mengizinkan paymentTransactionId; skema hanya mengikat payment_transaction_id. Refund payout sukses belum dapat direkonsiliasi sebagai arus keluar walau tercantum sebagai source domain.
+- ReconciliationRecord belum memiliki statement-line identity yang unik/idempoten. Dengan demikian kontrak belum cukup untuk mencegah satu baris mutasi bank/provider dipasangkan ke beberapa source atau request bersamaan.
+- Backend Testing Specification belum mendefinisikan PAY-RECON-001..008 maupun FIN-RECON-001..010 yang dirujuk traceability.
+- Kontrak kini membatasi source pada tepat satu PaymentTransaction committed untuk inflow atau RefundPayout sukses untuk outflow; statement-line tuple provider/account/reference unik; replay identik idempoten; source currency cocok; cumulative partial reconciliation tidak melebihi nominal sumber di bawah lock.
+- ReconciliationRecord ditegaskan sebagai immutable match/snapshot, bukan fakta kas, tidak mengubah Payment/Refund/Booking, dan tidak masuk penjumlahan recognized cash. Failed/PENDING payout attempts bukan outflow. PaymentException yang telah diaplikasikan tidak dihitung ulang sebagai receipt terpisah.
+- Unmatched/duplicate/mismatch hanya menghasilkan discrepancy/audit finding. Koreksi membutuhkan reversal/unmatch eksplisit dan audit; penyelesaian yang mengubah fakta harus lewat owning Payment/Refund/PaymentException use case.
+- PAY-RECON-001..008 dan FIN-RECON-001..010 kini didefinisikan pada Backend Testing Specification; API, transaction spec, use-case, traceability, authorization, Data Dictionary, dan DDL diselaraskan.
+- Ini koreksi target contract/acceptance coverage saja. PaymentException RETURN_FUNDS tetap merupakan disposition terpisah dan bukan RefundPayout; model canonical successful return-payment masih perlu ditetapkan sebelum metrik outgoing kas memasukkannya. Tidak ada perubahan Prisma, migration, database, atau runtime.
