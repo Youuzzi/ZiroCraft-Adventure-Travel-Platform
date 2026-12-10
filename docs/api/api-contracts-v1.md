@@ -353,7 +353,7 @@ Permission bersifat granular dan tidak diwariskan secara implisit. CMS Editor ti
 
 Password reset bersifat self-service untuk User ACTIVE dengan email verified. Request selalu memberi response generik, reset token hash-only/single-use/expiry 15 menit, dan reset confirmation mengubah password + mencabut semua session + menulis AuditEvent secara atomik. Reset tidak mengubah MFA; user wajib menyelesaikan MFA pada login berikutnya. Password change memerlukan current password dan fresh TOTP step-up bila MFA enabled. Tidak ada Admin password reset endpoint.
 
-First Owner dibuat hanya melalui one-time ZiroCraft deployment/bootstrap command, bukan public signup atau endpoint HTTP. Command memberi grant Owner fixed dari deployment role catalog, membuat invitation, dan mencatat BOOTSTRAP AuditEvent; password ditetapkan melalui invitation acceptance. Last privileged operator recovery memakai break-glass runbook dua-orang yang disetujui ZiroCraft; bukan bypass API. Runbook, tooling, dan dual-control evidence tetap production gate.
+First Owner dibuat hanya melalui one-time ZiroCraft deployment/bootstrap command, bukan public signup atau endpoint HTTP. Command memberi grant Owner fixed dari deployment role catalog, membuat invitation, dan mencatat BOOTSTRAP AuditEvent; password ditetapkan melalui invitation acceptance. Setelah aktivasi, hanya MFA enrollment/verification dan logout/session endpoints yang diizinkan sampai TOTP terverifikasi; privileged permission ditolak. Last privileged operator recovery memakai break-glass runbook dua-orang yang disetujui ZiroCraft; bukan bypass API. Runbook, tooling, dan dual-control evidence tetap production gate.
 
 ### 9.1 Batas lifecycle User dan MFA Admin
 
