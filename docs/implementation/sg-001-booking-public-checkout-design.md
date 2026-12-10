@@ -240,3 +240,15 @@ Perubahan ini merupakan migration additive/forward-only terhadap database yang s
 ## Catatan rekonsiliasi database DP
 
 Keputusan produk V1 adalah DP tepat 50%, bukan DP minimal 50%. Audit `main` menemukan CHECK `payment_obligations_deposit_amount_ck` masih mengizinkan nilai lebih besar dari 50% selama di bawah 100%. Karena itu migration SG-001 historis tidak boleh diedit; migration additive sebelum runtime Booking wajib mengganti CHECK dengan equality terhadap `ROUND(amount_due * 0.50, 2)`, setelah preflight fail-closed untuk kewajiban lama yang tidak sesuai. FULL tetap 100% dengan `deposit_amount IS NULL`. Behavior probe harus membuktikan 50.00% diterima dan nilai di bawah maupun di atas 50% ditolak.
+
+## Audit konsistensi field peserta dan invariant SG-001 — 10 Desember 2026
+
+Audit terhadap Prisma schema dan SQL migration pada main menetapkan batas implementasi berikut:
+- Payload API menerima NIK sebagai string 16 digit. Persistence Prisma tidak memiliki kolom plaintext nik; nilai disimpan pada BookingParticipant.identity_reference_ciphertext Bytes?. SQL SG-001 hanya memeriksa ciphertext tidak null/tidak kosong untuk intake versi 1. Validasi format tepat 16 digit dan enkripsi sebelum persistence adalah tanggung jawab aplikasi; jangan mengklaim SQL CHECK memvalidasi digit NIK.
+- date_of_birth disimpan sebagai DATE dan diwajibkan untuk intake versi 1. Tidak ditemukan CHECK SQL yang menghitung usia minimal 17 tahun. Backend wajib menghitung usia server-side pada waktu checkout dan menolak usia di bawah 17; jangan menghitung dari jam browser atau mengklaim constraint database sudah menegakkannya.
+- gender_code memiliki CHECK SQL MALE/FEMALE. ktp_address_ciphertext adalah alamat sesuai KTP yang diketik peserta dan dienkripsi, bukan foto/scan KTP. Emergency contact name, relationship, dan phone wajib pada intake versi 1; health_notes_ciphertext tetap opsional.
+- Status booking_participants pada integrity migration saat ini hanya mengizinkan ACTIVE. Target lifecycle ACTIVE/CANCELLED/FORFEITED serta scope cancellation per peserta belum tersedia dan memerlukan migration additive. Jangan menulis seolah lifecycle tersebut sudah berjalan di main.
+- DP tepat 50% merupakan aturan bisnis V1, tetapi SQL efektif setelah urutan migration main saat ini masih mengizinkan 50% sampai kurang dari 100%. Integrity migration awal memang equality 50%, namun SG-001 menimpa CHECK tersebut dengan rentang. Migration additive harus mengembalikan equality; preflight fail-closed jika ada PaymentObligation historis yang tidak cocok. Riwayat transaksi/nominal tidak boleh diubah otomatis.
+- Catalog assertion saat ini juga memvalidasi CHECK rentang dan behavior probe di dalamnya menerima 50.01% serta 99.99%. Perbarui assertion agar memeriksa equality dan probe batas agar hanya 50.00% diterima untuk DEPOSIT_AND_BALANCE; 49.99%, 50.01%, 99.99%, 100%, dan NULL harus ditolak. FULL tetap 100% dengan deposit_amount NULL.
+
+Semua butir di atas adalah hasil audit source main, bukan klaim implementasi runtime. Perubahan pada PR Docs-First tetap dokumentasi saja.
