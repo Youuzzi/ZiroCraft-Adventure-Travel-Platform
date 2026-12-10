@@ -53,7 +53,7 @@
 | `identity.user.invite` | Mengundang staf | Hanya role/permission yang boleh didelegasikan oleh actor |
 | `identity.user.manage` | Suspend/disable/activate sesuai lifecycle | Tidak boleh mengubah system role atau menaikkan privilege sendiri |
 | `identity.role.read` | Membaca role/permission mapping | Tidak menampilkan secret |
-| `identity.role.manage` | Mengubah role grants | Step-up; larang self-escalation dan privilege grant di luar delegation boundary |
+| `identity.role.manage` | Grant/revoke role yang sudah ada untuk user lain | Fresh step-up + reason + Idempotency-Key; role harus explicitly delegable; seluruh permission role target berada dalam delegation ceiling actor; self-target/self-grant ditolak; audit atomik; tidak dapat mengubah roles/permissions/role_permissions catalog |
 | `cms.page.read` | Membaca page/revision Admin | Draft hanya untuk actor dengan permission; preview terpisah |
 | `cms.page.create` | Membuat page draft | Template dan field allowlist |
 | `cms.page.update` | Mengubah draft | Expected revision dan owner/resource check |
@@ -169,6 +169,16 @@
 | `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
 | `evidence.disclose` | Mengungkapkan Restricted Evidence kepada penerima berwenang bila capability diaktifkan | Opsional; verifikasi kewenangan/dasar hukum, subject scope, dan penerima; audit sebelum/bersamaan disclosure; tidak diaktifkan pada NUN V1 |
 
+### 3.1 Kontrak delegation dan role lifecycle
+
+- `identity.role.read` hanya membaca katalog role/permission yang aman dan current grants; tidak menampilkan secret atau data internal.
+- `identity.role.manage` hanya mengelola assignment `user_roles` untuk role yang sudah ada. Role/permission catalog dan `role_permissions` dikelola ZiroCraft melalui deployment seed/migration, bukan Admin runtime.
+- Actor hanya boleh memberikan role yang tercantum dalam delegation allowlist dan seluruh permission efektif role target harus berada di dalam delegation ceiling actor. Permission `identity.role.manage` sendiri tidak berarti boleh mendelegasikan semua role.
+- Grant/revoke ke akun sendiri ditolak. Target harus user yang ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak memperoleh effective permissions.
+- Grant/revoke memerlukan fresh TOTP step-up dari session yang sama (maksimum 300 detik), reason, Idempotency-Key, scope check, dan AuditEvent dalam transaksi yang sama.
+- Revoke menghapus current assignment dan harus membuat effective permission tidak berlaku pada request berikutnya; cache harus di-invalidate atau divalidasi dengan permission version.
+- `user_roles` adalah current-state relation; AuditEvent menjadi histori append-only. Jangan menghapus atau mengubah AuditEvent ketika grant dicabut.
+
 ## 4. Rekomendasi pemisahan kontrol (bukan penetapan role final NUN)
 
 Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan pernyataan bahwa NUN telah menyetujui nama role atau siapa yang akan memegangnya.
@@ -246,6 +256,9 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Payment verifier mencoba approve/payout refund tanpa permission terpisah → deny.
 - Manifest reader mencoba full identity/evidence → masked/deny.
 - User mencoba mengubah permission dirinya melewati delegation boundary → deny.
+- Actor mencoba grant role yang tidak dapat didelegasikan atau yang permission set-nya melampaui delegation ceiling → deny.
+- Admin mencoba mengubah role/permission catalog atau role_permissions melalui runtime API → deny.
+- Role revoke harus menghilangkan effective permission pada request berikutnya; stale permission cache tidak boleh mempertahankan akses.
 - Public client mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
 - Worker identity mencoba endpoint Admin manusia atau operasi di luar job scope → deny.
 - Missing/stale step-up pada aksi sensitif → deny.
