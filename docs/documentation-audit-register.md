@@ -1041,3 +1041,12 @@ User mendelegasikan keputusan desain engineering untuk jadwal retensi data Booki
 - LegalHoldSubject kini menunjuk `retention_subject_id` melalui FK langsung dan UNIQUE `(legal_hold_case_id,retention_subject_id)`; polymorphic `subject_type/subject_id` tidak lagi menjadi target desain.
 - Acceptance RETENTION-WORKER-005..010 tetap specification-only. Migration, worker runtime, historical backfill, Legal Hold locking, outbox propagation, dan executable tests masih OPEN — ENGINEERING. Durasi dan legal basis tetap menunggu persetujuan NUN/legal owner.
 - Inventaris audit tidak dinaikkan; perubahan ini merupakan rekonsiliasi lintas-dokumen atas keputusan engineering yang sudah dibuat, bukan bukti implementasi.
+
+
+## Cross-audit Legal Hold / Retention concurrency — 11 Desember 2026
+
+- Gap ditemukan: kontrak sebelumnya mensyaratkan recheck Legal Hold, tetapi belum menyatukan urutan lock untuk worker, pembuatan hold, dan penutupan hold. Urutan kanonis sekarang: RetentionSubject (UUID menaik untuk batch) → LegalHoldSubject → LegalHoldCase; worker mengklaim RetentionAssignment secara terpisah sebelum mengunci subject.
+- Titik linearization ditetapkan: hold yang commit sebelum destructive DB commit menghentikan tindakan DB; hold yang commit setelahnya tidak membalikkan DB commit, tetapi propagation consumer wajib recheck sebelum setiap target eksternal dan menahan target yang belum diproses. Tidak ada klaim bahwa Legal Hold memulihkan data yang sudah dihapus.
+- DB mutation, source-pointer detachment, AuditEvent, assignment PROPAGATION_PENDING, dan Outbox intent merupakan satu transaksi. External I/O tidak dilakukan sambil memegang lock. Assignment COMPLETED hanya setelah seluruh target terkonfirmasi; hold selama propagation menempatkan assignment ON_HOLD.
+- Acceptance ditambahkan untuk create-vs-worker, close-vs-worker, hold di antara DB commit dan external propagation, multi-subject ordering, serta outbox replay.
+- Kontrak lock, lifecycle, API, DDL/data dictionary, logical schema, dan backend tests direkonsiliasi. Ini tetap desain/acceptance specification; tidak ada worker/migration/runtime yang diklaim selesai. Inventaris audit tidak dinaikkan.
