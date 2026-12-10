@@ -227,6 +227,7 @@ Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan over
 | SG004-ROSTER-008 — idempotency create/update/delete | API + PostgreSQL | Replay Idempotency-Key/payload sama untuk POST/PUT/DELETE tidak menggandakan efek atau AuditEvent; key sama dengan payload berbeda menghasilkan conflict; update tetap memeriksa `expectedVersion` |
 | SG004-ROSTER-009 — permission dan resource scope | API/keamanan | Read hanya dengan `operations.crew.roster.read`; mutasi hanya dengan `operations.crew.roster.manage`; scope Departure/installation ditegakkan dan default deny |
 | SG004-ROSTER-010 — role label uniqueness dan active profile race | PostgreSQL concurrency | Normalisasi `lower(btrim(roleLabel))` mencegah entri aktif duplikat; penambahan/pergantian profil mengunci dan memvalidasi CrewProfile ACTIVE sehingga race deactivation tidak menghasilkan assignment invalid |
+| SG004-ROSTER-011 — deactivation dengan roster aktif | API + PostgreSQL concurrency | Deaktivasi CrewProfile ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada roster aktif; setelah Admin menghapus seluruh entri, deactivation dapat commit; race add/change roster vs deactivate diserialisasi oleh lock CrewProfile dan tidak meninggalkan referensi aktif ke profil nonaktif |
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
