@@ -107,11 +107,11 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Cross-audit checkout tanpa upload KTP selesai; audit integrasi frontend penuh masih berjalan |
 | `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Cross-audit KTP cleanup/catalog/behavior gates selesai; audit traceability penuh masih berjalan |
 | `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Belum diaudit penuh |
-| `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Cross-audit batas RestrictedEvidence vs MediaAsset selesai; audit SG-008 penuh masih berjalan |
-| `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Cross-audit pemisahan RestrictedEvidence/MediaAsset selesai; audit runtime media penuh masih berjalan |
-| `implementation/sg-008-runtime-implementation-plan.md` | Tahapan runtime, dependency, acceptance evidence | Belum diaudit penuh |
+| `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Cross-audit 9 reference paths/13 triggers dan PaymentExceptionReturnPayoutAttempt binding direkonsiliasi; audit penuh masih berjalan |
+| `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Cross-audit proof upload route/target diselaraskan ke payout attempt; audit runtime/media penuh masih berjalan |
+| `implementation/sg-008-runtime-implementation-plan.md` | Tahapan runtime, dependency, acceptance evidence | Cross-audit trigger inventory 13 dan typed proof target direkonsiliasi; audit plan penuh masih berjalan |
 | `implementation/schema-design-reconciliation-identity-and-roster.md` | Identity abstraction, roster persistence, migration | Belum diaudit penuh |
-| `implementation/schema-gap-resolution-blueprint.md` | Schema gaps, safe migration, dependencies | Belum diaudit penuh |
+| `implementation/schema-gap-resolution-blueprint.md` | Schema gaps, safe migration, dependencies | Cross-audit PAY-EXCEPTION typed upload target diperbaiki ke payout attempt; audit gap/migration penuh masih berjalan |
 | `implementation/v1-implementation-workplan.md` | Urutan modul, dependencies, gates, scope | Belum diaudit penuh |
 | `implementation/README.md` | Indeks dan urutan baca spesifikasi implementasi | Belum diaudit penuh |
 
