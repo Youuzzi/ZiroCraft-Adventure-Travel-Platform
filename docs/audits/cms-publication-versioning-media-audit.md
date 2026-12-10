@@ -1,6 +1,6 @@
 # Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-> Invariant publikasi dan media CMS saat ini sudah selaras dengan Prisma schema dan rangkaian migration. Persyaratan implementasi runtime dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
+> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile merupakan target additive yang belum tersedia pada Prisma/migration/runtime main; aturan targetnya dirinci terpisah di bawah. Persyaratan runtime dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
 
 ## 1. Model dan ownership yang berlaku
 
@@ -9,6 +9,7 @@
 | Static Page | CMS | Page.current_draft_revision_id dan Page.published_revision_id; konten pada PageRevision.content_snapshot |
 | Global site configuration | CMS | SiteConfiguration.current_draft_revision_id dan published_revision_id; snapshot pada SiteConfigurationRevision |
 | Travel product / trip detail | Catalog | TravelProduct.current_draft_revision_id dan published_revision_id; snapshot pada TravelProductRevision |
+| Team Directory | CMS | TeamMemberProfile + TeamMemberProfileRevision + TeamMemberProfileRevisionMedia (target additive; belum ada pada main) |
 | Media binary | Media subsystem | MediaAsset metadata + revision-specific association; binary pada object storage |
 
 ### Temuan schema yang sudah ditutup
@@ -33,15 +34,15 @@
 
 ## 3. Lifecycle revision
 
-- Owner status: DRAFT, PUBLISHED, UNPUBLISHED.
-- Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
+- Page/SiteConfiguration/TravelProduct owner status: DRAFT, PUBLISHED, UNPUBLISHED. TeamMemberProfile tidak memakai status tersebut; target lifecycle-nya ACTIVE, INACTIVE, ARCHIVED.
+- Revision status untuk owner revisioned: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
 - Satu owner hanya boleh memiliki satu DRAFT revision aktif.
-- Owner DRAFT harus memiliki current_draft_revision_id yang menunjuk revision DRAFT.
-- Owner PUBLISHED/UNPUBLISHED harus memiliki published_revision_id yang menunjuk revision PUBLISHED.
+- Untuk Page/SiteConfiguration/TravelProduct, owner DRAFT harus memiliki current_draft_revision_id yang menunjuk revision DRAFT; owner PUBLISHED/UNPUBLISHED harus memiliki published_revision_id yang menunjuk revision PUBLISHED.
+- Untuk TeamMemberProfile target additive, aggregate ACTIVE/INACTIVE mempertahankan published_revision_id yang menunjuk revision PUBLISHED; ARCHIVED terminal. Aggregate INACTIVE dapat diaktifkan kembali memakai published pointer yang sama setelah validasi ulang media.
 - Published/SUPERSEDED revision immutable.
 - Edit published content membuat draft revision baru; published pointer tidak berubah sampai publish.
 - Publish mengunci owner dan revision, validasi expected revision/template/media, mempromosikan revision, memperbarui owner pointers, dan menulis AuditEvent + OutboxMessage dalam transaksi yang sama.
-- Unpublish mengubah owner status tanpa menghapus published revision/history.
+- Unpublish Page/SiteConfiguration/TravelProduct mengubah owner status tanpa menghapus published revision/history. Unpublish TeamMemberProfile mengubah aggregate menjadi INACTIVE dengan published pointer tetap; archive menjadi ARCHIVED tanpa menghapus histori.
 - Slug rename membuat SlugRedirect; perubahan isi draft tidak boleh mengubah route secara diam-diam.
 
 ## 4. Batas template tetap
@@ -60,11 +61,11 @@
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
 - scan_status dan visibility independen. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
-- Public delivery mensyaratkan purpose CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role yang diizinkan template, dan owner status PUBLISHED.
+- Public delivery mensyaratkan purpose CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, scan_status CLEAN, visibility PUBLIC, association ke revision yang sedang published, dan usage role yang diizinkan. Page/SiteConfiguration/TravelProduct harus berstatus PUBLISHED; TeamMemberProfile harus ACTIVE dengan published pointer yang tepat menunjuk revision pemilik media.
 - Payment proof, refund payout proof, expense attachments, Restricted Evidence, dan private crew docs tidak boleh keluar melalui CMS public response atau CMS Media Library. Restricted Evidence generik hanya dapat diakses melalui API khusus dengan granular RBAC jika policy instalasi memang mewajibkannya; NUN V1 tidak mengumpulkan foto/scan KTP dan tidak memiliki alur pencarian atau pembukaan KTP.
 - Asset tanpa relation/provenance yang dapat dibuktikan tidak boleh otomatis diklasifikasikan CMS_CONTENT, CATALOG_CONTENT, atau purpose lain. Unclassified assets tetap blocked sampai ditinjau; cross-purpose references harus di-split.
-- Client tidak dapat mengubah scan status. Hanya authenticated scanner worker/callback yang boleh memindahkan state.
-- Revision-media FK menggunakan RESTRICT. Historical references tidak boleh rusak akibat detach/delete.
+- Client tidak dapat mengubah scan status. Hanya authenticated scanner worker/callback yang boleh memindahkan state. Perubahan scan state setelah publikasi harus segera menutup delivery bila bukan CLEAN dan memicu invalidasi cache/delivery melalui Outbox.
+- Revision-media FK menggunakan RESTRICT. Historical references tidak boleh rusak akibat detach/delete. Untuk TeamMemberProfile, perubahan/detach asosiasi pada draft dilakukan dengan membuat revision pengganti; association row revision lama tidak diubah in-place.
 - Orphan cleanup/physical object deletion harus memeriksa seluruh domain references dan retention/legal hold melalui worker/outbox.
 
 ## 6. Keputusan engineering sebelum runtime
