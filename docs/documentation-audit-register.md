@@ -674,3 +674,11 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Ditemukan satu keputusan bisnis belum eksplisit: unpaid remainingAmount peserta CANCELLED sebelum H-3 dikeluarkan dari BALANCE rombongan atau tetap ditagih sebagai bagian Booking. Pertanyaan ini ditambahkan ke Register Keputusan Bisnis; perhitungan balance kasus tersebut menjadi decision gate sampai NUN menjawab.
 - Acceptance tests PAY-BALANCE-001..004 ditambahkan dan PAY-001..002 traceability diperbarui. Tidak ada participant-level PaymentObligation atau provider transaction baru.
 - Perubahan docs-only; tidak ada Prisma, migration, database, runtime, atau Rush/tooling changes.
+
+## Rekonsiliasi lanjutan BALANCE setelah participant lifecycle — 10 Desember 2026
+
+- Seluruh referensi BALANCE yang sebelumnya selalu memakai `amount_due - deposit_amount` diperbarui: gross PaymentObligation tetap snapshot, sedangkan BALANCE/Finance outstanding memakai collectibleBalance peserta ACTIVE setelah lifecycle diterapkan.
+- H-3 forfeiture mengeluarkan unpaid remainingAmount peserta FORFEITED dari collectibleBalance; paid-share tetap tercatat hangus. Tidak ada participant-level PaymentObligation atau transaksi provider individual.
+- Status PaymentObligation tetap menunjukkan coverage cash terhadap gross amount_due; UI/API wajib membedakannya dari collectibleBalance agar tidak menyajikan gross gap sebagai tagihan yang masih dapat ditagih.
+- Pertanyaan unpaid share peserta CANCELLED sebelum H-3 ditambahkan sebagai OPEN DECISION pada Register Keputusan Bisnis. PAY-BALANCE-001..004 didefinisikan dan ditautkan ke PAY-001..002.
+- Perubahan docs-only; tidak ada schema/runtime/migration/database/tooling changes.
