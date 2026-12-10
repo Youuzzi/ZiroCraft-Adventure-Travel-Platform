@@ -51,7 +51,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Belum diaudit penuh |
+| `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Cross-audit module ownership, database-per-client, Operations/Crew boundaries, TeamMemberProfile vs execution CrewAssignment, engineering vs onboarding gates, dan Docs-First readiness; architecture-to-schema/runtime traceability serta deployment review masih perlu audit penuh |
 | `architecture/deployment-and-data-isolation.md` | Database-per-client, konfigurasi, deployment, backup/recovery | Audit penuh selesai; detail provider/infrastruktur tetap pending sesuai klasifikasi onboarding/deployment |
 | `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Audit penuh selesai; CI aktif diverifikasi terhadap workflow, format check belum menjadi step CI |
 | `architecture/prisma-schema-implementation-status.md` | Akurasi status schema/migration terhadap branch main | Audit penuh selesai; 100 Prisma models dan 8 migrations diverifikasi terhadap main; SG-008 trigger families diklasifikasikan ulang |
@@ -77,7 +77,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Belum diaudit penuh |
+| `api/api-and-integration-requirements.md` | Kebutuhan API, consumer, integration boundary | Cross-audit checkout participants[]/Booker attestation, FULL/DP 50%, H-3, expiry 15 menit, Midtrans webhook/late payment, manual WhatsApp boundary, typed reconciliation/refund facts; OpenAPI/consumer contract dan semua route masih perlu audit penuh |
 | `api/api-contracts-v1.md` | Indeks kontrak, convention, endpoint inventory | Cross-audit endpoint Booking/Payment/Operations/Finance/Identity, permission boundaries, Restricted Evidence exclusions, dan RETURN_FUNDS source; bagian Identity 9.1/9.2 diurutkan; seluruh route/response masih perlu audit penuh |
 | `api/api-contracts-booking-payment-v1.md` | Booking, checkout, payment, refund API | Cross-audit checkout NIK-only, FULL/DP 50%, expiry 15 menit, H-3 forfeiture, gross obligation vs collectibleBalance, participant refund/reschedule, dan typed RETURN_FUNDS proof; section 4.1.1 diposisikan ulang dan definisi status duplikat dibersihkan; full route review masih berjalan |
 | `api/api-contracts-cms-catalog-scheduling-v1.md` | CMS, Catalog, Pricing, Scheduling API | Cross-audit parsial: Team Directory endpoint, permission, preview, media, published CTA, dan cache contract dicocokkan dengan CMS runtime, Team Profile spec, authorization, traceability, dan test CMS-TEAM-001..025; seluruh Catalog/Pricing/Scheduling route belum diaudit penuh |
@@ -103,16 +103,16 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Audit penuh selesai; NIK typed/encrypted/masked, tidak ada foto KTP/checkout upload, Restricted Evidence generik terpisah dan opsional |
 | `implementation/team-guide-profile-specification.md` | Direktori publik tim/pemandu, CMS management, profile detail, WhatsApp CTA | Audit penuh selesai; TeamMemberProfile terpisah dari CrewProfile, CTA/permissions/media/schema/API selaras; rating/review validation direkonsiliasi |
 | `implementation/sg-001-booking-public-checkout-design.md` | Anonymous checkout, Booker, participant, intake | Cross-audit checkout tanpa upload/evidence dan legacy SQL dependency selesai; review SG-001 penuh masih berjalan |
-| `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Belum diaudit penuh |
+| `implementation/sg-001-runtime-implementation-specification.md` | Checkout runtime boundaries dan acceptance | Cross-audit anonymous checkout/access grants, participants[]/NIK-only, no KTP upload/attendance, fixed DP 50%, 15-minute initial expiry, H-3 forfeiture, late-payment reconciliation, and Private Offer acceptance; full DTO/error/transaction trace remains open |
 | `implementation/sg-001-sg-008-frontend-integration-specification.md` | Frontend contracts, privacy, upload flows | Cross-audit checkout tanpa upload KTP selesai; audit integrasi frontend penuh masih berjalan |
 | `implementation/sg-001-sg-008-documentation-and-test-traceability.md` | Traceability dan completion gates SG-001/008 | Cross-audit KTP cleanup/catalog/behavior gates selesai; audit traceability penuh masih berjalan |
 | `implementation/sg-004-minimal-departure-crew-roster-specification.md` | Roster lifecycle, API/UI, history, audit | Cross-audit memastikan roster sederhana tanpa CrewAssignment actual/planned lifecycle atau handoff; full schema/API/UI review pending |
 | `implementation/sg-008-cms-media-purpose-isolation-design.md` | Media purpose, visibility, ownership, policy | Cross-audit 9 reference paths/13 triggers dan PaymentExceptionReturnPayoutAttempt binding direkonsiliasi; audit penuh masih berjalan |
 | `implementation/sg-008-media-runtime-implementation-specification.md` | Storage, scanner, delivery, cleanup, security | Cross-audit proof upload route/target diselaraskan ke payout attempt; audit runtime/media penuh masih berjalan |
 | `implementation/sg-008-runtime-implementation-plan.md` | Tahapan runtime, dependency, acceptance evidence | Cross-audit trigger inventory 13 dan typed proof target direkonsiliasi; audit plan penuh masih berjalan |
-| `implementation/schema-design-reconciliation-identity-and-roster.md` | Identity abstraction, roster persistence, migration | Belum diaudit penuh |
+| `implementation/schema-design-reconciliation-identity-and-roster.md` | Identity abstraction, roster persistence, migration | Cross-audit KTP_FRONT/temporary upload legacy cleanup vs NIK-only policy, encrypted registered address retention, additive identity abstraction, Departure roster vs execution CrewAssignment, and roster-empty execution; complete migration/preflight/catalog evidence still needs full audit |
 | `implementation/schema-gap-resolution-blueprint.md` | Schema gaps, safe migration, dependencies | Cross-audit PAY-EXCEPTION typed upload target diperbaiki ke payout attempt; audit gap/migration penuh masih berjalan |
-| `implementation/v1-implementation-workplan.md` | Urutan modul, dependencies, gates, scope | Belum diaudit penuh |
+| `implementation/v1-implementation-workplan.md` | Urutan modul, dependencies, gates, scope | Cross-audit workstream status against main/schema, Docs-First gate, SG-001/SG-004/SG-008 blockers, no PRE_TRIP/attendance, Team Directory, Finance exception-return and coordinated release gates; dependency DAG and all module readiness proofs still need full audit |
 | `implementation/README.md` | Indeks dan urutan baca spesifikasi implementasi | Audit penuh selesai; indeks implementasi dan semua rujukan relatif cocok dengan dokumen aktual; Docs-First gate tetap eksplisit |
 
 ### Audit dan referensi
@@ -120,11 +120,11 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
 | `audits/README.md` | Indeks audit dan status tindak lanjut | Audit penuh selesai; contoh blocker refund lama dikoreksi karena refund schedule telah CONFIRMED dan tidak menghalangi desain V1 |
-| `audits/cms-publication-versioning-media-audit.md` | CMS revision, publication, media, public delivery | Belum diaudit penuh |
+| `audits/cms-publication-versioning-media-audit.md` | CMS revision, publication, media, public delivery | Cross-audit Page/SiteConfiguration/TravelProduct vs additive TeamMemberProfile lifecycle, immutable revision/media, CLEAN+PUBLIC delivery, pointer/cache invalidation, and SG-008 purpose/claim boundaries; full catalog/API/acceptance evidence remains open |
 | `audits/departure-trip-execution-lifecycle-audit.md` | Departure, execution, roster, history lifecycle | Cross-audit ABORTED SOP internal dan CrewAssignment schema deferred di luar V1; audit lifecycle penuh masih berjalan |
-| `audits/finance-outbox-reconciliation-audit.md` | Finance facts, Outbox, reconciliation | Belum diaudit penuh |
-| `audits/identity-access-audit-trail.md` | Identity/access, auditability, sensitive actions | Belum diaudit penuh |
-| `audits/private-trip-request-offer-lifecycle-audit.md` | PrivateTripRequest/Offer lifecycle dan conversion | Belum diaudit penuh |
+| `audits/finance-outbox-reconciliation-audit.md` | Finance facts, Outbox, reconciliation | Cross-audit participant allocation/collectibleBalance, cancellation/refund/forfeiture, Expense/adjustment boundaries, canonical PaymentException RETURN_FUNDS cash-out, typed reconciliation sources, Outbox and Notification; added explicit PaymentException lock path; full DDL/API/test coverage remains open |
+| `audits/identity-access-audit-trail.md` | Identity/access, auditability, sensitive actions | Cross-audit staff-only identity vs anonymous Booker/participant, TOTP/recovery/step-up, NIK encryption/masking/redaction, Restricted Evidence exclusion from NUN V1, Owner provisioning and operational gates; route-level authorization and full E2E evidence remain open |
+| `audits/private-trip-request-offer-lifecycle-audit.md` | PrivateTripRequest/Offer lifecycle dan conversion | Cross-audit Request/Offer snapshot/composite constraints, no capacity hold before acceptance, Request-scoped grant, Offer expiry/acceptance lock order, atomic Booking/Departure/GROUP allocation, participants[]/Booker attestation and payment contract; full API/DB concurrency evidence remains open |
 | `reference-research/tiga-dewa-adventure-analysis.md` | Referensi eksternal, fakta vs asumsi, relevansi | Audit penuh selesai; fakta referensi dipisahkan dari scope NUN; rekomendasi artikel/blog ditegaskan di luar V1 |
 | `website/public-website-information-architecture.md` | Sitemap, page ownership, route, public content | Audit penuh selesai; public/admin routes, Team Directory, private access grants, Finance origin, dan out-of-scope selaras |
 
@@ -826,6 +826,9 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Audit silang sisa sembilan dokumen: arsitektur backend, API/integrasi, SG-001 runtime, schema identity/roster, workplan V1, CMS publication/media, Finance/Outbox/reconciliation, Identity/access, dan Private Trip lifecycle dicocokkan dengan keputusan NUN, API contracts, logical schema/DDL, transaction specs, SG-008, serta implementasi `main`. Seluruhnya baru berstatus cross-audit parsial; route-level trace, complete acceptance/test evidence, dan readiness proof belum ditutup.
+- Finance audit diperbaiki agar batas domain mencakup canonical `PaymentExceptionResolution RETURN_FUNDS`, typed reconciliation source, dan jalur lock PaymentException → payout attempt → upload intent → media → resolution; attempt PENDING/UNKNOWN/FAILED bukan cash-out. Perubahan menyelaraskan audit dengan transaction spec, API Operations/Finance, DDL, dan SG-008.
 
 - Audit CMS runtime menemukan referensi SG-008 yang mencampur sembilan association/reference paths dengan jumlah purpose-association triggers. CMS runtime kini menyatakan sembilan paths/13 triggers baseline, lima purpose-association triggers, dan Team Directory menambah path kesepuluh/trigger keenam; PaymentException typed claim tetap financial-claim validation terpisah.
 
