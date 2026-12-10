@@ -97,7 +97,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - Aktor/permission untuk menyetujui pembatalan dan refund ditetapkan melalui desain RBAC dan separation of duties oleh ZiroCraft; tidak menjadi pertanyaan desain untuk NUN.
 - Aturan uang dan aturan kapasitas tetap terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
 
-## 4.6 Profil Tim dan Pemandu — tambahan scope 10 Desember 2026
+### 4.6 Profil Tim dan Pemandu — tambahan scope 10 Desember 2026
 
 - [x] Keputusan scope V1 disetujui Owner dan termasuk nilai proyek Rp7.800.000; profil dikelola Admin sebagai konten CMS terstruktur.
 - [x] Bentuk aggregate konseptual ditetapkan: `TeamMemberProfile`, `TeamMemberProfileRevision`, dan `TeamMemberProfileRevisionMedia`; terpisah dari `CrewProfile` dan `DepartureCrewRosterEntry`.
