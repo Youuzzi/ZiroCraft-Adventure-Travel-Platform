@@ -100,6 +100,8 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 |---|---|---|---|---|
 | `GET /public/site` | Header/footer, navigasi, metadata global published | — | `siteConfiguration` snapshot | — |
 | `GET /public/pages/{slug}` | Halaman published | — | `page`, `revisionId`, metadata | — |
+| `GET /public/team-members` | Direktori anggota tim/pemandu published | Filter kategori, pagination | Kartu profil dan statistik editorial | — |
+| `GET /public/team-members/{slug}` | Detail profil tim/pemandu published | Slug | Snapshot profil, media publik, metadata CTA WhatsApp | — |
 | `GET /public/destinations` | Daftar destinasi published | Filter/pagination | `items[]`, pagination | — |
 | `GET /public/destinations/{slug}` | Detail destinasi | — | Detail destinasi dan produk published terkait | — |
 | `GET /public/travel-products` | Katalog perjalanan published | Filter partisipasi/format/destinasi, pagination | Kartu produk dan harga mulai bila tersedia | — |
@@ -186,6 +188,7 @@ Semua endpoint berikut membutuhkan session Admin dan permission resource-level. 
 
 Endpoint Restricted Evidence pada tabel berikut hanya tersedia bila policy instalasi mengaktifkan subsistem generik tersebut. Endpoint ini tidak diaktifkan untuk NUN V1; tidak ada RestrictedEvidenceRecord identitas, upload KTP, atau pencarian evidence identitas pada checkout.
 | `GET /admin/cms/pages` | `cms.page.read` | Filter status, template, pagination; daftar page | — |
+| `/admin/team-members/*` | `cms.team_member.read/create/update/publish/archive/reorder` | Kelola profil terstruktur, revision, publikasi, arsip, dan urutan; detail endpoint ada pada kontrak CMS/Catalog/Scheduling | Sesuai operasi |
 | `POST /admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, draft content; page + draft revision | Wajib |
 | `GET /admin/cms/pages/{pageId}` | `cms.page.read` | Owner dan pointer revision | — |
 | `PUT /admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `content`; draft revision baru/terbarui | Wajib |
@@ -343,7 +346,7 @@ Idempotency tidak menggantikan constraint database. Unique business key, conditi
 Permission code berikut menjadi kontrak teknis yang dikelola ZiroCraft. Role-to-permission assignment adalah konfigurasi instalasi dan tidak ditetapkan oleh nama role di frontend.
 
 - Identity: `identity.user.read`, `identity.user.invite`, `identity.user.manage`, `identity.role.read`, `identity.role.manage`. MFA self-service is authorized by current-session ownership rather than staff RBAC grants; cross-user MFA administration requires a separate future permission/workflow.
-- CMS: `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
+- CMS: `cms.team_member.read`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.page.read`, `cms.page.create`, `cms.page.update`, `cms.page.preview`, `cms.page.publish`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.read`, `cms.media.upload`, `cms.media.manage`.
 - Catalog/Pricing: `catalog.product.read`, `catalog.product.create`, `catalog.product.update`, `catalog.product.publish`, `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `pricing.package.read`, `pricing.package.manage`, `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
 - Scheduling/Booking: `scheduling.departure.read`, `scheduling.departure.create`, `scheduling.departure.update`, `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`, `booking.read`, `booking.private_trip.read`, `booking.private_trip.offer`, `booking.cancellation.create`, `booking.cancellation.review`, `booking.reschedule.manage`.
 - Payment: `payment.obligation.read`, `payment.submission.read`, `payment.submission.verify`, `payment.submission.proof.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`, `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`.
