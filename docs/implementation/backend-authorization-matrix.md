@@ -72,7 +72,7 @@
 | `cms.team_member.read` | Membaca daftar/profil sumber pada Admin | Draft hanya sesuai resource scope; tidak membuka PII staf atau CrewProfile private fields |
 | `cms.team_member.create` | Membuat profil tim/pemandu draft | Category allowlist, fixed content schema, slug unik |
 | `cms.team_member.update` | Mengubah draft profil | Expected revision, owner check, optimistic concurrency |
-| `cms.team_member.publish` | Publish/unpublish profil | Expected revision; media CMS_CONTENT CLEAN/PUBLIC revision-owned; audit/cache invalidation |
+| `cms.team_member.publish` | Publish/unpublish/reaktivasi profil | Expected revision/published pointer; media CMS_CONTENT CLEAN/PUBLIC revision-owned; audit/cache invalidation; tidak memberi akses ke source SiteConfiguration atau media purpose lain |
 | `cms.team_member.archive` | Mengarsipkan profil | Tidak menghapus revision/audit yang direferensikan |
 | `cms.team_member.reorder` | Mengubah urutan profil publik | Hanya ID profil dalam scope instalasi; idempotent; audit |
 | `cms.media.manage` | Operasi scan/rescan dan lifecycle media | Tidak dapat menandai CLEAN tanpa scanner trust |
@@ -267,7 +267,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Permission cms.page.* hanya berlaku untuk resource Page/PageRevision statis; detail Product dimiliki Catalog dan memerlukan catalog.product.*.
 - cms.gallery.manage hanya mengubah record sumber; permission ini tidak menerbitkan endpoint galeri tersendiri.
 - cms.media.upload hanya memberi hak upload ke quarantine, bukan unduhan bebas atau akses ke evidence privat payment/refund/expense.
-- Pengiriman media publik dikendalikan policy (CMS_CONTENT untuk revision CMS atau CATALOG_CONTENT untuk revision Catalog + CLEAN + PUBLIC + asosiasi revision yang sedang dipublikasikan), bukan diberikan oleh cms.media.read.
+- Pengiriman media publik dikendalikan policy (CMS_CONTENT untuk revision Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk revision TravelProduct + CLEAN + PUBLIC + asosiasi revision yang sedang dipublikasikan), bukan diberikan oleh cms.media.read.
 
 ### Isolasi purpose media
 
