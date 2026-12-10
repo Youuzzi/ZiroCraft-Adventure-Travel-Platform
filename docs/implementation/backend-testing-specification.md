@@ -816,6 +816,8 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-AUTH-004 — Finance/source boundary:** Finance read/write permissions cannot verify/resolve Payment, approve/pay refunds, or mutate Booking/Payment/Refund source facts without the separate owning-domain permission and use case.
 - **FIN-AUTH-005 — sensitive Finance writes:** Expense void, FinanceAdjustment create/reversal, and reconciliation create reject missing/stale step-up, missing reason/evidence where required, invalid source scope, or missing idempotency; no partial business mutation.
 - **FIN-AUTH-006 — audit fail-closed:** required AuditEvent failure rolls back Expense void, FinanceAdjustment, reconciliation, export authorization/download audit actions as specified; no unaudited sensitive transition is committed.
+- **FIN-AUTH-007 — participant PII exclusion:** `finance.read`, `finance.expense.read`, dan Finance report permissions tidak mengembalikan nama/kontak/NIK/identitas penuh peserta melalui join Booking/Participant; permintaan field sensitif ditolak atau dihilangkan secara konsisten dan tidak memungkinkan enumeration peserta.
+- **FIN-AUTH-008 — expense attachment isolation:** `finance.expense.read` tidak memberi akses binary, storage key, atau signed URL; hanya `finance.expense.attachment.read` dengan Expense scope, reason, dan AuditEvent yang dapat memberi short-lived read access.
 
 ## Rangkaian pengujian tambahan lintas domain
 
@@ -889,3 +891,5 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **RETENTION-MEDIA-002 — independent financial evidence retention:** anonymization Participant tidak menghapus bukti pembayaran/refund/Expense yang terikat sumber keuangan; bukti tetap private dan mengikuti policy sumber Finance yang disetujui.
 - **RETENTION-BACKUP-001 — restore-time tombstone replay:** restore dari backup yang masih memuat data yang sudah dihapus/anonymized wajib quarantine, replay tombstone/deletion ledger, memverifikasi object/version/cache target, dan baru membuka traffic setelah reconciliation sukses.
 - **RETENTION-BACKUP-002 — backup expiry boundary:** worker tidak mengklaim immediate purge dari immutable backup; tombstone dipertahankan sampai seluruh backup/version yang mungkin memuat data melewati expiry atau telah diverifikasi bersih.
+- **RETENTION-BACKUP-003 — stale Outbox completion after restore:** Outbox target berstatus PROCESSED pada snapshot tidak boleh menutupi object/version yang kembali dari backup; tombstone menjadi sumber kebenaran dan target yang kembali harus diverifikasi lalu dihapus ulang secara idempoten.
+- **RETENTION-BACKUP-004 — split-point restore reconciliation:** bila database dan object storage dipulihkan dari titik waktu berbeda, setiap target diverifikasi terpisah, Legal Hold diperiksa ulang, propagation counters dibangun dari hasil verifikasi, dan traffic tetap tertutup selama target gagal/ambigu.
