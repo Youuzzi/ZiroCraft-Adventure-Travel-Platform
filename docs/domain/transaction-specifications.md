@@ -521,3 +521,34 @@ Setiap perubahan keputusan bisnis diperbarui pada Register Keputusan Bisnis, lal
 - Data Pemesan terpisah dari `participants[]`. Seluruh form peserta diselesaikan langsung pada checkout website dalam satu sesi, satu object per orang; satu Booker-level attestation mencakup seluruh pengajuan. Tidak ada konfirmasi individual peserta, customer-facing participant intake link/token/OTP atau endpoint intake terpisah. Internal `CheckoutParticipantSlot` tetap merupakan identifier teknis untuk menjaga konsistensi slot peserta. NIK disimpan sebagai PII teks terenkripsi; tidak ada file KTP atau Restricted Evidence KTP.
 - Pemicu konfirmasi Booking telah diputuskan Owner: pembayaran DP agregat tingkat Booking yang terverifikasi (tepat 50%) atau FULL 100% yang terverifikasi otomatis mengubah Booking menjadi CONFIRMED. Setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable ke peserta berdasarkan snapshot harga dan tahap pembayaran; ledger bukan transaksi provider individual dan tidak mencatat siapa pengirim dana.
 
+
+
+## 15. Finance reconciliation — source facts, statement matching, and idempotency
+
+Finance reconciliation is a matching/control record, not a second financial ledger and not a source of cash recognition.
+
+### 15.1 Canonical financial facts
+
+- Recognized incoming cash is sourced only from a committed, accepted `PaymentTransaction`. A `PaymentSubmission`, provider callback/event, `PaymentException`, or `PaymentExceptionApplication` is not an additional recognized inflow. When exception receipts are applied, the resulting `PaymentTransaction` is counted once; linked exception receipts are provenance/disposition records and must not be summed again.
+- Recognized outgoing refund cash is sourced only from a committed successful `RefundPayout` (one per Refund under the V1 contract). `RefundPayoutAttempt` in PENDING/FAILED state is not an outgoing cash fact. A SUCCEEDED attempt is represented by its linked `RefundPayout`, not by counting both rows.
+- A `ReconciliationRecord` is an immutable statement-to-source match/snapshot. It does not create, recognize, reverse, or modify cash; it cannot change PaymentTransaction, RefundPayout, Refund, PaymentObligation, or Booking state. It must never be added to recognized inflow/outflow totals.
+- Finance read models must expose distinct measures: Booking value, recognized incoming PaymentTransaction amount, successful RefundPayout amount, unresolved PaymentException receipt, and reconciliation status/difference. Never derive cash from Booking value, submissions, payout attempts, exception receipts already applied, or reconciliation rows.
+
+### 15.2 Deterministic source and statement-line identity
+
+Each reconciliation row must identify exactly one canonical source:
+- `source_type=PAYMENT_TRANSACTION` with exactly one `payment_transaction_id`; or
+- `source_type=REFUND_PAYOUT` with exactly one `refund_payout_id`.
+
+The database target uses typed nullable FKs plus a CHECK enforcing exactly one matching source type/FK pair. The immutable source identity is the typed pair (source_type, source UUID); no caller-supplied free-form source ID is authoritative. The source currency is inherited and must match the statement line currency.
+
+Each imported/entered bank or provider statement line has a stable tuple `(statement_provider, settlement_account_reference, statement_line_reference)`. It is unique within the installation and cannot be attached to a second ReconciliationRecord. Replay of the same tuple and same canonical payload returns the first record; same tuple with different payload is a conflict. One statement line may match at most one canonical source; one source may have multiple partial statement matches only when cumulative reconciled amount remains within its amount and each statement line is distinct.
+
+### 15.3 Atomic reconciliation behavior
+
+- Lock the canonical source row before checking status, amount, and currency; for PaymentTransaction lock the transaction, and for RefundPayout lock the successful payout row. Claim the statement-line unique key in the same transaction.
+- Only committed PaymentTransaction and successful RefundPayout rows are eligible. Failed/pending payout attempt, PaymentException, PaymentSubmission, or arbitrary provider event cannot be selected as a source.
+- `reconciled_amount > 0`; cumulative matches for a source cannot exceed its canonical amount. Partial matches remain partial and do not change source state. An unmatched/duplicate/mismatch statement line creates a discrepancy/audit finding only; it does not create a financial fact.
+- A correction never edits/deletes a prior reconciliation match. Record an explicit reversal/unmatch or superseding reconciliation event with actor, reason, evidence/reference, idempotency key, and AuditEvent. Re-match requires a new statement-line identity or a formally reversed prior match.
+- Admin resolution of a discrepancy is a separate authorized use case with source/statement locks, reason, step-up where policy requires, idempotency, and audit. It may create the appropriate source-domain fact only through the owning Payment/Refund/PaymentException use case; reconciliation itself cannot do so.
+- PaymentException RETURN_FUNDS is a distinct outgoing receipt disposition. It is not a RefundPayout and must be reported separately unless/until the owning PaymentException design explicitly models a canonical successful return-payment fact. It must not be inferred from a reconciliation row.
