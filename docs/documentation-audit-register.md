@@ -469,3 +469,10 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Ditambahkan acceptance test `SG004-ROSTER-007` untuk missing/stale expectedVersion dan increment versi. Roster tetap sederhana; tidak menambah lifecycle, konfirmasi kru, overlap engine, atau handoff TripExecution.
 - Dokumen yang diperbarui: Logical Schema, Data Dictionary, PostgreSQL DDL Design, schema identity/roster reconciliation, SG-004 roster specification, dan Backend Testing Specification.
 - Perubahan hanya dokumentasi; tidak ada perubahan Prisma, migration, database, atau runtime.
+
+
+## Audit traceability PaymentException — 10 Desember 2026
+- Backend Data Traceability sudah menunjuk `PAY-EXCEPTION-001..012`, tetapi Backend Testing Specification hanya memiliki satu skenario generik `PAY-EXCEPTION`; dua belas ID yang dirujuk belum didefinisikan sebagai acceptance test.
+- Ditambahkan 12 skenario: provenance receipt tepercaya, deduplikasi provider event, under/overpayment, receipt gabungan, batas aplikasi per receipt/transaksi, timestamp provider untuk late callback, Booking expired/cancelled, RETURN_FUNDS proof binding, CLOSE_DUPLICATE/CLOSE_INVALID, append-only/idempotency/lock/step-up, dan authorization/PII scope.
+- API, schema, dan transaction contract tetap menjadi sumber aturan; penambahan ini hanya melengkapi test traceability, bukan menyatakan fitur sudah diimplementasikan atau diuji.
+- Perubahan hanya dokumentasi; tidak ada Prisma, migration, database, atau runtime.
