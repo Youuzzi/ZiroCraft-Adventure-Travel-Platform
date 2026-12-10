@@ -224,6 +224,9 @@ Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan over
 | SG004-ROSTER-005 — privasi | API/keamanan | Response roster tidak pernah mengekspos phone_private; akses kontak privat memerlukan otorisasi dan audit terpisah |
 | SG004-ROSTER-006 — snapshot riwayat dan independensi eksekusi | API + PostgreSQL | Departure History menyimpan snapshot display name/role label; roster kosong/belum dikonfirmasi tidak menghalangi TripExecution dan tidak ada handoff otomatis |
 | SG004-ROSTER-007 — optimistic concurrency | API + PostgreSQL | Update tanpa `expectedVersion` ditolak; versi stale menghasilkan konflik tanpa menimpa perubahan terbaru; versi sukses bertambah tepat satu |
+| SG004-ROSTER-008 — idempotency create/update/delete | API + PostgreSQL | Replay Idempotency-Key/payload sama untuk POST/PUT/DELETE tidak menggandakan efek atau AuditEvent; key sama dengan payload berbeda menghasilkan conflict; update tetap memeriksa `expectedVersion` |
+| SG004-ROSTER-009 — permission dan resource scope | API/keamanan | Read hanya dengan `operations.crew.roster.read`; mutasi hanya dengan `operations.crew.roster.manage`; scope Departure/installation ditegakkan dan default deny |
+| SG004-ROSTER-010 — role label uniqueness dan active profile race | PostgreSQL concurrency | Normalisasi `lower(btrim(roleLabel))` mencegah entri aktif duplikat; penambahan/pergantian profil mengunci dan memvalidasi CrewProfile ACTIVE sehingga race deactivation tidak menghasilkan assignment invalid |
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
