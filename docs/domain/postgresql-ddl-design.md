@@ -592,3 +592,16 @@ Migration additive sebelum refund peserta diaktifkan wajib:
 5. Gagal tertutup bila ada Refund historis yang belum memiliki disposition/mapping terverifikasi; pertahankan row dan FK legacy. Jangan menghapus atau mengubah fakta historis demi memenuhi model baru.
 
 PaymentTransactionParticipantAllocation dan PaymentAllocationAdjustment juga belum ada pada Prisma `main`; seluruh ledger/alokasi dan invariant adjustment merupakan target additive, bukan fitur database yang sudah tersedia.
+
+
+## Addendum — target DDL identity-policy abstraction (future, not present on main)
+
+Reusable Core identity fields are a separate additive refinement after the NUN V1 SG-001 KTP-upload cleanup. They must not be confused with the current physical schema:
+
+| Target column on booking_participants | Target DDL invariant |
+|---|---|
+| `identity_document_type varchar(32)` | NOT NULL for new intake; controlled document-type code selected by installation policy (e.g. `NATIONAL_ID`, `PASSPORT`). No universal NIK/KTP literal in shared constraints. |
+| `identity_issuing_country_code char(2)` | Nullable for legacy; ISO 3166-1 alpha-2 and required only when the selected identity policy requires issuer country. It does not assert participant nationality. |
+| `registered_address_ciphertext bytea` | Nullable at Core level; required for NUN V1 by installation policy. Replaces the legacy physical name `ktp_address_ciphertext` through a separate migration. |
+
+`identity_reference_ciphertext bytea` remains the encrypted generic document reference. The current `main` schema still has `ktp_address_ciphertext` for a typed address entered by the participant; it is not an image or KTP file. The NUN SG-001 cleanup removes `TemporaryRestrictedUpload`, KTP_FRONT guards and upload dependencies, but does not rename or delete that address ciphertext. A later identity-policy migration must be additive/forward-only, preflight legacy intake/evidence, preserve ciphertext and retention/Legal Hold, and update Prisma, dictionary, API policy, migration/catalog assertions, and behavior tests together. Application policy validates document-specific format/encryption; database constraints enforce structural integrity only. Never infer citizenship from document type, document number, or issuer country.
