@@ -165,6 +165,21 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
+### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
+
+Target additive; belum tersedia pada Prisma/migration/runtime main. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
+
+- Aggregate status: ACTIVE, INACTIVE, ARCHIVED.
+- Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
+- Profil baru dimulai INACTIVE dengan satu draft revision; hanya satu draft aktif per profil.
+- Setiap perubahan konten atau asosiasi media menghasilkan revision draft immutable baru dan menandai draft sebelumnya DISCARDED; tidak ada edit in-place pada revision atau association row yang sudah tersimpan.
+- Publish draft memakai expected draft pointer, mengunci aggregate/revision/media yang dirujuk, memvalidasi snapshot dan seluruh media CMS_CONTENT + CLEAN + PUBLIC, lalu mempromosikan revision serta mengubah aggregate menjadi ACTIVE secara atomik.
+- Publish ulang untuk aggregate INACTIVE dapat menunjuk published revision yang sama dengan expected published pointer, setelah validasi ulang semua media. Tidak membuat revision baru.
+- Unpublish mengubah aggregate menjadi INACTIVE, mempertahankan published pointer dan histori. Archive mengubah status menjadi ARCHIVED terminal pada V1.
+- Public delivery memerlukan aggregate ACTIVE, published pointer tepat menunjuk revision pemilik association, media CMS_CONTENT + CLEAN + PUBLIC, dan usage role yang diizinkan.
+- Reorder mengubah sortOrder pada aggregate, bukan revision konten; operasi idempoten dan menginvalidasi cache direktori.
+- Preview revision memerlukan cms.team_member.preview, session valid, owner/revision scope, dan Cache-Control: no-store.
+- Perubahan status scan setelah publish harus langsung menutup delivery bila asset bukan CLEAN dan memicu invalidasi cache/delivery melalui Outbox.
 ### 2.22 Destination and ExperienceCategory
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
