@@ -151,6 +151,8 @@ Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi
 | IAM-011 | User, UserInvitation, UserRole, app_settings, AuditEvent | Identity.BootstrapFirstOwner | ZiroCraft deployment/bootstrap command; no HTTP route | BOOTSTRAP actor; fixed versioned Owner role; one-time completion marker; transaction + operation reference; invitation acceptance activates; privileged access denied until TOTP verified | IAM-BOOT-001..009; IAM-BOOT-012 | Target contract; deployment command, secure delivery, bootstrap marker integration and tests not available on main |
 | IAM-021 | User, Session, AuditEvent, app_settings | Identity.RecoverLastPrivilegedOperator | Approved two-person break-glass deployment runbook; no API | Independent owner verification; requester/approver separation; time-bound scoped deployment identity; forced MFA re-enrollment; audit + post-review | IAM-BOOT-010..012 | Policy/tooling gate; no runtime recovery path authorized on main |
 
+Frontend acceptance mapping: `FEA-IAM-001..010` pada [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](./admin-identity-frontend-integration-specification.md) memetakan interaksi UI ke IAM-PASS, IAM-BOOT, IAM-LIFE, IAM-SESSION, IAM-RBAC, dan IAM-MFA-ADMIN. Ini adalah kriteria frontend target, bukan bukti browser E2E atau runtime implementation.
+
 
 Persyaratan data dan batas policy yang telah dikonfirmasi klien diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Persyaratan field peserta bukan keputusan terbuka; pekerjaan engineering yang tersisa adalah memastikan persistence BookingParticipant mendukung formulir checkout langsung. Tidak diperlukan infrastruktur delivery link, token, atau OTP.
 
