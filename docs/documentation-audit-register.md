@@ -771,3 +771,10 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - TripExecution start/complete/abort idempotency, server timestamp, PUBLISHED start guard, command-port orchestration, BookingStatusHistory, dan no automatic commercial side effect after abort diselaraskan lintas API V1, Operations API, use case catalog, authorization, dan traceability.
 - Manifest filter ditegaskan: Booking CONFIRMED + allocation ACTIVE cocok dengan Booking.departure_id + BookingParticipant ACTIVE. Departure History difinalisasi Admin terpisah setelah Departure terminal.
 - Diperbarui error codes untuk execution-start race, stale/non-pending resolution, dan target capacity unavailable. Test SCH-CANCEL-018 menutup Admin resolution API contract.
+
+## Keputusan unpaid share peserta CANCELLED — dikonfirmasi Owner 10 Desember 2026
+
+- Unpaid `remainingAmount` peserta CANCELLED langsung dikeluarkan dari `collectibleBalance`; peserta ACTIVE lain tidak menanggungnya dan tidak ada penagihan sisa kepada peserta CANCELLED.
+- Gross `PaymentObligation.amount_due` dan transaksi provider historis tidak ditulis ulang. Recompute collectibleBalance serta revoke/supersede PaymentInstruction BALANCE stale harus atomik/idempoten.
+- Paid-share peserta CANCELLED tetap mengikuti refund schedule snapshot: H-14+ 100%, H-13..H-7 50%, di bawah H-7..H-0 0%. Pada H-3 atau lebih dekat, tidak ada refund; unpaid remainder tidak ditagih; slot hangus.
+- OPEN DECISION unpaid share ditutup; satu OPEN DECISION yang tersisa adalah remedy pelanggan bila TripExecution ABORTED setelah perjalanan dimulai. Acceptance PAY-BALANCE-004..006 ditambahkan.
