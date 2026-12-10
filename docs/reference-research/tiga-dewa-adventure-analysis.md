@@ -100,7 +100,7 @@ Tautan publik tersedia untuk /terms, /privacy, dan /refund. Pada peninjauan, hal
 2. Pisahkan model Open Trip/Private Trip dari kategori pengalaman seperti Camping/Tektok.
 3. Jadikan harga, jadwal, kapasitas, pemesanan, dan pembayaran domain yang berbeda dengan kontrak jelas.
 4. Sediakan halaman cek pemesanan yang aman dan tidak mengungkap data pribadi.
-5. Sediakan CMS untuk FAQ, artikel, galeri, profil tim, kebijakan, dan konten kepercayaan.
+5. Sediakan CMS untuk FAQ, galeri, profil tim, kebijakan, dan konten kepercayaan; artikel/blog publik tetap di luar scope V1 NUN meskipun tersedia pada situs referensi.
 6. Pisahkan data profil kru publik dari data kru operasional dan akun staf.
 7. Jangan memasukkan rental, merchandise, atau transportasi mandiri ke V1 tanpa konfirmasi kebutuhan klien.
 8. Jadikan setiap tombol pemilihan jadwal, pemesanan, unggah bukti, dan pemeriksaan status memiliki aksi nyata dan hasil API terdefinisi.
