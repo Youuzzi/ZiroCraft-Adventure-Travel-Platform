@@ -160,3 +160,11 @@ SG-001 pada `main` belum sepenuhnya sesuai keputusan NUN tanpa foto KTP: migrati
 - Tambahkan PostgreSQL behavior probes untuk sukses tanpa evidence/upload dan kegagalan pada peserta/slot/context yang tidak cocok, serta upgrade fixtures untuk bukti historis.
 
 Sebelum migration cleanup dan Prisma/SQL/catalog/test sinkron, checkout runtime SG-001 tetap diblokir. Perubahan ini belum tersedia di `main` dan belum diimplementasikan oleh PR dokumentasi.
+
+## Audit persistence dan invariant SG-001 — 10 Desember 2026
+
+- participants[].nik pada API dipersist sebagai BookingParticipant.identity_reference_ciphertext; tidak ada kolom plaintext NIK pada Prisma. Runtime harus memvalidasi string tepat 16 digit dan mengenkripsinya sebelum persistence. SQL SG-001 hanya mensyaratkan ciphertext nonkosong untuk intake versi 1.
+- DOB disimpan sebagai DATE dan diwajibkan oleh CHECK completeness versi 1, tetapi usia minimal 17 tahun dihitung oleh runtime saat checkout; belum ada CHECK SQL untuk batas usia. Gender MALE/FEMALE sudah dibatasi CHECK. Alamat KTP adalah teks yang diketik lalu dienkripsi; emergency contact wajib, health notes opsional.
+- Participant status pada main masih ACTIVE-only. Status CANCELLED/FORFEITED dan cancellation scope participant adalah migration/application target additive.
+- PaymentPlan API hanya FULL atau DEPOSIT_AND_BALANCE dan backend menghitung DP. Namun migration SG-001 main menimpa equality 50% dari migration integrity dengan rentang >=50% dan <100%; catalog assertion/probe masih menerima 50.01%/99.99%. Tambahkan migration additive untuk equality tepat 50% dan perbarui test; preflight harus fail-closed untuk PaymentObligation legacy yang tidak sesuai tanpa mengubah nominal historis.
+- Belum ada dedicated SG-001 transaction behavior probe di main. Catalog DP probe saat ini hanya menguji batas minimum/kurang dari 100%, bukan fixed 50%; tambahkan dedicated probe transaksi deferred checkout tanpa evidence setelah migration cleanup dan probe DP exact-50%.
