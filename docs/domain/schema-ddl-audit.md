@@ -202,3 +202,7 @@ Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` dan migra
 - Composite FK tambahan tersebut bertentangan dengan reschedule yang wajib memperbarui `Booking.departure_id` sambil mempertahankan allocation sequence 1 RELEASED pada Departure asal.
 
 Migration additive yang direncanakan harus melakukan preflight referential integrity dan memastikan allocation ACTIVE cocok dengan Booking.departure_id, kemudian menghapus hanya `capacity_allocations_booking_departure_fkey`. Dua FK independen yang sudah ada tetap dipertahankan. Tidak ada backfill atau perubahan row allocation; test upgrade harus membuktikan row RELEASED historis tetap valid dan sequence 2 ACTIVE menunjuk Departure baru.
+
+### Dampak unique index pendukung
+
+Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure_id_key`; Prisma model `Booking` mendeklarasikan `@@unique([id, departure_id])`. Integrity migration berikutnya memakai pasangan tersebut sebagai target composite FK CapacityAllocation. Karena target model menggunakan FK independen dan allocation RELEASED harus menyimpan Departure historis, migration forward-only harus melepas `capacity_allocations_booking_departure_fkey` terlebih dahulu, lalu menghapus `bookings_id_departure_id_key` dan deklarasi Prisma `@@unique([id, departure_id])`. Preflight harus memastikan tidak ada FK lain yang bergantung pada index tersebut.
