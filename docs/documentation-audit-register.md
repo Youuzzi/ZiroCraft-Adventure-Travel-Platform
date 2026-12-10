@@ -665,3 +665,12 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Precision numeric(14,2) dibatasi pada currency exponent 0–2; NUN V1 menggunakan IDR tanpa FX. Currency exponent 3 membutuhkan peningkatan precision sebelum diaktifkan.
 - Test PAY-ALLOCATION-001..006 dan PAY-ALLOC-007..012 kini didefinisikan; traceability PAY-011/PAY-012 diselaraskan.
 - Perubahan docs-only. Tidak ada Prisma schema, migration, database, runtime, atau Rush/workspace tooling yang diubah.
+
+## Audit lanjutan — PaymentObligation gross vs collectible balance — 10 Desember 2026
+
+- Audit menemukan definisi BALANCE dan Finance outstanding masih memakai gross `amount_due - recognized payments`, padahal peserta dapat CANCELLED/FORFEITED secara individual sementara Booking dan PaymentObligation tetap agregat.
+- Ditetapkan pembedaan engineering: `PaymentObligation.amount_due` tetap gross Booking snapshot; `collectibleBalance` adalah SUM(remainingAmount) peserta ACTIVE. H-3 forfeiture mengeluarkan unpaid remainder peserta FORFEITED dari collectible balance tanpa mengubah gross snapshot atau fakta transaksi; paid-share tetap tercatat hangus.
+- Nominal instruksi/transaksi BALANCE dan Finance outstanding harus memakai collectibleBalance. PaymentObligation status tetap menunjukkan coverage terhadap gross amount_due dan bukan ukuran collectible balance.
+- Ditemukan satu keputusan bisnis belum eksplisit: unpaid remainingAmount peserta CANCELLED sebelum H-3 dikeluarkan dari BALANCE rombongan atau tetap ditagih sebagai bagian Booking. Pertanyaan ini ditambahkan ke Register Keputusan Bisnis; perhitungan balance kasus tersebut menjadi decision gate sampai NUN menjawab.
+- Acceptance tests PAY-BALANCE-001..004 ditambahkan dan PAY-001..002 traceability diperbarui. Tidak ada participant-level PaymentObligation atau provider transaction baru.
+- Perubahan docs-only; tidak ada Prisma, migration, database, runtime, atau Rush/tooling changes.
