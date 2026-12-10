@@ -227,7 +227,7 @@ visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak
 
 ### 4.4 Public/private media policy
 
-- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
+- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template; owner Page/SiteConfiguration/TravelProduct harus PUBLISHED, sedangkan TeamMemberProfile harus ACTIVE dengan published pointer yang menunjuk revision pemilik media.
 - CLEAN + PUBLIC tanpa published association tidak boleh menghasilkan public URL.
 - Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
 - PRIVATE dan RESTRICTED tidak memiliki public delivery route.
