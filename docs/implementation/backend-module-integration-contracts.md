@@ -31,7 +31,7 @@
 | Booking Orchestrator | Payment | CreateObligationPort | Menulis payment obligation/transaction secara langsung |
 | Booking Orchestrator | CMS/Media | PrivateEvidenceReferencePort bila diperlukan | Menggunakan public media URL untuk bukti privat |
 | Payment | Booking | BookingPaymentTransitionPort | Menulis Booking status melalui Prisma table update lintas modul |
-| Payment | Media | PaymentProofMediaPort | Mengelola upload intent dan membaca bukti pembayaran/pengembalian dana tanpa mem-bypass purpose, target resource, permission, atau audit |
+| Payment | Media | RefundPayoutProofMediaPort | Mengelola bukti payout Refund/PaymentException RETURN_FUNDS melalui REFUND_PROOF intent yang terikat pada payout attempt; tidak membuat/membaca PAYMENT_PROOF untuk Midtrans pelanggan NUN V1 |
 | Finance | Booking/Payment | Read-only source facts/query ports, termasuk PaymentException queue dan finalized PaymentExceptionResolution RETURN_FUNDS | Mengubah Booking, PaymentSubmission, PaymentTransaction, PaymentException, Refund atau payout |
 | Operations | Booking | ManifestParticipantQuery | Mengubah data peserta/Booking |
 | CMS Team Profile | Media | CmsTeamProfileMediaPort | Mengaitkan media tanpa purpose CMS_CONTENT, CLEAN/PUBLIC, revision ownership, atau cache/publication guard |
@@ -180,7 +180,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 1. Payment adapter menerima callback Midtrans di luar transaksi bisnis; validasi signature/authenticity, timestamp, order/reference, status, nominal, dan currency sebelum payload dianggap sebagai bukti provider.
 2. Callback dengan signature tidak valid ditolak dan dicatat sebagai security event; callback tersebut tidak membuat PaymentTransaction maupun PaymentException.
 3. Provider event/reference unik dan diproses idempoten. Callback duplikat mengembalikan hasil pemrosesan sebelumnya tanpa membuat transaksi atau alokasi kedua.
-4. Untuk dana aktual dengan status provider yang sah dan nominal/tahap yang tepat, jalankan alur pengakuan yang sama dengan verifikasi manual: lock resource sesuai urutan kanonis, buat satu PaymentTransaction, ledger alokasi peserta, hitung ulang obligation, dan transisi Booking jika memenuhi syarat.
+4. Untuk dana aktual dengan status provider yang sah dan nominal/tahap yang tepat, jalankan alur pengakuan Midtrans: klaim idempotensi provider, lock resource sesuai urutan kanonis, buat satu PaymentTransaction, ledger alokasi peserta, hitung ulang obligation, dan transisi Booking jika memenuhi syarat; tidak ada PaymentSubmission/PaymentVerification manual.
 5. Dana aktual yang valid tetapi tidak dapat diakui—misalnya underpayment, overpayment, tahap/referensi tidak cocok, atau pembayaran yang benar-benar terjadi setelah `validUntil`—dicatat sebagai PaymentException. Waktu penerimaan callback tidak boleh dianggap sebagai waktu pembayaran; gunakan timestamp transaksi provider yang terautentikasi untuk membedakan callback terlambat atas transaksi sebelum deadline dari pembayaran yang benar-benar terjadi setelah deadline. Jika Booking sudah EXPIRED/CANCELLED atau kapasitas telah RELEASED, callback tidak mengaktifkan Booking/mengambil kapasitas kembali secara otomatis; kasus masuk rekonsiliasi dan pemulihan Admin terpisah. Jangan membuat PaymentTransaction, mengonfirmasi Booking, mengubah obligation menjadi PAID, atau mengalokasikan dana sebelum penyelesaian yang sah.
 6. Pemanggilan API Midtrans, retry provider, dan pengiriman notifikasi tidak boleh dilakukan saat lock/transaksi PostgreSQL masih terbuka. Efek setelah commit dijalankan melalui adapter/Outbox sesuai kebutuhan.
 
@@ -268,7 +268,7 @@ BookingStatusHistory bersifat append-only dan dibuat setelah lock Booking; tidak
 
 Pengecualian yang telah ditetapkan:
 - Private Trip conversion: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant → PrivateTripOffer → Departure → PublicCheckoutContext → Booking → PaymentObligation.
-- Payment verification manual: Departure → Booking → PaymentObligation → PaymentSubmission → PaymentTransaction → PaymentTransactionParticipantAllocation.
+- Midtrans payment recognition: provider-event IdempotencyRecord → Departure → Booking → PaymentObligation → PaymentInstruction/provider-reference claim → PaymentTransaction → PaymentTransactionParticipantAllocation. PaymentSubmission tidak menjadi lock/source pada NUN V1.
 - PaymentException application: Departure → Booking → PaymentObligation → PaymentException rows → PaymentTransaction → participant allocation rows; PaymentExceptionApplication dibuat atomik setelah transaksi/alokasi tervalidasi.
 - PaymentException RETURN_FUNDS: PaymentException row → PaymentExceptionReturnPayoutAttempt row → upload intent → MediaAsset; finalisasi attempt SUCCEEDED dan append-only PaymentExceptionResolution RETURN_FUNDS dalam transaksi yang sama. Proof intent terikat pada attempt yang dimiliki exception tersebut.
 - Participant allocation adjustment: Booking → PaymentObligation → PaymentTransaction → allocation rows dalam urutan stabil → adjustment batch rows; total delta wajib nol.
