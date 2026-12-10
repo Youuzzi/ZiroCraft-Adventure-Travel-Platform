@@ -234,7 +234,7 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 
 ### 4.3 Upload and scan state machine
 
-1. Admin meminta upload intent dengan filename, declared MIME, size, checksum, desired visibility.
+1. Admin meminta upload intent dengan filename, declared MIME, size, dan checksum; request tidak menerima purpose atau visibility.
 2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
 3. Storage adapter membuat short-lived upload target ke private quarantine.
 4. Client upload langsung atau melalui proxy sesuai adapter.
@@ -242,6 +242,8 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
 8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Untuk menjaga revision immutable, perubahan atau detach asosiasi pada draft membuat revision draft pengganti dan tidak mengubah association row revision lama. Publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
+
+Kontrak upload-intent tidak menerima visibility dari browser; server menetapkan visibility awal sesuai policy owner CMS/Catalog. Namun, kontrak owner-authorized transition PRIVATE → PUBLIC yang dibutuhkan sebelum publish belum ditetapkan sebagai API endpoint atau application command tersendiri. Ini OPEN — ENGINEERING: tentukan command, permission/scope, audit, idempotency/concurrency, serta transaksi dan rekonsiliasi cache sebelum CMS/Catalog dinyatakan Ready. Jangan menambahkan field visibility pada request upload untuk menutup gap ini.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
