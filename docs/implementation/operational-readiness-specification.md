@@ -12,7 +12,7 @@ Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung
 - Admin Dashboard: admin.nunadventure.com.
 - Backend API: api.nunadventure.com.
 - PostgreSQL database khusus instalasi NUN.
-- Private object storage untuk bukti pembayaran/refund dan lampiran Finance yang digunakan V1.
+- Private object storage untuk bukti payout refund (`REFUND_PROOF`) dan lampiran biaya (`EXPENSE_ATTACHMENT`) yang digunakan V1. Pembayaran pelanggan NUN V1 memakai Midtrans; tidak ada upload bukti pembayaran pelanggan atau `PAYMENT_PROOF` MediaAsset pada jalur tersebut.
 - Background workers untuk Outbox/Notification, media scanning, retention, expiry, dan maintenance jobs.
 - Secret management, observability, backup, dan alerting.
 
@@ -181,7 +181,7 @@ Metrik dan peringatan minimum:
 - Login failures, MFA challenge failures/replay, rate-limit spikes, session revocation.
 - DB connection pool, connection saturation, slow queries, deadlocks, lock wait, migration failures.
 - Capacity allocation conflict/oversell guard, Booking creation failures.
-- Payment submission age, verification backlog, under/overpayment exceptions, refund processing age.
+- Midtrans webhook durable-acceptance failures/latency, invalid signature/security events, duplicate/collision events, pending/uncertain transaction age, Get Status reconciliation backlog, amount/currency/order mismatch, PaymentException age, dan refund payout processing age.
 - Outbox queue depth/lag, retry count, dead-letter count, provider delivery failures.
 - Media upload/scan backlog, quarantine/rejection, storage capacity.
 - Retention job failures, legal hold mismatch, deletion propagation failures.
@@ -209,7 +209,7 @@ Runbook minimum untuk insiden:
 - Dugaan kompromi akun staf: nonaktifkan/suspend akun, revoke seluruh sesi, rotasi credential/MFA sesuai prosedur pemulihan, dan pertahankan bukti audit yang relevan.
 - Kompromi session/token: revoke sesi terdampak, investigasi sumber, dan rotasi secret terkait bila diperlukan.
 - Kompromi/kehilangan MFA encryption key: ikuti runbook rotasi/pemulihan berbasis versi; tidak boleh ada bypass plaintext.
-- Insiden pembayaran: bekukan workflow verifikasi/payout yang terdampak, rekonsiliasi transaksi sumber, dan pertahankan bukti serta AuditEvent.
+- Insiden pembayaran: bekukan workflow transaksi/payout yang terdampak, validasi ulang provider status melalui jalur server-to-server, rekonsiliasi PaymentTransaction/PaymentException, dan pertahankan normalized provider audit facts serta AuditEvent. Jangan meminta screenshot atau receipt upload pelanggan sebagai pengganti bukti provider Midtrans.
 - Insiden pengungkapan Restricted Evidence (bila capability diaktifkan pada instalasi terkait): batasi akses, pertahankan Legal Hold bila sesuai, dokumentasikan penerima/scope/dasar akses, dan lakukan pemberitahuan mengikuti kebijakan hukum yang berlaku.
 - Kebocoran data: isolasi permukaan/storage terdampak, pertahankan log yang telah disanitasi, nilai subjek/kategori data/dasar hukum, dan jalankan proses respons/legal.
 - Gangguan provider: pertahankan state transaksi sumber secara durable, lakukan retry melalui Outbox, dan hindari efek bisnis duplikat.
@@ -229,7 +229,7 @@ Panduan operasi berikut wajib tersedia sebelum production:
 6. Rotasi secret database/provider/MFA encryption.
 7. Revoke sesi dan pemulihan akun Admin.
 8. Replay Outbox DEAD_LETTER secara aman.
-9. Investigasi ketidaksesuaian pembayaran/kegagalan payout refund.
+9. Investigasi webhook Midtrans, rekonsiliasi status/PaymentException, dan kegagalan payout refund.
 10. Penanganan media yang dikarantina karena malware.
 11. Pembukaan/penutupan Legal Hold dan penghapusan berbasis retensi.
 12. Penanganan kebocoran data/insiden keamanan.
@@ -249,7 +249,7 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - [ ] Durable rate limiting telah diaktifkan.
 - [ ] Database migration dan catalog assertion lulus pada PostgreSQL yang menyerupai production.
 - [ ] Latihan backup/restore berhasil; RPO/RTO disetujui.
-- [ ] Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi.
+- [ ] Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi; NUN Midtrans tidak mengaktifkan customer payment-proof upload/PAYMENT_PROOF.
 - [ ] Outbox/notification worker dan alert dead-letter beroperasi.
 - [ ] Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
 - [ ] Retention, Legal Hold, dan propagasi penghapusan beroperasi.
