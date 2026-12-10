@@ -578,3 +578,8 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - `IAM-MFA-ADMIN-001..006` (policy gate; bukan bukti implementasi)
 
 **Status:** audit kontrak lintas dokumen selesai untuk staff lifecycle/session revocation. Migration, endpoint runtime, secure notification delivery, E2E, dan production deployment tetap belum diimplementasikan/terverifikasi.
+
+### Validasi head setelah audit Staff Lifecycle
+- Perubahan Staff Lifecycle & Session Revocation sudah tercatat pada PR #81 dan seluruh kontrak lintas dokumen diperbarui.
+- Tidak ada workflow `pull_request` yang terdaftar untuk head sebelum pembaruan register ini; CI tidak diklaim lulus.
+- PR tetap Draft/open/unmerged; semua perubahan tetap dokumentasi, tanpa Prisma, migration, database, atau runtime.
