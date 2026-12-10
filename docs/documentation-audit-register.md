@@ -700,3 +700,9 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 - Pertanyaan ditambahkan ke Register Keputusan Bisnis. Sampai NUN menjawab, abort hanya merekam fakta TripExecution/Departure/History; tidak ada perubahan Booking/payment/refund/capacity otomatis.
 - Complete normal menutup Booking CONFIRMED dengan participant ACTIVE pada allocation Departure menjadi COMPLETED atomik bersama TripExecution, Departure, dan History.
 - Ditambahkan acceptance coverage OPS-EXEC-003..005 dan SCH-CANCEL-013..014.
+
+## Verifikasi baseline CapacityAllocation FK — 10 Desember 2026
+
+- Pemeriksaan langsung `packages/database/prisma/schema.prisma` mengonfirmasi dua FK independen pada model CapacityAllocation (`booking_id → Booking.id`, `departure_id → Departure.id`).
+- Pemeriksaan migration `20261205090000_integrity_constraints/migration.sql` mengonfirmasi composite FK ekstra `capacity_allocations_booking_departure_fkey` pada `(booking_id, departure_id) → bookings(id, departure_id)`. Inilah constraint yang menghalangi penyimpanan allocation RELEASED pada Departure asal setelah reschedule.
+- Target additive migration: preflight referential integrity dan active-allocation match, drop hanya composite FK ekstra, pertahankan FK independen. Tidak ada row data yang diubah atau dihapus.
