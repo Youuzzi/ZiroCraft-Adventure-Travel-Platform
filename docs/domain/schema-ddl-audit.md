@@ -192,3 +192,13 @@ Inspeksi langsung `packages/database/prisma/schema.prisma` dan migration SG-001 
 ### 7.1 Gross obligation vs collectible balance
 
 `PaymentObligation.amount_due` tetap gross Booking snapshot. CollectibleBalance untuk penagihan dihitung dari remainingAmount peserta ACTIVE; peserta FORFEITED dikeluarkan dari collectible balance tanpa mengubah gross amount_due atau transaksi historis. Status PaymentObligation tetap mengukur coverage terhadap gross amount_due dan bukan ukuran collectible outstanding. Unpaid share peserta CANCELLED sebelum H-3 memerlukan keputusan NUN; jangan mengasumsikan apakah nilai itu dihapus dari atau tetap menjadi bagian BALANCE rombongan.
+
+## 6.6 Audit FK CapacityAllocation — Prisma vs migration — 10 Desember 2026
+
+Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` dan migration `20261205090000_integrity_constraints` menemukan drift spesifik:
+
+- Prisma `CapacityAllocation` mendefinisikan dua FK independen: `booking_id → bookings.id` dan `departure_id → departures.id`.
+- Migration SQL menambahkan composite FK tambahan `capacity_allocations_booking_departure_fkey` pada `(booking_id, departure_id) → bookings(id, departure_id)`.
+- Composite FK tambahan tersebut bertentangan dengan reschedule yang wajib memperbarui `Booking.departure_id` sambil mempertahankan allocation sequence 1 RELEASED pada Departure asal.
+
+Migration additive yang direncanakan harus melakukan preflight referential integrity dan memastikan allocation ACTIVE cocok dengan Booking.departure_id, kemudian menghapus hanya `capacity_allocations_booking_departure_fkey`. Dua FK independen yang sudah ada tetap dipertahankan. Tidak ada backfill atau perubahan row allocation; test upgrade harus membuktikan row RELEASED historis tetap valid dan sequence 2 ACTIVE menunjuk Departure baru.
