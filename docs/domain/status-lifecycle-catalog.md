@@ -230,8 +230,9 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
 ### 2.27 Legal Hold dan retensi
-- LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya subject yang tertaut; CLOSED melepas hold setelah proses penutupan tercatat.
+- LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya RetentionSubject yang tertaut melalui FK LegalHoldSubject; CLOSED melepas hold setelah proses penutupan tercatat. Create/close mengunci seluruh RetentionSubject tertaut dalam urutan UUID menaik sebelum LegalHoldCase. Hold yang commit sebelum destructive DB commit menghentikan tindakan; hold setelah DB commit menghentikan propagation eksternal yang belum berjalan, tetapi tidak memulihkan data yang sudah terhapus.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan retention_days. Durasi tiap kategori tetap menunggu validasi dasar hukum/operasional; tidak ada default universal.
+- RetentionAssignment: PENDING, PROCESSING, RETRY, ON_HOLD, PROPAGATION_PENDING, COMPLETED, WAIVED. ON_HOLD menahan assignment/propagation; setelah hold ditutup, re-evaluation worker melanjutkan hanya target yang belum selesai. COMPLETED hanya setelah semua target terkonfirmasi; WAIVED memerlukan keputusan beralasan dan audit.
 - AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.
 
 ### 2.28 PublicBookingAccessGrant
