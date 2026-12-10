@@ -13,7 +13,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Domain | Kemampuan | Prioritas | Kriteria ringkas |
 |---|---|---|---|
 | Website publik | Beranda, tentang, kontak, navigasi | V1 | Konten terkelola dan terbit |
-| CMS | Halaman terstruktur, FAQ, galeri, navigasi, header/footer, media | V1 | Draf/terbit, fixed template, snapshot publikasi |
+| CMS | Halaman terstruktur, FAQ, galeri, navigasi, header/footer, media, profil tim/pemandu | V1 | Draf/terbit, fixed template, snapshot publikasi; profil terstruktur dengan halaman daftar/detail dan CTA WhatsApp |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan |
 | Produk perjalanan | Katalog, detail, Open Trip, Private Trip | V1 | Tipe partisipasi terpisah dari kategori pengalaman |
 | Format/pengalaman perjalanan | Camping, One Day Trip/Tektok, kategori lain | V1 | One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
@@ -25,7 +25,8 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Portal admin | Login, dashboard, menu berbasis izin | V1 | Otorisasi backend |
 | Finance | Pemasukan, biaya dasar, rekap | V1 terbatas | Bukan akuntansi penuh |
 | Operasional | Daftar peserta/manifest dari Booking terkonfirmasi, TripExecution, checklist ON_TRIP/POST_TRIP, catatan pelaksanaan | V1 (bounded) | Tidak ada PRE_TRIP readiness/checklist/evidence workflow; panduan peserta ada di konten paket CMS |
-| Kru | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
+| Profil tim/pemandu publik | Direktori anggota tim, filter kategori, detail profil, kredensial, statistik editorial, CTA WhatsApp | V1 | Dikelola Admin melalui CMS; bukan akun kru, HR, booking guide, atau roster Departure |
+| Kru operasional | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
 | Audit | Jejak tindakan sensitif | V1 | Aktor, waktu, tindakan, objek |
 | Keamanan | Owner bootstrap, RBAC, sesi, MFA sensitif | V1 | Kebijakan rinci di perancangan keamanan |
 | Integrasi provider pembayaran | Integrasi Midtrans untuk QRIS, Virtual Account, dan e-Wallet | Termasuk pembangunan V1; runtime bergantung onboarding merchant, konfigurasi, webhook, dan pengujian | Midtrans telah dipilih. Akun merchant didaftarkan Owner dengan rekening settlement atas nama Owner; metode tidak boleh diklaim aktif sebelum integrasi teruji |
@@ -43,6 +44,9 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Halaman Home/About/Services/Contact, kebijakan, FAQ, galeri/portofolio, navigasi, Header/Footer, media, dan metadata SEO.
 - Artikel tidak termasuk CMS V1; model Article pada schema tidak menjadi endpoint publik/admin sampai revisioning dan scope-nya disetujui.
 - Konten memiliki status draf dan terbit.
+- Profil tim/pemandu merupakan konten terstruktur dengan aggregate/revision khusus, filter kategori, urutan, dan halaman detail; tidak digabung ke CrewProfile operasional.
+- Rating, jumlah review, pengalaman, trip count, spesialisasi, dan sertifikasi merupakan data editorial yang diverifikasi Admin; V1 tidak memiliki review pelanggan atau agregasi statistik otomatis.
+- CTA profil membuka WhatsApp ke kontak resmi instalasi dengan pesan khas NUN yang menyebut nama anggota tim; CTA tidak membuat Booking/PrivateTripRequest, capacity hold, payment, atau assignment.
 - API publik hanya mengembalikan konten terbit.
 - Perubahan slug harus menjaga tautan lama melalui pengalihan atau pemetaan slug terdahulu.
 
