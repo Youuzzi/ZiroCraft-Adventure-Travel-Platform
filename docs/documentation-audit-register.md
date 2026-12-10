@@ -97,7 +97,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `implementation/implementation-readiness-matrix.md` | Kesiapan desain/schema/runtime yang dibedakan | Cross-audit scope/ABORTED/DP/H-3/Team Directory selaras; ditambah gerbang eksplisit bahwa placeholder test IDs bukan acceptance evidence |
 | `implementation/operational-model-v1.md` | SOP operasional yang termasuk/di luar Core | Cross-audit PRE_TRIP/attendance offline, NIK tanpa KTP upload, roster sederhana, CrewAssignment deferred; full operational review pending |
 | `implementation/operational-readiness-specification.md` | Readiness scope dan pemisahan aktivitas offline | Cross-audit PII retention wording clarified: no KTP image NUN V1, Restricted Evidence only if authorized use case enabled; full operational review remains |
-| `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Belum diaudit penuh |
+| `implementation/cms-runtime-implementation-specification.md` | CMS use cases, revision, media, public read, TeamMemberProfile | Cross-audit TeamMemberProfile lifecycle/publication/cache, media visibility/scan-state, SG-008 association-path vs trigger taxonomy, typed PaymentException proof target; stale hitungan association-purpose guard diperbaiki; seluruh CMS runtime/API/test matrix belum diaudit penuh |
 | `implementation/identity-security-implementation-specification.md` | Identity, session, MFA, authorization, audit | Cross-audit session/MFA_PENDING, TOTP anti-replay, recovery, step-up, staff lifecycle, invitation/password reset, Owner bootstrap, AuditEvent redaction; bagian 11.1 dipindah sebelum 11.2; deployment/restore/E2E masih gap |
 | `implementation/admin-identity-frontend-integration-specification.md` | Admin identity frontend, session/MFA UX, API integration, security states | Audit penuh selesai; selaras dengan Auth API, Identity Security, Authorization Matrix, dan FEA acceptance IDs; runtime tetap target |
 | `implementation/restricted-evidence-and-checkout-upload-contract.md` | Perlindungan NIK sebagai PII; batas Restricted Evidence generik dan tidak adanya upload KTP pada NUN V1 | Audit penuh selesai; NIK typed/encrypted/masked, tidak ada foto KTP/checkout upload, Restricted Evidence generik terpisah dan opsional |
@@ -826,6 +826,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 
 ## Final sweep — cross-cutting frontend contact schema — 10 Desember 2026
+
+- Audit CMS runtime menemukan referensi SG-008 yang mencampur sembilan association/reference paths dengan jumlah purpose-association triggers. CMS runtime kini menyatakan sembilan paths/13 triggers baseline, lima purpose-association triggers, dan Team Directory menambah path kesepuluh/trigger keenam; PaymentException typed claim tetap financial-claim validation terpisah.
 
 - Audit tambahan readiness/API: `ddl-readiness-and-open-decisions.md` diperiksa terhadap keputusan bisnis, migration/preflight gates, Team Directory, dan onboarding; `authentication-and-authorization.md` dicocokkan dengan session/MFA/RBAC implementation; Booking/Payment API diperiksa ulang dan definisi status PaymentObligation yang berulang dihapus. Semua tetap cross-audit parsial.
 
