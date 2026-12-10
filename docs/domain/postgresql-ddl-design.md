@@ -284,7 +284,6 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
   - `site_configuration_revisions(site_configuration_id) WHERE publication_state = 'DRAFT'`
   - `team_member_profile_revisions(team_member_profile_id) WHERE publication_state = 'DRAFT'` (target additive)
   - `team_member_profile_revision_media(team_member_profile_revision_id) WHERE usage_role = 'PORTRAIT'` (target additive)
-  - `team_member_profile_revision_media(team_member_profile_revision_id) WHERE usage_role = 'PORTRAIT'` (target additive)
   - `capacity_allocations(booking_id) WHERE status = 'ACTIVE'`
   - `private_trip_offers(private_trip_request_id) WHERE status = 'ACCEPTED'`
   - `bookings(private_trip_offer_id) WHERE private_trip_offer_id IS NOT NULL`
