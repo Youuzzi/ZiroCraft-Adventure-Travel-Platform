@@ -185,6 +185,7 @@ Cookie request-scoped tidak memberi akses ke Booking atau PII peserta. Setiap mu
 |---|---|---|---|
 | GET `/admin/private-trip-requests` | `booking.private_trip.read` | Filters/status/pagination | Request summaries |
 | GET `/admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | — | Request + Offer revisions |
+| POST `/admin/private-trip-requests/{requestId}/close` | `booking.private_trip.close` + fresh MFA step-up | `targetStatus` (`CANCELLED` atau `CLOSED` sesuai lifecycle), `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Request terminal; seluruh Request access grant aktif dicabut secara atomik; acceptance yang berlomba diserialisasi oleh parent Request lock |
 | POST `/admin/private-trip-requests/{requestId}/offers` | `booking.private_trip.offer` | Schedule, participantCount, Meeting Point, itinerary snapshot, lines, currency, validity | DRAFT Offer revision |
 | PUT `/admin/private-trip-offers/{offerId}` | `booking.private_trip.offer` | Mutable DRAFT fields | Updated DRAFT revision |
 | POST `/admin/private-trip-offers/{offerId}/send` | `booking.private_trip.offer` + step-up per policy | `expectedUpdatedAt` | SENT immutable Offer |
