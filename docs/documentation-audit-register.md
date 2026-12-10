@@ -387,4 +387,5 @@ Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluru
 
 - Spesifikasi operational readiness membatasi storage RESTRICTED pada instalasi yang secara eksplisit mengaktifkan capability Restricted Evidence; NUN V1 hanya menggunakan storage PUBLIC/PRIVATE untuk purpose media yang dipakai.
 - Dokumen identitas checkout diperjelas sebagai kontrak input NIK dan perlindungan PII, bukan spesifikasi upload atau aktivasi Restricted Evidence. Batas capability generik opsional dijelaskan terpisah.
+- Kontrak API pembayaran dikoreksi agar tenggat pelunasan BALANCE H-3 tidak disamakan dengan masa berlaku/expiry PaymentInstruction BALANCE. Masa berlaku instruksi BALANCE tetap detail engineering terpisah yang harus diputuskan sebelum diaktifkan.
 - Narasi traceability roster dan bukti implementasi Identity dinormalisasi ke Bahasa Indonesia tanpa mengubah identifier teknis.
