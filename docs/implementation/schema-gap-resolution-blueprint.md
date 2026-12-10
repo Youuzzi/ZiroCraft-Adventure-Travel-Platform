@@ -94,7 +94,7 @@ Target additive:
 - Masa berlaku default 30 hari setelah akhir Departure atau Booking terminal (mana yang lebih akhir), melalui konfigurasi engineering. Reschedule memperbarui expiry.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
 
-Target ini merupakan kebutuhan schema/API baru, bukan bagian dari migration SG-001 yang sudah digabung. Tambahkan migration additive setelah desain identity abstraction dan schema review selesai; jangan mengklaim tersedia pada main sebelum migration benar-benar digabung.
+Target ini merupakan kebutuhan schema/API baru, bukan bagian dari migration SG-001 yang sudah digabung. Tambahkan migration additive setelah kontrak grant, tipe digest, FK, uniqueness, expiry/revocation, dan schema review disetujui. Migration ini tidak bergantung pada selesainya IDENTITY-001 karena grant hanya mengikat Booking dan tidak mengubah model identitas peserta; jangan mengklaim tersedia pada main sebelum migration benar-benar digabung.
 ### 2.5 Batas policy
 
 Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan seluruh field teks wajib harus lengkap dan lolos validasi sebelum Booking dibuat. Tidak ada bukti KTP, Restricted Evidence, upload intent, atau temporary upload context identitas pada checkout NUN V1.
