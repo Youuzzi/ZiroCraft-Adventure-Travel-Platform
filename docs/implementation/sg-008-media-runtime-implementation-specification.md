@@ -269,3 +269,12 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](./sg-001-sg-008-frontend-integration-specification.md)
 - [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
+
+
+### Integrasi MediaAsset dengan Retention Worker
+
+MediaAsset menjadi typed source `RetentionSubject` (`subject_type=MEDIA_ASSET`) melalui target migration additive. Setiap asset mendapat RetentionAssignment berdasarkan kategori/purpose dan retention-start event yang eksplisit; tidak ada global TTL. Policy CMS_CONTENT/CATALOG_CONTENT ditentukan dari lifecycle publikasi, sedangkan bukti RESTRICTED mengikuti kewajiban sumber Finance/Payment dan tidak boleh dipersingkat oleh erasure Participant/Booking.
+
+Worker wajib memeriksa association owner sebelum menghapus asset: published/draft revision, gallery/catalog reference, Expense, RefundPayoutAttempt, PaymentExceptionReturnPayoutAttempt, Legal Hold, dan sumber transaksi yang masih wajib disimpan. Association tidak boleh dihapus hanya untuk membuat asset tampak eligible. Penghapusan mencakup metadata, versi object yang tepat, derived variants, CDN/cache/search/index, dan backup lifecycle melalui Outbox target terpisah. Legal Hold direcheck sebelum setiap target. Assignment baru COMPLETED setelah seluruh target terkonfirmasi; backup yang belum expired tidak boleh diperlakukan sebagai target yang sudah terhapus.
+
+Asset bukti keuangan mengikuti masa retensi sumber keuangan yang disetujui, bukan masa retensi identitas peserta. Jika sumber keuangan masih wajib disimpan, bukti tetap tersedia pada private storage dengan permission terbatas walaupun Participant telah dianonimkan. Retention duration dan dasar hukum tidak ditentukan engineering.
