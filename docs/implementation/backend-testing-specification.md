@@ -274,7 +274,7 @@ Setiap Admin endpoint harus memiliki:
 - Missing/stale step-up untuk operasi yang diwajibkan → deny.
 - CSRF/Origin matrix untuk cookie mutation, termasuk Origin absent, Referer absent, allowlisted, non-allowlisted, malformed, dan cross-site.
 - Durable rate limit across multiple application instances untuk login/MFA/recovery/step-up dan public anti-abuse.
-- Session revocation setelah suspend/disable/password change/MFA replacement sesuai policy.
+- Session revocation setelah suspend/disable/password change; MFA credential replacement hanya boleh mencabut seluruh session melalui Admin-assisted recovery yang kelak disetujui policy gate IAM-019, bukan melalui self-service recovery-code rotation.
 - MFA TOTP replay dan recovery single-use.
 - Audit success/denial/failure sesuai event contract.
 
