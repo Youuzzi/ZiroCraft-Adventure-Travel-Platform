@@ -477,7 +477,7 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 ## 15. Status keputusan bisnis dan pekerjaan teknis yang masih terbuka
 
 ### 15.1 Keputusan NUN
-Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi pematangan desain V1. Keputusan pembatalan peserta, refund, reschedule, H-3 forfeiture, H-0 forfeiture, input NIK tanpa upload KTP, harga pembangunan, Midtrans, serta domain/hosting telah dicatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md). SLA refund publik belum dijanjikan; penetapan target hanya diperlukan jika NUN ingin membuat komitmen waktu kepada pelanggan. Kontak resmi dan brand asset merupakan materi onboarding, bukan keputusan desain.
+Satu keputusan bisnis masih terbuka: perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 terhadap jumlah BALANCE agregat. Pertanyaan dan batas implementasinya tercatat pada Register Keputusan Bisnis. Keputusan pembatalan peserta, refund, reschedule, H-3 forfeiture, H-0 forfeiture, input NIK tanpa upload KTP, harga pembangunan, Midtrans, serta domain/hosting telah dicatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md). SLA refund publik belum dijanjikan; penetapan target hanya diperlukan jika NUN ingin membuat komitmen waktu kepada pelanggan. Kontak resmi dan brand asset merupakan materi onboarding, bukan keputusan desain.
 
 ### 15.2 Pekerjaan desain dan implementasi ZiroCraft
 1. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Aturan ini sudah diputuskan; bukan pending NUN.
