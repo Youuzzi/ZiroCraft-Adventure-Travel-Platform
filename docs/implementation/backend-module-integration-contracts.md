@@ -32,7 +32,7 @@
 | Booking Orchestrator | CMS/Media | PrivateEvidenceReferencePort bila diperlukan | Menggunakan public media URL untuk bukti privat |
 | Payment | Booking | BookingPaymentTransitionPort | Menulis Booking status melalui Prisma table update lintas modul |
 | Payment | Media | PaymentProofMediaPort | Mengelola upload intent dan membaca bukti pembayaran/pengembalian dana tanpa mem-bypass purpose, target resource, permission, atau audit |
-| Finance | Booking/Payment | Read-only source facts/query ports | Mengubah Booking, PaymentSubmission, PaymentTransaction, Refund atau payout |
+| Finance | Booking/Payment | Read-only source facts/query ports, termasuk PaymentException queue dan finalized PaymentExceptionResolution RETURN_FUNDS | Mengubah Booking, PaymentSubmission, PaymentTransaction, PaymentException, Refund atau payout |
 | Operations | Booking | ManifestParticipantQuery | Mengubah data peserta/Booking |
 | CMS Team Profile | Media | CmsTeamProfileMediaPort | Mengaitkan media tanpa purpose CMS_CONTENT, CLEAN/PUBLIC, revision ownership, atau cache/publication guard |
 | CMS Team Profile | Site Configuration | OfficialContactQuery | Menyalin nomor pribadi anggota tim atau menerima nomor tujuan dari query pengunjung |
@@ -171,7 +171,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 6. Hitung ulang status/nominal PaymentObligation agregat dan paid-share/saldo peserta dari ledger alokasi.
 7. Minta BookingPaymentTransitionPort menerapkan transisi Booking yang diizinkan berdasarkan fakta pembayaran. Booking menjadi CONFIRMED setelah pembayaran awal DP/FULL yang dipilih berhasil diverifikasi.
 8. Simpan PaymentTransaction, alokasi peserta, perubahan PaymentObligation/Booking, PaymentVerification, AuditEvent, dan OutboxMessage dalam satu transaction boundary. Tidak ada Operations registration port atau attendance write.
-9. Finance hanya membaca fakta Booking, PaymentTransaction, RefundPayout, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
+9. Finance hanya membaca fakta Booking, PaymentTransaction, PaymentException/Application/Resolution, RefundPayout, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
 
 Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk transaksi yang wajib atomik, jangan diam-diam mengubahnya menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
 
@@ -225,7 +225,7 @@ Departure History dimiliki Operations dan difinalisasi melalui Admin use case te
 
 ### 4.7 Pembacaan Finance dan rekonsiliasi
 
-Finance membaca fakta Booking, PaymentTransaction, RefundPayout, dan Outbox melalui query contract/read model yang eksplisit. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord miliknya. Reconciliation mengikat transaksi sumber dan tidak boleh mengubah data sumber Payment/Booking.
+Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` yang finalized menjadi canonical exception-return cash-out source terpisah dari successful RefundPayout. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord miliknya. Reconciliation mengikat tepat satu typed source dan tidak boleh mengubah data sumber Payment/Booking.
 
 ## 5. Transaction context dan urutan lock
 
