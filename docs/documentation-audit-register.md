@@ -1542,3 +1542,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Data Traceability diselaraskan agar membedakan acceptance specification yang tersedia dari schema/migration/runtime yang masih belum tersedia di main.
 - Acceptance scenario bukan executable test evidence. Tidak ada klaim bahwa runtime behavior telah diuji atau implementasi telah tersedia.
 - Tidak ada perubahan runtime, Prisma, migration SQL, database, frontend, atau worker.
+
+### Final sweep batch 3 — CMS, Team Directory, Catalog, Media — 12 Desember 2026
+
+- Cross-audit API contracts, CMS runtime specification, Team Guide Profile specification, Catalog use cases, Authorization Matrix, SG-008, frontend integration, Data Traceability, and Backend Testing Specification.
+- Permission cross-check: all 42 distinct `cms.*`, `catalog.*`, and `pricing.*` permission identifiers referenced by the API contract are represented in Backend Authorization Matrix. This is identifier coverage only; endpoint-level negative authorization execution remains outstanding.
+- Existing CMS template/revision/publication/site/navigation/SEO/media IDs were defined in the CMS runtime specification but not explicit in the central Backend Testing Specification. Added them to the central acceptance catalogue and reconciled CMS-TEAM family.
+- Added 73 explicit acceptance scenarios: CMS-TPL (3), CMS-REV (3), CMS-PUB (6), CMS-SITE (6), CMS-NAV (1), CMS-SEO (1), CMS-MEDIA (8), CMS-TEAM (25), CAT-PUBLISH (12), CAT-MEDIA (8).
+- Data Traceability now distinguishes explicit acceptance specification from runtime/schema readiness. TeamMemberProfile remains target additive; catalog/CMS/media runtime, migration latches, provider/scanner, target data preflight, and integration execution remain open.
+- No runtime, Prisma, migration SQL, database, frontend, or worker changes. No document is promoted to full audit by this batch.
