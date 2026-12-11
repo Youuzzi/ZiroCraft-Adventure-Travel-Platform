@@ -23,7 +23,7 @@
 
 | Metode / endpoint | Permission | Permintaan | Respons / aturan |
 |---|---|---|---|
-| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` sesuai field | Departure scope | Departure summary, Booking reference, participant reference, masked/minimal participant fields, registered count, intake completeness |
+| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` | Departure scope | Departure summary, Booking reference, participant reference, participant full name, masked participant phone (last 4 digits only), registered count, intake completeness |
 
 Aturan manifest:
 - Manifest mengagregasi hanya Booking `CONFIRMED` pada Departure terkait, CapacityAllocation `ACTIVE` yang `departure_id`-nya sama dengan `Booking.departure_id`, dan BookingParticipant berstatus `ACTIVE`.
@@ -31,7 +31,8 @@ Aturan manifest:
 - Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
 - Core V1 tidak menyediakan check-in, hadir/tidak hadir, actual-departure status, QR/GPS attendance, atau attendance correction.
 - Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta dilakukan NUN secara personal melalui kanal operasional seperti WhatsApp.
-- Manifest tidak menampilkan full NIK atau Restricted Evidence secara default.
+- Manifest response field allowlist V1 hanya `participantReference`, `bookingReference`, `fullName`, `phoneMasked` (last 4 digits), dan non-PII intake completeness; nomor telepon mentah hanya tersedia melalui scoped participant PII use case terpisah. DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact name/relationship/phone, health/allergy notes, dan free-text special notes tidak boleh muncul pada manifest, list projection, export operasi, atau cache manifest.
+- Full NIK/identity untuk verifikasi offline tidak menjadi field manifest; gunakan use case identitas terpisah dengan `participant.identity.read_full`, fresh MFA step-up, reason, scope Booking/Participant, dan AuditEvent. Manifest tidak menampilkan Restricted Evidence.
 
 
 ## 3. TripExecution dan checklist eksekusi
