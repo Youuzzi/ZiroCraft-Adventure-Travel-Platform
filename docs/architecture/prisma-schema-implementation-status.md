@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
-  > Status diperbarui 12 Desember 2026 setelah verifikasi final sweep. Main tetap memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; PR #82, #83, #84, #85, #87, #88, dan #91 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Main CI #2168 SUCCESS pada exact commit `b6b52df97ed6502106a9766969ddf891066bbaf0`; clean PostgreSQL CI bukan bukti populated production upgrade, runtime domain, atau deployment readiness. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+  > Status diperbarui 12 Desember 2026 setelah verifikasi final sweep. Main tetap memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; PR #82, #83, #84, #85, #87, #88, #91, dan #92 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Main CI #2181 SUCCESS pada exact commit `74b1f80b7c27d9f6bf045af1f4c7a7261c7dc53f`; clean PostgreSQL CI bukan bukti populated production upgrade, runtime domain, atau deployment readiness. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -120,4 +120,4 @@ These are contract-complete design targets, not existing Prisma models or deploy
 
 ## 10. Final sweep baseline confirmation — 12 Desember 2026
 
-PR #82, #83, #84, #85, #87, #88, dan #91 hanya menyentuh dokumentasi dan telah merged. Verifikasi source `main` setelah final sweep tetap menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration directories. Main CI #2168 SUCCESS pada commit `b6b52df97ed6502106a9766969ddf891066bbaf0`; run tersebut memvalidasi clean PostgreSQL 18.7 migration/catalog, Prisma, lint, typecheck, tests, dan build. Tidak ada populated-client preflight, production deployment, runtime workflow, provider integration, atau restore evidence yang disimpulkan dari CI ini. Tidak ada Prisma schema atau migration yang diubah oleh final sweep.
+PR #82, #83, #84, #85, #87, #88, #91, dan #92 hanya menyentuh dokumentasi dan telah merged. Verifikasi source `main` setelah final sweep tetap menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration directories. Main CI #2181 SUCCESS pada commit `74b1f80b7c27d9f6bf045af1f4c7a7261c7dc53f`; run tersebut memvalidasi clean PostgreSQL 18.7 migration/catalog, Prisma, lint, typecheck, tests, dan build. Tidak ada populated-client preflight, production deployment, runtime workflow, provider integration, atau restore evidence yang disimpulkan dari CI ini. Tidak ada Prisma schema atau migration yang diubah oleh final sweep.
