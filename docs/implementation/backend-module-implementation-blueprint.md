@@ -204,7 +204,7 @@ Use case: membuat obligation, menghitung due amount, menerbitkan instruction, me
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim. Hanya payout sukses yang dihitung sebagai uang keluar.
 - Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh target UNIQUE (refund_id).
 - Batas maksimum Refund diperiksa secara atomik dengan mengunci sumber pembayaran kanonis.
-- Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; satu Refund yang disetujui memiliki satu payout sukses. Payout sukses lebih dari satu untuk Refund yang sama tidak diaktifkan.
+- Refund peserta mengikuti immutable policy calculation snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-6 sampai H-0 0% dari paid-share peserta terkait; backend menghitung nominal eligible dan Admin hanya approve nominal itu secara penuh atau reject. Satu Refund yang disetujui memiliki satu payout sukses; payout sukses lebih dari satu untuk Refund yang sama tidak diaktifkan.
 - Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
 
 ### Acceptance tests
