@@ -61,7 +61,7 @@ BEGIN
   FROM pg_constraint WHERE conname = 'bookers_full_name_nonblank_ck' AND contype = 'c';
   IF booker_check IS NULL OR booker_check NOT ILIKE '%full_name%'
      OR booker_check NOT ILIKE '%length%' OR booker_check NOT ILIKE '%> 0%' THEN
-    RAISE EXCEPTION 'M1B failed: Booker nonblank contact CHECK is missing';
+    RAISE EXCEPTION 'M1B failed: Booker nonblank name CHECK is missing';
   END IF;
 
   CREATE TEMP TABLE m1b_dp_probe (
