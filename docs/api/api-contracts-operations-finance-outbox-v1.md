@@ -288,3 +288,10 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 
 
 SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi migration persistence roster belum tersedia. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
+
+
+### 6.1.1 Finance attachment binary read and archive resolution
+
+GET /admin/finance/expenses/{expenseId}/attachment returns the attachment binary through a short-lived private read path, not merely attachment metadata. It requires finance.expense.attachment.read, Expense scope, fresh MFA step-up, purpose/reason, and AuditEvent. The same rule applies whether the binary is served from the live MediaAsset object or a VERIFIED FinanceEvidenceArchive selected internally by the MediaAsset ID. No archive endpoint, storage key, archive locator, or public/permanent URL is exposed. If the archive is absent, unverified, quarantined, or integrity-mismatched after original-object tombstoning, fail closed and alert; do not fallback to arbitrary storage object/version.
+
+Expense metadata and attachment metadata remain separate from binary authorization. finance.expense.read and metadata responses never imply attachment access. VOIDED Expense retains the same scoped proof-read control for audit needs.
