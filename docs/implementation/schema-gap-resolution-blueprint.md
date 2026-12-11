@@ -3,7 +3,7 @@
 > **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 10 Desember 2026: SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Main memiliki 100 model/tabel, 876 scalar columns, dan delapan migrations. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status per 12 Desember 2026: source `main` memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah PR #98 (docs-only). SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan kesenjangan schema
 
