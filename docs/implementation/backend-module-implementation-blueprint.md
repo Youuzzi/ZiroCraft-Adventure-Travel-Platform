@@ -29,7 +29,8 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Health | Liveness dan readiness | Module tersedia |
 | Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA security merged via PR #29; invitation/provisioning dan lifecycle lanjutan masih partial |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
-| CMS and Media | Structured content, revisions, publication, media lifecycle, direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
+| CMS | Structured content, revisions, publication, navigation/FAQ/gallery, dan direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
+| Media | MediaAsset/MediaAssetUploadIntent, object storage/version lifecycle, scanner, delivery, public-delivery approval, cleanup | Belum ada runtime module; schema purpose/intent SG-008 tersedia tetapi target latch/provider/runtime gates masih open |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
@@ -90,7 +91,7 @@ Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race,
 
 ### Ownership dan use case
 
-CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, metadata MediaAsset, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik. CMS juga memiliki katalog profil Tim/Pemandu terstruktur melalui TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; modul ini terpisah dari Crew operasional dan bukan Page generic. Rancangan rinci mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md).
+CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik. CMS juga memiliki katalog profil Tim/Pemandu terstruktur melalui TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; modul ini terpisah dari Crew operasional dan bukan Page generic. MediaModule memiliki MediaAsset/MediaAssetUploadIntent, metadata dan storage lifecycle, object-version pinning, scanner, delivery, serta MakeMediaPublic approval. CMS, Catalog, Payment, Refund, dan Finance mengonsumsi typed Media application ports dan tetap memiliki relasi owner/source mereka sendiri. Rancangan rinci mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md).
 
 Catalog memiliki TravelProduct/TravelProductRevision serta seluruh relasi produk/harga/jadwal. Halaman detail Open Trip/Private Trip publik merupakan halaman TravelProduct milik Catalog, bukan Page CMS kedua. CMS boleh menggunakan CatalogPublishedReadPort untuk kartu produk homepage, tetapi tidak boleh menulis tabel Catalog.
 
@@ -106,10 +107,10 @@ Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-imp
 - TravelProduct public presentation is owned by Catalog and frozen in TravelProductRevision.
 - Pengeditan draft tidak mengubah response publik sebelum publish. Revision PUBLISHED/SUPERSEDED tetap immutable.
 - Publish berlangsung atomik bersama pembaruan pointer owner, AuditEvent, dan OutboxMessage.
-- `MediaAsset.storage_key` bersifat opaque; pengiriman publik mensyaratkan purpose CMS_CONTENT atau CATALOG_CONTENT + CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan oleh domain terkait. Media PRIVATE/RESTRICTED/evidence tidak pernah dikirim ke publik.
+- MediaModule memiliki `MediaAsset.storage_key` yang opaque; CMS tidak memiliki MediaAssetRepository atau akses SDK storage. Pengiriman publik mensyaratkan purpose CMS_CONTENT atau CATALOG_CONTENT + CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan oleh domain terkait. Media PRIVATE/RESTRICTED/evidence tidak pernah dikirim ke publik.
 - Schema purpose MediaAsset dan MediaAssetUploadIntent beserta guard asosiasi/publikasi sudah digabung melalui SG-008 PR #46; runtime masih menunggu preflight target serta adapter provider/scanner.
 - GalleryAlbum/GalleryItem merupakan record sumber, bukan pemilik publikasi publik mandiri.
-- Penyimpanan media menggunakan port yang netral provider; pemanggilan langsung SDK object storage tidak boleh berada di dalam application/domain service CMS.
+- Penyimpanan media menggunakan MediaStoragePort milik MediaModule yang netral provider; CMS memanggil typed Media application ports dan tidak mengakses storage SDK atau menulis lifecycle MediaAsset.
 
 ### Pengujian penerimaan
 

@@ -39,7 +39,7 @@ CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion
 | FaqItem | Mutable source/editing record; bukan public source langsung |
 | NavigationMenu, NavigationItem | Mutable source/editing records; bukan public source langsung |
 | GalleryAlbum, GalleryItem | Source/editing records; tidak punya standalone immutable publication owner |
-| MediaAsset | File metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state; SG-008 purpose schema is merged via PR #46 |
+| MediaAsset | Media-owned file metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state, object-version and delivery/deletion lifecycle; CMS consumes it through Media application ports; SG-008 purpose schema is merged via PR #46 |
 | TravelProduct, TravelProductRevision | Catalog-owned product identity dan content snapshot |
 | TravelProductRevisionMedia | Media associations milik satu product revision |
 | ProductMedia | Mutable Catalog editing relation; bukan public source langsung |
@@ -216,11 +216,11 @@ Peta SG-008 baseline memiliki sembilan association/reference paths dan 13 trigge
 
 MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46; media listing/upload runtime tetap menunggu target preflight serta adapter storage/scanner yang terverifikasi.
 
-CMS Media application service memiliki metadata, upload intent, attachment validation, scan state, dan delivery policy. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
+MediaModule memiliki MediaAsset/MediaAssetUploadIntent metadata, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, dan MakeMediaPublic approval. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta CMS revision associations melalui typed Media ports; adapter tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
 ### 4.2 Port interface
 
-Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
+MediaModule mengimplementasikan adapter provider-neutral berikut; CMS/Catalog/Payment/Refund/Finance mengaksesnya hanya melalui typed application ports:
 
 | Operation | Input | Output | Rule |
 |---|---|---|---|
@@ -235,16 +235,16 @@ Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih
 ### 4.3 Upload and scan state machine
 
 1. Admin meminta upload intent dengan filename, declared MIME, size, dan checksum; request tidak menerima purpose atau visibility.
-2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan visibility PRIVATE, `public_delivery_blocked_at = NULL`, `updated_at = created_at`, storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
+2. CMS route meneruskan perintah ter-scope ke MediaModule. MediaModule memvalidasi extension/MIME allowlist, size bound, actor/resource authorization dari context terverifikasi, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan visibility PRIVATE, `public_delivery_blocked_at = NULL`, `updated_at = created_at`, storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
 3. Storage adapter membuat short-lived upload target ke private quarantine.
 4. Client upload langsung atau melalui proxy sesuai adapter.
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
-6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
+6. MediaModule scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi dan scan-state/provenance ditulis oleh MediaModule.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
 8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Untuk menjaga revision immutable, perubahan atau detach asosiasi pada draft membuat revision draft pengganti dan tidak mengubah association row revision lama. Publish/public delivery harus CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
 
 Kontrak upload-intent tidak menerima visibility dari browser; server menetapkan visibility awal PRIVATE dan `public_delivery_blocked_at = NULL`. Owner-authorized transition kini ditetapkan sebagai `POST /admin/cms/media/{mediaAssetId}/make-public` (permission `cms.media.manage`) dan `POST /admin/catalog/media/{mediaAssetId}/make-public` (permission `catalog.product.media.manage`), keduanya memerlukan fresh step-up, reason, expectedUpdatedAt, dan Idempotency-Key. Command hanya menerima asset purpose domain yang benar, CLEAN, dan sudah memiliki owner association; command mempromosikan PRIVATE→PUBLIC, menghapus delivery-revocation latch, memperbarui `updated_at`, dan menulis AuditEvent dan OutboxMessage `media.asset.public_delivery_approved.v1` atomik untuk cache/variant invalidation, serta tidak mengembalikan URL/storage key. Public delivery tetap mensyaratkan published revision association/usage role. Scanner downgrade menetapkan latch dan CLEAN rescan tidak menghapusnya; re-approval eksplisit diperlukan. Jangan menambahkan field visibility pada request upload.
-9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
+9. Rescan adalah privileged operation melalui CMS route yang memanggil MediaModule; reason dan AuditEvent wajib. Hanya MediaModule yang mengantrekan scan dan mengubah scan state.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
 
@@ -273,8 +273,17 @@ alt_text wajib untuk image yang menyampaikan informasi; dekoratif boleh mengguna
 
 ## 5. Application module structure
 
-Target NestJS module:
+Target NestJS modules:
 
+    media/
+      media.module.ts
+      media-asset/
+        media-asset.repository.ts
+        media-intent.application-service.ts
+        media-scan.worker.ts
+        media-storage.port.ts
+        media-delivery.service.ts
+        media-publication-approval.port.ts
     cms/
       cms.module.ts
       pages/
@@ -296,6 +305,15 @@ Target NestJS module:
       gallery/
         gallery.controller.ts
         gallery.application-service.ts
+      team-members/
+        team-member.controller.ts
+        team-member.application-service.ts
+        team-member.repository.ts
+        team-member.dto.ts
+      media/
+        cms-media.controller.ts
+        cms-media.application-service.ts
+        cms-media-association.repository.ts
       templates/
         cms-template.registry.ts
         templates/
@@ -303,15 +321,10 @@ Target NestJS module:
           about.v1.schema.ts
           contact.v1.schema.ts
           policy.v1.schema.ts
-      media/
-        media.controller.ts
-        media.application-service.ts
-        media.repository.ts
-        media-storage.port.ts
-        media-delivery.service.ts
-        media-scan.worker.ts
       public-read/
         cms-public-read.service.ts
+
+MediaModule owns MediaAsset/MediaAssetUploadIntent persistence, storage lifecycle, object-version pinning, scanner, delivery, and MakeMediaPublic approval ports. The cms/media adapter owns CMS route/permission orchestration and CMS revision associations only; it must call typed Media application ports and must not contain a MediaAsset repository or storage SDK boundary. CMS owns Page/SiteConfiguration/Gallery/TeamMemberProfile associations and snapshots. Catalog, Payment, Refund, and Finance use the same Media ports under their own resource/permission boundaries.
 
 CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh menggunakan CatalogPublishedReadPort untuk pemilihan produk/homepage publik; CMS tidak boleh mengimpor repository Catalog atau menulis tabel Catalog. Pemanggilan lintas modul menggunakan application port, bukan penulisan Prisma ke tabel modul lain.
 
@@ -320,18 +333,18 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 | Service / use case | Owns | Must not do |
 |---|---|---|
 | CreatePageDraft | Validate template, slug, permission; create Page + initial revision | Create TravelProduct |
-| UpdatePageDraft | Validate expected revision, snapshot schema, media associations; create next draft | Mutate published revision |
+| UpdatePageDraft | Validate expected revision, snapshot schema, CMS media associations through Media port; create next draft | Mutate published revision or write MediaAsset lifecycle columns |
 | PreviewPageRevision | Authorized draft rendering with no-store | Publish or expose to public |
-| PublishPageRevision | Atomic owner/revision/media validation, audit, outbox | Directly invalidate cache before commit |
+| PublishPageRevision | Atomic owner/revision/media validation, audit, outbox; call Media port under canonical owner→MediaAsset lock order | Directly invalidate cache before commit or write MediaAsset lifecycle columns |
 | UnpublishPage | Owner status transition, audit, outbox | Delete published history |
 | UpdateSiteConfigurationDraft | Snapshot navigation/FAQ/header/footer/SEO | Publicly expose mutable source rows |
-| PublishSiteConfiguration | Atomic global publication | Partially publish navigation or FAQ |
-| CreateMediaUploadIntent | Validate metadata and create quarantine upload intent | Trust client MIME/checksum/scan result |
-| CompleteMediaUpload | Verify uploaded object metadata | Mark CLEAN |
-| ProcessMediaScan | Scanner callback, scan state, audit/outbox | Accept unauthenticated callback |
-| AttachMediaToRevision | Validate owner/visibility/scan/role | Attach private/restricted evidence to public revision |
-| GetPublicPage | Resolve published pointer and projection | Read current draft |
-| GetPublicSite | Resolve published SiteConfiguration snapshot | Read mutable navigation/FAQ source tables |
+| PublishSiteConfiguration | Atomic global publication; revalidate MediaAsset through Media port | Partially publish navigation/FAQ or bypass Media lifecycle gate |
+| CMSMediaManagement | CMS-scoped list/read/upload-intent/complete/rescan/MakeMediaPublic orchestration; CMS owner associations remain CMS-owned | Own MediaAsset/UploadIntent persistence, storage key, scan state, object version, or storage SDK |
+| MediaModule.CreateUploadIntent / CompleteUpload | MediaModule owns intent lifecycle, pinned-version verification, and upload completion; CMS adapter forwards scoped commands and enforces CMS owner scope | Trust client MIME/checksum/scan result or mark CLEAN |
+| MediaModule.ProcessMediaScan | MediaModule scanner worker owns authenticated callback, scan state, provenance, and Outbox | Accept unauthenticated callback or be nested under CMS |
+| AttachMediaToRevision | CMS owns Page/SiteConfiguration/TeamMemberProfile revision association; Media port validates asset purpose/state/latches | Attach private/restricted evidence to public revision or mutate MediaAsset lifecycle |
+| GetPublicPage | Resolve published pointer and projection; Media delivery port resolves eligible media | Read current draft or expose storage identifiers |
+| GetPublicSite | Resolve published SiteConfiguration snapshot; Media delivery port resolves eligible media | Read mutable navigation/FAQ source tables |
 
 ### 5.2 Repository boundaries
 
@@ -340,8 +353,8 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 - NavigationRepository: NavigationMenu + NavigationItem.
 - FaqRepository: FaqItem.
 - GalleryRepository: GalleryAlbum + GalleryItem (source records only).
-- MediaAssetRepository: MediaAsset metadata and ownership/reference queries.
-- MediaStoragePort: object storage operations only.
+- CmsMediaAssociationRepository: PageRevisionMedia, SiteConfigurationRevisionMedia, TeamMemberProfileRevisionMedia, and CMS owner/reference queries only.
+- MediaAssetRepository, MediaIntentService, MediaStoragePort, MediaScanWorker, MediaDeliveryService, and MediaPublicationApprovalPort are owned/provided by MediaModule; CMS must not import their repositories or provider adapters directly. Use typed Media application ports.
 - CatalogPublishedReadPort: read-only product projections. No CMS write access to Catalog repository.
 - Outbox dan Audit menggunakan application port bersama; CMS tidak menyisipkan data ke tabel tersebut dengan SQL ad-hoc.
 
@@ -408,21 +421,27 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-PUB-005 | Unpublish | Public 404 after cache invalidation; history retained |
 | CMS-SITE-001 | Edit Navigation/FAQ source only | Public /public/site remains unchanged |
 | CMS-SITE-002 | Publish SiteConfiguration | Header/footer/navigation/FAQ switch atomically |
-| CMS-MEDIA-001 | Client claims CLEAN in completion request | Ignored/rejected; only scanner can set CLEAN |
-| CMS-MEDIA-002 | Scanner callback unauthenticated | Reject |
-| CMS-MEDIA-003 | PUBLIC + PENDING_SCAN | No public delivery |
-| CMS-MEDIA-004 | CLEAN + PRIVATE | No public delivery |
-| CMS-MEDIA-005 | CLEAN + PUBLIC but not attached to published revision | No public delivery |
-| CMS-MEDIA-006 | Payment/refund/expense/restricted MediaAsset requested through CMS list/read/public API | Denied/not found; no metadata leakage |
-| CMS-MEDIA-007 | Detach media referenced by historical revision | Historical reference remains valid |
-| CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-CMS_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
+| CMS-MEDIA-001 | Upload intent assigns CMS_CONTENT and PRIVATE quarantine; client cannot select purpose/visibility | Purpose and visibility are server-controlled; invalid client claims are ignored/rejected |
+| CMS-MEDIA-002 | Completion verifies exact object, MIME, size, checksum, and pinned version | Completion cannot claim CLEAN; asset remains PENDING_SCAN until authenticated scanner decision |
+| CMS-MEDIA-003 | Unauthenticated, wrong-workload, replayed, or cross-installation scanner callback | Reject; scan state and provenance remain unchanged |
+| CMS-MEDIA-004 | PUBLIC + PENDING_SCAN, CLEAN + PRIVATE, or CLEAN + PUBLIC without published revision association | No public delivery URL or binary response |
+| CMS-MEDIA-005 | CMS list/read/attach requests Catalog, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, Restricted Evidence, or unclassified assets | Deny/not-found without metadata leakage |
+| CMS-MEDIA-006 | Attempt to mutate/detach historical revision media association | Historical association remains immutable; replacement creates a new draft revision |
+| CMS-MEDIA-007 | CMS attach/publish/MakeMediaPublic/public delivery races with asset lifecycle reservation/start/tombstone | Recheck purpose, owner/revision, scan/visibility/latch, and all deletion fields under MediaAsset lock; reject any non-null deletion latch |
+| CMS-MEDIA-008 | CMS MakeMediaPublic command | Require cms.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CMS_CONTENT and valid CMS owner association; AuditEvent + Outbox commit atomically; never clear deletion latches |
+| MEDIA-PUBLIC-001 | Explicit owner approval for PRIVATE→PUBLIC | Only the domain MakeMediaPublic endpoint with exact manager permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, and AuditEvent can approve; upload-intent has no visibility input |
+| MEDIA-PUBLIC-002 | Purpose, scan-state, and owner-association gate | Only CLEAN CMS_CONTENT/CATALOG_CONTENT with valid owner association may be promoted; financial/restricted/wrong-purpose/orphan assets are denied; PUBLIC without published revision association is not delivered |
+| MEDIA-PUBLIC-003 | Atomic MakeMediaPublic promotion | PUBLIC visibility, cleared public_delivery_blocked_at, updated_at, AuditEvent, and media.asset.public_delivery_approved.v1 commit atomically; failure rolls back and identical replay does not duplicate event |
+| MEDIA-PUBLIC-004 | Scanner downgrade from CLEAN to REJECTED/QUARANTINED | Set delivery-revocation latch and purge cache atomically; CLEAN rescan does not clear latch; explicit owner re-approval required |
+| MEDIA-PUBLIC-005 | Concurrent publish, MakeMediaPublic, and scanner transition | Serialize on MediaAsset lock; no publish or delivery uses stale scan/latch state |
+| MEDIA-PUBLIC-006 | CMS vs Catalog approval scope | CMS manager can approve CMS_CONTENT only; Catalog manager CATALOG_CONTENT only; asset-wide approval applies only to valid same-purpose associations; no cross-purpose/evidence exposure |
+| CAT-MEDIA-007 | Catalog MakeMediaPublic command | Require catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association; AuditEvent + Outbox are atomic |
+| CAT-MEDIA-008 | Catalog media operations race with deletion reservation/start/tombstone | Attach/publish/MakeMediaPublic/delivery reject reserved, delete-started, or tombstoned assets under row lock; historical revision associations remain immutable |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
-| CMS-TEAM-PREVIEW-001 | Preview without cms.team_member.preview or outside owner/revision scope | 403/404; no draft data or media URL leakage |
-| CMS-TEAM-PREVIEW-002 | Preview response | `Cache-Control: no-store`; absent from public/CDN cache |
-| CMS-TEAM-CACHE-001 | Reorder/publish/unpublish/archive | Directory and affected detail caches invalidated idempotently |
-| CMS-TEAM-CACHE-002 | SiteConfiguration contact publish changes/removes official WhatsApp | Team detail CTA cache invalidated; new response reflects published contact or `cta: null` |
+| CMS-TEAM-021 | TeamMemberProfile preview requires authenticated session, cms.team_member.preview, and owner/revision scope | Deny outside scope; response is `Cache-Control: no-store`; no draft data, public media URL, or public/CDN cache exposure |
+| CMS-TEAM-025 | Profile publish/unpublish/archive/reorder and SiteConfiguration contact change invalidate directory/detail caches | Durable Outbox invalidation; retries are idempotent; stale CDN content cannot survive lifecycle/contact changes |
 
 Required evidence:
 - unit tests for template registry and DTO validation;

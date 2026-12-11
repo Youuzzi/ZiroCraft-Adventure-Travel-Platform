@@ -25,7 +25,8 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Domain | Tanggung jawab |
 |---|---|
 | Identity and Access | Akun staf, autentikasi, sesi, role, permission, MFA |
-| CMS and Media | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, media, publikasi, dan direktori profil Tim/Pemandu melalui TeamMemberProfile; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
+| CMS | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, publikasi, dan direktori profil Tim/Pemandu melalui TeamMemberProfile; CMS owns content/revision associations, not MediaAsset lifecycle; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
+| Media | MediaAsset/MediaAssetUploadIntent, storage/object-version lifecycle, scan provenance, public delivery/revocation, MakeMediaPublic approval, orphan cleanup dan adapter boundary; dipakai lintas CMS/Catalog/Payment/Refund/Finance melalui typed ports |
 | Destination Catalog | Destinasi, produk perjalanan, kategori pengalaman, itinerary, fasilitas, persyaratan |
 | Pricing | Paket, titik kumpul, add-on, kalkulasi, kutipan dan snapshot harga |
 | Scheduling | Keberangkatan, ketersediaan, kapasitas, alokasi |
@@ -69,7 +70,7 @@ Struktur berikut adalah peta target arsitektur. Keberadaan schema/database model
 - apps/api/src/modules/health: liveness/readiness sudah tersedia.
 - apps/api/src/modules/identity-access: fondasi Identity/Access tersedia pada main; detail kemampuan dan production hardening mengikuti status implementasi terbaru.
 - packages/database: Prisma schema, client, dan migration sudah tersedia.
-- cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
+- media, cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
 
 Peta package target:
 
@@ -79,6 +80,7 @@ apps/
     src/
       modules/
         identity-access/
+        media/
         cms/
         catalog/
         pricing/
