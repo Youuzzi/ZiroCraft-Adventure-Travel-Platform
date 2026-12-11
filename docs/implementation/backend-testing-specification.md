@@ -975,3 +975,39 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **MEDIA-CLEANUP-006 — API reservation enforcement:** concurrently race upload completion, CMS/Catalog revision attach/publish, MakeMediaPublic, Finance proof claim, and archive/orphan reservation. Every writer rechecks all three asset-wide fields under MediaAsset FOR UPDATE; whichever reservation commits first blocks later writes. No endpoint can clear a deletion latch or expose storage identifiers.
 - **MEDIA-CLEANUP-007 — Outbox command integrity:** assert each orphan/archive/original-delete reservation and its versioned Outbox event commit atomically; payloads contain opaque IDs only; worker reloads authoritative scope/version/hold/source-map from DB; duplicate delivery is idempotent; stale fencing token cannot complete; retry/dead-letter/replay cannot clear latches or bypass guards.
 - **RETENTION-MEDIA-009 — proof read during archive/delete phases:** before delete-start, only exact pinned live object may be read; once delete-start exists, only VERIFIED archive matching the same source version may be read; absent/mismatched archive fails closed; after tombstone no live fallback. Verify all four typed Finance sources with their existing permissions/MFA/reason/AuditEvent and no mutation/PII/storage locator exposure.
+
+
+## 6.1 API security dan deployment-boundary acceptance
+
+### Trusted proxy dan canonical host
+
+- SEC-PROXY-001 — Direct client spoofing: forged Forwarded/X-Forwarded-* tidak dapat mengubah client IP, scheme, host, secure-cookie decision, redirect, rate-limit identity, atau audit request context.
+- SEC-PROXY-002 — Trusted proxy chain: hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed chain, extra hop, wrong peer, dan conflicting TRUST_PROXY/TRUSTED_PROXY_HOPS fail closed. Default trust zero.
+- SEC-PROXY-003 — Host/origin allowlist: unknown Host, forwarded host, scheme downgrade, dan unregistered Origin ditolak; configured per-installation canonical host tetap authoritative.
+- SEC-PROXY-004 — TLS/cookie edge: production cookie Secure/HttpOnly/host-only/SameSite dan HTTPS redirect diverifikasi di reverse-proxy topology nyata; direct backend exposure tidak dapat bypass edge policy.
+
+### CSRF dan browser session
+
+- SEC-CSRF-001 — Synchronizer token: cookie-authenticated unsafe methods memerlukan session-bound CSRF token plus exact Origin/Referer policy; missing, invalid, expired, atau token dari session lain ditolak.
+- SEC-CSRF-002 — Login-CSRF: login, logout, MFA enrollment/challenge, recovery, dan step-up tidak dapat dipaksa cross-site; token rotation terjadi pada authentication/session boundary.
+- SEC-CSRF-003 — Public capability mutation: Booking/PrivateTripRequest cookie-capability mutation memerlukan capability-bound CSRF token dan Origin validation; token/cookie dari resource scope lain ditolak.
+- SEC-CSRF-004 — No state-changing safe method: GET/HEAD/OPTIONS tidak memiliki side effect; SameSite dan Fetch Metadata hanya defense-in-depth.
+
+### Workload dan provider identity
+
+- SEC-WORKLOAD-001 — Worker separation: setiap worker memiliki authenticated workload identity berbeda; Admin session, browser cookie, queue payload, dan caller-supplied identity header tidak dapat mengautentikasi worker.
+- SEC-WORKLOAD-002 — Audience/action scope: wrong audience, unknown workload, revoked/expired credential, wrong environment, atau unauthorized command/resource ditolak dan diaudit tanpa processing.
+- SEC-WORKLOAD-003 — Least privilege: worker database dan secret-manager grants dibatasi pada job; satu worker tidak dapat memanggil privileged operation milik worker lain.
+- PAY-MIDTRANS-023 — Callback boundary: HTTPS-only, provider/environment/merchant-bound, signature-verified constant-time, dan payload tidak dapat menetapkan installation atau internal status.
+- PAY-MIDTRANS-024 — Callback replay/collision: stale/replayed/duplicate events idempotent; provider identity sama dengan canonical payload berbeda dikarantina dan memicu security alert.
+- PAY-MIDTRANS-025 — Callback secret rotation: active/overlap secret behavior eksplisit; secret lama ditolak setelah revoke/cutover; secret tidak muncul di log/audit/error/artifact.
+- PAY-MIDTRANS-026 — Callback network independence: source IP allowlist bukan authentication factor; forged callback tanpa signature valid ditolak dari IP mana pun.
+
+### Installation dan resource isolation
+
+- TENANT-ISOLATION-001 — Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/header tidak dapat memilih installation lain.
+- TENANT-ISOLATION-002 — Two-installation isolation: synthetic clients A/B memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup terpisah; credential/object reference A tidak dapat membaca/menulis B.
+- TENANT-ISOLATION-003 — In-installation ownership: UUID/resource IDs dari Booking/Departure/Finance/CMS scope lain ditolak tanpa enumeration atau side effect.
+- TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
+- TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
+- TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, object storage, Recovery Control Journal, signing/encryption keys, atau sessions installation lain.
