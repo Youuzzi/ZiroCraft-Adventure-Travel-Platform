@@ -872,7 +872,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-EXPENSE-007 — atomic audit:** if AuditEvent/void persistence fails, the state transition rolls back; unauthorized/missing reason/step-up does not mutate Expense.
 - **FIN-EXPENSE-008 — category history:** deactivating a category blocks new Expense creation but does not alter historical Expense/category snapshots.
 - **FIN-EXPENSE-009 — attachment binding:** attachment must be CLEAN, RESTRICTED, purpose EXPENSE_ATTACHMENT, and claimed once by the exact Expense; cross-Expense reuse is rejected.
-- **FIN-EXPENSE-010 — voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, reasoned, and audited.
+- **FIN-EXPENSE-010 — voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, requires fresh MFA step-up and purpose/reason, and is audited; source-specific access remains available for audit while retained.
 - **FIN-EXPENSE-011 — attachment-claim/void race:** concurrent upload-intent claim and void serialize on the Expense row; claim succeeds only if it commits while Expense is RECORDED; after VOIDED, new claim is rejected; a previously claimed attachment remains bound and private.
 
 ## FIN-ADJUSTMENT — FinanceAdjustment acceptance tests
@@ -921,7 +921,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-AUTH-006 — audit fail-closed:** required AuditEvent failure rolls back Expense void, FinanceAdjustment, reconciliation create/reverse, export authorization/download audit actions as specified; no unaudited sensitive transition is committed. Export status/download authorization is fail-closed when its required AuditEvent cannot be committed; a URL must not be issued before the authorization audit commits.
 - **FIN-AUTH-009 — reconciliation reversal permission:** create permission alone cannot reverse; only `finance.reconciliation.reverse` with fresh step-up, source/account scope, reason, evidence, and idempotency may append a full reversal.
 - **FIN-AUTH-007 — participant PII exclusion:** `finance.read`, `finance.expense.read`, dan Finance report permissions tidak mengembalikan nama/kontak/NIK/identitas penuh peserta melalui join Booking/Participant; permintaan field sensitif ditolak atau dihilangkan secara konsisten dan tidak memungkinkan enumeration peserta.
-- **FIN-AUTH-008 — expense attachment isolation:** `finance.expense.read` tidak memberi akses binary, storage key, atau signed URL; hanya `finance.expense.attachment.read` dengan Expense scope, reason, dan AuditEvent yang dapat memberi short-lived read access.
+- **FIN-AUTH-008 — expense attachment isolation:** `finance.expense.read` tidak memberi akses binary, storage key, atau signed URL; hanya `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent yang dapat memberi short-lived read access; status VOIDED tidak menghapus kontrol ini.
 
 ## Rangkaian pengujian tambahan lintas domain
 
