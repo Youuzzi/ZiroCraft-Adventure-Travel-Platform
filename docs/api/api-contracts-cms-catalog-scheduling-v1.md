@@ -338,10 +338,10 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 | Kode kesalahan | HTTP | Kondisi | Acceptance test |
 |---|---:|---|---|
 | `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key sama pada scope operasi/resource yang sama tetapi canonical payload berbeda | BKG-OPEN-011; BKG-PRIVATE-REQUEST-010; CMS-REV-002 |
-| `REVISION_CONFLICT` | 409 | expectedRevisionId/expectedUpdatedAt tidak lagi current | CMS-REV-001..002; CAT-PUBLISH-004; CAT-ITINERARY-003; SCH-DEPARTURE-005 |
+| `REVISION_CONFLICT` | 409 | expectedRevisionId/expectedUpdatedAt tidak lagi current | CMS-REV-001; CMS-REV-002; CAT-PUBLISH-004; CAT-ITINERARY-003; SCH-DEPARTURE-005 |
 | `INVALID_TEMPLATE` | 422 | templateKey tidak terdaftar | CMS-TPL-001 |
-| `INVALID_CONTENT_SCHEMA` | 422 | contentSnapshot memiliki field/component/schemaVersion yang tidak didukung | CMS-TPL-002..003 |
-| `MEDIA_NOT_PUBLISHABLE` | 422 | referenced media bukan CLEAN/PUBLIC atau tidak memenuhi purpose/association publikasi | CMS-PUB-002; CAT-PUBLISH-006 |
+| `INVALID_CONTENT_SCHEMA` | 422 | contentSnapshot memiliki field/component/schemaVersion yang tidak didukung | CMS-TPL-002; CMS-TPL-003 |
+| `MEDIA_NOT_PUBLISHABLE` | 422 | referenced media bukan CLEAN/PUBLIC | CMS-PUB-002; CAT-PUBLISH-006 |
 | `RESOURCE_ALREADY_REFERENCED` | 409 | Reserved: tidak ada route CMS/Catalog/Pricing/Scheduling V1 saat ini yang melakukan hard-delete atau operasi yang mengeluarkan kode ini; jangan emit sebelum route + acceptance test didefinisikan | Reserved; no active V1 test |
 | `PACKAGE_SLOT_LIMIT` | 409 | lebih dari tiga slot A/B/C atau slot code duplikat per TravelProduct | PRICE-CALC-001 |
 | `PACKAGE_NOT_BOOKABLE` | 422 | package inactive, unpublished, atau di luar validity window | PRICE-CALC-002 |
