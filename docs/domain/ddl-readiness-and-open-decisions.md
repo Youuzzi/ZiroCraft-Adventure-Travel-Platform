@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: verifikasi source `main` per 12 Desember 2026 menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration; Main CI #2196 SUCCESS pada exact commit `29e147fc8b8df010d06971f85ad6b7c1fbe56090`. PR #94–#96 merupakan perubahan dokumentasi-only dan tidak mengubah Prisma schema atau migration. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
+> Status: verifikasi source `main` per 12 Desember 2026 menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration; Main CI #2198 SUCCESS pada exact commit `15155a3cabe83741a1c7f0a9d090828ea1918155`. PR #94–#97 merupakan perubahan dokumentasi-only dan tidak mengubah Prisma schema atau migration. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
