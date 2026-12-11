@@ -76,7 +76,9 @@ Kasus penggunaan minimum: login/logout/me, session revoke/revoke-all, initial Ow
 - TOTP counter yang diterima harus dikonsumsi atomik; replay dan parallel replay ditolak.
 - Recovery code disimpan sebagai hash dan dikonsumsi single-use secara atomik.
 - Login/MFA/recovery rate limit harus durable lintas instance.
-- Cookie-authenticated mutation harus memiliki CSRF/Origin policy yang juga mendefinisikan request tanpa Origin/Referer.
+- Cookie-authenticated mutation wajib memakai synchronizer CSRF token terikat session/capability plus exact Origin dan strict Referer fallback hanya bila Origin tidak ada; missing token atau Origin/Referer tidak valid ditolak. `SameSite`/Fetch Metadata hanya defense-in-depth. `main` saat ini baru mengimplementasikan Origin/Referer middleware; synchronizer token tetap production blocker.
+- `TRUST_PROXY` adalah satu-satunya konfigurasi proxy yang didukung (default trust 0); hanya trusted hop/CIDR yang boleh memasok forwarded headers. Edge strips/re-writes forwarded headers dan direct-to-app access diblokir. TRUSTED_PROXY_HOPS bukan alias yang didukung.
+- Worker memakai principal non-human per workload class dan instalasi, dibentuk dari trusted bootstrap atau authenticated workload channel; queue payload/actor_reference bukan credential. Worker tidak memperoleh Admin session atau privilege lintas instalasi.
 - Sensitive actions memerlukan step-up dan freshness check.
 - Perubahan akses dan sensitive read/disclosure diaudit; secret/token/PII tidak masuk log/audit metadata.
 
