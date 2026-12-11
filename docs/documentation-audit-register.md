@@ -1194,6 +1194,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Perubahan specification-only. Tidak ada runtime, Prisma, SQL migration, database, frontend, atau deployment change. Acceptance belum executable; audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
 
 
+### Refund policy and Finance canonical-source cross-audit — 11 Desember 2026
+
+- Refund: keputusan policy Owner ditegaskan pada batas hari H-14=100%, H-13..H-7=50%, H-6..H-0=0%; nominal dihitung backend dari paid-share. Ditambahkan immutable `RefundPolicyCalculationSnapshot` yang mengikat policy version, Booking/peserta/Departure, departure/cancellation timestamps, timezone, days-before-departure, percentage, paid-share, eligible amount, dan currency. Admin hanya approve nominal eligible penuh atau reject; tidak ada discretionary partial approval. PAY-REFUND-025..026 mencakup boundary dan snapshot provenance/immutability.
+- Finance: canonical reconciliation source set adalah committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, dan finalized PaymentExceptionResolution RETURN_FUNDS; hanya satu typed source per statement line. PaymentException payout UNKNOWN dan proof upload intent claim kini memiliki endpoint/contract serta acceptance PAY-EXCEPTION-018..019.
+- Reconciliation source set, proof binding, API, DDL/schema, authorization, traceability, dan acceptance telah diperbarui lintas dokumen. Semua perubahan specification-only; belum ada migration/runtime/frontend/test execution. Status audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
+
 ## Cross-audit lifecycle catalog retention policy contract — 11 Desember 2026
 
 - Cross-audit menemukan satu wording stale pada Status Lifecycle Catalog: DataRetentionPolicy ACTIVE masih mensyaratkan `retention_days`, padahal kontrak schema/API terkini memakai `retention_duration_value` + `retention_duration_unit` (`DAY`/`MONTH`/`YEAR`).
