@@ -314,23 +314,7 @@ Setiap Admin endpoint harus memiliki:
 
 Public endpoint harus menguji tidak ada akses draft/preview, participant PII, private evidence, Admin Finance, AuditEvent, Restricted Evidence, dan Booking lain.
 
-### API edge, workload identity, provider callback, dan installation isolation
 
-| ID | Boundary | Acceptance |
-|---|---|---|
-| SEC-EDGE-001 | Trusted proxy default | Dengan `TRUST_PROXY=0`, spoofed `Forwarded`/`X-Forwarded-*` tidak mengubah client IP, scheme, host, secure-cookie decision, atau rate-limit IP scope. |
-| SEC-EDGE-002 | Trusted proxy allowlist | Hanya configured hop/CIDR yang dapat menyuplai forwarded metadata; direct-to-app traffic ditolak oleh network boundary; untrusted peer/header chain tidak dipercaya. |
-| SEC-EDGE-003 | Proxy header sanitization | Edge proxy menghapus client-supplied forwarded headers dan menulis ulang canonical values; malformed/multi-hop spoof chain tidak dapat melewati host/origin validation. |
-| SEC-EDGE-004 | Origin/Referer precedence | Origin valid exact allowlist diterima; Origin invalid/null/malformed ditolak walau Referer valid; Referer hanya fallback saat Origin tidak ada; keduanya hilang berarti cookie mutation ditolak. |
-| SEC-EDGE-005 | CSRF method semantics | GET/HEAD/OPTIONS tidak memiliki side effect; cookie mutation lintas-origin/cross-site ditolak; CORS credential allowlist tidak memperlemah Origin enforcement. |
-| SEC-EDGE-006 | Workload authentication | Unknown, expired, revoked, wrong-issuer, wrong-audience, atau invalid-signature/mTLS peer principal tidak dapat menjalankan internal command; caller tidak dapat meniru principal lewat header, body, queue payload, atau actor_reference. |
-| SEC-EDGE-007 | Workload least privilege | Worker A tidak dapat menjalankan capability Worker B, Admin command, atau resource di luar installation/scope; satu workload principal tidak dapat digunakan lintas instalasi. |
-| SEC-EDGE-008 | Provider callback installation binding | Callback signature valid tetapi merchant/environment/order/resource tidak cocok dengan instalasi lokal ditolak/quarantined; tidak ada cross-installation lookup atau source mutation. |
-| SEC-EDGE-009 | Provider callback authenticity and replay | Invalid signature ditolak; identical duplicate ACK tanpa side effect; same event identity dengan payload/status berbeda quarantined; 2xx hanya setelah durable inbox/idempotency commit. |
-| SEC-EDGE-010 | Tenant/install selector spoofing | Client/callback mengirim tenantId, installationId, host, Booking ID, atau resource reference milik instalasi lain tidak dapat mengubah context atau membaca/memutasi data; default deny tanpa enumeration. |
-| SEC-EDGE-011 | Resource ownership | Permission valid tanpa resource relationship/installation scope tetap ditolak; nested IDs, parent-child mismatch, and foreign references are checked server-side. |
-
-Acceptance ini adalah spesifikasi pengujian, bukan klaim test executable telah dibuat atau dijalankan. Runtime proxy topology, workload credentials, callback provider onboarding, and browser E2E remain deployment gates.
 
 ## 7. Rangkaian pengujian perlindungan data dan audit
 
@@ -1000,30 +984,30 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 ### Trusted proxy dan canonical host
 
 - SEC-PROXY-001 — Direct client spoofing: forged Forwarded/X-Forwarded-* tidak dapat mengubah client IP, scheme, host, secure-cookie decision, redirect, rate-limit identity, atau audit request context.
-- SEC-PROXY-002 — Trusted proxy chain: hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed chain, extra hop, wrong peer, dan conflicting TRUST_PROXY/TRUSTED_PROXY_HOPS fail closed. Default trust zero.
+- SEC-PROXY-002 — Trusted proxy chain: `TRUST_PROXY` adalah canonical (default trust zero); `TRUSTED_PROXY_HOPS` hanya alias kompatibilitas yang dinormalisasi saat startup dan nilai konflik menggagalkan startup. Hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed chain, extra hop, wrong peer, boolean true/trust-all, atau direct-to-app path fail closed.
 - SEC-PROXY-003 — Host/origin allowlist: unknown Host, forwarded host, scheme downgrade, dan unregistered Origin ditolak; configured per-installation canonical host tetap authoritative.
 - SEC-PROXY-004 — TLS/cookie edge: production cookie Secure/HttpOnly/host-only/SameSite dan HTTPS redirect diverifikasi di reverse-proxy topology nyata; direct backend exposure tidak dapat bypass edge policy.
 
 ### CSRF dan browser session
 
-- SEC-CSRF-001 — Synchronizer token: cookie-authenticated unsafe methods memerlukan session-bound CSRF token plus exact Origin/Referer policy; missing, invalid, expired, atau token dari session lain ditolak.
+- SEC-CSRF-001 — Synchronizer token: cookie-authenticated unsafe methods memerlukan session-bound CSRF token (no-store, no URL/log, constant-time compare) plus exact Origin policy; Referer hanya fallback saat Origin tidak ada. Missing/invalid/expired/other-session token ditolak; Origin invalid tetap ditolak walau Referer valid.
 - SEC-CSRF-002 — Login-CSRF: login, logout, MFA enrollment/challenge, recovery, dan step-up tidak dapat dipaksa cross-site; token rotation terjadi pada authentication/session boundary.
 - SEC-CSRF-003 — Public capability mutation: Booking/PrivateTripRequest cookie-capability mutation memerlukan capability-bound CSRF token dan Origin validation; token/cookie dari resource scope lain ditolak.
 - SEC-CSRF-004 — No state-changing safe method: GET/HEAD/OPTIONS tidak memiliki side effect; SameSite dan Fetch Metadata hanya defense-in-depth.
 
 ### Workload dan provider identity
 
-- SEC-WORKLOAD-001 — Worker separation: setiap worker memiliki authenticated workload identity berbeda; Admin session, browser cookie, queue payload, dan caller-supplied identity header tidak dapat mengautentikasi worker.
+- SEC-WORKLOAD-001 — Worker separation: setiap workload class memiliki authenticated principal berbeda per instalasi/environment; principal berasal dari trusted bootstrap/platform identity (mTLS atau signed short-lived audience-bound credential untuk lintas proses). Admin session, browser cookie, queue payload, actor_reference, dan caller-supplied identity header tidak dapat mengautentikasi worker.
 - SEC-WORKLOAD-002 — Audience/action scope: wrong audience, unknown workload, revoked/expired credential, wrong environment, atau unauthorized command/resource ditolak dan diaudit tanpa processing.
 - SEC-WORKLOAD-003 — Least privilege: worker database dan secret-manager grants dibatasi pada job; satu worker tidak dapat memanggil privileged operation milik worker lain.
-- PAY-MIDTRANS-023 — Callback boundary: HTTPS-only, provider/environment/merchant-bound, signature-verified constant-time, dan payload tidak dapat menetapkan installation atau internal status.
+- PAY-MIDTRANS-023 — Callback boundary: endpoint, credential, merchant/environment, adapter actor, inbox, dan idempotency namespace terikat per instalasi; HTTPS-only, signature-verified constant-time, dan payload tidak dapat menetapkan installation/tenant/resource/internal status.
 - PAY-MIDTRANS-024 — Callback replay/collision: stale/replayed/duplicate events idempotent; provider identity sama dengan canonical payload berbeda dikarantina dan memicu security alert.
 - PAY-MIDTRANS-025 — Callback secret rotation: active/overlap secret behavior eksplisit; secret lama ditolak setelah revoke/cutover; secret tidak muncul di log/audit/error/artifact.
 - PAY-MIDTRANS-026 — Callback network independence: source IP allowlist bukan authentication factor; forged callback tanpa signature valid ditolak dari IP mana pun.
 
 ### Installation dan resource isolation
 
-- TENANT-ISOLATION-001 — Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/header tidak dapat memilih installation lain.
+- TENANT-ISOLATION-001 — Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/Forwarded/X-Forwarded-* atau header lain tidak dapat memilih installation lain; edge proxy strips/replaces forwarded headers.
 - TENANT-ISOLATION-002 — Two-installation isolation: synthetic clients A/B memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup terpisah; credential/object reference A tidak dapat membaca/menulis B.
 - TENANT-ISOLATION-003 — In-installation ownership: UUID/resource IDs dari Booking/Departure/Finance/CMS scope lain ditolak tanpa enumeration atau side effect.
 - TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
