@@ -71,7 +71,7 @@ describe('PublicAccessGrantService', () => {
     expect(executeRaw).toHaveBeenCalledTimes(1);
     const [template, ...values] = queryRaw.mock.calls[1] as unknown as [TemplateStringsArray, ...unknown[]];
     expect(template.join(' ')).toContain("INTERVAL '1 day'");
-    expect(values[1]).toBe(180);
+    expect(values[2]).toBe(180);
   });
 
   it('refuses to issue a Request grant after conversion or closure', async () => {
