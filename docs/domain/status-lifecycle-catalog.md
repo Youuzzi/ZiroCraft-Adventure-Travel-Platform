@@ -216,6 +216,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 ### 2.25 Finance
 - Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
 - RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
+- RefundPayoutException: PENDING_REVIEW → VERIFIED atau REJECTED satu kali. VERIFIED hanya jika satu RefundPayout canonical untuk Refund yang sama sudah ada, transfer tambahan terverifikasi dengan external reference + transferred_at + REFUND_PROOF, verifier, dan reason; VERIFIED adalah exceptional cash-out source terpisah, bukan RefundPayout kedua. REJECTED terminal dan bukan cash fact; status/identity/source tidak dapat diubah setelah final.
 - FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
 - ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
 
@@ -255,7 +256,8 @@ Target additive API-ACCESS-001; kontrak model sudah didokumentasikan, tetapi mig
 - `UNDER_REVIEW` → `CLOSED` untuk receipt duplikat/tidak valid dengan alasan dan bukti yang diwajibkan.
 - `RESOLVED`, `RETURNED`, dan `CLOSED` terminal. Aplikasi receipt dicatat pada `PaymentExceptionApplication`, bukan sebagai resolution code. Aplikasi/pengembalian sebagian tidak menutup exception selama masih ada nominal yang belum diperhitungkan.
 - PaymentException hanya berasal dari provider event dengan signature valid atau rekonsiliasi bank/provider yang diverifikasi Admin. Receipt tidak otomatis menjadi PaymentTransaction, mengonfirmasi Booking, atau mengalokasikan dana peserta.
-- `PaymentExceptionApplication` dan `PaymentExceptionResolution` merupakan ledger append-only tanpa status tersendiri.
+- PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan retry sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; retry attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
+- `PaymentExceptionApplication` dan `PaymentExceptionResolution` merupakan ledger append-only tanpa status tersendiri. RETURN_FUNDS hanya difinalisasi setelah payout attempt SUCCEEDED dan bukti/reference/nominal/currency cocok.
 
 ### 2.30 PublicPrivateTripRequestAccessGrant
 
