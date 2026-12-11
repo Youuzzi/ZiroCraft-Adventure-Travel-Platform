@@ -156,11 +156,11 @@ BEGIN
   IF partial_or_expression_unique_count <> 22 THEN
     RAISE EXCEPTION 'expected 22 partial/expression unique indexes after M1A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 46 THEN
-    RAISE EXCEPTION 'expected 46 operational indexes after M1A, found %', operational_index_count;
+  IF operational_index_count <> 48 THEN
+    RAISE EXCEPTION 'expected 48 operational indexes after M1A/M2G, found %', operational_index_count;
   END IF;
-  IF check_count <> 189 THEN
-    RAISE EXCEPTION 'expected 189 CHECK constraints after M1A/M1B, found %', check_count;
+  IF check_count <> 190 THEN
+    RAISE EXCEPTION 'expected 190 CHECK constraints after M1A/M1B/M2G, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 51 THEN
-    RAISE EXCEPTION 'expected 51 user triggers after M1A, found %', trigger_count;
+  IF trigger_count <> 52 THEN
+    RAISE EXCEPTION 'expected 52 user triggers after M1A/M2G, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -258,6 +258,27 @@ BEGIN
      OR to_regclass('public.page_revisions_one_draft_per_page_uq') IS NULL
      OR to_regclass('public.private_trip_offers_one_accepted_per_request_uq') IS NULL THEN
     RAISE EXCEPTION 'one or more critical partial unique indexes are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'audit_events'
+      AND column_name = 'actor_type' AND character_maximum_length = 24
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'audit_events'
+      AND column_name = 'actor_reference' AND character_maximum_length = 160
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.audit_events'::regclass
+      AND conname = 'audit_events_actor_provenance_ck' AND contype = 'c'
+  ) OR to_regclass('public.audit_events_actor_type_created_idx') IS NULL
+    OR to_regclass('public.audit_events_actor_reference_created_idx') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgname = 'audit_events_actor_provenance_required' AND NOT tgisinternal
+    ) THEN
+    RAISE EXCEPTION 'M2G AuditEvent actor provenance schema objects are missing';
   END IF;
 
   IF NOT EXISTS (
