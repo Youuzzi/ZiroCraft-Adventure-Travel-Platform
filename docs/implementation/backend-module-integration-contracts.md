@@ -171,7 +171,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 5. Hitung ulang status/nominal PaymentObligation agregat dan paid-share/saldo peserta dari ledger alokasi.
 6. Minta BookingPaymentTransitionPort menerapkan transisi Booking yang diizinkan berdasarkan fakta provider yang tervalidasi. Booking menjadi CONFIRMED setelah pembayaran awal DP/FULL yang dipilih berhasil diakui.
 7. Simpan PaymentTransaction, alokasi peserta, perubahan PaymentObligation/Booking, idempotency result, AuditEvent, dan OutboxMessage dalam satu transaction boundary. Tidak ada Operations registration port atau attendance write.
-8. Finance hanya membaca fakta Booking, PaymentTransaction, PaymentException/Application/Resolution, RefundPayout, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
+8. Finance hanya membaca fakta Booking, PaymentTransaction, PaymentException/Application/Resolution, RefundPayout, RefundPayoutException, dan rekonsiliasi; Finance tidak memutuskan atau mengubah status Payment/Booking.
 
 Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk transaksi yang wajib atomik, jangan diam-diam mengubahnya menjadi beberapa commit. Buat RFC konsistensi/compensation terlebih dahulu.
 
@@ -233,7 +233,7 @@ Departure History dimiliki Operations dan difinalisasi melalui Admin use case te
 
 ### 4.7 Pembacaan Finance dan rekonsiliasi
 
-Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` yang finalized menjadi canonical exception-return cash-out source terpisah dari successful RefundPayout. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord miliknya. Reconciliation mengikat tepat satu typed source dan tidak boleh mengubah data sumber Payment/Booking.
+Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, RefundPayoutException VERIFIED, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` yang finalized menjadi canonical exception-return cash-out source terpisah dari successful RefundPayout; `RefundPayoutException VERIFIED` menjadi exceptional refund cash-out source terpisah dan tidak membuat RefundPayout kedua. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord miliknya. Reconciliation mengikat tepat satu typed source dan tidak boleh mengubah data sumber Payment/Booking.
 
 ## 5. Transaction context dan urutan lock
 
@@ -252,17 +252,20 @@ Urutan lock kanonis dari Transaction Specifications:
 9. PaymentException rows, urut UUID menaik bila lebih dari satu.
 10. PaymentExceptionReturnPayoutAttempt rows, urut UUID menaik, bila transfer RETURN_FUNDS sedang difinalisasi.
 11. PaymentExceptionResolution rows yang sudah ada bila resolusi sedang diperiksa.
-12. PaymentSubmission.
-13. PaymentTransaction.
-14. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
-15. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
-16. PaymentAllocationAdjustment rows/batch setelah allocation sumber dikunci.
-17. Refund dan RefundPaymentTransactionSource rows.
-18. RefundPayoutAttempt dan RefundPayout rows.
-19. TripExecution.
-20. CrewProfile rows, urut UUID menaik untuk roster writes.
-21. DepartureCrewRosterEntry rows, urut UUID menaik bila snapshot/finalisasi History memerlukannya.
-22. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+12. PaymentSubmission (hanya generic manual-payment extension).
+13. PaymentInstruction/provider-reference claim, bila use case memvalidasi atau mengakui instruksi provider.
+14. PaymentTransaction, urut UUID menaik bila lebih dari satu.
+15. PaymentExceptionApplication rows yang sudah ada bila aplikasi receipt diperiksa.
+16. PaymentTransactionParticipantAllocation rows, urut peserta/UUID stabil.
+17. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
+18. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
+19. PaymentAllocationAdjustment batch/rows setelah Refund dan source reservation dikunci.
+20. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik.
+21. RefundPayoutException rows terkait, urut UUID menaik; untuk verifikasi duplicate external transfer lock Refund → attempt → exception → upload intent/MediaAsset.
+22. TripExecution.
+23. CrewProfile rows, urut UUID menaik untuk roster writes.
+24. DepartureCrewRosterEntry rows, urut UUID menaik bila snapshot/finalisasi History memerlukannya.
+25. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 BookingStatusHistory bersifat append-only dan dibuat setelah lock Booking; tidak memerlukan row lock terpisah. Semua module memakai urutan dan transaction context yang sama.
 
@@ -275,6 +278,8 @@ Pengecualian yang telah ditetapkan:
 - Cancellation decision: Departure → Booking → BookingCancellationRequest → PaymentObligation.
 - Refund approval: Departure → Booking → PaymentObligation → source PaymentTransaction → allocation peserta terkait → Refund → refund source rows.
 - Refund payout: Booking → PaymentObligation → Refund → RefundPayoutAttempt → RefundPayout.
+- Refund duplicate-transfer exception: Booking → PaymentObligation → Refund → RefundPayoutAttempt → RefundPayoutException → MediaAssetUploadIntent → MediaAsset; verifikasi bank/provider wajib sebelum exception VERIFIED dan attempt EXTERNAL_DUPLICATE.
+- Refund approval/allocation adjustment mengikuti urutan global: PaymentObligation → PaymentTransaction → allocation → Refund → source rows → adjustment; jangan mengunci adjustment sebelum Refund/source.
 - Reschedule customer: IdempotencyRecord → Departure asal/tujuan dalam urutan UUID menaik → Booking.
 
 Semua use case harus memvalidasi ulang foreign relation/status setelah memperoleh lock. Jangan menunggu manusia/provider/network ketika lock ditahan. Deadlock/serialization retry terbatas harus mengulang seluruh use case idempoten, bukan hanya query terakhir.
