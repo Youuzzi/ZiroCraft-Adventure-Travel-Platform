@@ -203,3 +203,7 @@ Sebelum migration cleanup dan Prisma/SQL/catalog/test sinkron, checkout runtime 
 ### Cross-domain retention traceability addition
 
 SEC-003 RetentionSubject mencakup typed source Booking, Participant, dan target additive MediaAsset. Participant/Booking erasure harus mempertahankan immutable Payment/Refund/Finance facts; Participant yang masih menjadi FK ledger dianonimkan, bukan hard-deleted. MediaAsset memperoleh assignment kategori/purpose tersendiri dan bukti Finance mengikuti retention source keuangan. Backup restore wajib quarantine + tombstone replay sebelum layanan dibuka. Acceptance: RETENTION-PII-001..002, RETENTION-BOOKING-001, RETENTION-MEDIA-001..002, RETENTION-BACKUP-001..002. Perluasan MEDIA_ASSET belum ada di baseline main dan tetap OPEN — ENGINEERING sampai migration, worker, restore reconciliation, dan executable tests tersedia.
+
+### Finance evidence archive traceability addition
+
+RETENTION-MEDIA-003..004 map Finance proof sources (RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense) to target additive FinanceEvidenceArchive and typed FinanceEvidenceArchiveSource rows. Finance source FKs remain attached to MediaAsset tombstone; only original binary may be removed after verified private archive and complete source mapping. Legal Hold race, legacy hold quarantine, restore reconciliation, and no-source-fact-mutation are acceptance gates. OPEN — ENGINEERING; no runtime/migration exists.
