@@ -55,7 +55,7 @@ Kontrak request:
       "nik": "<16-digit NIK sent over TLS; encrypted by server>",
       "gender": "FEMALE",
       "phone": "081234567891",
-      "ktpAddress": "Alamat sesuai KTP",
+      "registeredAddress": "Alamat terdaftar untuk kebutuhan SIMAKSI",
       "hikingBookingCode": "MRB-2026-001234",
       "checkoutParticipantSlotId": "uuid",
       "healthNotes": null,
@@ -451,7 +451,7 @@ Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi d
 - NIK (16 digit);
 - gender;
 - nomor WhatsApp peserta;
-- alamat sesuai KTP untuk pendaftaran SIMAKSI;
+- alamat terdaftar yang diketik untuk pendaftaran SIMAKSI;
 - kode booking pendakian/SIMAKSI resmi;
 - nama, hubungan, dan nomor telepon kontak darurat.
 
