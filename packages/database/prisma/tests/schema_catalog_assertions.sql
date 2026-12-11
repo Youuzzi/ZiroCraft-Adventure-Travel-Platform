@@ -371,15 +371,20 @@ $dp_probe_setup$;
 
 INSERT INTO sg001_deposit_constraint_probe VALUES
   ('DEPOSIT_AND_BALANCE', 100.00, 50.00),
-  ('DEPOSIT_AND_BALANCE', 100.00, 50.01),
-  ('DEPOSIT_AND_BALANCE', 100.00, 99.99),
   ('FULL', 100.00, NULL);
 
 DO $dp_boundary$
 BEGIN
   BEGIN
     INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 49.99);
-    RAISE EXCEPTION 'DP below minimum was incorrectly accepted';
+    RAISE EXCEPTION 'DP below exactly fifty percent was incorrectly accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 50.01);
+    RAISE EXCEPTION 'DP above exactly fifty percent was incorrectly accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
   END;
