@@ -46,6 +46,13 @@
 
 Setiap interface memiliki owner, input/output typed, actor context, resource scope, transaction behavior, error taxonomy, dan test contract. Untuk TeamMemberProfile, CMS memiliki seluruh operasi draft/publish/archive/reorder dan asosiasi media; website publik hanya membaca published projection. CTA WhatsApp dibentuk server-side oleh PublishedTeamDirectoryQuery dari published profile revision dan `SiteConfigurationRevision` kontak resmi; frontend hanya merender URL yang dikembalikan. Tidak ada command ke Booking, Scheduling, Payment, atau Crew.
 
+## 2.1 Installation and internal workload boundary
+
+- Setiap installation memiliki database, runtime secrets, worker principals, provider credentials, and callback ingress sendiri. Internal application interfaces tidak menjadi jalur lintas instalasi.
+- Worker identity dibentuk oleh trusted deployment bootstrap/platform identity dan diverifikasi pada internal consumer boundary. Principal memiliki stable workload subject, installation binding, dan capability allowlist; bila melintasi proses/network, gunakan authenticated channel (mTLS atau signed short-lived audience-bound credential) dengan expiry/revocation/rotation.
+- Satu workload class tidak boleh memakai identity superuser bersama. Outbox, media scan, retention, payment reconciliation, notification, dan recovery-journal workload memperoleh capability minimum sesuai tugasnya. In-process worker menerima principal hanya dari trusted bootstrap, bukan HTTP/queue metadata.
+- Semua internal command mengikat principal ke installation lokal dan memuat ulang target/resource dari database. Payload/`actor_reference` hanya metadata, bukan credential. Unknown/expired/revoked/wrong-audience principal atau resource scope mismatch ditolak fail-closed.
+
 ## 3. Pola application interface
 
 Nama di bawah adalah target contract; nama class final boleh mengikuti konvensi repository selama ownership dan perilaku tetap sama.
@@ -183,6 +190,13 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 4. Untuk dana aktual dengan status provider yang sah dan nominal/tahap yang tepat, jalankan alur pengakuan Midtrans: klaim idempotensi provider, lock resource sesuai urutan kanonis, buat satu PaymentTransaction, ledger alokasi peserta, hitung ulang obligation, dan transisi Booking jika memenuhi syarat; tidak ada PaymentSubmission/PaymentVerification manual.
 5. Dana aktual yang valid tetapi tidak dapat diakui—misalnya underpayment, overpayment, tahap/referensi tidak cocok, atau pembayaran yang benar-benar terjadi setelah `validUntil`—dicatat sebagai PaymentException. Waktu penerimaan callback tidak boleh dianggap sebagai waktu pembayaran; gunakan timestamp transaksi provider yang terautentikasi untuk membedakan callback terlambat atas transaksi sebelum deadline dari pembayaran yang benar-benar terjadi setelah deadline. Jika Booking sudah EXPIRED/CANCELLED atau kapasitas telah RELEASED, callback tidak mengaktifkan Booking/mengambil kapasitas kembali secara otomatis; kasus masuk rekonsiliasi dan pemulihan Admin terpisah. Jangan membuat PaymentTransaction, mengonfirmasi Booking, mengubah obligation menjadi PAID, atau mengalokasikan dana sebelum penyelesaian yang sah.
 6. Pemanggilan API Midtrans, retry provider, dan pengiriman notifikasi tidak boleh dilakukan saat lock/transaksi PostgreSQL masih terbuka. Efek setelah commit dijalankan melalui adapter/Outbox sesuai kebutuhan.
+
+#### 4.4.1.1 Installation-bound callback and provider actor
+
+- Payment callback route, merchant ID/environment, Signature Secret Key, provider adapter identity, inbox, and idempotency namespace are provisioned per installation. The route resolves one local installation before parsing business resource references; no shared callback handler may search across client databases.
+- `tenantId`, `installationId`, actor, Booking ID, PaymentObligation ID, amount, currency, status, or destination supplied by callback are not authoritative. The adapter first verifies the provider signature using the installation's secret, then resolves the server-issued `order_id` inside that installation and compares transaction ID, merchant/environment, stage, amount, currency, and provider status against the local PaymentInstruction.
+- A signature-valid callback with unknown order, wrong merchant/environment, wrong stage/amount/currency, or resource mismatch is rejected or quarantined as an integrity/security event. It must never trigger lookup against another installation or create source facts. Provider IP allowlists are defense-in-depth only.
+- `PROVIDER` actor reference is the configured, verified adapter identity for this installation; raw headers, callback fields, and user-supplied actor labels are never used. Provider callbacks have no Admin cookie/session and are not authenticated by browser Origin/CSRF policy.
 
 #### 4.4.2 Rekonsiliasi PaymentException
 
