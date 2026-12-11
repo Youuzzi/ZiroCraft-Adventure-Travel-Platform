@@ -184,18 +184,18 @@ BEGIN
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'checkout_participant_slots'
   ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'checkout_participant_slot_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'registered_address_ciphertext' AND data_type = 'bytea'
+  ) OR EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'booking_participants' AND column_name = 'checkout_participant_slot_id'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads' AND column_name = 'scanner_engine'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'temporary_restricted_uploads_scan_provenance_ck' AND contype = 'c'
   ) THEN
-    RAISE EXCEPTION 'SG-001 checkout schema objects are missing';
+    RAISE EXCEPTION 'SG-001 context/slot schema is missing or obsolete upload schema remains';
   END IF;
 
   IF to_regclass('public.rate_limit_buckets_expires_at_idx') IS NULL THEN
