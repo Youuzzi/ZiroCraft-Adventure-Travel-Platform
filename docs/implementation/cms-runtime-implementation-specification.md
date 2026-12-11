@@ -381,7 +381,8 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 - Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten. Perubahan scan state asset terpublikasi ke REJECTED/QUARANTINED juga menutup delivery dan mem-purge cache/variant terkait.
 - Team directory cache key mencakup query/filter/pagination dan directory generation; detail cache key mencakup published profile revision serta published SiteConfigurationRevision untuk CTA. Reorder, profile lifecycle, dan SiteConfiguration publish menginvalidasi cache terkait melalui Outbox.
 - Slug redirect mengembalikan permanent redirect sesuai kontrak API dan tidak boleh mengekspos perubahan slug draft.
-- Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, detail scan, dan konteks audit.
+- PublicSiteResponse/PublicPageResponse/PublicTeamMemberCard/PublicTeamMemberDetail hanya mengeluarkan field allowlist yang ditetapkan API detail §2.6; semua response memakai envelope data/meta standar dan list page/pageSize metadata.
+- PublicMediaRef hanya memuat delivery URL/reference + usageRole/altText/caption. Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, object version, provider ID, archive locator, detail scan, dan konteks audit.
 
 ## 7. Outbox events and audit
 
