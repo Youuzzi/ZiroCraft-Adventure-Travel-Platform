@@ -532,14 +532,6 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-SESSION-007 — idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
 - **IAM-SESSION-008 — refresh boundary:** tidak ada refresh-token endpoint V1; bila kelak ditambahkan, wajib memeriksa User status dan session revocation yang sama.
 
-### 9.5 Pengujian restore Identity security state
-
-- **IAM-RESTORE-001 — session invalidation:** setelah restore snapshot apa pun, seluruh session termasuk MFA_PENDING ditolak; cookie lama tidak pernah valid kembali.
-- **IAM-RESTORE-002 — credential anti-rollback:** password/MFA credential generation, highest accepted TOTP counter, dan recovery-code consumption yang tercatat setelah restore point tetap berlaku; password lama, TOTP counter replay, dan recovery code yang telah dikonsumsi tidak dapat hidup kembali.
-- **IAM-RESTORE-003 — User/RBAC state:** User SUSPENDED/DISABLED dan role revoke yang tercatat setelah restore point tidak kembali aktif; grant/reactivation hanya diterapkan bila ada commit marker yang valid. Ambiguous intent fail-closed.
-- **IAM-RESTORE-004 — journal integrity/write-ahead:** missing journal, sequence gap, invalid signature/checkpoint, ambiguous commit, atau key loss menahan auth dan worker dalam quarantine; intent revoke/disable/consume menang konservatif, intent grant/reactivate/enroll/close tidak memberi privilege.
-- **IAM-RESTORE-005 — key recovery:** MFA envelope V1/V2 dapat didekripsi hanya dengan key version yang sah; restore memastikan key availability dan journal signing-key continuity. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback.
-
 ### 9.5 Pengujian recovery-code rotation self-service
 
 - **IAM-MFA-ROTATE-001 — current-session ownership:** hanya full session milik current user yang dapat merotasi recovery code; MFA_PENDING, target user ID, dan staff RBAC permission tidak menjadi jalur otorisasi.
@@ -588,6 +580,14 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **IAM-BOOT-010 — break-glass two-person:** last privileged operator recovery ditolak tanpa independent owner verification + requester/approver berbeda + valid time-bound authorization; tidak ada single-person bypass.
 - **IAM-BOOT-011 — recovery audit/post-review:** recovery tooling menulis immutable BOOTSTRAP AuditEvent, revokes all sessions, forces MFA re-enrollment, dan menyimpan post-event review reference tanpa secret.
 - **IAM-BOOT-012 — no direct credential mutation:** direct SQL password/MFA credential edits, dummy account, shared password, atau reopen bootstrap marker tidak menjadi supported recovery path.
+
+### 9.9 Pengujian restore Identity security state
+
+- **IAM-RESTORE-001 — session invalidation:** setelah restore snapshot apa pun, seluruh session termasuk MFA_PENDING ditolak; cookie lama tidak pernah valid kembali.
+- **IAM-RESTORE-002 — credential anti-rollback:** password/MFA credential generation, highest accepted TOTP counter, dan recovery-code consumption yang tercatat setelah restore point tetap berlaku; password lama, TOTP counter replay, dan recovery code yang telah dikonsumsi tidak dapat hidup kembali.
+- **IAM-RESTORE-003 — User/RBAC state:** User SUSPENDED/DISABLED dan role revoke yang tercatat setelah restore point tidak kembali aktif; grant/reactivation hanya diterapkan bila ada commit marker yang valid. Ambiguous intent fail-closed.
+- **IAM-RESTORE-004 — journal integrity/write-ahead:** missing journal, sequence gap, invalid signature/checkpoint, ambiguous commit, atau key loss menahan auth dan worker dalam quarantine; intent revoke/disable/consume menang konservatif, intent grant/reactivate/enroll/close tidak memberi privilege.
+- **IAM-RESTORE-005 — key recovery:** MFA envelope V1/V2 dapat didekripsi hanya dengan key version yang sah; restore memastikan key availability dan journal signing-key continuity. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback.
 
 ## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
