@@ -53,20 +53,23 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 9. DepartureCancellationResolution rows yang diputuskan, urut berdasarkan UUID menaik.
 10. PaymentObligation.
 11. PaymentException rows, urut UUID menaik bila lebih dari satu.
-12. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
-13. PaymentSubmission (hanya generic manual-payment extension).
-14. PaymentInstruction/provider-reference claim, bila use case memvalidasi atau mengakui instruksi provider.
-15. PaymentTransaction, urut UUID menaik bila lebih dari satu.
-16. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
-17. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
-18. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
-19. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
-20. PaymentAllocationAdjustment batch/rows terkait, setelah Refund dan source reservation dikunci.
-21. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu; ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik, statement-line unique key diklaim pada transaksi yang sama.
-22. TripExecution (existing row, atau insert di dalam transaksi start).
-23. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-24. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
-25. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+12. PaymentExceptionReturnPayoutAttempt rows, urut UUID menaik bila transfer RETURN_FUNDS sedang difinalisasi.
+13. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
+14. PaymentSubmission (hanya generic manual-payment extension).
+15. PaymentInstruction/provider-reference claim, bila use case memvalidasi atau mengakui instruksi provider.
+16. PaymentTransaction, urut UUID menaik bila lebih dari satu.
+17. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
+18. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+19. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
+20. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
+21. PaymentAllocationAdjustment batch/rows terkait, setelah Refund dan source reservation dikunci.
+22. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu.
+23. RefundPayoutException rows terkait, urut UUID menaik; verifikasi duplicate external transfer mengunci Refund → attempt → exception → upload intent/MediaAsset.
+24. ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
+25. TripExecution (existing row, atau insert di dalam transaksi start).
+26. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+27. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
+28. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 ### 2.3 Urutan lock khusus Legal Hold dan Retention
 
