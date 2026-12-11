@@ -993,17 +993,17 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - SEC-CSRF-001 — Synchronizer token: cookie-authenticated unsafe methods memerlukan session-bound CSRF token (no-store, no URL/log, constant-time compare) plus exact Origin policy; Referer hanya fallback saat Origin tidak ada. Missing/invalid/expired/other-session token ditolak; Origin invalid tetap ditolak walau Referer valid.
 - SEC-CSRF-002 — Login-CSRF: login, logout, MFA enrollment/challenge, recovery, dan step-up tidak dapat dipaksa cross-site; token rotation terjadi pada authentication/session boundary.
 - SEC-CSRF-003 — Public capability mutation: Booking/PrivateTripRequest cookie-capability mutation memerlukan capability-bound CSRF token dan Origin validation; token/cookie dari resource scope lain ditolak.
-- SEC-CSRF-004 — No state-changing safe method: GET/HEAD/OPTIONS tidak memiliki side effect; SameSite dan Fetch Metadata hanya defense-in-depth.
+- SEC-CSRF-004 — No state-changing safe method: GET/HEAD/OPTIONS tidak memiliki side effect; SameSite dan Fetch Metadata hanya defense-in-depth. CSRF/Origin enforcement berlaku pada browser cookie/capability routes; machine-to-machine callback tidak masuk jalur ini dan wajib memakai provider authentication tersendiri.
 
 ### Workload dan provider identity
 
 - SEC-WORKLOAD-001 — Worker separation: setiap workload class memiliki authenticated principal berbeda per instalasi/environment; principal berasal dari trusted bootstrap/platform identity (mTLS atau signed short-lived audience-bound credential untuk lintas proses). Admin session, browser cookie, queue payload, actor_reference, dan caller-supplied identity header tidak dapat mengautentikasi worker.
 - SEC-WORKLOAD-002 — Audience/action scope: wrong audience, unknown workload, revoked/expired credential, wrong environment, atau unauthorized command/resource ditolak dan diaudit tanpa processing.
 - SEC-WORKLOAD-003 — Least privilege: worker database dan secret-manager grants dibatasi pada job; satu worker tidak dapat memanggil privileged operation milik worker lain.
-- PAY-MIDTRANS-023 — Callback boundary: endpoint, credential, merchant/environment, adapter actor, inbox, dan idempotency namespace terikat per instalasi; HTTPS-only, signature-verified constant-time, dan payload tidak dapat menetapkan installation/tenant/resource/internal status.
+- PAY-MIDTRANS-023 — Callback boundary: endpoint, credential, merchant/environment, adapter actor, inbox, dan idempotency namespace terikat per instalasi; HTTPS-only, signature-verified constant-time, dan payload tidak dapat menetapkan installation/tenant/resource/internal status. Callback POST tanpa Origin/Referer hanya dapat melewati browser-origin middleware pada exact machine-to-machine route allowlist dan hanya diterima setelah signature/merchant/environment verification; invalid signature tetap ditolak.
 - PAY-MIDTRANS-024 — Callback replay/collision: stale/replayed/duplicate events idempotent; provider identity sama dengan canonical payload berbeda dikarantina dan memicu security alert.
 - PAY-MIDTRANS-025 — Callback secret rotation: active/overlap secret behavior eksplisit; secret lama ditolak setelah revoke/cutover; secret tidak muncul di log/audit/error/artifact.
-- PAY-MIDTRANS-026 — Callback network independence: source IP allowlist bukan authentication factor; forged callback tanpa signature valid ditolak dari IP mana pun.
+- PAY-MIDTRANS-026 — Callback network independence: source IP allowlist bukan authentication factor; forged callback tanpa signature valid ditolak dari IP mana pun. Callback sah tanpa Origin/Referer tetap harus lolos signature/merchant binding; broad Origin middleware bypass tidak diperbolehkan.
 
 ### Installation dan resource isolation
 
