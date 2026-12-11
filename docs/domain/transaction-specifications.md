@@ -575,6 +575,7 @@ Finance reconciliation is a matching/control record, not a second financial ledg
 Each reconciliation row must identify exactly one canonical source:
 - `source_type=PAYMENT_TRANSACTION` with exactly one `payment_transaction_id`; or
 - `source_type=REFUND_PAYOUT` with exactly one `refund_payout_id`; or
+- `source_type=REFUND_PAYOUT_EXCEPTION` with exactly one `refund_payout_exception_id` referencing a VERIFIED RefundPayoutException; or
 - `source_type=PAYMENT_EXCEPTION_RETURN` with exactly one `payment_exception_resolution_id` referencing a finalized RETURN_FUNDS resolution.
 
 The database target uses typed nullable FKs plus a CHECK enforcing exactly one matching source type/FK pair. The immutable source identity is the typed pair (source_type, source UUID); no caller-supplied free-form source ID is authoritative. The source currency is inherited and must match the statement line currency. The target typed FK/CHECK set is exactly one of `payment_transaction_id`, `refund_payout_id`, `refund_payout_exception_id`, or `payment_exception_resolution_id`, paired with the matching source_type.
@@ -583,7 +584,7 @@ Each imported/entered bank or provider statement line has a stable tuple `(state
 
 ### 17.3 Atomic reconciliation behavior
 
-- Lock the canonical source row before checking status, amount, and currency; for PaymentTransaction lock the transaction, for RefundPayout lock the successful payout row, and for PAYMENT_EXCEPTION_RETURN lock the finalized RETURN_FUNDS resolution row. Claim the statement-line unique key in the same transaction.
+- Lock the canonical source row before checking status, amount, and currency; for PaymentTransaction lock the transaction, for RefundPayout lock the successful payout row, for REFUND_PAYOUT_EXCEPTION lock the VERIFIED exception row, and for PAYMENT_EXCEPTION_RETURN lock the finalized RETURN_FUNDS resolution row. Claim the statement-line unique key in the same transaction.
 - Only committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, and finalized PaymentExceptionResolution RETURN_FUNDS rows are eligible. Failed/pending/unknown/EXTERNAL_DUPLICATE RefundPayoutAttempt without a VERIFIED exception, pending/rejected RefundPayoutException, PaymentExceptionReturnPayoutAttempt PENDING/FAILED, unresolved PaymentException, PaymentSubmission, or arbitrary provider event cannot be selected as a source.
 - `reconciled_amount > 0`; cumulative matches for a source cannot exceed its canonical amount; exception-return source ceiling uses finalized resolution resolved_amount. Partial matches remain partial and do not change source state. An unmatched/duplicate/mismatch statement line creates a discrepancy/audit finding only; it does not create a financial fact.
 - A correction never edits/deletes a prior reconciliation match. Record an explicit reversal/unmatch or superseding reconciliation event with actor, reason, evidence/reference, idempotency key, and AuditEvent. Re-match requires a new statement-line identity or a formally reversed prior match.
