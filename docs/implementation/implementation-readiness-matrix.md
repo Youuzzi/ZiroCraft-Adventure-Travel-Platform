@@ -282,3 +282,5 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 - Schema/Retention/Finance cross-audit: Logical Schema, Data Dictionary, DDL Design, Transaction Specifications, Schema Gap Blueprint, and DDL Readiness were reconciled for typed Retention, Legal Hold, Finance archive/source map, lock/fencing, Outbox and M3/M4 dependency contracts. No runtime/schema migration was introduced; all remain scoped cross-audit findings, not full-document sign-off.
 
 - Data Dictionary inventory check found and corrected one omitted baseline table definition (`refund_policies`) and clarified target-only tables absent from Prisma/main. This is documentation coverage correction only; no schema change and no audit-full promotion.
+
+- Data Dictionary/Prisma field reconciliation also identified unassigned target-only column groups for Expense void lifecycle, FinanceAdjustment reversal/idempotency, and AuditEvent system-actor identity. Schema Gap Blueprint records these as engineering classification gaps; they remain blockers to a complete schema inventory and are not treated as implemented.
