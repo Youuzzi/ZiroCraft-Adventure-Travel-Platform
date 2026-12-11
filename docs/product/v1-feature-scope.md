@@ -20,7 +20,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Harga | Paket, titik kumpul, biaya tambahan | V1 | Snapshot harga pada transaksi |
 | Jadwal | Keberangkatan, status, kapasitas | V1 | Alokasi kuota aman dan atomik |
 | Pemesanan | Pemesan tamu, peserta, referensi, status | V1 | Tidak mewajibkan akun pelanggan |
-| Pembayaran | Tagihan, transfer manual, bukti, verifikasi | V1 | Status terpisah dari pemesanan |
+| Pembayaran | Tagihan, Midtrans, callback/Get Status, exception/reconciliation | V1 | FULL/DP 50%; tidak ada customer payment-proof upload atau PaymentSubmission pada NUN V1 |
 | Notifikasi | Portal dan email | V1 terbatas | Integrasi/notifikasi otomatis WhatsApp ditunda; koordinasi NUN melalui WhatsApp dilakukan manual/offline |
 | Portal admin | Login, dashboard, menu berbasis izin | V1 | Otorisasi backend |
 | Finance | Pemasukan, biaya dasar, rekap | V1 terbatas | Bukan akuntansi penuh |
@@ -67,7 +67,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Sistem membuat referensi unik dan satu kewajiban pembayaran total.
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
 - FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan satu PaymentObligation agregat per Booking, satu pembayaran DP dengan pilihan tetap 50% dari grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Pembayaran provider tetap agregat pada tingkat Booking, tetapi setiap transaksi yang terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran. Ledger bukan transaksi provider individual. Refund, saldo, dan forfeiture dihitung per peserta. Tidak ada cicilan tahap ketiga. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; Booking menjadi EXPIRED, kapasitas dilepas tepat satu kali, dan instruksi direvoke secara atomik bila deadline terlewati. Late payment/callback terlambat masuk rekonsiliasi Admin dengan timestamp transaksi provider terautentikasi; tidak ada auto-reactivation atau reacquisition kapasitas. Masa berlaku instruksi BALANCE ditetapkan sebagai parameter engineering; tidak mewarisi expiry 15 menit. Peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund.
-- Metode pembayaran target adalah QRIS, Virtual Account, dan e-Wallet melalui integrasi Midtrans. Integrasi otomatis termasuk harga pembangunan; biaya transaksi Midtrans ditanggung NUN. Akun merchant menggunakan identitas dan dokumen Owner serta rekening settlement atas nama Owner. Pengiriman bukti dapat mendukung proses rekonsiliasi, tetapi bukti unggahan pelanggan tidak otomatis menjadi pembayaran yang diakui; Admin wajib memverifikasi penerimaan dana secara independen melalui bank/provider sebelum mencatat hasil verifikasi.
+- Metode pembayaran target adalah QRIS, Virtual Account, dan e-Wallet melalui integrasi Midtrans. Integrasi otomatis termasuk harga pembangunan; biaya transaksi Midtrans ditanggung NUN. Akun merchant menggunakan identitas dan dokumen Owner serta rekening settlement atas nama Owner. NUN V1 tidak menyediakan customer payment-proof upload, PaymentSubmission, atau PAYMENT_PROOF. Jika transaksi nyata belum tercermin di sistem, Admin dapat melakukan rekonsiliasi manual berdasarkan mutasi rekening/dashboard provider dan mencatat fakta, referensi, alasan, actor, serta audit.
 - Kebijakan pembatalan peserta mengikuti acuan Tigadewa: refund 100% dari nominal yang sudah dibayar pada H-14 atau lebih awal; 50% pada H-13 sampai H-7; dan 0% di bawah H-7 termasuk H-0. Reschedule maksimal satu kali, minimal H-7 sebelum keberangkatan awal, tanpa biaya tambahan, sesuai ketersediaan, dan harga sama. Slot peserta yang membatalkan hangus.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
 
@@ -116,14 +116,13 @@ Keputusan yang sudah disepakati untuk V1:
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 - Pembayaran berupa FULL 100% atau satu DP agregat tepat 50% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
 
-Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Item yang masih menunggu adalah materi onboarding dan komitmen opsional:
-- Kontak resmi, identitas brand final, logo, dan brand asset dari Owner.
+Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Item onboarding yang masih menyusul adalah identitas brand final, logo, brand asset, serta alamat publik bila NUN ingin menampilkannya:
 - Dokumen legalitas untuk pendaftaran akun merchant Midtrans; akun belum tersedia dan rekening settlement atas nama Owner.
 - Domain dan hosting tahun pertama dibeli/dibayar terpisah oleh NUN, di luar harga pembangunan Rp7.800.000.
 - SLA refund publik hanya ditetapkan jika NUN ingin menjanjikan tenggat tertentu; Finance tetap mencatat refund dan payout aktual.
 - Nilai penyesuaian harga Meeting Point diisi saat konfigurasi jika NUN menetapkan biaya non-nol; default nol.
 
-Sisa pekerjaan engineering ZiroCraft adalah implementasi dan verifikasi: persistence/runtime gerbang publikasi serta snapshot kebijakan refund; Refund per peserta dengan satu payout sukses; PaymentException dan upload proof; masa berlaku instruksi BALANCE sebagai parameter konfigurasi; ledger alokasi peserta dan adjustment; pelepasan kapasitas; integrasi provider/webhook; serta pengujian keamanan. Model dan kontrak desain untuk refund, exception, alokasi peserta, dan lifecycle kapasitas telah didokumentasikan; pekerjaan ini bukan keputusan bisnis tambahan yang harus diajukan ke NUN.
+Sisa pekerjaan engineering ZiroCraft adalah implementasi dan verifikasi: persistence/runtime gerbang publikasi serta snapshot kebijakan refund; Refund per peserta dengan satu payout sukses; PaymentException dan proof `REFUND_PROOF` untuk payout/RETURN_FUNDS; masa berlaku instruksi BALANCE sebagai parameter konfigurasi; ledger alokasi peserta dan adjustment; pelepasan kapasitas; integrasi Midtrans/webhook/Get Status; serta pengujian keamanan. Model dan kontrak desain untuk refund, exception, alokasi peserta, dan lifecycle kapasitas telah didokumentasikan; pekerjaan ini bukan keputusan bisnis tambahan yang harus diajukan ke NUN.
 
 Keputusan yang sudah ditutup: DP 50%, FULL 100%; Booking CONFIRMED setelah pembayaran awal diverifikasi; instruksi awal FULL/DEPOSIT expiry 15 menit dan late-payment reconciliation; pelunasan H-3 menyebabkan peserta, slot, dan dana hangus; refund Tigadewa dan reschedule; tidak ada upload foto KTP, hanya input NIK; pembatalan satu peserta tidak otomatis membatalkan peserta lain dalam Booking yang sama.
 
