@@ -1,6 +1,6 @@
 # Audit Identity, Access Control, Audit Trail, dan Perlindungan Data
 
-> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Durasi retensi khusus merupakan materi legal/operasional yang perlu ditetapkan sebelum go-live, bukan keputusan yang memblokir desain arsitektur. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. PR #66–#71 hanya mengubah dokumentasi dan tidak mengubah runtime/schema Identity/Security.
+> Status: audit desain teknis V1; diperiksa kembali 11 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Minimum retensi operasional data peserta setelah trip telah dikonfirmasi sebagai 12 bulan kalender; basis hukum formal, approver, durasi kategori finansial/khusus, dan lifecycle start untuk Booking tanpa trip tetap memerlukan persetujuan NUN/legal owner sebelum policy terkait ACTIVE. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. Audit ini tidak mengklaim runtime/schema Identity/Security sudah lengkap.
 
 ## 1. Ringkasan hasil
 
@@ -78,7 +78,7 @@ Tiga lapisan data tetap dipisahkan:
 - Data peserta disimpan selama diperlukan untuk administrasi, keselamatan, incident handling, dispute, dan kewajiban hukum yang relevan.
 - Dokumen transaksi/keuangan mengikuti masa simpan yang berlaku untuk kategorinya; kewajiban retensi dokumen perusahaan tidak otomatis berarti seluruh PII peserta disimpan selamanya.
 - Saat tujuan dan dasar retensi berakhir, data dihapus atau dianonimkan sesuai proses. Legal Hold OPEN menahan hanya subject yang terhubung; CLOSED melepas hold setelah penutupan tercatat.
-- Retention policy ACTIVE wajib memiliki basis, approver, action, dan durasi. Durasi per kategori belum di-hardcode; perlu validasi legal/operasional NUN.
+- Retention policy ACTIVE wajib memiliki basis, approver, action, dan durasi. NUN telah menetapkan minimum operasional peserta sebesar `12 MONTH` kalender setelah TripExecution COMPLETED; ini bukan tanggal auto-delete. Basis hukum formal/approver, durasi kategori finansial dan kategori khusus, serta event start bagi Booking tanpa trip tetap menunggu NUN/legal owner. Tidak ada policy terkait yang boleh ACTIVE tanpa persetujuan tersebut.
 - Retention worker harus memeriksa Legal Hold sebelum tindakan, membuat audit trail, menghapus object storage sesuai urutan, dan menangani backup melalui lifecycle backup terbatas. Backup bukan arsip permanen.
 - Data yang telah dihapus permanen tidak dijanjikan dapat dipulihkan. Historical snapshot sengaja tidak menyimpan identitas langsung agar fakta perjalanan tetap ada tanpa mempertahankan PII yang tidak diperlukan.
 
