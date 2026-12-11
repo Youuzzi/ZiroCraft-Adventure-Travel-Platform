@@ -14,12 +14,13 @@ Modul ini adalah katalog profil publik dan konten terstruktur yang dikelola mela
 
 Kode kategori kanonis: `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI Bahasa Indonesia/brand dapat diubah melalui registry terkontrol tanpa mengubah kode penyimpanan.
 
-- Route publik berupa halaman daftar anggota tim dengan judul, pengantar, dan statistik ringkas tim yang dapat diisi Admin.
+- Halaman daftar tim menggunakan CMS Page dengan template code-owned `TEAM_DIRECTORY` dan slug yang dikonfigurasi NUN. Judul, pengantar, dan ringkasan statistik editorial disimpan pada `PageRevision.contentSnapshot` dan dikelola melalui CMS Page editor yang sudah ada.
+- Daftar kartu profil merupakan sumber terpisah dari aggregate `TeamMemberProfile`; frontend mengambil konten halaman melalui `GET /public/pages/{slug}` dan kartu/filter/pagination melalui `GET /public/team-members`. Endpoint profil tidak mengembalikan ulang heading, intro, atau ringkasan statistik halaman.
 - Kategori/filter awal: Guide, Asisten, Porter, Dokumenter, dan Admin. Kategori yang tidak memiliki profil aktif/published tidak perlu ditampilkan sebagai filter yang dapat dipilih.
 - Kartu profil menampilkan foto utama, nama, label jabatan/peran, ringkasan pengalaman (tahun atau durasi sesuai format tampilan), jumlah trip yang ditangani, dan rating/ringkasan ulasan jika diisi.
 - Kartu dapat menampilkan spesialisasi ringkas dan membuka halaman detail berdasarkan slug.
 - Urutan tampilan ditentukan Admin. Profil nonaktif, draft, atau unpublished tidak muncul di halaman publik.
-- Angka agregat tim seperti total anggota, total trip, dan rata-rata rating merupakan nilai editorial yang diinput Admin pada V1, bukan hasil agregasi transaksi atau review otomatis.
+- Angka agregat tim seperti total anggota, total trip, dan rata-rata rating merupakan nilai editorial yang diinput Admin pada `TEAM_DIRECTORY` PageRevision V1, bukan hasil agregasi transaksi atau review otomatis. Perubahan profil tidak mengubah snapshot statistik halaman secara otomatis.
 
 ### 2.2 Halaman detail profil
 
@@ -79,7 +80,7 @@ Untuk menjaga riwayat publikasi dan penggunaan ulang lintas klien, rancangan per
 - `TeamMemberProfileRevision`: snapshot immutable dari nama tampilan, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, serta referensi media.
 - Relasi media revision menggunakan pola owner/revision media yang eksplisit dan purpose `CMS_CONTENT`; jangan menyimpan binary pada PostgreSQL.
 - Kontak WhatsApp resmi berada pada snapshot `SiteConfigurationRevision` yang sedang dipublikasikan; bukan source/draft SiteConfiguration dan tidak disalin ke setiap profil. Jika belum ada snapshot published atau nomor resmi belum tersedia, API mengembalikan `cta: null`.
-- Statistik tim agregat dapat berada pada SiteConfigurationRevision atau konfigurasi halaman yang sesuai; bukan hasil query transaksi pada V1.
+- Sumber heading, pengantar, dan statistik editorial Team Directory ditetapkan pada CMS Page template `TEAM_DIRECTORY` di `PageRevision.contentSnapshot`; tidak disimpan pada SiteConfigurationRevision dan tidak memerlukan aggregate/tabel baru. `GET /public/team-members` hanya mengembalikan kartu profil yang ACTIVE/published. Statistik tidak dihitung dari Booking, Departure, atau Review.
 
 ### 4.1 Kontrak field dan sumber kebenaran
 
@@ -109,7 +110,10 @@ Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma mode
 ## 5. Kontrak API target
 
 Path berikut merupakan target kontrak dan harus diselaraskan dengan convention API V1/OpenAPI. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan, atau ID published pointer yang sama untuk mengaktifkan kembali profil INACTIVE; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
-- `GET /public/team-members`: daftar profil published, filter kategori, pagination, dan urutan tampilan.
+- `GET /public/pages/{teamDirectorySlug}`: snapshot Page published dengan `templateKey=TEAM_DIRECTORY`, heading, intro, dan teamSummary editorial.
+- `GET /public/team-members`: kartu profil ACTIVE/published saja, filter kategori, pagination, dan urutan tampilan; tidak mengembalikan header/intro/teamSummary.
+
+Admin mengubah heading/intro/teamSummary melalui CMS Page create/draft/publish yang sudah ada; Admin mengubah kartu melalui TeamMemberProfile endpoints. Tidak ada endpoint atau aggregate konfigurasi direktori baru.
 - `GET /public/team-members/{slug}`: detail profil published beserta safe media delivery reference dan CTA metadata.
 - `GET /admin/team-members`: daftar sumber/draft/published sesuai permission.
 - `POST /admin/team-members/{id}/preview`: merender revision ID eksplisit untuk actor CMS berizin `cms.team_member.preview`; wajib session, resource-scope check, dan `Cache-Control: no-store`. Draft media hanya dapat dilihat melalui MediaDeliveryService Admin yang terotorisasi, berumur pendek, dan no-store; preview tidak menerbitkan URL media publik, storage key, atau tautan anonim/shareable.
