@@ -1398,3 +1398,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Final cross-audit menemukan satu wording lama pada V1 Implementation Workplan yang masih dapat dibaca sebagai customer payment-proof upload. Workstream SG-001 kini menyatakan Midtrans sebagai jalur pembayaran NUN V1 dan membatasi media privat aktif pada `REFUND_PROOF` untuk payout refund serta `EXPENSE_ATTACHMENT` untuk biaya; customer receipt upload/`PAYMENT_PROOF` tidak digunakan.
 - README dashboard tetap konsisten: 61 dokumen isi, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa. Angka tersebut adalah status audit dokumentasi, bukan sign-off Docs-First.
 - Specification-only. Tidak ada Prisma/schema, migration SQL, runtime, database, frontend, provider adapter, worker, atau executable test yang diubah/dijalankan. Docs-First global sign-off tetap pending; CI wajib diverifikasi pada exact head terbaru.
+
+### Cross-audit traceability, authorization, dan payment contract — 11 Desember 2026
+
+- Ditemukan ID pengujian duplikat `SG001-PRI-002` pada dua skenario berbeda. Matriks traceability memisahkan race acceptance/expiry + atomic conversion (`SG001-PRI-002`, BKG-PRIVATE-OFFER-017..018) dari dua Offer revision pada Request yang sama (`SG001-PRI-003`, BKG-PRIVATE-OFFER-019).
+- Peta kontrak SG-008 tidak lagi mengarahkan ke Booking/Payment untuk `PAYMENT_PROOF`; NUN V1 Midtrans tidak memiliki customer payment-proof endpoint. `PAYMENT_PROOF` tetap capability generic manual-payment untuk instalasi lain.
+- Matriks otorisasi memperbaiki PublicBookingAccessGrant: hanya ringkasan aman dan instruksi/status Midtrans; tidak ada upload bukti atau PaymentSubmission. Kontrak API Private Trip juga menegaskan pelanggan tidak mengunggah bukti pembayaran.
+- Referensi test BKG-PRIVATE-OFFER-017..024 tetap menjadi skenario acceptance spesifik; tidak ada klaim test executable atau CI acceptance baru. Perubahan dokumentasi saja; runtime/schema/migration tidak berubah.
