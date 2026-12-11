@@ -472,6 +472,37 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **SCH-DEPARTURE-008 — mapping integrity and booking gate:** setiap Departure/Meeting Point hanya memiliki satu mapping; Meeting Point harus eligible untuk package, currency harus cocok, dan itinerary variant harus cocok product/package. Variant boleh NULL saat konfigurasi tetapi Booking ditolak sampai mapping memenuhi requirement. Default `priceAdjustment` nol; non-zero tidak ditafsirkan tanpa basis policy eksplisit; ineligible Meeting Point returns HTTP 422 `MEETING_POINT_NOT_ALLOWED`; incompatible itinerary returns HTTP 422 `ITINERARY_INCOMPATIBLE`; currency mismatch returns HTTP 422 `CURRENCY_MISMATCH`.
 - **SCH-DEPARTURE-009 — public availability isolation:** public departure list/detail hanya mengembalikan opsi aman untuk Departure PUBLISHED dalam booking window dan tidak membocorkan Booking, participant PII, allocation internals, atau Admin fields. Availability/capacity yang ditampilkan bersifat indikatif.
 - **SCH-DEPARTURE-010 — booking-time revalidation:** Booking mengulang validasi status, booking window, package, Meeting Point, itinerary, dan kapasitas dalam transaksi yang mengunci Departure. Availability yang stale tidak boleh menyebabkan oversell; counter dan allocation ledger commit/rollback bersama. Hubungkan dengan SCH-CAPACITY race tests; closed/out-of-window Departure returns HTTP 409 `DEPARTURE_NOT_BOOKABLE`; lost capacity returns HTTP 409 `CAPACITY_UNAVAILABLE`.
+
+## 8B. Final sweep batch 7 — CMS, Catalog, Pricing, dan Scheduling authorization acceptance
+
+Seluruh skenario menguji permission exact dari API contract dan Authorization Matrix, termasuk deny-by-default, least privilege, installation/resource scope, serta pemisahan read/manage. Permission tidak diwariskan hanya karena actor memiliki permission lain pada modul yang sama.
+
+### CMS authorization
+
+- **CMS-AUTH-001 — Page permission separation:** `cms.page.read` hanya mengizinkan list/detail; `cms.page.create` hanya create; `cms.page.update` hanya draft update/rename-slug; `cms.page.preview` hanya preview; `cms.page.publish` hanya publish/unpublish. Read/create/update/preview tidak saling memberi hak; setiap operasi ditolak bila permission exact atau Page scope tidak ada.
+- **CMS-AUTH-002 — SiteConfiguration, Navigation, and FAQ permission separation:** `cms.site_configuration.read` mengizinkan read/preview; `cms.site_configuration.manage` mengizinkan draft/publish/unpublish; `cms.navigation.read` terpisah dari `cms.navigation.manage`; `cms.faq.read` terpisah dari `cms.faq.manage`. Read-only actor tidak dapat mengubah source/draft atau mempublikasikan; manage pada satu resource tidak memberi akses ke resource lain.
+- **CMS-AUTH-003 — CMS media and gallery permission separation:** `cms.media.read` hanya list/detail; `cms.media.upload` hanya upload-intent/completion; `cms.media.manage` untuk rescan/MakeMediaPublic; `cms.gallery.read` terpisah dari `cms.gallery.manage`. Upload tidak dapat menetapkan CLEAN/PUBLIC; MakeMediaPublic tetap memerlukan fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, dan owner scope. Scanner tetap workload-only.
+- **CMS-AUTH-004 — Team Directory exact permissions:** `cms.team_member.read`, `cms.team_member.preview`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, dan `cms.team_member.reorder` hanya mengizinkan operasi masing-masing. Read tidak mengizinkan preview/mutasi; preview tidak mengizinkan publish; archive tidak dapat diganti publish; seluruh command dibatasi pada installation/profile/revision scope.
+
+### Catalog authorization
+
+- **CAT-AUTH-001 — Destination and ExperienceCategory:** `catalog.destination.read` terpisah dari `catalog.destination.manage`; `catalog.experience_category.read` terpisah dari `catalog.experience_category.manage`. Read tidak dapat create/update/archive; manage destination tidak memberi hak pada ExperienceCategory atau TravelProduct; foreign installation/resource ditolak.
+- **CAT-AUTH-002 — TravelProduct lifecycle and relations:** `catalog.product.read` hanya read; `catalog.product.create` hanya create draft; `catalog.product.update` hanya draft/allowed relation updates; `catalog.product.publish` hanya publish/unpublish current eligible revision. Create/update tidak menyiratkan publish; scope product/revision wajib diperiksa.
+- **CAT-AUTH-003 — Catalog media:** `catalog.product.media.read` hanya read metadata; `catalog.product.media.upload` hanya upload-intent/completion; `catalog.product.media.manage` untuk media association/media-publication actions yang ditentukan API contract. Asset wajib CATALOG_CONTENT dan owner-scoped; Catalog media permission tidak membuka CMS_CONTENT atau Finance/Restricted Evidence.
+- **CAT-AUTH-004 — Itinerary:** `catalog.itinerary.read` hanya membaca variant dalam product/package scope; `catalog.itinerary.manage` create/update/deactivate. Read tidak memberi hak mutasi; variant lintas product/package atau installation ditolak.
+
+### Pricing authorization
+
+- **PRICE-AUTH-001 — Package:** `pricing.package.read` hanya membaca package; `pricing.package.manage` create/update/deactivate, inclusions, dan PackageMeetingPoint mapping. Read tidak memberi hak mutasi; package harus berada pada TravelProduct scope yang sama.
+- **PRICE-AUTH-002 — MeetingPoint:** `pricing.meeting_point.read` hanya membaca master; `pricing.meeting_point.manage` create/update master. Permission manage MeetingPoint tidak otomatis memberi hak mengubah package eligibility atau Departure mapping.
+- **PRICE-AUTH-003 — AddOn:** `pricing.add_on.read` hanya membaca AddOn; `pricing.add_on.manage` create/update AddOn; mapping AddOn ke TravelProduct menggunakan `catalog.product.update`. Tidak ada permission Pricing yang memberi akses merchandise/rental atau resource product lain.
+
+### Scheduling authorization
+
+- **SCH-AUTH-001 — Departure read/create/update:** `scheduling.departure.read`, `scheduling.departure.create`, dan `scheduling.departure.update` masing-masing hanya mengizinkan operasi yang ditentukan. Update tidak mengizinkan cancellation; actor tanpa permission exact atau scope Departure ditolak.
+- **SCH-AUTH-002 — Departure MeetingPoint mapping:** `scheduling.departure.meeting_point.manage` hanya mengubah mapping Departure Open Trip yang sesuai product/package/MeetingPoint/itinerary. `scheduling.departure.update` tidak menggantikan permission khusus mapping; Private Trip snapshot tidak dapat diubah melalui mapping publik.
+- **SCH-AUTH-003 — Departure cancellation:** `scheduling.departure.cancel` adalah permission terpisah dari departure.update dan memerlukan fresh MFA step-up, reason, expectedUpdatedAt, Idempotency-Key, Departure scope, serta AuditEvent. Permission ini tidak memberi akses ke resolution/Booking/Payment di luar command port yang diizinkan.
+
 ## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
