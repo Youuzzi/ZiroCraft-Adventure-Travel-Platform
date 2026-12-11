@@ -1278,3 +1278,9 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Ditemukan ambiguitas requester/resource scope dan belum adanya kontrak lease/fencing untuk worker, consistent data snapshot, expiry/download serialization, signed URL lifetime, serta partial artifact cleanup. Ditutup pada Transaction Specification §18.4, API Finance, Authorization Matrix, Testing Specification FIN-REPORT-013..017 / FIN-AUTH-010, PostgreSQL DDL/Data Dictionary, Finance Audit, dan Readiness Matrix.
 - V1 status/download requester-only dengan permission/resource-scope recheck terkini; job mengikat immutable tenant/resource/filter/metric snapshot. Worker menggunakan database-time lease + fencing token, tidak menahan DB lock selama external I/O, mencatat data_as_of, dan hanya lease aktif boleh publish. Download diaudit sebelum URL dikeluarkan; TTL tidak melampaui sisa umur job; expiry/download berlomba diserialisasi. Artifact private/encrypted, no stored URL, no partial/failed/expired download, cleanup idempoten dan alertable.
 - Audit inventory tidak dinaikkan karena cross-audit lanjutan ini belum mengubah jumlah dokumen yang sepenuhnya diaudit: 61 dokumen, 19 full audits, 42 partial cross-audits, 0 unchecked. Tidak ada runtime/schema migration/test execution; Docs-First sign-off tetap pending.
+
+
+### Koreksi teknis Finance export setelah cross-check schema — 11 Desember 2026
+
+- Export scope snapshot menggunakan `tenant_scope_snapshot` yang tervalidasi/immutable, bukan FK ke tabel `tenants` yang belum ditetapkan sebagai baseline schema. DDL index worker diperjelas untuk eligible retry (`status,next_attempt_at,created_at`), reclaim lease RUNNING, dan expiry cleanup.
+- Acceptance-test line breaks dinormalisasi menjadi entri terpisah; tidak mengubah jumlah dokumen audit. Export tetap target desain dan belum diimplementasikan.
