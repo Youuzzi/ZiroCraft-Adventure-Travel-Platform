@@ -15,6 +15,8 @@ Setiap klien memperoleh instalasi mandiri yang terdiri dari:
 
 Tidak ada data bisnis, akun, password, sesi, token, atau rahasia yang dibagikan antarinstalasi.
 
+Batas tenant V1 adalah isolasi deployment/database, bukan shared-database row tenancy. Konteks instalasi ditentukan oleh deployment dan host routing yang tervalidasi; client tidak dapat memilih instalasi melalui tenant header, tenantId, installationId, atau resource ID. Seluruh Admin, public capability, worker, provider callback, backup, dan restore harus tetap berada di database/secret boundary instalasi tersebut. Resource ownership dan relationship tetap diverifikasi server-side meskipun database terpisah. Shared-database multi-tenant mode memerlukan ADR, threat model, dan acceptance adversarial tersendiri sebelum ditawarkan.
+
 ## Core dan konfigurasi klien
 
 Core merupakan codebase netral merek milik ZiroCraft. Perbedaan antar klien ditempatkan pada konfigurasi dan data instalasi, bukan hardcode atau fork kode khusus merek.
@@ -37,7 +39,7 @@ Owner wajib menyelesaikan aktivasi atau mengganti password sebelum menggunakan a
 
 ## Origin website, API, dan cookie publik
 
-Alur checkout anonim dan akses Booking menggunakan cookie host-only Secure/HttpOnly. Karena itu, website publik dan API setiap instalasi wajib ditempatkan pada origin yang same-site (misalnya `www.klien.tld` dan `api.klien.tld`) atau API disajikan melalui reverse proxy first-party di bawah situs yang sama. Jangan mengandalkan third-party cookie atau melemahkan kontrol cookie untuk mengatasi domain deployment yang tidak sesuai. Credentialed CORS hanya mengizinkan origin website yang terdaftar; mutasi publik tetap memerlukan validasi Origin dan perlindungan CSRF. Cookie tidak dibagikan antarinstalasi.
+Alur checkout anonim dan akses Booking menggunakan cookie host-only Secure/HttpOnly. Karena itu, website publik dan API setiap instalasi wajib ditempatkan pada origin yang same-site (misalnya `www.klien.tld` dan `api.klien.tld`) atau API disajikan melalui reverse proxy first-party di bawah situs yang sama. Jangan mengandalkan third-party cookie atau melemahkan kontrol cookie untuk mengatasi domain deployment yang tidak sesuai. Credentialed CORS hanya mengizinkan origin website yang terdaftar; mutasi publik tetap memerlukan validasi Origin dan perlindungan CSRF. Cookie tidak dibagikan antarinstalasi. Provider callback menggunakan endpoint/credential/merchant configuration per instalasi dan signature/provider authentication; callback payload tidak menentukan tenant atau target resource. Worker principal juga diprovisioning per workload class dan per instalasi, tanpa Admin session atau cross-installation privilege.
 
 ## Backup dan pemulihan
 
