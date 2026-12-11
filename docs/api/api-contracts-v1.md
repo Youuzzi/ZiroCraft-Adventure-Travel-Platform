@@ -320,7 +320,7 @@ Manifest menampilkan hanya Booking CONFIRMED, allocation ACTIVE yang cocok denga
 
 | Metode & path | Permission | Permintaan/respons inti | Idempotency |
 |---|---|---|---|
-| GET `/admin/finance/overview` | `finance.read` | Booking value, recognized inflow, outstanding obligation, successful RefundPayout outflow, finalized PaymentException RETURN_FUNDS exception-return outflow, PaymentException queue, Expense, adjustment, dan reconciliation sebagai measure terpisah per currency | — |
+| GET `/admin/finance/overview` | `finance.read` | Booking value, recognized inflow, outstanding obligation, successful RefundPayout outflow, VERIFIED RefundPayoutException exceptional refund cash-out, finalized PaymentException RETURN_FUNDS exception-return outflow, PaymentException queue, Expense, adjustment, dan reconciliation sebagai measure terpisah per currency | — |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | Expense categories | — |
 | POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | Expense category | Wajib |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Filter tanggal/kategori/status | — |
