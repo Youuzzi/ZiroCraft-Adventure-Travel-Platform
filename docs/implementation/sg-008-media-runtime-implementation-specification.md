@@ -190,15 +190,15 @@ RestrictedEvidenceRecord bukan MediaAsset dan tidak dapat di-list, attach, searc
 ## 11. Cleanup, retensi, dan pemulihan
 
 Cleanup adalah operasi domain dengan state, bukan penghapusan bucket secara membabi buta:
-1. Pilih kandidat expired/revoked/unclaimed dalam batch terbatas.
-2. Lock dan reservasi intent secara kondisional menjadi `DELETING` hanya jika belum di-claim dan tidak terkena Legal Hold.
-3. Commit reservasi sebelum penghapusan eksternal.
-4. Hapus versi objek tepat yang dipin secara idempoten.
-5. Tandai `DELETED` setelah penghapusan/rekonsiliasi terkonfirmasi.
-6. Jika gagal, pertahankan `DELETING` dan retry; jangan membuatnya dapat di-claim kembali.
-7. Rekonsiliasi inventaris object store terhadap metadata dan asosiasi DB.
+1. Pilih kandidat AUTHORIZED yang EXPIRED/REVOKED, atau UPLOADED yang telah direvoke/dibatalkan owner, melewati grace period, dan belum di-claim; batasi batch.
+2. Dalam transaksi DB, lock upload intent lalu MediaAsset sesuai lock order, periksa ulang tidak ada source association (termasuk revision historis/published), tidak ada Legal Hold/hold uncertainty, dan storage_object_version terpin. Untuk UPLOADED, grace period dihitung dari uploaded_at, bukan expires_at.
+3. Ubah intent secara kondisional menjadi DELETING, isi delete_reserved_at, dan tulis Outbox cleanup intent dalam transaksi yang sama. Setelah reservation commit, claim/association/delivery harus menolak asset tersebut. Jangan menahan DB lock selama I/O.
+4. Hapus hanya exact storage_object_version yang dipin; jangan menghapus key secara keseluruhan atau versi yang lebih baru. Retry memakai target versi dan deduplication identity yang sama.
+5. Bila provider mengonfirmasi exact version sudah tidak ada (termasuk already-absent setelah lookup/verifikasi), tandai intent DELETED, isi deleted_at, dan isi MediaAsset.storage_deleted_at dalam transaksi DB; pertahankan kedua row sebagai tombstone non-PII.
+6. Jika gagal/ambigu, pertahankan DELETING, jangan mengizinkan claim/association/read/delivery, dan retry/alert melalui Outbox. Jangan menandai DELETED hanya berdasarkan timeout atau respons provider yang ambigu.
+7. Rekonsiliasi inventaris object store terhadap metadata, pinned version, semua asosiasi, dan Legal Hold. Jika versi tidak dapat dibuktikan atau subject/hold tidak dapat di-resolve, quarantine/no-action.
 
-Perlombaan claim dan cleanup harus memiliki satu pemenang yang dimediasi DB. Jika claim commit lebih dulu, reservasi penghapusan gagal. Jika reservasi penghapusan commit lebih dulu, claim gagal. Legal Hold selalu memblokir penghapusan. Durasi retensi dan otorisasi penghapusan merupakan gerbang policy domain/legal, bukan hasil tebakan lifecycle storage.
+Perlombaan claim dan cleanup harus memiliki satu pemenang yang dimediasi DB. Jika claim commit lebih dulu, reservasi penghapusan gagal. Jika reservasi penghapusan commit lebih dulu, claim gagal. Association CMS/Catalog juga harus mengunci MediaAsset dan menolak asset dengan intent DELETING/DELETED atau storage_deleted_at terisi. Legal Hold selalu memblokir penghapusan; hold yang tidak dapat diverifikasi berarti no-action. Cleanup DELETING/DELETED hanya untuk unclaimed orphan lifecycle, bukan untuk bukti Finance CLAIMED. Retensi bukti Finance mengikuti RETENTION-MEDIA-003 dan tidak dapat memakai cleanup orphan. Durasi retensi dan otorisasi penghapusan merupakan gerbang policy domain/legal, bukan hasil tebakan lifecycle storage.
 
 Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan menghapus versi objek yang lebih baru atau objek yang sudah di-claim oleh sumber keuangan/revision publikasi. Orphan cleanup hanya boleh berupa laporan sampai keselamatannya terbukti.
 
