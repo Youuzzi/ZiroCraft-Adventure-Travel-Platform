@@ -890,6 +890,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 - Cross-audit identitas peserta menemukan ketidakkonsistenan antara Privacy Notice (alamat terdaftar), nama fisik legacy `ktp_address_ciphertext`, dan target Core `registered_address_ciphertext`. Logical Schema, Data Dictionary, DDL Design, dan schema-gap blueprint kini membedakan eksplisit kolom legacy pada `main` dari nama canonical target; target migration wajib mempertahankan ciphertext dan kompatibilitas intake version 0. Backend Testing Spec menambahkan `IDENTITY-POLICY-003` untuk preservasi ciphertext. Tidak ada perubahan Prisma/SQL/runtime dan audit inventory tidak berubah.
 
+- Cross-audit Refund source menemukan `postgresql-logical-schema.md` menyebut SUM(source_amount) harus sama dengan `approved_amount`, bertentangan dengan data dictionary, DDL, dan transaction specification yang menetapkan source rows immutable sebagai reservation saat REQUESTED dengan total sama dengan `requested_amount`. Logical schema diselaraskan; approval yang lebih rendah tidak mengubah reservation, sedangkan payout tetap harus sama dengan `approved_amount`. Tidak ada perubahan runtime/migration.
+
 ## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
 
 - `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
