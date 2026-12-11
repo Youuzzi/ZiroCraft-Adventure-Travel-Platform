@@ -995,7 +995,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **RETENTION-MEDIA-009 — proof read during archive/delete phases:** before delete-start, only exact pinned live object may be read; once delete-start exists, only VERIFIED archive matching the same source version may be read; absent/mismatched archive fails closed; after tombstone no live fallback. Verify all four typed Finance sources with their existing permissions/MFA/reason/AuditEvent and no mutation/PII/storage locator exposure.
 
 
-## 6.1 API security dan deployment-boundary acceptance
+## API security dan deployment-boundary acceptance
 
 ### Trusted proxy dan canonical host
 
