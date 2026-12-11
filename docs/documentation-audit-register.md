@@ -1814,3 +1814,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Data Dictionary baseline inventory correction: added missing `refund_policies` definition (present in Prisma/main) and explicitly labeled absent target-only Booking/Payment/Finance/SG-004 tables; no Prisma/schema/migration change. Full 100-table field/constraint audit remains open.
 
 - Field inventory follow-up: three target column groups (`expenses` void metadata, `finance_adjustments` reversal/idempotency, and `audit_events` actor_type/actor_reference) are absent from Prisma/main and not assigned to an M0–M4 package; the Schema Gap Blueprint now records them as explicit unassigned engineering gaps rather than silently assuming coverage. No implementation or migration was created.
+
+
+## Catatan kemajuan pemetaan gap engineering Finance/Audit — 12 Desember 2026
+
+- Tiga kelompok kolom target-only yang sebelumnya belum memiliki paket kini dipetakan: M2G (Platform AuditEvent actor provenance), M3E (Finance Expense void lifecycle), dan M3F (FinanceAdjustment reversal/idempotency).
+- M2G mendahului audit bootstrap, SYSTEM_IMPORT, export worker, dan worker/provider; actor HUMAN hanya dibackfill jika actor_user_id historis tersedia. Null-actor legacy tidak diberi identitas sintetis.
+- M3E memerlukan preflight status/void metadata dan race test Expense→UploadIntent→MediaAsset. M3F memerlukan preflight reversal/idempotency dan full-reversal/concurrency tests. Keduanya independen dari M3C/M3D/M4C.
+- Perubahan ini menutup klasifikasi ownership/dependency, bukan schema/runtime readiness. Audit inventory tetap 61 dokumen; tidak ada promosi status full hanya karena penambahan catatan. Docs-First global sign-off tetap pending.
