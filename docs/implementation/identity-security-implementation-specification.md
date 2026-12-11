@@ -167,6 +167,14 @@ Rules:
 
 Implementasi Origin policy yang telah merged ke main menolak unsafe methods bila Origin tidak exact-match allowlist dan Referer tidak tersedia/tidak valid/di luar allowlist. Helper policy memiliki unit tests untuk allowed, missing, null, malformed, dan untrusted origin. E2E/browser middleware tests masih diperlukan.
 
+### Trusted proxy, cookie CSRF, dan request-origin boundary
+
+- TRUST_PROXY adalah satu-satunya konfigurasi runtime kanonis untuk Express/Nest proxy trust. Nilainya harus berupa exact hop count atau explicit trusted proxy CIDR set; default 0. TRUSTED_PROXY_HOPS hanya alias kompatibilitas yang dinormalisasi saat startup; bila keduanya ditetapkan tetapi berbeda, startup gagal. Boolean true, wildcard, dan trust-all tidak valid.
+- Edge proxy wajib menghapus client-supplied Forwarded/X-Forwarded-* lalu menulis ulang nilai canonical. App hanya menerima forwarded host/proto/client IP dari peer proxy yang berada pada trust set; canonical public host berasal dari konfigurasi instalasi, bukan Host/forwarded host request.
+- Origin/Referer exact allowlist tetap wajib untuk unsafe cookie-authenticated methods. Browser cookie mutation juga wajib menggunakan synchronizer CSRF token yang terikat pada session aktif (tidak di URL; response Cache-Control: no-store; perbandingan constant-time). Missing/mismatch token ditolak. SameSite cookie dan Sec-Fetch-Site hanya defense-in-depth. Login, logout, enrollment, recovery, dan step-up memiliki perlindungan login-CSRF yang setara.
+- Public Booking/PrivateTripRequest cookie-capability mutation juga memerlukan token yang terikat capability, ditambah Origin validation. Tidak ada pengecualian hanya karena endpoint tidak memakai akun customer.
+- GET/HEAD/OPTIONS tidak boleh mengubah state. Callback provider tidak menerima cookie session dan tidak boleh melewati provider authentication melalui pengecualian Origin.
+
 ## 8. Rate limiting durable
 
 Rate limit harus tetap berlaku ketika ada lebih dari satu API instance. In-memory Map per process tidak memenuhi requirement.
