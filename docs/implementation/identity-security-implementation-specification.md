@@ -29,6 +29,8 @@ Domain lain tidak boleh membaca password hash, session token, MFA secret, recove
 - Transisi ACTIVE→SUSPENDED/DISABLED dan pencabutan seluruh session (termasuk MFA_PENDING) dilakukan dalam satu transaksi bersama AuditEvent. Jika audit gagal, transisi dibatalkan.
 - Reactivation SUSPENDED→ACTIVE tidak menghidupkan session lama; user harus login kembali dan menyelesaikan MFA sesuai policy.
 - User SUSPENDED/DISABLED tidak boleh login, menyelesaikan MFA_PENDING, atau memakai session aktif.
+- Setiap session revoke/revoke-all, password reset/change, MFA credential lifecycle, recovery-code consume/rotate, accepted TOTP counter, User status transition, RBAC grant/revoke, Owner bootstrap, dan break-glass event wajib menulis Recovery Control Journal non-PII pada failure domain independen sesuai write-ahead protocol Operational Readiness. Journal menyimpan opaque IDs/version/delta/digest saja; tidak menyimpan credential/token/PII.
+- Saat restore, semua session dari snapshot dicabut tanpa pengecualian, termasuk MFA_PENDING. Journal menjadi recovery authority untuk security mutations yang lebih baru daripada snapshot; password/MFA credential version, recovery-code consumption, dan highest accepted TOTP counter tidak boleh rollback. Jika state/credential tidak dapat direkonstruksi secara tepercaya, akses ditolak dan reset/re-enrollment terkontrol diwajibkan. User status dan RBAC privilege tidak boleh dipulihkan dari snapshot lama tanpa replay/verifikasi journal.
 
 ### 3.2 Cookie
 
@@ -211,6 +213,7 @@ Deployment contract:
 5. Key version tercantum pada ciphertext envelope; encryption key dan data-encryption key tidak boleh di-hardcode.
 6. Rotation runbook: provision V2, deploy reader yang mendukung V1+V2, re-encrypt records secara bertahap/transaksional, verify semua row, baru retire V1.
 7. Backup/restore harus memastikan key version yang dibutuhkan tersedia selama retention yang sah.
+9. Recovery Control Journal memakai signing/integrity key terpisah dari MFA encryption key dan rate-limit HMAC key. Rotasi journal key memakai overlap verify (old+new), signed checkpoint/sequence continuity, dan restore drill; key lama tidak boleh dipensiunkan sebelum seluruh journal segment/checkpoint dalam retention horizon tervalidasi ulang atau di-re-sign oleh key baru. Key loss/tamper membuat restore quarantine, bukan bypass.
 8. Key loss tidak boleh diselesaikan dengan reset plaintext atau bypass MFA; gunakan controlled recovery workflow.
 
 Code mendukung dual-version read dan active-version write, dengan unit test V1→V2. Provisioning via secret manager, batch re-encryption job, restore drill, ownership dan key-loss recovery runbook tetap deployment gates; jangan retire V1 sebelum seluruh ciphertext dire-encrypt dan restore diuji.
