@@ -4,7 +4,7 @@
 
 ## 1. Prinsip
 
-1. Setiap status hanya menyatakan lifecycle aggregate-nya sendiri. Booking, PaymentObligation, PaymentSubmission, PaymentTransaction, Refund, Departure, dan TripExecution tidak digabung.
+1. Setiap status hanya menyatakan lifecycle aggregate-nya sendiri. Booking, PaymentObligation, PaymentSubmission (ekstensi generic manual-payment saja), PaymentTransaction, Refund, Departure, dan TripExecution tidak digabung.
 2. Kondisi yang dapat dihitung dari data (OVERDUE, FULL/capacity exhausted, booking window open/closed, expired deadline) diturunkan dari fakta sumber, bukan disimpan sebagai status tambahan.
 3. PaymentTransaction adalah fakta uang yang diakui; tidak memiliki status VOID/IGNORED. Koreksi memakai reversal/adjustment yang diaudit.
 4. Status terminal tidak kembali ke state aktif. Koreksi dilakukan sebagai event/revisi baru.
@@ -58,15 +58,16 @@ Allowlist: ACTIVE, SUPERSEDED, REVOKED.
 - Masa berlaku habis diturunkan dari valid_until; bukan status tersimpan.
 - Instruksi aktif harus sesuai payment plan dan stage.
 
-### 2.5 PaymentSubmission
-Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN.
-- PENDING_VERIFICATION → ACCEPTED atau REJECTED oleh verifier berwenang; dapat → WITHDRAWN oleh pengirim sebelum keputusan.
+### 2.5 PaymentSubmission — generic manual-payment extension only
+Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini hanya digunakan oleh instalasi yang mengaktifkan pembayaran manual dan upload bukti sesuai policy-nya; bukan jalur pembayaran pelanggan NUN V1.
+- Pada NUN V1, pembayaran pelanggan diproses melalui Midtrans webhook + Get Status reconciliation. Tidak ada customer payment-proof upload, PaymentSubmission, atau PaymentVerification endpoint.
+- Untuk instalasi manual-payment yang mengaktifkan capability ini: PENDING_VERIFICATION → ACCEPTED atau REJECTED oleh verifier berwenang; dapat → WITHDRAWN oleh pengirim sebelum keputusan.
 - ACCEPTED atomik dengan PaymentVerification ACCEPTED dan pembuatan PaymentTransaction.
 - REJECTED dapat diikuti submission baru untuk stage yang sama. ACCEPTED tidak dapat diulang untuk stage yang sama.
 - REJECTED, WITHDRAWN, ACCEPTED terminal untuk submission tersebut.
 
-### 2.6 PaymentVerification
-Decision allowlist: ACCEPTED, REJECTED. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
+### 2.6 PaymentVerification — generic manual-payment extension only
+Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capability manual-payment; tidak digunakan pada NUN V1 Midtrans. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 ### 2.7 PaymentTransaction
 Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu DP tepat 50% dan satu balance sebesar seluruh sisa kewajiban. Semua Open Trip dan Private Trip mendukung DP; FULL tetap tersedia. Deadline pelunasan adalah H-3 sebelum keberangkatan. Tidak ada cicilan tahap ketiga.
