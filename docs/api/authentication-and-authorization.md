@@ -69,7 +69,7 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 ## 5. Request security dan audit
 
 - API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan request ID yang diterbitkan server pada header `X-Request-Id`.
-- `CORS_ORIGINS` adalah allowlist origin eksplisit; wajib terisi pada production. Unsafe methods require exact allowlisted Origin or an allowlisted Referer fallback; missing/malformed/untrusted origin is rejected. Safe GET/HEAD/OPTIONS requests are not blocked by the mutation-origin policy.
+- `CORS_ORIGINS` adalah allowlist origin eksplisit; wajib terisi pada production. Browser cookie/capability unsafe methods require exact allowlisted Origin or an allowlisted Referer fallback; missing/malformed/untrusted origin is rejected, bersama synchronizer CSRF token. Safe GET/HEAD/OPTIONS requests are not blocked by the browser mutation-origin policy. Machine-to-machine provider callbacks are classified separately and use provider authentication; the current global middleware must be narrowed to explicit browser routes before callback activation.
 - Login success/denial dan logout menulis `AuditEvent` dalam transaksi yang sama dengan perubahan session jika relevan.
 - Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
 - Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
