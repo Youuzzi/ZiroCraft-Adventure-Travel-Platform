@@ -136,8 +136,8 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 
 ### 2.15 RefundPayoutAttempt
 Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
-- PENDING → UNKNOWN ketika hasil transfer eksternal tidak dapat dipastikan; PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk payout aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan failure detail.
-- UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi. UNKNOWN menahan seluruh retry sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
+- PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh MFA step-up, reason, Idempotency-Key, dan bukti bahwa hasil transfer eksternal belum dapat dipastikan; tidak ada payout_id pada state ini. PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk payout aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan failure detail.
+- UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi dan dicatat dengan reference/evidence/reason serta AuditEvent. UNKNOWN menahan seluruh retry sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
 - SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
 - RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
 
