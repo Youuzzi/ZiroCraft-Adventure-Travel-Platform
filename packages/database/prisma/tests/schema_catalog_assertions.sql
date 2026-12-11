@@ -84,10 +84,47 @@ BEGIN
     WHERE conname = 'payment_obligations_deposit_amount_ck'
       AND contype = 'c'
       AND pg_get_constraintdef(oid) ILIKE '%deposit_amount IS NOT NULL%'
-      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount >=%'
-      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount < amount_due%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount = round(amount_due * 0.50, 2)%'
+      AND pg_get_constraintdef(oid) NOT ILIKE '%deposit_amount >=%'
   ) THEN
     RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
+  END IF;
+
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'bookers_contact_nonblank_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%length(TRIM(email)) > 0%'
+      AND pg_get_constraintdef(oid) ILIKE '%length(TRIM(phone)) > 0%'
+  ) THEN
+    RAISE EXCEPTION 'Booker nonblank contact CHECK is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'registered_address_ciphertext' AND data_type = 'bytea'
+  ) OR EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'ktp_address_ciphertext'
+  ) THEN
+    RAISE EXCEPTION 'registered address ciphertext rename is missing or legacy column remains';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'capacity_allocations_booking_departure_fkey'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.capacity_allocations'::regclass
+      AND conname = 'capacity_allocations_booking_id_fkey' AND contype = 'f'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.capacity_allocations'::regclass
+      AND conname = 'capacity_allocations_departure_id_fkey' AND contype = 'f'
+  ) THEN
+    RAISE EXCEPTION 'CapacityAllocation independent FK topology is incorrect';
   END IF;
 
   IF NOT EXISTS (
@@ -101,38 +138,37 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 100 THEN
-    RAISE EXCEPTION 'expected 100 application tables, found %', table_count;
+  IF table_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 application tables after M1A, found %', table_count;
   END IF;
-  IF primary_key_count <> 100 THEN
-    RAISE EXCEPTION 'expected 100 primary keys, found %', primary_key_count;
+  IF primary_key_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 primary keys after M1A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 187 THEN
-    RAISE EXCEPTION 'expected 187 foreign keys, found %', foreign_key_count;
+  IF foreign_key_count <> 183 THEN
+    RAISE EXCEPTION 'expected 183 foreign keys after M1A/M1C, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 33 THEN
-    RAISE EXCEPTION 'expected 33 composite foreign keys, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 31 THEN
+    RAISE EXCEPTION 'expected 31 composite foreign keys after M1A/M1C, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 122 THEN
-    RAISE EXCEPTION 'expected 122 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 117 THEN
+    RAISE EXCEPTION 'expected 117 non-primary unique indexes after M1A/M1C/M1D, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 25 THEN
-    RAISE EXCEPTION 'expected 25 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 22 THEN
+    RAISE EXCEPTION 'expected 22 partial/expression unique indexes after M1A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 48 THEN
-    RAISE EXCEPTION 'expected 48 operational indexes, found %', operational_index_count;
+  IF operational_index_count <> 46 THEN
+    RAISE EXCEPTION 'expected 46 operational indexes after M1A, found %', operational_index_count;
   END IF;
-  IF check_count <> 198 THEN
-    RAISE EXCEPTION 'expected 198 CHECK constraints, found %', check_count;
+  IF check_count <> 189 THEN
+    RAISE EXCEPTION 'expected 189 CHECK constraints after M1A/M1B, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_participant_slot_id_evidence_type_upload_status_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_one_active_slot_evidence_uq') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_one_claimed_slot_evidence_uq') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
-     OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NULL THEN
-    RAISE EXCEPTION 'SG-001 checkout indexes are missing';
+     OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NOT NULL
+     OR to_regclass('public.temporary_restricted_uploads') IS NOT NULL
+     OR to_regclass('public.bookings_id_departure_id_key') IS NOT NULL
+     OR to_regclass('public.refund_payouts_one_success_per_refund_uq') IS NULL THEN
+    RAISE EXCEPTION 'M1A/M1C/M1D schema objects are missing or obsolete objects remain';
   END IF;
 
   IF NOT EXISTS (
@@ -181,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 53 THEN
-    RAISE EXCEPTION 'expected 53 user triggers, found %', trigger_count;
+  IF trigger_count <> 51 THEN
+    RAISE EXCEPTION 'expected 51 user triggers after M1A, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
