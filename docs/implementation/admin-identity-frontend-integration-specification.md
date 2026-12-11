@@ -18,7 +18,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 ## 2. Prinsip integrasi bersama
 
 - Gunakan first-party HttpOnly, Secure, SameSite session cookie; jangan membaca atau menyimpan session token pada JavaScript, localStorage, sessionStorage, analytics, atau error reporting.
-- Request mutasi cookie-authenticated wajib mengirim credentials dan mengikuti Origin/CSRF policy deployment.
+- Request mutasi cookie-authenticated wajib mengirim credentials, synchronizer CSRF token dari mekanisme server, dan mengikuti exact Origin/Referer allowlist. Frontend mengambil token dari endpoint/response no-store yang ditetapkan backend, menyimpannya hanya di memory, lalu mengirimkannya pada header CSRF yang dikontrak; jangan menaruh token di URL, persistent storage, analytics, logs, atau error reporting. Token tidak boleh digunakan lintas session/tab identity.
 - Gunakan response server sebagai sumber kebenaran untuk session, MFA state, effective permissions, status User, invitation state, dan hasil mutasi.
 - Jangan menyimpan password, invitation token, reset token, TOTP secret, recovery code, atau response sensitif pada log, analytics, browser storage, telemetry, atau URL yang menetap.
 - Semua mutasi menggunakan Idempotency-Key bila diwajibkan kontrak. Retry hanya memakai key dan payload logis yang sama; key sama dengan payload berbeda harus ditampilkan sebagai konflik, bukan diulang otomatis.
