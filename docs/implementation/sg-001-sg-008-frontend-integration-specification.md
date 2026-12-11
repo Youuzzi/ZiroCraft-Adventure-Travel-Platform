@@ -23,7 +23,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
 - Jangan menyimpan PII peserta, NIK, file identitas, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
 - Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
-- Semua request mutasi cookie-capability mengikuti synchronizer CSRF token yang diterbitkan backend dan terikat pada PublicBookingAccessGrant/PublicPrivateTripRequestAccessGrant yang sedang digunakan, plus exact Origin/Referer allowlist dan credentials. Frontend menyimpan token hanya di memory dan mengirimkannya pada header CSRF yang dikontrak; token tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
+- Semua mutasi cookie-capability mengirim `X-CSRF-Token` terikat pada capability utama yang mengotorisasi request, plus credentials dan exact Origin/Referer. Untuk Open Trip, `POST /public/checkout/contexts` tanpa cookie context adalah origin-only bootstrap dan response no-store mengembalikan token terikat pada cookie context; `POST /public/bookings` memakai token tersebut. Untuk Private Trip, `POST /public/private-trip-requests` adalah origin-only bootstrap dan response mengembalikan token terikat pada `PublicPrivateTripRequestAccessGrant`; `GET /public/private-trip-requests/current` mengembalikan token yang sama no-store untuk reload. Checkout-context creation/accept/decline pada Private Trip memakai token Request grant, sementara checkout context tetap wajib sebagai binding Offer. Token disimpan hanya di memory dan tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
 - Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
 - Pertahankan ID slot/resource stabil dari server ketika kartu atau baris diurutkan ulang.
 - Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
@@ -35,8 +35,8 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 1. Pelanggan memilih Departure Open Trip yang memenuhi syarat atau masuk ke perjalanan penerimaan Private Trip Offer yang valid.
 2. Website menampilkan jumlah peserta otoritatif dan rincian checkout yang diwajibkan.
-3. Frontend memanggil `POST /public/checkout/contexts` dengan tepat satu typed target dan jumlah peserta.
-4. Server menetapkan cookie checkout context yang dilindungi dan mengembalikan identifier context/slot yang opaque.
+3. Untuk Open Trip, frontend memanggil `POST /public/checkout/contexts` sebagai origin-only bootstrap (belum ada cookie context) dengan tepat satu typed target dan jumlah peserta. Untuk Private Trip Offer, request harus menyertakan `PublicPrivateTripRequestAccessGrant` dan `X-CSRF-Token` yang diperoleh dari Request.
+4. Server menetapkan cookie checkout context yang dilindungi dan mengembalikan identifier context/slot yang opaque; Open Trip response juga mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip tetap memakai token Request grant.
 5. Frontend menyimpan ID slot hanya pada state checkout dalam memori dan menghubungkan setiap kartu formulir ke slot tersebut. Pengurutan ulang kartu tidak boleh mengubah binding.
 6. Jika target atau jumlah peserta berubah, buang context lama melalui lifecycle yang didokumentasikan dan buat context baru. Jangan mengubah target/jumlah context lama hanya di sisi client.
 
@@ -84,18 +84,18 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 ### 3.6 Pengiriman Open Trip
 
-- Kirim satu `POST /public/bookings` dengan Idempotency-Key yang diwajibkan, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, boolean attestation, dan payment plan sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
+- Kirim satu `POST /public/bookings` dengan Idempotency-Key dan `X-CSRF-Token` yang sesuai cookie authority, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, boolean attestation, dan payment plan sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
 - Cegah pengiriman ganda yang tidak disengaja saat request berjalan, tetapi tetap andalkan idempotency server untuk retry/reload.
-- Jika response hilang, ulangi dengan idempotency key dan payload logis yang sama; jangan membuat key baru untuk pengiriman yang hasilnya belum diketahui.
+- Jika response hilang, ulangi dengan idempotency key, payload logis, cookie authority, dan `X-CSRF-Token` yang sama; jangan membuat key baru untuk pengiriman yang hasilnya belum diketahui.
 - Jika berhasil, arahkan ke halaman Booking/pembayaran first-party menggunakan route/reference aman dari response dan verified access context yang ditetapkan backend.
 - Tampilkan Booking sebagai PENDING_PAYMENT sampai server menyatakan status lain. Checkout berhasil tidak berarti Booking otomatis CONFIRMED.
 
 ### 3.7 Penerimaan Private Trip Offer
 
-- Pertahankan konteks penerima Offer yang telah diverifikasi dan ikat checkout context pada Offer yang tepat.
+- Pertahankan konteks penerima Offer yang telah diverifikasi. `GET /public/private-trip-requests/current` mengembalikan `csrfToken` no-store yang terikat pada Request grant; token disimpan di memory dan dikirim melalui `X-CSRF-Token` pada create checkout context, accept, atau decline. Ikat checkout context pada Offer yang tepat.
 - Tampilkan terms, jadwal, harga, jumlah peserta, dan expiry Offer yang immutable dari server.
 - Kumpulkan data Booker, satu formulir setiap peserta termasuk NIK, dan satu Booker-level attestation.
-- Kirim melalui endpoint penerimaan Offer kanonis dengan perilaku idempotency yang sama.
+- Kirim melalui endpoint penerimaan Offer kanonis dengan `X-CSRF-Token` Request grant, checkout context cookie yang sesuai, dan perilaku idempotency yang sama.
 - Jangan membuat Request atau Booking publik terpisah sebelum penerimaan berhasil. Tampilkan hasil konversi hanya setelah server mengonfirmasi keberhasilan.
 
 ## 4. Perjalanan pembayaran SG-001
