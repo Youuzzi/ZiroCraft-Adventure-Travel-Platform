@@ -107,6 +107,7 @@ export class MfaService {
       }
 
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: user.userId,
         action: 'MFA_ENROLLMENT_STARTED',
         entityType: 'MFA_CREDENTIAL',
@@ -171,7 +172,8 @@ export class MfaService {
       const matchedCounter = this.totp.matchCounter(secret, code);
       if (matchedCounter === null) {
         await this.audit.record(tx, {
-          actorUserId: user.userId,
+          actorType: 'HUMAN',
+        actorUserId: user.userId,
           action: 'MFA_ENROLLMENT_VERIFY',
           entityType: 'MFA_CREDENTIAL',
           entityId: credential.id,
@@ -244,6 +246,7 @@ export class MfaService {
       `;
 
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: user.userId,
         action: 'MFA_ENROLLMENT_CONFIRMED',
         entityType: 'MFA_CREDENTIAL',
@@ -322,7 +325,8 @@ export class MfaService {
 
       if (!matched || matched.counter === null) {
         await this.audit.record(tx, {
-          actorUserId: session.user_id,
+          actorType: 'HUMAN',
+        actorUserId: session.user_id,
           action: 'AUTH_MFA_VERIFY',
           entityType: 'SESSION',
           entityId: session.session_id,
@@ -345,7 +349,8 @@ export class MfaService {
       `;
       if (consumedCounter !== 1) {
         await this.audit.record(tx, {
-          actorUserId: session.user_id,
+          actorType: 'HUMAN',
+        actorUserId: session.user_id,
           action: 'AUTH_MFA_VERIFY',
           entityType: 'SESSION',
           entityId: session.session_id,
@@ -370,6 +375,7 @@ export class MfaService {
         WHERE id = ${session.session_id}::uuid
       `;
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: session.user_id,
         action: 'AUTH_MFA_VERIFIED',
         entityType: 'SESSION',
@@ -430,7 +436,8 @@ export class MfaService {
       const recoveryCode = codes[0];
       if (!recoveryCode) {
         await this.audit.record(tx, {
-          actorUserId: session.user_id,
+          actorType: 'HUMAN',
+        actorUserId: session.user_id,
           action: 'AUTH_MFA_RECOVERY',
           entityType: 'SESSION',
           entityId: session.session_id,
@@ -469,6 +476,7 @@ export class MfaService {
         WHERE id = ${session.session_id}::uuid
       `;
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: session.user_id,
         action: 'AUTH_MFA_RECOVERY_USED',
         entityType: 'SESSION',
@@ -559,6 +567,7 @@ export class MfaService {
       `;
 
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: user.userId,
         action: 'MFA_RECOVERY_CODES_ROTATED',
         entityType: 'MFA_CREDENTIAL',
@@ -620,7 +629,8 @@ export class MfaService {
 
       if (!matched || matched.counter === null) {
         await this.audit.record(tx, {
-          actorUserId: user.userId,
+          actorType: 'HUMAN',
+        actorUserId: user.userId,
           action: 'AUTH_MFA_STEP_UP',
           entityType: 'SESSION',
           entityId: user.sessionId,
@@ -643,7 +653,8 @@ export class MfaService {
       `;
       if (consumedCounter !== 1) {
         await this.audit.record(tx, {
-          actorUserId: user.userId,
+          actorType: 'HUMAN',
+        actorUserId: user.userId,
           action: 'AUTH_MFA_STEP_UP',
           entityType: 'SESSION',
           entityId: user.sessionId,
@@ -665,6 +676,7 @@ export class MfaService {
           AND revoked_at IS NULL
       `;
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: user.userId,
         action: 'AUTH_MFA_STEP_UP',
         entityType: 'SESSION',
