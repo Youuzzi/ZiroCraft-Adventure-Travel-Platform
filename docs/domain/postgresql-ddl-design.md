@@ -342,6 +342,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `booking_cancellation_requests` | (`booking_id, requested_at DESC`), partial index status menunggu review |
 | `refund_payouts` | (`refund_id, paid_at`) |
 | `refund_payout_attempts` | (`refund_id, attempted_at DESC`), partial index attempt gagal yang perlu retry |
+| `refund_payout_exceptions` | (`refund_id, created_at DESC`), (`status, created_at`); UNIQUE (`external_provider`, `settlement_account_reference`, `external_transfer_reference`), UNIQUE (`payout_attempt_id`) |
 | `outbox_messages` | partial index untuk status siap + available_at; index lease_until untuk reclaim |
 | `notification_delivery_attempts` | (`notification_delivery_id, attempt_number DESC`) |
 | `audit_events` | (`entity_type, entity_id, created_at DESC`), (`subject_type, subject_id, created_at DESC`), (`actor_user_id, created_at DESC`), (`actor_type, actor_reference, created_at DESC`), (`action, created_at DESC`), (`request_id`) |
