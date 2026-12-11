@@ -503,6 +503,38 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **SCH-AUTH-002 — Departure MeetingPoint mapping:** `scheduling.departure.meeting_point.manage` hanya mengubah mapping Departure Open Trip yang sesuai product/package/MeetingPoint/itinerary. `scheduling.departure.update` tidak menggantikan permission khusus mapping; Private Trip snapshot tidak dapat diubah melalui mapping publik.
 - **SCH-AUTH-003 — Departure cancellation:** `scheduling.departure.cancel` adalah permission terpisah dari departure.update dan memerlukan fresh MFA step-up, reason, expectedUpdatedAt, Idempotency-Key, Departure scope, serta AuditEvent. Permission ini tidak memberi akses ke resolution/Booking/Payment di luar command port yang diizinkan.
 
+
+## 8C. Final sweep batch 8 — Booking, Payment, Operations, Finance, Privacy, dan Retention authorization
+
+Semua skenario menguji permission exact dari tiga API contracts dan Authorization Matrix, default deny, least privilege, tenant/installation scope, resource ownership, dan pemisahan read/command. Permission di bawah tidak saling menggantikan.
+
+### Booking authorization
+
+- **BKG-AUTH-001 — Booking and Private Trip read:** `booking.read` hanya mengizinkan Admin read Booking dalam scope; `booking.private_trip.read` hanya mengizinkan read PrivateTripRequest/Offer sesuai request-scoped access. Salah satu permission tidak memberi akses ke resource domain lain; identifier/cookie locator tanpa verified grant tidak cukup; public summary tetap memakai capability grant, bukan permission Admin.
+- **BKG-AUTH-002 — Private Trip offer vs close:** `booking.private_trip.offer` hanya create/update/send/withdraw Offer; `booking.private_trip.close` hanya menutup Request dan mencabut grant/withdraw DRAFT/SENT offers. Offer permission tidak boleh menutup Request; close permission tidak boleh membuat/mengirim Offer atau mengubah Booking/Departure/Payment/Capacity. Close tetap memerlukan fresh MFA, reason, expectedUpdatedAt, Idempotency-Key, dan AuditEvent.
+- **BKG-AUTH-003 — Cancellation request vs review:** `booking.cancellation.create` hanya membuat request dalam Booking/Participant scope; `booking.cancellation.review` hanya read/review/decide request dengan fresh MFA pada keputusan. Create tidak memberi review; review tidak memberi hak mengubah source Booking/Capacity di luar command contract.
+
+### Payment authorization
+
+- **PAY-AUTH-001 — Participant allocation read vs adjustment:** `payment.allocation.read` hanya membaca ledger alokasi pada Booking/peserta/transaksi sumber yang sama; `payment.allocation.adjust` hanya menjalankan batch reallocation zero-sum dengan source reference, fresh step-up, reason, Idempotency-Key, dan AuditEvent. Read tidak memberi mutasi; adjustment tidak memberi akses NIK atau provider payload.
+- **PAY-AUTH-002 — Payment exception read vs resolve:** `payment.exception.read` hanya membaca exception metadata dalam source scope; `payment.exception.resolve` hanya apply/close/RETURN_FUNDS resolution melalui lifecycle yang diizinkan. Read tidak dapat memutuskan; resolve memerlukan step-up/reason/idempotency dan tidak dapat mengubah raw provider receipt atau membuat cash fact tanpa verified return payout.
+- **PAY-AUTH-003 — Refund lifecycle and payout proof:** `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, dan `payment.refund.payout` merupakan empat capability terpisah; create tidak approve, approve tidak payout. `payment.refund.payout.proof.read` hanya membuka proof untuk RefundPayout/PayoutAttempt exact source dengan fresh MFA, reason, scope, dan AuditEvent; metadata/report permission tidak memberi binary access.
+- **PAY-AUTH-004 — RefundPayoutException:** `payment.refund.payout.exception.manage` hanya membuat/memverifikasi exceptional payout pada satu RefundPayoutAttempt; `payment.refund.payout.exception.read` hanya membaca exception dalam Refund scope; `payment.refund.payout.exception.proof.read` hanya membaca proof exact exception/source dengan fresh MFA, reason, dan AuditEvent. Hanya VERIFIED exception menjadi canonical cash-out; permission Finance/Reconciliation tidak menggantikan Payment ownership atau proof permission.
+
+### Operations, Crew, and History authorization
+
+- **OPS-AUTH-001 — TripExecution read vs manage:** `operations.execution.read` hanya membaca execution/operational notes; `operations.execution.manage` menjalankan start/complete/abort command. Read tidak memberi mutasi; abort memerlukan fresh MFA/reason; tidak ada direct write ke Booking, Payment, atau Scheduling tables dari caller.
+- **OPS-AUTH-002 — Checklist read vs manage:** `operations.checklist.read` hanya membaca template/records; `operations.checklist.manage` membuat/mengubah template atau record ON_TRIP/POST_TRIP. Tidak ada permission untuk PRE_TRIP checklist workflow pada NUN V1; scope selalu Departure/Execution.
+- **OPS-AUTH-003 — Crew read and Departure History finalize:** `crew.read` hanya daftar CrewProfile field allowlist dan masked/omitted private contact; private contact tetap memerlukan `crew.pii.read` terpisah. `operations.departure_history.finalize` hanya membuat revision immutable setelah Departure terminal, dengan fresh step-up, expectedUpdatedAt, reason, Idempotency-Key, dan AuditEvent; read permission tidak memberi finalize.
+
+### Finance, Outbox, Privacy, and Retention authorization
+
+- **FIN-AUTH-001 — Expense and category:** `finance.expense_category.read` hanya read; `finance.expense_category.manage` create/update category; `finance.expense.create` hanya create RECORDED Expense; `finance.expense.void` hanya void dengan fresh step-up/reason; `finance.expense.attachment.upload` hanya upload/attach RESTRICTED EXPENSE_ATTACHMENT pada exact Expense. Upload tidak memberi binary read; binary read tetap `finance.expense.attachment.read` + fresh MFA/reason/AuditEvent.
+- **FIN-AUTH-002 — Adjustment and reconciliation:** `finance.adjustment.read/create` memisahkan read dari signed reporting-only adjustment; `finance.reconciliation.read/create` memisahkan read dari match creation, dengan source/settlement-account scope, fresh step-up, reason/evidence, Idempotency-Key, source ceiling, dan AuditEvent. Adjustment tidak mengubah cash/source; reconciliation tidak mengubah source domain.
+- **OUTBOX-AUTH-001 — Outbox monitoring:** `outbox.read` hanya membaca sanitized queue metadata/error; payload, PII, secrets, storage keys, dan provider credentials tetap redacted. Replay adalah capability terpisah `outbox.replay` dengan fresh MFA, reason, Idempotency-Key, DEAD_LETTER-only, dan domain revalidation.
+- **PRIVACY-AUTH-001 — Privacy request fulfillment:** `participant.privacy.access.fulfill` hanya memenuhi verified access request dalam Booking/Participant scope; full NIK memerlukan `participant.identity.read_full` + fresh MFA. `participant.privacy.erasure.review` hanya menghasilkan disposition RETAIN/ELIGIBLE/DEFERRED/REJECTED; tidak melakukan delete atau membuat/mengubah RetentionAssignment.
+- **RETENTION-AUTH-001 — Legal Hold and policy read:** `legal_hold.read` hanya membaca case/subject metadata dalam authorized scope; `retention_policy.read` hanya membaca policy versions. Keduanya tidak memberi create/close/approve/retire. Retention worker tetap workload-only dan tidak memiliki Admin endpoint/permission; Admin tidak dapat mengubah due_at atau memaksa completion.
+
 ## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
