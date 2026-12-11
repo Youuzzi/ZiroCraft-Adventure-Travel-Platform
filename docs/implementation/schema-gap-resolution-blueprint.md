@@ -370,12 +370,14 @@ This confirms the dependency graph's existing-object assumptions and corrects th
 
 ### 11.7 Target column gaps assigned to packages — 12 Desember 2026
 
-Direct comparison of Data Dictionary target fields with `packages/database/prisma/schema.prisma` found three existing-table column groups that are designed in Data Dictionary/DDL but are not currently represented as a named work package in the M0–M4 dependency DAG:
+Direct comparison of Data Dictionary target fields with `packages/database/prisma/schema.prisma` found three existing-table column groups. Their package ownership and dependencies are now assigned; all remain target-only and absent from current Prisma/main:
 
-| Existing baseline table | Target-only columns | Required disposition before implementation |
+| Existing baseline table | Target-only columns | Package and disposition |
 |---|---|---|
-| `expenses` | `voided_at`, `voided_by_user_id`, `void_reason` | Assign an owning Finance work package and dependency/preflight/test plan for one-way RECORDED→VOIDED lifecycle; no field is present in current Prisma/main. |
-| `finance_adjustments` | `reversal_of_adjustment_id`, `idempotency_record_id` | Assign a bounded Finance package for append-only full reversal, idempotency FK, partial uniqueness, and concurrency tests; no field is present in current Prisma/main. |
-| `audit_events` | `actor_type`, `actor_reference` | Assign an Identity/Audit foundation package for HUMAN vs SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor semantics, nullability/CHECK and migration/backfill; no field is present in current Prisma/main. |
+| `expenses` | `voided_at`, `voided_by_user_id`, `void_reason` | Finance M3E; one-way RECORDED→VOIDED, immutable original facts, Expense→UploadIntent→MediaAsset lock order, atomic AuditEvent, historical status/metadata preflight and claim-vs-void race tests. |
+| `finance_adjustments` | `reversal_of_adjustment_id`, `idempotency_record_id` | Finance M3F; append-only single full reversal, exact opposite amount/same currency/reference, original-row lock, partial UNIQUE, mandatory Idempotency-Key for new writes. Historical rows without a provable IdempotencyRecord retain NULL; never synthesize keys or reversal rows. |
+| `audit_events` | `actor_type`, `actor_reference` | Platform M2G; backfill HUMAN only where actor_user_id proves a User actor. Legacy rows with null actor_user_id remain unattributed with null actor_type/reference. New writes require HUMAN or SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor shape and stable non-human reference. |
 
-These are documented target contracts, not current persistence. Do not silently bundle them into M3C/M4 or claim they are covered by the Retention/Finance archive work. Before a migration is proposed, record an explicit package ID, hard predecessors, legacy-row disposition, API/runtime consumers, catalog assertions, and executable tests. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A and are already represented in the dependency DAG.
+M2G precedes M2B bootstrap/invitation audit, M3C SYSTEM_IMPORT audit, M3D export-worker audit, M3E/M3F Finance audit, and M4D worker/provider audit. M3E and M3F are independent Finance packages; neither is bundled into M3C/M3D/M4C. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A.
+
+These assignments close classification/ownership only. They do not create persistence, approve migrations, or close Docs-First. Each package still requires populated-data preflight, catalog assertions, API/runtime alignment, and executable PostgreSQL integration/concurrency tests.
