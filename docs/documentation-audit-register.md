@@ -141,14 +141,15 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 - Link internal valid dan dokumen tercantum pada indeks.
 - Ada acceptance criteria dan traceability yang dapat diperiksa.
 
-## Status program Docs-First
+## Status program Docs-First — 12 Desember 2026
 
-- Audit inventaris: daftar 61 dokumen isi telah dibuat; pemeriksaan semantik per dokumen masih berjalan.
-- Perapihan bahasa: belum selesai.
-- Rekonsiliasi Product/Business/Domain/Database: belum selesai.
-- API contract dan OpenAPI: belum final.
-- Application/Integration/Security/Testing: belum final.
-- Audit silang dan readiness sign-off: belum selesai.
+- **Inventaris:** 61 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa. Cross-audit parsial bukan sign-off kematangan dokumen.
+- **Perapihan bahasa dan editorial:** belum ditutup secara global; masih perlu final sweep istilah, status, tanggal, contoh, dan klaim implementasi.
+- **Product/Business/Domain/Database:** keputusan bisnis V1 dan banyak invariant/domain/DDL target telah direkonsiliasi. Audit source `main` mencakup baseline delapan migration serta gap schema yang tercatat. Ini bukan bukti populated production DB atau target deployment sudah dipreflight; catalog/data preflight tetap wajib sebelum migration.
+- **API contract:** kontrak endpoint, DTO, permission, error, ownership, dan integrasi telah banyak dicross-check. Machine-readable OpenAPI generation/validation serta final route-to-use-case-to-permission traceability masih perlu ditutup pada tahap implementasi/integration readiness; jangan menganggap draft contract sebagai runtime.
+- **Application/Integration/Security/Testing:** kontrak target dan acceptance ID tersedia untuk banyak domain, termasuk proxy/CSRF/workload/provider/tenant/RBAC, Finance/Retention/Media. Namun beberapa dokumen masih berstatus cross-audit parsial, acceptance masih specification-only, dan runtime/security/E2E/provider/deployment evidence belum tersedia.
+- **Audit silang dan readiness sign-off:** belum selesai. Final sweep harus menutup seluruh 42 status parsial atau mengklasifikasikan secara eksplisit sisa temuan sebagai non-blocking documentation note vs implementation/deployment gate, tanpa menaikkan status implementasi.
+- **CI:** run #2095 pada commit `6224cdec919e76b77dc09492ccc01139275d4e0b` berstatus SUCCESS. Setiap perubahan dokumen setelah commit tersebut tetap memerlukan CI exact-head baru sebelum PR dianggap tervalidasi.
 
 Jangan memulai implementasi modul bisnis hanya karena satu kelompok dokumen atau CI sudah hijau. Perubahan implementasi nantinya harus merujuk versi kontrak yang sudah disetujui.
 
