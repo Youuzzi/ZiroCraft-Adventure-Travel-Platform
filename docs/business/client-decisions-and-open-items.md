@@ -1,6 +1,6 @@
 # Register Keputusan Bisnis NUN ADVENTURE V1
 
-> Status: register keputusan aktif per 10 Desember 2026. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir yang belum final tidak otomatis menjadi pertanyaan meeting. **ENGINEERING** adalah tanggung jawab ZiroCraft.
+ > Status: register keputusan aktif per 12 Desember 2026. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir yang belum final tidak otomatis menjadi pertanyaan meeting. **ENGINEERING** adalah tanggung jawab ZiroCraft.
 
 ## 1. Tujuan dan otoritas
 
@@ -66,10 +66,10 @@ Penyimpanan menggunakan database internal instalasi NUN dengan enkripsi dan akse
 
 Customer dapat meminta akses/melihat data pribadi dan meminta penghapusan setelah trip melalui email atau WhatsApp resmi NUN. NUN menerima dan memverifikasi permintaan melalui kanal tersebut; Admin yang berwenang memproses akses/export atau erasure/anonimisasi secara scoped dan tercatat. V1 tidak menambahkan customer account/portal baru. Permintaan tidak otomatis menghapus data sebelum verifikasi identitas, pemeriksaan kewajiban retensi/Legal Hold, dan audit selesai.
 
-Kontak privasi ditampilkan menggunakan email dan WhatsApp resmi NUN. Alamat/nomor final masih **PENDING — ONBOARDING/DEPLOYMENT**; jangan membuat placeholder seolah-olah kontak aktif.
+Kontak privasi menggunakan email resmi `nalurinegriadventureindonesia@gmail.com` dan WhatsApp `085782002725`, diterima dari Owner pada 10 Desember 2026. Nilai ini menjadi konfigurasi CMS/SiteConfiguration, bukan konstanta backend. Normalisasi WhatsApp ke E.164 dan verifikasi kanal wajib dilakukan sebelum publish produksi. Alamat publik tidak ditampilkan sampai NUN mengonfirmasikannya.
 
 ### 2.5 Pembayaran
-- Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, mengunggah bukti transfer bila diperlukan, dan memeriksa status verifikasi. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
+- Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, dan memeriksa status pembayaran. NUN V1 menggunakan Midtrans; pelanggan tidak mengunggah bukti transfer/payment proof ke sistem. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
 - Payment plan V1: `FULL` = 100% sekaligus; `DEPOSIT_AND_BALANCE` = satu pembayaran DP tepat **50%** dari gross total Booking, lalu satu kali pelunasan collectibleBalance peserta ACTIVE. Jika peserta CANCELLED, unpaid remainingAmount miliknya langsung dikeluarkan dari collectibleBalance; peserta ACTIVE lain tidak menanggungnya. Paid-share peserta CANCELLED mengikuti refund schedule yang telah disepakati. Tidak ada nominal DP bebas, pilihan 80%/90%, atau cicilan tahap ketiga.
@@ -78,8 +78,8 @@ Kontak privasi ditampilkan menggunakan email dan WhatsApp resmi NUN. Alamat/nomo
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
 - **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50% atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi Booking secara atomik. Peserta menjadi eligible untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada registrasi Operations atau attendance write. Sisa DP tetap jatuh tempo H-3.
 - Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Integrasi gateway otomatis termasuk dalam harga pembangunan; biaya transaksi/provider menjadi tanggungan NUN. Akun merchant belum dimiliki NUN; onboarding menggunakan dokumen Owner dan rekening settlement atas nama Owner. Metode tidak boleh diklaim aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
-- Verifikasi manual tetap didukung. Admin memeriksa mutasi rekening/dashboard provider; bila dana nyata masuk tetapi belum tercermin di sistem, Admin melakukan rekonsiliasi manual melalui Dashboard dengan actor, waktu, referensi, alasan, dan audit.
-- Bukti yang diunggah bukan transaksi uang yang diakui. Submission menunggu verifikasi; bukti invalid ditolak dan dapat dikirim ulang. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
+- Rekonsiliasi manual tetap didukung sebagai tindakan Admin atas transaksi nyata yang diverifikasi melalui mutasi rekening/dashboard provider. Admin mencatat fakta transaksi, actor, waktu, referensi, alasan, dan audit melalui Dashboard; proses ini bukan upload bukti pembayaran oleh pelanggan.
+- NUN V1 tidak menyediakan customer payment-proof upload, PaymentSubmission, atau purpose `PAYMENT_PROOF`. Status pembayaran berasal dari fakta transaksi Midtrans yang tervalidasi atau rekonsiliasi manual Admin atas dana yang benar-benar diterima. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
 - FULL tetap tersedia bersama DP. Semua Open Trip dan Private Trip mendukung pilihan DP; jangan mengubahnya menjadi DP-only tanpa keputusan baru.
 
 ### 2.6 Pembatalan oleh NUN
