@@ -124,7 +124,7 @@
 | `payment.submission.read` / `payment.submission.proof.read` / `payment.submission.verify` | Generic manual-payment extension only | Tidak diberikan/diaktifkan pada NUN V1 Midtrans; tidak ada endpoint customer upload atau Admin proof verification untuk pembayaran pelanggan |
 | `payment.transaction.read` | Membaca transaksi Midtrans yang diakui untuk audit Finance | Booking/obligation scope; provider/order reference, stage, amount, currency, receivedAt, status pengakuan; no raw webhook payload, secret, atau full PII; read-only dan AuditEvent untuk sensitive detail sesuai policy |
 | `payment.exception.read` | Membaca dana yang belum dapat diakui sebagai PaymentTransaction | PAY-EXCEPTION-001; scope Booking/PaymentObligation/receipt, masking PII, audit |
-| `payment.exception.resolve` | Mencatat aplikasi receipt dan resolusi exception/unapplied receipt | PAY-EXCEPTION-001; fresh step-up, reason, source evidence, audit; tidak otomatis memberi izin verifikasi atau payout |
+| `payment.exception.resolve` | Mencatat aplikasi receipt, membuat/memfinalisasi return payout attempt (PENDING/UNKNOWN/SUCCEEDED/FAILED), dan resolusi exception/unapplied receipt | PAY-EXCEPTION-001; fresh step-up, reason, source evidence, Idempotency-Key, proof intent claim attempt-scoped, audit; tidak otomatis memberi izin mengubah fakta penerimaan dana |
 | `payment.exception.proof.read` | Membaca binary bukti pengembalian dana dari PaymentException | Exception scope; fresh step-up, reason, AuditEvent; tidak otomatis memberi akses Refund payout proof lain |
 | `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
 | `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
@@ -235,7 +235,7 @@ Step-up freshness window dan faktor yang diterima harus ditetapkan dalam securit
 | Verify/reject payment | Fresh MFA step-up |
 | Approve/reject refund | Fresh MFA step-up |
 | Record refund payout success | Fresh MFA step-up |
-| Resolve PaymentException / record return-funds proof | Fresh MFA step-up; proof upload intent terikat ke PaymentExceptionReturnPayoutAttempt milik exception yang sama; finalisasi attempt + resolution + AuditEvent atomik |
+| Resolve PaymentException / mark return attempt UNKNOWN / record return-funds proof | Fresh MFA step-up + reason + Idempotency-Key; UNKNOWN menahan retry; proof upload intent CLEAN/RESTRICTED terikat ke PaymentExceptionReturnPayoutAttempt milik exception yang sama; finalisasi attempt + intent claim + resolution + AuditEvent atomik |
 | Read PaymentException return-funds proof | `payment.exception.proof.read` + fresh step-up + reason + audit |
 | Void Expense (`finance.expense.void`) | Fresh MFA step-up + non-empty reason + idempotency + atomic AuditEvent |
 | Create/reverse FinanceAdjustment (`finance.adjustment.create`) | Fresh MFA step-up + non-empty reason + source-context scope + idempotency + AuditEvent |
