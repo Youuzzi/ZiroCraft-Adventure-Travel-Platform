@@ -42,7 +42,7 @@
 
 - `bookingReference` hanya locator, bukan credential. Public Booking read/mutation setelah checkout memerlukan cookie capability `PublicBookingAccessGrant` yang hash-nya cocok dengan Booking tujuan.
 - Cookie diterbitkan setelah Booking/Offer acceptance commit, host-only, Secure, HttpOnly, SameSite=Lax, dan path-scoped ke resource Booking terkait. Cookie tidak pernah dikirim melalui JSON/URL atau dicatat pada log.
-- Grant hanya mengizinkan ringkasan aman, instruksi pembayaran, upload bukti, dan submission pembayaran. Grant tidak memberi akses ke full participant PII, KTP, bukti pembayaran binary, Finance, atau Booking lain.
+- Grant hanya mengizinkan ringkasan aman serta pembacaan instruksi/status pembayaran Midtrans untuk Booking yang sama. Tidak ada upload bukti pembayaran, PaymentSubmission, akses binary evidence, full participant PII, KTP, Finance, atau Booking lain.
 - `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
 
