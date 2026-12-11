@@ -135,10 +135,11 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - V1 mendukung refund peserta sesuai policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 ### 2.15 RefundPayoutAttempt
-Allowlist: PENDING, SUCCEEDED, FAILED.
-- PENDING → SUCCEEDED dengan payout_id yang menunjuk payout aktual, atau FAILED dengan failure detail.
-- Retry membuat attempt_number baru; attempt gagal tidak menjadi uang keluar.
-- RefundPayout menyimpan hanya payout sukses, bukan status attempt.
+Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
+- PENDING → UNKNOWN ketika hasil transfer eksternal tidak dapat dipastikan; PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk payout aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan failure detail.
+- UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi. UNKNOWN menahan seluruh retry sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
+- SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
+- RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
 
 ### 2.16 TripExecution
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
