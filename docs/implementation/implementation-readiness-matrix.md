@@ -280,3 +280,5 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 - Public CMS response DTO allowlists are now documented in API §2.6 and tested by CMS-PUB-007; full Admin/Catalog/Scheduling OpenAPI and integration-test evidence remain open.
 
 - Schema/Retention/Finance cross-audit: Logical Schema, Data Dictionary, DDL Design, Transaction Specifications, Schema Gap Blueprint, and DDL Readiness were reconciled for typed Retention, Legal Hold, Finance archive/source map, lock/fencing, Outbox and M3/M4 dependency contracts. No runtime/schema migration was introduced; all remain scoped cross-audit findings, not full-document sign-off.
+
+- Data Dictionary inventory check found and corrected one omitted baseline table definition (`refund_policies`) and clarified target-only tables absent from Prisma/main. This is documentation coverage correction only; no schema change and no audit-full promotion.
