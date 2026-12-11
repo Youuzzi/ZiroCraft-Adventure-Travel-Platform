@@ -7,7 +7,7 @@
 Schema saat ini merupakan baseline implementasi NUN V1 yang valid, tetapi belum sepenuhnya menjadi desain dokumen identitas yang reusable dan netral merek:
 
 - `BookingParticipant.identity_reference_ciphertext` sudah generik secara fisik; policy NUN V1 menafsirkannya sebagai NIK 16 digit. Migration SG-001 lama menambahkan dependency `KTP_FRONT` pada deferred checkout guard dan temporary upload. Dependency tersebut adalah artefak legacy, bukan kebutuhan universal Core, dan harus dihapus melalui migration additive sebelum runtime checkout.
-- `ktp_address_ciphertext` adalah nama field legacy untuk alamat sesuai KTP yang diketik lalu dienkripsi. Field ini bukan file/foto KTP dan tetap diperlukan NUN V1; field tidak ikut dihapus pada cleanup upload KTP. Rename ke `registered_address_ciphertext` adalah pekerjaan schema terpisah.
+- `ktp_address_ciphertext` adalah nama fisik legacy pada main untuk alamat terdaftar yang diketik lalu dienkripsi; bukan file/foto KTP. Target canonical NUN/Core adalah `registered_address_ciphertext`, yang harus diterapkan melalui migration additive forward-only dengan preservasi ciphertext dan kompatibilitas intake version 0. Field tidak ikut dihapus pada cleanup upload KTP.
 - Register keputusan klien telah menetapkan bahwa WNI-only adalah kebijakan instalasi NUN, bukan aturan universal Core. Karena itu, constraint fisik perlu direkonsiliasi melalui migration aditif sebelum Core digunakan oleh klien dengan kebijakan dokumen identitas berbeda.
 
 Roster kru Departure sudah memiliki spesifikasi terpisah, tetapi tabel persistence-nya belum ada pada `main`. `CrewAssignment` yang ada terikat dengan benar pada `TripExecution` dan tidak boleh digunakan ulang sebagai roster Departure.
