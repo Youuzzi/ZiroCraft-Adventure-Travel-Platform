@@ -426,10 +426,8 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
-| CMS-TEAM-PREVIEW-001 | Preview without cms.team_member.preview or outside owner/revision scope | 403/404; no draft data or media URL leakage |
-| CMS-TEAM-PREVIEW-002 | Preview response | `Cache-Control: no-store`; absent from public/CDN cache |
-| CMS-TEAM-CACHE-001 | Reorder/publish/unpublish/archive | Directory and affected detail caches invalidated idempotently |
-| CMS-TEAM-CACHE-002 | SiteConfiguration contact publish changes/removes official WhatsApp | Team detail CTA cache invalidated; new response reflects published contact or `cta: null` |
+| CMS-TEAM-021 | TeamMemberProfile preview requires authenticated session, cms.team_member.preview, and owner/revision scope | Deny outside scope; response is `Cache-Control: no-store`; no draft data, public media URL, or public/CDN cache exposure |
+| CMS-TEAM-025 | Profile publish/unpublish/archive/reorder and SiteConfiguration contact change invalidate directory/detail caches | Durable Outbox invalidation; retries are idempotent; stale CDN content cannot survive lifecycle/contact changes |
 
 Required evidence:
 - unit tests for template registry and DTO validation;
