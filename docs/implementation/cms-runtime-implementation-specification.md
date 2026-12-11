@@ -446,7 +446,6 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-TEAM-021 | TeamMemberProfile preview requires authenticated session, cms.team_member.preview, and owner/revision scope | Deny outside scope; response is `Cache-Control: no-store`; no draft data, public media URL, or public/CDN cache exposure |
 | CMS-TEAM-025 | Profile publish/unpublish/archive/reorder and SiteConfiguration contact change invalidate directory/detail caches | Durable Outbox invalidation; retries are idempotent; stale CDN content cannot survive lifecycle/contact changes |
 | CMS-TEAM-026 | TEAM_DIRECTORY Page content and TeamMemberProfile list use separate published sources | Published PageRevision supplies title/intro/editorial teamSummary; GET /public/team-members supplies ACTIVE/published cards only; profile changes never mutate Page snapshot or auto-recalculate editorial stats |
-| CMS-TEAM-026 | TEAM_DIRECTORY Page content and TeamMemberProfile list use separate published sources | Published PageRevision supplies title/intro/editorial teamSummary; GET /public/team-members supplies ACTIVE/published cards only; profile changes never mutate Page snapshot or auto-recalculate editorial stats |
 
 Required evidence:
 - unit tests for template registry and DTO validation;
