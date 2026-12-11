@@ -284,7 +284,9 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `audit_events` (M2G target additive actor provenance; columns absent from main) | `actor_user_id → users` nullable; `actor_type` HUMAN/SYSTEM_WORKER/PROVIDER/BOOTSTRAP; `actor_reference` stable workload/provider/bootstrap reference | Legacy null-actor rows remain unattributed; only actor_user_id-backed rows may be backfilled HUMAN. New writes require actor shape: HUMAN has user/no reference; non-HUMAN has reference/no user. CHECK `outcome` IN ('SUCCESS','DENIED','FAILED'); HUMAN mewajibkan actor_user_id dan actor_reference NULL; non-HUMAN mewajibkan actor_user_id NULL dan actor_reference NOT NULL; `subject_type` dan `subject_id` wajib terisi bersama; action-specific payload allowlist; append-only; indeks target/subject/actor/action/request_id; role runtime tidak memiliki hak UPDATE/DELETE |
 | `app_settings` | `updated_by_user_id → users` nullable | UNIQUE setting_key; setting_value non-secret JSONB |
 
-M3E and M3F are separate Finance-owned additive packages; M2G is a shared Platform audit foundation. Their ownership/dependencies/preflight are recorded in the Schema Gap Resolution Blueprint and DDL Readiness. None is present in the eight-migration main baseline.\n\n## 5. Indeks yang wajib dibuat
+M3E and M3F are separate Finance-owned additive packages; M2G is a shared Platform audit foundation. Their ownership/dependencies/preflight are recorded in the Schema Gap Resolution Blueprint and DDL Readiness. None is present in the eight-migration main baseline.
+
+## 5. Indeks yang wajib dibuat
 
 - INDEX `legal_hold_subjects(retention_subject_id, legal_hold_case_id)` untuk lookup hold pada worker; UNIQUE `legal_hold_subjects(legal_hold_case_id, retention_subject_id)`.
 - UNIQUE `departure_cancellation_events(departure_id)` dan `departure_cancellation_events(event_reference)`.
