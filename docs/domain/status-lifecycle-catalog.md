@@ -1,6 +1,6 @@
 # Katalog Status dan Lifecycle Domain V1
 
-> Status: baseline teknis allowlist dan state machine V1, diselaraskan dengan keputusan hingga 10 Desember 2026 termasuk batas internal Departure ABORTED dan unpaid share peserta CANCELLED. Audit silang dengan seluruh kontrak domain/API/transaksi masih berjalan. Status teknis tidak menetapkan kebijakan bisnis NUN yang belum diputuskan.
+> Status: Katalog allowlist, state machine, dan transisi V1 telah diaudit penuh terhadap Domain Model, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API contracts, serta batas operasional NUN per 12 Desember 2026. Status target additive dibedakan tegas dari schema yang sudah ada di `main`; audit ini tidak menyatakan runtime/migration sudah tersedia dan bukan Docs-First global sign-off.
 
 ## 1. Prinsip
 
@@ -100,6 +100,14 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - IN_PROGRESS dimiliki TripExecution, bukan Departure.
 - Private Trip accepted offer membuat Departure yang terhubung dan berisi snapshot jadwal/Meeting Point/itinerary.
 
+### 2.10.1 CapacityAllocation
+Allowlist: ACTIVE, RELEASED.
+- Alokasi baru dibuat sebagai ACTIVE melalui Scheduling dalam transaksi atomik dengan Booking/PrivateTrip conversion yang memilikinya.
+- ACTIVE → RELEASED hanya melalui operasi Scheduling yang sah dan idempoten, misalnya cancellation atau reschedule; perubahan status dan penghitung capacity berada dalam transaksi yang sama.
+- Maksimal satu allocation ACTIVE per Booking. `allocation_sequence` bernilai 1 untuk alokasi awal dan 2 untuk satu kali reschedule; tidak ada sequence ketiga.
+- Allocation ACTIVE wajib menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED boleh mempertahankan Departure historis setelah reschedule. `capacity_units` dan `participant_count` adalah snapshot; perubahan status peserta CANCELLED/FORFEITED tidak mengubahnya otomatis.
+- Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest tidak menahan kapasitas; allocation GROUP dibuat saat Offer diterima dan Booking dikonversi atomik.
+
 ### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
 - Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
 - Resolution PENDING menunggu pilihan sehingga `customer_choice`, target, dan decision actor/time masih NULL. Booker menyampaikan pilihan melalui kanal NUN dan Admin berwenang mencatatnya; tidak ada customer account/public resolution endpoint. Setelah diproses, pilihan immutable.
@@ -140,6 +148,13 @@ Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
 - UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi dan dicatat dengan reference/evidence/reason serta AuditEvent. UNKNOWN menahan seluruh retry sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
 - SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
 - RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
+
+### 2.15.1 RefundPayoutException — Payment-owned
+Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
+- PENDING_REVIEW → VERIFIED atau REJECTED satu kali; status final dan identity/source tidak dapat diubah.
+- VERIFIED hanya jika satu RefundPayout canonical untuk Refund yang sama sudah ada dan exact RefundPayoutAttempt terkait berstatus EXTERNAL_DUPLICATE; bukti REFUND_PROOF, external provider/account/transfer reference, amount/currency, transferred_at, verifier, dan reason wajib.
+- VERIFIED adalah exceptional refund cash-out source terpisah untuk reconciliation; bukan RefundPayout kedua dan tidak mengubah Refund.status PAID. REJECTED bukan cash fact.
+- Entitas ini dimiliki Payment, bukan Finance. Finance hanya membaca VERIFIED sebagai source; Finance tidak membuat atau memverifikasinya.
 
 ### 2.16 TripExecution
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
@@ -208,7 +223,17 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - CLEAN → QUARANTINED bila terdeteksi risiko setelah scan.
 - QUARANTINED → PENDING_SCAN untuk re-scan; dapat → REJECTED.
 - REJECTED terminal.
-- Public delivery mensyaratkan CLEAN + PUBLIC; perubahan visibility tidak melewati scan.
+- Public delivery mensyaratkan CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + `storage_delete_reserved_at IS NULL` + `storage_delete_started_at IS NULL` + `storage_deleted_at IS NULL`. `public_delivery_blocked_at` adalah scanner/owner revocation latch yang terpisah dari tiga deletion latches asset-wide.
+- Scanner downgrade/risiko setelah publikasi memblokir delivery segera; rescan CLEAN tidak otomatis membuka kembali delivery. Pembukaan ulang memerlukan MakeMediaPublic owner approval dengan permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, AuditEvent, dan Outbox invalidation.
+- `storage_delete_reserved_at` tidak dapat dibersihkan untuk membuka kembali asset; `storage_delete_started_at` ditetapkan setelah final dependency/Legal Hold checks sebelum destructive provider request; `storage_deleted_at` hanya setelah exact pinned object version dipastikan tidak ada. Metadata MediaAsset dipertahankan sebagai tombstone non-deliverable.
+
+### 2.23.1 MediaAssetUploadIntent — target lifecycle
+Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DELETED.
+- AUTHORIZED → UPLOADED hanya setelah completion mem-pin exact provider object version/checksum dan recheck asset lifecycle latches.
+- UPLOADED → CLAIMED hanya satu kali setelah aggregate pemilik mengikat intent/asset yang tepat; CLAIMED Finance evidence tidak pernah masuk orphan cleanup.
+- AUTHORIZED dapat berakhir EXPIRED (berdasarkan expires_at) atau REVOKED oleh owner. UPLOADED tidak menjadi EXPIRED hanya karena capability expiry; owner harus merevoke/membatalkan intent terlebih dahulu sebelum orphan cleanup. CLAIMED tidak dapat masuk orphan cleanup. Hanya EXPIRED/REVOKED yang dapat masuk DELETING lalu DELETED.
+- `delete_reserved_at` wajib konsisten untuk DELETING/DELETED; `deleted_at` hanya terisi pada DELETED. DELETED hanya setelah exact pinned object version dipastikan tidak ada.
+- Reservation intent tidak menggantikan asset-wide MediaAsset deletion latches. Provider I/O tidak dilakukan saat DB lock dipegang.
 
 ### 2.24 User MFA
 mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at terisi dan revoked_at NULL. Recovery code hashed, single-use. MFA step-up policy ditegakkan oleh authorization service; credential state bukan user status.
@@ -216,9 +241,11 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 ### 2.25 Finance
 - Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
 - RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
-- RefundPayoutException: PENDING_REVIEW → VERIFIED atau REJECTED satu kali. VERIFIED hanya jika satu RefundPayout canonical untuk Refund yang sama sudah ada, transfer tambahan terverifikasi dengan external reference + transferred_at + REFUND_PROOF, verifier, dan reason; VERIFIED adalah exceptional cash-out source terpisah, bukan RefundPayout kedua. REJECTED terminal dan bukan cash fact; status/identity/source tidak dapat diubah setelah final.
 - FinanceAdjustment append-only tanpa status; koreksi melalui adjustment baru.
-- ReconciliationRecord append-only; jumlah kumulatif tidak melebihi PaymentTransaction sumber.
+- ReconciliationRecord append-only tanpa status; tepat satu typed source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized. Statement-line tuple unik permanen; cumulative source ceiling dihitung dari net unreversed matches; koreksi hanya full reversal append-only.
+- FinanceReportExportJob: QUEUED, RUNNING, SUCCEEDED, FAILED, EXPIRED. Worker memakai database-time lease/fencing; artifact, row count, checksum, dan data_as_of hanya ada pada SUCCEEDED; requester-only access, permission/scope recheck, expiry, dan cleanup idempoten.
+- FinanceEvidenceArchive: COPY_PENDING → VERIFY_PENDING → VERIFIED atau QUARANTINED. VERIFIED dan QUARANTINED terminal; hanya VERIFIED exact source object version dengan typed source map lengkap dapat mendukung proof read/original cleanup. Archive private/encrypted dan tidak memiliki public URL.
+- FinanceEvidenceArchiveSource tidak memiliki status; mapping per archive generation append-only, tepat satu typed Finance source FK (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense) dan harus membuktikan source menunjuk MediaAsset yang sama.
 
 ### 2.26 Outbox dan notifikasi
 - OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
@@ -256,7 +283,7 @@ Target additive API-ACCESS-001; kontrak model sudah didokumentasikan, tetapi mig
 - `UNDER_REVIEW` → `CLOSED` untuk receipt duplikat/tidak valid dengan alasan dan bukti yang diwajibkan.
 - `RESOLVED`, `RETURNED`, dan `CLOSED` terminal. Aplikasi receipt dicatat pada `PaymentExceptionApplication`, bukan sebagai resolution code. Aplikasi/pengembalian sebagian tidak menutup exception selama masih ada nominal yang belum diperhitungkan.
 - PaymentException hanya berasal dari provider event dengan signature valid atau rekonsiliasi bank/provider yang diverifikasi Admin. Receipt tidak otomatis menjadi PaymentTransaction, mengonfirmasi Booking, atau mengalokasikan dana peserta.
-- PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan retry sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; retry attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
+- PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan retry sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; retry attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; REFUND_PROOF harus terikat ke exact attempt yang sama. Attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
 - `PaymentExceptionApplication` dan `PaymentExceptionResolution` merupakan ledger append-only tanpa status tersendiri. RETURN_FUNDS hanya difinalisasi setelah payout attempt SUCCEEDED dan bukti/reference/nominal/currency cocok.
 
 ### 2.30 PublicPrivateTripRequestAccessGrant
