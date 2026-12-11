@@ -30,6 +30,11 @@ $m1a_preflight$;
 -- remains available to other installations and no longer gates Booking checkout.
 DROP TRIGGER restricted_evidence_v1_checkout_complete_at_commit ON restricted_evidence_records;
 
+
+-- Preserve ciphertext byte-for-byte while replacing the misleading legacy name.
+ALTER TABLE booking_participants
+  RENAME COLUMN ktp_address_ciphertext TO registered_address_ciphertext;
+
 -- Keep all non-KTP V1 invariants: Booker contact, exact participant count,
 -- required encrypted NIK/address, participant data, and completed context slot binding.
 CREATE OR REPLACE FUNCTION enforce_v1_booking_checkout_completeness()
@@ -186,6 +191,3 @@ DROP INDEX restricted_evidence_records_one_ktp_front_per_participant_uq;
 ALTER TABLE restricted_evidence_records
   DROP CONSTRAINT restricted_evidence_records_ktp_front_pair_ck;
 
--- Preserve ciphertext byte-for-byte while replacing the misleading legacy name.
-ALTER TABLE booking_participants
-  RENAME COLUMN ktp_address_ciphertext TO registered_address_ciphertext;
