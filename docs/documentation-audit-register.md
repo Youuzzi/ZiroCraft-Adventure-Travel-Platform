@@ -1627,3 +1627,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - All five relative Markdown links in the detailed API contract resolve to existing repository paths. API contract promoted from cross-audit partial to full audit. Inventory now 61 unique substantive documents: 24 full, 37 partial, 0 unchecked. No Docs-First global sign-off.
 - PR #92 merged as docs-only with CI #2180 SUCCESS on exact head; main CI #2181 SUCCESS on merge commit `74b1f80b7c27d9f6bf045af1f4c7a7261c7dc53f`. Main Prisma baseline remains unchanged: 100 models/tables, 876 scalar columns, 8 migrations.
 - Documentation-only. No runtime, Prisma, migration SQL, database, frontend, provider adapter, or worker changed.
+
+
+### Finance Expense attachment step-up contract reconciliation — 12 Desember 2026
+
+- FIN-EXPENSE-010 and FIN-AUTH-008 already require fresh MFA step-up, exact Expense scope, purpose/reason, and AuditEvent for Expense attachment binary reads, including retained VOIDED Expense. Finance archive proof-read narrative and the Authorization Matrix's general binary-read rule also require fresh MFA.
+- Cross-audit found the detailed Expense endpoint table, Expense attachment lifecycle paragraph, Authorization Matrix permission row, API V1 proof-read summary, and FIN-002..003 Data Traceability row did not all state the requirement explicitly. Updated those summaries/rows to match the established source-specific proof-read contract; no new permission or endpoint was introduced.
+- Expense metadata read remains separate from binary read. VOIDED Expense does not expose or reassign attachment; retained attachment access remains exact-source scoped, short-lived/private, MFA stepped-up, reasoned, and audited.
+- Existing FIN-EXPENSE-010 and FIN-AUTH-008 acceptance IDs remain the test references. No runtime, Prisma, migration SQL, database, frontend, or worker changes.
