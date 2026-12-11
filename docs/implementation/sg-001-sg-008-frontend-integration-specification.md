@@ -137,7 +137,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 
 ### 6.1 Website publik
 
-- `/team` memanggil `GET /public/team-members`; filter hanya menampilkan kategori yang tersedia dari hasil published dan pagination mengikuti cursor/metadata server.
+- `/team` memanggil `GET /public/pages/{teamDirectorySlug}` untuk published Page template `TEAM_DIRECTORY` (title, intro, editorial teamSummary), dan `GET /public/team-members` secara terpisah untuk kartu profil ACTIVE/published, filter kategori, dan pagination. Profile-list response tidak mengulang heading/intro/teamSummary; kedua sumber memiliki cache/version lifecycle masing-masing. Jika Page TEAM_DIRECTORY tidak published, halaman direktori menghasilkan 404 meskipun endpoint profil tetap merupakan resource list terpisah.
 - `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender published snapshot, media delivery reference yang sah, serta `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi dibaca dari field `social.instagramUrl`, `social.tiktokUrl`, `contact.email`, dan `contact.whatsappNumber` pada `GET /public/site` published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
 - Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
@@ -241,6 +241,12 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - Total dan status kewajiban/pembayaran provider ditampilkan pada tingkat Booking. Ledger alokasi internal per peserta dipakai Admin/Finance untuk menghitung share, refund, dan forfeiture; tidak ada PaymentObligation atau transaksi provider individual per peserta.
 - DP tepat 50% yang terverifikasi dapat menghasilkan Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`; UI tidak boleh menganggap kombinasi ini inkonsisten.
 - Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
+
+### CMS Team & Guide Directory
+- `/team` menggabungkan published PageRevision `TEAM_DIRECTORY` dan hasil `GET /public/team-members`; heading/intro/teamSummary berasal dari PageRevision, sedangkan profile cards hanya dari TeamMemberProfile ACTIVE/published.
+- Editorial teamSummary (`totalMembers`, `totalTrips`, `averageRating`) tidak dihitung dari Booking/Departure/Review dan tidak berubah otomatis ketika profil diperbarui.
+- Page unpublish menghasilkan 404; perubahan profil tidak memutasi PageRevision; cache page dan profile list mengikuti versi/invalidation masing-masing.
+- `/team/:slug` tetap membaca satu published profile dan CTA WhatsApp server-computed; frontend tidak menyusun ulang nomor/pesan.
 
 ### SG-008
 - Pustaka media CMS dan Catalog terisolasi.
