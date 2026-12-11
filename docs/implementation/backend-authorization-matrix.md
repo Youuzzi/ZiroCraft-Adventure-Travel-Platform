@@ -215,7 +215,7 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Refund approval vs payout | Sebaiknya dipisahkan untuk dual control; jika instalasi memilih satu actor, wajib keputusan eksplisit dan audit tambahan |
 | Finance | Tidak memiliki write permission ke Booking/Payment source of truth |
 | Finance reporting | `finance.read`, `finance.report.read`, `finance.report.export`, dan `finance.report.download` adalah capability terpisah; tidak saling memberi akses implisit. Export job status tetap requester/resource-scoped; download memerlukan permission tersendiri dan fresh step-up. |
-| Finance recordkeeping | Expense create/void, FinanceAdjustment create/reversal, dan reconciliation create adalah permission terpisah; tidak memberi hak mengubah Booking/Payment/Refund source facts. Void/adjustment/reconciliation wajib reason, step-up sesuai matrix, idempotency, dan AuditEvent. |
+| Finance recordkeeping | Expense create/void, FinanceAdjustment create/reversal, reconciliation create/reversal adalah permission terpisah; tidak memberi hak mengubah Booking/Payment/Refund source facts. Void/adjustment/reconciliation wajib reason, step-up sesuai matrix, idempotency, dan AuditEvent. |
 | Finance vs Payment operations | Finance permissions tidak memberi `payment.submission.verify`, `payment.exception.resolve`, `payment.refund.approve`, atau `payment.refund.payout`; Payment permissions juga tidak memberi Finance report/export/download. |
 | Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
 | Identity administration | Role grant terbatas pada delegation boundary; tidak dapat menaikkan privilege sendiri |
