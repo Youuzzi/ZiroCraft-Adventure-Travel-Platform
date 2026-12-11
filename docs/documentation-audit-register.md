@@ -1246,3 +1246,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Data Dictionary kini menyebut keempat FK secara eksplisit dan menegaskan eligibility source-specific: PaymentExceptionResolution harus finalized RETURN_FUNDS; RefundPayoutException harus VERIFIED. CHECK tepat satu pasangan source_type/FK tetap wajib.
 - Cross-check API, PAY-RECON-001..013, FIN-RECON-001..013, dan DDL menemukan typed-source behavior, uniqueness statement line, idempotency, currency, cumulative ceiling, discrepancy isolation, dan no-source-mutation konsisten.
 - Perubahan specification-only. Tidak ada runtime/schema migration/database/frontend/test execution. Audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
+
+
+### Cross-audit Finance reconciliation reversal dan import provenance — 11 Desember 2026
+
+- Ditemukan gap kontrak: reversal/unmatch telah diwajibkan secara konseptual, tetapi belum memiliki model persistence, endpoint Admin, permission terpisah, dan skenario acceptance khusus. Semantik statement-line identity setelah reversal juga ambigu terhadap UNIQUE permanen.
+- Ditutup dengan target additive `ReconciliationReversal`: satu full reversal per original match, nominal persis sama, append-only, actor/reason/evidence/idempotency/AuditEvent wajib; partial reversal tidak didukung. Reversal dan create match memakai source-row lock yang sama; source ceiling dihitung dari net unreversed matches. Statement-line tuple tetap reserved dan tidak dapat digunakan ulang; koreksi rematch memakai identity baru.
+- Import sebelumnya hanya menyebut pengecualian `reference_note`/idempotency tanpa provenance field atau invocation boundary. Kini `SYSTEM_IMPORT` ditegaskan sebagai internal workload-only command, bukan HTTP/Admin route, dengan batch reference, row reference, canonical payload hash, workload identity, dan idempotency wajib. ADMIN rows tetap wajib user actor + reason/evidence reference; system rows tidak menerima actor dari caller.
+- API, Transaction Specification, Data Dictionary, DDL Design, Authorization Matrix, dan Backend Testing Specification diselaraskan. Ini target desain dokumentasi saja; belum ada Prisma/schema/migration/runtime/test implementation.
+- Inventaris audit tidak dinaikkan: 61 dokumen, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa. Docs-First global sign-off tetap belum diberikan.
