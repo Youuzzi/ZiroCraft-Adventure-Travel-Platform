@@ -377,7 +377,8 @@ Minimum events:
 - cms.team_member.archived.v1
 - cms.team_member.reordered.v1
 - media.asset.scan_state_changed.v1
-- media.asset.orphan_cleanup_requested.v1
+- media.asset.public_delivery_approved.v1
+- media.asset.orphan_cleanup.requested.v1
 
 Event envelope includes event ID, event type, occurred time, aggregate type/ID, revision ID, schema version, request/correlation ID, and minimal non-PII metadata.
 
