@@ -810,7 +810,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 ## FIN-REPORT — Finance reporting/export acceptance tests
 
 - **FIN-REPORT-001 — report key/filter allowlist:** reject unknown report keys, unsupported filters, raw SQL/query fragments, and unbounded export requests.
-- **FIN-REPORT-002 — metric date basis:** Booking.created_at, PaymentTransaction.received_at, RefundPayout.paid_at, Expense.occurred_at, FinanceAdjustment.created_at, and ReconciliationRecord.reconciled_at are applied independently.
+- **FIN-REPORT-002 — metric date basis:** apply each metric's own timestamp independently: Booking.created_at; PaymentTransaction.received_at; RefundPayout.paid_at; RefundPayoutException.transferred_at; PaymentExceptionResolution.resolved_at; PaymentException.received_at/current status; PaymentObligation due-date basis; Expense.occurred_at; FinanceAdjustment.created_at; and ReconciliationRecord.reconciled_at. Export date_basis_snapshot must preserve these definitions.
 - **FIN-REPORT-003 — currency isolation:** report groups by currency and never sums unlike currencies or applies implicit FX.
 - **FIN-REPORT-004 — no row multiplication:** one-to-many allocations, payout attempts, attachments, exception applications, and reconciliation rows cannot multiply canonical source amounts.
 - **FIN-REPORT-005 — source/metric semantics:** Booking value, outstanding obligations, recognized inflow, refund outflow, Expense, FinanceAdjustment, exception queue, and reconciliation status remain distinct measures.
