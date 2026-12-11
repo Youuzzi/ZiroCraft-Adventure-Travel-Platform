@@ -86,7 +86,7 @@ SiteConfiguration merupakan batas publikasi untuk konten global website. Pengedi
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/navigation-menus` | `cms.navigation.read` | — | Menu list and items | Source/editing records |
-| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?`, `parentId?`, `label`, `targetType`, `targetValue`, `sortOrder`, `isActive` | Validated menu tree | Validate no cycles, valid parent belongs to same menu, unique ordering policy |
+| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?`, `parentId?`, `label`, `targetType` (`PAGE` or `URL`), `targetValue` (page slug or HTTPS URL), `sortOrder`, `isActive` | Validated menu tree | Validate no cycles, valid parent belongs to same menu, unique ordering policy |
 | GET `/admin/cms/faqs` | `cms.faq.read` | Query: `category`, `isPublished` | FAQ items | Source/editing records |
 | POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication |
 | PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
@@ -152,7 +152,7 @@ type PublicSiteResponse = {
     children?: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
   }>;
   faqs: Array<{ question: string; answer: string; category: string | null }>;
-  seo: { title: string; description: string | null; canonicalPath: string | null };
+  seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
   contact: { whatsappNumber: string | null; email: string | null };
   social: { instagramUrl: string | null; tiktokUrl: string | null };
 };
