@@ -14,7 +14,7 @@ WHERE NOT (
     AND deposit_amount = round(amount_due * 0.50, 2))
 )
 UNION ALL
-SELECT 'M1B Booker rows with blank contact', count(*)::bigint
+SELECT 'M1B Booker rows with blank name', count(*)::bigint
 FROM bookers
 WHERE email IS NULL OR length(trim(email)) = 0
    OR phone IS NULL OR length(trim(phone)) = 0
