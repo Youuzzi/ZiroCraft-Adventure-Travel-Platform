@@ -894,6 +894,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 - Cross-audit Scheduling menemukan Data Traceability merujuk SCH-CAPACITY-001..017, tetapi Backend Testing Specification hanya mendefinisikan SCH-CAPACITY-015..017. Range placeholder yang tidak memiliki skenario dicabut dari traceability; ditambahkan SCH-CAPACITY-018 untuk drift reconciliation counter-vs-active-ledger, Booking↔allocation ownership, capacity bound, alert/audit, dan controlled repair tanpa auto-correction. Traceability kini menunjuk hanya SCH-CAPACITY-015..018. Ini menutup gap spesifikasi acceptance, bukan bukti test/runtime tersedia.
 
+- Cross-audit Booking/Capacity menemukan Transaction Specification §6.3 masih mengatur penambahan/pengurangan peserta dengan mutasi `participant_count`, allocation, dan counter, bertentangan dengan V1 yang membekukan roster setelah Booking dibuat dan melarang penambahan/penggantian peserta. §6.3 kini menyatakan roster/participant_count immutable; CANCELLED/FORFEITED tidak mengubah capacity allocation. Perubahan capacity units hanya melalui aksi Admin Scheduling terpisah tanpa mutasi roster. Ditambahkan BKG-SNAPSHOT-005 dan Data Traceability diperbarui ke BKG-SNAPSHOT-001..005. Ini koreksi kontrak dan acceptance, bukan implementasi runtime.
+
 ## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
 
 - `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
