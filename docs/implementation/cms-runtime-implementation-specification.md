@@ -216,11 +216,11 @@ Peta SG-008 baseline memiliki sembilan association/reference paths dan 13 trigge
 
 MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46; media listing/upload runtime tetap menunggu target preflight serta adapter storage/scanner yang terverifikasi.
 
-CMS Media application service memiliki metadata, upload intent, attachment validation, scan state, dan delivery policy. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
+MediaModule memiliki MediaAsset/MediaAssetUploadIntent metadata, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, dan MakeMediaPublic approval. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta CMS revision associations melalui typed Media ports; adapter tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
 ### 4.2 Port interface
 
-Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
+MediaModule mengimplementasikan adapter provider-neutral berikut; CMS/Catalog/Payment/Refund/Finance mengaksesnya hanya melalui typed application ports:
 
 | Operation | Input | Output | Rule |
 |---|---|---|---|
@@ -340,8 +340,8 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 | UpdateSiteConfigurationDraft | Snapshot navigation/FAQ/header/footer/SEO | Publicly expose mutable source rows |
 | PublishSiteConfiguration | Atomic global publication; revalidate MediaAsset through Media port | Partially publish navigation/FAQ or bypass Media lifecycle gate |
 | CMSMediaManagement | CMS-scoped list/read/upload-intent/complete/rescan/MakeMediaPublic orchestration; CMS owner associations remain CMS-owned | Own MediaAsset/UploadIntent persistence, storage key, scan state, object version, or storage SDK |
-| CreateMediaUploadIntent / CompleteMediaUpload | MediaModule owns intent lifecycle, pinned-version verification, and upload completion; CMS adapter forwards scoped commands | Trust client MIME/checksum/scan result or mark CLEAN |
-| ProcessMediaScan | MediaModule scanner worker owns authenticated callback, scan state, provenance, and Outbox | Accept unauthenticated callback or be nested under CMS |
+| MediaModule.CreateUploadIntent / CompleteUpload | MediaModule owns intent lifecycle, pinned-version verification, and upload completion; CMS adapter forwards scoped commands and enforces CMS owner scope | Trust client MIME/checksum/scan result or mark CLEAN |
+| MediaModule.ProcessMediaScan | MediaModule scanner worker owns authenticated callback, scan state, provenance, and Outbox | Accept unauthenticated callback or be nested under CMS |
 | AttachMediaToRevision | CMS owns Page/SiteConfiguration/TeamMemberProfile revision association; Media port validates asset purpose/state/latches | Attach private/restricted evidence to public revision or mutate MediaAsset lifecycle |
 | GetPublicPage | Resolve published pointer and projection; Media delivery port resolves eligible media | Read current draft or expose storage identifiers |
 | GetPublicSite | Resolve published SiteConfiguration snapshot; Media delivery port resolves eligible media | Read mutable navigation/FAQ source tables |
@@ -353,8 +353,8 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 - NavigationRepository: NavigationMenu + NavigationItem.
 - FaqRepository: FaqItem.
 - GalleryRepository: GalleryAlbum + GalleryItem (source records only).
-- MediaAssetRepository: MediaAsset metadata and ownership/reference queries.
-- MediaStoragePort: object storage operations only.
+- CmsMediaAssociationRepository: PageRevisionMedia, SiteConfigurationRevisionMedia, TeamMemberProfileRevisionMedia, and CMS owner/reference queries only.
+- MediaAssetRepository, MediaIntentService, MediaStoragePort, MediaScanWorker, MediaDeliveryService, and MediaPublicationApprovalPort are owned/provided by MediaModule; CMS must not import their repositories or provider adapters directly. Use typed Media application ports.
 - CatalogPublishedReadPort: read-only product projections. No CMS write access to Catalog repository.
 - Outbox dan Audit menggunakan application port bersama; CMS tidak menyisipkan data ke tabel tersebut dengan SQL ad-hoc.
 
