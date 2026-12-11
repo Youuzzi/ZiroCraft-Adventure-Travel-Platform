@@ -47,7 +47,7 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 | ID Pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|---|
 | SG001-CTX-001 | Pembuatan context dengan tepat satu target bertipe | API + PostgreSQL | Satu context, jumlah slot tepat, target/jumlah immutable |
-| SG001-CTX-002 | Cookie, Origin, CSRF, context, target, expiry, atau state revoked tidak sesuai | API/keamanan | Ditolak; tidak ada perubahan state atau kebocoran informasi |
+| SG001-CTX-002 | Cookie/`X-CSRF-Token`, Origin, context, target, expiry, atau state revoked tidak sesuai; Open Trip bootstrap Origin-only token issuance dan PrivateTripRequest grant-bound token recovery salah | API/keamanan | Ditolak; token hanya berlaku untuk cookie authority yang tepat, tidak ada perubahan state atau kebocoran informasi |
 | SG001-SLOT-001 | Kepemilikan slot dan binding stabil setelah urutan UI berubah | API + frontend | Slot tetap terikat ke peserta yang sama; lintas-slot ditolak |
 | SG001-PAX-001 | Field wajib, jumlah peserta, NIK string/angka nol di depan, kosakata gender | Unit + API + PostgreSQL | Input tidak valid ditolak sebelum transaksi; nilai kanonis tersimpan |
 | SG001-AGE-001 | Batas usia 16/17 dan perilaku jam server | Unit + API | Usia di bawah 17 ditolak; usia 17+ diterima berdasarkan hitungan server |
