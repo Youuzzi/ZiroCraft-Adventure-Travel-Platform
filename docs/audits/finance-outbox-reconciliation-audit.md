@@ -25,7 +25,7 @@ Finance boleh:
 - Membaca PaymentException sebagai antrean receipt/unapplied serta RETURN_FUNDS yang telah difinalisasi setelah payout attempt sukses; attempt PENDING/UNKNOWN/FAILED bukan fakta cash-out.
 - Membuat/mengelola Expense dan melampirkan evidence privat.
 - Membuat FinanceAdjustment append-only dengan alasan dan aktor.
-- Membuat ReconciliationRecord append-only terhadap satu sumber canonical: PaymentTransaction yang diakui, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS yang telah difinalisasi setelah transfer berhasil.
+- Membuat ReconciliationRecord append-only terhadap satu sumber canonical: PaymentTransaction yang diakui, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS yang telah difinalisasi setelah transfer berhasil.
 - Membuat laporan menggunakan ukuran yang diberi nama dan definisi eksplisit.
 
 Finance tidak boleh:
@@ -47,7 +47,7 @@ Laporan harus memisahkan ukuran berikut:
 3. Collectible outstanding (jumlah remainingAmount peserta ACTIVE); gross payment gap (amount_due dikurangi pembayaran yang diakui) dilaporkan terpisah dan bukan otomatis tagihan setelah forfeiture.
 4. Refund yang diminta.
 5. Refund yang disetujui.
-6. Uang keluar aktual yang berhasil (jumlah row RefundPayout).
+6. Uang keluar aktual yang berhasil: RefundPayout sukses, RefundPayoutException VERIFIED, dan PaymentExceptionResolution RETURN_FUNDS finalized, dilaporkan sebagai kategori terpisah.
 7. Record Expense.
 8. FinanceAdjustment.
 9. Nilai rekonsiliasi yang terhubung ke fakta pembayaran yang diakui.
@@ -176,5 +176,5 @@ Finance outstanding adalah ukuran collectible, bukan gross cash-coverage gap: SU
 - Menganggapnya sekadar queue disposition membuat uang yang benar-benar dikembalikan dari receipt exception tidak muncul sebagai cash-out yang dapat direkonsiliasi. Sebaliknya, menghitungnya sebagai outflow sebelum transfer sukses akan salah mengakui kas.
 - Target: RETURN_FUNDS resolution hanya dibuat/finalized setelah transfer berhasil dan menjadi canonical cash-out fact dengan timestamp, currency, amount, reference, proof, dan actor. Percobaan transfer sebelum sukses dicatat terpisah sebagai append-only `PaymentExceptionReturnPayoutAttempt`; FAILED/PENDING attempt bukan cash-out. Satu resolution RETURN_FUNDS hanya boleh memiliki satu successful completion.
 - `ReconciliationRecord` menambah typed source `PAYMENT_EXCEPTION_RETURN` yang menunjuk tepat satu PaymentExceptionResolution RETURN_FUNDS. Source harus sukses, amount/currency match, statement-line tuple unik, cumulative reconciliation tidak melebihi amount, dan source lock/statement claim atomik. Reconciliation tetap bukan cash fact.
-- Finance menampilkan refund outflow dari RefundPayout sukses dan exception-return outflow dari PaymentExceptionResolution RETURN_FUNDS sebagai sub-metrik terpisah; total cash-out boleh menjumlahkan keduanya dalam currency yang sama. Jangan hitung PaymentException.received_amount atau RETURN_FUNDS attempt sebagai cash-out.
+- Finance menampilkan refund outflow dari RefundPayout sukses, exceptional refund cash-out dari RefundPayoutException VERIFIED, dan exception-return outflow dari PaymentExceptionResolution RETURN_FUNDS sebagai sub-metrik terpisah; total cash-out boleh menjumlahkan ketiganya dalam currency yang sama. Jangan hitung PaymentException.received_amount atau payout attempt sebagai cash-out.
 - Ini keputusan engineering, bukan keputusan bisnis NUN. Kontrak target harus tetap konsisten pada Data Dictionary, DDL, API, transaction spec, traceability, dan acceptance tests; migration/runtime persistence serta bukti integration tests masih belum tersedia.
