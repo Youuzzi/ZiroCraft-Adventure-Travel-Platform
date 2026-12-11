@@ -42,7 +42,7 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | MFA | MFA_CHALLENGE_TTL_SECONDS, MFA_ENCRYPTION_KEY_V1 | Challenge TTL bounded; key secret manager only |
 | Database | DATABASE_URL | TLS sesuai provider; least privilege runtime role |
 | Storage | STORAGE_PROVIDER, STORAGE_BUCKETS, STORAGE_ENDPOINT, storage credentials | Provider belum dipilih; public/private/restricted class terpisah |
-| Proxy/network | TRUSTED_PROXY_HOPS or equivalent | Forwarded headers hanya dipercaya dari known proxy |
+| Proxy/network | TRUST_PROXY (canonical; exact hop count or trusted CIDRs), APP_PUBLIC_HOSTS | Default trust 0; edge strips/replaces forwarded headers; conflicting legacy alias TRUSTED_PROXY_HOPS fails startup; no arbitrary forwarded host/proto/client IP |
 | Rate limiting | RATE_LIMIT_* | Durable shared backend; thresholds configurable |
 | Workers | OUTBOX_WORKER_*, MEDIA_SCAN_WORKER_*, RETENTION_WORKER_* | Lease, concurrency, retry dan shutdown bounded |
 | Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
@@ -328,3 +328,14 @@ For the MediaAsset retention/archive target, the generic release sequence in §4
 9. After each stage, reconcile DB rows against object storage and Outbox states, record migration/artifact/commit/operator/outcome, and preserve quarantine on ambiguity.
 
 A schema migration passing on an empty CI database does not prove populated-client safety. Rollback is forward recovery: never clear a committed asset deletion latch, delete a verified archive, detach Finance source FKs, or remove MediaAsset tombstones to restore an earlier application version.
+
+
+### API edge, workload, dan tenant deployment boundary
+
+- TRUST_PROXY adalah konfigurasi runtime kanonis; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS hanya alias kompatibilitas; nilai konflik, boolean trust-all, atau forwarded header dari untrusted peer menyebabkan startup/request ditolak. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
+- APP_PUBLIC_HOSTS dan Origin allowlists adalah konfigurasi per instalasi. Host/origin tidak boleh dipilih oleh request header. HTTPS termination, canonical host, cookie domain/path, dan redirect policy harus diuji pada topologi nyata.
+- Admin dan public cookie-capability mutation menggunakan synchronizer CSRF token terikat ke session/capability, ditambah exact Origin/Referer validation. Token tidak masuk URL/log/analytics; SameSite cookie dan Fetch Metadata hanya defense-in-depth. Browser route E2E wajib membuktikan cross-site form/fetch, login-CSRF, missing token, invalid token, dan token dari session/capability lain ditolak.
+- Setiap worker/service memiliki workload identity stabil yang unik per service dan environment, audience-bound, berumur pendek, dapat dirotasi/dicabut, serta memiliki allowlist action/resource. Worker tidak memakai Admin session, shared default credential, atau identity dari caller-supplied header. Internal queue/outbox payload bukan bukti autentikasi; consumer memverifikasi workload identity sebelum memproses command. Database grants dan secret access dibatasi per workload sesuai operasi minimum.
+- Provider callback memiliki provider-specific authentication (signature/secret per merchant + environment), HTTPS-only transport, constant-time comparison, bounded timestamp/replay window bila didukung, stable event identity/idempotency, payload canonicalization, dan secret rotation/revocation. IP allowlist hanya defense-in-depth. Callback tidak boleh mengubah tenant/install context atau status domain dari payload tanpa lookup internal dan invariant validation.
+- Tenant isolation V1 adalah deployment boundary: satu klien = satu backend, database, secret set, provider credentials, storage namespace, dan backup/recovery domain. Installation context berasal dari konfigurasi/deployment binding yang tervalidasi, bukan tenantId, installationId, Host, atau header yang dikirim client. Di dalam instalasi, setiap query/command tetap melakukan resource/aggregate ownership scope check; UUID bukan authorization. Shared-database multi-tenant hosting bukan bagian V1 dan memerlukan threat model + desain terpisah.
+- Go-live evidence: proxy spoof tests pada jalur langsung dan melalui trusted proxy; CSRF browser E2E; worker credential isolation/revocation; provider signature/secret rotation; negative cross-installation access; serta verifikasi DB/storage/secret isolation antar dua instalasi synthetic. CI unit tests saja bukan bukti bahwa seluruh kontrol ini tersedia.
