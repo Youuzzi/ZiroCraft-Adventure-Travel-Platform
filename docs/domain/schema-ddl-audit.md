@@ -265,8 +265,8 @@ Principal hard edges:
 - SG-001 KTP-upload cleanup preserves checkout context/slots, encrypted typed address and generic RestrictedEvidence. Generic identity policy is a later separate Core enhancement.
 - Fixed 50% DP, Booker nonblank, CapacityAllocation FK correction and one-successful-payout uniqueness are independent integrity migrations after common inventory; each has its own fail-closed preflight.
 - Participant Lifecycle precedes participant allocation/refund-source migration. One-successful-payout uniqueness precedes participant Refund and Payment Exception payout behavior.
-- Payment Exception/Resolution and RefundPayoutException must exist before typed Finance reconciliation and Finance archive-source FKs.
-- Typed Retention/Legal Hold mapping and MediaAsset lifecycle fields are separate foundations. Finance archive waits for both and all four typed Finance consumers: RefundPayout, RefundPayoutException, PaymentExceptionResolution and Expense.
+- Payment Exception/Resolution and the separate RefundPayoutException source package must exist before typed Finance reconciliation and Finance archive-source FKs.
+- Typed Retention/Legal Hold mapping and MediaAsset lifecycle fields are separate foundations. Finance archive waits for both and all four typed Finance consumers: RefundPayout, RefundPayoutException, PaymentExceptionResolution and Expense. Typed reconciliation is a separate dependent consumer, not automatically an archive prerequisite.
 - Team Directory depends on CMS revision/site configuration and MediaAsset CMS_CONTENT. SG-004 roster depends on Departure + CrewProfile; neither aggregate replaces the other.
 - Public access grants, identity invitation/reset, generic identity policy and independent integrity fixes are parallel branches when their baseline FKs exist.
 - Outbox workers are not migration-time effects. Producers, archive-copy and original-delete are separately activated; original deletion is last after exact-version archive and restore proof.
