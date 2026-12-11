@@ -18,7 +18,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 ## 2. Prinsip integrasi bersama
 
 - Gunakan first-party HttpOnly, Secure, SameSite session cookie; jangan membaca atau menyimpan session token pada JavaScript, localStorage, sessionStorage, analytics, atau error reporting.
-- Request mutasi cookie-authenticated wajib mengirim credentials, synchronizer CSRF token dari mekanisme server, dan mengikuti exact Origin/Referer allowlist. Frontend mengambil token dari endpoint/response no-store yang ditetapkan backend, menyimpannya hanya di memory, lalu mengirimkannya pada header CSRF yang dikontrak; jangan menaruh token di URL, persistent storage, analytics, logs, atau error reporting. Token tidak boleh digunakan lintas session/tab identity.
+- Setiap mutasi cookie-authenticated wajib mengirim credentials, header `X-CSRF-Token`, dan exact Origin/Referer allowlist. `POST /auth/login` mengembalikan `csrfToken` no-store yang terikat pada cookie session baru (full atau `MFA_PENDING`). TOTP/recovery challenge mengirim token tersebut; setelah sukses, server merotasi/mempromosikan session cookie dan mengembalikan token baru. `GET /auth/me` mengembalikan token aktif no-store agar UI dapat pulih setelah reload. Token disimpan hanya di memory dan konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan; jangan menaruh token di URL, persistent storage, analytics, logs, atau error reporting. Jangan menggunakan token lintas session.
 - Gunakan response server sebagai sumber kebenaran untuk session, MFA state, effective permissions, status User, invitation state, dan hasil mutasi.
 - Jangan menyimpan password, invitation token, reset token, TOTP secret, recovery code, atau response sensitif pada log, analytics, browser storage, telemetry, atau URL yang menetap.
 - Semua mutasi menggunakan Idempotency-Key bila diwajibkan kontrak. Retry hanya memakai key dan payload logis yang sama; key sama dengan payload berbeda harus ditampilkan sebagai konflik, bukan diulang otomatis.
@@ -29,15 +29,15 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 
 ### 3.1 Login
 
-1. Form login mengirim email dan password ke `POST /api/v1/auth/login`.
-2. Bila server mengembalikan status MFA challenge, UI hanya menampilkan langkah verifikasi MFA dan tidak membuka Admin Dashboard.
-3. Bila MFA tidak diwajibkan untuk akun tersebut, UI mengikuti status autentikasi yang diberikan server.
-4. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.
+1. Form login mengirim email dan password ke `POST /api/v1/auth/login` dengan credentials dan exact Origin; tidak ada `X-CSRF-Token` sebelum session ada.
+2. Response no-store menetapkan HttpOnly session cookie dan mengembalikan `csrfToken` yang terikat pada cookie tersebut, termasuk jika statusnya `MFA_PENDING`; simpan token hanya di memory.\n3. Bila server mengembalikan status MFA challenge, UI hanya menampilkan langkah verifikasi MFA dan tidak membuka Admin Dashboard.
+4. Bila MFA tidak diwajibkan untuk akun tersebut, UI mengikuti status autentikasi yang diberikan server.
+5. Setelah reload, panggil `GET /api/v1/auth/me` dan ambil `csrfToken` no-store untuk cookie session yang sedang aktif. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.
 
 ### 3.2 MFA challenge
 
-- TOTP dikirim ke `POST /api/v1/auth/mfa/verify`; recovery code ke `POST /api/v1/auth/mfa/recovery`.
-- Challenge terikat pada session `MFA_PENDING`; UI tidak menyimpan secret atau recovery code setelah submit.
+- TOTP dikirim ke `POST /api/v1/auth/mfa/verify`; recovery code ke `POST /api/v1/auth/mfa/recovery`; keduanya menyertakan `X-CSRF-Token` dari response login.
+- Challenge terikat pada session `MFA_PENDING`; UI tidak menyimpan secret atau recovery code setelah submit.\n- Response sukses merotasi/mempromosikan session cookie dan mengembalikan `csrfToken` baru untuk full session; ganti token memory secara atomik sebelum memanggil Admin APIs.
 - Recovery code bersifat single-use. Setelah digunakan, tampilkan hasil server tanpa mengungkap ulang kode.
 - Rate limit 429 dan `Retry-After` harus ditampilkan sebagai batas percobaan, bukan alasan untuk melakukan retry otomatis.
 
