@@ -23,7 +23,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
 - Jangan menyimpan PII peserta, NIK, file identitas, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
 - Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
-- Semua request mutasi mengikuti kebijakan Origin/CSRF dan credentials yang diwajibkan. Origin frontend dan API harus dikonfigurasi secara konsisten.
+- Semua request mutasi cookie-capability mengikuti synchronizer CSRF token yang diterbitkan backend dan terikat pada PublicBookingAccessGrant/PublicPrivateTripRequestAccessGrant yang sedang digunakan, plus exact Origin/Referer allowlist dan credentials. Frontend menyimpan token hanya di memory dan mengirimkannya pada header CSRF yang dikontrak; token tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
 - Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
 - Pertahankan ID slot/resource stabil dari server ketika kartu atau baris diurutkan ulang.
 - Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
