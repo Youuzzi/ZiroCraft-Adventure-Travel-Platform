@@ -1,4 +1,4 @@
--- M1B: enforce the confirmed V1 payment plan and complete Booker contact.
+-- M1B: enforce the confirmed V1 payment plan and nonblank Booker name.
 -- Existing financial facts are never rewritten; any mismatch stops migration.
 
 DO $m1b_preflight$
@@ -22,8 +22,7 @@ BEGIN
 
   SELECT count(*) INTO blank_booker_name_count
   FROM bookers
-  WHERE email IS NULL OR length(trim(email)) = 0
-     OR phone IS NULL OR length(trim(phone)) = 0;
+  WHERE full_name IS NULL OR length(trim(full_name)) = 0;
 
   IF blank_booker_name_count <> 0 THEN
     RAISE EXCEPTION 'M1B preflight: % Booker rows have blank full_name; reconcile explicitly before migration', blank_booker_name_count;
