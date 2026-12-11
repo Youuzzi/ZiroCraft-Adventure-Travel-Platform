@@ -1332,3 +1332,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Exactly-one typed source FK CHECK tidak membuktikan source row menunjuk MediaAsset yang sama dengan archive. DDL kini mewajibkan composite identity dan deferred guard yang memeriksa typed source FK aktual serta kesetaraan lengkap dengan seluruh live Finance FK consumer.
 - Unlocked source enumeration rentan race dengan asosiasi Finance baru. Semua writer asosiasi harus lock MediaAsset FOR UPDATE dan menolak deletion reservation/tombstone. Archive worker lock MediaAsset saja, snapshot seluruh referensi committed, menulis typed map + reservation atomik, commit sebelum external I/O, dan tidak mengunci aggregate sumber sehingga tidak terjadi lock-order inversion.
 - RETENTION-MEDIA-006..007 ditambahkan untuk generation/source identity dan association race. Ini target specification/acceptance; trigger, constraint, migration, runtime locking, database, dan concurrency tests belum diimplementasikan/dijalankan. Source policy, trusted lifecycle event, legal basis, dan duration tetap belum disetujui; destructive action tetap no-action. Audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
+
+
+### Asset-wide deletion reservation latch clarification — 11 Desember 2026
+
+- Cross-audit menemukan association-race guard sebelumnya menyebut delete_reserved_at pada MediaAsset, padahal field yang sudah dirancang berada di MediaAssetUploadIntent. Field intent-local itu tidak cukup sebagai latch lintas seluruh asosiasi Finance/CMS/Catalog.
+- Kontrak kini menambahkan target additive MediaAsset.storage_delete_reserved_at sebagai asset-wide latch yang di-set atomik bersama Outbox dan source-map snapshot di bawah MediaAsset FOR UPDATE. UploadIntent.delete_reserved_at tetap khusus lifecycle intent. Semua association/claim memeriksa latch asset-wide serta storage_deleted_at; latch hanya dapat dibatalkan sebelum external delete mungkin dimulai.
+- Specification-only; migration, trigger, runtime, dan concurrency test belum dibuat/dijalankan.
