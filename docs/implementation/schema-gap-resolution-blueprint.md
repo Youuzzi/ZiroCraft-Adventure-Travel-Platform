@@ -246,3 +246,85 @@ Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, 
 ## Sequencing dependency
 
 Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masih tersisa; dokumen ini bukan izin untuk membuat migration atau runtime. Setiap perubahan schema harus direview terhadap domain ownership, kontrak API, Prisma schema, migration chain, DDL constraints/indexes/triggers, serta PostgreSQL integration/concurrency test sebelum diusulkan ke main. Implementasi tetap menunggu penutupan audit Docs-First seluruh modul.
+
+## 11. Cross-domain migration dependency graph — audit 11 Desember 2026
+
+### 11.1 Baseline and rules
+
+This is a target dependency graph, not a list of migrations already present. Main remains eight migrations / 100 models / 876 scalar columns. No migration ID/timestamp is assigned here. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
+
+All work packages require M0 read-only inventory, clean-deploy and populated-upgrade tests, catalog assertions, and feature flags OFF until application compatibility is proven. Independent branches may proceed in parallel after M0, but hard FK/trigger dependencies below must be respected.
+
+### 11.2 Dependency DAG
+
+```text
+MAIN BASELINE: Identity, Booking, Payment, CMS, Crew, Finance,
+               MediaAsset + MediaAssetUploadIntent + SG-008 purpose guards,
+               OutboxMessage + LegalHold/DataRetentionPolicy foundations
+                              |
+                              v
+M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
+ |
+ +--> M1A SG-001 KTP upload cleanup (preserve encrypted address/context/slots)
+ +--> M1B exact 50% DP + Booker nonblank CHECK
+ +--> M1C CapacityAllocation composite-FK correction
+ +--> M1D one successful RefundPayout per Refund
+ |
+ +--> M2A API-ACCESS-001/002 public capability grants
+ +--> M2B User invitation/password-reset token persistence
+ +--> M2C IDENTITY-001 generic document policy (after M1A)
+ +--> M2D PARTICIPANT-LIFECYCLE-001
+ +--> M2E SG-004 DepartureCrewRosterEntry
+ +--> M2F TEAM-PROFILE-001 (CMS revision + CMS_CONTENT media)
+ |
+ +--> M3A participant payment allocation/refund source ledger (M2D + M1D)
+ +--> M3B PAY-EXCEPTION-001 + RefundPayoutException (M1D + SG-008)
+ +--> M3C typed Finance reconciliation sources (M1D + M3B)
+ |
+ +--> M4A typed RetentionSubject/Assignment + LegalHold mapping
+ +--> M4B MediaAsset lifecycle fields + UploadIntent delete states
+ +--> M4C FinanceEvidenceArchive/source map (M3B/M3C + M4A/M4B)
+ +--> M4D Outbox producers/workers and proof-read/archive/delete gates
+```
+
+### 11.3 Work-package dependencies and preflight
+
+| Package | Hard predecessor | Migration and historical-data gate | Runtime gate |
+|---|---|---|---|
+| M1A SG-001 KTP cleanup | M0 | Inventory TemporaryRestrictedUpload/RestrictedEvidence references, trigger dependencies and object disposition. Remove only KTP/upload-specific objects. Retain checkout context/slots, encrypted typed address, generic RestrictedEvidence and non-KTP constraints. Replace deferred functions before dropping dependent triggers. | Required before NUN checkout runtime |
+| M1B fixed DP + Booker name | M0 | Exact 50% CHECK; nonconforming historical obligations stop for explicit disposition. Booker nonblank CHECK requires populated-row preflight; no silent rewrite. Separate from M1A. | Required before Booking/Payment runtime |
+| M1C CapacityAllocation correction | M0 | Validate ACTIVE allocation matches Booking current Departure; remove only composite Booking/Departure FK and supporting unique after checking dependencies. Preserve independent FKs and RELEASED history. | Required before reschedule runtime |
+| M1D one successful payout | M0 | Find duplicate successful RefundPayout rows; reconcile, never auto-delete/merge. Keep failed/retry attempts separate. | Required before participant refund and Payment Exception payout behavior |
+| M2A public access grants | M0 | Hash-only grants scoped to existing Booking or PrivateTripRequest; expiry/revocation and uniqueness; no account/OTP. | Required before public post-checkout/Request routes |
+| M2B identity invitation/reset | M0 | User FK and token hash only; single outstanding token; no plaintext token/password in DB/logs. Confirm schema authorization against canonical identity status before migration. | Required before staff provisioning/recovery |
+| M2C generic identity policy | M1A, M0 | Separate reusable Core abstraction from NUN NIK-only input. Preserve ciphertext; generic address rename is additive. No nationality inference or evidence upload. | Not a NUN V1 blocker after M1A; required for multi-document Core claims |
+| M2D participant lifecycle | M0 | Add CANCELLED/FORFEITED, BOOKING/PARTICIPANT cancellation scope, participant composite FK and partial unique indexes. Preserve history; reject mutually conflicting active requests. | Required before participant cancellation/forfeiture |
+| M2E SG-004 roster | M0 | Departure + CrewProfile FKs; uniqueness normalized by Departure/Profile/role; optimistic version. No CrewAssignment/attendance/overlap automation. | Only roster Admin runtime |
+| M2F Team Directory | M0 | Profile/revision/revision-media after confirming CMS revision/site config and MediaAsset CMS_CONTENT targets. Add tenth purpose-association guard and profile publication/revision guards; inventory nine existing SG-008 guards. | Only Team Profile Admin/public runtime |
+| M3A participant allocation/refund sources | M2D, M1D | Immutable participant allocation, zero-sum adjustments, Refund participant FK, nullable legacy transaction pointer and typed source join. Preflight historical Refund attribution; unresolved rows retain legacy pointer/quarantine; never infer participant/source_amount. | Required before participant-level refund ledger |
+| M3B Payment Exception | M1D, M0 | Create PaymentException, applications, return payout attempts, resolutions and duplicate payout exception source in FK order; add typed UploadIntent RETURN_FUNDS proof target only after payout-attempt table exists. UNKNOWN is not cash. | Required before Payment Exception/return-funds proof |
+| M3C Finance reconciliation | M1D, M3B, M0 | Typed sources for PaymentTransaction, RefundPayout, RefundPayoutException and finalized PaymentExceptionResolution; exactly-one source, currency/amount ceiling and append-only provenance. | Required before typed multi-source reconciliation |
+| M4A Retention + Legal Hold | M0 and retained source tables | Typed RetentionSubject/Assignment and policy composite identity; deterministic mapping of every polymorphic LegalHoldSubject. Keep legacy representation until verified; ambiguous hold blocks target. No invented basis/duration/start event. | Worker OFF until policy/legal basis and mapping gates pass |
+| M4B MediaAsset lifecycle | M0, existing SG-008 | Add nullable object-version/lifecycle latches and UploadIntent delete states/timestamps; reuse OutboxMessage. No inferred object version. | API latch only after compatible app + race tests |
+| M4C Finance archive | M3B, M3C, M4A, M4B | Four source relations must exist: RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense. Enforce archive/media composite identity, deferred same-asset proof, complete source map. | Archive-copy only after provider encryption/version/read-back readiness |
+| M4D Outbox/workers | M4A–M4C | Three event families; reservation+Outbox atomic; DB reload, dedup, lease/fencing, retry/dead-letter, I/O outside locks. Archive-copy and original-delete separate. | Original deletion last after VERIFIED archive, Legal Hold race and split-point restore drill |
+
+### 11.4 Parallel branches and hard ordering
+
+- After M0, M1A–M1D and independent M2A/M2B/M2E/M2F branches may proceed in parallel. M1B and M1C remain separate integrity fixes, not bundled into unrelated table creation.
+- M2C follows M1A so generic identity design cannot preserve KTP upload dependencies. It is a reusable Core enhancement, not a blocker for NUN's NIK-only checkout after M1A.
+- M2D → M3A and M1D → M3A/M3B are hard dependencies.
+- M3B → M3C and M4C are hard dependencies because PaymentExceptionResolution and RefundPayoutException are typed Finance sources.
+- M4A + M4B + all four Finance source relations → M4C; M4C → M4D.
+- M2E roster and M2F Team Directory are independent aggregates. TeamMemberProfile does not replace CrewProfile or DepartureCrewRosterEntry.
+- SG-003 PRE_TRIP, attendance/check-in, participant coordination, and CrewAssignment workflows are not missing schema work for NUN V1.
+
+### 11.5 Open engineering verification
+
+1. Confirm exact CapacityAllocation FK/index/trigger names from Prisma and migration SQL before implementation.
+2. Confirm whether RefundPayoutException is delivered inside PAY-EXCEPTION-001 or a separately named Refund-exception package; either way it must precede Finance archive-source DDL.
+3. Finance reconciliation import/full-reversal provenance and Finance export lifecycle have runtime gaps but are not yet a fully reviewed DDL package. Finish DDL/dictionary/API traceability before inventing schema.
+4. Reconcile invitation/reset target tables in Logical Schema against canonical Identity status before treating them as authorized migrations.
+5. Every backfill needs explicit migrated/retained-legacy/quarantined/manually-resolved dispositions and counts. Never fabricate financial, identity, Legal Hold, or object-version facts.
+
+This is a dependency audit only; it does not authorize implementation before Docs-First closure and implementation approval.
