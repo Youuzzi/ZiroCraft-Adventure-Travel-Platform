@@ -209,6 +209,17 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 
 Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi pada restricted storage dan tidak pernah disajikan melalui URL MediaAsset publik. Akses dibatasi berdasarkan kasus/subject dan purpose; storage key atau URL permanen tidak boleh diekspos. Verifikasi kewenangan dan dasar hukum sebelum disclosure; disclosure tidak pernah otomatis. Search, pembacaan metadata, dan akses file merupakan grant terpisah; akses file memerlukan step-up terbaru, alasan/purpose eksplisit, scope subject, dan AuditEvent. Kemampuan ini tidak diaktifkan untuk NUN V1: checkout tidak membuat RestrictedEvidenceRecord, tidak mengumpulkan foto KTP, dan tidak menyediakan endpoint pencarian evidence identitas.
 
+### 8.2 Pemenuhan hak privasi peserta
+
+Permintaan akses/salinan dan penghapusan diterima NUN melalui email/WhatsApp resmi dan diverifikasi secara manual oleh Admin sebelum tindakan. V1 tidak menyediakan customer account, privacy portal, public endpoint, atau upload dokumen verifikasi. `requestReference` adalah referensi opaque ke korespondensi NUN; jangan menyalin isi pesan atau bukti identitas ke AuditEvent.
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| POST `/admin/privacy/access-exports` | `participant.privacy.access.fulfill`; tambahkan `participant.identity.read_full` + fresh MFA step-up bila export memuat NIK/full identity | `bookingId`, `participantIds[]` terbatas pada Booking, `requestReference`, `verificationMethod` (EMAIL/WHATSAPP), `reason`, `includeFullIdentity` | Stream export allowlisted melalui authenticated TLS response; private/no-store, tanpa URL publik atau persistent export artifact; AuditEvent menyimpan actor, scope, verification method, reason, outcome, bukan payload PII |
+| POST `/admin/privacy/erasure-reviews` | `participant.privacy.erasure.review` + fresh MFA step-up | `bookingId`, `participantIds[]` terbatas pada Booking, `requestReference`, `reason` | Disposition per subject/category: RETAIN, ELIGIBLE, DEFERRED, REJECTED; AuditEvent wajib; tidak melakukan DELETE/ANONYMIZE langsung dan tidak membuat/mengubah RetentionAssignment dari request |
+
+Access export hanya mencakup subject yang telah diverifikasi dan field allowlist yang relevan; tidak ada global search/bulk export. NIK hanya disertakan bila diminta dan actor memiliki permission full-identity terpisah dengan step-up terbaru. Erasure review memeriksa minimum operasional 12 MONTH setelah trip selesai, policy/basis aktif per kategori, Legal Hold, dependency FK/Finance, dan audit obligations. Status ELIGIBLE hanya menyatakan lolos review; trusted lifecycle/retention worker tetap menjadi satu-satunya pelaksana tindakan sesuai RetentionAssignment due dan immutable snapshot. Jika assignment, basis, due date, atau hold tidak dapat diverifikasi, hasilnya DEFERRED/no-action. Tidak ada penghapusan fakta transaksi/keuangan.
+
 ### 8.3 Legal Hold dan kebijakan retensi
 
 | Metode & path | Permission | Permintaan | Respons |
@@ -217,7 +228,7 @@ Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi 
 | POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `caseReference`, `reason`, `authorityReference?`, `subjects[]` (setiap item wajib `retentionSubjectId` yang valid; tidak menerima polymorphic `subjectType`/`subjectId`) | OPEN LegalHoldCase |
 | POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `reason` | CLOSED case |
 | GET `/admin/data-retention-policies` | `retention_policy.read` | Category/status | Policy versions |
-| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `dataCategory`, `retentionBasis`, `retentionDays?`, `retentionAction`, `effectiveFrom` | DRAFT policy |
+| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `dataCategory`, `retentionBasis`, `retentionDurationValue?`, `retentionDurationUnit?` (DAY/MONTH/YEAR), `retentionAction`, `effectiveFrom` | DRAFT policy |
 | POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Policy ACTIVE beserta approver |
 | POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason/effective date | RETIRED policy |
 
