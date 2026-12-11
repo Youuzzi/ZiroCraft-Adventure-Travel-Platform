@@ -166,7 +166,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 | RefundPaymentTransactionSource | Join immutable yang menghubungkan Refund peserta ke satu atau beberapa transaksi sumber; setiap sumber harus memiliki alokasi untuk peserta yang sama |
 | RefundPayout | Fakta dana refund yang benar-benar berhasil dikirim; satu payout sukses per Refund |
 | RefundPayoutAttempt | Riwayat percobaan payout PENDING/UNKNOWN/SUCCEEDED/FAILED/EXTERNAL_DUPLICATE; UNKNOWN menahan retry sampai verifikasi eksternal, retry baru hanya setelah FAILED; EXTERNAL_DUPLICATE wajib menunjuk satu RefundPayoutException VERIFIED dan bukan payout canonical; attempt gagal/ambigu bukan fakta payout | 
-| RefundPayoutException | Catatan append-only Payment-owned atas transfer eksternal tambahan setelah satu RefundPayout canonical; PENDING_REVIEW→VERIFIED/REJECTED satu kali; VERIFIED wajib memiliki REFUND_PROOF, external reference, transferred_at, verifier, dan reason; hanya VERIFIED menjadi exceptional refund cash-out source; bukan RefundPayout kedua dan tidak mengubah Refund PAID |
+| RefundPayoutException | Catatan append-only Payment-owned atas transfer eksternal tambahan setelah satu RefundPayout canonical; terikat satu-ke-satu ke exact RefundPayoutAttempt untuk Refund yang sama; PENDING_REVIEW→VERIFIED/REJECTED satu kali; VERIFIED wajib memiliki REFUND_PROOF, external reference, transferred_at, verifier, dan reason; hanya VERIFIED menjadi exceptional refund cash-out source; bukan RefundPayout kedua dan tidak mengubah Refund PAID |
 | RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
 | RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
