@@ -131,6 +131,9 @@
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
 | `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, fresh step-up, reason, audit |
+| `payment.refund.payout.exception.read` | Membaca catatan transfer refund eksternal tambahan | Refund scope; metadata masked; audit |
+| `payment.refund.payout.exception.manage` | Mencatat dan memverifikasi transfer refund eksternal tambahan yang terbukti sukses | Fresh MFA step-up, bank/provider verification reference, reason, proof REFUND_PROOF, idempotency, AuditEvent; tidak membuat RefundPayout kedua atau mengubah Refund |
+| `payment.refund.payout.exception.proof.read` | Membaca binary bukti exceptional refund cash-out | Exception scope, fresh step-up, reason, AuditEvent |
 | `operations.manifest.read` | Membaca manifest | Participant fields default minimal/masked; PII permission terpisah |
 | `operations.execution.read` | Membaca TripExecution dan operational notes | Scope Departure; notes redacted sesuai klasifikasi |
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
@@ -156,7 +159,7 @@
 | `finance.expense_category.manage` | Mengelola ExpenseCategory | Tidak mengubah expense historis |
 | `finance.adjustment.read` | Read adjustment | Finance scope |
 | `finance.adjustment.create` | Append signed reporting-only adjustment/exact reversal | Step-up per policy; reason; idempotency; source context scope; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
-| `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction, successful RefundPayout, or finalized PaymentExceptionResolution RETURN_FUNDS; statement/account references masked as needed |
+| `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, or finalized PaymentExceptionResolution RETURN_FUNDS; statement/account references masked as needed |
 | `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
 | `finance.report.read` | Read report projections | Allowlisted report keys/filters; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
 | `finance.report.export` | Create/read own scoped export job status | Step-up/approval per policy; export idempotency; actor/filter/format/row count metadata; audit creation; PII minimized |
