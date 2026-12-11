@@ -892,6 +892,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 - Cross-audit Refund source menemukan `postgresql-logical-schema.md` menyebut SUM(source_amount) harus sama dengan `approved_amount`, bertentangan dengan data dictionary, DDL, dan transaction specification yang menetapkan source rows immutable sebagai reservation saat REQUESTED dengan total sama dengan `requested_amount`. Logical schema diselaraskan; approval yang lebih rendah tidak mengubah reservation, sedangkan payout tetap harus sama dengan `approved_amount`. Tidak ada perubahan runtime/migration.
 
+- Cross-audit Scheduling menemukan Data Traceability merujuk SCH-CAPACITY-001..017, tetapi Backend Testing Specification hanya mendefinisikan SCH-CAPACITY-015..017. Range placeholder yang tidak memiliki skenario dicabut dari traceability; ditambahkan SCH-CAPACITY-018 untuk drift reconciliation counter-vs-active-ledger, Booking↔allocation ownership, capacity bound, alert/audit, dan controlled repair tanpa auto-correction. Traceability kini menunjuk hanya SCH-CAPACITY-015..018. Ini menutup gap spesifikasi acceptance, bukan bukti test/runtime tersedia.
+
 ## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
 
 - `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
