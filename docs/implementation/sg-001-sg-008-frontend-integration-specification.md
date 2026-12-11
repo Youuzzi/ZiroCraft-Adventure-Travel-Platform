@@ -138,7 +138,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 ### 6.1 Website publik
 
 - `/team` memanggil `GET /public/pages/{teamDirectorySlug}` untuk published Page template `TEAM_DIRECTORY` (title, intro, editorial teamSummary), dan `GET /public/team-members` secara terpisah untuk kartu profil ACTIVE/published, filter kategori, dan pagination. Profile-list response tidak mengulang heading/intro/teamSummary; kedua sumber memiliki cache/version lifecycle masing-masing. Jika Page TEAM_DIRECTORY tidak published, halaman direktori menghasilkan 404 meskipun endpoint profil tetap merupakan resource list terpisah.
-- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender published snapshot, media delivery reference yang sah, serta `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi dibaca dari field `social.instagramUrl`, `social.tiktokUrl`, `contact.email`, dan `contact.whatsappNumber` pada `GET /public/site` published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi dibaca dari field `social.instagramUrl`, `social.tiktokUrl`, `contact.email`, dan `contact.whatsappNumber` pada `GET /public/site` published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
 - Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
 
@@ -243,10 +243,11 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
 
 ### CMS Team & Guide Directory
-- `/team` menggabungkan published PageRevision `TEAM_DIRECTORY` dan hasil `GET /public/team-members`; heading/intro/teamSummary berasal dari PageRevision, sedangkan profile cards hanya dari TeamMemberProfile ACTIVE/published.
+- `/team` menggabungkan PublicPageResponse TEAM_DIRECTORY dan PublicTeamMemberCard[] dari `GET /public/team-members`; heading/intro/teamSummary berasal dari PageRevision, sedangkan profile cards hanya dari TeamMemberProfile ACTIVE/published. Gunakan `meta.page`, `pageSize`, `totalItems`, `totalPages`, dan `requestId` dari envelope standar.
 - Editorial teamSummary (`totalMembers`, `totalTrips`, `averageRating`) tidak dihitung dari Booking/Departure/Review dan tidak berubah otomatis ketika profil diperbarui.
 - Page unpublish menghasilkan 404; perubahan profil tidak memutasi PageRevision; cache page dan profile list mengikuti versi/invalidation masing-masing.
-- `/team/:slug` tetap membaca satu published profile dan CTA WhatsApp server-computed; frontend tidak menyusun ulang nomor/pesan.
+- `/team/:slug` tetap membaca satu PublicTeamMemberDetail dan CTA WhatsApp server-computed; frontend tidak menyusun ulang nomor/pesan.
+- PublicMediaRef hanya memakai delivery URL/reference dari MediaDeliveryService; UI tidak boleh membaca storage key, object version, provider ID, archive locator, atau URL bucket.
 
 ### SG-008
 - Pustaka media CMS dan Catalog terisolasi.
