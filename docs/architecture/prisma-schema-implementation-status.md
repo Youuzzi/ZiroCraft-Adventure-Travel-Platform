@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
-  > Status diperbarui 10 Desember 2026 setelah rekonsiliasi keputusan peserta, batas ABORTED, dan Team Directory. PR #62–#68 merupakan perubahan dokumentasi dan tidak mengubah Prisma schema atau migration. Main memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; SG-003 scope CHECK telah menjadi bagian baseline. PR #62–#68 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
+  > Status diperbarui 12 Desember 2026 setelah verifikasi final sweep. Main tetap memiliki delapan migration, 100 tabel/model, dan 876 scalar columns; PR #82, #83, #84, #85, #87, dan #88 hanya mengubah dokumentasi dan tidak mengubah Prisma schema atau migration. Main CI #2160 SUCCESS pada exact commit `1e82c328ba089f8b2dd95b9c3e9bb012e3420a81`; clean PostgreSQL CI bukan bukti populated production upgrade, runtime domain, atau deployment readiness. Dokumen ini membedakan persistence yang benar-benar tersedia dari runtime domain yang belum dibangun.
 
 ## 1. Baseline schema
 
@@ -117,3 +117,7 @@ The Logical Schema, target DDL, Data Dictionary, API, Transaction Specification,
 - `finance_report_export_jobs` with requester-only access, immutable scope/filter/metric snapshot, REPEATABLE READ `data_as_of`, database-time lease/fencing, private encrypted artifact, expiry and cleanup.
 
 These are contract-complete design targets, not existing Prisma models or deployed tables. M3D Finance export follows M3C reconciliation and is independent of M4C Finance proof archive. No migration/runtime implementation is claimed.
+
+## 10. Final sweep baseline confirmation — 12 Desember 2026
+
+PR #82, #83, #84, #85, #87, dan #88 hanya menyentuh dokumentasi dan telah merged. Verifikasi source `main` setelah final sweep dan Finance blueprint follow-up tetap menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration directories. Main CI #2160 SUCCESS pada commit `1e82c328ba089f8b2dd95b9c3e9bb012e3420a81`; run tersebut memvalidasi clean PostgreSQL 18.7 migration/catalog, Prisma, lint, typecheck, tests, dan build. Tidak ada populated-client preflight, production deployment, runtime workflow, provider integration, atau restore evidence yang disimpulkan dari CI ini. Tidak ada Prisma schema atau migration yang diubah oleh final sweep.
