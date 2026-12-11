@@ -1752,3 +1752,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Added references in the runtime matrix to existing shared `MEDIA-PUBLIC-001..006` and Catalog `CAT-MEDIA-007..008` acceptance scenarios. Replaced four runtime-only Team Directory preview/cache aliases with canonical `CMS-TEAM-021` and `CMS-TEAM-025`.
 - The CMS Runtime test matrix now has 34 IDs; all 34 exist in Backend Testing Specification and none is duplicated in the runtime matrix. No new acceptance ID was created.
 - Data Traceability records one-to-one semantic alignment rather than mere identifier presence. CMS Runtime and Data Traceability remain cross-audit partial; no audit-full promotion or Docs-First sign-off.
+
+
+### Main baseline refresh after PR #105 — 12 Desember 2026
+
+- PR #105 merged as documentation-only. Main CI #2221 SUCCESS on exact commit `cff5c779491ece6aa18a09da7f22a7b70308bb53`.
+- README and Implementation Readiness now point to the post-merge main baseline. PR #105 changed Outbox event inventories and status documentation only; Prisma schema, migration SQL, runtime, and database remain unchanged.
+- Audit inventory remains 61 substantive documents: 24 full / 37 partial / 0 unchecked. Docs-First global sign-off remains pending.
