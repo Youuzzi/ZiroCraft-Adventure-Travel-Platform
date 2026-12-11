@@ -800,6 +800,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-EXPENSE-008 — category history:** deactivating a category blocks new Expense creation but does not alter historical Expense/category snapshots.
 - **FIN-EXPENSE-009 — attachment binding:** attachment must be CLEAN, RESTRICTED, purpose EXPENSE_ATTACHMENT, and claimed once by the exact Expense; cross-Expense reuse is rejected.
 - **FIN-EXPENSE-010 — voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, reasoned, and audited.
+- **FIN-EXPENSE-011 — attachment-claim/void race:** concurrent upload-intent claim and void serialize on the Expense row; claim succeeds only if it commits while Expense is RECORDED; after VOIDED, new claim is rejected; a previously claimed attachment remains bound and private.
 
 ## FIN-ADJUSTMENT — FinanceAdjustment acceptance tests
 
@@ -811,6 +812,8 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-ADJUSTMENT-006 — one reversal only:** partial-index/transaction guard rejects second or concurrent reversal for same original.
 - **FIN-ADJUSTMENT-007 — idempotency:** exact replay returns first adjustment; same key with changed payload conflicts.
 - **FIN-ADJUSTMENT-008 — authorization and audit:** reject unauthorized, cross-scope, missing step-up, and missing reason; audit creation and reversal.
+- **FIN-ADJUSTMENT-009 — concurrent reversal serialization:** lock original FinanceAdjustment before eligibility check; two concurrent reversals yield exactly one immutable opposite row and one AuditEvent; second request returns the existing result only for an exact idempotent replay, otherwise conflicts; no source row is mutated.
+- **FIN-ADJUSTMENT-010 — mandatory idempotency:** reject create/reversal without Idempotency-Key; same key+payload returns the first row, changed payload conflicts; no system-import exemption exists in V1.
 
 ## FIN-REPORT — Finance reporting/export acceptance tests
 
@@ -818,6 +821,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-REPORT-002 — metric date basis:** apply each metric's own timestamp independently: Booking.created_at; PaymentTransaction.received_at; RefundPayout.paid_at; RefundPayoutException.transferred_at; PaymentExceptionResolution.resolved_at; PaymentException.received_at/current status; PaymentObligation due-date basis; Expense.occurred_at; FinanceAdjustment.created_at; and ReconciliationRecord.reconciled_at. Export date_basis_snapshot must preserve these definitions.
 - **FIN-REPORT-003 — currency isolation:** report groups by currency and never sums unlike currencies or applies implicit FX.
 - **FIN-REPORT-004 — no row multiplication:** one-to-many allocations, payout attempts, attachments, exception applications, and reconciliation rows cannot multiply canonical source amounts.
+- **FIN-REPORT-018 — consistent snapshot under concurrent void:** multi-query overview/export runs in read-only REPEATABLE READ with one database snapshot and `data_as_of`; a void committed before snapshot start is excluded from RECORDED expenses, while a void committed after snapshot start does not change that export; no report query holds row locks or spans storage I/O.
 - **FIN-REPORT-005 — source/metric semantics:** Booking value, outstanding obligations, recognized inflow, refund outflow, Expense, FinanceAdjustment, exception queue, and reconciliation status remain distinct measures.
 - **FIN-REPORT-006 — export metadata:** persist actor, report key, normalized filters, date basis, currency, format, row count, created_at, and AuditEvent.
 - **FIN-REPORT-007 — export idempotency:** identical request replay returns original export job; changed filters/format under same key conflicts.
