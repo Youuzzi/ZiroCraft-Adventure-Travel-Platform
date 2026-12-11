@@ -1255,3 +1255,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Import sebelumnya hanya menyebut pengecualian `reference_note`/idempotency tanpa provenance field atau invocation boundary. Kini `SYSTEM_IMPORT` ditegaskan sebagai internal workload-only command, bukan HTTP/Admin route, dengan batch reference, row reference, canonical payload hash, workload identity, dan idempotency wajib. ADMIN rows tetap wajib user actor + reason/evidence reference; system rows tidak menerima actor dari caller.
 - API, Transaction Specification, Data Dictionary, DDL Design, Authorization Matrix, dan Backend Testing Specification diselaraskan. Ini target desain dokumentasi saja; belum ada Prisma/schema/migration/runtime/test implementation.
 - Inventaris audit tidak dinaikkan: 61 dokumen, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa. Docs-First global sign-off tetap belum diberikan.
+
+
+### Sinkronisasi Finance reconciliation ke use case, traceability, dan integrasi — 11 Desember 2026
+
+- FIN-005/PAY-009 kini memetakan `ReconciliationReversal`, endpoint full reversal, permission `finance.reconciliation.reverse`, internal SYSTEM_IMPORT, serta acceptance PAY-RECON-013..014 / FIN-RECON-014..016 / FIN-AUTH-009.
+- API summary, Use Case Catalog, Data Traceability, Backend Module Blueprint, dan Module Integration Contracts diselaraskan dengan Transaction Specification, Data Dictionary, DDL, Authorization Matrix, dan Backend Testing Specification.
+- System import tetap bukan endpoint Admin/public; hanya workload identity dengan provenance dan idempotency lengkap. Reversal adalah full unmatch satu kali dan tidak membebaskan statement-line identity.
+- Tidak ada perubahan runtime/schema Prisma/migration/database/frontend atau test execution. Inventaris tetap 61 dokumen, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa; Docs-First sign-off belum diberikan.
