@@ -1,12 +1,12 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 9 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migrations, termasuk SG-001 checkout persistence (PR #40), SG-008 media-purpose isolation (PR #46), serta SG-003 checklist scope closure (PR #61). Physical attendance tracking is not part of V1; the participant manifest is derived from confirmed Booking and eligible CapacityAllocation. PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build lulus pada main CI #47932644722. Tidak ada production deployment. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan runtime/provider gates.
+> Status: main per 10 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migration, termasuk persistence checkout SG-001 (PR #40), isolasi purpose media SG-008 (PR #46), serta penutupan scope checklist SG-003 (PR #61). Pelacakan kehadiran fisik bukan bagian V1; manifest peserta diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang eligible. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, lint, typecheck, test, dan build lulus pada main CI #47932644722. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
-- Main aligns Logical Schema, Data Dictionary, DDL, and Prisma at **100 tables and 876 scalar columns** after SG-001 (three checkout tables) and SG-008 (MediaAssetUploadIntent).
-- DDL Design maps all 100 implemented tables on main. Main has eight migrations; migration SG-003 scope closure adds no table/column and only a fail-closed ON_TRIP/POST_TRIP scope CHECK.
-- Main catalog baseline has 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 triggers. These counts are verified by PostgreSQL 18.7 catalog assertions in main CI.
+- Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **100 tabel dan 876 scalar columns** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
+- DDL Design memetakan seluruh 100 tabel yang telah diterapkan pada main. Main memiliki delapan migration; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
+- Baseline katalog main memiliki 187 foreign key (33 komposit), 122 unique index non-primary (25 partial/expression), 48 indeks operasional, 198 CHECK constraint, dan 53 trigger. Jumlah ini diverifikasi oleh catalog assertion PostgreSQL 18.7 pada CI main.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
@@ -36,16 +36,16 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
-| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking yang dipilih pada 50%, 60%, atau 70%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
-| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap menunggu NUN |
-| Kebijakan refund | Policy berversi dan snapshot Booking; jangan seed angka contoh | Kebijakan resmi harus disetujui dan ditampilkan sebelum checkout sesuai keputusan go-live |
-| Biaya pembatalan | Rule policy/configuration, bukan konstanta aplikasi | Tentukan per jenis pembatalan dan pengecualian |
+| Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking tepat 50%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
+| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Tidak melunasi sampai H-3 menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund. |
+| Kebijakan refund | Persentase/policy pembatalan peserta yang telah dikonfirmasi disimpan sebagai policy berversi dan snapshot Booking; jangan seed angka contoh | NUN menyediakan/menyetujui redaksi konten final untuk dipublikasikan dan ditampilkan sebelum checkout; persentase bisnis tidak menunggu keputusan ulang |
+| Pembatalan dan forfeiture | Pembatalan peserta mengikuti jadwal refund/forfeiture yang telah dikonfirmasi; pembatalan Departure oleh NUN mengikuti 100% refund atau reschedule tanpa biaya; remedy setelah TripExecution ABORTED adalah SOP offline | Pertahankan policy/snapshot dan lifecycle terpisah; tidak ada persentase biaya pembatalan baru yang menunggu keputusan NUN untuk V1 |
 | Pilihan FULL/DP | Payment plan tersimpan pada kewajiban | CONFIRMED: semua produk Open Trip dan Private Trip mendukung DP; FULL tetap tersedia |
 | Booking/payment-instruction expiry | Deadline instruksi awal FULL/DEPOSIT ditetapkan 15 menit sejak instruksi berhasil diterbitkan; `validUntil` dari server adalah otoritas | Implementasikan expiry atomik, pelepasan kapasitas sekali, revoke instruksi, dan rekonsiliasi pembayaran terlambat tanpa auto-reactivation; kebijakan H-3 tetap dipisahkan |
 | Private Trip temporary hold | Tidak ada hold default; request/offer tidak menahan kapasitas | Jika ingin hold, tentukan durasi, trigger, pelepasan, dan expiry sebelum fitur diaktifkan |
-| Laporan Finance | Catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan | Definisikan kas/akrual, pengakuan pendapatan, periode, pajak, dan format laporan sebelum menyebutnya laporan akuntansi formal |
+| Laporan Finance | Finance V1 adalah finance-lite: catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan; bukan general ledger atau mesin akuntansi/pajak | Jangan menyebut output V1 sebagai laporan akuntansi formal; kas/akrual, pengakuan pendapatan, pajak, dan format akuntansi formal berada di luar scope V1 |
 
-## 4. Keputusan bisnis yang masih harus ditutup sebelum go-live
+## 4. Rekonsiliasi baseline dan gerbang engineering sebelum go-live
 
 ### 4.1 Model Departure Private Trip
 - [x] Model mendukung satu atau beberapa rombongan per Departure tanpa kardinalitas hardcoded.
@@ -55,39 +55,58 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.2 Komponen transportasi dan penginapan dalam paket/quotation
 - [x] Transportasi sebagai fasilitas/komponen paket atau quotation dapat digunakan untuk semua format perjalanan jika sesuai itinerary.
 - [x] Penginapan dapat dicatat sebagai komponen quotation Private Trip Camping.
-- [ ] Konfirmasi rincian komponen dan kebutuhan pengelompokan laporan Finance.
+- Konten rincian komponen paket/quotation disediakan NUN melalui CMS/Catalog; pengelompokan laporan Finance menggunakan kategori generik yang dirancang ZiroCraft.
 - [x] Kategori baris quotation sudah terstruktur sebagai `TRIP_SERVICE`, `TRANSPORT`, atau `LODGING`; baris menyimpan deskripsi, kuantitas, dan harga.
-- [ ] Konfirmasi rincian jenis biaya Camping yang benar-benar akan digunakan serta kebutuhan pengelompokan laporan Finance.
+- NUN mengisi rincian biaya/komponen Camping melalui CMS/Catalog atau quotation; tidak memerlukan perubahan schema khusus untuk setiap jenis biaya.
 - [x] Pastikan transportasi dalam paket tidak berubah menjadi rental kendaraan mandiri; tidak ada armada, sopir, rental, atau inventaris penginapan mandiri.
 - Batas tetap: tidak ada modul armada, kendaraan, pengemudi, rental kendaraan, inventaris penginapan, atau transaksi sewa mandiri.
 
 ### 4.3 Penyesuaian harga titik kumpul
 - [x] Kolom `price_adjustment` memakai numeric bertanda agar dapat menyimpan nilai positif, nol, atau negatif tanpa mengunci arti bisnis.
-- Arti nilai dan apakah penyesuaian berlaku per peserta atau per Booking ditetapkan NUN; tidak menjadi CHECK sign di database.
+- Default V1 adalah nol; tidak ada biaya tambahan yang diasumsikan. Jika NUN kelak mengonfigurasi penyesuaian, nilai dan cakupan per peserta/Booking disimpan pada snapshot harga saat checkout. Ini tidak menghambat desain V1.
 
 ### 4.4 Peserta dan PII
-- [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, foto KTP, emergency contact name/relationship/phone. WNI-only adalah eligibility policy V1 dan tidak dikirim sebagai field nationality/region. Health/allergy notes optional.
+- [x] Field peserta dan emergency contact ditetapkan: nama sesuai KTP, tanggal lahir, NIK 16 digit, gender, WhatsApp peserta, alamat sesuai KTP untuk SIMAKSI, kode booking pendakian/SIMAKSI, tanpa upload foto KTP, emergency contact name/relationship/phone. WNI-only adalah eligibility policy V1 dan tidak dikirim sebagai field nationality/region. Health/allergy notes optional.
 - [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Satu Booker dapat mengisi seluruh form peserta dalam satu sesi checkout website; tidak ada konfirmasi individual, participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
-- [x] Retention policy versioned dan Legal Hold sudah dimodelkan; durasi per kategori tetap menunggu dasar hukum/operasional.
+- [x] Baseline DataRetentionPolicy versioned dan LegalHoldCase/subject sudah dimodelkan pada main. Generic RetentionSubject + RetentionAssignment, typed FK, policy-version provenance, per-target propagation, dan Legal Hold race contract adalah target desain tambahan di branch docs-first; migration/runtime belum ada pada main. Durasi dan dasar hukum per kategori tetap menunggu NUN/legal owner.
 - [x] Field peserta baseline telah ditetapkan berdasarkan referensi Tiga Dewa Adventure dan keputusan user; kebutuhan dokumen tambahan spesifik gunung/izin tetap hanya ditambahkan bila ada persyaratan resmi baru.
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
-- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP 50%, 60%, atau 70% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [x] SG-001 main migration (PR #40) replaces the exact-50% DP CHECK with minimum 50% and strictly below 100%; payment service calculation and service-level boundary integration tests remain to be implemented; PostgreSQL CHECK boundary validation passed in CI.
-- [x] Nominal tahap divalidasi server-side; DP 50%, 60%, atau 70%, balance adalah seluruh sisa kewajiban.
-- [x] Under/overpayment atau nominal/tahap yang tidak cocok masuk exception/review; tidak otomatis dianggap lunas. Admin dapat melakukan manual reconciliation setelah memeriksa mutasi rekening/provider dashboard.
-- [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; Refund PAID hanya setelah payout sukses memenuhi approved_amount.
-- [ ] Payout sebagian/beberapa transfer tetap disabled sampai NUN menyetujuinya. Rekomendasi V1: satu payout sukses per Refund yang disetujui; model tetap mencatat failed attempts.
-- [ ] Kebijakan pembatalan peserta: kelayakan, nominal refund/DP, alasan, tenggat, dan pengecualian.
-- [ ] Saat pembatalan peserta diterima, kapan capacity allocation dilepas; keputusan kapasitas terpisah dari uang yang hangus/refund.
+- [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
+- [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100% sesuai pilihan lama 50/60/70. CHECK tersebut kini merupakan guard legacy yang lebih longgar daripada policy terbaru; migration additive wajib mengembalikannya menjadi tepat 50%.
+- [x] Nominal tahap divalidasi server-side; DP tepat 50%, balance adalah seluruh sisa kewajiban.
+- [x] Policy bisnis hanya DP tepat 50%; CHECK database legacy yang mengizinkan rentang 50% sampai di bawah 100% harus diperketat melalui migration additive. Migration wajib preflight kewajiban lama dan berhenti bila menemukan DP bukan 50%; jangan mengubah riwayat nominal secara otomatis. Client hanya memilih payment plan dan application service menghitung DP otomatis.
+- [x] Desain ledger alokasi immutable per peserta, adjustment append-only, `Refund.booking_participant_id`, nullable legacy `payment_transaction_id`, dan `refund_payment_transaction_sources` untuk menghubungkan DP/BALANCE telah ditetapkan. Seluruhnya masih memerlukan migration additive, locking, runtime, dan integration test; belum tersedia pada Prisma main.
+- [x] Desain PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution telah ditetapkan untuk under/overpayment, receipt terlambat, dan dana yang belum dapat diakui. Migration additive, runtime, serta PostgreSQL integration test masih menjadi pekerjaan engineering.
+- [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; satu Refund hanya boleh memiliki satu payout sukses dengan amount tepat sama dengan approved_amount.
+- [x] Payout parsial terhadap approved_amount dan multiple successful payout dinonaktifkan pada baseline V1. Nilai Refund boleh parsial terhadap paid-share peserta sesuai policy; satu payout sukses harus sama dengan approved_amount. Main masih memerlukan migration additive untuk UNIQUE (refund_id); percobaan gagal tetap dicatat terpisah.
+- [x] Kebijakan pembatalan peserta mengikuti Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
+- Mekanisme pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering ZiroCraft; tidak perlu meminta NUN menentukan urutan lock atau mekanisme database.
+- [x] Dampak pembatalan per peserta telah ditetapkan: `BookingParticipant` menjadi CANCELLED atau FORFEITED; Booking dan peserta lain tetap aktif selama masih eligible. Main masih membatasi status peserta ke ACTIVE dan cancellation request belum memiliki scope/participant_id; migration additive `PARTICIPANT-LIFECYCLE-001` harus menambah status, scope, composite FK, partial unique index per scope, serta Booking-lock mutual exclusion sebelum runtime.
 - [x] Pembatalan oleh NUN dipisahkan dari pembatalan peserta. Pilihan pelanggan adalah refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan.
-- [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dicatat manual dengan bukti transfer dan reference.
-- [ ] Kategori alasan pembatalan operasional, aktor yang boleh memutus, dan SLA 7 hari (termasuk titik mulai perhitungan) ditetapkan NUN bila ingin menjadi kebijakan formal.
-- [ ] Keputusan go-live apakah paid checkout wajib diblokir sampai refund policy resmi tersedia, ditampilkan, disetujui, dan disimpan sebagai snapshot. Rekomendasi engineering: block paid checkout production tanpa policy resmi.
+- [x] Refund V1 dikelola Admin melalui Dashboard setelah pelanggan menghubungi kanal resmi; tidak ada public refund request form. Refund payout dilakukan melalui API Midtrans hanya bila metode mendukung; jika tidak, Admin mencatat pengembalian manual dengan bukti transfer dan reference.
+- [x] Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, harga sama, mengikuti ketersediaan.
+- [x] Forfeiture H-3: peserta yang tidak melunasi sampai tenggat, slot, dan seluruh paid-share peserta hangus tanpa refund; tidak ada toleransi otomatis karena masih berkomunikasi.
+- [x] Pembatalan H-0 termasuk rentang di bawah H-7 dan menghasilkan refund 0% serta slot peserta hangus.
+- SLA refund publik tidak dijanjikan pada V1; proses pengembalian dana dicatat Admin dan dapat ditangani manual sesuai kemampuan metode pembayaran.
+- [ ] NUN menetapkan durasi retensi data per kategori dan dasar hukum/operasional khusus yang wajib dipenuhi.
+- [x] Gerbang paid checkout adalah tanggung jawab engineering: checkout berbayar production wajib diblokir sampai kebijakan refund resmi tersedia, dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Isi kebijakan tetap disediakan dan disetujui NUN.
+- Aktor/permission untuk menyetujui pembatalan dan refund ditetapkan melalui desain RBAC dan separation of duties oleh ZiroCraft; tidak menjadi pertanyaan desain untuk NUN.
 - Aturan uang dan aturan kapasitas tetap terpisah. Status DP hangus tidak otomatis menentukan status CapacityAllocation.
+
+### 4.6 Profil Tim dan Pemandu — tambahan scope 10 Desember 2026
+
+- [x] Keputusan scope V1 disetujui Owner dan termasuk nilai proyek Rp7.800.000; profil dikelola Admin sebagai konten CMS terstruktur.
+- [x] Bentuk aggregate konseptual ditetapkan: `TeamMemberProfile`, `TeamMemberProfileRevision`, dan `TeamMemberProfileRevisionMedia`; terpisah dari `CrewProfile` dan `DepartureCrewRosterEntry`.
+- [x] Field editorial, kategori, slug, status aktif/arsip, draft/published pointer, revision immutable, dan asosiasi media `CMS_CONTENT` terdokumentasi pada Logical Schema, Data Dictionary, dan DDL Design.
+- [x] Kontrak target Admin/public API, permission, audit, WhatsApp CTA, dan acceptance test tersedia pada dokumen terkait.
+- [ ] Persistence tersebut belum tersedia pada Prisma/schema `main`; jangan menyebut jumlah tabel main bertambah atau mengklaim modul telah diimplementasikan.
+- [ ] Lengkapi rekonsiliasi nama/tipe field, FK komposit owner-revision, status dan constraint publikasi, indeks slug/kategori/urutan, relasi media, migration additive, serta preflight terhadap database NUN sebelum implementasi runtime.
+- [ ] Tambahkan Prisma model, SQL migration, catalog assertions, repository/application services, API/OpenAPI, Admin UI, public directory/detail UI, dan PostgreSQL integration/security tests setelah gerbang Docs-First.
+- [ ] CTA hanya membuka WhatsApp dengan nomor resmi SiteConfiguration dan template NUN; tidak membuat Booking, PrivateTripRequest, Offer, kapasitas, pembayaran, atau assignment.
 
 ## 5. Verifikasi teknis setelah baseline migration
 
@@ -98,30 +117,33 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Schema catalog | Main CI catalog assertions memverifikasi 100 tables, PK/FK, 187 FK (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, dan 53 triggers | Selaraskan assertion dengan setiap migration baru |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
-| Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, dan payout tests |
+| Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, satu payout sukses per Refund (UNIQUE refund_id), dan payout-attempt retry tests |
 | Immutable | Migration menambahkan trigger untuk snapshot/fakta historis dan one-time attempt finalization | Uji privilege runtime role tanpa UPDATE/DELETE untuk tabel append-only |
 | Status allowlist | CHECK teknis dibuat dari katalog status/lifecycle | Uji transisi, aktor, permission, deadline, dan terminal-state behavior di application layer |
 | Query/index | Partial/functional dan operational indexes sudah dibuat | Jalankan EXPLAIN ANALYZE pada query kritis dengan data representatif |
 | Deployment | Belum ada production deployment | Seed/reference data, backup/restore, rollout, monitoring, rollback, dan incident runbook |
 
-## 6. Keputusan bisnis yang tetap perlu sebelum go-live atau aktivasi policy
+## 6. Informasi NUN yang masih diperlukan sebelum aktivasi tertentu
 
-Hal berikut tetap perlu diputuskan sebelum go-live atau sebelum mengaktifkan policy terkait, tetapi tidak memblokir baseline Prisma:
-1. Makna bisnis penyesuaian harga Meeting Point dan cakupan per peserta/per Booking; database menerima numeric bertanda.
-2. Field peserta wajib, emergency contact, dan dokumen khusus perjalanan.
-3. Kelayakan/nominal refund peserta, deadline, force majeure, serta pelepasan kapasitas setelah pembatalan peserta.
-4. Apakah payout sebagian diaktifkan; sampai disetujui, fitur partial payout tetap disabled.
-5. Kategori alasan cancellation dan SLA proses refund jika ingin dijadikan kebijakan formal.
-6. Durasi retensi per kategori data dan dasar hukum/operasional; policy dapat tetap DRAFT tanpa auto-delete.
+Tidak ada keputusan bisnis yang saat ini menunggu konfirmasi untuk desain sistem Core V1. Penanganan peserta dan remedy komersial bila TripExecution ABORTED setelah perjalanan dimulai merupakan SOP/internal NUN di luar workflow Core; Core hanya mencatat lifecycle ABORTED dan Departure History, tanpa refund/kompensasi/reschedule otomatis atau perubahan Booking, Payment, Refund, maupun CapacityAllocation. Perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 telah dikonfirmasi pada 10 Desember 2026: unpaid remainder dikeluarkan dari collectibleBalance, tidak dialihkan ke peserta lain, dan paid-share mengikuti refund policy snapshot. Hal lain di bawah ini merupakan materi onboarding atau gerbang operasional sebelum aktivasi, bukan alasan untuk mengulang discovery:
 
-Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan bukan lagi open item. Keputusan refund peserta, checkout policy gate, partial payout, serta konsekuensi H-3 bagi peserta yang masih berkomunikasi tetap PENDING NUN. Payment-instruction expiry 15 menit dan late-payment reconciliation sudah CONFIRMED; instruksi awal FULL/DP memiliki batas 15 menit sejak berhasil diterbitkan, sedangkan pelunasan H-3 mengikuti aturan terpisah. Booking confirmation after a verified aggregate Booking-level DP payment selected at 50%, 60%, or 70%, or FULL payment (100%), is CONFIRMED and is no longer an open decision. Payment is not allocated per participant. Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+1. **Retensi data:** NUN perlu memasok durasi dan dasar hukum/operasional per kategori sebelum production retention policy diaktifkan. ZiroCraft tetap menentukan mekanisme konfigurasi, Legal Hold, penghapusan, dan propagasi ke backup.
+2. **Persyaratan dokumen per tujuan/izin:** hanya ditambahkan bila NUN menunjukkan ketentuan resmi spesifik dari otoritas tujuan. Tidak ada upload foto KTP pada NUN V1; checkout cukup meminta NIK.
+3. **Kebijakan refund yang ditampilkan:** aturan bisnis sudah ditetapkan mengikuti Tigadewa dan disimpan sebagai snapshot saat Booking. NUN menyediakan/menyetujui redaksi konten final untuk ditampilkan melalui CMS; ini bukan keputusan ulang atas persentase refund.
+4. **Materi onboarding:** kontak resmi, identitas visual/logo final, dan dokumen pendaftaran merchant Midtrans. Domain dan hosting dibeli terpisah oleh NUN.
+
+SLA refund publik tidak dijanjikan pada V1. Penyesuaian harga Meeting Point default nol; bila kelak NUN mengonfigurasi nilai non-nol, perubahan dilakukan melalui konfigurasi dan snapshot harga, bukan pertanyaan yang menghalangi rancangan saat ini.
+
+Pelepasan CapacityAllocation, urutan transaksi/locking, model exception under/overpayment, alokasi pembayaran internal per peserta, provider integration, serta kontrol audit merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
+
+DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Penanganan peserta/remedy setelah TripExecution ABORTED adalah SOP internal NUN di luar Core; unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ## 7. Gerbang kesiapan database
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Logical Schema, Data Dictionary, DDL, and Prisma are aligned: 100 tables / 876 columns and eight migrations on main, including the SG-003 scope CHECK.
-- [x] All 100 implemented Data Dictionary tables are covered by DDL Design and Prisma Schema on main; SG-004 roster persistence remains a separate implementation capability; physical attendance tracking is not part of V1.
+- [x] Baseline Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada snapshot audit: 100 tabel / 876 kolom dan delapan migration, termasuk CHECK scope SG-003. Angka ini hanya baseline main; target design baru (termasuk RetentionSubject/RetentionAssignment) belum termasuk hitungan dan belum diimplementasikan.
+- [x] Seluruh 100 tabel baseline Data Dictionary yang diimplementasikan pada main tercakup dalam DDL Design dan Prisma Schema baseline; target design tambahan di branch docs-first tidak boleh dihitung sebagai implementasi main. Persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
@@ -136,26 +158,44 @@ Keputusan DP 50%, 60%, atau 70% dan deadline pelunasan H-3 sudah CONFIRMED dan b
 ## 8. Urutan kerja berikutnya
 
 1. Implementasikan backend modules berdasarkan ownership, API contracts, transaction boundaries, authorization, and acceptance tests yang sudah ditetapkan.
-2. Prioritaskan Booking/Payment runtime, Restricted Evidence lifecycle, manifest read model, CMS/Catalog, dan Scheduling sesuai dependency.
+2. Setelah gerbang Docs-First dan otorisasi implementasi, prioritaskan alur Booking/Payment, CMS/Catalog termasuk TeamMemberProfile, manifest read model, dan Scheduling sesuai dependency. Restricted Evidence bukan kebutuhan aktif NUN V1; lifecycle hanya dibangun bila instalasi lain mengaktifkannya berdasarkan policy yang sah.
 3. Implementasikan roster kru sederhana setelah schema/API contract dan migration disetujui.
 4. Lengkapi integration/concurrency/security tests, provider/storage adapters, observability, backup/restore, dan deployment gates.
 5. Jangan membangun attendance/check-in workflow; konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN.
 
-## Schema implementation boundaries
+## Batas implementasi schema
 
-- SG-001 checkout and Restricted Evidence upload persistence are present in the main schema.
-- SG-008 MediaAsset purpose and upload-intent persistence are present in the main schema.
-- PRE_TRIP readiness persistence is not part of V1.
-- The participant manifest is derived from confirmed Booking participants and eligible CapacityAllocation records; no attendance table or attendance API is required.
-- SG-004 minimal Departure crew roster persistence remains a separate implementation capability.
+- Persistence checkout SG-001 dan unggahan Restricted Evidence tersedia pada schema main; `PublicBookingAccessGrant` masih menjadi target additive API-ACCESS-001.
+- Persistence purpose MediaAsset dan upload intent SG-008 tersedia pada schema main.
+- Persistence kesiapan PRE_TRIP bukan bagian dari V1.
+- Manifest peserta diturunkan dari peserta Booking yang telah dikonfirmasi dan record CapacityAllocation yang eligible; tidak diperlukan tabel attendance atau API attendance.
+- Persistence roster kru Departure sederhana SG-004 tetap menjadi kemampuan implementasi terpisah.
 
 ## 9. Rekonsiliasi keputusan klien (6 Desember 2026)
 
-- Pilihan DP ditetapkan 50%, 60%, atau 70%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
+- DP ditetapkan tepat 50%; FULL 100% tetap tersedia. Semua Open Trip dan Private Trip mendukung DP.
 - Pelunasan paling lambat H-3 sebelum Departure.
 - Data Pemesan dan data peserta dipisahkan; satu Booker dapat mengisi seluruh data peserta dalam satu sesi checkout, tanpa konfirmasi individual peserta. Field wajib dan perlindungan NIK/KTP dijelaskan pada register keputusan.
 - Satu bootstrap Owner nyata per instalasi; tidak ada dummy accounts.
 - Pembatalan oleh NUN: 100% refund dana yang telah diterima tanpa potongan atau reschedule tanpa biaya tambahan.
-- Sisanya yang belum diputuskan tetap PENDING NUN; jangan mengubahnya menjadi default aktif.
+- Status keputusan yang belum selesai hanya mengikuti daftar pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Jangan menganggap item engineering sebagai PENDING NUN atau mengubah keputusan CONFIRMED menjadi default baru.
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai indeks keputusan canonical.
+
+
+## 10. MediaAsset lifecycle migration readiness — OPEN — ENGINEERING
+
+The target schema is not migration-ready merely because the clean baseline migration succeeds. Before implementation/activation, the following gates must be completed in order:
+
+1. **Read-only inventory:** enumerate every MediaAsset/UploadIntent row, every CMS/Catalog/Finance reference, all four typed Finance source consumers, all Outbox pending/leased/dead-letter rows, Retention/Legal Hold subjects, provider object versions, and backup/version metadata. Produce stable disposition counts and quarantine identifiers.
+2. **Expand-only migration:** add nullable MediaAsset version/latch/tombstone fields and UploadIntent deletion timestamps/state values; reuse existing `outbox_messages`. Keep all API/worker feature flags OFF. No default version or fabricated deletion timestamp.
+3. **Retention/Legal Hold mapping:** create typed RetentionSubject/Assignment target and direct LegalHoldSubject FK only after deterministic legacy subject mapping. Unresolved legacy holds block affected targets; retain legacy columns until full verification. Legacy `retention_days` positive values alone backfill to canonical value + DAY; NULL/0/invalid on ACTIVE policies are quarantined and block worker activation until explicitly corrected or retired. Preflight reports migrated-positive, retained legacy, quarantined, and manually resolved counts.
+4. **Finance source dependency:** verify that RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, and Expense attachment relations exist before creating archive-source FKs. If any source relation depends on a separate PaymentException/Finance schema migration, this lifecycle migration must depend on it rather than invent a stub relation.
+5. **Archive/source-map constraints:** enforce archive generation uniqueness, immutable exact source version, required archive metadata, same-MediaAsset composite identity, exactly one typed source, complete mapping of every live Finance FK consumer, and ON DELETE RESTRICT. An exactly-one CHECK by itself is insufficient.
+6. **Guard/trigger sequencing:** preflight old references; add nullable fields/indexes; install new source/association guards only after referenced relations exist; replace dependent functions before dropping obsolete triggers; validate FK/CHECK after deterministic data disposition; assert both new guards and removal of obsolete KTP/upload-only guards when relevant.
+7. **Version proof:** populate `storage_object_version` only from verified provider version metadata. Null/unverifiable legacy objects remain quarantined/no-action; never derive a provider version from key, checksum, timestamp, or current object listing alone.
+8. **Worker gates:** Outbox producers first; orphan cleanup and Finance archive copy separately allowlisted; original-object deletion remains OFF until archive VERIFIED, source map complete, Legal Hold rechecked, exact-version restore reconciliation and all race/security tests pass.
+9. **Upgrade/restore proof:** CI must cover clean deploy and supported populated upgrade; catalog assertions include types/nullability/defaults/FK delete actions/partial indexes/trigger dependencies. Restore drill must cover DB/object-store split points and resurrected object versions before traffic.
+10. **No rollback by clearing state:** committed deletion reservation/start latches are irreversible. Disable workers and recover forward; never clear latches or delete archive/tombstone data as rollback.
+
+This is an engineering gate, not a NUN client decision. No production activation until provider/versioning/encryption/key recovery, legal basis and category retention policy, source inventory, and restore evidence are approved.

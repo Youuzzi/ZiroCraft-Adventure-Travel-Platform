@@ -26,12 +26,16 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - Status rancangan, implementasi, pengujian, dan production readiness harus dibedakan secara eksplisit.
 - Perubahan kontrak API, domain, keamanan, dan alur bisnis harus diikuti pembaruan dokumentasi terkait.
 
+## Kendali kematangan dokumentasi
+
+- [Register Audit dan Kematangan Dokumentasi](./documentation-audit-register.md) — inventaris dokumen, hierarki sumber kebenaran, kriteria audit, dan status program Docs-First.
+
 ## Acuan utama
 
 - [Visi produk dan kebutuhan](product/product-vision-and-requirements.md)
 - [Cakupan fitur V1](product/v1-feature-scope.md)
 - [Register keputusan bisnis NUN ADVENTURE](business/client-decisions-and-open-items.md)
-- [NUN Schema Gap Design Decision Brief](business/nun-schema-gap-decision-brief.md)
+- [Ringkasan Keputusan NUN untuk Rekonsiliasi Kesenjangan Schema](business/nun-schema-gap-decision-brief.md)
 - [Model domain dan kepemilikan data](domain/domain-model-and-data-ownership.md)
 - [Data dictionary PostgreSQL V1](domain/postgresql-data-dictionary.md)
 - [Status implementasi Prisma Schema dan migration](architecture/prisma-schema-implementation-status.md)
@@ -39,27 +43,29 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Kebutuhan API dan integrasi](api/api-and-integration-requirements.md)
 - [Kontrak API V1](api/api-contracts-v1.md)
 - [Spesifikasi Implementasi Runtime CMS V1](implementation/cms-runtime-implementation-specification.md)
+- [Spesifikasi Direktori Profil Tim dan Pemandu](implementation/team-guide-profile-specification.md) — profil publik, CMS Admin, publikasi, media, dan CTA WhatsApp.
 - [Kontrak API detail CMS, Catalog, Pricing, dan Scheduling](api/api-contracts-cms-catalog-scheduling-v1.md)
 - [Kontrak API detail Booking, Payment, Cancellation, dan Refund](api/api-contracts-booking-payment-v1.md)
 - [Kontrak API detail Operations, Crew, Finance, Outbox, dan Audit](api/api-contracts-operations-finance-outbox-v1.md)
 - [Spesifikasi Implementasi Identity dan Security V1](implementation/identity-security-implementation-specification.md)
+- [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](implementation/admin-identity-frontend-integration-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
-- [V1 Implementation Workplan — Schema and Runtime](implementation/v1-implementation-workplan.md)
+- [Rencana Kerja Implementasi V1 — Schema dan Runtime](implementation/v1-implementation-workplan.md)
 - [SG-001 — Booking dan Public Checkout Design V1](implementation/sg-001-booking-public-checkout-design.md)
-- [SG-001 — Runtime Implementation Specification](implementation/sg-001-runtime-implementation-specification.md)
+- [SG-001 — Spesifikasi Implementasi Runtime](implementation/sg-001-runtime-implementation-specification.md)
 - [SG-008 — CMS Media Purpose and Domain Isolation Design V1](implementation/sg-008-cms-media-purpose-isolation-design.md)
-- [SG-008 — Media Runtime Implementation Specification](implementation/sg-008-media-runtime-implementation-specification.md)
-- [SG-008 — Runtime Implementation Plan](implementation/sg-008-runtime-implementation-plan.md)
-- [SG-001 / SG-008 — Frontend Integration Specification](implementation/sg-001-sg-008-frontend-integration-specification.md)
-- [SG-001 / SG-008 — Documentation and Test Traceability](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
-- [Operational Model V1](implementation/operational-model-v1.md) — V1 operating model for participant guidance and crew coordination.
-- [SG-004 Minimal Departure Crew Roster](implementation/sg-004-minimal-departure-crew-roster-specification.md) — V1 roster persistence/API/UI contract.
-- [Implementation Readiness Matrix V1](implementation/implementation-readiness-matrix.md)
+- [SG-008 — Spesifikasi Implementasi Runtime Media](implementation/sg-008-media-runtime-implementation-specification.md)
+- [SG-008 — Rencana Implementasi Runtime](implementation/sg-008-runtime-implementation-plan.md)
+- [SG-001 / SG-008 — Spesifikasi Integrasi Frontend](implementation/sg-001-sg-008-frontend-integration-specification.md)
+- [SG-001 / SG-008 — Traceability Dokumentasi dan Pengujian](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
+- [Model Operasional V1](implementation/operational-model-v1.md) — model operasional V1 untuk panduan peserta dan koordinasi kru.
+- [SG-004 Roster Kru Departure Sederhana](implementation/sg-004-minimal-departure-crew-roster-specification.md) — kontrak persistence/API/UI roster V1.
+- [Matriks Kesiapan Implementasi V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
-- [Matriks authorization backend V1](implementation/backend-authorization-matrix.md)
-- [Data traceability backend V1](implementation/backend-data-traceability.md)
+- [Matriks otorisasi backend V1](implementation/backend-authorization-matrix.md)
+- [Traceability data backend V1](implementation/backend-data-traceability.md)
 - [Kontrak integrasi antar modul backend V1](implementation/backend-module-integration-contracts.md)
 - [Spesifikasi pengujian backend V1](implementation/backend-testing-specification.md)
 - [Strategi kualitas dan rekayasa](architecture/engineering-quality-strategy.md)

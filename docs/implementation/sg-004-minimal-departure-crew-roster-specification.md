@@ -1,106 +1,106 @@
-# SG-004 — Minimal Departure Crew Roster Specification V1
+# SG-004 — Spesifikasi Roster Kru Departure Sederhana V1
 
-> Status: SG-004 logical/API contract is defined; persistence migration, runtime API, and Admin UI are still pending. The canonical table/constraint design is reconciled in [Schema Design Reconciliation](./schema-design-reconciliation-identity-and-roster.md).
+> Status: kontrak logis/API SG-004 telah ditetapkan; migration persistence, API runtime, dan Admin UI masih belum tersedia pada `main`. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
 
-## 1. Goal
+## 1. Tujuan
 
-Give Admin one reliable place to record which existing CrewProfile is assigned to each Departure and the role that person will perform. The dashboard is an administrative roster only. NUN confirms availability and coordinates all crew through WhatsApp/phone.
+Menyediakan satu tempat bagi Admin untuk mencatat CrewProfile yang ditugaskan pada setiap Departure dan peran yang akan dijalankan. Dashboard hanya menyediakan roster administratif. NUN mengonfirmasi ketersediaan dan mengoordinasikan kru melalui WhatsApp/telepon di luar sistem.
 
-## 2. V1 user journey
+## 2. Perjalanan pengguna V1
 
-1. Admin opens a Departure detail page.
-2. Admin opens **Crew Assignment**.
-3. Admin selects an existing active CrewProfile.
-4. Admin enters a role label used by NUN (editable text; no fixed exhaustive role catalogue until NUN confirms its vocabulary).
-5. Admin optionally adds a short operational note.
-6. The roster displays crew display name, role label, and optional note.
-7. Admin may edit or remove a roster row when arrangements change. NUN contacts affected crew outside the system.
+1. Admin membuka halaman detail Departure.
+2. Admin membuka bagian **Crew Assignment**.
+3. Admin memilih CrewProfile aktif yang sudah tersedia.
+4. Admin mengisi label peran berupa teks bebas yang dapat diedit.
+5. Admin dapat menambahkan catatan operasional singkat.
+6. Roster menampilkan nama tampilan kru, label peran, dan catatan opsional.
+7. Admin dapat mengubah atau menghapus baris roster jika pengaturan berubah. NUN menghubungi kru terkait di luar sistem.
 
-There is no separate crew confirmation status. Saving a row means only that Admin recorded an assignment, not that the crew member accepted or confirmed it.
+Tidak ada status konfirmasi kru terpisah. Penyimpanan baris hanya berarti Admin telah mencatat penugasan, bukan bahwa anggota kru menerima atau mengonfirmasinya.
 
-## 3. Minimal logical record
+## 3. Record logis minimal
 
-Proposed DepartureCrewRosterEntry:
-- id uuid PK
-- departure_id uuid NOT NULL
-- crew_profile_id uuid NOT NULL
-- role_label varchar(80) NOT NULL
-- notes text NULL
-- created_by_user_id uuid NOT NULL
-- updated_by_user_id uuid NOT NULL
-- created_at timestamptz NOT NULL
-- updated_at timestamptz NOT NULL
-- version integer NOT NULL DEFAULT 1 (only if required by common optimistic concurrency conventions)
+Usulan `DepartureCrewRosterEntry`:
+- `id` uuid PK
+- `departure_id` uuid NOT NULL
+- `crew_profile_id` uuid NOT NULL
+- `role_label` varchar(80) NOT NULL
+- `notes` text NULL
+- `created_by_user_id` uuid NOT NULL
+- `updated_by_user_id` uuid NOT NULL
+- `created_at` timestamptz NOT NULL
+- `updated_at` timestamptz NOT NULL
+- `version` integer NOT NULL DEFAULT 1; wajib untuk optimistic concurrency dan selalu lebih besar dari 0
 
-Constraints:
-- FK to Departure and CrewProfile.
-- CrewProfile must be ACTIVE when a new row is created or changed to another profile.
-- role_label must be non-empty after trimming.
-- No fixed CrewRole catalogue, role code, multi-role exclusion, or cross-Departure overlap constraint.
-- Reject duplicate current rows using a unique expression index on (departure_id, crew_profile_id, lower(btrim(role_label))); this is SQL migration-owned if Prisma cannot represent the expression.
-- Removal is an ordinary authorized delete/current-roster removal with an AuditEvent; if immutable history is needed, the Departure History snapshot preserves the roster at finalization. Do not add an assignment lifecycle state machine.
+Constraint:
+- FK ke Departure dan CrewProfile.
+- CrewProfile harus ACTIVE ketika baris dibuat atau diganti ke profil lain.
+- role_label harus tidak kosong setelah trim.
+- Tidak ada katalog CrewRole tetap, role code, larangan multi-peran, atau constraint overlap lintas Departure.
+- Tolak baris aktif duplikat menggunakan unique expression index pada `(departure_id, crew_profile_id, lower(btrim(role_label)))`; migration SQL memiliki index ini jika Prisma tidak dapat merepresentasikan expression tersebut.
+- Penghapusan merupakan penghapusan biasa yang diotorisasi dari roster aktif dan menghasilkan AuditEvent. Jika riwayat immutable diperlukan, snapshot Departure History mempertahankan roster pada saat finalisasi. Jangan menambahkan state machine lifecycle penugasan.
 
-The canonical table/model name is `DepartureCrewRosterEntry` / `departure_crew_roster_entries`. Require creator/updater User foreign keys and server timestamps. Check CrewProfile ACTIVE status in the application transaction while locking the selected profile; it cannot be enforced by a row-local CHECK. Do not repurpose execution-bound CrewAssignment or add a planned-to-actual source link.
+Nama tabel/model kanonis adalah `DepartureCrewRosterEntry` / `departure_crew_roster_entries`. Wajibkan foreign key creator/updater User dan timestamp dari server. Periksa status CrewProfile ACTIVE dalam transaksi application sambil mengunci profil terpilih; aturan lintas tabel ini tidak dapat ditegakkan oleh CHECK lokal pada row. Deaktivasi CrewProfile juga mengunci profil yang sama dan ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada entri roster aktif yang mereferensikannya; Admin harus menghapus entri roster terlebih dahulu. Tidak ada cascade delete atau mutasi roster otomatis. Dengan lock CrewProfile yang sama, race antara add/change roster dan deactivate menjadi serial dan tidak dapat meninggalkan referensi roster aktif ke CrewProfile nonaktif. `CrewAssignment` yang sudah ada pada schema `main` bukan bagian NUN V1 dan tidak boleh digunakan/dibuat/diekspose melalui API; jangan menambahkan actual/planned assignment lifecycle, source link planned-to-actual, atau handoff.
 
-## 4. API shape proposal
+## 4. Usulan bentuk API
 
-- GET /admin/operations/departures/{departureId}/crew-roster — list current roster.
-- POST /admin/operations/departures/{departureId}/crew-roster — add { crewProfileId, roleLabel, notes? }.
-- PUT /admin/operations/departures/{departureId}/crew-roster/{entryId} — edit { crewProfileId?, roleLabel?, notes?, expectedVersion? }.
-- DELETE /admin/operations/departures/{departureId}/crew-roster/{entryId} — remove current roster entry; write an AuditEvent.
+- GET `/admin/operations/departures/{departureId}/crew-roster` — membaca roster saat ini.
+- POST `/admin/operations/departures/{departureId}/crew-roster` — menambahkan `{ crewProfileId, roleLabel, notes? }`; wajib `Idempotency-Key`.
+- PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — mengubah `{ crewProfileId?, roleLabel?, notes?, expectedVersion }`; `expectedVersion` dan `Idempotency-Key` wajib.
+- DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` — menghapus entri roster aktif dan menulis AuditEvent; wajib `Idempotency-Key`.
 
-All operations require Admin authentication, installation-local access control, Departure scope authorization, and safe not-found behavior. State-changing requests use the repository's common idempotency/concurrency conventions where applicable. The server owns actor and timestamps. No client-provided actor/time is accepted.
+Seluruh operasi memerlukan autentikasi Admin, permission `operations.crew.roster.read/manage` yang sesuai, kontrol resource-scope Departure, dan perilaku not-found yang aman. Mutasi memakai idempotency key dengan scope operasi/resource dan hash payload kanonis; replay key/payload sama mengembalikan hasil pertama, sedangkan key sama dengan payload berbeda menghasilkan conflict. Update juga wajib memeriksa optimistic concurrency melalui `expectedVersion`. Server menentukan actor dan timestamp. Client tidak boleh mengirim actor/waktu sendiri.
 
-## 5. Permissions and privacy
+## 5. Permission dan privasi
 
-Use a narrowly scoped Operations capability for reading and managing a Departure's crew roster (reuse an existing generic crew capability only if its current contract precisely matches this scope; otherwise define a dedicated operations.crew.roster.read/manage pair).
+Gunakan kapabilitas Operations dengan scope sempit untuk membaca dan mengelola roster kru Departure. Gunakan kembali kapabilitas crew generik yang ada hanya jika kontraknya benar-benar sesuai dengan scope ini; jika tidak, definisikan pasangan khusus `operations.crew.roster.read/manage`.
 
-- Roster read returns CrewProfile display name and public operational fields only.
-- phone_private is not returned by roster read.
-- Access to private crew contact details remains behind crew.pii.read, resource scope, and audit, according to the existing CrewProfile privacy contract.
-- CrewProfile remains separate from User identity and cannot authenticate to the dashboard.
-- Do not store participant identity, KTP/NIK, health data, credentials, or unnecessary private information in roster notes.
+- Pembacaan roster hanya mengembalikan nama tampilan CrewProfile dan field operasional publik.
+- `phone_private` tidak dikembalikan oleh pembacaan roster.
+- Akses detail kontak kru privat tetap memerlukan `crew.pii.read`, resource scope, dan audit sesuai kontrak privasi CrewProfile.
+- CrewProfile terpisah dari identitas User dan tidak dapat digunakan untuk login ke dashboard.
+- Jangan menyimpan identitas peserta, KTP/NIK, data kesehatan, credential, atau informasi privat yang tidak diperlukan pada catatan roster.
 
 ## 6. Departure History
 
-When Departure History is finalized, snapshot current roster entries as:
-- CrewProfile display-name snapshot;
-- role-label snapshot;
-- optional operational note only if it is safe and useful for the historical record.
+Saat Departure History difinalisasi, snapshot entri roster saat ini sebagai:
+- snapshot nama tampilan CrewProfile;
+- snapshot label peran;
+- catatan operasional opsional hanya jika aman dan berguna untuk riwayat.
 
-Do not snapshot private phone or credentials. History revisions remain immutable. A later correction creates a new history revision according to the existing history contract; it does not rewrite an earlier snapshot.
+Jangan membuat snapshot nomor telepon privat atau credential. Revision riwayat tetap immutable. Koreksi setelahnya membuat revision history baru sesuai kontrak yang ada; koreksi tidak menulis ulang snapshot sebelumnya.
 
-## 7. TripExecution boundary
+## 7. Batas TripExecution
 
-Creating or editing the Departure roster does not create actual execution assignments. Starting TripExecution does not require the roster to be non-empty or confirmed and does not copy roster rows into execution-bound CrewAssignment.
+Pembuatan atau pengubahan roster Departure tidak membuat execution assignment aktual. Memulai TripExecution tidak mensyaratkan roster terisi atau terkonfirmasi dan tidak menyalin baris roster ke `CrewAssignment` yang terikat pada eksekusi.
 
-If Operations continues to record actual crew during an IN_PROGRESS TripExecution, those records remain a separate execution fact with their existing authorization and lifecycle. This is not a required roster handoff in V1.
+NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` yang mungkin sudah ada pada schema `main` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
 
-## 8. Explicit exclusions
+## 8. Pengecualian eksplisit
 
-- crew self-service login, invitation, acceptance, or confirmation;
-- automated crew availability;
-- mandatory crew roles or exhaustive role catalogue;
-- multi-role validation;
-- overlap checks, schedule buffers, or automatic conflict resolution;
-- planned/confirmed/withdrawn/cancelled/superseded/actualized lifecycle;
-- atomic TripExecution handoff;
-- automatic notifications or WhatsApp integration;
-- equipment/transport/food readiness tracking.
+- Login, undangan, penerimaan, atau konfirmasi mandiri kru.
+- Otomasi ketersediaan kru.
+- Role kru wajib atau katalog peran yang harus lengkap.
+- Validasi multi-peran.
+- Pemeriksaan overlap, buffer jadwal, atau resolusi konflik otomatis.
+- Lifecycle planned/confirmed/withdrawn/cancelled/superseded/actualized.
+- Handoff atomik ke TripExecution.
+- Notifikasi otomatis atau integrasi WhatsApp.
+- Pelacakan kesiapan perlengkapan/transportasi/konsumsi.
 
-## 9. Acceptance criteria
+## 9. Kriteria penerimaan
 
-1. Admin can list the current crew roster for an authorized Departure.
-2. Admin can add an active CrewProfile with a non-empty role label.
-3. Admin can edit the selected crew profile, role label, or note.
-4. Admin can remove a roster entry; the change is auditable.
-5. An inactive CrewProfile cannot be newly assigned.
-6. Roster reads never disclose phone_private; private contact access remains separately authorized/audited.
-7. Tenant and Departure isolation are enforced for every operation.
-8. Departure History snapshots roster display names and role labels without private phone.
-9. TripExecution start is not blocked by an empty/unconfirmed roster and does not perform automatic handoff.
-10. No crew account, automated overlap, multi-role, or buffer engine is introduced.
+1. Admin dapat membaca roster kru aktif untuk Departure yang berada dalam scope otorisasinya.
+2. Admin dapat menambahkan CrewProfile aktif dengan label peran yang tidak kosong.
+3. Admin dapat mengubah CrewProfile terpilih, label peran, atau catatan.
+4. Admin dapat menghapus entri roster; perubahan dapat diaudit.
+5. CrewProfile nonaktif tidak dapat ditugaskan sebagai penugasan baru.
+6. Pembacaan roster tidak pernah membuka `phone_private`; akses kontak privat tetap diotorisasi dan diaudit secara terpisah.
+7. Isolasi instalasi dan Departure ditegakkan pada setiap operasi.
+8. Departure History menyimpan snapshot nama tampilan kru dan label peran tanpa nomor telepon privat.
+9. Memulai TripExecution tidak diblokir oleh roster kosong/belum dikonfirmasi dan tidak melakukan handoff otomatis.
+10. Tidak ada akun kru, overlap otomatis, validasi multi-peran, atau mesin buffer yang diperkenalkan.
 
-## 10. Non-blocking vocabulary note
+## 10. Catatan label peran — bukan keputusan penghambat
 
-No NUN decision blocks this minimal roster contract. Exact crew role labels are intentionally editable text and can be entered by Admin using NUN's operational vocabulary; ZiroCraft must not impose a fixed role catalogue. The optional note is only for non-sensitive operational context and must never contain private phone, identity, health, or other restricted data.
+Tidak ada keputusan NUN yang menghambat kontrak roster sederhana ini. Label peran sengaja berupa teks bebas yang dapat diedit; Admin dapat mengisinya menggunakan istilah operasional NUN. ZiroCraft tidak boleh memaksakan katalog peran tetap. Catatan opsional hanya untuk konteks operasional non-sensitif dan tidak boleh berisi nomor telepon privat, identitas, data kesehatan, atau data terbatas lainnya.

@@ -1,6 +1,6 @@
 # Audit Teknis Domain
 
-Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunakan sebagai acuan implementasi backend. Keputusan bisnis NUN yang belum disepakati tetap ditandai sebagai non-blocker desain dan tidak boleh ditebak.
+Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunakan sebagai acuan implementasi backend. Keputusan bisnis NUN yang belum disepakati tidak boleh ditebak atau di-hardcode. Saat ini tidak ada keputusan bisnis yang menghalangi desain Core V1. Item opsional seperti SLA refund publik atau penyesuaian harga Meeting Point non-nol hanya perlu diputuskan bila NUN ingin membuat komitmen publik atau mengaktifkan konfigurasi tersebut; hal itu tidak membuka kembali refund schedule yang sudah CONFIRMED.
 
 - [Audit Departure dan Trip Execution](./departure-trip-execution-lifecycle-audit.md) — Departure, Meeting Point, kapasitas, manifest, pembatalan/reschedule oleh operator, TripExecution, kru/checklist, dan Departure History.
 - [Audit Private Trip Request dan Offer](./private-trip-request-offer-lifecycle-audit.md) — Request, revisi Offer, acceptance, snapshot, dan konversi atomik menjadi Departure/Booking/Payment/Capacity.
@@ -13,6 +13,6 @@ Dokumen audit berikut merangkum invariant dan kontrol lintas domain yang digunak
 Audit ini adalah kontrak engineering dan daftar kontrol implementasi. Audit tidak menggantikan keputusan bisnis, persetujuan kebijakan NUN, kontrak API, integration/concurrency tests, atau production security review.
 
 
-## Canonical client decisions
+## Keputusan bisnis klien yang kanonis
 
-Business decisions confirmed by the user and policies still awaiting NUN approval are indexed in [Client Decision Register](../business/client-decisions-and-open-items.md). Audit documents must not reopen CONFIRMED items as client questions; technical design remains ZiroCraft responsibility.
+Keputusan bisnis yang telah CONFIRMED serta materi onboarding/legal-operasional yang masih menunggu dicatat pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Tidak ada keputusan bisnis wajib tambahan yang saat ini menghalangi desain V1. Dokumen audit tidak boleh membuka kembali keputusan CONFIRMED sebagai pertanyaan klien; desain teknis tetap menjadi tanggung jawab ZiroCraft.

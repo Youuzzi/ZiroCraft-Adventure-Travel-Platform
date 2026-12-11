@@ -8,13 +8,16 @@ Backend adalah sumber kebenaran data, aturan bisnis, otorisasi, status, dan kapa
 ## 2. Konsumen API
 
 Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nunadventure.com`, Admin Dashboard `https://admin.nunadventure.com`, dan API `https://api.nunadventure.com`. Domain/origin merupakan konfigurasi per instalasi klien, bukan nilai hardcode pada ZiroCraft Core. Website publik dan Admin Dashboard adalah frontend terpisah yang menggunakan API dengan kontrak akses berbeda. Finance merupakan modul domain di dalam Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1 dan bukan bagian dari CMS. Detail topologi dan batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
+
 | Konsumen | Kebutuhan |
 |---|---|
 | Website publik | Konten terbit, katalog, detail, jadwal, ketersediaan, pemesanan tamu, unggah bukti, pemeriksaan status |
-| Portal admin | Autentikasi, dashboard, katalog, jadwal, pemesanan, pembayaran, operasional, kru, Finance, CMS |
+| Portal admin | Autentikasi, dashboard, katalog, jadwal, pemesanan, pembayaran, operasional, kru, Finance, CMS, dan staff identity lifecycle |
 | Layanan email | Pemberitahuan berdasarkan kejadian |
 | Penyimpanan media | Berkas publik dan privat dengan kontrol akses |
-| Penyedia pembayaran | Integrasi opsional setelah penyedia dan alurnya disepakati |
+| Penyedia pembayaran | Midtrans untuk pembayaran otomatis NUN V1; metode yang ditampilkan mengikuti aktivasi merchant, dan webhook/rekonsiliasi mengikuti kontrak Payment |
+
+Portal Admin identity/session dan staff lifecycle frontend mengikuti [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](../implementation/admin-identity-frontend-integration-specification.md); spesifikasi tersebut tidak mengubah status route target menjadi implemented.
 
 ## 3. Prinsip API
 1. Versi awal menggunakan prefix /api/v1.
@@ -35,11 +38,11 @@ Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nun
 Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 
 ### Publik dan CMS
-- Membaca navigasi, halaman statis, FAQ, galeri, dan metadata SEO yang telah terbit. Konten profil/tim, bila diperlukan, dikelola melalui field pada template Page; Article bukan bagian CMS V1.
+- Membaca navigasi, halaman statis, FAQ, galeri, metadata SEO, dan direktori/detail profil Tim/Pemandu yang telah terbit. Team Directory menggunakan aggregate CMS tersendiri `TeamMemberProfile` beserta revision/media lifecycle; bukan field bebas pada template Page. Article bukan bagian CMS V1.
 - Membaca daftar/detail destinasi dan perjalanan berdasarkan slug.
 - Membaca kategori pengalaman dan jadwal tersedia.
 - Mengirim formulir kontak bila diaktifkan.
-- Mengunggah bukti pembayaran melalui mekanisme aman.
+- Memulai dan memeriksa pembayaran melalui integrasi Midtrans sesuai instruksi server; tidak ada unggah bukti transfer pelanggan pada NUN V1.
 
 ### Katalog, harga, dan jadwal
 - Mengelola destinasi, produk, kategori pengalaman, fasilitas, persyaratan, dan itinerary.
@@ -56,9 +59,11 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 
 ### Pembayaran
 - Membaca tagihan dan instruksi pembayaran.
-- Mengirim bukti pembayaran.
-- Memeriksa bukti dan mencatat keputusan verifikasi.
+- Memproses notifikasi/webhook Midtrans dan rekonsiliasi status melalui Get Status API.
+- Mencatat PaymentException untuk receipt yang underpayment, overpayment, terlambat, atau tidak cocok; receipt tidak otomatis menjadi pembayaran yang diakui.
 - Mencatat pembayaran sebagian, pelunasan, penolakan, dan refund sesuai kebijakan.
+- Mencatat receipt underpayment, overpayment, late payment, atau nominal tidak cocok sebagai PaymentException sampai rekonsiliasi yang sah; receipt tidak otomatis menjadi PaymentTransaction atau mengonfirmasi Booking.
+- Mengalokasikan setiap PaymentTransaction agregat terverifikasi ke peserta melalui ledger internal immutable untuk menghitung paid-share, saldo, refund, dan forfeiture tanpa mengidentifikasi pengirim dana.
 - Menyediakan fakta pembayaran untuk dikonsumsi Finance.
 
 ### Operasional dan kru
@@ -115,8 +120,8 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 - Semua endpoint admin memerlukan autentikasi dan pemeriksaan izin backend.
 - Endpoint publik menerapkan validasi, pembatasan laju, dan proteksi penyalahgunaan.
 - Pemeriksaan status pesanan tidak boleh mengandalkan kode yang mudah ditebak sebagai satu-satunya rahasia.
-- Bukti pembayaran disimpan privat, diperiksa tipe/ukuran, diberi nama aman, dan tidak disajikan sebagai berkas publik.
-- Kebijakan cookie/sesi, CORS, CSRF, token, rotasi rahasia, dan MFA ditetapkan pada desain keamanan.
+- Media Finance yang aktif pada NUN V1 (bukti payout refund dan lampiran biaya) disimpan privat, diperiksa tipe/ukuran, diberi nama aman, dan tidak disajikan sebagai berkas publik. Customer payment-proof upload/PAYMENT_PROOF tidak aktif pada jalur Midtrans NUN V1; PAYMENT_PROOF tetap hanya ekstensi generic untuk instalasi yang kelak mengaktifkan pembayaran manual.
+- Mutasi cookie-authenticated/capability memakai `X-CSRF-Token` yang terikat pada cookie authority + exact Origin/Referer. Token issuance, bootstrap origin-only, MFA_PENDING rotation, PublicBooking checkout, dan PrivateTripRequest recovery ditetapkan pada Authentication/Authorization API dan Identity Security Specification; secret HMAC CSRF per instalasi disimpan di secret manager. CORS, SameSite, dan Fetch Metadata tidak menggantikan CSRF.
 - Audit tidak menyimpan kata sandi, token, atau rahasia.
 - Data peserta dibatasi sesuai kebutuhan dan kebijakan retensi.
 
@@ -124,7 +129,7 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 - Frontend hanya mengakses API, bukan basis data.
 - Notifikasi dipicu setelah kejadian domain berhasil dikomit.
 - Gangguan email tidak membatalkan pemesanan yang sudah tersimpan.
-- Webhook pembayaran harus memverifikasi tanda tangan, memeriksa sumber, menerapkan idempotensi, dan mencatat referensi penyedia.
+- Midtrans adalah provider terpilih untuk NUN V1; integrasi otomatis termasuk scope pembangunan. Aktivasi metode pembayaran bergantung pada verifikasi merchant dan konfigurasi akun NUN; jangan menganggap seluruh metode/refund otomatis tersedia sebelum provider mengaktifkannya. Webhook Midtrans harus memverifikasi signature/authenticity, order/reference, timestamp, status, amount, currency, idempotensi, dan replay protection.
 - Finance mengonsumsi fakta pembayaran otoritatif.
 - Integrasi eksternal memiliki timeout, retry aman, pencatatan kegagalan, dan pengelolaan rahasia.
 
@@ -138,11 +143,50 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 ## 10. Kriteria penerimaan
 Frontend tidak menebak field, status, error, atau izin. Setiap endpoint yang diserahkan memiliki kontrak, contoh, aturan otorisasi, dan pengujian yang dapat dijalankan.
 
-## Participant and payment policy alignment
+## Penyelarasan kebijakan peserta dan pembayaran
 
-Booking checkout is completed on the public NUN website. The checkout form collects Data Pemesan and one individual form per participant in the same session; the Booking request carries `participantCount` and `participants[]`, with one independently validated participant object per person. The website does not issue separate participant intake links, tokens, OTP, or reissue invitations. Required fields are recorded in the [Client Decision Register](../business/client-decisions-and-open-items.md).
+Checkout Booking diselesaikan pada website publik NUN. Form checkout mengumpulkan Data Pemesan dan satu form individual untuk setiap peserta dalam sesi yang sama; request Booking membawa `participantCount` dan `participants[]`, dengan satu object peserta yang divalidasi secara independen untuk setiap orang. Website tidak menerbitkan link intake peserta, token, OTP, atau undangan reissue terpisah. Field wajib tercatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
 
-Payment supports FULL 100% or one initial DP payment of one of the fixed choices 50%, 60%, or 70% of the total Booking amount, followed by one final payment of the entire remaining balance; all Open Trip and Private Trip products support DP. Payment is aggregated at Booking level through one PaymentObligation per Booking: the system records total amount due, total recognized amount received, and outstanding balance, without assigning payments or payment statuses to individual participants. Participants' arrangements for collecting or splitting the group payment are outside system scope. Balance deadline is H-3. Target methods are QRIS, Virtual Account, and e-Wallet, subject to actual provider integration. Admin manual reconciliation is allowed after independent bank/provider verification. Booking becomes CONFIRMED after the aggregate initial DP payment of 50%, 60%, or 70%, or FULL 100%, is verified; this trigger is system-owned. Initial FULL/DEPOSIT payment-instruction expiry (15 minutes after successful issuance) and late-payment reconciliation are confirmed and specified in the canonical Booking/Payment API contract. Remaining open policy items are participant cancellation/refund, the final H-3 consequence for a reachable participant, and the published checkout refund-policy gate; later BALANCE instruction validity must not be inferred from the initial 15-minute rule.
+Pembayaran mendukung FULL 100% atau satu DP awal tepat 50%, kemudian satu pelunasan seluruh sisa; semua produk Open Trip dan Private Trip mendukung DP. Pembayaran provider tetap diagregasi melalui satu PaymentObligation per Booking. Setiap transaksi agregat yang terverifikasi dialokasikan secara internal ke peserta melalui ledger immutable berdasarkan price snapshot dan tahap pembayaran; ledger bukan transaksi provider individual dan tidak mencatat siapa yang mengirim dana. Paid-share, saldo, refund, dan forfeiture dihitung per peserta. Tenggat pelunasan H-3; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang telah dibayar hangus tanpa refund. Metode target adalah QRIS, Virtual Account, dan e-Wallet melalui integrasi Midtrans; integrasi otomatis termasuk harga pembangunan, sedangkan biaya transaksi provider ditanggung NUN. Akun merchant Midtrans belum dimiliki NUN; pendaftaran menggunakan dokumen Owner dan rekening settlement atas nama Owner. Domain/hosting di luar harga pembangunan Rp7.800.000. Booking CONFIRMED setelah DP agregat tepat 50% atau FULL 100% diverifikasi. Instruksi awal FULL/DEPOSIT berlaku 15 menit; late payment masuk rekonsiliasi tanpa auto-reactivation. Refund peserta mengikuti kebijakan Tigadewa yang telah ditetapkan. Masa berlaku instruksi BALANCE merupakan desain engineering dan tidak mewarisi expiry 15 menit.
 
 
-> **Deprecation/contract correction:** contoh request lama yang hanya mengirim `participantCount` lalu membuat token-intake slots sudah tidak berlaku. Gunakan `participants[]` pada checkout website, satu object per peserta. Satu Booker boleh mengisi seluruh object dan memberikan satu Booker-level attestation pada checkout; tidak ada konfirmasi individual peserta. Jangan mengimplementasikan participant invitation link, token, OTP, atau endpoint intake terpisah.
+> **Koreksi kontrak:** contoh request lama yang hanya mengirim `participantCount` lalu membuat token-intake slots sudah tidak berlaku. Gunakan `participants[]` pada checkout website, satu object per peserta. Satu Booker boleh mengisi seluruh object dan memberikan satu Booker-level attestation pada checkout; tidak ada konfirmasi individual peserta. Jangan mengimplementasikan participant invitation link, token, OTP, atau endpoint intake terpisah.
+
+## Integrasi payment gateway Midtrans — NUN ADVENTURE V1
+
+### Kepemilikan akun dan onboarding merchant
+- Midtrans menjadi gateway otomatis yang diintegrasikan ZiroCraft pada V1. Biaya pembangunan integrasi termasuk dalam harga proyek yang disepakati; biaya transaksi/provider menjadi tanggungan NUN.
+- Akun merchant belum dimiliki NUN. Pendaftaran dan verifikasi merchant menggunakan identitas serta dokumen legalitas Owner/usaha NUN. Rekening settlement terdaftar atas nama Owner.
+- Kredensial merchant (Server Key, Client Key, dan kredensial lain yang diberikan provider) hanya disimpan pada secret manager/environment server yang sesuai. Jangan pernah menyimpan secret pada frontend, repository, log, database bisnis, atau dokumen yang dibagikan.
+- Aktivasi metode pembayaran mengikuti status verifikasi dan konfigurasi akun merchant NUN. Sistem tidak boleh mengiklankan atau menampilkan metode yang belum diaktifkan pada akun merchant.
+- Domain dan hosting dibeli/dibayar terpisah oleh NUN dan bukan bagian harga pembangunan Rp7.800.000.
+
+### Alur integrasi
+1. Booking dan PaymentObligation dibuat lebih dahulu dalam transaksi database internal.
+2. Setelah commit, Outbox memicu pembuatan payment instruction melalui adapter Midtrans. Jangan memanggil Midtrans di dalam transaksi Booking.
+3. Adapter mengirim reference internal yang unik, amount yang dihitung server, payment stage (`FULL`, `DEPOSIT`, `BALANCE`), expiry yang sesuai, dan metadata minimum yang tidak memuat NIK/PII peserta.
+4. Simpan identifier transaksi/order Midtrans dan respons instruksi yang aman. Instruksi pembayaran ditampilkan pada halaman Booking di website NUN.
+5. Status pembayaran hanya berubah setelah callback/webhook tervalidasi atau rekonsiliasi manual yang didukung bukti independen dari dashboard/rekening.
+6. Webhook wajib memvalidasi signature/authenticity sesuai mekanisme Midtrans, memeriksa timestamp/status/order/amount/currency, menerapkan idempotency dan replay protection, serta mencocokkan PaymentObligation/PaymentInstruction internal.
+7. Callback duplikat, out-of-order, terlambat, nominal tidak cocok, atau order yang sudah expired masuk rekonsiliasi/exception; webhook tidak boleh langsung mengubah Booking menjadi CONFIRMED tanpa validasi seluruh invariant internal.
+8. Simpan raw provider payload hanya jika benar-benar diperlukan untuk audit/rekonsiliasi dan setelah redaksi field sensitif; jangan menyimpan credential atau PII peserta yang tidak diperlukan.
+
+### Status dan rekonsiliasi
+- Status provider dipetakan ke state internal melalui adapter; jangan menyamakan status mentah provider dengan status Booking atau PaymentObligation.
+- DP tepat 50% yang berhasil diverifikasi mengonfirmasi Booking; FULL 100% juga mengonfirmasi Booking.
+- Pelunasan BALANCE tetap berlaku sampai H-3. Instruksi BALANCE tidak mewarisi expiry 15 menit yang hanya berlaku untuk instruksi awal FULL/DEPOSIT.
+- Pembayaran yang terjadi setelah expiry tidak mengaktifkan Booking kembali otomatis. Transaksi yang ambigu/terlambat masuk antrean rekonsiliasi Admin.
+- Satu Booking tetap memiliki satu PaymentObligation agregat dan transaksi provider tidak dibuat per peserta. Setiap transaksi agregat yang terverifikasi dialokasikan ke peserta melalui ledger internal immutable berdasarkan price snapshot dan tahap pembayaran. Ledger ini menjadi dasar perhitungan paid-share, saldo, refund, dan forfeiture per peserta; bukan transaksi provider individual.
+
+### Refund melalui Midtrans
+- Refund otomatis hanya digunakan bila metode pembayaran dan transaksi sumber didukung oleh kemampuan refund Midtrans yang aktif pada akun merchant NUN.
+- Jika metode tidak mendukung refund API atau provider mengharuskan proses merchant manual, Admin melakukan pengembalian dana melalui kanal yang sah dan mencatat payout reference, nominal, waktu, aktor, dan bukti REFUND_PROOF.
+- Jangan menjanjikan seluruh metode pembayaran mendukung refund otomatis. Refund approval, provider refund request, payout attempt, dan payout sukses tetap merupakan fakta terpisah.
+- Partial refund didukung sesuai policy Tigadewa. Satu Refund yang disetujui memiliki satu payout sukses; multiple successful payout untuk satu Refund tidak diaktifkan.
+
+### Kriteria penerimaan integrasi
+- Sandbox dapat membuat instruksi FULL, DEPOSIT, dan BALANCE dengan amount serta reference yang tepat.
+- Webhook signature invalid, replay, duplicate, out-of-order, amount mismatch, currency mismatch, dan callback terlambat ditolak atau diarahkan ke exception yang dapat diaudit.
+- Pembayaran hanya diakui satu kali dan tidak pernah berdasarkan redirect/browser response.
+- Production activation memerlukan akun merchant NUN yang lolos verifikasi, metode yang aktif, secret provisioning, webhook URL terdaftar, dan pengujian end-to-end.
+- Kegagalan Midtrans tidak boleh meninggalkan Booking/PaymentInstruction internal dalam state yang tidak dapat direkonsiliasi.

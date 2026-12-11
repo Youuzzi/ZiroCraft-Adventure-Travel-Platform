@@ -3,7 +3,7 @@
 
 > Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
 
-## 1. Tujuan dan release gate
+## 1. Tujuan dan gerbang rilis
 
 Pengujian harus membuktikan behavior backend, bukan hanya controller dapat merespons. Setiap use case kritis harus memiliki bukti untuk happy path, negative authorization, invalid transition, failure/rollback, idempotency, concurrency bila relevan, audit, dan data protection.
 
@@ -22,15 +22,15 @@ Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau 
 | Security | Authentication, authorization, CSRF/Origin, rate limit, replay, PII/evidence, audit redaction | Real app; PostgreSQL untuk stateful security | Negative tests wajib |
 | Migration/catalog | Clean deploy, upgrade, schema counts, indexes, constraints, triggers | PostgreSQL target version | Wajib pada setiap migration PR |
 
-## 3. Test ID dan traceability
+## 3. ID pengujian dan traceability
 
 - Gunakan format `<DOMAIN>-<USECASE>-<NNN>`, misalnya `BKG-OPEN-001`, `PAY-VERIFY-004`, `IAM-MFA-LOGIN-003`.
-- ID pada Katalog Use Case adalah parent group. Test ID spesifik dapat ditambahkan ketika file test dibuat.
+- ID pada Katalog Use Case adalah parent group. Test ID spesifik dapat ditambahkan ketika file test dibuat. ID/range yang baru tercantum pada Data Traceability tetapi belum memiliki skenario eksplisit di dokumen ini atau test specification terpisah adalah placeholder rencana, bukan test case yang sudah dispesifikasikan dan bukan acceptance evidence. Sebelum modul dinyatakan Ready, setiap use case kritis wajib memiliki skenario positif, negatif, authorization, concurrency/rollback sesuai risiko, serta tautan ke file test dan CI evidence.
 - Data Traceability harus menghubungkan setiap use case kritis ke test file/ID dan CI run.
 - Test harus menguji behavior eksternal dan invariant; jangan mengikat test ke private method atau struktur folder yang tidak kontraktual.
 - Test yang disabled/skipped/flaky tidak dihitung sebagai acceptance evidence tanpa alasan dan waiver tertulis.
 
-## 4. PostgreSQL integration requirements
+## 4. Persyaratan integrasi PostgreSQL
 
 Gunakan PostgreSQL versi sama dengan CI/target (saat ini pipeline memakai PostgreSQL 18.7). SQLite, in-memory substitute, mocked repository, atau test database yang berbeda engine tidak dapat menggantikan bukti untuk:
 
@@ -48,81 +48,255 @@ Gunakan PostgreSQL versi sama dengan CI/target (saat ini pipeline memakai Postgr
 
 Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpisah dan sinkronisasi barrier yang deterministic. Assert final database state, bukan hanya HTTP response.
 
-## 5. Critical concurrency suite
+### 4.1 Pengujian direktori profil tim/pemandu
+
+- CMS-TEAM-001: hanya profil ACTIVE + PUBLISHED muncul di direktori publik; draft/unpublished/archived tidak bocor.
+- CMS-TEAM-002: filter kategori hanya mengembalikan kategori yang cocok; kategori tanpa profil publik tidak ditampilkan.
+- CMS-TEAM-003: slug unik, slug collision ditolak, detail hanya dapat dibaca untuk published profile.
+- CMS-TEAM-004: setiap save membuat revision immutable baru; expectedRevisionId stale ditolak; satu profil tidak dapat memiliki lebih dari satu DRAFT; published snapshot tidak berubah.
+- CMS-TEAM-005: publish menolak media yang bukan CMS_CONTENT, bukan CLEAN/PUBLIC, atau tidak revision-owned.
+- CMS-TEAM-006: unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; publish ulang pointer yang sama mengaktifkan kembali profil tanpa membuat revision baru; archive menjadi ARCHIVED terminal; seluruh perubahan menginvalidasi cache tanpa menghapus histori revision/audit.
+- CMS-TEAM-007: role/category/content allowlist dan rich-text sanitization menolak script/HTML arbitrer/XSS.
+- CMS-TEAM-008: public response tidak mengandung phone pribadi, NIK, alamat, tanggal lahir, data kesehatan, kontak darurat, storage key, atau draft metadata.
+- CMS-TEAM-009: API detail mengembalikan `cta.label` dan `cta.whatsappUrl` yang valid, memakai `contact.whatsappNumber` dari SiteConfigurationRevision published, dinormalisasi E.164 serta nama profil dari revision published (tanpa roleLabel); encoding URL benar dan frontend tidak menyusun ulang pesan.
+- CMS-TEAM-010: nomor WhatsApp belum dikonfigurasi atau tidak ada SiteConfigurationRevision published menghasilkan `cta: null`; perubahan nomor pada draft tidak mengubah CTA publik sampai publish tanpa menghalangi pembacaan profil; tidak ada nomor contoh atau URL fallback yang tidak disetujui.
+- CMS-TEAM-011: CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, atau CrewAssignment.
+- CMS-TEAM-012: perubahan statistik editorial/rating tidak membuat atau mengubah transaksi/review dan nilai kosong tidak ditampilkan sebagai nol.
+- CMS-TEAM-013: TeamMemberProfile tidak memberi User/Role Identity dan tidak mengubah CrewProfile/DepartureCrewRosterEntry.
+- CMS-TEAM-014: `contentSnapshot` hanya menerima field allowlist; media hanya berasal dari revision-media; maksimal satu PORTRAIT per revision; kategori, rating/reviewCount, tahun pengalaman, dan sortOrder tervalidasi.
+- CMS-TEAM-015: media profil publik hanya dapat disajikan jika owner ACTIVE, published pointer menunjuk revision yang sama, media CMS_CONTENT CLEAN/PUBLIC, `public_delivery_blocked_at IS NULL`, dan usageRole diizinkan; draft/unpublished/archived tidak menghasilkan delivery URL.
+- CMS-TEAM-016: asosiasi media hanya menerima MediaAsset yang ditemukan dalam database instalasi aktif dan ber-purpose CMS_CONTENT; ID dari instalasi lain, purpose Catalog/Finance, atau asset yang tidak ditemukan ditolak tanpa resource enumeration.
+- CMS-TEAM-017: attach menolak PENDING_SCAN, REJECTED, dan QUARANTINED; asset PRIVATE boleh terkait pada draft tetapi publish menolak PRIVATE, latch terisi, dan setiap asset yang tidak lagi memenuhi syarat saat transaksi publish berlangsung.
+- CMS-TEAM-018: validasi asosiasi menegakkan maksimal satu PORTRAIT per revision, `usageRole` allowlist, `sortOrder` non-negatif, dan sanitasi `altText`/`caption`; melepas asosiasi tidak menghapus binary yang masih dirujuk revision lain.
+- CMS-TEAM-019: upload intent menetapkan purpose CMS_CONTENT di server; client tidak dapat mengubah purpose, `storageKey`, atau status scan; hanya scanner terautentikasi dapat mengubah status scan.
+- CMS-TEAM-020: preview memerlukan `cms.team_member.preview`, session valid, dan resource/revision scope; permission read saja tidak cukup; actor di luar scope menerima 403/404 tanpa kebocoran draft.
+- CMS-TEAM-021: preview mengirim `Cache-Control: no-store`, tidak menghasilkan public media URL, dan tidak masuk CDN/public/query cache.
+- CMS-TEAM-022: reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi direktori serta detail terkait; unpublish/archive menghasilkan 404 setelah invalidasi.
+- CMS-TEAM-023: perubahan/penghapusan nomor WhatsApp melalui SiteConfiguration publish menginvalidasi cache detail Team dan response baru mencerminkan nomor published atau `cta: null`.
+- CMS-TEAM-024: perubahan/detach media draft menghasilkan revision draft pengganti; revision dan association row lama tidak berubah, dan MediaAsset/binary tidak dihapus bila masih direferensikan.
+- CMS-TEAM-025: publish-versus-scan-state transition mengunci MediaAsset secara konsisten; scan downgrade menetapkan `public_delivery_blocked_at`, langsung menolak delivery dan menginvalidasi cache/variant melalui Outbox; consumer retry idempoten, CLEAN rescan tidak menghapus latch, dan owner harus melakukan MakeMediaPublic lagi.
+
+### 4.2 Acceptance media public visibility dan delivery revocation
+
+- **MEDIA-PUBLIC-001 — explicit owner approval:** PRIVATE→PUBLIC hanya melalui MakeMediaPublic endpoint pada media domain yang tepat; wajib permission manager, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, dan AuditEvent. Upload-intent tidak menerima visibility.
+- **MEDIA-PUBLIC-002 — purpose/scan/association gate:** hanya CMS_CONTENT atau CATALOG_CONTENT yang CLEAN dan memiliki owner association valid dapat dipromosikan; financial/restricted/wrong-purpose/orphan asset ditolak. PUBLIC tanpa published revision association tetap tidak menghasilkan delivery URL.
+- **MEDIA-PUBLIC-003 — atomic promotion:** MakeMediaPublic mengubah visibility ke PUBLIC, menghapus `public_delivery_blocked_at`, memperbarui `updated_at`, dan menulis AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` dalam satu transaksi; audit/outbox failure rollback; replay identik tidak membuat event ganda; stale version/payload conflict ditolak.
+- **MEDIA-PUBLIC-004 — scan downgrade latch:** downgrade CLEAN→REJECTED/QUARANTINED saat visibility asset PUBLIC atau terdapat published revision association menetapkan latch atomik dan mem-purge cache; CLEAN rescan tidak menghapus latch; delivery tetap denied sampai MakeMediaPublic disetujui ulang.
+- **MEDIA-PUBLIC-005 — publish/scanner race:** publish, MakeMediaPublic, dan scanner mengunci MediaAsset secara konsisten; tidak ada publish/delivery berdasarkan scan state atau latch yang stale.
+- **MEDIA-PUBLIC-006 — scope isolation:** CMS manager hanya dapat mempromosikan CMS_CONTENT dan Catalog manager hanya CATALOG_CONTENT; visibility approval bersifat asset-wide untuk seluruh asosiasi same-purpose yang valid, tetapi delivery tetap mensyaratkan setiap published revision/usage role; tidak ada cross-purpose lookup, finance/evidence exposure, atau storage key pada response/audit.
+
+### 4.3 Kontak publik dan tautan sosial SiteConfiguration
+
+- CMS-SITE-003: publish konfigurasi valid; WhatsApp E.164, email normalized, Instagram/TikTok HTTPS URL pada host allowlist tampil hanya dari `/public/site` published snapshot.
+- CMS-SITE-004: URL sosial non-HTTPS, URL dengan credential, host tidak sesuai, URL malformed, atau format kontak tidak valid ditolak; published revision lama tetap aktif.
+- CMS-SITE-005: perubahan draft contact/social tanpa publish tidak mengubah `/public/site` atau Team CTA.
+- CMS-SITE-006: publish atau penghapusan kanal memperbarui public response atomik dan menginvalidasi cache Team CTA; tidak ada fallback ke kontak pribadi/staf.
+
+### 4.4 Legal Hold dan Data Retention acceptance
+
+- **LEGAL-HOLD-001 — scoped hold creation:** create LegalHoldCase dengan reason/actor dan RetentionSubject references yang valid; create mengunci semua subject UUID menaik sebelum insert link; hanya subject yang tercantum yang ditahan, tidak ada hold global implisit.
+- **LEGAL-HOLD-002 — scoped deletion block:** retention worker menolak destructive DB action hanya untuk RetentionSubject yang memiliki LegalHoldCase OPEN; subject lain tetap dapat diproses sesuai assignment/policy valid.
+- **LEGAL-HOLD-003 — close and release:** close memerlukan actor/reason dan AuditEvent; close mengunci semua RetentionSubject tertaut UUID menaik lalu case; hold dilepas setelah close commit; concurrent close/replay tidak menghasilkan state atau event ganda.
+- **RETENTION-POLICY-001 — draft validation:** policy DRAFT memerlukan category allowlist, basis, action, effectiveFrom; duration boleh belum diisi hanya selama DRAFT; tidak ada default duration universal.
+- **RETENTION-POLICY-002 — approval gate:** ACTIVE hanya setelah approver, basis, effective period, retention action, serta tepat satu canonical `retentionDurationValue` + `retentionDurationUnit` (DAY/MONTH/YEAR) valid; legacy `retentionDays` hanya compatibility/backfill field dan tidak menjadi sumber perhitungan baru; hanya satu policy ACTIVE per category dan versi lama tetap historis.
+- **RETENTION-POLICY-003 — retirement:** retire memerlukan reason/effective date, tidak mengubah record policy historis, dan tidak menghapus data sebelum worker menerapkan policy yang berlaku.
+- **RETENTION-WORKER-001 — due and policy selection:** worker hanya memilih RetentionAssignment dengan `due_at <= database_now` dan immutable policy/category/version provenance valid; policy RETIRED tetap menjadi histori assignment yang sudah terikat padanya; missing/invalid assignment atau provenance tidak pernah menjadi alasan penghapusan.
+- **RETENTION-WORKER-002 — hold race:** worker mengklaim assignment dengan lease/SKIP LOCKED, lalu mengunci RetentionSubject → LegalHoldSubject → LegalHoldCase; hold yang commit sebelum destructive DB commit menghentikan tindakan. Propagation consumer mengulang pemeriksaan hold sebelum setiap external target.
+- **RETENTION-WORKER-003 — action and propagation:** DELETE/ANONYMIZE/ARCHIVE mengikuti immutable assignment snapshot; DB mutation + satu OutboxMessage per external target atomik; ARCHIVE mempertahankan source pointer sampai archive target terkonfirmasi; setiap target diproses idempoten dan hold direcheck sebelum eksekusi; partial failure dapat di-retry tanpa menghidupkan data atau menghapus subject lain.
+- **RETENTION-WORKER-004 — audit and backup isolation:** worker mencatat AuditEvent tanpa PII/secret; audit failure menghasilkan controlled failure; backup retention tetap terpisah dan tidak menjadi arsip permanen atau memulihkan data yang telah dihapus secara permanen.
+- **RETENTION-WORKER-005 — generic subject schedule:** worker hanya memproses RetentionAssignment yang terikat RetentionSubject typed FK, policy category/version composite FK valid, snapshot lengkap, due_at tercapai, dan Legal Hold dapat diverifikasi. Data tanpa assignment/provenance atau hold uncertainty harus fail-closed.
+- **RETENTION-WORKER-006 — immutable assignment snapshot:** perubahan/retirement policy tidak mengubah assignment lama; worker memakai snapshot policy version, basis, action, duration, start, dan due date. Invalid/missing snapshot atau due calculation mismatch menghasilkan quarantine/no-action dan audit tanpa PII.
+- **RETENTION-WORKER-007 — typed subject integrity:** setiap active RetentionSubject memiliki tepat satu typed FK Participant, Booking, atau target additive MediaAsset; orphan, duplicate active source, atau pointer/type mismatch ditolak. Setelah DELETE/ANONYMIZE sukses, source pointer dilepas; untuk ARCHIVE, pointer dilepas hanya setelah archive target terkonfirmasi; tombstone non-PII tetap.
+- **RETENTION-WORKER-008 — Legal Hold precedence and race:** worker mengunci RetentionSubject → LegalHoldSubject → LegalHoldCase. Hold yang commit sebelum destructive DB commit wajib menang; hold yang commit setelahnya menghentikan external propagation yang belum berjalan tetapi tidak memulihkan DB mutation yang sudah commit; hold service failure berarti no-action.
+- **RETENTION-WORKER-009 — propagation completion:** DB mutation dan outbox intent atomik; object storage/search/cache/index propagation idempoten; assignment tidak COMPLETED sampai seluruh target terkonfirmasi. Propagation consumer recheck hold sebelum tiap target; hold saat propagation mengubah assignment menjadi ON_HOLD dan membiarkan Outbox target yang belum diproses di RETRY_WAIT; propagation_completed_count hanya bertambah satu kali saat Outbox target pertama kali berubah menjadi PROCESSED; assignment COMPLETED hanya jika seluruh target PROCESSED dan propagation counts sama. Partial failure masuk RETRY tanpa kehilangan provenance; duplicate delivery tidak mengulang efek destruktif.
+- **RETENTION-WORKER-010 — historical backfill safety:** migration tidak menebak retention start/due untuk data lama. Hanya backfill dengan source event/date dan ACTIVE approved policy yang valid; sisanya quarantine/no-action sampai direkonsiliasi.
+- **RETENTION-WORKER-011 — lease recovery and stale worker:** expired lease dapat direclaim menggunakan database time; worker lama yang kehilangan lease tidak dapat mengubah status/counter setelah worker baru claim.
+- **RETENTION-WORKER-012 — retry exhaustion quarantine:** transient failure memakai bounded backoff/jitter; retry limit tercapai menghasilkan DEAD_LETTER/alert dan tidak pernah fallback ke destructive action.
+- **RETENTION-WORKER-013 — propagation target replay:** setiap target memiliki dedupe identity; replay tidak menggandakan delete/archive/counter, dan assignment COMPLETED hanya setelah semua target PROCESSED satu kali.
+- **RETENTION-WORKER-014 — hold during retry/replay:** Legal Hold aktif atau status hold tidak dapat diverifikasi menahan setiap target yang belum diproses; retry/replay setelah close tetap mengulang hold check.
+- **RETENTION-WORKER-015 — dependency preflight and source detachment:** Booking/Participant financial FK dependencies memaksa ANONYMIZE/tombstone, bukan cascade delete; ARCHIVE mempertahankan source pointer sampai archive target terverifikasi.
+- **RETENTION-AUTH-011 — worker boundary and least privilege:** tidak ada public/Admin route untuk claim/process/retry/resume/complete RetentionAssignment; hanya workload identity yang terdaftar dapat mengakses internal consumer dan haknya terbatas pada operasi retention yang diperlukan.
+- **RETENTION-AUTH-012 — trusted assignment provenance:** public checkout, Booker, CMS, dan Admin tidak dapat membuat assignment atau mengirim retention start/due/policy/action snapshot; hanya lifecycle service tepercaya dapat membuat assignment dari source event yang tervalidasi.
+- **RETENTION-AUTH-013 — Admin command boundary:** `legal_hold.manage` hanya membuat/menutup hold pada subject yang eksplisit; `retention_policy.manage` hanya mengelola policy metadata. Kedua permission tidak dapat mengubah assignment snapshot atau memanggil destructive worker; reason, scope, step-up, idempotency, dan AuditEvent diwajibkan.
+- **RETENTION-AUTH-014 — outbox replay cannot bypass hold:** replay/retry external retention target selalu mengulang typed-subject dan Legal Hold checks; replay tidak dapat menghapus target saat hold aktif/tidak dapat diverifikasi.
+
+Acceptance ini menguji target design saja; migration, worker runtime, provider propagation, dan executable tests tetap OPEN — ENGINEERING.
+
+## 5. Rangkaian pengujian konkurensi kritis
 
 | Test group | Skenario | Hasil wajib |
 |---|---|---|
 | SCH-CAPACITY | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
 | BKG-OFFER | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
 | BKG-PAX-CHECKOUT | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau `bookerAttestation` tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
-| EVD-CHECKOUT | Upload intent salah context/slot, scanner belum CLEAN, expired/claimed, atau evidence ditukar antar peserta | Checkout ditolak; tidak ada evidence association lintas peserta |
-| EVD-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu participant per slot, satu evidence claim per participant |
+| BKG-CANCEL-SCOPE (`BKG-CANCEL-013..017`) | Dua peserta berbeda dalam Booking yang sama mengajukan pembatalan bersamaan; request scope BOOKING dan PARTICIPANT juga berlomba | Request peserta berbeda boleh aktif bersamaan; request duplikat untuk peserta sama ditolak; scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan; hanya peserta sasaran yang berubah status |
+| IDENTITY-NIK-CHECKOUT | Checkout mengirim NIK salah format, field hilang, atau data peserta tidak lengkap | Request ditolak sebelum commit; NIK 16 digit sebagai string, dienkripsi, tidak ada upload KTP/evidence claim |
+| BKG-CHECKOUT-IDEMPOTENCY | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu peserta per slot, satu capacity allocation, satu PaymentObligation; tidak ada temporary KTP upload atau evidence claim |
+| BKG-ACCESS | Booking berhasil dibuat atau Private Trip Offer diterima | Response menerbitkan cookie `PublicBookingAccessGrant`; cookie terikat pada satu Booking dan tidak muncul di body/URL/log |
+| BKG-ACCESS-SCOPE | Cookie valid untuk Booking A dipakai pada Booking B atau tanpa cookie | Ditolak tanpa membocorkan keberadaan/PII Booking B |
+| BKG-ACCESS-REPLAY | Response checkout hilang lalu request idempotent yang sama diulang dengan context cookie yang sama | Booking tidak diduplikasi; grant dirotasi dan cookie baru diterbitkan |
+| BKG-ACCESS-EXPIRY | Grant Booking expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
+| BKG-PRIVATE-ACCESS-EXPIRY | Grant Request Private Trip melewati 180 hari, dicabut, atau Request CLOSED/CONVERTED | Akses ditolak; grant tidak memberi akses ke Booking; setelah konversi hanya `PublicBookingAccessGrant` yang berlaku |
+| BKG-PRIVATE-ACCESS-SCOPE | Cookie Request A dipakai untuk Request/Offer B atau locator Offer lain | Ditolak tanpa membocorkan keberadaan Request/Offer B; tidak ada enumeration |
+| IDENTITY-POLICY-001 | Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit dan alamat terdaftar; tidak ada file KTP atau evidence type yang diunggah |
+| IDENTITY-POLICY-002 | Policy instalasi lain menggunakan dokumen paspor | Policy dapat mewajibkan PASSPORT + negara penerbit tanpa NIK/alamat KTP; schema Core tidak mengunci kebutuhan NUN |
+| IDENTITY-POLICY-003 | Migration alamat peserta dari `ktp_address_ciphertext` legacy ke `registered_address_ciphertext` canonical | Nilai ciphertext dipertahankan byte-for-byte dan tetap terenkripsi; intake version 0 tetap dapat dibaca; tidak ada data alamat yang dihapus/diisi rekaan; rollback otomatis tidak menurunkan schema dan migration bersifat forward-only |
+| IDENTITY-BACKFILL-001 | Backfill record legacy dengan ciphertext opaque | Jenis dokumen tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; backfill hanya boleh memakai provenance yang dapat dibuktikan dan policy instalasi yang berlaku |
+| IDENTITY-EVIDENCE-001 | Claim evidence identitas pada instalasi yang memang mensyaratkannya | Evidence generik tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat; tidak aktif pada checkout NUN V1 dan tidak dapat dialihkan ke MediaAsset |
+| BKG-PRIVATE-ACCESS | Request dibuat, Offer diterbitkan, dibaca, diterima/ditolak | Cookie `PublicPrivateTripRequestAccessGrant` yang valid dapat membaca Offer SENT milik Request tersebut; locator saja tidak mengotorisasi; grant hash-only, scope satu Request, expiry/revocation ditegakkan; tidak ada akun/OTP/magic link/intake link |
+| BKG-PRIVATE-REQUEST-007 | Admin menutup Request dengan target status yang diizinkan lifecycle | Hanya SUBMITTED→CLOSED, UNDER_REVIEW→CANCELLED/CLOSED, atau OFFERED→CANCELLED/CLOSED; alasan dan actor tercatat; target invalid/terminal ditolak |
+| BKG-PRIVATE-REQUEST-008 | Request close/cancel berhadapan dengan Offer acceptance atau mutasi Offer | Parent Request lock menserialisasi; tepat satu operasi menang; tidak ada Booking, Departure, PaymentObligation, atau GROUP allocation parsial bila closure menang |
+| BKG-PRIVATE-REQUEST-009 | Request ditutup saat memiliki satu atau lebih active access grant dan Offer DRAFT/SENT | Semua grant aktif dicabut dan seluruh Offer DRAFT/SENT menjadi WITHDRAWN dalam transaksi yang sama; AuditEvent/Outbox wajib atomik; kegagalan membuat closure, revocation, dan withdrawal rollback bersama |
+| BKG-PRIVATE-REQUEST-010 | Close request di-replay dengan Idempotency-Key atau expectedUpdatedAt stale | Replay identik mengembalikan hasil pertama; payload berbeda konflik; stale version ditolak; tidak ada event/grant revocation ganda |
+| PAY-EXCEPTION | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Receipt tercatat sebagai PaymentException; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
+| PAY-EXCEPTION-001 | Receipt berasal dari webhook dengan signature valid atau rekonsiliasi bank/provider yang diverifikasi Admin | Sumber tidak tepercaya ditolak; browser/client tidak dapat membuat fakta penerimaan dana |
+| PAY-EXCEPTION-002 | Provider mengirim event/reference yang sama berulang atau paralel | UNIQUE provider event/reference dan idempotency mencegah PaymentException duplikat |
+| PAY-EXCEPTION-003 | Receipt underpayment, overpayment, tahap/referensi tidak cocok | PaymentException dicatat; tidak membuat PaymentTransaction, tidak melunasi obligation, dan tidak mengonfirmasi Booking otomatis |
+| PAY-EXCEPTION-004 | Beberapa receipt exception digabung untuk memenuhi satu tahap | Hanya total tepat sebesar nominal tahap dapat diaplikasikan; satu PaymentTransaction agregat dibuat atomik bersama alokasi peserta dan seluruh aplikasi receipt |
+| PAY-EXCEPTION-005 | Jumlah aplikasi pada satu PaymentException melampaui received_amount | Transaksi ditolak; total aplikasi per receipt tidak pernah melebihi dana diterima |
+| PAY-EXCEPTION-006 | Total aplikasi ke PaymentTransaction kurang/lebih dari amount transaksi | Commit ditolak; total aplikasi per transaksi harus sama persis dengan nominal transaksi |
+| PAY-EXCEPTION-007 | Callback diterima terlambat dengan provider timestamp sebelum/selepas validUntil | Klasifikasi menggunakan timestamp provider terautentikasi, bukan waktu callback diterima atau waktu dari browser |
+| PAY-EXCEPTION-008 | Receipt untuk Booking EXPIRED/CANCELLED atau capacity allocation RELEASED | Tidak ada reaktivasi/aplikasi otomatis; pemulihan hanya melalui use case Admin yang memeriksa dan mengalokasikan kapasitas secara atomik |
+| PAY-EXCEPTION-009 | Admin menyelesaikan RETURN_FUNDS | Wajib payout reference, resolved amount, reason, actor, dan proof REFUND_PROOF + RESTRICTED melalui upload intent yang terikat pada PaymentExceptionReturnPayoutAttempt sukses milik PaymentException yang sama; claim intent, finalisasi attempt, resolution, dan AuditEvent atomik; proof read terpisah dan teraudit |
+| PAY-EXCEPTION-010 | Admin menutup receipt CLOSE_DUPLICATE atau CLOSE_INVALID | Penutupan hanya diterima bila tidak ada dana baru yang harus diakui; resolution menyimpan resolved_amount = 0 serta payout_attempt_id, payout_reference, dan proof_media_asset_id NULL; tidak membuat transaksi pembayaran atau payout dan tidak menjadi reconciliation cash source |
+| PAY-EXCEPTION-011 | Resolusi/aplikasi receipt diulang, dikoreksi, atau dilakukan dua Admin bersamaan | Idempotency, lock order, fresh step-up, dan audit ditegakkan; ledger receipt/resolution append-only, koreksi membuat row baru |
+| PAY-EXCEPTION-012 | Actor tanpa permission/scope mencoba membaca atau menyelesaikan exception; response memuat data peserta | Ditolak sesuai scope; exception tidak menyimpan PII peserta dan response memask/membatasi field sensitif |
+| PAY-EXCEPTION-013 | Satu receipt exception diaplikasikan sebagian ke tahap lalu sisa dana dikembalikan, atau beberapa resolusi RETURN_FUNDS dibuat | Total kumulatif aplikasi + RETURN_FUNDS tidak melebihi `received_amount`; setiap operasi mengunci exception dan menolak over-disposition |
+| PAY-EXCEPTION-014 | Aplikasi/resolusi receipt yang sama di-replay atau dua Admin memproses sisa dana secara bersamaan | Idempotency/unique source reference dan lock exception mencegah double-apply/double-return; ledger tetap append-only |
+| PAY-EXCEPTION-015 | RETURN_FUNDS baru difinalisasi setelah transfer sukses | PaymentExceptionResolution menjadi canonical cash-out fact hanya setelah successful completion; proof intent terikat pada PaymentExceptionReturnPayoutAttempt yang sama dan attempt harus dimiliki exception tersebut; pending/failed attempt tidak dihitung |
+| PAY-EXCEPTION-016 | Transfer RETURN_FUNDS gagal lalu dicoba ulang | Setiap attempt immutable, retry memakai attempt_number baru, tidak membuat resolution/cash-out ganda |
+| PAY-EXCEPTION-017 | Reconciliation memilih PaymentException RETURN_FUNDS | Hanya finalized RETURN_FUNDS resolution dapat dipilih sebagai typed source; exception receipt/attempt ditolak |
+| PAY-EXCEPTION-018 | Transfer RETURN_FUNDS belum dapat dipastikan setelah attempt dibuat | Admin dapat mengubah PENDING → UNKNOWN dengan reason, fresh step-up, dan Idempotency-Key; tidak ada resolution/cash-out; retry diblokir sampai hasil eksternal diverifikasi |
+| PAY-EXCEPTION-019 | Client mencoba menyelesaikan RETURN_FUNDS dengan proofMediaAssetId langsung, intent milik exception lain, intent expired/unclean, atau intent telah di-claim | Request tanpa uploadIntentId valid ditolak; server hanya claim satu CLEAN/RESTRICTED REFUND_PROOF intent yang terikat ke attempt dan exception yang sama; claim + resolution + success atomik/idempoten |
 | PAY-STAGE | Dua submission mencoba recognized transaction untuk stage yang sama | Hanya satu transaksi stage diakui |
 | PAY-PLAN | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
-| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat pada pilihan 50%, 60%, atau 70% diverifikasi | Satu kewajiban dan total diterima/saldo dihitung per Booking; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID`; tidak ada payment allocation/status per peserta |
-| PAY-STATUS | Zero payment, recognized DP, recognized FULL, and final BALANCE | PaymentObligation derives `UNPAID` / `PARTIALLY_PAID` / `PAID`; Booking lifecycle remains independent; balance is the entire remainder and is due by H-3 |
-| PAY-MINIMUM | Unsupported `depositPercentage` values (including values below 50%, above 70%, or non-50/60/70 values) under DEPOSIT_AND_BALANCE | Underpayment/invalid stage follows exception review and cannot confirm Booking; FULL remains the separate 100% plan |
+| PAY-AGGREGATE | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat tepat 50% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
+| PAY-ALLOCATION-001 | FULL/DEPOSIT/BALANCE terverifikasi pada Booking multi-peserta | Satu allocation per peserta per PaymentTransaction; jumlah seluruh allocation sama persis dengan nominal transaksi sumber; tidak ada provider transaction per peserta |
+| PAY-ALLOCATION-002 | DP dan BALANCE dialokasikan berdasarkan price snapshot peserta | Porsi setiap tahap mengikuti komponen harga yang berlaku; tidak memakai harga katalog terkini atau identitas pengirim dana |
+| PAY-ALLOCATION-003 | Pembagian menghasilkan sisa pembulatan minor-unit | Largest-remainder dan tie-breaker stabil berdasarkan BookingParticipant.id menghasilkan hasil deterministik; total tetap sama dengan transaksi sumber |
+| PAY-ALLOCATION-004 | Add-on/komponen bersama berada pada level Booking | Komponen peserta langsung ke peserta terkait; komponen bersama dibagi proporsional terhadap subtotal peserta sebelum pembulatan; total konservatif |
+| PAY-ALLOCATION-005 | Allocation menunjuk peserta, Booking, atau transaksi/currency yang tidak cocok | FK komposit dan validasi transaksi menolak cross-Booking/cross-participant/cross-currency; response tidak mengungkap NIK atau identitas pengirim |
+| PAY-ALLOCATION-006 | Read allocation untuk Admin berizin | Menampilkan paid-share, remaining, adjustment net, dan sumber transaksi sesuai scope; tidak menampilkan NIK atau bukti privat secara default |
+| PAY-STATUS | Belum ada pembayaran, DP terverifikasi, FULL terverifikasi, dan pelunasan BALANCE | PaymentObligation diturunkan menjadi `UNPAID` / `PARTIALLY_PAID` / `PAID` terhadap gross amount_due; lifecycle Booking tetap terpisah; collectibleBalance dihitung dari remainingAmount peserta ACTIVE dan jatuh tempo H-3 |
+| PAY-BALANCE-001 | Semua peserta ACTIVE tanpa cancellation/forfeiture | collectibleBalance sama dengan gross amount_due dikurangi DP/recognized payments; BALANCE tepat sama dengan collectibleBalance |
+| PAY-BALANCE-002 | H-3 worker menemukan peserta ACTIVE dengan remainingAmount > 0 | Hanya peserta tersebut menjadi FORFEITED; paid-share hangus tanpa refund, unpaid remainder tidak lagi ditagih, peserta yang telah lunas tetap ACTIVE |
+| PAY-BALANCE-003 | Finance outstanding dan instruksi BALANCE setelah ada peserta FORFEITED | Keduanya memakai SUM(remainingAmount) peserta ACTIVE, bukan gross amount_due minus total transaksi; gross snapshot dan recognized cash tidak diubah |
+| PAY-BALANCE-004 | Peserta CANCELLED sebelum H-3 masih memiliki unpaid remainingAmount | Unpaid share langsung dikeluarkan dari collectibleBalance; tidak ditagihkan atau dialihkan ke peserta ACTIVE lain; gross amount_due dan transaksi historis tidak berubah; instruksi BALANCE stale direvoke/supersede secara atomik |
+| PAY-BALANCE-005 | Peserta CANCELLED memiliki paid-share dan pembatalan terjadi pada rentang refund H-14+, H-13..H-7, atau di bawah H-7 | Refund dihitung dari paid-share peserta terkait sesuai policy snapshot: 100%, 50%, atau 0%; tidak menggunakan total Booking |
+| PAY-BALANCE-006 | Peserta membatalkan pada H-3 atau lebih dekat dengan unpaid remainingAmount | Tidak ada refund; unpaid remainder tidak ditagih; slot hangus; peserta lain tetap mengikuti kewajiban masing-masing |
+| PAY-BALANCE-007 | Race keputusan cancellation peserta vs callback Midtrans BALANCE | Keduanya lock Departure → Booking → PaymentObligation dan revalidate. Jika cancellation commit lebih dulu, collectibleBalance dihitung ulang, instruksi lama direvoke/supersede, callback nominal/stage lama tidak diakui sebagai BALANCE PaymentTransaction dan masuk PaymentException/reconciliation. Jika callback commit lebih dulu dengan nominal yang masih sah, transaksi dan immutable participant allocations commit atomik; keputusan cancellation berikutnya menghitung paid-share/refund ceiling dari ledger terbaru. Tidak ada double collection, stale-instruction acceptance, atau perubahan gross obligation |
+| PAY-DP-FIXED | DEPOSIT_AND_BALANCE hanya menerima nominal server-side tepat 50%; client tidak boleh mengirim persentase/nominal DP | 50.00% diterima; 49.99%, 50.01%, 99.99%, 100%, dan NULL ditolak; FULL hanya valid dengan deposit_amount NULL |
 | PAY-REFUND | Dua refund approval bersamaan | Total komitmen tidak melebihi sumber dana |
+| PAY-ALLOC-007 | Adjustment batch memindahkan alokasi antar peserta | Batch append-only, satu Booking/transaksi/currency, minimal dua peserta, source reference/reason/actor sama, dan SUM(amount_delta)=0 |
+| PAY-ALLOC-008 | Adjustment memakai allocation dari Booking/peserta/transaksi/currency lain | FK komposit menolak tuple sumber yang tidak cocok; tidak ada row parsial |
+| PAY-ALLOC-009 | Adjustment membuat saldo net peserta negatif atau total allocation berubah | Ditolak; saldo setiap peserta nonnegatif dan total net allocation tetap sama dengan transaksi sumber |
+| PAY-ALLOC-010 | Adjustment mengurangi allocation di bawah source_amount Refund aktif | Ditolak bila net allocation menjadi lebih kecil daripada source commitment Refund REQUESTED/APPROVED/PROCESSING/PAID untuk peserta/transaksi yang sama |
+| PAY-ALLOC-011 | Adjustment bersamaan dengan Refund approval terhadap allocation yang sama | Kedua use case memakai lock order kanonis PaymentObligation → PaymentTransaction → allocation → Refund → Refund source → adjustment; satu transaksi menang, transaksi lain menghitung ulang reservation dan ditolak bila ceiling/backing tidak cukup |
+| PAY-ALLOC-012 | Adjustment di-replay atau key sama dipakai dengan payload berbeda | Key/payload sama idempoten; payload berbeda konflik; ledger adjustment lama tidak diubah atau dihapus |
+| PAY-REFUND-001 | Admin membuat Refund dari pembatalan peserta | Satu Refund REQUESTED dibuat untuk BookingParticipant yang tepat; tidak ada endpoint/form refund publik; peserta lain tidak berubah |
+| PAY-REFUND-002 | Request mengirim transaksi sumber yang tidak memiliki alokasi untuk peserta Refund | Ditolak; semua sumber wajib memiliki PaymentTransactionParticipantAllocation untuk peserta yang sama |
+| PAY-REFUND-003 | Policy evaluation saat cancellation pada H-14+, H-13..H-7, atau H-6..H-0 | Eligible amount masing-masing 100%, 50%, atau 0% dari paid-share peserta; harga Booking bukan basis penghitungan; hanya hasil eligible > 0 yang dapat membuat Refund/source reservation |
+| PAY-REFUND-004 | Refund 50% dibuat terhadap paid-share peserta pada H-13..H-7 | requested/eligible amount tepat 50% dari paid-share peserta, tidak melebihi refundable ceiling; ini partial paid-share yang ditentukan policy, bukan partial approval discretionary Admin |
+| PAY-REFUND-005 | Refund memakai sumber DP dan BALANCE untuk peserta yang sama | Kedua transaksi dapat menjadi sumber; transaksi peserta lain atau Booking lain ditolak |
+| PAY-REFUND-006 | Dua Refund/approval memakai source allocation peserta yang sama | source_amount kumulatif tidak melebihi sisa refundable share allocation; lock sumber mencegah over-commit |
+| PAY-REFUND-007 | Refund approval menggunakan mata uang atau Booking/obligation yang tidak cocok | Ditolak oleh validasi komposit; tidak ada komitmen parsial |
+| PAY-REFUND-008 | Dua approval Refund berjalan bersamaan pada obligation/source yang sama | Lock order kanonis dan ceiling atomik mencegah total komitmen melampaui pembayaran bersih dan paid-share peserta |
+| PAY-REFUND-009 | Admin mencoba menyetujui nominal di bawah/di atas nominal eligible hasil policy atau ceiling | Ditolak; API tidak menerima approvedAmount; saat APPROVED approved_amount wajib sama persis dengan requested_amount hasil policy dan source reservation |
+| PAY-REFUND-010 | Refund ditolak oleh Admin | Status REJECTED dan alasan/aktor tercatat; source reservation dilepas atomik; tidak ada payout attempt atau payout |
+| PAY-REFUND-011 | Admin membuat payout attempt | intendedAmount harus sama persis dengan approved_amount; attempt baru memakai attempt_number unik dan external reference terikat |
+| PAY-REFUND-012 | Upload bukti payout dilakukan untuk attempt tertentu | Upload intent REFUND_PROOF + RESTRICTED terikat pada attempt itu, one-time claim; tidak dapat dipakai oleh attempt/Refund lain |
+| PAY-REFUND-013 | Payout attempt diselesaikan sukses dengan nominal berbeda atau tanpa payout reference/proof | Ditolak; amount harus sama dengan intendedAmount dan approved_amount, serta bukti dan payout reference wajib |
+| PAY-REFUND-014 | Payout attempt gagal lalu Admin melakukan retry | Attempt gagal tetap tercatat dan bukan uang keluar; retry membuat attempt_number baru, tidak mengubah attempt lama; hanya setelah status FAILED |
+| PAY-REFUND-019 | Provider timeout/hasil transfer tidak pasti | Attempt menjadi UNKNOWN; Refund tetap PROCESSING; retry baru ditolak sampai hasil eksternal dipastikan SUCCEEDED atau FAILED |
+| PAY-REFUND-015 | Payout sukses dicatat atau completion sukses di-replay | Refund menjadi PAID hanya dengan satu payout tepat approved_amount; replay tidak membuat payout kedua |
+| PAY-REFUND-016 | Actor membaca binary proof payout tanpa permission/scope/step-up/reason | Ditolak; pembacaan binary tercatat di AuditEvent dan metadata read tidak memberi binary access |
+| PAY-REFUND-017 | Dua payout attempt berbeda untuk Refund yang sama menyelesaikan transfer sukses secara bersamaan atau payout sukses kedua diinsert | Hanya satu RefundPayout canonical dapat tercatat; UNIQUE (`refund_id`) menolak payout kedua; partial UNIQUE menahan satu attempt PENDING/UNKNOWN. Transfer tambahan yang terkonfirmasi ditutup sebagai EXTERNAL_DUPLICATE melalui RefundPayoutException VERIFIED, bukan dipalsukan sebagai FAILED/SUCCEEDED canonical |
+| PAY-REFUND-018 | Refund berstatus REQUESTED dibatalkan/ditolak ketika ada operasi adjustment menunggu lock | Satu lock order menserialisasi perubahan; terminal REJECTED/CANCELLED melepas source reservation atomik dan adjustment menghitung ulang ceiling setelah lock diperoleh |
+| PAY-REFUND-020 | Transfer eksternal tambahan terbukti sukses setelah RefundPayout canonical sudah tercatat | Satu RefundPayout tetap canonical; attempt terkait menjadi EXTERNAL_DUPLICATE dan RefundPayoutException VERIFIED mencatat amount/reference/time/proof; Refund tetap PAID; exceptional cash-out dihitung terpisah |
+| PAY-REFUND-021 | Admin mencoba verifikasi payout exception tanpa proof REFUND_PROOF atau verifikasi bank/provider yang dapat dibuktikan | Ditolak; PENDING_REVIEW/REJECTED bukan cash-out dan tidak dapat dipilih sebagai reconciliation source |
+| PAY-REFUND-022 | Duplicate provider/account/reference tuple, concurrent verification, atau replay payout exception | UNIQUE reference/attempt, row lock, Idempotency-Key, dan AuditEvent memastikan satu exception immutable; tidak ada double count atau RefundPayout kedua |
+| PAY-REFUND-023 | Admin mencoba mengurangi/menaikkan nominal eligible saat approve | Request tidak menerima approvedAmount; APPROVED hanya menyimpan nilai hasil policy snapshot yang sama dengan requested_amount/source reservation; REJECTED melepas reservation atomik |
+| PAY-REFUND-024 | Policy snapshot menghasilkan refund 0% pada H-1 sampai H-6 | Tidak dibuat Refund dengan nominal nol, payout attempt, atau source reservation; cancellation tetap tercatat dan hak refund = 0 |
+| PAY-REFUND-025 | Policy boundary calculation pada H-14, H-13, H-7, H-6, H-1, dan H-0 | H-14=100%; H-13=50%; H-7=50%; H-6=0%; H-1=0%; H-0=0%; days_before_departure memakai selisih tanggal kalender lokal DATE(departure_at AT TIME ZONE policy_timezone) - DATE(cancellation_effective_at AT TIME ZONE policy_timezone), bukan pembagian elapsed hours/24; uji timestamp dekat tengah malam dan timezone yang berbeda; snapshot immutable terhadap perubahan policy/jadwal berikutnya |
+| PAY-REFUND-026 | Refund calculation snapshot provenance/ownership dan nominal fractional-cent | Snapshot wajib mengikat policy version, Booking, peserta, Departure, departure/cancellation timestamp, timezone, calendar-days-before-departure, percentage, paid-share, eligible amount dan currency; eligible_amount harus sama dengan ROUND(paid_share_amount * refund_percentage / 100, 2) PostgreSQL NUMERIC; uji paid-share 0.01 × 50% = 0.01 dan 0.03 × 50% = 0.02; mismatch ownership, manual edit, policy version drift, atau eligible amount yang tidak cocok ditolak; 0% evaluation tidak membuat Refund/sumber/payout |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
+| RETENTION-HOLD-CREATE-RACE | Create Legal Hold dan worker due berlomba untuk RetentionSubject sama | Keduanya mengunci subject dengan urutan konsisten; jika hold commit dahulu, DB deletion no-op; jika destructive DB commit dahulu, hold menghentikan propagation eksternal tersisa |
+| RETENTION-HOLD-CLOSE-RACE | Close Legal Hold dan worker due berlomba | Close dan worker diserialisasi oleh RetentionSubject; worker melihat OPEN atau CLOSED secara konsisten; tidak ada deletion setelah hold menang |
+| RETENTION-HOLD-PROPAGATION | Hold dibuat setelah DB mutation + Outbox commit tetapi sebelum object/index/cache target diproses | Consumer recheck hold dan menahan target tersisa; assignment ON_HOLD, tidak COMPLETED |
+| RETENTION-MULTI-SUBJECT | Satu LegalHoldCase menautkan beberapa RetentionSubject sementara case lain/worker berjalan | Semua subject dikunci UUID menaik sebelum link write; tidak deadlock akibat urutan berbeda; batch atomic |
+| RETENTION-OUTBOX-REPLAY | External target sukses lalu consumer crash sebelum ack; hold dibuat sebelum retry | Retry idempoten tidak mengulang efek; target sukses tetap tercatat; hold menghentikan target yang belum sukses |
+
 | IAM-TOTP | Dua request memakai TOTP counter sama | Hanya satu diterima |
 | IAM-RECOVERY | Dua request memakai recovery code sama | Hanya satu mengonsumsi code |
 | FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
-## SG-001 detailed acceptance suite
+## Rangkaian pengujian penerimaan terperinci SG-001
 
-The canonical scenario list and expected outcomes are maintained in [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Add at least these PostgreSQL/API/security tests before SG-001 implementation is released:
+Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md). Tambahkan setidaknya pengujian PostgreSQL/API/keamanan berikut sebelum implementasi SG-001 dirilis: 
 
-- Context target mismatch (Open Trip Departure vs Private Trip Offer), count mutation, expired/revoked/completed context, invalid cookie, bad Origin/CSRF, and slot cross-context access.
-- Duplicate/missing participant slot, reordered UI cards retaining stable slot binding, swapped upload intent, duplicate participant count, and incomplete required participant fields.
-- One Booker-level attestation is required for the complete participant array; participant-level attestation, guardian metadata, OTP, and self-confirmation flows are absent. The server generates the attestation timestamp and fixed text version; browser-supplied timestamps are rejected/ignored.
-- Scanner terminal outcomes require server-generated `scan_completed_at`, `scanner_engine`, `scanner_version`, and `scan_result_code`; browser callbacks cannot populate or override them.
-- NIK exactly 16 digits before encryption; no plaintext NIK in DB/log/audit/APM/error response; phone normalization and date-only persistence.
-- One CLEAN object version/checksum bound to one slot; MIME spoofing, HEIC unsupported, oversized file, decompression bomb, invalid image, checksum mismatch, object overwrite, scanner timeout/error/rejection all block claim.
-- Two concurrent upload attempts for one slot; partial unique index allows only one active intent.
-- Claim-vs-cleanup race is exercised with both lock acquisition orders; DELETING/DELETED rows cannot be claimed, and CLAIMED/legal-held objects cannot be deleted by cleanup.
-- Two concurrent Booking submissions for same context/key; exactly one Booking, one participant per slot, one evidence claim, one allocation, and same response on retry.
-- Same idempotency key with changed normalized payload returns conflict; different key cannot finalize completed context.
-- Private Trip Offer acceptance uses a context bound to that exact Offer, requires the matching context cookie, and requires one CLEAN slot-bound upload per participant; two concurrent accepts create one Booking and one GROUP allocation.
-- Initial checkout SQL rollback after evidence row, allocation, payment obligation, BookingStatusHistory, audit/outbox, or idempotency write leaves no partial checkout DB state and does not create attendance data; uploaded CLEAN object remains retryable if context valid.
-- Booking confirmation transaction rollback leaves neither a confirmed Booking nor partial payment/Booking state.
-- Cleanup worker races claim through the DB-mediated DELETING reservation: if claim wins, no object deletion; if reservation wins, claim is rejected. Exact-version delete retries, already-missing-object reconciliation, and Legal Hold checks are idempotent.
-- Legacy Booking/BookingParticipant rows remain intake version 0, readable, and are not fabricated/backfilled with invented PII. V1 Booking commit requires one Booker attestation, exact participant_count complete records, and one KTP_FRONT evidence record per participant.
+- Ketidakcocokan target context (Open Trip Departure vs Private Trip Offer), perubahan jumlah peserta, context expired/revoked/completed, cookie tidak valid, Origin/CSRF salah, dan akses slot lintas context.
+- Slot peserta duplikat/hilang, urutan kartu UI berubah tetapi binding slot tetap stabil, upload intent tertukar, jumlah peserta duplikat, dan field peserta wajib tidak lengkap.
+- Satu attestation tingkat Booker wajib mencakup seluruh array peserta; tidak ada attestation tingkat peserta, metadata wali, OTP, atau alur konfirmasi mandiri. Server membuat timestamp attestation dan versi teks tetap; timestamp dari browser ditolak/diabaikan.
+- Hasil terminal scanner wajib menggunakan `scan_completed_at`, `scanner_engine`, `scanner_version`, dan `scan_result_code` yang dibuat server; callback browser tidak dapat mengisi atau menimpanya.
+- NIK harus tepat 16 digit sebelum enkripsi; NIK plaintext tidak boleh muncul pada DB/log/audit/APM/error response; nomor telepon dinormalisasi dan tanggal disimpan sebagai date-only.
+- Satu object version/checksum CLEAN terikat pada satu slot; MIME spoofing, HEIC yang tidak didukung, file terlalu besar, decompression bomb, gambar tidak valid, checksum mismatch, object overwrite, timeout/error/rejection scanner harus memblokir claim.
+- Dua upload attempt bersamaan untuk satu slot; partial unique index hanya mengizinkan satu intent aktif.
+- Race claim-vs-cleanup diuji dengan kedua urutan pengambilan lock; row DELETING/DELETED tidak dapat di-claim, sedangkan object CLAIMED/Legal Hold tidak dapat dihapus cleanup.
+- Dua submission Booking bersamaan untuk context/key yang sama; hanya satu Booking, satu peserta per slot, satu capacity allocation yang dibuat; tidak ada upload atau evidence claim identitas; retry mengembalikan response yang sama.
+- Idempotency key yang sama dengan payload normalisasi berbeda mengembalikan conflict; key berbeda tidak dapat memfinalisasi context yang sudah selesai.
+- Penerimaan Private Trip Offer menggunakan context yang terikat pada Offer yang tepat dan cookie context yang sesuai; seluruh data peserta dikirim langsung dalam checkout dan satu attestation Booker mencakup seluruh peserta. Tidak ada upload KTP, upload CLEAN per peserta, atau evidence claim identitas. Dua penerimaan bersamaan hanya membuat satu Booking dan satu allocation GROUP.
+- Rollback SQL checkout setelah penulisan BookingParticipant, allocation, payment obligation, BookingStatusHistory, audit/Outbox, atau idempotency tidak meninggalkan state DB parsial dan tidak membuat data attendance maupun row evidence/upload identitas. Retry checkout tidak bergantung pada object KTP atau file peserta.
+- Rollback transaksi konfirmasi Booking tidak boleh meninggalkan Booking terkonfirmasi atau state Payment/Booking parsial.
+- Cleanup worker berkompetisi dengan claim melalui reservation DELETING yang dimediasi DB: jika claim menang, object tidak dihapus; jika reservation menang, claim ditolak. Retry penghapusan versi tepat, rekonsiliasi object yang sudah hilang, dan pemeriksaan Legal Hold harus idempoten.
+- Row Booking/BookingParticipant legacy tetap menggunakan intake version 0, dapat dibaca, dan tidak boleh diisi/backfill dengan PII rekaan. Commit Booking V1 mewajibkan satu attestation Booker dan record lengkap sebanyak `participant_count`; tidak ada evidence foto KTP.
 
 
-- Operations registration failure rolls back Booking confirmation; duplicate confirmation is idempotent.
+- Kegagalan pembacaan manifest tidak membatalkan konfirmasi Booking; konfirmasi duplikat tetap idempoten.
 - Composite FKs reject participant/Booking/Departure mismatches.
-- CANCELLED/RESCHEDULED registration is terminal and excluded from active manifest; it remains available in history/audit.
+- Booking berstatus CANCELLED/EXPIRED atau CapacityAllocation RELEASED tidak masuk manifest aktif; snapshot historis tetap tersedia pada Departure History/audit.
 - Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
 - Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
 
-## SG-003 — simplified PRE_TRIP scope
+## SG-003 — cakupan PRE_TRIP yang disederhanakan
 
-The former scenarios SG003-PREP-001..019 are retired. V1 has no DeparturePreparation, PRE_TRIP checklist CRUD, readiness state, evidence center, or mandatory readiness gate.
+Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
-| Scenario | Layer | Expected result |
+| Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
-| SG003-OPS-001 — no PRE_TRIP readiness dependency | API + integration | TripExecution start is not rejected because a PRE_TRIP Preparation/READY record is absent |
-| SG003-OPS-002 — no PRE_TRIP preparation routes | API/security | No Preparation create/read/update/ready/reopen route is exposed |
-| SG003-OPS-003 — checklist scope | API + PostgreSQL | Execution ChecklistRecord use is limited to ON_TRIP/POST_TRIP; PRE_TRIP packing guidance remains CMS editorial content |
-| SG003-OPS-004 — Restricted Evidence boundary | Security/API | KTP/health evidence remains in Restricted Evidence and cannot be attached through CMS Media or WhatsApp workflows |
+| SG003-OPS-001 — tidak bergantung pada PRE_TRIP readiness | API + integrasi | TripExecution dapat dimulai tanpa record Preparation/READY PRE_TRIP |
+| SG003-OPS-002 — tidak ada route persiapan PRE_TRIP | API/keamanan | Tidak tersedia route untuk membuat, membaca, memperbarui, menyatakan ready, atau membuka kembali Preparation |
+| SG003-OPS-003 — cakupan checklist | API + PostgreSQL | ChecklistRecord eksekusi hanya digunakan untuk ON_TRIP/POST_TRIP; panduan perlengkapan PRE_TRIP tetap menjadi konten editorial CMS |
+| SG003-OPS-004 — batas Restricted Evidence generik | Keamanan/API | Jika diaktifkan oleh policy instalasi, Restricted Evidence menggunakan storage dan permission terpisah; checkout NUN V1 tidak mengunggah KTP/evidence identitas dan evidence tidak dapat diakses melalui CMS Media |
 
-## SG-004 — minimal Departure crew roster
+## SG-004 — roster kru Departure sederhana
 
-The former scenarios SG004-CREW-001..023 for planned/actual lifecycle, overlap/buffer enforcement, role catalogue, and atomic handoff are retired.
+Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
 
-| Scenario | Layer | Expected result |
+| Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
-| SG004-ROSTER-001 — roster read scope | API + authorization | Admin reads only the roster for an authorized tenant/Departure |
-| SG004-ROSTER-002 — add roster entry | API + PostgreSQL | Active CrewProfile and non-empty role label create one Departure roster entry |
-| SG004-ROSTER-003 — edit/remove roster entry | API + audit | Authorized edit/remove persists and records administrative audit; no assignment lifecycle state machine |
-| SG004-ROSTER-004 — inactive crew | API + PostgreSQL | Inactive CrewProfile cannot be newly assigned |
-| SG004-ROSTER-005 — privacy | API/security | Roster responses never expose phone_private; private contact access remains separately authorized/audited |
-| SG004-ROSTER-006 — history snapshot and execution independence | API + PostgreSQL | Departure History snapshots display name/role label; empty/unconfirmed roster does not block TripExecution and no automatic handoff occurs |
+| SG004-ROSTER-001 — cakupan baca roster | API + otorisasi | Admin hanya dapat membaca roster pada tenant/Departure yang berada dalam cakupan izinnya |
+| SG004-ROSTER-002 — menambah entri roster | API + PostgreSQL | CrewProfile aktif dan role label yang tidak kosong menghasilkan satu entri roster Departure |
+| SG004-ROSTER-003 — mengubah/menghapus entri roster | API + audit | Perubahan/penghapusan oleh aktor berizin tersimpan dan tercatat dalam audit administratif; tidak ada state machine lifecycle assignment |
+| SG004-ROSTER-004 — kru nonaktif | API + PostgreSQL | CrewProfile nonaktif tidak dapat ditambahkan ke roster |
+| SG004-ROSTER-005 — privasi | API/keamanan | Response roster tidak pernah mengekspos phone_private; akses kontak privat memerlukan otorisasi dan audit terpisah |
+| SG004-ROSTER-006 — snapshot riwayat dan independensi eksekusi | API + PostgreSQL | Departure History menyimpan snapshot display name/role label; roster kosong/belum dikonfirmasi tidak menghalangi TripExecution dan tidak ada handoff otomatis |
+| SG004-ROSTER-007 — optimistic concurrency | API + PostgreSQL | Update tanpa `expectedVersion` ditolak; versi stale menghasilkan konflik tanpa menimpa perubahan terbaru; versi sukses bertambah tepat satu |
+| SG004-ROSTER-008 — idempotency create/update/delete | API + PostgreSQL | Replay Idempotency-Key/payload sama untuk POST/PUT/DELETE tidak menggandakan efek atau AuditEvent; key sama dengan payload berbeda menghasilkan conflict; update tetap memeriksa `expectedVersion` |
+| SG004-ROSTER-009 — permission dan resource scope | API/keamanan | Read hanya dengan `operations.crew.roster.read`; mutasi hanya dengan `operations.crew.roster.manage`; scope Departure/installation ditegakkan dan default deny |
+| SG004-ROSTER-010 — role label uniqueness dan active profile race | PostgreSQL concurrency | Normalisasi `lower(btrim(roleLabel))` mencegah entri aktif duplikat; penambahan/pergantian profil mengunci dan memvalidasi CrewProfile ACTIVE sehingga race deactivation tidak menghasilkan assignment invalid |
+| SG004-ROSTER-011 — deactivation dengan roster aktif | API + PostgreSQL concurrency | Deaktivasi CrewProfile ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada roster aktif; setelah Admin menghapus seluruh entri, deactivation dapat commit; race add/change roster vs deactivate diserialisasi oleh lock CrewProfile dan tidak meninggalkan referensi aktif ke profil nonaktif |
 
-## 6. Authentication and authorization suite
+### CrewProfile administrative lifecycle acceptance tests
+
+| ID | Area | Acceptance criteria |
+|---|---|---|
+| CREW-PROFILE-001 — CRUD authorization and idempotency | API + PostgreSQL | Create/update/deactivate require `crew.manage` and `Idempotency-Key`; update additionally requires `expectedVersion`; exact replay returns first result without duplicate AuditEvent; same key/different payload conflicts; stale version conflicts without overwriting latest profile; unauthorized/cross-scope calls default deny |
+| CREW-PROFILE-002 — private contact isolation | API/keamanan | `GET /admin/crew` and roster responses mask/omit `phonePrivate`; only `GET /admin/crew/{crewProfileId}/private-contact` with `crew.pii.read`, `departureId`, reason, and active `DepartureCrewRosterEntry` in authorized Departure scope may return private phone; access writes AuditEvent; deny missing permission/reason, inactive/no roster link, or out-of-scope Departure |
+
+## 6. Rangkaian pengujian autentikasi dan otorisasi
 
 Setiap Admin endpoint harus memiliki:
 - Anonymous → 401.
@@ -134,30 +308,32 @@ Setiap Admin endpoint harus memiliki:
 - Missing/stale step-up untuk operasi yang diwajibkan → deny.
 - CSRF/Origin matrix untuk cookie mutation, termasuk Origin absent, Referer absent, allowlisted, non-allowlisted, malformed, dan cross-site.
 - Durable rate limit across multiple application instances untuk login/MFA/recovery/step-up dan public anti-abuse.
-- Session revocation setelah suspend/disable/password change/MFA replacement sesuai policy.
+- Session revocation setelah suspend/disable/password change; MFA credential replacement hanya boleh mencabut seluruh session melalui Admin-assisted recovery yang kelak disetujui policy gate IAM-019, bukan melalui self-service recovery-code rotation.
 - MFA TOTP replay dan recovery single-use.
 - Audit success/denial/failure sesuai event contract.
 
 Public endpoint harus menguji tidak ada akses draft/preview, participant PII, private evidence, Admin Finance, AuditEvent, Restricted Evidence, dan Booking lain.
 
-## 7. Data protection and audit suite
+
+
+## 7. Rangkaian pengujian perlindungan data dan audit
 
 - Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
 - Field allowlist diuji dengan seeded sensitive values untuk mendeteksi kebocoran.
 - Default participant response masked/minimal; full identity membutuhkan explicit permission, purpose, step-up dan audit.
-- Evidence object hanya private storage; tidak ada public URL atau unsigned permanent URL. Temporary KTP upload hanya melalui checkout context + participant slot dan write-only short-lived authorization.
+- Restricted Evidence dan bukti pembayaran/refund/lampiran keuangan hanya disimpan pada private storage; tidak ada public URL atau unsigned permanent URL. Upload bukti memakai authorization singkat yang terikat pada purpose dan resource. Tidak ada upload KTP atau upload authorization identitas pada checkout NUN V1.
 - Scanner unavailable/error tidak fail-open; hanya CLEAN evidence yang dapat di-claim.
-- SQL rollback mempertahankan temporary upload retryable dan tidak meninggalkan BookingParticipant/RestrictedEvidenceRecord parsial.
+- SQL rollback tidak meninggalkan BookingParticipant, Booking, PaymentObligation, CapacityAllocation, access grant, atau Outbox parsial. Checkout identitas tidak membuat upload intent atau evidence claim.
 - Cleanup menghapus expired unclaimed objects secara idempotent dan tidak pernah menghapus CLAIMED/Legal Hold evidence.
-- Restricted Evidence search, metadata read, dan file read diuji sebagai permission terpisah; role tanpa grant ditolak.
-- Evidence search selalu subject-scoped; global search, NIK search, dan bulk export tidak tersedia secara default.
-- File read memerlukan fresh step-up, purpose/reason, short-lived access, dan AuditEvent; signed URL/storage key tidak masuk log.
-- CMS/MediaAsset list/attach/delivery tidak dapat membaca atau mengaitkan RestrictedEvidenceRecord.
+- Jika instalasi mengaktifkan Restricted Evidence generik, search, metadata read, dan file read diuji sebagai permission terpisah; role tanpa grant ditolak. Capability ini tidak diaktifkan pada NUN V1.
+- Pada instalasi yang mengaktifkannya, evidence search selalu subject-scoped; tidak ada global listing, pencarian NIK, atau bulk export secara default.
+- File read Restricted Evidence yang diaktifkan memerlukan fresh step-up, purpose/reason, short-lived access, dan AuditEvent; signed URL/storage key tidak masuk log.
+- CMS/MediaAsset list/attach/delivery tidak dapat membaca atau mengaitkan RestrictedEvidenceRecord generik. NUN V1 tidak membuat RestrictedEvidenceRecord KTP.
 - AuditEvent append-only: UPDATE/DELETE ditolak oleh DB trigger/runtime grants.
 - Sensitive read/disclosure audit terjadi sebelum/bersama disclosure; audit failure fail-closed.
 - Data erasure/anonymization tidak menghapus financial records yang masih memiliki retention basis; Legal Hold mencegah deletion pada subject terkait.
 
-## 8. CMS, Catalog, and Media suite
+## 8. Rangkaian pengujian CMS, Catalog, dan Media
 
 - Draft edit tidak mengubah public revision.
 - Preview memerlukan permission dan tidak masuk public cache.
@@ -165,56 +341,288 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Unpublish menghentikan public visibility tetapi menyimpan history.
 - Media upload melalui quarantine dan scan; unscanned/rejected media tidak dapat dipublikasikan.
 - MediaAsset purpose immutable dan scoped; CMS_CONTENT hanya dapat diakses CMS, CATALOG_CONTENT hanya oleh Catalog, dan tidak satu pun dapat list/attach Payment, Refund, atau Expense assets.
-- Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, dan published relation valid.
-- RestrictedEvidenceRecord tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search.
-- All eight association INSERT/UPDATE guards reject the wrong purpose; payment/refund/expense proof binary reads require their own explicit permission and resource scope.
-- MediaAssetUploadIntent target must match Booking/RefundPayoutAttempt/Expense; financial intent cannot be claimed twice or attached to another resource; CMS/Catalog intents remain confined to their own purpose.
-- Migration backfills one CLAIMED intent per legacy financial source; legacy CMS/Catalog assets may remain without intent; same-purpose financial reuse is split per source record.
-- Upload authorization expiry blocks late upload; once object is verified UPLOADED, authorization expiry alone does not block claim; cleanup waits for uploaded_at + grace and confirms no association/legal hold.
-- Cross-purpose asset reuse is rejected; migration preflight flags ambiguous/unassociated assets and split-copy is checksum-preserving/idempotent.
+- Public delivery mensyaratkan CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, visibility PUBLIC, scan CLEAN, published relation valid, dan storage_deleted_at IS NULL.
+- RestrictedEvidenceRecord generik tidak memiliki MediaAsset association dan tidak dapat muncul pada CMS media search; NUN V1 tidak mengaktifkan penyimpanan foto KTP.
+- Baseline SG-008 memiliki sembilan MediaAsset association/reference paths dan 13 trigger yang diperiksa catalog assertion: lima purpose-association triggers, tiga asset/upload-intent lifecycle/immutability/visibility triggers, tiga financial-claim triggers, dan dua deferred integrity/claimed-source constraint triggers. Team Directory menambah purpose-association trigger keenam. Target typed `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS memerlukan migration additive; ini bukan purpose-association trigger baru. Pembacaan binary bukti payment/refund/exception/expense memerlukan permission dan resource scope masing-masing.
+- Target MediaAssetUploadIntent harus cocok dengan Booking/RefundPayoutAttempt/PaymentExceptionReturnPayoutAttempt/Expense; `REFUND_PROOF` untuk PaymentExceptionReturnPayoutAttempt hanya dapat di-claim pada payout attempt yang dimiliki exception yang sama dan difinalisasi sebagai RETURN_FUNDS; intent keuangan tidak dapat di-claim dua kali atau dipasang ke resource lain; intent CMS/Catalog tetap dibatasi pada purpose masing-masing.
+- Migration melakukan backfill satu intent CLAIMED per sumber keuangan legacy; asset CMS/Catalog legacy boleh tetap tanpa intent; reuse keuangan dalam purpose yang sama dipisah per record sumber.
+- Expiry otorisasi upload memblokir upload terlambat; setelah object diverifikasi UPLOADED, expiry otorisasi saja tidak memblokir claim; cleanup menunggu uploaded_at + masa tenggang dan memastikan tidak ada asosiasi/Legal Hold.
+- **MEDIA-CLEANUP-001 — state/schema parity:** cleanup hanya menerima EXPIRED/REVOKED intent; reservation atomik mengubahnya menjadi DELETING dengan delete_reserved_at; retry mempertahankan DELETING; konfirmasi exact-version absence mengubahnya menjadi DELETED dengan deleted_at dan MediaAsset.storage_deleted_at; state/timestamp CHECK dan transition trigger menolak kombinasi tidak valid.
+- **MEDIA-CLEANUP-003 — unified lock order:** concurrent upload completion, Expense/Refund claim, CMS/Catalog association, orphan cleanup, Finance archive reservation, and Legal Hold create/release use the documented lock orders; assert no reverse-order deadlock, no writer can bypass MediaAsset FOR UPDATE, and every committed pre-reservation association appears in the snapshot.
+- **MEDIA-CLEANUP-004 — irreversible reservation/retry:** once MediaAsset.storage_delete_reserved_at and Outbox reservation commit, reject cancellation/claim/association; ambiguous provider response retains intent DELETING and both reservation markers; retry targets the same pinned object version; only confirmed exact-version absence may set DELETED/storage_deleted_at; restore cannot clear either marker.
+- **MEDIA-CLEANUP-005 — Legal Hold delete-start boundary:** a hold committed before storage_delete_started_at prevents destructive I/O; a hold created during archive copy is detected after copy and preserves both copies; final hold check and delete-start marker serialize with hold creation; a later hold preserves verified archive and prevents any subsequent destructive target; missing/ambiguous legacy hold mapping is quarantine/no-action.
+- **MEDIA-CLEANUP-002 — claim/association/hold race:** claim atau CMS/Catalog association yang commit lebih dahulu membuat cleanup reservation gagal; reservation DELETING untuk orphan cleanup yang commit lebih dahulu menolak claim/association/read/delivery; Finance archive reservation tetap mengizinkan source-scoped proof read dari exact pinned live object sampai storage_delete_started_at, lalu hanya dari VERIFIED archive; CLAIMED Finance evidence tidak pernah masuk orphan cleanup; Legal Hold aktif atau tidak dapat diverifikasi membuat cleanup no-action/quarantine.
+- Reuse asset lintas purpose ditolak; migration preflight menandai asset ambigu/tidak terasosiasi dan split-copy mempertahankan checksum serta idempotency.
 - Slug collision/redirect diuji.
 - Package A/B/C maximum 3; code unique per product; inactive package tidak dapat dipesan.
 - Inclusion vs add-on arithmetic benar dan snapshot tidak berubah setelah master edit.
 - Meeting Point dan itinerary compatibility eksplisit; tidak ada implicit wildcard.
+
+### CAT-ITINERARY — acceptance tests
+
+- **CAT-ITINERARY-001 — create variant scope:** create hanya berhasil bila TravelProduct ada dan PricePackage dimiliki product yang sama; `duration_days > 0`; relasi composite product/package tetap konsisten. Package milik product lain ditolak tanpa row parsial.
+- **CAT-ITINERARY-002 — day/item integrity:** setiap day memiliki `day_number > 0` dan unik dalam variant; setiap item memiliki `sort_order >= 0` dan tetap berada di day/variant pemiliknya. Duplicate day number, nilai invalid, atau foreign child ID ditolak dan transaksi tidak meninggalkan tree parsial.
+- **CAT-ITINERARY-003 — optimistic update:** PUT memerlukan `expectedUpdatedAt`; update dengan versi terkini berhasil, sedangkan versi stale menghasilkan conflict deterministik. Penggantian tree days/items bersifat atomik dan tidak menimpa perubahan concurrent.
+- **CAT-ITINERARY-004 — read/manage authorization:** `catalog.itinerary.read` hanya dapat membaca variant dalam product/package scope; permission read tidak memberi hak create/update/deactivate. Actor di luar product scope menerima deny tanpa membocorkan resource.
+- **CAT-ITINERARY-005 — Meeting Point compatibility:** mapping Departure Open Trip hanya menerima Meeting Point yang diizinkan PricePackage dan itinerary variant yang cocok dengan TravelProduct serta PricePackage Departure. Ketidakcocokan ditolak dengan domain error yang sesuai; tidak ada implicit wildcard.
+- **CAT-ITINERARY-006 — configuration versus booking gate:** `itinerary_variant_id` boleh NULL selama konfigurasi Departure Meeting Point, tetapi Booking tidak dapat dibuat dari mapping yang belum memiliki itinerary variant wajib. Setelah variant valid dipilih, mapping dapat dipakai sesuai scope product/package.
+- **CAT-ITINERARY-007 — deactivation and historical references:** deactivate menandai variant tidak aktif dan tidak menghapus variant/day/item atau referensi historis. Variant nonaktif tidak dapat dipilih untuk konfigurasi/Booking baru; Booking dan Departure History lama tetap mempertahankan snapshot yang telah disimpan.
+- **CAT-ITINERARY-008 — snapshot isolation:** Open Trip Booking membekukan itinerary dari Departure + Meeting Point yang dipilih; edit/deactivate master variant setelah commit tidak mengubah snapshot Booking. Itinerary khusus Private Trip tetap berasal dari immutable Offer snapshot dan tidak dipaksa menjadi ItineraryVariant katalog publik.
+
 - Price calculation decimal/currency dan tamper resistance.
 - Template registry rejects unknown template/field/schema versions; templateVersion remains compatible with published revisions.
 - Page draft optimistic concurrency and partial unique one-draft invariant are enforced.
-- Publish validates expected revision, CLEAN/PUBLIC media association and owner pointers; concurrent publish has exactly one winner.
+- Publikasi memvalidasi revision yang diharapkan, asosiasi media CLEAN/PUBLIC, dan pointer owner; pada publikasi bersamaan hanya satu request yang boleh berhasil.
 - Audit/outbox failure rolls back publication; consumer failure retries without reverting committed publication.
 - Navigation/FAQ source edits do not alter public output until SiteConfiguration snapshot publish.
 - Media upload uses private quarantine, server-side object verification, authenticated scan; client cannot set CLEAN.
 - Gallery source records do not expose standalone public endpoint; only published revision associations render.
 - CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
 
-## 9. Booking, Payment, Scheduling suite
+### CAT-PUBLIC — acceptance tests
+
+- **CAT-PUBLIC-001 — destination list publication filter:** `GET /public/destinations` hanya mengembalikan destination yang dipublikasikan; draft/inactive/unpublished tidak bocor.
+- **CAT-PUBLIC-002 — destination detail relation isolation:** `GET /public/destinations/{slug}` hanya mengembalikan related products yang juga published; draft relation dan internal editing fields tidak ikut.
+- **CAT-PUBLIC-003 — product card publication:** `GET /public/travel-products` hanya menampilkan product dengan published revision dan package yang dapat dipesan; participation type dan experience label berasal dari data publik yang tervalidasi.
+- **CAT-PUBLIC-004 — safe starting price:** harga mulai hanya ditampilkan bila dapat dihitung dari package/policy yang valid dan terpublikasi; tidak ada seed price, angka contoh, atau nilai nol palsu ketika harga belum dikonfigurasi.
+- **CAT-PUBLIC-005 — published snapshot source:** `GET /public/travel-products/{slug}` membaca complete published revision snapshot; tidak melakukan join ke mutable editing records untuk response. Edit draft tidak mengubah output sampai publish berhasil.
+- **CAT-PUBLIC-006 — catalog media delivery:** media publik harus CATALOG_CONTENT + CLEAN + PUBLIC + terasosiasi pada TravelProductRevision published dengan usageRole valid; CMS_CONTENT, private, pending-scan, rejected, detached, atau stale-revision asset tidak pernah dideliver.
+- **CAT-PUBLIC-007 — package/itinerary compatibility:** detail publik menyajikan package/inclusion/itinerary dari published product snapshot, bukan membaca ulang status master mutable. Booking baru tetap hanya dapat memilih package/itinerary aktif dan kompatibel dengan Departure/Meeting Point; perubahan/deaktivasi master tidak menulis ulang snapshot publik atau Booking historis sebelum revision baru dipublikasikan.
+- **CAT-PUBLIC-008 — public data minimization:** response publik tidak memuat draft metadata, internal IDs yang tidak perlu, storage key, private URL, payment/refund/expense evidence, participant PII, atau data Admin.
+### PRICE-CALC — acceptance tests
+
+- **PRICE-CALC-001 — package slot uniqueness:** satu TravelProduct hanya dapat memiliki maksimum tiga slot package berkode A/B/C; code unik per product. Percobaan slot keempat atau duplikasi code ditolak secara deterministik.
+- **PRICE-CALC-002 — package bookability:** package yang belum dipublikasikan, inactive, atau berada di luar masa berlaku tidak ditampilkan sebagai pilihan publik dan ditolak saat Booking; label A/B/C tidak menyiratkan urutan harga atau tier.
+- **PRICE-CALC-003 — participant bounds:** jumlah peserta harus memenuhi `minParticipants` dan `maxParticipants` package; nilai di luar batas ditolak sebelum kapasitas/payment dibuat.
+- **PRICE-CALC-004 — inclusion versus add-on:** PackageInclusion adalah bagian dari harga paket dan dibekukan pada Booking snapshot; tidak diperlakukan sebagai AddOn berbayar atau dihitung dua kali. Perubahan inclusion master tidak mengubah Booking lama.
+- **PRICE-CALC-005 — Meeting Point eligibility:** Meeting Point hanya valid untuk package bila ada row PackageMeetingPointPrice yang cocok; ketiadaan row menolak pilihan walaupun MeetingPoint master aktif.
+- **PRICE-CALC-006 — full-price override and currency:** `fullPriceOverride` menggantikan harga penuh package, bukan menjadi surcharge; NULL memakai `price_packages.base_amount`. Currency row harus sama dengan currency package; mismatch ditolak.
+- **PRICE-CALC-007 — Departure Meeting Point adjustment:** default `price_adjustment` adalah nol. Nilai non-zero tidak boleh ditafsirkan otomatis sebagai per-peserta atau per-Booking; quote harus gagal dengan `PRICE_CONFIGURATION_INCOMPLETE` sampai basis penerapan eksplisit tersedia dalam konfigurasi/policy.
+- **PRICE-CALC-008 — AddOn ownership and scope:** AddOn hanya dapat dipetakan ke TravelProduct yang sah sebagai layanan pelengkap perjalanan; mapping lintas product/currency ditolak. Tidak ada alur merchandise, rental alat, atau AddOn mandiri.
+- **PRICE-CALC-009 — AddOn availability and quantity:** AddOn inactive/unavailable tidak dapat dipesan; quantity harus memenuhi min/max dan price override tidak boleh negatif atau berbeda currency dari sumber yang berlaku.
+- **PRICE-CALC-010 — authoritative calculation:** backend menghitung ulang total dari package, participant count, Meeting Point, dan AddOn yang valid; nominal/total dari browser tidak dipercaya. Decimal precision dan currency konsisten, tanpa floating-point arithmetic.
+- **PRICE-CALC-011 — stale catalog revalidation:** quote awal bukan reservasi; checkout mengulang validasi status/publikasi, periode, package, Meeting Point, AddOn, participant bounds, dan harga dari sumber server yang konsisten. Master yang sudah tidak bookable ditolak sebelum commit.
+- **PRICE-CALC-012 — commercial snapshot isolation:** Booking membekukan package, inclusion, harga/override, Meeting Point, AddOn, dan itinerary yang dipilih. Edit/deactivate master setelah commit tidak mengubah snapshot Booking atau nominal historis.
+
+### SCH-DEPARTURE — acceptance tests
+
+- **SCH-DEPARTURE-001 — create source and package boundary:** Departure Open Trip standar harus memiliki TravelProduct dan PricePackage yang cocok; Departure Private Trip khusus hanya dibuat dari konversi PrivateTripOffer yang diterima, bukan endpoint create Departure generik. Product/package mismatch ditolak.
+- **SCH-DEPARTURE-002 — schedule and capacity constraints:** `endsAt > startsAt`, `bookingOpensAt < bookingClosesAt <= startsAt`, capacity unit/total valid, dan initial allocated counter tidak melebihi capacity. Request invalid ditolak tanpa Departure parsial.
+- **SCH-DEPARTURE-003 — publish eligibility:** hanya Departure DRAFT yang dapat dipublikasikan sesuai transition allowlist dan validasi product/package, jadwal, serta capacity. Jangan mengasumsikan publish mewajibkan itinerary mapping; `itinerary_variant_id` boleh NULL selama konfigurasi dan menjadi gate sebelum Booking.
+- **SCH-DEPARTURE-004 — lifecycle ownership:** transisi Departure mengikuti DRAFT → PUBLISHED/CANCELLED dan PUBLISHED → CANCELLED/ABORTED/COMPLETED sesuai precondition. CANCELLED/ABORTED/COMPLETED terminal; IN_PROGRESS adalah status TripExecution, bukan Departure. ABORTED/COMPLETED hanya melalui lifecycle TripExecution.
+- **SCH-DEPARTURE-005 — optimistic schedule update:** PUT update mensyaratkan `expectedUpdatedAt`; stale version menghasilkan conflict dan tidak menimpa perubahan terbaru. Perubahan schedule/status yang tidak diizinkan ditolak.
+- **SCH-DEPARTURE-006 — capacity reduction guard:** update capacity tidak boleh menurunkan `capacity_total` di bawah active allocation; penolakan tidak mengubah counter atau ledger. Capacity counter dan allocation tetap satu sumber transaksi.
+- **SCH-DEPARTURE-007 — Meeting Point source boundary:** mapping Meeting Point hanya untuk Departure Open Trip dan harus cocok dengan product/package. Departure Private Trip menggunakan Meeting Point snapshot dari accepted Offer dan tidak membuat mapping package publik.
+- **SCH-DEPARTURE-008 — mapping integrity and booking gate:** setiap Departure/Meeting Point hanya memiliki satu mapping; Meeting Point harus eligible untuk package, currency harus cocok, dan itinerary variant harus cocok product/package. Variant boleh NULL saat konfigurasi tetapi Booking ditolak sampai mapping memenuhi requirement. Default `priceAdjustment` nol; non-zero tidak ditafsirkan tanpa basis policy eksplisit.
+- **SCH-DEPARTURE-009 — public availability isolation:** public departure list/detail hanya mengembalikan opsi aman untuk Departure PUBLISHED dalam booking window dan tidak membocorkan Booking, participant PII, allocation internals, atau Admin fields. Availability/capacity yang ditampilkan bersifat indikatif.
+- **SCH-DEPARTURE-010 — booking-time revalidation:** Booking mengulang validasi status, booking window, package, Meeting Point, itinerary, dan kapasitas dalam transaksi yang mengunci Departure. Availability yang stale tidak boleh menyebabkan oversell; counter dan allocation ledger commit/rollback bersama. Hubungkan dengan SCH-CAPACITY race tests.
+## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
 - Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
-- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; KTP_FRONT CLEAN upload, participant, Booking dan slot harus tetap cocok pada commit.
-- PostgreSQL DP CHECK boundary test membaca definisi production `payment_obligations_deposit_amount_ck` dari `pg_constraint` dan menerapkan ekspresi yang sama pada temporary probe: untuk amount_due 100.00, 49.99 ditolak, 50.00 dan 99.99 diterima, 100.00 dan NULL ditolak; FULL memakai 100% tanpa deposit amount. PaymentObligation bersifat agregat per Booking dan tidak terhubung ke pembayaran peserta individual.
+- Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; NIK peserta harus tervalidasi, terenkripsi, dimasking, dan tidak terekspos pada log/telemetry. Checkout tidak meminta foto/scan KTP.
+- Baseline `main` saat ini masih memiliki CHECK legacy `payment_obligations_deposit_amount_ck` yang mengizinkan rentang DP >=50% dan <100%; perilaku ini hanya dicatat sebagai kondisi lama, bukan target V1. Migration additive harus memperketat CHECK menjadi `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE. Uji target dengan `amount_due=100.00`: 50.00 diterima; 49.99, 50.01, 99.99, 100.00, dan NULL ditolak. FULL menggunakan 100% tanpa `deposit_amount`. PaymentObligation bersifat agregat per Booking. Preflight migration harus mendeteksi seluruh kewajiban legacy dengan `deposit_amount <> ROUND(amount_due * 0.50, 2)`; bila ada, migration berhenti tanpa mengubah nilai historis dan memerlukan rekonsiliasi eksplisit.
 - Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
 - Meeting Point dan itinerary snapshots konsisten.
-- FULL 100% atau satu DP agregat per Booking pada pilihan 50%, 60%, atau 70% + satu pelunasan seluruh sisa; nominal divalidasi server-side.
-- Satu Booking memiliki satu PaymentObligation; recognized payments, amountPaid, balanceDue, dan payment status dihitung secara agregat. Tidak ada payment allocation/status per peserta.
-- Submission, verification, PaymentTransaction, PaymentObligation status (`UNPAID`/`PARTIALLY_PAID`/`PAID`), dan Booking state (`PENDING_PAYMENT`/`CONFIRMED`/...) tidak disatukan. Booking `CONFIRMED` dapat bersamaan dengan PaymentObligation `PARTIALLY_PAID`.
-- Rejected submission dapat diajukan ulang; accepted stage tidak dapat diakui dua kali.
-- Under/overpayment masuk exception review.
+- FULL 100% atau satu DP agregat tepat 50% per Booking + satu pelunasan seluruh sisa; nominal DP dihitung server-side tanpa input persentase/nominal dari client.
+- Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat. Setiap transaksi terverifikasi dialokasikan ke peserta melalui ledger internal; total alokasi harus sama dengan transaksi sumber. Sisa kewajiban, paid-share, refund ceiling, dan forfeiture dihitung per peserta.
+- PaymentTransaction, PaymentObligation status (`UNPAID`/`PARTIALLY_PAID`/`PAID`), dan Booking state (`PENDING_PAYMENT`/`CONFIRMED`/...) tidak disatukan. Booking `CONFIRMED` dapat bersamaan dengan PaymentObligation `PARTIALLY_PAID`. PaymentSubmission/PaymentVerification hanya generic manual-payment extension dan tidak digunakan pada NUN V1 Midtrans.
+- Underpayment/overpayment masuk exception review yang ditinjau Admin; tidak boleh otomatis menandai pembayaran lunas atau mengubah kapasitas.
+- **PAY-MIDTRANS-001 — callback authenticity:** invalid signature/provider authenticity ditolak dan dicatat sebagai security event; tidak membuat PaymentTransaction, PaymentException, atau Booking transition.
+- **PAY-MIDTRANS-002 — provider event idempotency:** duplicate/replayed event dengan provider event/reference sama tidak membuat PaymentTransaction/allocation/Outbox kedua; same key with different canonical payload conflicts.
+- **PAY-MIDTRANS-003 — authoritative status:** pending/authorize/unknown/non-final provider status tidak diakui sebagai pembayaran sukses; Get Status API digunakan untuk rekonsiliasi status yang meragukan.
+- **PAY-MIDTRANS-004 — amount/currency/stage binding:** callback order/reference yang tidak cocok dengan Booking, PaymentObligation, payment stage, amount, atau currency ditolak atau masuk exception tanpa melunasi obligation.
+- **PAY-MIDTRANS-005 — provider timestamp:** received_at memakai timestamp transaksi provider tervalidasi, bukan waktu callback diterima; callback terlambat untuk pembayaran yang terjadi sebelum deadline tidak salah dianggap pembayaran terlambat.
+- **PAY-MIDTRANS-006 — expired Booking:** pembayaran yang benar-benar terjadi setelah instruksi expired atau callback untuk Booking EXPIRED/CANCELLED masuk PaymentException/reconciliation; tidak mengonfirmasi Booking atau reacquire capacity otomatis.
+- **PAY-MIDTRANS-007 — atomic recognition:** PaymentTransaction + participant allocations + obligation/Booking transition + idempotency/audit/outbox commit atomik; jumlah allocation sama dengan amount sumber.
+- **PAY-MIDTRANS-008 — no customer proof upload:** tidak ada public upload intent, PaymentSubmission, PAYMENT_PROOF MediaAsset, file storage, atau Admin binary proof access untuk transaksi Midtrans NUN V1.
+- **PAY-MIDTRANS-009 — Finance audit read:** payment.transaction.read hanya membaca transaksi provider yang diakui beserta provider/order reference, stage, amount, currency, receivedAt, dan status pengakuan; tidak mengubah transaksi atau membuka raw payload/secret/PII.
+- **PAY-MIDTRANS-010 — manual reconciliation boundary:** Admin hanya boleh melakukan rekonsiliasi provider-dashboard/API atas dana yang benar-benar diterima dengan reason/actor/time/reference/AuditEvent; screenshot/claim pelanggan tidak menjadi bukti dana.
+- **PAY-MIDTRANS-011 — instruction creation:** provider order reference dibuat server-side, unik, dan terikat pada tepat satu PaymentObligation + payment stage; client tidak dapat menentukan amount/currency/order ID.
+- **PAY-MIDTRANS-012 — instruction snapshot integrity:** payment method/display snapshot immutable setelah diterbitkan; hanya allowlisted customer-display fields yang disimpan; merchant secret, auth token, raw provider response/webhook, dan PII ditolak.
+- **PAY-MIDTRANS-013 — Booker display boundary:** hanya Booker dengan PublicBookingAccessGrant untuk Booking yang sama dapat membaca instruksi provider; reference saja atau cookie Booking lain ditolak.
+- **PAY-MIDTRANS-014 — transaction/instruction binding:** PaymentTransaction mengacu pada PaymentInstruction yang benar dan provider transaction reference unik; satu instruction/stage tidak menghasilkan transaksi yang diakui ganda.
+- **PAY-MIDTRANS-015 — signature-secret rotation:** notification signature hanya tervalidasi dengan Signature Secret Key aktif pada merchant/environment; secret tidak muncul di logs/config artifacts; rotasi dual-secret overlap bekerja dan secret lama ditolak setelah revoke.
+- **PAY-MIDTRANS-016 — durable webhook acknowledgement:** handler tidak mengembalikan 2xx sebelum provider event/inbox idempotency claim tersimpan durable; DB failure menghasilkan non-2xx; response cepat tidak menunggu provider API atau proses bisnis.
+- **PAY-MIDTRANS-017 — stable event identity and collision:** duplicate event identik di-ACK tanpa side effect; event/transaction reference sama dengan canonical payload berbeda masuk quarantine/security alert; dedupe key tidak bergantung received-at.
+- **PAY-MIDTRANS-018 — monotonic status:** PENDING/EXPIRE/CANCEL/DENY yang datang terlambat tidak menurunkan status SETTLEMENT/CAPTURE; callback out-of-order memicu Get Status API dan hanya state provider terkini yang dapat memengaruhi domain.
+- **PAY-MIDTRANS-019 — Get Status authority and scope:** server-side status lookup dicocokkan dengan merchant/environment/order/transaction ID/amount/currency/payment method; public client tidak dapat memanggil reconciliation atau memaksa paid.
+- **PAY-MIDTRANS-020 — provider timestamp semantics:** transaction_time dan settlement_time disimpan terpisah bila tersedia; received_at memakai timestamp provider yang menunjukkan status sukses/settled, bukan callback receive time atau waktu transaksi dimulai.
+- **PAY-MIDTRANS-021 — notification parser and transport:** HTTPS-only/no redirect, unknown additive JSON fields diabaikan aman, missing/malformed required fields ditolak, signature compare constant-time, dan raw body/secret tidak disimpan.
+- **PAY-MIDTRANS-022 — reconciliation worker safety:** pending/uncertain/missing-callback reconciliation dibatasi rate/concurrency, retry/backoff, idempotency, audit, dan tidak membuat PaymentTransaction ganda.
+- **PAY-TRANSACTION-READ-001..006:** list/detail scope, field minimization, permission separation, read-only behavior, sensitive-access audit, dan provider-event redaction sebagaimana kontrak transaction audit.
+- **PAY-TRANSACTION-READ-001 — scoped list:** transaction list hanya mengembalikan transaksi dalam Booking/obligation scope yang diizinkan; cross-Booking enumeration ditolak.
+- **PAY-TRANSACTION-READ-002 — detail minimization:** detail menampilkan provider/order reference, stage, amount, currency, receivedAt, dan status pengakuan; tidak menampilkan raw webhook payload, signature, credential, full NIK, atau storage key.
+- **PAY-TRANSACTION-READ-003 — permission separation:** `finance.read` atau `payment.obligation.read` saja tidak otomatis memberi akses transaction detail bila `payment.transaction.read` tidak diberikan.
+- **PAY-TRANSACTION-READ-004 — read-only:** endpoint list/detail tidak mengubah PaymentTransaction, PaymentObligation, Booking, allocation, PaymentException, atau Refund.
+- **PAY-TRANSACTION-READ-005 — audit sensitive access:** akses transaction detail yang ditetapkan sensitif menghasilkan AuditEvent teredaksi tanpa secret/PII berlebih; audit failure mengikuti fail-closed policy.
+- **PAY-TRANSACTION-READ-006 — no provider-event disclosure:** provider event/idempotency metadata yang dibaca Admin disanitasi; internal payload/signature/secret tidak pernah diekspos.
 - Cancellation request tidak otomatis cancel/release/refund.
 - Operator cancellation menyediakan pilihan 100% refund dana diterima atau no-cost reschedule.
-- Refund PAID hanya setelah successful payout aggregate dan proof/reference terpenuhi.
+- Refund PAID hanya setelah satu RefundPayout sukses dengan amount tepat sama dengan approved_amount serta proof/reference terpenuhi; payout kedua untuk Refund yang sama ditolak.
 - Failed payout tidak dihitung sebagai uang keluar.
-- Partial payout tetap disabled sampai disetujui NUN.
-- Expiry/reschedule/worker retry idempotent; policy yang belum final tidak diuji sebagai business default.
+- Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
+- Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
-## 10. Operations, Crew, Finance, and Outbox suite
+
+
+### 9.1 Pengujian RBAC, delegation, dan role lifecycle
+
+- **IAM-RBAC-001 — role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
+- **IAM-RBAC-002 — valid grant:** grant hanya untuk role existing yang secara eksplisit delegable dan target User INVITED/ACTIVE; current assignment terbentuk satu kali.
+- **IAM-RBAC-003 — delegation ceiling:** tolak grant bila actor tidak memiliki delegation allowlist atau role target membawa permission di luar delegation ceiling actor, termasuk privilege tidak langsung.
+- **IAM-RBAC-004 — self-target denial:** actor tidak dapat grant/revoke role pada akunnya sendiri atau memakai user lain untuk menaikkan permission dirinya.
+- **IAM-RBAC-005 — catalog protection:** Admin runtime tidak dapat create/update/delete Role, Permission, atau RolePermission; system role tidak dapat diubah/dihapus melalui API.
+- **IAM-RBAC-006 — revoke effectiveness:** setelah revoke commit, effective permission hilang pada request berikutnya; stale cache/session tidak mempertahankan akses.
+- **IAM-RBAC-007 — inactive target:** SUSPENDED/DISABLED/unknown user tidak dapat menerima grant atau memakai permission; tidak ada resource enumeration.
+- **IAM-RBAC-008 — concurrent grant:** grant identik paralel menghasilkan satu current assignment dan satu logical USER_ROLE_GRANTED AuditEvent; replay key sama mengembalikan hasil aman.
+- **IAM-RBAC-009 — grant idempotency conflict:** key sama dengan target/role/reason payload berbeda menghasilkan conflict; tidak membuat grant kedua.
+- **IAM-RBAC-010 — revoke idempotency:** revoke current grant menghapus assignment sekali; replay identik tidak menghidupkan atau menghapus assignment lain.
+- **IAM-RBAC-011 — step-up and reason:** grant/revoke ditolak untuk missing/stale step-up, missing reason, missing idempotency, atau wrong session freshness.
+- **IAM-RBAC-012 — atomic audit and scope:** AuditEvent failure membatalkan grant/revoke; actor di luar target/delegation scope ditolak tanpa perubahan permission.
+
+### 9.2 Pengujian AuditEvent envelope, integrity, dan redaction
+
+- **SEC-AUDIT-001 — human actor:** HUMAN event mewajibkan actor_user_id valid dan tidak menerima actor_reference sebagai pengganti.
+- **SEC-AUDIT-002 — workload actor:** SYSTEM_WORKER/PROVIDER/BOOTSTRAP event menggunakan actor_reference allowlisted dan actor_user_id NULL; tidak membuat User palsu.
+- **SEC-AUDIT-003 — actor envelope constraints:** kombinasi actor_type/actor_user_id/actor_reference yang tidak sah ditolak oleh database/application validation.
+- **SEC-AUDIT-004 — request/job correlation:** HTTP event mencatat server request_id; worker event membawa stable job/correlation reference tanpa menerima client-supplied spoofed identity.
+- **SEC-AUDIT-005 — action/entity taxonomy:** action code dan entity type mengikuti allowlist per domain; event menyebut actor, target entity, optional subject, outcome, dan timestamp.
+- **SEC-AUDIT-006 — RBAC before/after:** USER_ROLE_GRANTED/REVOKED merekam role code dan target User secara tepat; tidak menyimpan full User/Role object atau credential.
+- **SEC-AUDIT-007 — Finance audit payload:** Expense void, FinanceAdjustment, reconciliation, dan report export/download merekam reason, actor, target, amount/currency bila relevan, serta idempotency/job reference tanpa PII berlebihan.
+- **SEC-AUDIT-008 — secret redaction:** password/hash, session/cookie/token, TOTP/recovery code, encryption key/ciphertext, provider secret/raw payload, full NIK, evidence bytes, storage key, dan signed URL tidak muncul di AuditEvent.
+- **SEC-AUDIT-009 — payload allowlist:** before_data/after_data/metadata mengikuti schema per action, ukuran/depth limit, dan denylist; unknown sensitive keys ditolak atau dihapus.
+- **SEC-AUDIT-010 — reason/legal basis:** reason wajib untuk privilege change, Finance void/adjustment/reconciliation, sensitive read/disclosure; legal_basis_reference wajib hanya pada action yang secara policy memerlukannya.
+- **SEC-AUDIT-011 — denied/failed outcomes:** DENIED/FAILED event tidak mengubah state bisnis; response tidak membocorkan data target di luar scope.
+- **SEC-AUDIT-012 — fail-closed transaction:** kegagalan AuditEvent pada sensitive mutation membatalkan perubahan bisnis dalam transaction yang sama.
+- **SEC-AUDIT-013 — append-only enforcement:** runtime DB role dan defensive trigger menolak UPDATE/DELETE atas AuditEvent, termasuk lewat direct SQL runtime credentials.
+- **SEC-AUDIT-014 — audit read boundary:** audit.read diperlukan, filter allowlisted/pagination bounded, response sanitized; audit read tidak memberi akses ke evidence/secret atau kemampuan mutasi event.
+- **SEC-AUDIT-015 — audit-read access telemetry:** setiap request audit.read termasuk DENIED/FAILED menghasilkan satu record minimal pada security-access telemetry terpisah; telemetry tidak berisi event payload/hasil query/PII/secret dan tidak memanggil AuditRecordPort (no recursive event). Jika telemetry write gagal, endpoint audit read fail-closed.
+- **SEC-AUDIT-016 — telemetry integrity and retention:** telemetry memiliki append-only writer, integrity/sequence verification, least-privilege read, alert atas gap/tamper, dan retention/access policy terpisah; restore tidak boleh diam-diam menghapus atau memundurkan sequence telemetry.
+
+### 9.3 Pengujian invitation dan staff lifecycle
+
+- **IAM-USER-READ-001 — permission gate:** direktori staf hanya dapat dibaca dengan `identity.user.read`; missing/revoked permission ditolak.
+- **IAM-USER-READ-002 — allowlisted query:** filter status/role/email dan pagination menerima hanya parameter allowlist serta batas page/pageSize; invalid/oversized query ditolak.
+- **IAM-USER-READ-003 — response minimization:** response tidak memuat password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau PII yang tidak diperlukan.
+- **IAM-USER-READ-004 — lifecycle visibility:** status INVITED/ACTIVE/SUSPENDED/DISABLED ditampilkan secara konsisten tanpa membuka credential atau mengubah lifecycle melalui read endpoint.
+
+
+- **IAM-LIFE-001 — status allowlist:** hanya INVITED, ACTIVE, SUSPENDED, DISABLED; transisi mengikuti katalog lifecycle dan DISABLED terminal.
+- **IAM-LIFE-002 — invitation token storage:** token acak, hash-only, expiry-bound; plaintext tidak muncul pada DB, logs, AuditEvent, analytics, atau plaintext Outbox.
+- **IAM-LIFE-003 — invitation accept:** token valid terikat ke user/email; password setup, token consumption, email verification, status ACTIVE, dan AuditEvent atomik.
+- **IAM-LIFE-004 — invitation expiry/replay:** token expired, revoked, consumed, malformed, atau untuk target berbeda ditolak tanpa perubahan state.
+- **IAM-LIFE-005 — resend/revoke:** resend membatalkan token outstanding sebelumnya; revoke membuat token tidak dapat digunakan; concurrent resend/accept memiliki satu pemenang.
+- **IAM-LIFE-006 — invitation idempotency:** key/payload sama aman; key sama payload berbeda conflict; role assignment tidak dapat diselundupkan melalui invitation.
+- **IAM-LIFE-007 — no default credentials:** tidak ada default password, shared Owner, atau MFA secret bawaan; bootstrap harus authorized dan auditable.
+- **IAM-LIFE-008 — transition guard:** INVITED→ACTIVE hanya melalui invitation acceptance; ACTIVE→SUSPENDED/DISABLED; SUSPENDED→ACTIVE/DISABLED; DISABLED terminal.
+- **IAM-LIFE-009 — self-target denial:** actor tidak dapat suspend/disable akun sendiri; reactivation hanya untuk target SUSPENDED.
+- **IAM-LIFE-010 — step-up/reason/idempotency:** lifecycle mutation ditolak tanpa fresh TOTP step-up session yang sama, reason, atau Idempotency-Key.
+- **IAM-LIFE-011 — atomic audit:** kegagalan AuditEvent membatalkan perubahan User/invitation.
+- **IAM-LIFE-012 — concurrent transitions:** stale expected state/version dan request bersamaan tidak menghasilkan dua transisi yang bertentangan.
+- **IAM-LIFE-013 — email delivery safety:** secret invitation hanya dikirim ke target; retry memakai encrypted short-lived delivery envelope; tidak ada token pada telemetry.
+- **IAM-LIFE-014 — disabled terminal:** tidak ada endpoint reactivation untuk DISABLED; historis User dan referensi tidak cascade-delete.
+
+### 9.4 Pengujian session revocation dan authorization freshness
+
+- **IAM-SESSION-001 — revoke-all coverage:** semua session target dicabut, termasuk MFA_PENDING.
+- **IAM-SESSION-002 — atomic status/revocation:** suspend/disable, revoke sessions, AuditEvent berada dalam transaction boundary yang sama.
+- **IAM-SESSION-003 — old cookie denied:** cookie/token dari session revoked ditolak pada request berikutnya, lintas API instance.
+- **IAM-SESSION-004 — stale permission cache:** status dan permission cache invalidation/version check tidak mempertahankan akses setelah suspend/disable/revoke role.
+- **IAM-SESSION-005 — MFA challenge denied:** MFA_PENDING yang dicabut atau milik User non-ACTIVE tidak dapat menyelesaikan TOTP/recovery.
+- **IAM-SESSION-006 — reactivation does not restore:** SUSPENDED→ACTIVE tidak mengaktifkan session/cookie/challenge lama.
+- **IAM-SESSION-007 — idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
+- **IAM-SESSION-008 — refresh boundary:** tidak ada refresh-token endpoint V1; bila kelak ditambahkan, wajib memeriksa User status dan session revocation yang sama.
+
+### 9.5 Pengujian recovery-code rotation self-service
+
+- **IAM-MFA-ROTATE-001 — current-session ownership:** hanya full session milik current user yang dapat merotasi recovery code; MFA_PENDING, target user ID, dan staff RBAC permission tidak menjadi jalur otorisasi.
+- **IAM-MFA-ROTATE-002 — fresh same-session TOTP:** rotation memerlukan fresh TOTP step-up dari session yang sama; recovery-code login atau step-up pada session lain tidak memenuhi guard; freshness dikonsumsi setelah rotation.
+- **IAM-MFA-ROTATE-003 — atomic replacement:** seluruh unused code lama direvoke dan hash code baru disimpan dalam satu transaksi; AuditEvent wajib atomik; kegagalan transaksi mempertahankan set lama.
+- **IAM-MFA-ROTATE-004 — one-time disclosure and redaction:** plaintext set baru hanya dikembalikan sekali setelah commit; tidak masuk DB, log, AuditEvent, Outbox, telemetry, atau response berikutnya.
+- **IAM-MFA-ROTATE-005 — concurrent rotation:** dua request memakai freshness yang sama tidak dapat menghasilkan dua set valid; hanya satu rotation berhasil dan request berikutnya memerlukan fresh step-up baru.
+
+### 9.6 Pengujian Admin-assisted MFA recovery policy gate
+
+- **IAM-MFA-ADMIN-001 — no generic reset:** Admin tidak dapat reset/revoke credential melalui generic user update atau RBAC permission.
+- **IAM-MFA-ADMIN-002 — self-service separation:** Admin reset tidak menggunakan current-user recovery rotation atas target user.
+- **IAM-MFA-ADMIN-003 — identity verification:** workflow belum dapat diaktifkan sebelum independent target identity verification policy disetujui ZiroCraft.
+- **IAM-MFA-ADMIN-004 — dual-control gate:** enforce keputusan dual-control setelah policy ditetapkan; tidak menganggap satu operator cukup secara default.
+- **IAM-MFA-ADMIN-005 — session and enrollment safety:** setiap approved reset mencabut semua session dan mengharuskan re-enrollment satu kali dengan expiry; tidak ada bypass/default secret.
+- **IAM-MFA-ADMIN-006 — audit and notification:** actor, target, approver bila berlaku, reason, outcome, dan out-of-band notice dicatat tanpa secret.
+
+### 9.7 Pengujian password recovery dan password change
+
+- **IAM-PASS-001 — enumeration resistance:** request untuk email unknown, unverified, INVITED, ACTIVE, SUSPENDED, dan DISABLED menghasilkan response shape/status generik yang sama; timing tidak menjadi oracle yang praktis.
+- **IAM-PASS-002 — eligibility:** hanya User ACTIVE + email_verified_at yang menerima delivery; invitation acceptance tetap jalur untuk INVITED.
+- **IAM-PASS-003 — token storage/delivery:** reset token random 32-byte, SHA-256 hash-only, expiry-bound; plaintext tidak masuk DB/log/AuditEvent/analytics/Outbox plaintext/referrer/telemetry.
+- **IAM-PASS-004 — token expiry/single-use:** expired, consumed, revoked, malformed, atau salah User token ditolak tanpa perubahan password.
+- **IAM-PASS-005 — resend semantics:** request baru revoke token outstanding sebelumnya; hanya satu token outstanding per User.
+- **IAM-PASS-006 — atomic reset:** password_hash update, token consume, all-session revoke termasuk MFA_PENDING, dan AuditEvent satu transaksi; audit failure rollback seluruhnya.
+- **IAM-PASS-007 — concurrent confirmation:** dua confirm paralel menghasilkan tepat satu sukses; final password/session state konsisten.
+- **IAM-PASS-008 — MFA preservation:** reset password tidak menghapus TOTP credential/recovery codes; login berikutnya tetap MFA_REQUIRED.
+- **IAM-PASS-009 — no auto-login:** reset sukses tidak membuat session; user harus login ulang dan menyelesaikan MFA.
+- **IAM-PASS-010 — rate limit/origin:** request/confirm dilindungi durable account+IP rate limit, Origin/CSRF, no-store; tidak ada permanent lockout.
+- **IAM-PASS-011 — password policy:** minimum 12, maximum 128, no silent truncation, common/breached password deny bila checker tersedia; plaintext tidak dikirim ke pihak ketiga.
+- **IAM-PASS-012 — self-service only:** Admin tidak dapat reset password target user; reset/change selalu terikat pada self identity dan verified recovery context.
+- **IAM-PASS-013 — password change:** current password wajib benar; MFA-enabled user memerlukan same-session fresh TOTP step-up; all sessions revoked dan cookie clear.
+- **IAM-PASS-014 — password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext; anonymous request memakai SYSTEM_WORKER identity + HMAC scope dan tidak mengungkap account match.
+
+### 9.8 Pengujian first Owner bootstrap dan privileged-access recovery
+
+- **IAM-BOOT-001 — no public bootstrap:** tidak ada HTTP/public signup route untuk first Owner atau last-operator recovery.
+- **IAM-BOOT-002 — authorized deployment actor:** bootstrap hanya menerima authorized ZiroCraft deployment identity; event actor_type BOOTSTRAP, actor_user_id NULL, stable actor_reference.
+- **IAM-BOOT-003 — empty installation guard:** bootstrap hanya berhasil pada installation yang belum memiliki completion marker dan belum memiliki Owner grant aktif.
+- **IAM-BOOT-004 — fixed role assignment:** bootstrap hanya memberi role Owner yang berasal dari versioned deployment catalog; input tidak dapat memilih arbitrary role/permission.
+- **IAM-BOOT-005 — invitation/password separation:** bootstrap menghasilkan INVITED User + invitation token hash-only; password hanya dibuat oleh recipient melalui invitation acceptance.
+- **IAM-BOOT-006 — transaction/audit:** User, invitation, fixed Owner grant, completion marker, dan BOOTSTRAP AuditEvent atomik; audit failure rollback.
+- **IAM-BOOT-007 — idempotency/concurrency:** operation reference + payload sama idempotent; payload berbeda conflict; dua bootstrap paralel hanya satu sukses.
+- **IAM-BOOT-008 — secret hygiene:** email/token/password tidak muncul pada shell history, stdout/stderr, CI/deployment logs, DB plaintext, atau AuditEvent.
+- **IAM-BOOT-009 — forced MFA:** setelah invitation acceptance, Owner hanya dapat mengakses current-user MFA enrollment/verification dan logout/session endpoints; seluruh privileged Admin/business permission ditolak sampai TOTP credential verified.
+- **IAM-BOOT-010 — break-glass two-person:** last privileged operator recovery ditolak tanpa independent owner verification + requester/approver berbeda + valid time-bound authorization; tidak ada single-person bypass.
+- **IAM-BOOT-011 — recovery audit/post-review:** recovery tooling menulis immutable BOOTSTRAP AuditEvent, revokes all sessions, forces MFA re-enrollment, dan menyimpan post-event review reference tanpa secret.
+- **IAM-BOOT-012 — no direct credential mutation:** direct SQL password/MFA credential edits, dummy account, shared password, atau reopen bootstrap marker tidak menjadi supported recovery path.
+
+### 9.9 Pengujian restore Identity security state
+
+- **IAM-RESTORE-001 — session invalidation:** setelah restore snapshot apa pun, seluruh session termasuk MFA_PENDING ditolak; cookie lama tidak pernah valid kembali.
+- **IAM-RESTORE-002 — credential anti-rollback:** password/MFA credential generation, highest accepted TOTP counter, dan recovery-code consumption yang tercatat setelah restore point tetap berlaku; password lama, TOTP counter replay, dan recovery code yang telah dikonsumsi tidak dapat hidup kembali.
+- **IAM-RESTORE-003 — User/RBAC state:** User SUSPENDED/DISABLED dan role revoke yang tercatat setelah restore point tidak kembali aktif; grant/reactivation hanya diterapkan bila ada commit marker yang valid. Ambiguous intent fail-closed.
+- **IAM-RESTORE-004 — journal integrity/write-ahead:** missing journal, sequence gap, invalid signature/checkpoint, ambiguous commit, atau key loss menahan auth dan worker dalam quarantine; intent revoke/disable/consume menang konservatif, intent grant/reactivate/enroll/close tidak memberi privilege.
+- **IAM-RESTORE-005 — key recovery:** MFA envelope V1/V2 dapat didekripsi hanya dengan key version yang sah; restore memastikan key availability dan journal signing-key continuity. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback.
+
+## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
 
 - Manifest mengagregasi seluruh Booking pada Departure.
 - Manifest hanya menampilkan peserta terdaftar dari Booking CONFIRMED dan CapacityAllocation eligible; konfirmasi kehadiran tetap SOP NUN.
 - Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port; manifest hanya membaca Booking dan CapacityAllocation.
-- TripExecution start has no PRE_TRIP readiness dependency. Checklist template scope is ON_TRIP/POST_TRIP only; the database rejects PRE_TRIP templates. Departure crew roster CRUD is scoped, audited, and independent from execution-bound CrewAssignment; no automatic handoff, multi-role, overlap, or buffer engine is required.
+- Memulai TripExecution tidak bergantung pada readiness PRE_TRIP. Scope template checklist hanya ON_TRIP/POST_TRIP; database menolak template PRE_TRIP. CRUD roster kru Departure dibatasi scope dan diaudit. `CrewAssignment` yang terikat pada eksekusi hanya schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada actual/planned assignment lifecycle, confirmation, source link, handoff otomatis, multi-role, overlap, atau mesin buffer.
 - CrewProfile tidak otomatis menjadi staff account.
 - Departure History immutable dan tidak menyalin full NIK/evidence.
 - Finance read-only atas Booking/Payment source facts.
+
+### INT-OUTBOX — Outbox and Notification acceptance tests
+
+| ID | Area | Acceptance criteria |
+|---|---|---|
+| INT-OUTBOX-001 — atomic source commit | API + PostgreSQL | Source business mutation and OutboxMessage commit in one transaction; rollback leaves neither source mutation nor Outbox row; no worker can observe uncommitted event |
+| INT-OUTBOX-002 — concurrent worker claim | PostgreSQL concurrency | `FOR UPDATE SKIP LOCKED`/equivalent lease claim prevents two workers holding the same active lease; parallel workers can claim different eligible rows without starvation |
+| INT-OUTBOX-003 — lease expiry and reclaim | Worker + PostgreSQL | Crashed worker lease expires; another worker safely reclaims row; stale lease owner cannot mark a reclaimed row processed |
+| INT-OUTBOX-004 — at-least-once delivery deduplication | Worker/provider adapter | Provider timeout after successful send may retry; stable event/delivery idempotency prevents duplicate external effect where provider supports it; attempts remain recorded |
+| INT-OUTBOX-005 — bounded retry schedule | Worker | Retryable timeout/5xx uses bounded exponential backoff with jitter and maximum attempts/age; every attempt is append-only; no unbounded hot loop |
+| INT-OUTBOX-006 — permanent provider failure | Worker | Permanent 4xx follows failure taxonomy and reaches DEAD_LETTER/alert without mutating source business state |
+| INT-OUTBOX-007 — unknown schema/poison event | Worker | Unsupported event/schema version is rejected safely, redacted, dead-lettered and alerted; payload is never guessed or silently reinterpreted |
+| INT-OUTBOX-008 — controlled Admin replay | API + authorization | Replay requires `outbox.replay`, fresh MFA step-up, non-empty reason, `Idempotency-Key`, and DEAD_LETTER state; exact replay returns first result, changed payload conflicts, non-DEAD_LETTER returns `OUTBOX_NOT_REPLAYABLE`; event/payload/aggregate/deduplication identity remain immutable and AuditEvent commits atomically |
+| INT-OUTBOX-009 — worker identity and payload redaction | Security | Worker uses workload identity, not Admin session; Outbox Admin views and error fields redact PII, NIK, evidence, credentials, provider secrets and raw payload |
+| INT-OUTBOX-010 — template create/update validation | API + PostgreSQL | Create/update requires `notification.template.manage` and `Idempotency-Key`; `(code, channel)` uniqueness and channel/content allowlist enforced; PUT requires `expectedUpdatedAt`, stale value conflicts; exact replay does not duplicate AuditEvent |
+| INT-OUTBOX-011 — delivery and attempt history | API + PostgreSQL | One NotificationDelivery per OutboxMessage/normalized recipient/channel; attempt number unique and append-only; retry never overwrites prior attempt |
+| INT-OUTBOX-012 — notification privacy | API/security | Delivery list exposes recipient hash/masked value only; provider credentials and raw response payload are never returned; `notification.delivery.read` is separate from template permissions |
+| INT-OUTBOX-013 — channel activation boundary | Integration | EMAIL/IN_APP are initial automatic channels; WHATSAPP/SMS are disabled unless separately implemented/configured; NUN WhatsApp coordination remains manual |
+| INT-OUTBOX-014 — delivery failure isolation | Integration + PostgreSQL | Provider failure/dead-letter/replay never rolls back or mutates committed Booking/Payment/Operations source facts; retry/replay changes only delivery/outbox state and audit metadata |
+| INT-OUTBOX-015 — lease expiry/reclaim | Worker + PostgreSQL | Expired lease is reclaimable; stale worker cannot complete/update after lease ownership changes; DB time is authoritative |
+| INT-OUTBOX-016 — bounded retry and dead-letter | Worker | Transient failure uses bounded exponential backoff + jitter; default 12 attempts (configurable per adapter) leads to DEAD_LETTER and alert; no unbounded retry loop |
+| INT-OUTBOX-017 — ambiguous external outcome | Worker/provider adapter | Timeout after possible provider success performs idempotent retry or provider lookup before repeated side effect; duplicate external effect is prevented |
+| INT-OUTBOX-018 — replay after repair | API + worker | Admin replay only from DEAD_LETTER with permission, step-up, reason and Idempotency-Key; payload/event/dedupe key remain unchanged and domain guards re-run |
 - Expense void/adjustment append-only dan memiliki reason/audit.
 - Reconciliation tidak melebihi source transaction.
 - Outbox enqueue berada dalam source transaction; rollback tidak mengirim.
@@ -222,7 +630,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - At-least-once duplicate delivery tidak menghasilkan duplicate business effect.
 - Notification/provider outage tidak membatalkan source transaction yang telah commit.
 
-## 11. Test data and environment
+## 11. Data dan lingkungan pengujian
 
 - Gunakan fixture builder yang menghasilkan UUID/reference unik dan relasi valid.
 - Jangan menggunakan data peserta/PII nyata pada test; gunakan synthetic values.
@@ -232,7 +640,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Seed RBAC eksplisit per test; jangan mengandalkan role default implisit.
 - Uji multi-tenant tidak diperlukan dalam satu deployment NUN V1; isolasi deployment per klien tetap diuji di deployment/architecture layer.
 
-## 12. CI quality gates
+## 12. Gerbang kualitas CI
 
 CI pada main saat ini menjalankan lint, typecheck, test, build, Prisma validation/client generation, migration deployment, dan PostgreSQL catalog assertions. Pipeline belum memiliki separate formatting step; jangan mendokumentasikan format sebagai check aktif sampai workflow benar-benar menambahkannya.
 
@@ -247,7 +655,7 @@ Release gate minimum:
 6. Docs, traceability, lifecycle dan status implementasi diperbarui.
 7. Tidak ada critical/high vulnerability atau exception yang belum disetujui.
 
-## 13. Kriteria waiver
+## 13. Kriteria pengecualian
 
 Waiver test hanya boleh digunakan bila:
 - test tidak dapat dijalankan karena dependency eksternal yang tidak tersedia;
@@ -259,9 +667,350 @@ Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, 
 
 
 
-Schema-level test dependencies for SG-001 through SG-008 are specified in [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) and [Restricted Evidence dan Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md). The corresponding tests become required after each migration is approved and merged.
+Dependensi pengujian tingkat schema untuk SG-001 sampai SG-008 dijelaskan pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](./restricted-evidence-and-checkout-upload-contract.md). Pengujian terkait menjadi wajib setelah setiap migration disetujui dan digabung.
 
 
-## 14. Identity security PostgreSQL suite
+## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
 
 CI integration suite `identity-security.postgres.integration.spec.ts` menggunakan dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi oleh satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite ini berjalan ketika `DATABASE_URL` tersedia (CI menyediakan PostgreSQL 18.7). CI #181/#182 membuktikan suite lulus. Recovery-code single-use/rotation rollback dan Origin middleware behavior sudah tercakup; full NestJS/browser route E2E, session revocation lifecycle tambahan, dan encryption restore drill tetap production hardening.
+
+
+## 15. Uji penerimaan keputusan Owner — 9–10 Desember 2026
+
+### 15.1 Refund peserta dan pembatalan sebagian rombongan
+- Booking berisi lima peserta dengan pembayaran agregat harus dapat membatalkan satu peserta tanpa mengubah status empat peserta lain.
+- `BKG-CANCEL-013`: dua peserta berbeda mengajukan cancellation request PARTICIPANT bersamaan; keduanya boleh tersimpan dan tidak saling memblokir.
+- `BKG-CANCEL-014`: dua request aktif untuk peserta yang sama ditolak oleh partial UNIQUE; request yang sudah terminal dapat diikuti request baru bila masih eligible.
+- `BKG-CANCEL-015`: scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan pada Booking yang sama; uji race dengan Booking row lock dan kedua urutan kedatangan.
+- `BKG-CANCEL-016`: approval scope PARTICIPANT hanya mengubah peserta sasaran menjadi CANCELLED; Booking/peserta lain tetap aktif. H-3 mengubah peserta terkait menjadi FORFEITED tanpa refund.
+- `BKG-CANCEL-017`: approval scope BOOKING/PARTICIPANT tidak otomatis melepas CapacityAllocation; pelepasan hanya terjadi melalui aksi Admin terpisah dengan permission, alasan, audit, dan idempotency.
+- `BKG-CANCEL-018`: ketika seluruh BookingParticipant menjadi CANCELLED/FORFEITED melalui keputusan participant-level, Booking.status tetap pada status terakhir dan tidak ada workflow penutupan otomatis; manifest kosong untuk Booking tersebut, collectibleBalance nol, gross PaymentObligation/ledger historis tetap immutable, dan CapacityAllocation tidak dilepas/diubah otomatis. Booking hanya menjadi CANCELLED melalui scope BOOKING atau operator Departure cancellation yang sah.
+- Dua peserta berbeda boleh memiliki cancellation request PARTICIPANT aktif secara bersamaan; dua request aktif untuk peserta yang sama ditolak. Request scope BOOKING dan PARTICIPANT saling eksklusif di bawah Booking row lock.
+- Persetujuan scope PARTICIPANT mengubah hanya peserta sasaran menjadi CANCELLED; Booking dan peserta lain tetap aktif. Scope BOOKING membatalkan Booking sesuai policy.
+- Forfeiture H-3 mengubah peserta terkait menjadi FORFEITED tanpa membuat refund; status peserta terminal tidak dapat diaktifkan kembali otomatis.
+- Persentase refund dihitung dari nominal yang telah dibayarkan untuk peserta terkait, bukan dari total harga Booking.
+- Batas policy: H-14 atau lebih awal = 100%; H-13 sampai H-7 = 50%; di bawah H-7 sampai H-0 = 0%.
+- Uji DP tepat 50% dan FULL 100% untuk memastikan paid-share per peserta konsisten dengan total PaymentObligation agregat; request client yang menyertakan persentase/nominal DP harus ditolak.
+- Refund 50% harus menghasilkan partial refund yang valid, tidak melebihi paid-share peserta, dan hanya satu payout sukses untuk satu Refund.
+- Payout untuk Refund harus sama persis dengan `approved_amount`; dua completion sukses yang berjalan bersamaan atau payout kedua untuk `refund_id` yang sama hanya boleh menghasilkan satu payout, ditolak oleh constraint UNIQUE (`refund_id`); retry setelah attempt FAILED menggunakan attempt_number baru dan tetap hanya satu payout sukses.
+- Satu Refund peserta dapat merujuk sumber pembayaran DP dan BALANCE melalui join table; setiap sumber wajib memiliki alokasi transaksi untuk peserta yang sama, sumber lintas peserta ditolak, SUM(source_amount) per Refund harus sama dengan requested_amount; source_amount tidak boleh melebihi refundable net share allocation setelah reservation Refund aktif lain, dan total active commitments tidak boleh melampaui paid-share peserta.
+- Uji pembatalan peserta sebelum BALANCE dan setelah BALANCE: sumber transaksi refund hanya mencakup nominal yang benar-benar diterima untuk peserta tersebut.
+- Uji alokasi transaksi agregat ke peserta dengan pembulatan largest-remainder, tie-breaker stabil, replay idempoten, dan invariant jumlah alokasi = nominal transaksi sumber.
+- Uji under/overpayment: dana exception tidak boleh dialokasikan sebagai pembayaran yang diakui sebelum rekonsiliasi Admin yang diaudit.
+- Uji penggabungan beberapa receipt exception untuk memenuhi satu tahap dengan nominal tepat; satu PaymentTransaction dan beberapa PaymentExceptionApplication harus commit atomik.
+- Uji RETURN_FUNDS dengan payout reference dan bukti `REFUND_PROOF` yang diunggah melalui intent milik PaymentException yang sama; penautan asset lintas exception harus ditolak. Uji pembacaan binary dengan permission `payment.exception.proof.read`, step-up terbaru, alasan, dan audit. Uji CLOSE_DUPLICATE/CLOSE_INVALID, event provider duplikat, signature tidak valid, serta larangan aktivasi ulang otomatis pada Booking EXPIRED.
+- Uji batch adjustment append-only: minimal dua peserta berbeda, jumlah delta nol, satu Booking/transaksi sumber, saldo net peserta tidak negatif, total alokasi tetap sama dengan transaksi sumber, batch atomik/idempoten, dan ledger alokasi lama tidak berubah. Uji single-sided/non-zero-sum batch harus ditolak.
+- Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
+
+### 15.2 Forfeiture H-3, expiry instruksi awal, dan worker Booking
+
+- Peserta ACTIVE yang masih memiliki remainingAmount saat H-3 berubah menjadi FORFEITED; slot dan paid-share hangus tanpa refund, unpaid remainder tidak lagi ditagih, peserta lain yang telah lunas tetap ACTIVE.
+- Peserta lain dalam Booking yang sama tetap aktif bila kewajibannya terpenuhi.
+- H-0 cancellation menghasilkan refund 0%, status peserta terminal, dan slot hangus.
+- Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
+- Callback/payment yang terlambat tidak boleh mengaktifkan kembali peserta atau Booking secara otomatis.
+- Pastikan atribusi paid-share, rounding, forfeiture, dan rekonsiliasi agregat tidak membuat total alokasi peserta melebihi PaymentTransaction/PaymentObligation.
+- **BKG-LIFECYCLE-001 — initial instruction deadline:** sebelum PaymentInstruction.valid_until (issued_at + 15 menit), worker tidak mengubah Booking, instruction, atau allocation. Setelah deadline tanpa pembayaran tepat waktu yang diakui, Booking menjadi EXPIRED, instruction awal ACTIVE menjadi REVOKED, dan CapacityAllocation ACTIVE menjadi RELEASED dalam satu transaksi.
+- **BKG-LIFECYCLE-002 — exactly-once expiry:** worker diulang atau berjalan paralel; Booking hanya ditransisikan sekali, allocation counter berkurang sekali, serta satu set BookingStatusHistory/AuditEvent/Outbox yang konsisten tercatat.
+- **BKG-LIFECYCLE-003 — authenticated provider time:** callback yang diterima setelah deadline tetapi memiliki provider transaction timestamp terautentikasi sebelum deadline tidak salah diklasifikasikan sebagai late payment. Jika Booking sudah EXPIRED dan allocation RELEASED, tidak ada reaktivasi atau reacquisition otomatis; kasus direkonsiliasi Admin.
+- **BKG-LIFECYCLE-004 — genuinely late/ambiguous payment:** timestamp provider setelah deadline atau bukti waktu tidak tepercaya masuk PaymentException/reconciliation; tidak membuat Booking CONFIRMED, tidak mengubah PaymentObligation menjadi PAID, dan tidak mengambil kapasitas kembali otomatis.
+- **BKG-LIFECYCLE-005 — H-3 participant forfeiture:** pada H-3, hanya BookingParticipant ACTIVE dengan remainingAmount > 0 menjadi FORFEITED; paid-share hangus, unpaid remainder dikeluarkan dari collectibleBalance, peserta yang telah lunas tetap ACTIVE, dan tidak dibuat Refund.
+- **BKG-LIFECYCLE-006 — idempotency/concurrency:** expiry worker yang berjalan paralel atau berlomba dengan payment verification menghasilkan satu transisi Booking, satu pelepasan allocation, dan satu set history/audit/outbox; H-3 worker yang berjalan paralel atau berlomba dengan cancellation/payment verification menghasilkan satu state peserta yang sah tanpa double forfeiture/refund, dan tidak pernah melepas CapacityAllocation otomatis.
+- **BKG-LIFECYCLE-007 — BALANCE deadline separation:** instruksi BALANCE tidak mewarisi expiry 15 menit instruksi awal. H-3 adalah deadline pelunasan peserta, bukan instruksi expiry baru; worker tidak mengubah Booking menjadi EXPIRED hanya karena instruksi BALANCE berumur 15 menit.
+
+### 15.3 Reschedule Booking
+
+- Reschedule atas permintaan pelanggan memindahkan seluruh Booking dan semua peserta; pemindahan sebagian peserta tidak didukung V1.
+- Maksimal satu pemindahan Departure per Booking; permintaan pelanggan yang diterima setelah batas H-7 sebelum jadwal awal ditolak. RESCHEDULE dari pembatalan operator memakai resolution operator dan batas satu pemindahan yang sama.
+- Target harus kompatibel pada product/participation type/capacity unit, menyediakan Meeting Point yang sama, dan memiliki kapasitas.
+- Harga, snapshot, dan PaymentObligation tetap; tidak ada charge/refund selisih atau repricing.
+- Uji alokasi tujuan lebih dahulu; jika tujuan penuh atau gagal, transaksi rollback dan alokasi asal tetap ACTIVE.
+- Uji allocation_sequence 1 untuk alokasi awal dan 2 untuk satu pemindahan; pemindahan kedua ditolak dan tidak membuat sequence ketiga.
+- Uji replay idempotency, konflik key sama dengan payload berbeda, dua reschedule bersamaan, dan audit aktor/alasan/Departure asal-tujuan.
+- **BKG-RESCHEDULE-001 — authorization and command boundary:** hanya Admin dengan booking.reschedule.manage, fresh MFA step-up, reason, dan Idempotency-Key dapat mencatat permintaan pelanggan; pelanggan tidak memiliki endpoint mutasi reschedule langsung.
+- **BKG-RESCHEDULE-002 — customer policy:** CUSTOMER_REQUEST hanya diterima ketika Departure asal PUBLISHED dan permintaan diterima paling lambat H-7; target harus sesuai product/participation type dan Meeting Point compatibility serta memiliki kapasitas.
+- **BKG-RESCHEDULE-003 — whole Booking and terminal participants:** semua peserta dan Booking dipindahkan bersama; peserta CANCELLED/FORFEITED tetap terminal dan tidak masuk manifest tujuan; participant_count/capacity snapshot tidak dikurangi.
+- **BKG-RESCHEDULE-004 — commercial immutability:** harga, BookingPriceSnapshot, refund-policy snapshot, add-on snapshot, dan PaymentObligation tidak berubah; tidak ada biaya tambahan, repricing, atau refund selisih.
+- **BKG-RESCHEDULE-005 — shared one-time limit:** setelah satu reschedule customer atau operator digunakan, jalur lain tidak dapat melakukan pemindahan kedua; operator path harus berasal dari DepartureCancellationResolution yang sah.
+- **BKG-RESCHEDULE-006 — rollback and replay:** target penuh, stale source, atau forced failure tidak mengubah Booking/source allocation/counter; replay idempotent mengembalikan hasil pertama dan payload berbeda konflik.
+
+### 15.4 Snapshot komersial Booking
+
+- **BKG-SNAPSHOT-001 — Open Trip source snapshot:** saat Open Trip checkout commit, Booking menyimpan product/package, harga efektif, currency, Meeting Point, itinerary, add-on, terms, dan refund-policy snapshot yang berasal dari pilihan/konfigurasi yang tervalidasi pada transaksi tersebut.
+- **BKG-SNAPSHOT-002 — Private Trip source snapshot:** saat Offer diterima, Booking mengambil nilai komersial dari Offer SENT yang diterima dan membekukan harga, currency, participant_count, Meeting Point, itinerary, line items, terms, dan policy yang disepakati; bukan membaca ulang harga master publik.
+- **BKG-SNAPSHOT-003 — master revision isolation:** perubahan atau publikasi baru pada Product, PricePackage, MeetingPoint, itinerary, add-on, atau refund policy setelah Booking commit tidak mengubah snapshot Booking yang sudah ada.
+- **BKG-SNAPSHOT-004 — atomicity and immutability:** kegagalan checkout/Offer acceptance me-rollback Booking, participant, snapshot, PaymentObligation, dan CapacityAllocation bersama-sama; snapshot historis tidak dapat diedit/dihapus melalui Admin API atau mutasi master.
+- **BKG-SNAPSHOT-005 — participant roster freeze:** setelah Booking commit, tidak ada API/use case untuk menambah, mengganti, atau menghapus BookingParticipant; `participant_count` dan allocation participant snapshot tetap. CANCELLED/FORFEITED hanya mengubah lifecycle/eligibility, bukan participant snapshot, capacity units, atau slot peserta lain.
+- Uji source-to-snapshot currency/amount consistency dan pastikan nilai Open Trip serta Private Trip tidak tercampur atau diambil dari source revision yang salah.
+### 15.5 Input NIK tanpa unggahan KTP
+- Checkout berhasil tanpa file identitas.
+- NIK divalidasi sebagai string 16 digit; angka nol di depan tidak hilang.
+- NIK disimpan terenkripsi, dimasking pada response/tampilan, dan tidak muncul di log, analytics, tracing, atau error telemetry.
+- API/UI tidak menyediakan endpoint, tombol, upload intent, scanner status, atau penyimpanan foto KTP.
+- Legacy upload KTP schema guard masih ada pada baseline `main` dan wajib dihapus melalui migration additive sebelum runtime checkout diaktifkan; test migrasi harus membuktikan constraint/trigger KTP_FRONT tidak lagi berlaku.
+
+### 15.6 Integrasi Midtrans
+- Sandbox menguji instruksi FULL, DEPOSIT, BALANCE, webhook signature, duplicate/replay, out-of-order, amount/currency mismatch, expiry, dan callback terlambat.
+- Browser redirect atau response frontend tidak dapat mengubah status pembayaran.
+- Merchant secret tidak pernah muncul di frontend, repository, atau log.
+- Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
+- Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
+
+
+## PAY-RECON — Payment source reconciliation acceptance tests
+
+- **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException receipt/application queue as a standalone source, and unapplied receipt. A finalized PaymentExceptionResolution RETURN_FUNDS is accepted only through the separate PAYMENT_EXCEPTION_RETURN source type, never as inflow.
+- **PAY-RECON-002 — canonical outgoing sources:** accept successful RefundPayout for normal refund outflow, VERIFIED RefundPayoutException for exceptional refund cash-out, and finalized PaymentExceptionResolution RETURN_FUNDS for exception-return outflow; reject PENDING/FAILED/UNKNOWN/EXTERNAL_DUPLICATE attempts without a VERIFIED exception, PENDING_REVIEW/REJECTED RefundPayoutException, non-return resolutions, and duplicate counting of linked attempt/source facts.
+- **PAY-RECON-003 — typed source identity:** require exactly one source type/FK pair; reject mismatched type, both FKs, neither FK, missing source, and cross-installation/source scope.
+- **PAY-RECON-004 — statement-line uniqueness:** same provider/account/statement-line tuple cannot be attached to a second source or ReconciliationRecord, including concurrent requests.
+- **PAY-RECON-005 — idempotency and conflict:** identical replay returns first record; same statement-line identity with changed amount/currency/source/payload returns conflict and creates no second match.
+- **PAY-RECON-006 — amount/currency ceiling:** positive amount and matching currency required; partial match allowed; cumulative reconciled amount cannot exceed the selected canonical source amount under its source-row lock: PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, or finalized PaymentExceptionResolution RETURN_FUNDS.
+- **PAY-RECON-007 — discrepancy isolation:** unmatched, duplicate, amount mismatch, date mismatch, or wrong currency creates discrepancy/audit finding only; no PaymentTransaction, RefundPayout, Booking, PaymentObligation, Refund, or cash-recognition mutation.
+- **PAY-RECON-008 — immutable correction:** no update/delete; unmatch/reversal and re-match require explicit new audited/idempotent records and a distinct or formally released statement-line identity.
+- **PAY-RECON-009 — exception return source:** finalized PaymentExceptionResolution RETURN_FUNDS can be selected as the one PAYMENT_EXCEPTION_RETURN source; pending/failed attempts and non-return resolutions are rejected.
+- **PAY-RECON-010 — exception return ceiling:** currency/amount match and cumulative reconciliation ceiling are enforced under resolution source lock.
+- **PAY-RECON-011 — duplicate refund cash-out source:** only VERIFIED RefundPayoutException may be selected as REFUND_PAYOUT_EXCEPTION; PENDING_REVIEW/REJECTED or EXTERNAL_DUPLICATE attempt without verified exception is rejected.
+- **PAY-RECON-012 — duplicate refund cash-out ceiling:** source row and statement-line identity are locked atomically; currency must match and cumulative unreversed matches cannot exceed verified exception amount.
+- **PAY-RECON-013 — full reversal only:** append one immutable reversal for the exact original amount under source/original-match locks; partial, duplicate, stale-scope, or missing reason/evidence/idempotency reversal is rejected.
+- **PAY-RECON-014 — statement-line identity remains reserved:** reversal does not free provider/account/line tuple; rematch requires a new statement-line identity and cannot mutate/delete original.
+
+## FIN-RECON — Finance reconciliation acceptance tests
+
+- **FIN-RECON-001 — source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, VERIFIED RefundPayoutException exceptional refund cash-outs, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
+- **FIN-RECON-002 — exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
+- **FIN-RECON-003 — statement reference deduplication:** provider + settlement account + statement line is unique and protected against concurrent claims.
+- **FIN-RECON-004 — replay behavior:** exact replay is idempotent; altered payload on same statement identity is a conflict.
+- **FIN-RECON-005 — cumulative source ceiling:** concurrent partial matches cannot exceed the canonical source amount.
+- **FIN-RECON-006 — payout eligibility:** only successful RefundPayout counts; failed/pending attempts never enter outgoing reconciliation or cash totals.
+- **FIN-RECON-011 — exception return outflow:** finalized PaymentExceptionResolution RETURN_FUNDS is a separately labelled outgoing-cash sub-metric; pending/failed return attempts are excluded.
+- **FIN-RECON-012 — exception return reconciliation isolation:** reconciliation match amount is a control metric only and never adds a second cash-out recognition beside its finalized RETURN_FUNDS source.
+- **FIN-RECON-013 — duplicate refund transfer cash-out:** only VERIFIED RefundPayoutException is a typed exceptional refund cash-out source; PENDING_REVIEW/REJECTED and EXTERNAL_DUPLICATE attempt alone are not cash facts; reconciliation is capped by exception amount and separately reported from canonical RefundPayout.
+- **FIN-RECON-007 — exception receipt non-duplication:** PaymentException receipt is not separately counted after application into PaymentTransaction; unresolved exception remains a separate unapplied-receipt measure.
+- **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction, RefundPayout, VERIFIED RefundPayoutException, and finalized exception-return resolution once each in separate cash metrics; never add linked ReconciliationRecord or payout attempt amounts.
+- **FIN-RECON-009 — discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
+- **FIN-RECON-010 — authorization and audit:** reject cross-source/account scope, unauthorized read/create/reverse, stale/missing required step-up, and missing reason/evidence; audit successful matching, reversal, import, export, and sensitive reference access.
+- **FIN-RECON-014 — reversal accounting:** source ceiling is calculated from unreversed match amounts; a full reversal releases exactly the original amount without creating/removing cash or source facts.
+- **FIN-RECON-015 — import provenance:** system import is workload-only and requires batch/row reference, canonical payload hash, workload identity, and idempotency; missing/partial provenance or Admin invocation is denied.
+- **FIN-RECON-016 — permanent line identity:** reversal never releases statement-line uniqueness; corrected rematch uses a new line identity.
+
+
+## FIN-OVERVIEW — Finance overview acceptance tests
+
+- **FIN-OVERVIEW-001 — Booking value is not cash:** Booking value uses Booking price snapshot and selected Booking status scope; never label it as revenue or add it to recognized inflow.
+- **FIN-OVERVIEW-002 — recognized inflow:** count each committed PaymentTransaction exactly once using received_at; exclude PaymentSubmission, PaymentException receipt, raw provider event, and ReconciliationRecord.
+- **FIN-OVERVIEW-003 — successful refund outflow:** count each RefundPayout exactly once using paid_at; exclude Refund requested/approved amount and every non-successful RefundPayoutAttempt state (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE). Show VERIFIED RefundPayoutException separately using transferred_at and finalized PaymentException RETURN_FUNDS separately using resolved_at; exclude PENDING_REVIEW/REJECTED exceptions and non-finalized return attempts.
+- **FIN-OVERVIEW-004 — outstanding obligation:** calculate collectible outstanding as `SUM(BookingParticipant.remainingAmount)` for ACTIVE participants only, scoped to payable Booking/PaymentObligation state. Do not use gross `PaymentObligation.amount_due - committed PaymentTransaction total` after participant CANCELLED/FORFEITED; unpaid terminal-participant shares are not collectible. Keep gross obligation/payment coverage as a separate historical/status fact, exclude terminal/non-payable obligations, and never treat outstanding as cash.
+- **FIN-OVERVIEW-005 — expense measure:** sum RECORDED Expense by occurred_at; exclude VOIDED rows and do not include attachment rows as expense facts.
+- **FIN-OVERVIEW-006 — FinanceAdjustment separation:** show signed FinanceAdjustment total separately by currency/created_at; do not add it to cash, refund, Expense, Booking value, or outstanding obligation.
+- **FIN-OVERVIEW-007 — PaymentException queue:** show count/amount by current status; OPEN/UNDER_REVIEW queue is not cash, and CLOSE_DUPLICATE/CLOSE_INVALID terminal resolutions must not be misclassified as unresolved cash or outflow.
+- **FIN-OVERVIEW-008 — currency/date/join safety:** group by currency, apply each metric's own date basis, and aggregate one-to-many sources before joins so allocations/attachments/reconciliation matches cannot multiply source amounts.
+
+## FIN-EXPENSE — Expense lifecycle acceptance tests
+
+- **FIN-EXPENSE-001 — create validation:** require active category, positive amount, explicit ISO currency, occurred_at, and valid description length; reject inactive/missing category.
+- **FIN-EXPENSE-002 — idempotent creation:** same Idempotency-Key and payload returns the original Expense; changed payload conflicts and creates no duplicate.
+- **FIN-EXPENSE-003 — immutable expense facts:** amount, currency, category, occurred_at, description, creator, and attachment identity cannot be silently edited after creation.
+- **FIN-EXPENSE-004 — one-way void:** only RECORDED may transition to VOIDED; require non-empty reason, actor, timestamp, and fresh step-up per policy.
+- **FIN-EXPENSE-005 — void metadata:** VOIDED requires voided_at, voided_by_user_id, and void_reason; metadata cannot be altered or cleared.
+- **FIN-EXPENSE-006 — concurrent void:** concurrent/replayed void requests produce one terminal void fact and one logical AuditEvent; no second void/re-activation.
+- **FIN-EXPENSE-007 — atomic audit:** if AuditEvent/void persistence fails, the state transition rolls back; unauthorized/missing reason/step-up does not mutate Expense.
+- **FIN-EXPENSE-008 — category history:** deactivating a category blocks new Expense creation but does not alter historical Expense/category snapshots.
+- **FIN-EXPENSE-009 — attachment binding:** attachment must be CLEAN, RESTRICTED, purpose EXPENSE_ATTACHMENT, and claimed once by the exact Expense; cross-Expense reuse is rejected.
+- **FIN-EXPENSE-010 — voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, reasoned, and audited.
+- **FIN-EXPENSE-011 — attachment-claim/void race:** concurrent upload-intent claim and void serialize on the Expense row; claim succeeds only if it commits while Expense is RECORDED; after VOIDED, new claim is rejected; a previously claimed attachment remains bound and private.
+
+## FIN-ADJUSTMENT — FinanceAdjustment acceptance tests
+
+- **FIN-ADJUSTMENT-001 — signed non-zero amount:** accept positive/negative non-zero amount with explicit currency; reject zero and unsupported precision/range.
+- **FIN-ADJUSTMENT-002 — actor and reason:** require authorized actor and non-empty reason; record immutable created_at and AuditEvent.
+- **FIN-ADJUSTMENT-003 — reporting-only isolation:** adjustment never creates or changes PaymentTransaction, RefundPayout, Refund, Expense, Booking, PaymentException, or ReconciliationRecord and never affects recognized cash/expense totals.
+- **FIN-ADJUSTMENT-004 — source pointer scope:** reference_type/reference_id is validated against allowed operational context and caller scope; it is not a write-through FK or source mutation capability.
+- **FIN-ADJUSTMENT-005 — exact reversal:** reversal links original, has exact opposite amount, same currency/reference, and new reason/actor; original row remains immutable.
+- **FIN-ADJUSTMENT-006 — one reversal only:** partial-index/transaction guard rejects second or concurrent reversal for same original.
+- **FIN-ADJUSTMENT-007 — idempotency:** exact replay returns first adjustment; same key with changed payload conflicts.
+- **FIN-ADJUSTMENT-008 — authorization and audit:** reject unauthorized, cross-scope, missing step-up, and missing reason; audit creation and reversal.
+- **FIN-ADJUSTMENT-009 — concurrent reversal serialization:** lock original FinanceAdjustment before eligibility check; two concurrent reversals yield exactly one immutable opposite row and one AuditEvent; second request returns the existing result only for an exact idempotent replay, otherwise conflicts; no source row is mutated.
+- **FIN-ADJUSTMENT-010 — mandatory idempotency:** reject create/reversal without Idempotency-Key; same key+payload returns the first row, changed payload conflicts; no system-import exemption exists in V1.
+
+## FIN-REPORT — Finance reporting/export acceptance tests
+
+- **FIN-REPORT-001 — report key/filter allowlist:** reject unknown report keys, unsupported filters, raw SQL/query fragments, and unbounded export requests.
+- **FIN-REPORT-002 — metric date basis:** apply each metric's own timestamp independently: Booking.created_at; PaymentTransaction.received_at; RefundPayout.paid_at; RefundPayoutException.transferred_at; PaymentExceptionResolution.resolved_at; PaymentException.received_at/current status; PaymentObligation due-date basis; Expense.occurred_at; FinanceAdjustment.created_at; and ReconciliationRecord.reconciled_at. Export date_basis_snapshot must preserve these definitions.
+- **FIN-REPORT-003 — currency isolation:** report groups by currency and never sums unlike currencies or applies implicit FX.
+- **FIN-REPORT-004 — no row multiplication:** one-to-many allocations, payout attempts, attachments, exception applications, and reconciliation rows cannot multiply canonical source amounts.
+- **FIN-REPORT-018 — consistent snapshot under concurrent void:** multi-query overview/export runs in read-only REPEATABLE READ with one database snapshot and `data_as_of`; a void committed before snapshot start is excluded from RECORDED expenses, while a void committed after snapshot start does not change that export; no report query holds row locks or spans storage I/O.
+- **FIN-REPORT-005 — source/metric semantics:** Booking value, outstanding obligations, recognized inflow, refund outflow, Expense, FinanceAdjustment, exception queue, and reconciliation status remain distinct measures.
+- **FIN-REPORT-006 — export metadata:** persist actor, report key, normalized filters, date basis, currency, format, row count, created_at, and AuditEvent.
+- **FIN-REPORT-007 — export idempotency:** identical request replay returns original export job; changed filters/format under same key conflicts.
+- **FIN-REPORT-008 — PII minimization:** default exports omit NIK/full participant identity, evidence binary, provider secrets, and unnecessary personal fields.
+- **FIN-REPORT-009 — step-up and download scope:** sensitive export requires policy step-up/approval; download is separately authorized and scoped.
+- **FIN-REPORT-010 — audit lifecycle:** audit export creation, approval, generation outcome, and download; failed generation must not leak partial output.
+
+
+### Additional FIN-REPORT export-job persistence tests
+
+- **FIN-REPORT-011 — persisted export job:** create FinanceReportExportJob with immutable normalized filter/date/currency/report/format snapshot; job status transitions QUEUED→RUNNING→SUCCEEDED/FAILED and expiry is recorded.
+- **FIN-REPORT-012 — private artifact lifecycle:** output stored only in private encrypted storage; no public URL; only SUCCEEDED, unexpired, requester/scope-authorized job can issue short-lived download URL; expired/failed/foreign job download is denied and audited.
+- **FIN-REPORT-013 — export worker lease/fencing:** parallel workers cannot publish the same job; stale/expired lease owner cannot complete, replace, or expose an artifact after a newer lease is claimed; DB locks are released before storage/query I/O.
+- **FIN-REPORT-014 — consistent data snapshot:** generated artifact records `data_as_of` and uses one consistent database snapshot; metric/date/currency definitions match the immutable job request snapshot.
+- **FIN-REPORT-015 — requester-only V1 access:** a different user with `finance.report.export` or `finance.report.download` cannot read/download another requester's job absent explicit delegated scope; current permission and tenant/resource scope are rechecked on every status/download request.
+- **FIN-REPORT-016 — expiry/download race:** job expiry and download authorization serialize on the job; URL TTL is bounded by remaining job lifetime; expired/imminently expiring jobs cannot issue URL; cleanup failure never restores eligibility.
+- **FIN-REPORT-017 — partial artifact cleanup:** generation failure, worker crash, and stale lease cannot expose partial output; orphan object cleanup is idempotent and alertable.
+- **FIN-AUTH-001 — permission separation:** `finance.read` does not imply `finance.report.read`, `finance.report.export`, or `finance.report.download`; each endpoint requires its exact capability.
+- **FIN-AUTH-002 — export/download split:** `finance.report.export` may create/read only requester- and source-scoped job status; it does not authorize artifact download without `finance.report.download`.
+- **FIN-AUTH-003 — download gates:** deny download for missing/stale step-up, foreign requester/resource scope, non-SUCCEEDED job, expired/imminently expiring job, or revoked permission; never reveal storage key/public URL.
+- **FIN-AUTH-010 — requester ownership:** V1 export status and download are restricted to the requesting actor; another user cannot gain access solely by holding the same Finance export/download permission. Any future delegation requires explicit grant and resource scope.
+- **FIN-AUTH-004 — Finance/source boundary:** Finance read/write permissions cannot verify/resolve Payment, approve/pay refunds, or mutate Booking/Payment/Refund source facts without the separate owning-domain permission and use case.
+- **FIN-AUTH-005 — sensitive Finance writes:** Expense void, FinanceAdjustment create/reversal, and reconciliation create reject missing/stale step-up, missing reason/evidence where required, invalid source scope, or missing idempotency; no partial business mutation.
+- **FIN-AUTH-006 — audit fail-closed:** required AuditEvent failure rolls back Expense void, FinanceAdjustment, reconciliation create/reverse, export authorization/download audit actions as specified; no unaudited sensitive transition is committed. Export status/download authorization is fail-closed when its required AuditEvent cannot be committed; a URL must not be issued before the authorization audit commits.
+- **FIN-AUTH-009 — reconciliation reversal permission:** create permission alone cannot reverse; only `finance.reconciliation.reverse` with fresh step-up, source/account scope, reason, evidence, and idempotency may append a full reversal.
+- **FIN-AUTH-007 — participant PII exclusion:** `finance.read`, `finance.expense.read`, dan Finance report permissions tidak mengembalikan nama/kontak/NIK/identitas penuh peserta melalui join Booking/Participant; permintaan field sensitif ditolak atau dihilangkan secara konsisten dan tidak memungkinkan enumeration peserta.
+- **FIN-AUTH-008 — expense attachment isolation:** `finance.expense.read` tidak memberi akses binary, storage key, atau signed URL; hanya `finance.expense.attachment.read` dengan Expense scope, reason, dan AuditEvent yang dapat memberi short-lived read access.
+
+## Rangkaian pengujian tambahan lintas domain
+
+### Scheduling, capacity, reschedule, dan operator cancellation
+
+- **SCH-CAPACITY-015 — active allocation ownership:** setiap allocation ACTIVE harus menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED allocation boleh menunjuk Departure asal yang berbeda setelah reschedule.
+- **SCH-CAPACITY-016 — counter/ledger atomicity:** alokasi, pelepasan, dan perubahan unit memperbarui `departures.capacity_allocated` dan allocation ledger dalam satu transaksi; forced failure me-rollback keduanya.
+- **SCH-CAPACITY-017 — partial participant cancellation/forfeiture:** `Booking.participant_count` dan allocation snapshot tidak turun otomatis; slot tidak dialihkan ke peserta lain. Capacity unit hanya berubah melalui aksi Admin terotorisasi dan diaudit.
+- **SCH-CAPACITY-018 — capacity reconciliation drift:** rekonsiliasi membandingkan `departures.capacity_allocated` dengan SUM `capacity_units` allocation ACTIVE, memeriksa satu ACTIVE allocation per Booking dan kecocokan `Booking.departure_id`, serta mendeteksi kapasitas di atas total. RELEASED historical allocation tidak dihitung sebagai kapasitas aktif. Mismatch menghasilkan alert/AuditEvent dan tidak diperbaiki otomatis; koreksi hanya melalui use case Admin terkontrol dengan reason, authorization, concurrency guard, dan audit.
+- **SCH-RESCHEDULE-001 — historical allocation FK:** reschedule memindahkan Booking, menyimpan allocation sequence 1 RELEASED pada Departure asal, dan sequence 2 ACTIVE pada Departure tujuan; FK tidak menolak row historis.
+- **SCH-RESCHEDULE-002 — target capacity race:** dua Booking/reschedule berebut unit terakhir; tepat satu berhasil dan transaksi gagal tidak mengubah source Booking/allocation/counter.
+- **SCH-RESCHEDULE-003 — opposite lock order:** dua operasi reschedule dengan source/target input terbalik mengunci Departure berdasarkan UUID menaik dan tidak menimbulkan deadlock yang dapat dihindari.
+- **SCH-RESCHEDULE-004 — stale source:** Booking departure berubah sebelum lock diperoleh; transaksi membaca ulang dan retry aman, tidak melepas allocation yang bukan sumber aktif.
+- **SCH-RESCHEDULE-005 — one-time limit:** sequence 1→2 berhasil; sequence 3 atau reschedule kedua dari jalur lain ditolak, termasuk operator cancellation resolution.
+- **SCH-RESCHEDULE-006 — rollback after target reserve:** kegagalan setelah reserve target me-rollback target counter, source release, Booking departure, dan allocation baru.
+- **SCH-RESCHEDULE-007 — schema upgrade compatibility:** migration forward-only dari main menghapus `capacity_allocations_booking_departure_fkey` dan unique index pendukung `bookings_id_departure_id_key`, menghapus `@@unique([id, departure_id])` dari Prisma schema, mempertahankan FK independen Booking/Departure, menolak active-allocation mismatch saat preflight, dan tetap mempertahankan RELEASED allocation historis.
+- **SCH-RESCHEDULE-008 — source mode guard:** customer reschedule hanya dari Departure PUBLISHED dalam batas H-7; operator resolution hanya dari Departure CANCELLED dengan event/resolution sah dan tanpa H-7 bypass untuk customer flow.
+- **SCH-RESCHEDULE-009 — module ownership:** Booking module menulis `Booking.departure_id`; Scheduling module menulis CapacityAllocation/counter melalui reserve/release command ports; seluruhnya satu transaction context tanpa cross-module direct write.
+- **SCH-RESCHEDULE-010 — participant terminal-state preservation:** reschedule tidak mereaktivasi BookingParticipant CANCELLED/FORFEITED; participant_count/capacity_units snapshot dibawa sesuai allocation sumber; manifest tujuan tetap mengecualikan peserta terminal.
+- **SCH-CANCEL-007 — operator cancellation atomic set:** Departure berubah CANCELLED dan satu resolution PENDING dibuat untuk setiap Booking dengan allocation ACTIVE dalam transaksi yang sama; checkout/reschedule paralel terserialisasi oleh lock Departure.
+- **SCH-CANCEL-008 — pending choice:** resolution PENDING belum memiliki customer_choice/target/decision actor; event tetap OPEN sampai seluruh Booker terdampak memilih.
+- **SCH-CANCEL-009 — FULL_REFUND release:** Booking menjadi CANCELLED dengan BookingStatusHistory, allocation sumber RELEASED, counter berkurang tepat sekali, refund hanya sebesar dana yang benar-benar diterima; tanpa paid-share tidak dibuat payout sintetis.
+- **SCH-CANCEL-010 — RESCHEDULE atomicity:** resolution memindahkan allocation dan Booking dengan transaksi reschedule; jika target penuh, allocation sumber tetap ada dan resolution belum dinyatakan selesai.
+- **SCH-CANCEL-011 — event closure:** event tidak dapat RESOLVED sebelum seluruh resolution meninggalkan PENDING dan tidak dapat CLOSED sebelum seluruh resolution terminal.
+- **SCH-CANCEL-012 — duplicate resolution:** unique `(departure_cancellation_event_id, booking_id)` dan idempotency mencegah resolution ganda saat retry/worker paralel.
+- **SCH-CANCEL-015 — no customer account:** Booker menyampaikan pilihan melalui kanal NUN; hanya Admin berwenang yang dapat mencatat keputusan, dengan actor/reason/audit. Tidak ada public endpoint, OTP, atau customer login.
+- **SCH-CANCEL-016 — module ownership:** Scheduling menulis event/resolution/allocation, Booking.CancelByOperator menulis Booking/BookingStatusHistory, dan Payment.CreateOperatorRefunds menulis Refund/source rows melalui command ports; tidak ada cross-module direct write.
+
+### Private Trip Offer acceptance dan expiry race
+
+- **BKG-PRIVATE-OFFER-017 — acceptance vs expiry:** acceptance dan expiry worker mengunci Request → access grant (bila dipakai) → Offer; database time `valid_until` menjadi otoritas. Hanya satu hasil terminal, dan Offer expired tidak dapat dikonversi walau worker belum berjalan.
+- **BKG-PRIVATE-OFFER-018 — accepted atomicity:** Departure, Booking, participants, snapshots, PaymentObligation, allocation GROUP, Request CONVERTED, Offer ACCEPTED/accepted_at, access-grant revocation, AuditEvent, dan Outbox commit bersama atau seluruhnya rollback.
+- **BKG-PRIVATE-OFFER-019 — request scope race:** dua Offer revisions dari Request sama diterima bersamaan; tepat satu accepted/Booking dan partial unique index tetap menjadi pertahanan terakhir.
+- **BKG-PRIVATE-OFFER-020 — capacity group race:** dua Offer yang berbeda mencoba mengalokasikan unit terakhir pada Departure GROUP yang sama; tepat satu berhasil.
+- **BKG-PRIVATE-OFFER-021 — immutable commercial snapshot:** perubahan master product/Meeting Point/itinerary setelah SENT tidak mengubah Offer; Booking mengambil nilai persis dari Offer accepted.
+- **BKG-PRIVATE-OFFER-022 — request closure:** close/cancel Request mencabut grant aktif dan menolak acceptance bersamaan tanpa Booking atau capacity allocation parsial.
+
+### Manifest, execution, dan Departure History
+
+- **OPS-MANIFEST-015 — active participant filter:** manifest hanya memasukkan Booking CONFIRMED, allocation ACTIVE yang cocok dengan Booking.departure_id, dan BookingParticipant ACTIVE; CANCELLED/FORFEITED tidak ditampilkan.
+- **OPS-MANIFEST-016 — reschedule visibility:** setelah reschedule commit, peserta hilang dari manifest Departure asal dan muncul pada manifest Departure tujuan tanpa duplikasi.
+- **OPS-MANIFEST-017 — participant privacy field allowlist:** manifest/list/export operasi hanya mengembalikan participantReference, bookingReference, fullName, phoneMasked(last 4), dan non-PII intake completeness; DOB, gender, NIK, address, hiking code, emergency contacts, health/allergy notes, dan specialNotes tidak pernah muncul. Full identity memerlukan use case terpisah, permission, fresh MFA step-up, reason, dan AuditEvent.
+- **OPS-HISTORY-011 — terminal guard:** Admin tidak dapat memfinalisasi Departure History sebelum Departure terminal; untuk operator cancellation, event harus CLOSED dan semua resolution terminal.
+- **OPS-HISTORY-012 — immutable registration snapshot:** snapshot menyimpan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED untuk histori reschedule/cancellation; tidak menyatakan attendance/presence/departed.
+- **OPS-HISTORY-013 — correction:** koreksi membuat revision baru dengan reason/actor; revision lama dan participant snapshots lama tidak berubah.
+- **OPS-HISTORY-014 — explicit finalization:** execution complete/abort tidak membuat history otomatis; endpoint Admin finalization membuat revision pertama setelah terminal guard dan snapshot terkunci.
+- **OPS-HISTORY-015 — concurrent finalize/correction:** expectedUpdatedAt + lock Departure/current revision memastikan hanya satu revision menang; revision lama tidak ditimpa.
+- **OPS-HISTORY-016 — roster snapshot consistency:** finalisasi mengunci CrewProfile dan DepartureCrewRosterEntry dalam urutan kanonis; perubahan roster paralel tidak menghasilkan snapshot campuran.
+- **OPS-HISTORY-017 — append-only correction endpoint:** POST `/admin/operations/departures/{departureId}/history/finalize` membuat revision 1 pada finalisasi awal dan revision N+1 pada koreksi; koreksi memerlukan expectedUpdatedAt revision terkini, reason, Idempotency-Key, step-up, dan AuditEvent; revision/participant snapshot lama tidak pernah diubah atau dihapus; replay identik tidak membuat revision ganda.
+- **OPS-EXEC-001 — start guard:** TripExecution hanya dapat dibuat sekali untuk Departure PUBLISHED yang benar-benar dimulai; Departure CANCELLED/ABORTED/COMPLETED tidak dapat dimulai.
+- **OPS-EXEC-002 — terminal atomicity:** complete/abort mengunci Departure → Booking rows (UUID order) → allocations → BookingParticipant rows → TripExecution; mengubah TripExecution dan Departure ke status terminal serta menulis AuditEvent/Outbox dalam satu transaksi; timestamp server-authoritative. History tidak dibuat otomatis.
+- **OPS-EXEC-003 — abort policy gate:** abort hanya mencatat TripExecution/Departure ABORTED; Departure History difinalisasi Admin melalui use case terpisah. Core tidak mengubah Booking/payment/refund/capacity dan tidak menjalankan remedy; penanganan peserta/komersial merupakan SOP internal NUN di luar workflow Core, bukan keputusan yang menunggu konfirmasi.
+- **OPS-EXEC-004 — normal completion:** seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED dan masing-masing menghasilkan BookingStatusHistory atomik bersama TripExecution/Departure.
+- **OPS-EXEC-005 — start vs operator cancellation:** lock Departure menentukan satu pemenang; setelah TripExecution IN_PROGRESS, pre-trip cancellation ditolak dan jalur ABORTED digunakan.
+- **OPS-EXEC-006 — module ownership:** Operations menulis TripExecution saja; Scheduling.CompleteDeparture dan Booking.CompleteForDeparture menulis tabel pemiliknya melalui command ports pada transaction context yang sama; BookingStatusHistory dibuat oleh Booking.
+- **SCH-CANCEL-013 — payment callback vs operator cancellation:** jika cancellation commit lebih dahulu, callback tidak boleh mengonfirmasi Booking/reaktivasi allocation dan receipt masuk exception/reconciliation; jika payment verification commit lebih dahulu, Booking masuk resolution set cancellation.
+- **SCH-CANCEL-014 — execution start vs operator cancellation:** Departure lock memastikan cancellation atau start yang menang; tidak boleh Departure CANCELLED dengan TripExecution IN_PROGRESS.
+
+- **BKG-PRIVATE-OFFER-023 — offer mutation vs acceptance:** create/revise/send/supersede/withdraw berlomba dengan acceptance; parent Request lock menyerialisasi operasi, acceptance hanya dapat memakai revision SENT yang masih valid, dan tidak ada Booking ganda.
+- **BKG-PRIVATE-OFFER-024 — Admin withdraw SENT Offer:** withdrawal mengunci parent Request → grant → Offer, memindahkan SENT ke WITHDRAWN tanpa mengubah snapshot komersial; acceptance paralel hanya memiliki satu pemenang dan replay tidak membuat event ganda.
+
+- **SCH-CANCEL-017 — multi-refund payout completion:** resolution tetap PROCESSING sampai seluruh Refund yang terikat ke `departure_cancellation_resolution_id` berstatus PAID; event `refund.payout.succeeded.v1` diproses idempoten, event duplikat tidak menyelesaikan ulang resolution.
+
+- **SCH-CANCEL-018 — Admin resolution API contract:** event-create endpoint creates the complete PENDING resolution set; decision endpoint addresses `resolutionId`, requires Idempotency-Key + expectedUpdatedAt + fresh step-up, and records offline Booker choice. Target-capacity conflict returns 409 while leaving resolution PENDING; no public resolution route exists.
+
+
+### Retention cross-domain acceptance tests
+
+- **RETENTION-PII-001 — participant with immutable finance references:** saat Participant telah jatuh tempo tetapi masih direferensikan PaymentTransactionParticipantAllocation/Refund/history, worker melakukan ANONYMIZE terhadap atribut PII yang disetujui, mempertahankan row/FK opaque minimum, tidak menghapus ledger atau fakta uang, dan melepas RetentionSubject source pointer hanya setelah commit.
+- **RETENTION-PII-002 — hard-delete dependency gate:** DELETE ditolak/fail-closed jika masih ada FK, ledger, history, financial source, media association, atau Legal Hold yang memerlukan row; tidak ada cascade deletion.
+- **RETENTION-BOOKING-001 — booking financial preservation:** erasure PII Booking tidak mengubah BookingPriceSnapshot, PaymentObligation/Transaction, participant allocation, Refund/Payout, Expense, FinanceAdjustment, atau ReconciliationRecord yang wajib dipertahankan.
+- **RETENTION-MEDIA-001 — purpose-aware asset retention:** MediaAsset memiliki RetentionAssignment kategori/purpose; asset yang masih dipakai published revision atau sumber Finance yang masih wajib disimpan tidak dihapus; setiap object version/variant/cache/index target diproses idempoten dan Legal Hold direcheck.
+- **RETENTION-MEDIA-002 — independent financial evidence retention:** anonymization Participant tidak menghapus bukti pembayaran/refund/Expense yang terikat sumber keuangan; bukti tetap private dan mengikuti policy sumber Finance yang disetujui.
+- **RETENTION-MEDIA-003 — Finance evidence eligibility and archive:** `REFUND_PROOF`/`EXPENSE_ATTACHMENT` tidak menjadi due berdasarkan upload time atau sekadar Expense VOIDED/payout terminal; tanpa approved source policy dan trusted Finance/Payment eligibility event worker no-action/quarantine. Finance source FKs tetap menunjuk MediaAsset metadata tombstone dan tidak pernah diputus; hanya binary asli boleh dihapus setelah private archive VERIFIED dan typed source map lengkap. Detail archive, Legal Hold, dan acceptance rinci berada pada sub-skenario lanjutan RETENTION-MEDIA-003 di bawah.
+- **RETENTION-BACKUP-001 — restore-time tombstone replay:** restore dari backup yang masih memuat data yang sudah dihapus/anonymized wajib quarantine, replay tombstone/deletion ledger, memverifikasi object/version/cache target, dan baru membuka traffic setelah reconciliation sukses.
+- **RETENTION-BACKUP-002 — backup expiry boundary:** worker tidak mengklaim immediate purge dari immutable backup; tombstone dipertahankan sampai seluruh backup/version yang mungkin memuat data melewati expiry atau telah diverifikasi bersih.
+- **RETENTION-BACKUP-003 — stale Outbox completion after restore:** Outbox target berstatus PROCESSED pada snapshot tidak boleh menutupi object/version yang kembali dari backup; tombstone menjadi sumber kebenaran dan target yang kembali harus diverifikasi lalu dihapus ulang secara idempoten.
+- **RETENTION-BACKUP-004 — split-point restore reconciliation:** bila database dan object storage dipulihkan dari titik waktu berbeda, setiap target diverifikasi terpisah, Legal Hold diperiksa ulang, propagation counters dibangun dari hasil verifikasi, dan traffic tetap tertutup selama target gagal/ambigu.
+- **RETENTION-BACKUP-005 — independent Recovery Control Journal:** restore dari snapshot DB/object storage yang lebih lama harus membaca journal non-PII dari failure domain independen, memverifikasi signature/sequence/retention horizon, dan menemukan seluruh retention-action/Legal Hold records yang lebih baru dari restore point. Missing journal, gap, atau integrity failure membuat instalasi quarantine dan destructive worker OFF.
+- **RETENTION-BACKUP-006 — Legal Hold state reconstruction:** Legal Hold OPEN intent tercatat sebelum DB commit dan menang konservatif saat restore; CLOSED hanya dianggap berlaku bila post-commit journal record dan DB case/link state cocok. OPEN yang belum committed atau CLOSE yang belum terbukti committed tidak boleh melepaskan hold; ambiguity menghasilkan ON_HOLD.
+- **RETENTION-BACKUP-007 — retention action replay protocol:** action PREPARED harus durable di journal sebelum DB anonymization atau external target mutation; replay memverifikasi assignment/policy snapshot/due/provenance dan latest Legal Hold journal state, lalu menerapkan action idempotently per target. PREPARED tanpa bukti commit direkonsiliasi konservatif; assignment tidak COMPLETED sebelum DB state dan seluruh target diverifikasi. Journal replay tidak dapat mengaktifkan action yang policy/hold/provenance-nya invalid.
+- **RETENTION-BACKUP-008 — AuditEvent integrity after restore:** setiap sensitive AuditEvent ID/digest yang tercatat di journal harus ditemukan dan cocok pada restored DB/audit archive; missing/modified event direkonstruksi hanya dari verified immutable audit source, selain itu quarantine. AuditEvent tidak boleh diam-diam hilang atau ditulis ulang dengan payload PII.
+- **RETENTION-BACKUP-009 — Outbox command reconciliation:** Outbox command ID/dedup key dari journal direkonsiliasi dengan restored Outbox dan provider/target state; stale PROCESSED tidak dianggap bukti target bersih, missing command dipulihkan hanya dari verified opaque command envelope, dan ambiguous provider outcome ditahan untuk lookup/manual reconciliation tanpa duplicate side effect.
+- **RETENTION-BACKUP-010 — Audit/Outbox/Legal Hold ordering:** Hold OPEN intent mendahului destructive worker authorization; hold OPEN/ambiguous menang atas replay/delete, CLOSE memerlukan DB commit marker dan matching subject links, AuditEvent+Outbox source transaction tetap atomik, dan replay tidak dapat melewati hold check per target. Security-critical mutation tidak boleh mengembalikan sukses sebelum journal COMMIT marker durable; Outbox consumer menunggu marker tervalidasi sebelum external dispatch. Journal outage setelah DB commit tetap ambiguous/fail-closed.
+- **RETENTION-POLICY-004 — calendar-month minimum:** NUN participant operational archive policy stores duration as `12 MONTH`; due date is computed with PostgreSQL calendar arithmetic from TripExecution COMPLETED/approved trip-completion event, not `365 DAY`. Leap-year/month-end behavior is deterministic; cancelled/no-trip/ABORTED lifecycle has no inferred start and remains no-action until its event mapping is defined.
+- **RETENTION-POLICY-005 — legacy duration backfill fail-closed:** positive legacy `retention_days` maps exactly to canonical value + `DAY`; NULL/0/invalid duration on an ACTIVE policy is quarantined and blocks worker activation until explicit correction/retirement; migration reports migrated, retained, quarantined, and manually resolved counts; never infer 1 day or silently activate.
+- **PRIVACY-RIGHTS-001 — verified access request:** a request received through official NUN email/WhatsApp is identity-verified; Admin can export only the matching Booking/Participant allowlisted data under scoped permission, with private delivery and AuditEvent; no global participant search/export.
+- **PRIVACY-RIGHTS-002 — deletion request review:** after-trip erasure request checks 12-month operational minimum, category-specific policy/basis, Legal Hold, financial/FK dependencies, and audit obligations; only eligible categories proceed through trusted RetentionAssignment worker. No direct SQL/admin hard-delete or deletion of immutable financial facts.
+- **PRIVACY-RIGHTS-003 — privacy notice and contact readiness:** checkout stores the immutable combined attestation/Privacy Notice version in `attestation_text_version` and Booker acknowledgment timestamp in `data_attested_at`; public privacy contact uses only verified NUN email/WhatsApp values, and go-live fails readiness if contact channels are placeholders or unavailable.
+- **PRIVACY-RIGHTS-004 — access export minimization:** verified request can export only allowlisted data for the exact Booking/Participant scope; no global/bulk search, persistent public URL, cache/log PII, or unauthorized NIK. Full NIK requires the separate full-identity permission and fresh MFA step-up.
+- **PRIVACY-RIGHTS-005 — erasure review is not deletion:** Admin review records per-category disposition only; active Legal Hold, missing/invalid policy or assignment, unexpired 12 MONTH minimum, and financial/FK dependency produce RETAIN/DEFERRED/no-action. No Admin direct delete or assignment mutation; immutable Payment/Refund/Finance facts remain.
+- **PRIVACY-RIGHTS-006 — privacy field non-disclosure:** participant PII is absent from Finance joins/reports, manifest, Departure History, ordinary logs/AuditEvent, and Outbox payloads except the exact documented minimal allowlists; NIK/full identity is never returned without the dedicated permission, fresh MFA step-up, reason, and audited Booking/Participant scope.
+
+- RETENTION-MEDIA-003 — Finance evidence eligibility, verified archive, and hold-safe cleanup: (1) no eligibility from upload time, Expense VOIDED, or payout terminal alone; require approved source policy plus trusted Finance/Payment lifecycle event and provenance; absent/ambiguous source event is quarantine/no-action; (2) enumerate every live FK consumer of the MediaAsset and require exact equality with append-only typed finance_evidence_archive_sources rows for RefundPayout, RefundPayoutException, PaymentExceptionResolution, and Expense; unknown consumer blocks; (3) copy only exact pinned source object version into private encrypted archive; verify SHA-256, byte length, MIME, archive object version, encryption-key reference, and readability before VERIFIED; mismatch/timeout is QUARANTINED/no-action; (4) source Finance FKs and source facts remain unchanged; MediaAsset row remains as non-deliverable metadata tombstone and archive lookup is by MediaAsset ID; (5) only after archive VERIFIED and typed source map complete may the original binary be deleted; storage_deleted_at only after exact source-version absence is confirmed; (6) RetentionSubject MEDIA_ASSET pointer detachment is separate from Finance FKs and occurs only after archive + source mapping commit; (7) Legal Hold insertion and worker reservation use RetentionSubject → LegalHoldSubject → LegalHoldCase lock order; active or uncertain hold, including unresolved legacy mapping, blocks archive cleanup/detachment/deletion and keeps both copies; recheck after external I/O and before each target; (8) no external I/O under DB locks; idempotent retries cannot overwrite a verified archive or switch source version; (9) archive and source mapping remain append-only and private; no public URL, PII in Outbox/AuditEvent, or binary through Finance report/export; (10) assert no mutation/deletion of PaymentTransaction, Refund, RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense, FinanceAdjustment, ReconciliationRecord, or immutable Departure History.
+- RETENTION-MEDIA-004 — Legal Hold race and restore reconciliation: hold committed before worker reservation blocks the destructive target; hold created while archive copy is in flight is observed at the post-copy recheck and preserves source + archive; hold present before RetentionSubject detachment prevents detachment; hold present before source-object deletion prevents deletion; hold/legacy mapping uncertainty is fail-closed. Restore from backup must preserve archive metadata, typed source mappings, tombstones and holds, then reconcile archive/source versions before traffic.
+
+
+- RETENTION-MEDIA-005 — archive-backed Finance proof read authorization: for each typed source (RefundPayout, RefundPayoutException, PaymentExceptionResolution return-funds, Expense), prove the existing source-specific permission and exact source scope resolve the MediaAsset ID and serve either the pinned live object or VERIFIED archive; no new archive permission/endpoint. Fresh MFA, purpose/reason, and AuditEvent are mandatory for all four, including Expense. Deny wrong-source/tenant/resource scope, missing permission, stale step-up, missing reason, absent/quarantined/unverified/mismatched archive, and tombstoned source without VERIFIED archive. Response/audit must not expose storage key, archive locator, permanent/public URL, raw binary in metadata, or PII; finance reports/exports remain binary-free. Verify the same source row and FK before/after read, and assert no source fact mutation.
+- RETENTION-MEDIA-004 extension — archive restore consistency: restore split-points (DB before/after archive metadata commit; object storage before/after archive copy/delete) under quarantine. Reconcile archive metadata, typed source mappings, MediaAsset tombstone/storage_deleted_at, source object version, archive object version/checksum/length/MIME, and Legal Hold before traffic. If DB says VERIFIED but archive object is missing/mismatched, or storage has archive without committed metadata/source map, keep Finance proof read unavailable and quarantine; never infer VERIFIED or delete a remaining copy. If original binary reappears from backup after tombstone, deny direct delivery and reapply the tombstone while retaining a valid archive. Preserve archive and source when Legal Hold is active/uncertain; do not resume destructive work until hold and provenance are reconciled.
+
+- RETENTION-MEDIA-006 — archive generation and source identity integrity: allow multiple immutable generations for one MediaAsset without overwriting prior bytes/metadata; enforce unique (media_asset_id, archive_generation), monotonic generation, terminal VERIFIED/QUARANTINED, and deterministic highest VERIFIED generation selection for the exact pinned source version. Reject source-version mismatch, ambiguous generation, archive/source MediaAsset mismatch, wrong typed source FK, duplicate mapping within one generation, mapping update/delete, and VERIFIED transition with incomplete/extra/unknown live source consumers.
+- RETENTION-MEDIA-007 — Finance source association vs archive cleanup race: concurrent RefundPayout/RefundPayoutException/PaymentExceptionResolution/Expense attachment association and archive reservation serialize on MediaAsset FOR UPDATE. If association commits first it must appear in complete source map; if reservation commits first the association must reject delete_reserved_at/storage_deleted_at. Verify source aggregate → MediaAsset lock order, archive worker does not lock source aggregates, no deadlock, no association can commit after the mapping snapshot, and Finance source facts/FKs remain immutable.
+
+
+- **RETENTION-MEDIA-007 refinement — asset-wide reservation latch:** prove the worker atomically sets MediaAsset.storage_delete_reserved_at under MediaAsset FOR UPDATE before source-map snapshot/Outbox commit; every Finance/CMS/Catalog association or claim checks this latch plus storage_deleted_at under the same row lock. MediaAssetUploadIntent.delete_reserved_at remains intent-local and cannot substitute for the asset-wide latch. Reservation cannot be cancelled after commit; storage_delete_started_at is set after final serialized hold/dependency check and immediately before first destructive provider request, then remains immutable through retry/restore.
+
+- **RETENTION-MEDIA-008 — unified lifecycle lock order and irreversible delete boundary:** concurrently exercise upload completion, claim, revoke, CMS/Catalog association, orphan cleanup, Finance archive, and Legal Hold create/release. Assert canonical lock order; no worker locks source aggregate rows in reverse order; hold committed before storage_delete_started_at blocks deletion; hold during archive copy preserves both copies; reservation cannot be cancelled after commit; retries and restore retain asset-wide latch/start marker; exact pinned-version absence is required before tombstone completion.
+
+
+- **MEDIA-CLEANUP-006 — API reservation enforcement:** concurrently race upload completion, CMS/Catalog revision attach/publish, MakeMediaPublic, Finance proof claim, and archive/orphan reservation. Every writer rechecks all three asset-wide fields under MediaAsset FOR UPDATE; whichever reservation commits first blocks later writes. No endpoint can clear a deletion latch or expose storage identifiers.
+- **MEDIA-CLEANUP-007 — Outbox command integrity:** assert each orphan/archive/original-delete reservation and its versioned Outbox event commit atomically; payloads contain opaque IDs only; worker reloads authoritative scope/version/hold/source-map from DB; duplicate delivery is idempotent; stale fencing token cannot complete; retry/dead-letter/replay cannot clear latches or bypass guards.
+- **RETENTION-MEDIA-009 — proof read during archive/delete phases:** before delete-start, only exact pinned live object may be read; once delete-start exists, only VERIFIED archive matching the same source version may be read; absent/mismatched archive fails closed; after tombstone no live fallback. Verify all four typed Finance sources with their existing permissions/MFA/reason/AuditEvent and no mutation/PII/storage locator exposure.
+
+
+## API security dan deployment-boundary acceptance
+
+### Trusted proxy dan canonical host
+
+- SEC-PROXY-001 — Direct client spoofing: forged Forwarded/X-Forwarded-* tidak dapat mengubah client IP, scheme, host, secure-cookie decision, redirect, rate-limit identity, atau audit request context.
+- SEC-PROXY-002 — Trusted proxy chain: `TRUST_PROXY` adalah satu-satunya konfigurasi yang didukung (default trust zero); `TRUSTED_PROXY_HOPS` tidak didukung dan harus ditolak oleh deployment config validation, bukan dipakai sebagai fallback. Hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed value/chain, extra hop, wrong peer, boolean true/trust-all, atau direct-to-app path fail closed.
+- SEC-PROXY-003 — Host/origin allowlist: unknown Host, forwarded host, scheme downgrade, dan unregistered Origin ditolak; configured per-installation canonical host tetap authoritative.
+- SEC-PROXY-004 — TLS/cookie edge: production cookie Secure/HttpOnly/host-only/SameSite dan HTTPS redirect diverifikasi di reverse-proxy topology nyata; direct backend exposure tidak dapat bypass edge policy.
+
+### CSRF dan browser session
+
+- SEC-CSRF-001 — Synchronizer token: cookie-authenticated unsafe methods memerlukan `X-CSRF-Token` yang terikat pada cookie session/capability (HMAC-SHA-256 dengan key CSRF per instalasi; no-store, no URL/body/query/log, constant-time compare). Uji issuance dari `POST /auth/login`, challenge `MFA_PENDING`, `GET /auth/me`, Open Trip `POST /public/checkout/contexts`, PrivateTripRequest create dan `GET /public/private-trip-requests/current`; token response harus no-store dan token harus konsisten untuk cookie authority yang sama. Missing/invalid/expired/other-session/other-capability token ditolak; Origin invalid tetap ditolak walau Referer valid; cookie rotation/revoke membuat token lama invalid.
+- SEC-CSRF-002 — Login-CSRF: `POST /auth/login` dan bootstrap tanpa cookie authority memakai exact Origin/Referer (Origin malformed/non-allowlisted tidak boleh diselamatkan Referer); login response menerbitkan token untuk full/MFA_PENDING cookie. MFA verify/recovery wajib token challenge dan response sukses merotasi session cookie + token; `GET /auth/me` memulihkan token no-store setelah reload. Logout, enrollment, recovery rotation, password change, dan step-up memerlukan token full-session. Invitation/password-reset token-bound flows memakai exact Origin + single-use operation token/rate limit tanpa synchronizer token; cross-site attempts ditolak.
+- SEC-CSRF-003 — Public capability mutation: Open Trip context bootstrap tanpa cookie authority memakai exact Origin/Referer + rate limit/idempotency, lalu response menetapkan context cookie dan CSRF token; `POST /public/bookings` memerlukan token context. PrivateTripRequest create adalah origin-only bootstrap yang mengembalikan token terikat pada Request grant; `GET /public/private-trip-requests/current` mengembalikan token no-store untuk reload; checkout-context creation/accept/decline memakai token Request grant, dan accept juga memerlukan checkout context Offer-bound. Token/cookie dari Request/Booking/context lain ditolak; setelah conversion Request grant dicabut dan Booking grant V1 read-only.
+- SEC-CSRF-004 — No state-changing safe method: GET/HEAD/OPTIONS tidak memiliki side effect; SameSite dan Fetch Metadata hanya defense-in-depth. CSRF/Origin enforcement berlaku pada browser cookie/capability routes; machine-to-machine callback tidak masuk jalur ini dan wajib memakai provider authentication tersendiri.
+
+### Workload dan provider identity
+
+- SEC-WORKLOAD-001 — Worker separation: setiap workload class memiliki authenticated principal berbeda per instalasi/environment; principal berasal dari trusted bootstrap/platform identity (mTLS atau signed short-lived audience-bound credential untuk lintas proses). Admin session, browser cookie, queue payload, actor_reference, dan caller-supplied identity header tidak dapat mengautentikasi worker.
+- SEC-WORKLOAD-002 — Audience/action scope: wrong audience, unknown workload, revoked/expired credential, wrong environment, atau unauthorized command/resource ditolak dan diaudit tanpa processing.
+- SEC-WORKLOAD-003 — Least privilege: worker database dan secret-manager grants dibatasi pada job; satu worker tidak dapat memanggil privileged operation milik worker lain.
+- PAY-MIDTRANS-023 — Callback boundary: endpoint, credential, merchant/environment, adapter actor, inbox, dan idempotency namespace terikat per instalasi; HTTPS-only, signature-verified constant-time, dan payload tidak dapat menetapkan installation/tenant/resource/internal status. Callback POST tanpa Origin/Referer hanya dapat melewati browser-origin middleware pada exact machine-to-machine route allowlist dan hanya diterima setelah signature/merchant/environment verification; invalid signature tetap ditolak.
+- PAY-MIDTRANS-024 — Callback replay/collision: stale/replayed/duplicate events idempotent; provider identity sama dengan canonical payload berbeda dikarantina dan memicu security alert.
+- PAY-MIDTRANS-025 — Callback secret rotation: active/overlap secret behavior eksplisit; secret lama ditolak setelah revoke/cutover; secret tidak muncul di log/audit/error/artifact.
+- PAY-MIDTRANS-026 — Callback network independence: source IP allowlist bukan authentication factor; forged callback tanpa signature valid ditolak dari IP mana pun. Callback sah tanpa Origin/Referer tetap harus lolos signature/merchant binding; broad Origin middleware bypass tidak diperbolehkan.
+
+### Installation dan resource isolation
+
+- TENANT-ISOLATION-001 — Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/Forwarded/X-Forwarded-* atau header lain tidak dapat memilih installation lain; edge proxy strips/replaces forwarded headers.
+- TENANT-ISOLATION-002 — Two-installation isolation: synthetic clients A/B memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup terpisah; credential/object reference A tidak dapat membaca/menulis B.
+- TENANT-ISOLATION-003 — In-installation ownership: UUID/resource IDs dari Booking/Departure/Finance/CMS scope lain ditolak tanpa enumeration atau side effect.
+- TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
+- TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
+- TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, object storage, Recovery Control Journal, signing/encryption keys, atau sessions installation lain.

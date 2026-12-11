@@ -1,138 +1,144 @@
-# Schema Design Reconciliation — Identity Documents, Departure Crew Roster, and Integrity Guards
+# Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas
 
-> Status: **ENGINEERING DESIGN BASELINE — documentation only.** This document reconciles the current physical schema with the brand-neutral Core contract. No Prisma model, SQL migration, runtime API, or production database was changed by this design pass. The migration sequence below is a design target and must be implemented and tested in a separate authorized change.
+> Status: **baseline desain engineering; dokumentasi saja.** Dokumen ini merekonsiliasi schema fisik saat ini dengan kontrak Core yang netral merek. Perubahan desain ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production. Urutan migration di bawah adalah target desain untuk tahap implementasi setelah audit dokumentasi dan kontrak lintas modul selesai.
 
-## 1. Findings and decision
+## 1. Temuan dan keputusan desain
 
-The current schema is a valid NUN V1 implementation baseline, but it is not yet a reusable brand-neutral identity-document design:
+Schema saat ini merupakan baseline implementasi NUN V1 yang valid, tetapi belum sepenuhnya menjadi desain dokumen identitas yang reusable dan netral merek:
 
-- `BookingParticipant.identity_reference_ciphertext` is generic in name, but SG-001 interprets it as NIK and requires exactly one `KTP_FRONT` Restricted Evidence record per participant.
-- `ktp_address_ciphertext` and the temporary upload/evidence constraints hard-code KTP.
-- The client decision register already says WNI-only is a NUN installation policy, not a universal Core rule. The physical constraints therefore need a follow-up additive migration before this Core design is reused for a client with a different identity-document policy.
+- `BookingParticipant.identity_reference_ciphertext` sudah generik secara fisik; policy NUN V1 menafsirkannya sebagai NIK 16 digit. Migration SG-001 lama menambahkan dependency `KTP_FRONT` pada deferred checkout guard dan temporary upload. Dependency tersebut adalah artefak legacy, bukan kebutuhan universal Core, dan harus dihapus melalui migration additive sebelum runtime checkout.
+- `ktp_address_ciphertext` adalah nama fisik legacy pada main untuk alamat terdaftar yang diketik lalu dienkripsi; bukan file/foto KTP. Target canonical NUN/Core adalah `registered_address_ciphertext`, yang harus diterapkan melalui migration additive forward-only dengan preservasi ciphertext dan kompatibilitas intake version 0. Field tidak ikut dihapus pada cleanup upload KTP.
+- Register keputusan klien telah menetapkan bahwa WNI-only adalah kebijakan instalasi NUN, bukan aturan universal Core. Karena itu, constraint fisik perlu direkonsiliasi melalui migration aditif sebelum Core digunakan oleh klien dengan kebijakan dokumen identitas berbeda.
 
-The minimal Departure roster is separately specified but has no persistence table. Existing `CrewAssignment` is correctly bound to `TripExecution` and must not be repurposed.
+Roster kru Departure sudah memiliki spesifikasi terpisah, tetapi tabel persistence-nya belum ada pada `main`. `CrewAssignment` yang ada terikat dengan benar pada `TripExecution` dan tidak boleh digunakan ulang sebagai roster Departure.
 
-## 2. Identity-document abstraction
+## 2. Abstraksi dokumen identitas
 
-### 2.1 Ownership and scope
+### 2.1 Kepemilikan dan batas
 
-Keep the participant identity document and its uploaded evidence in the Restricted Evidence domain. It must never be represented as `MediaAsset`, exposed in public APIs, or copied into ordinary audit/event payloads.
+Dokumen identitas peserta dan file buktinya tetap menjadi bagian domain Restricted Evidence. Data ini tidak boleh direpresentasikan sebagai `MediaAsset`, ditampilkan melalui API publik, atau disalin ke payload audit/event biasa.
 
-The shared Core must store a document-neutral identity reference and evidence type. Each client installation supplies its own versioned checkout policy. Because deployments are database-per-client, policy is installation configuration; do not add a shared `Tenant` table or `tenant_id` columns.
+Core bersama harus menyimpan referensi identitas yang netral terhadap jenis dokumen serta tipe evidence. Setiap instalasi klien menyediakan checkout policy berversi. Karena deployment menggunakan database-per-client, policy merupakan konfigurasi instalasi; jangan menambahkan tabel bersama `Tenant` atau kolom `tenant_id`.
 
-### 2.2 Target participant fields
+### 2.2 Target field peserta
 
-Retain encrypted-at-rest storage and avoid plaintext identifiers:
+Pertahankan enkripsi saat data tersimpan dan hindari identifier plaintext.
 
-| Target field | Purpose | Rule |
+| Target field | Tujuan | Aturan |
 |---|---|---|
-| `identity_document_type` | Controlled document kind, e.g. `NATIONAL_ID`, `PASSPORT` | Required for new intake; code is policy-neutral |
-| `identity_issuing_country_code` | ISO 3166-1 alpha-2 issuer | Required when the selected document policy needs issuer context; nullable for legacy |
-| `identity_reference_ciphertext` | Encrypted document number/reference | Keep existing field; never add plaintext NIK/passport columns |
-| `registered_address_ciphertext` | Encrypted registered/residential address where requested | Generic replacement for KTP-named address; optional at Core level |
-| `date_of_birth`, `gender_code` | Participant profile fields | Retain current field semantics; gender policy is separately configured if future clients differ |
+| `identity_document_type` | Jenis dokumen terkontrol, misalnya `NATIONAL_ID`, `PASSPORT` | Wajib untuk intake baru; kode tidak mengunci policy satu klien |
+| `identity_issuing_country_code` | Negara penerbit ISO 3166-1 alpha-2 | Wajib bila policy dokumen memerlukan konteks penerbit; nullable untuk data legacy |
+| `identity_reference_ciphertext` | Nomor/referensi dokumen terenkripsi | Pertahankan field yang ada; jangan menambahkan kolom NIK/paspor plaintext |
+| `registered_address_ciphertext` | Alamat terdaftar/tinggal terenkripsi bila diminta | Pengganti generik untuk field alamat bernama KTP; opsional pada level Core |
+| `date_of_birth`, `gender_code` | Data profil peserta | Pertahankan semantik field saat ini; policy gender dapat dikonfigurasi terpisah bila klien masa depan berbeda |
 
-Do not store a nationality assertion derived from NIK/KTP. If a future business requires nationality, model it as a separately collected and verified attribute with explicit provenance; it is not implied by document type or issuer country.
+Jangan menyimpan pernyataan kewarganegaraan yang disimpulkan dari NIK/KTP. Jika kebutuhan bisnis masa depan memerlukan kewarganegaraan, modelkan sebagai atribut yang dikumpulkan dan diverifikasi secara terpisah, lengkap dengan asal/verifikasi datanya. Jenis dokumen atau negara penerbit tidak otomatis membuktikan kewarganegaraan.
 
-### 2.3 Evidence and checkout upload target
+### 2.3 Target evidence dan unggahan checkout
 
-- Replace the universal `KTP_FRONT` requirement with a generic identity-evidence slot/type, such as `IDENTITY_DOCUMENT_PRIMARY`, while preserving specific evidence subtype metadata where it is useful for document handling.
-- Allow the restricted evidence subsystem to store supported document evidence codes without constraining the entire Core to KTP. The evidence record remains bound to exactly one participant and Booking.
-- Temporary upload records remain bound to checkout context and immutable participant slot. Their allowed MIME, file size, page/image limits, scanner handling, retention, and encryption are policy/security configuration—not nationality logic.
-- The NUN V1 policy maps its required document to Indonesian national ID, requires NIK (16 digits), requires the front-side KTP evidence, and requires the registered address for SIMAKSI. These requirements remain enforced by NUN checkout validation and its versioned policy.
-- A future passport policy may require a passport bio page and issuing country; it must not require NIK or KTP address.
+- Untuk NUN V1, hapus kewajiban `KTP_FRONT` dan seluruh temporary upload KTP. Core boleh mempertahankan abstraksi dokumen identitas generik untuk instalasi lain, tetapi tidak boleh memaksakan upload bila policy instalasi tidak memerlukannya.
+- Subsystem Restricted Evidence harus dapat menyimpan kode evidence yang didukung tanpa mengunci seluruh Core pada KTP. Setiap record evidence tetap terikat tepat pada satu peserta dan satu Booking.
+- Tidak ada temporary upload subsystem atau upload-intent yang menjadi bagian dari kontrak identity Core/NUN V1. Jika instalasi lain kelak membutuhkan pengumpulan file identitas, itu memerlukan desain capability upload terpisah dengan lifecycle, scanner, storage, retention, dan kontrol aksesnya sendiri; kebutuhan itu tidak boleh menghidupkan kembali `TemporaryRestrictedUpload` atau menjadi dependency checkout NUN.
+- Policy NUN V1 mewajibkan Booker mengetik NIK 16 digit dan alamat terdaftar yang dibutuhkan untuk SIMAKSI. Tidak ada foto/scan KTP, `KTP_FRONT`, upload intent, scanner, atau RestrictedEvidenceRecord KTP. Persyaratan NIK/alamat ditegakkan melalui validasi checkout dan policy NUN yang berversi.
+- Policy paspor di instalasi masa depan dapat meminta halaman biodata paspor dan negara penerbit; policy tersebut tidak boleh mewajibkan NIK atau alamat KTP.
 
-### 2.4 Enforcement design
+### 2.4 Desain penegakan aturan
 
-Use a versioned, installation-level checkout identity policy referenced by the Booking/intake context. The policy defines:
-1. allowed identity document types;
-2. required encrypted reference validation profile;
-3. required evidence slot/type and evidence count;
-4. whether registered address is required;
-5. any issuer-country requirement.
+Gunakan checkout identity policy berversi pada level instalasi yang direferensikan oleh Booking/intake context. Policy menentukan:
 
-Application validation owns document-specific format rules and encryption. Database constraints enforce structural integrity: non-empty required encrypted values, valid policy reference/version, participant/Booking/slot binding, one-time claim, and required evidence according to the persisted policy requirement. Do not place universal NIK length or `KTP_FRONT` literals in shared deferred triggers.
+1. Jenis dokumen identitas yang diizinkan.
+2. Profil validasi referensi terenkripsi yang diwajibkan.
+3. Apakah jenis evidence generik diperlukan oleh policy instalasi; default NUN V1 adalah tidak ada evidence identitas.
+4. Apakah alamat terdaftar diwajibkan.
+5. Apakah negara penerbit diwajibkan.
 
-For NUN's current installation, the policy version continues to require KTP front and NIK. No WNA flow is added to NUN V1 and no NUN business decision is changed.
+Application layer memiliki validasi format khusus dokumen dan enkripsi. Constraint database menegakkan integritas struktural: nilai terenkripsi wajib tidak kosong, referensi/versi policy valid, dan pengikatan peserta/Booking/slot. Jika policy instalasi lain memerlukan evidence generik, record evidence harus terikat pada peserta/Booking yang tepat. Tidak ada temporary upload claim atau evidence upload wajib pada checkout NUN V1. Jangan menanam panjang NIK universal atau literal `KTP_FRONT` pada deferred trigger Core bersama. NUN V1 memvalidasi NIK 16 digit pada application policy; tidak ada file identitas.
 
-### 2.5 Safe migration sequence (future implementation)
+Untuk instalasi NUN saat ini, policy mewajibkan NIK 16 digit dan alamat terdaftar; tidak ada upload foto KTP. Tidak ada alur WNA yang ditambahkan pada NUN V1.
 
-1. **Preflight only:** inventory existing intake versions, document evidence types, orphan/mismatched evidence, duplicate KTP records, and populated/legacy values. Fail closed on ambiguous rows; do not auto-classify unknown identity documents.
-2. Add nullable generic document-type/issuer/address fields and an installation policy/version record. Preserve ciphertext bytes and existing evidence object references.
-3. Backfill existing V1 NUN participant rows as the NUN KTP policy only when the row is provably associated with the existing V1 checkout contract. Do not infer KTP from an opaque encrypted reference alone.
-4. Introduce generic evidence requirement mapping and replace KTP-specific deferred guards/index assumptions with policy-aware checks. Preserve the existing exact participant/Booking/checkout-slot binding and one-time upload claim guarantees.
-5. Keep a compatibility read path for existing `KTP_FRONT` records. Do not rewrite object keys or re-encrypt data in the same migration.
-6. Validate constraints after data preflight, then remove KTP-specific structural constraints only after all runtime consumers have moved to the generic contract.
-7. Update Prisma, migration catalog assertions, behavior tests, API contracts, data dictionary, and DDL audit together.
+### 2.5 Urutan migration yang aman — implementasi masa depan
 
-Rollback must be additive/forward-fix oriented: do not discard new metadata or rewrite encrypted evidence. No migration should run against a populated target database until a real data preflight and backup/restore plan pass.
+1. **Preflight saja:** inventarisasi versi intake, tipe evidence dokumen, evidence yatim/tidak cocok, duplikasi record KTP, serta nilai populated/legacy. Hentikan proses jika ada baris ambigu; jangan mengklasifikasikan dokumen yang tidak diketahui secara otomatis.
+2. Tambahkan field generik jenis dokumen/issuer/alamat yang nullable dan record policy/versi instalasi. Pertahankan byte ciphertext serta referensi objek evidence yang sudah ada.
+3. Backfill peserta NUN V1 sebagai policy NIK-only sesuai kontrak instalasi yang telah dikonfirmasi. Jangan membuat atau mengasumsikan evidence KTP dari NIK ciphertext atau field alamat yang ada.
+4. Pertahankan relasi RestrictedEvidence generik dan composite FK peserta+Booking; jangan membuat dependency checkout baru terhadap evidence. Jika instalasi lain membutuhkan upload/evidence intake, desain dan migrasikan capability tersebut secara terpisah, tanpa mengubah guard checkout NUN.
+5. Periksa apakah terdapat data KTP upload nyata pada database target sebelum penghapusan. Main belum mengaktifkan runtime checkout; migration additive harus menghapus tabel/constraint KTP upload yang tidak digunakan tanpa mengarang atau memigrasikan data evidence.
+6. Validasi constraint setelah preflight data. Hapus constraint struktural KTP-specific dan seluruh dependency upload checkout dalam satu migration additive yang konsisten; tidak perlu menunggu consumer runtime berpindah karena runtime checkout belum diimplementasikan. Pertahankan record/object historis sesuai manifest, retention, dan Legal Hold.
+7. Untuk cleanup SG-001, perbarui Prisma, assertion katalog, behavior test commit/rollback tanpa evidence, upgrade fixture historis, kontrak API, data dictionary, dan audit DDL secara bersamaan. Desain identity policy generik berikut migration-nya adalah perubahan terpisah dan tidak boleh menunda atau mengaburkan penghapusan dependency KTP legacy.
 
-## 3. Departure crew roster persistence
+Rollback harus berorientasi aditif/forward-fix: jangan membuang metadata baru atau menulis ulang evidence terenkripsi. Migration tidak boleh dijalankan pada database target berisi data sebelum preflight data nyata dan rencana backup/restore lulus.
 
-### 3.1 Target table
+## 3. Persistence roster kru Departure
 
-Add `departure_crew_roster_entries` as a separate administrative roster record:
+### 3.1 Target tabel
 
-| Column | Type | Rule |
+Tambahkan `departure_crew_roster_entries` sebagai catatan roster administratif yang terpisah.
+
+| Kolom | Tipe | Aturan |
 |---|---|---|
 | `id` | UUID | Primary key |
-| `departure_id` | UUID | Required FK to `departures`, RESTRICT |
-| `crew_profile_id` | UUID | Required FK to `crew_profiles`, RESTRICT |
-| `role_label` | varchar(80) | Required, trimmed non-empty free text |
-| `notes` | text | Optional, non-sensitive operational context only |
-| `created_by_user_id`, `updated_by_user_id` | UUID | Required actor FKs to `users`, RESTRICT |
-| `created_at`, `updated_at` | timestamptz | Server-generated |
-| `version` | integer | Optional; include only if common optimistic concurrency convention requires it |
+| `departure_id` | UUID | FK wajib ke `departures`, RESTRICT |
+| `crew_profile_id` | UUID | FK wajib ke `crew_profiles`, RESTRICT |
+| `role_label` | varchar(80) | Wajib, teks bebas setelah trim dan tidak kosong |
+| `notes` | text | Opsional, hanya konteks operasional non-sensitif |
+| `created_by_user_id`, `updated_by_user_id` | UUID | FK actor wajib ke `users`, RESTRICT |
+| `created_at`, `updated_at` | timestamptz | Dibuat server |
+| `version` | integer NOT NULL DEFAULT 1 | Wajib; API update mensyaratkan `expectedVersion`, dan nilai harus > 0 |
 
-Indexes/constraints:
-- PK on `id`; FK to Departure, CrewProfile, and actor User records.
-- Unique current row on `(departure_id, crew_profile_id, lower(btrim(role_label)))` to prevent exact normalized duplicate rows. Implement as a SQL expression index if Prisma cannot represent it.
-- CHECK `length(btrim(role_label)) > 0`; CHECK version positive if version is included.
-- Require CrewProfile status ACTIVE when adding or changing the selected profile. Enforce in the application transaction while locking the CrewProfile row; a plain CHECK cannot safely enforce a cross-table status.
-- No status/lifecycle column, fixed role catalogue, overlap check, multi-role rule, capacity/buffer engine, source link, or TripExecution handoff.
+Index/constraint:
 
-Removal is a hard removal from the current roster with an AuditEvent. Departure History preserves a final snapshot; do not create soft-delete states or a roster lifecycle state machine.
+- PK pada `id`; FK ke Departure, CrewProfile, dan actor User.
+- Unique current row pada `(departure_id, crew_profile_id, lower(btrim(role_label)))` untuk mencegah duplikasi setelah normalisasi. Gunakan SQL expression index jika Prisma tidak dapat merepresentasikannya.
+- CHECK `length(btrim(role_label)) > 0`; CHECK `version > 0` wajib karena `version` merupakan kolom concurrency wajib.
+- CrewProfile harus berstatus ACTIVE saat ditambahkan atau diganti. Tegakkan dalam transaksi application dengan mengunci row CrewProfile; CHECK biasa tidak dapat menegakkan status lintas tabel secara aman.
+- Tidak ada kolom status/lifecycle, katalog peran tetap, pemeriksaan overlap, aturan multi-peran, mesin kapasitas/buffer, source link, atau handoff TripExecution.
 
-### 3.2 History and execution boundary
+Penghapusan menghapus entri dari roster aktif dan menghasilkan AuditEvent. Departure History mempertahankan snapshot akhir; jangan membuat soft-delete state atau state machine lifecycle roster.
 
-At Departure History finalization, include a `crewRoster` snapshot in the existing immutable `DepartureHistoryRecord.snapshot_data`: roster entry ID/reference if useful, display-name snapshot, role-label snapshot, and safe optional note. Never copy `phone_private`, credentials, or unrelated PII.
+### 3.2 Batas riwayat dan eksekusi
 
-`CrewAssignment` remains an actual execution fact linked only to `TripExecution`. Creating/editing/removing a Departure roster row must not create, update, or delete `CrewAssignment`. Starting TripExecution must not require a non-empty or confirmed roster.
+Saat finalisasi Departure History, sertakan snapshot `crewRoster` pada `DepartureHistoryRecord.snapshot_data` yang immutable: ID/referensi entri bila berguna, snapshot nama tampilan, snapshot label peran, dan catatan opsional yang aman. Jangan pernah menyalin `phone_private`, kredensial, atau PII yang tidak terkait.
 
-### 3.3 API and authorization
+`CrewAssignment` tetap merupakan fakta kru aktual yang hanya terhubung ke `TripExecution`. Pembuatan/pengeditan/penghapusan roster Departure tidak boleh membuat, memperbarui, atau menghapus `CrewAssignment`. Memulai TripExecution tidak mensyaratkan roster terisi atau terkonfirmasi.
 
-Retain the SG-004 routes and semantics. Backend derives actor and timestamps, scopes every operation to the requested Departure, checks CrewProfile is ACTIVE on add/change, and writes audit events. Roster read exposes display name and role label only; private crew phone remains behind the separate PII permission and audit path. Notes must reject or prohibit sensitive identity, health, participant, and credential data.
+### 3.3 API dan otorisasi
 
-## 4. Booker full-name integrity
+Pertahankan route dan semantik SG-004. Backend menentukan actor dan timestamp, membatasi setiap operasi pada Departure yang diminta, memeriksa CrewProfile berstatus ACTIVE saat penambahan/perubahan, dan menulis audit event. Pembacaan roster hanya menampilkan nama dan label peran; nomor telepon pribadi kru tetap dilindungi permission PII terpisah dan jalur audit. Notes harus menolak atau melarang data identitas sensitif, kesehatan, peserta, dan kredensial.
 
-Current `bookers.full_name` is NOT NULL but has no database non-blank CHECK. Keep the nullable legacy contact fields as-is, but add a migration-owned constraint:
+## 4. Integritas nama lengkap Booker
+
+Saat ini `bookers.full_name` adalah NOT NULL tetapi belum memiliki CHECK untuk menolak string kosong/setelah trim. Pertahankan field kontak legacy yang nullable sebagaimana adanya, tetapi tambahkan constraint yang dikelola migration:
 
 ```sql
 CHECK (length(btrim(full_name)) > 0)
 ```
 
-Before adding it, run a read-only preflight for `full_name IS NULL OR length(btrim(full_name)) = 0`. The column is already NOT NULL; if blank legacy rows exist, fail the migration and require an explicit data remediation decision. Prefer adding the CHECK as NOT VALID, then validate after preflight. Application validation remains required and caps normalized name at 180 characters. Do not trim or rewrite historical names automatically.
+Sebelum menambahkannya, jalankan preflight read-only untuk `full_name IS NULL OR length(btrim(full_name)) = 0`. Kolom sudah NOT NULL; jika ada baris legacy kosong, gagalkan migration dan minta keputusan remediasi data secara eksplisit. Utamakan penambahan CHECK sebagai NOT VALID, lalu validasi setelah preflight. Validasi aplikasi tetap wajib dan membatasi nama ternormalisasi maksimal 180 karakter. Jangan melakukan trim atau menulis ulang nama historis secara otomatis.
 
-## 5. CI comment correction
+## 5. Koreksi komentar CI
 
-The CI workflow already uses `pnpm install --frozen-lockfile` and the committed `pnpm-lock.yaml`. The old bootstrap comment is stale; remove it. This is comment-only and does not change install behavior or the PNPM workspace decision.
+Workflow CI sudah menggunakan `pnpm install --frozen-lockfile` dan `pnpm-lock.yaml` yang telah dikomit. Komentar bootstrap lama sudah tidak sesuai dan perlu dihapus. Perubahan ini hanya pada komentar; tidak mengubah perilaku instalasi atau keputusan PNPM workspace.
 
-## 6. Implementation order and acceptance
+## 6. Urutan implementasi dan penerimaan
 
-1. Implement generic identity policy + compatibility migration and tests.
-2. Implement Departure roster Prisma model + SQL migration + catalog assertions + behavior tests.
-3. Add Booker non-blank CHECK with preflight/validation test.
-4. Reconcile SG-001/SG-004 specs, logical schema, data dictionary, decision register, and implementation readiness.
-5. Run Prisma validate/generate, clean PostgreSQL migration, catalog and behavior assertions, lint, typecheck, unit/integration tests, and build.
+Urutan berikut adalah target pekerjaan engineering **setelah Docs-First ditutup dan implementasi diotorisasi**. Jangan memulai implementasi modul bisnis sebelum seluruh spesifikasi modul matang dan konsisten.
 
-Acceptance requires:
-- NUN V1 still requires NIK + KTP front + registered address; no WNA checkout is exposed.
-- A separate installation can define passport evidence without NIK/KTP constraints in the shared schema.
-- Evidence cannot be cross-bound between participant, Booking, or checkout slot.
-- Roster rows are Departure-scoped, auditable, privacy-safe, and distinct from execution CrewAssignment.
-- Empty roster does not block TripExecution.
-- Blank Booker names are rejected without silently modifying legacy rows.
+1. Selesaikan migration additive SG-001 untuk menghapus dependency KTP_FRONT/TemporaryRestrictedUpload, mempertahankan alamat terenkripsi dan RestrictedEvidence generik, serta membuktikan checkout commit tanpa evidence melalui clean deploy, upgrade fixture, dan behavior tests.
+2. Setelah kontrak identity policy generik disetujui, implementasikan field/policy kompatibilitas secara terpisah; jangan menganggap generic identity policy sebagai alasan mempertahankan temporary upload atau menunda cleanup NUN.
+3. Implementasikan Prisma model roster Departure, SQL migration, catalog assertions, dan behavior tests.
+4. Tambahkan CHECK nama Booker non-blank dengan preflight dan validation test.
+5. Rekonsiliasi spesifikasi SG-001/SG-004, logical schema, data dictionary, register keputusan, dan matriks kesiapan.
+6. Jalankan Prisma validate/generate, migration pada PostgreSQL bersih, catalog/behavior assertions, lint, typecheck, unit/integration tests, dan build.
 
-## 7. Explicit non-changes
+Kriteria penerimaan:
 
-No shared-database tenant model; no attendance/check-in fields or workflow; no changes to DP/payment decisions; no customer account/OTP; no PRE_TRIP readiness workflow; no production migration/deployment; no package-manager/Rush migration. PNPM Workspace remains the selected repository setup.
+- NUN V1 mewajibkan NIK 16 digit dan alamat terdaftar; tidak ada unggahan foto KTP dan tidak ada checkout WNA.
+- Instalasi terpisah dapat menetapkan policy referensi identitas paspor tanpa constraint NIK/KTP pada schema bersama; jika memerlukan file paspor, upload capability harus dirancang dan diotorisasi terpisah.
+- Evidence tidak dapat tertukar antar peserta, Booking, atau checkout slot.
+- Roster terikat pada Departure, dapat diaudit, aman terhadap privasi, dan terpisah dari CrewAssignment eksekusi.
+- Roster kosong tidak menghalangi TripExecution.
+- Nama Booker kosong ditolak tanpa mengubah baris legacy secara diam-diam.
+
+## 7. Hal yang tidak berubah
+
+Tidak ada model tenant pada database bersama; tidak ada field/workflow attendance/check-in; tidak ada perubahan keputusan DP/pembayaran; tidak ada akun pelanggan/OTP; tidak ada workflow readiness PRE_TRIP; tidak ada migration/deployment production pada tahap desain ini; tidak ada migrasi package manager/Rush. PNPM Workspace tetap menjadi pilihan repository.

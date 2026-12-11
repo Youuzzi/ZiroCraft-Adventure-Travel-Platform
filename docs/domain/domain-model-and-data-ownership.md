@@ -1,6 +1,6 @@
 # Model Domain dan Kepemilikan Data
 
-> Status: Model domain kanonis V1 yang telah direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema (100 tabel/876 kolom pada main setelah PR #46). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
+> Status: Model domain kanonis V1 yang direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema `main` (100 model/tabel, 876 kolom skalar, delapan migration; baseline mencakup SG-001 checkout, SG-008 media-purpose isolation, dan SG-003 checklist-scope closure). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
 
 ## Tujuan dan batas model
 
@@ -25,14 +25,15 @@ Setiap instalasi klien berdiri sendiri. Karena itu, tabel bisnis tidak memerluka
 | Domain | Data yang dimiliki | Batas tanggung jawab |
 |---|---|---|
 | Identity and Access | Akun staf, role, permission, sesi, MFA, recovery | Autentikasi dan keputusan otorisasi; bukan profil kru atau status bisnis |
-| CMS and Media | Halaman, artikel, FAQ, navigasi, galeri, media, publikasi | Konten dan status publikasi |
+| CMS and Media | Halaman, artikel legacy, FAQ, navigasi, galeri, media, profil tim/pemandu publik, publikasi | Konten dan status publikasi; termasuk profil profesional publik yang bukan data roster operasional |
 | Destination Catalog | Destinasi, produk perjalanan, klasifikasi pengalaman, itinerary, fasilitas, persyaratan | Informasi produk yang ditawarkan |
 | Pricing | Paket publik, titik kumpul yang dapat dipilih, add-on, aturan harga, dan kalkulasi harga | Sumber harga standar dan kalkulasi; tidak memiliki lifecycle Booking/quotation |
 | Scheduling | Keberangkatan, kapasitas, ketersediaan, alokasi kapasitas | Satu-satunya pemilik kapasitas keberangkatan |
 | Booking | Pemesan, peserta, permintaan dan penawaran Private Trip, snapshot harga/kebijakan, pemesanan, transisi status | Siklus hidup pemesanan dan kesepakatan komersial khusus |
 | Payment | Tagihan/kewajiban, instruksi, bukti pembayaran, transaksi yang diakui, verifikasi, refund | Fakta dan status pembayaran |
 | Operations | Manifest, checklist, pelaksanaan perjalanan, penugasan | Pelaksanaan perjalanan, bukan status pembayaran |
-| Crew | Profil kru dan data kualifikasi yang relevan | Identitas profesional kru; tidak memberi hak login |
+| Crew | CrewProfile dan data kualifikasi operasional | Identitas kru untuk roster/operasi; bukan sumber profil publik CMS dan tidak memberi hak login |
+| Team Profile (CMS-owned) | Profil publik anggota tim/pemandu, kategori, biografi, statistik editorial, spesialisasi, kredensial, media, dan revision | Direktori publik dan halaman detail; tidak mengelola HR, booking guide, ketersediaan, atau penugasan |
 | Finance | Kategori biaya, biaya, penyesuaian, rekonsiliasi dan laporan yang disepakati | Pencatatan biaya dan pelaporan; tidak mengubah fakta Booking/Payment |
 | Notification | Template, permintaan pengiriman, hasil pengiriman | Pengiriman pesan setelah perubahan domain berhasil |
 | Audit | Catatan tindakan dan perubahan sensitif | Jejak audit yang tidak menjadi sumber kebenaran status domain |
@@ -43,7 +44,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 
 ## Katalog entitas konseptual
 
-### Identity and Access
+### Identitas dan Akses
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -58,14 +59,14 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 
 Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guide, Assistant, dan Porter tidak otomatis menjadi User atau Role.
 
-### CMS and Media
+### CMS dan Media
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | Page | Halaman terkelola dengan slug, metadata, dan status publikasi |
 | PageRevision | Riwayat revisi konten halaman; relasi ke Page dan aktor editor |
-| Article | Artikel/blog dengan slug, ringkasan, isi, metadata, dan status publikasi |
-| ArticleCategory | Kategori artikel; relasi banyak-ke-banyak dapat digunakan bila satu artikel masuk beberapa kategori |
+| Article | Model schema yang tersedia untuk artikel/blog; **bukan fitur CMS/public API V1** sampai lifecycle revision dan cakupannya disetujui melalui perubahan scope |
+| ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
 | FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
 | NavigationMenu | Satu menu navigasi |
 | NavigationItem | Item menu bertingkat yang merujuk URL, halaman, atau tujuan internal |
@@ -73,10 +74,14 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, dan status pemindaian |
 | SlugRedirect | Pemetaan slug lama ke tujuan baru untuk menjaga tautan yang sudah dibagikan |
+| TeamMemberProfile | Identitas stabil, slug, kategori, status, urutan, pointer draft/published revision profil publik |
+
+| TeamMemberProfileRevision | Snapshot immutable biodata, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, dan referensi media profil |
+| TeamMemberProfileRevisionMedia | Referensi immutable foto utama/galeri ke MediaAsset CMS_CONTENT untuk revision profil |
 
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
-### Destination Catalog
+### Katalog Destinasi
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -128,8 +133,10 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
 | PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
+| PublicPrivateTripRequestAccessGrant | Target additive milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
+| PublicBookingAccessGrant | Target additive milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
 | BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
 | BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
@@ -144,27 +151,35 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membagi kewajiban atau status pembayaran per peserta |
+| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
 | PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
-| PaymentSubmission | Klaim pembayaran/bukti yang dikirim pemesan; dapat ditolak atau dikirim ulang |
-| PaymentTransaction | Fakta pembayaran yang telah diakui setelah verifikasi atau konfirmasi penyedia |
+| PaymentSubmission | Generic manual-payment extension untuk instalasi yang mengaktifkannya; bukan alur NUN V1 Midtrans dan tidak menerima customer receipt upload pada instalasi NUN |
+| PaymentTransaction | Fakta pembayaran agregat yang telah diakui setelah verifikasi atau konfirmasi penyedia |
+| PaymentTransactionParticipantAllocation | Ledger immutable yang mengalokasikan nominal setiap transaksi agregat kepada peserta berdasarkan snapshot harga dan tahap pembayaran; tidak mengidentifikasi pengirim dana |
+| PaymentAllocationAdjustment | Batch koreksi append-only zero-sum yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber |
+| PaymentException | Receipt aktual yang belum dapat diakui sebagai PaymentTransaction karena underpayment, overpayment, late payment, duplikasi, atau mismatch |
+| PaymentExceptionApplication | Catatan immutable yang menghubungkan satu atau beberapa receipt exception ke PaymentTransaction tahap yang nominalnya tepat |
+| PaymentExceptionResolution | Catatan append-only untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; bukti RETURN_FUNDS memakai REFUND_PROOF terikat ke exception yang sama |
 | PaymentVerification | Keputusan verifikasi oleh aktor berizin beserta alasan dan waktu |
-| Refund | Permintaan, keputusan, dan fakta pengembalian dana yang ditelusuri terpisah |
+| Refund | Satu permintaan/keputusan refund untuk peserta terkait; menghitung eligible amount dari paid-share peserta dan policy snapshot |
+| RefundPaymentTransactionSource | Join immutable yang menghubungkan Refund peserta ke satu atau beberapa transaksi sumber; setiap sumber harus memiliki alokasi untuk peserta yang sama |
+| RefundPayout | Fakta dana refund yang benar-benar berhasil dikirim; satu payout sukses per Refund |
+| RefundPayoutAttempt | Riwayat percobaan payout sukses/gagal dan retry; attempt gagal bukan fakta payout |
 | RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
 | RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
-Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. Status kewajiban pembayaran dihitung/dikelola dari fakta transaksi dan refund melalui aturan Payment.
+Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation dan settlement provider tetap agregat per Booking; setiap PaymentTransaction yang diakui menghasilkan alokasi internal immutable per peserta. Adjustment hanya boleh berupa batch zero-sum yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund peserta hanya dapat memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
 
-### Operations and Crew
+### Operations dan Kru
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | TripExecution | Catatan pelaksanaan untuk Departure yang dijalankan |
 | OperationalChecklist | Template checklist eksekusi ON_TRIP atau POST_TRIP; PRE_TRIP tidak menjadi scope template V1 |
 | ChecklistRecord | Snapshot checklist ON_TRIP/POST_TRIP yang terikat pada TripExecution |
-| CrewProfile | Profil Guide, Assistant, Porter, dokumenter, atau peran lapangan lain; bukan User/Admin account |
+| CrewProfile | Data kru untuk kebutuhan roster/operasi Departure; bukan katalog profil publik CMS dan bukan User/Admin account |
 | DepartureCrewRosterEntry | Roster administratif CrewProfile per Departure dengan role label bebas, catatan opsional, dan audit; tidak memiliki state konfirmasi atau handoff |
-| CrewAssignment | Fakta kru aktual yang terikat pada TripExecution; independen dari roster Departure dan tanpa source link ke roster |
+| CrewAssignment | Model fakta kru aktual yang sudah ada pada schema; independen dari roster Departure dan tanpa source link. Tidak digunakan/dibuat oleh runtime NUN V1 dan tidak memiliki use case/API V1; tetap deferred di luar scope roster sederhana |
 | OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
 
 Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant immutable yang menyimpan referensi peserta terdaftar saja. Snapshot tidak membedakan hadir/tidak hadir atau benar-benar berangkat, dan tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
@@ -178,9 +193,9 @@ Manifest operasional merupakan query/view dari BookingParticipant yang dialokasi
 | FinanceAdjustment | Penyesuaian pencatatan dengan alasan, aktor, dan referensi |
 | ReconciliationRecord | Catatan pencocokan fakta pembayaran dengan kas/bank bila ruang lingkup rekonsiliasi disetujui |
 
-Finance membaca fakta pembayaran melalui kontrak Payment. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
+Finance membaca fakta pembayaran melalui kontrak Payment. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Pada NUN V1, Midtrans callback/Get Status tervalidasi adalah sumber pengakuan transaksi; tidak ada PaymentSubmission atau PAYMENT_PROOF MediaAsset untuk pelanggan. Refund payout evidence dan Expense attachment tetap merupakan media privat terpisah. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
-### Notification and Audit
+### Notification dan Audit
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
@@ -208,10 +223,22 @@ erDiagram
   BOOKING ||--o| BOOKING_REFUND_POLICY_SNAPSHOT : membekukan_kebijakan
   PRIVATE_TRIP_REQUEST ||--o{ PRIVATE_TRIP_OFFER : menerima_revisi
   PRIVATE_TRIP_OFFER ||--o| BOOKING : dikonversi
+  PRIVATE_TRIP_REQUEST ||--o| PUBLIC_PRIVATE_TRIP_REQUEST_ACCESS_GRANT : akses
+  BOOKING ||--o| PUBLIC_BOOKING_ACCESS_GRANT : akses
   BOOKING ||--|| PAYMENT_OBLIGATION : memiliki
   PAYMENT_OBLIGATION ||--o{ PAYMENT_SUBMISSION : menerima
+  PAYMENT_OBLIGATION ||--o{ PAYMENT_EXCEPTION : menahan_receipt
   PAYMENT_OBLIGATION ||--o{ PAYMENT_TRANSACTION : mencatat
-  PAYMENT_TRANSACTION ||--o{ REFUND : dapat_dikembalikan
+  PAYMENT_EXCEPTION ||--o{ PAYMENT_EXCEPTION_APPLICATION : diterapkan
+  PAYMENT_TRANSACTION ||--o{ PAYMENT_EXCEPTION_APPLICATION : menerima_receipt
+  PAYMENT_EXCEPTION ||--o{ PAYMENT_EXCEPTION_RESOLUTION : diselesaikan
+  PAYMENT_TRANSACTION ||--o{ PAYMENT_TRANSACTION_PARTICIPANT_ALLOCATION : dialokasikan
+  BOOKING_PARTICIPANT ||--o{ PAYMENT_TRANSACTION_PARTICIPANT_ALLOCATION : menerima_bagian
+  PAYMENT_TRANSACTION_PARTICIPANT_ALLOCATION ||--o{ PAYMENT_ALLOCATION_ADJUSTMENT : dikoreksi
+  PAYMENT_TRANSACTION ||--o{ REFUND_PAYMENT_TRANSACTION_SOURCE : sumber_refund
+  REFUND ||--o{ REFUND_PAYMENT_TRANSACTION_SOURCE : memakai_sumber
+  REFUND ||--o{ REFUND_PAYOUT_ATTEMPT : percobaan_payout
+  REFUND ||--o{ REFUND_PAYOUT : payout_sukses
   DEPARTURE ||--o| TRIP_EXECUTION : dilaksanakan
   TRIP_EXECUTION ||--o{ CREW_ASSIGNMENT : menugaskan
   CREW_PROFILE ||--o{ CREW_ASSIGNMENT : menjalankan
@@ -243,12 +270,12 @@ Keputusan berikut telah ditetapkan sebagai baseline V1:
 4. Satu Booking memiliki satu kewajiban pembayaran dengan pilihan FULL atau DEPOSIT_AND_BALANCE; tidak ada cicilan bertahap.
 5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
 
-Hal berikut masih terbuka:
-1. Cara penentuan/pemilihan nominal pilihan persentase DP tetap 50%, 60%, atau 70%; keputusan ini telah dikonfirmasi dan nominal dihitung backend.
-2. Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
-3. Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-4. Apakah rekonsiliasi kas/bank masuk V1.
-5. Makna bisnis penyesuaian harga titik kumpul dan apakah berlaku per peserta atau per Booking.
+Keputusan bisnis yang telah ditetapkan dan pekerjaan engineering yang tersisa:
+1. DP tepat 50% atau FULL 100% telah dikonfirmasi; backend menghitung nominal DP dari total Booking.
+2. Refund peserta mengikuti kebijakan Tigadewa; reschedule memindahkan seluruh Booking beserta semua peserta maksimal satu kali, dengan permintaan pelanggan paling lambat H-7, gratis, harga/snapshot sama, dan mengikuti ketersediaan. RESCHEDULE dari operator cancellation menggunakan resolution terpisah tetapi berbagi batas satu pemindahan per Booking. Forfeiture H-3 dan pembatalan H-0 telah ditetapkan. Model ledger alokasi immutable, batch adjustment zero-sum, dan sumber refund per peserta telah dirancang; migration, runtime, locking, dan pengujian tetap menjadi tanggung jawab engineering.
+3. Private Trip Request tidak menahan kapasitas; alokasi GROUP dibuat saat Offer diterima dan Booking dikonversi atomik. Ini keputusan desain engineering V1.
+4. Rekonsiliasi kas/bank V1 adalah pencatatan Finance-lite yang terhubung ke fakta pembayaran; bukan keputusan akuntansi formal.
+5. Penyesuaian harga Meeting Point default nol; jika kelak NUN mengonfigurasi biaya tertentu, snapshot harga per Booking mempertahankan nilai yang berlaku saat checkout.
 
 ## Kriteria penerimaan model
 
@@ -260,8 +287,10 @@ Hal berikut masih terbuka:
 - Pertanyaan bisnis terbuka ditandai jelas sebelum dibuat menjadi constraint atau enum final.
 
 
-## Keputusan klien yang relevan dengan ownership domain
+## Keputusan klien yang relevan dengan kepemilikan domain
 
-Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual; seluruh form peserta dikumpulkan langsung pada halaman checkout website publik, satu bagian per orang, dan dapat seluruhnya diisi oleh satu Booker. Satu Booker-level attestation mencakup data seluruh peserta; tidak ada konfirmasi individual. V1 tidak memakai akun pelanggan, participant intake link/token, atau OTP. Untuk upload KTP sebelum Booking ada, backend membuat anonymous checkout context dan participant slots sementara; upload intent mengikat file privat ke slot yang benar, scanner harus menyatakan CLEAN, lalu Booking transaction membuat RestrictedEvidenceRecord dan meng-claim upload secara atomik. Ini bukan akun atau link intake pelanggan. Field peserta wajib tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Main now contains SG-001 participant fields, slot binding, context/upload persistence and Booking-level attestation (PR #40); runtime remains unimplemented. NIK tidak boleh menjadi primary key; NIK/KTP wajib dienkripsi dan dibatasi melalui Restricted Evidence RBAC.
+Setiap Booking memiliki `PublicBookingAccessGrant` terpisah dari `PublicCheckoutContext`. Context hanya berlaku selama checkout dan tidak memberi akses setelah statusnya COMPLETED. Grant menerbitkan cookie host-only Secure/HttpOnly yang terikat pada satu Booking; token tidak disimpan mentah dan tidak memberi akses ke PII lengkap peserta. Rincian lifecycle dan batas akses ditetapkan pada [Desain SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md).
 
-Payment V1: FULL 100% atau satu DP agregat pada tingkat Booking 50%, 60%, atau 70% + satu pelunasan seluruh sisa; semua Open Trip/Private Trip mendukung DP dan balance deadline H-3. Booking menjadi CONFIRMED setelah DP agregat 50%, 60%, atau 70% yang diverifikasi atau FULL 100% yang diverifikasi. Sistem tidak melacak siapa dari peserta yang menyetor uang atau pembagian pembayaran antar peserta. Instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan, dengan expiry atomik dan late-payment reconciliation tanpa auto-reactivation. Admin dapat merekonsiliasi dana melalui pemeriksaan sumber provider/rekening. Yang masih terbuka: konsekuensi H-3 bagi peserta yang masih berkomunikasi, validitas instruksi BALANCE, dan kebijakan pembatalan/refund oleh peserta.
+Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual; seluruh form peserta dikumpulkan langsung pada halaman checkout website publik, satu bagian per orang, dan dapat seluruhnya diisi oleh satu Booker. Satu Booker-level attestation mencakup data seluruh peserta; tidak ada konfirmasi individual. V1 tidak memakai akun pelanggan, participant intake link/token, atau OTP. NIK dikirim sebagai teks dalam payload peserta, divalidasi 16 digit, dan dienkripsi sebelum persistence. Tidak ada upload foto/scan KTP, upload intent, scanner, atau RestrictedEvidenceRecord KTP pada NUN V1. Checkout context dan participant slots hanya menjaga integritas sesi dan binding peserta. Field peserta wajib tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Main saat ini masih memuat artefak persistence upload KTP dari desain sebelumnya; migration additive harus menghapus tabel/guard upload KTP sebelum runtime checkout. Field peserta dan attestation Booker sudah tersedia; runtime belum diimplementasikan. NIK tidak boleh menjadi primary key; NIK wajib dienkripsi, dimasking, dan dibatasi melalui permission PII; foto KTP tidak dikumpulkan.
+
+Payment V1: FULL 100% atau satu DP agregat pada tingkat Booking tepat 50% + satu pelunasan seluruh sisa; semua Open Trip/Private Trip mendukung DP dan balance deadline H-3. Booking menjadi CONFIRMED setelah DP agregat tepat 50% yang diverifikasi atau FULL 100% yang diverifikasi. Provider settlement dan PaymentObligation tetap agregat per Booking. Setiap transaksi terverifikasi dialokasikan secara internal ke peserta melalui ledger immutable berdasarkan price snapshot dan tahap pembayaran; ledger tidak mencatat siapa yang mengirim dana. Paid-share, saldo, refund, dan forfeiture dihitung per peserta. Instruksi awal FULL/DEPOSIT berlaku 15 menit setelah diterbitkan; pembayaran terlambat masuk rekonsiliasi tanpa auto-reactivation. Peserta yang tidak melunasi sampai H-3, slot, dan seluruh paid-share-nya hangus tanpa refund. Pembatalan peserta mengikuti kebijakan Tigadewa dan reschedule satu kali minimal H-7, gratis, harga sama. Masa berlaku BALANCE merupakan keputusan engineering; SLA refund publik tidak dijanjikan.

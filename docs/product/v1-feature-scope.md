@@ -1,6 +1,6 @@
 # Cakupan V1 dan Matriks Fitur
 
-> Status: Baseline ruang lingkup awal. Rincian teknis final ditetapkan pada perancangan arsitektur dan domain.
+> Status: Cakupan V1 dikonfirmasi dan diperbarui per 12 Desember 2026, termasuk direktori profil Tim/Pemandu sebagai capability CMS terstruktur. Detail teknis final mengikuti arsitektur, domain, API, dan spesifikasi implementasi; dokumen ini tidak menyatakan runtime sudah tersedia.
 
 ## 1. Tujuan dan batas
 
@@ -13,22 +13,23 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Domain | Kemampuan | Prioritas | Kriteria ringkas |
 |---|---|---|---|
 | Website publik | Beranda, tentang, kontak, navigasi | V1 | Konten terkelola dan terbit |
-| CMS | Halaman terstruktur, FAQ, galeri, navigasi, header/footer, media | V1 | Draf/terbit, fixed template, snapshot publikasi |
+| CMS | Halaman terstruktur, FAQ, galeri, navigasi, header/footer, media, profil tim/pemandu | V1 | Draf/terbit, fixed template, snapshot publikasi; profil terstruktur dengan halaman daftar/detail dan CTA WhatsApp |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan |
 | Produk perjalanan | Katalog, detail, Open Trip, Private Trip | V1 | Tipe partisipasi terpisah dari kategori pengalaman |
 | Format/pengalaman perjalanan | Camping, One Day Trip/Tektok, kategori lain | V1 | One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
 | Harga | Paket, titik kumpul, biaya tambahan | V1 | Snapshot harga pada transaksi |
 | Jadwal | Keberangkatan, status, kapasitas | V1 | Alokasi kuota aman dan atomik |
 | Pemesanan | Pemesan tamu, peserta, referensi, status | V1 | Tidak mewajibkan akun pelanggan |
-| Pembayaran | Tagihan, transfer manual, bukti, verifikasi | V1 | Status terpisah dari pemesanan |
+| Pembayaran | Tagihan, Midtrans, callback/Get Status, exception/reconciliation | V1 | FULL/DP 50%; tidak ada customer payment-proof upload atau PaymentSubmission pada NUN V1 |
 | Notifikasi | Portal dan email | V1 terbatas | Integrasi/notifikasi otomatis WhatsApp ditunda; koordinasi NUN melalui WhatsApp dilakukan manual/offline |
 | Portal admin | Login, dashboard, menu berbasis izin | V1 | Otorisasi backend |
 | Finance | Pemasukan, biaya dasar, rekap | V1 terbatas | Bukan akuntansi penuh |
 | Operasional | Daftar peserta/manifest dari Booking terkonfirmasi, TripExecution, checklist ON_TRIP/POST_TRIP, catatan pelaksanaan | V1 (bounded) | Tidak ada PRE_TRIP readiness/checklist/evidence workflow; panduan peserta ada di konten paket CMS |
-| Kru | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
+| Profil tim/pemandu publik | Direktori anggota tim, filter kategori, detail profil, kredensial, statistik editorial, CTA WhatsApp | V1 | Dikelola Admin melalui CMS; bukan akun kru, HR, booking guide, atau roster Departure |
+| Kru operasional | Profil dan roster sederhana per Departure | V1 terbatas | Admin mencatat CrewProfile + role label bebas; konfirmasi dan availability offline; tanpa role catalogue, overlap/buffer engine, atau automatic handoff |
 | Audit | Jejak tindakan sensitif | V1 | Aktor, waktu, tindakan, objek |
 | Keamanan | Owner bootstrap, RBAC, sesi, MFA sensitif | V1 | Kebijakan rinci di perancangan keamanan |
-| Gateway pembayaran | Pembayaran otomatis | Ditunda/opsional | Setelah penyedia dan biaya disepakati |
+| Integrasi provider pembayaran | Integrasi Midtrans untuk QRIS, Virtual Account, dan e-Wallet | Termasuk pembangunan V1; runtime bergantung onboarding merchant, konfigurasi, webhook, dan pengujian | Midtrans telah dipilih. Akun merchant didaftarkan Owner dengan rekening settlement atas nama Owner; metode tidak boleh diklaim aktif sebelum integrasi teruji |
 | Akun pelanggan | Registrasi dan riwayat mandiri | Ditunda | Guest booking cukup |
 | Aplikasi native | Android/iOS | Ditunda | Website responsif dahulu |
 | Marketplace | Banyak operator dalam satu instalasi | Ditunda | Tidak sesuai model instalasi |
@@ -40,9 +41,12 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 ## 3. Rincian batas V1
 
 ### 3.1 CMS dan publikasi
-- Halaman perusahaan/kebijakan, FAQ, galeri, profil tim sebagai konten template, navigasi, header/footer, media, dan metadata SEO.
+- Halaman Home/About/Services/Contact, kebijakan, FAQ, galeri/portofolio, navigasi, Header/Footer, media, dan metadata SEO.
 - Artikel tidak termasuk CMS V1; model Article pada schema tidak menjadi endpoint publik/admin sampai revisioning dan scope-nya disetujui.
 - Konten memiliki status draf dan terbit.
+- Profil tim/pemandu merupakan konten terstruktur dengan aggregate/revision khusus, filter kategori, urutan, dan halaman detail; tidak digabung ke CrewProfile operasional.
+- Rating, jumlah review, pengalaman, trip count, spesialisasi, dan sertifikasi merupakan data editorial yang diverifikasi Admin; V1 tidak memiliki review pelanggan atau agregasi statistik otomatis.
+- CTA profil membuka WhatsApp ke kontak resmi instalasi dengan pesan khas NUN yang menyebut nama anggota tim; CTA tidak membuat Booking/PrivateTripRequest, capacity hold, payment, atau assignment.
 - API publik hanya mengembalikan konten terbit.
 - Perubahan slug harus menjaga tautan lama melalui pengalihan atau pemetaan slug terdahulu.
 
@@ -62,9 +66,9 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu jadwal, dan dapat memiliki beberapa add-on layanan yang melekat pada perjalanan. Add-on bukan mekanisme untuk menjual barang, menyewakan alat, atau membuat transaksi transportasi mandiri.
 - Sistem membuat referensi unik dan satu kewajiban pembayaran total.
 - Pembayaran mendukung bayar penuh atau DP lalu satu kali pelunasan; cicilan bertahap tidak didukung.
-- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan satu PaymentObligation agregat per Booking, satu pembayaran DP dengan pilihan tetap 50%, 60%, atau 70% dari grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran ke peserta individual. Tidak ada cicilan tahap ketiga. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; Booking menjadi EXPIRED, kapasitas dilepas tepat satu kali, dan instruksi direvoke secara atomik bila deadline terlewati. Late payment/callback terlambat masuk rekonsiliasi Admin dengan timestamp transaksi provider terautentikasi; tidak ada auto-reactivation atau reacquisition kapasitas. Aturan ini tidak menetapkan validitas instruksi BALANCE atau konsekuensi H-3 bagi peserta yang masih berkomunikasi.
-- Transfer manual, unggah bukti, verifikasi, penolakan, dan pencatatan refund menjadi alur awal.
-- Kebijakan refund disiapkan agar dapat dikonfigurasi; angka dan kondisi refund belum menjadi aturan resmi sebelum dikonfirmasi klien.
+- FULL adalah pembayaran 100% dalam satu tahap. DEPOSIT_AND_BALANCE menggunakan satu PaymentObligation agregat per Booking, satu pembayaran DP dengan pilihan tetap 50% dari grand total, lalu satu kali pelunasan seluruh sisa kewajiban. Pembayaran provider tetap agregat pada tingkat Booking, tetapi setiap transaksi yang terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran. Ledger bukan transaksi provider individual. Refund, saldo, dan forfeiture dihitung per peserta. Tidak ada cicilan tahap ketiga. Pelunasan paling lambat H-3 sebelum keberangkatan telah ditetapkan. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan; Booking menjadi EXPIRED, kapasitas dilepas tepat satu kali, dan instruksi direvoke secara atomik bila deadline terlewati. Late payment/callback terlambat masuk rekonsiliasi Admin dengan timestamp transaksi provider terautentikasi; tidak ada auto-reactivation atau reacquisition kapasitas. Masa berlaku instruksi BALANCE ditetapkan sebagai parameter engineering; tidak mewarisi expiry 15 menit. Peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund.
+- Metode pembayaran target adalah QRIS, Virtual Account, dan e-Wallet melalui integrasi Midtrans. Integrasi otomatis termasuk harga pembangunan; biaya transaksi Midtrans ditanggung NUN. Akun merchant menggunakan identitas dan dokumen Owner serta rekening settlement atas nama Owner. NUN V1 tidak menyediakan customer payment-proof upload, PaymentSubmission, atau PAYMENT_PROOF. Jika transaksi nyata belum tercermin di sistem, Admin dapat melakukan rekonsiliasi manual berdasarkan mutasi rekening/dashboard provider dan mencatat fakta, referensi, alasan, actor, serta audit.
+- Kebijakan pembatalan peserta mengikuti acuan Tigadewa: refund 100% dari nominal yang sudah dibayar pada H-14 atau lebih awal; 50% pada H-13 sampai H-7; dan 0% di bawah H-7 termasuk H-0. Reschedule maksimal satu kali, minimal H-7 sebelum keberangkatan awal, tanpa biaya tambahan, sesuai ketersediaan, dan harga sama. Slot peserta yang membatalkan hangus.
 - Semua keputusan pembayaran dicatat dan hanya dapat dilakukan aktor berizin.
 
 ### 3.4 Operasional dan Finance
@@ -95,7 +99,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Pengunjung dapat menemukan perjalanan, melihat detail, memilih jadwal, dan membuat pemesanan.
 - Alokasi kuota aman terhadap permintaan bersamaan.
 - Kode pemesanan dapat digunakan untuk pemeriksaan dengan verifikasi yang tidak membocorkan data pribadi.
-- Bukti pembayaran dapat diunggah, diverifikasi, ditolak, dan ditelusuri.
+- Pembayaran pelanggan diproses melalui Midtrans; status provider diverifikasi melalui webhook dan rekonsiliasi Get Status. Tidak ada unggah bukti transfer pelanggan pada NUN V1. Receipt tidak cocok ditangani sebagai PaymentException.
 - Status pemesanan dan pembayaran tetap terpisah.
 - Pemesanan dikelola pada modul Pemesanan, bukan CMS.
 - Finance tidak mengambil alih status domain pemesanan/pembayaran.
@@ -103,33 +107,29 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Tiap instalasi memiliki satu Owner awal dengan kredensial unik dan aman.
 - Backup, pemulihan, migrasi, audit, dan pengujian keamanan dasar terdokumentasi.
 
-## 6. Keputusan bisnis yang masih perlu dikonfirmasi
+## 6. Keputusan bisnis terkonfirmasi dan materi onboarding
 
 Keputusan yang sudah disepakati untuk V1:
 - Kapasitas Open Trip dihitung per peserta.
 - Private Trip menggunakan konfigurasi kapasitas tersendiri dan dapat dihitung per rombongan.
 - Private Trip memiliki harga standar publik dan penawaran khusus untuk permintaan di luar paket publik.
 - Satu Booking memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
-- Pembayaran berupa FULL 100% atau satu DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
+- Pembayaran berupa FULL 100% atau satu DP agregat tepat 50% + satu kali pelunasan seluruh sisa; tidak ada cicilan bertahap atau status pembayaran per peserta.
 
-Hal yang masih menunggu keputusan NUN:
-1. Kebijakan pembatalan oleh peserta: eligibility, refund amount/window, perlakuan DP, biaya, pengecualian, participant substitution/reschedule.
-2. Konsekuensi akhir H-3 bagi peserta yang belum melunasi tetapi masih dapat dihubungi/berkomunikasi; asumsi no-response/no-show tetap sementara dan wajib dikonfirmasi sebelum menjadi policy final.
-3. Kapan capacity allocation dilepas setelah participant-side cancellation.
-4. Keputusan go-live refund policy gate untuk paid checkout; rekomendasi engineering adalah block production checkout tanpa published, displayed, accepted policy snapshot.
-5. Apakah partial/multiple payout diaktifkan; rekomendasi V1 satu payout sukses per Refund.
-6. Meeting Point price adjustment: arti nilai dan basis per peserta/per Booking.
-7. Retention durations per category bila tidak sudah ditentukan hukum.
-8. Kategori alasan operasional/SLA refund tujuh hari (termasuk kapan clock dimulai), bila ingin diformalkan.
+Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Item onboarding yang masih menyusul adalah identitas brand final, logo, brand asset, serta alamat publik bila NUN ingin menampilkannya:
+- Dokumen legalitas untuk pendaftaran akun merchant Midtrans; akun belum tersedia dan rekening settlement atas nama Owner.
+- Domain dan hosting tahun pertama dibeli/dibayar terpisah oleh NUN, di luar harga pembangunan Rp7.800.000.
+- SLA refund publik hanya ditetapkan jika NUN ingin menjanjikan tenggat tertentu; Finance tetap mencatat refund dan payout aktual.
+- Nilai penyesuaian harga Meeting Point diisi saat konfigurasi jika NUN menetapkan biaya non-nol; default nol.
 
-Keputusan yang sudah ditutup dan tidak boleh ditanyakan ulang: Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking yang terverifikasi (50%, 60%, atau 70%) atau FULL 100% terverifikasi. Booking dapat CONFIRMED sementara PaymentObligation PARTIALLY_PAID sampai saldo dilunasi; instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan dan late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Aturan 15 menit tidak menentukan validitas instruksi BALANCE H-3 atau konsekuensi akhir bagi peserta yang masih berkomunikasi.
+Sisa pekerjaan engineering ZiroCraft adalah implementasi dan verifikasi: persistence/runtime gerbang publikasi serta snapshot kebijakan refund; Refund per peserta dengan satu payout sukses; PaymentException dan proof `REFUND_PROOF` untuk payout/RETURN_FUNDS; masa berlaku instruksi BALANCE sebagai parameter konfigurasi; ledger alokasi peserta dan adjustment; pelepasan kapasitas; integrasi Midtrans/webhook/Get Status; serta pengujian keamanan. Model dan kontrak desain untuk refund, exception, alokasi peserta, dan lifecycle kapasitas telah didokumentasikan; pekerjaan ini bukan keputusan bisnis tambahan yang harus diajukan ke NUN.
 
-Hal seperti RBAC, permission, kategori teknis Finance, struktur laporan, template, dan state machine adalah tanggung jawab engineering ZiroCraft; jangan dimasukkan sebagai pertanyaan desain untuk NUN. Pilihan DP sudah ditetapkan pada 50%, 60%, atau 70%; backend menghitung nominal dari total Booking dan menolak persentase/nominal bebas.
+Keputusan yang sudah ditutup: DP 50%, FULL 100%; Booking CONFIRMED setelah pembayaran awal diverifikasi; instruksi awal FULL/DEPOSIT expiry 15 menit dan late-payment reconciliation; pelunasan H-3 menyebabkan peserta, slot, dan dana hangus; refund Tigadewa dan reschedule; tidak ada upload foto KTP, hanya input NIK; pembatalan satu peserta tidak otomatis membatalkan peserta lain dalam Booking yang sama.
 
 Keputusan scope NUN ADVENTURE per 4 Desember 2026: merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri dikeluarkan dari V1. Ketiganya tidak boleh masuk backlog implementasi, tabel, API, atau UI V1 tanpa persetujuan scope baru.
 
-Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
+Konsekuensi H-3 telah ditetapkan: tidak melunasi sampai H-3 menyebabkan peserta/slot dan seluruh dana yang sudah dibayarkan hangus. Keputusan yang belum dikonfirmasi tidak boleh diasumsikan sebagai aturan final.
 
 ## 7. Rekonsiliasi keputusan klien
 
-DP agregat Booking sebesar 50%, 60%, atau 70%, satu kali pelunasan seluruh sisa, FULL 100% tetap tersedia, semua produk Open Trip/Private Trip mendukung DP, dan balance deadline H-3 sudah CONFIRMED. Data peserta wajib per orang dan satu bootstrap Owner tanpa dummy account juga CONFIRMED. Pembatalan oleh NUN memberi pilihan 100% refund dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Keputusan bisnis lain yang masih terbuka terdaftar pada [Client Decision Register](../business/client-decisions-and-open-items.md).
+DP agregat Booking tepat 50%, satu kali pelunasan seluruh sisa, FULL 100% tetap tersedia, semua produk Open Trip/Private Trip mendukung DP, dan balance deadline H-3 sudah CONFIRMED. Data peserta wajib per orang dan satu bootstrap Owner tanpa dummy account juga CONFIRMED. Pembatalan oleh NUN memberi pilihan 100% refund dana diterima tanpa potongan atau reschedule tanpa biaya tambahan. Keputusan bisnis yang telah dikonfirmasi dan materi onboarding yang masih menyusul tercatat pada [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md). Materi onboarding tidak menjadi penghambat desain sistem.

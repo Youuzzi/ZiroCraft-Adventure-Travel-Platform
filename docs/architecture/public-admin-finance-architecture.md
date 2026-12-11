@@ -14,20 +14,23 @@ Domain di atas adalah konfigurasi deployment NUN ADVENTURE. Implementasi ZiroCra
 
 ## 2. Website publik
 
-Website publik menjadi kanal informasi dan pemesanan pelanggan. Konten yang dapat dikelola melalui CMS antara lain:
-- Halaman beranda, tentang, kontak, kebijakan, dan navigasi.
-- Destinasi, katalog perjalanan, detail produk, itinerary, fasilitas, persyaratan, dan informasi keselamatan.
-- Jadwal/keberangkatan, paket, titik kumpul, harga, dan layanan pelengkap perjalanan.
-- Artikel, FAQ, galeri, media, profil tim, dan metadata SEO.
+Website publik menjadi kanal informasi dan pemesanan pelanggan. ZiroCraft merancang UI/UX dengan Tiga Dewa Adventure sebagai referensi; NUN tidak diminta menentukan struktur halaman atau desain sistem.
 
-API publik hanya menyajikan data yang memang berstatus publik/terbit. Endpoint publik tidak boleh mengekspos draft, data pemesan/peserta, bukti pembayaran, catatan internal, data kru privat, atau laporan Finance.
+Pembagian kepemilikan konten dan data:
+- **CMS:** halaman Home, About, Services, Contact, kebijakan, Header/Footer, navigasi, FAQ, galeri/portofolio, media, dan metadata SEO. CMS menggunakan template/field tetap, bukan page builder.
+- **Catalog:** destinasi, katalog perjalanan, detail TravelProduct, itinerary, fasilitas, persyaratan, informasi keselamatan, inclusions/exclusions, serta relasi media katalog.
+- **Pricing:** paket, harga, Meeting Point, dan add-on.
+- **Scheduling:** Departure, jadwal, ketersediaan, dan Capacity.
+- **Booking/Payment:** data pemesanan, data peserta, checkout, instruksi pembayaran, dan status transaksi.
+
+NUN mengisi dan mengelola konten bisnis melalui CMS/Admin setelah handoff. API publik hanya menyajikan data yang memang berstatus publik/terbit. Endpoint publik tidak boleh mengekspos draft, data pemesan/peserta, bukti pembayaran, catatan internal, data kru privat, atau laporan Finance. Artikel/blog publik bukan bagian V1. Direktori profil tim/pemandu publik termasuk V1 sebagai konten terstruktur CMS dengan daftar, filter, halaman detail, dan CTA WhatsApp; pengelolaannya tidak mengubah batas antara TeamMemberProfile (CMS) dan CrewProfile/roster operasional.
 
 ## 3. Satu Admin Dashboard
 
 CMS bukan nama untuk seluruh aplikasi internal. Admin Dashboard merupakan aplikasi internal terpadu yang memuat modul-modul sesuai tanggung jawab:
 - CMS dan Media.
 - Katalog dan Pricing.
-- Booking dan Customer/Participant Operations.
+- Booking dan Data Pemesan/Peserta.
 - Payment Verification.
 - Scheduling dan Operations.
 - Crew.
@@ -51,7 +54,7 @@ Contoh rute UI:
 
 Rute di atas adalah contoh struktur frontend, bukan kontrak API final.
 
-Finance mengonsumsi fakta pembayaran dan transaksi dari domain Payment/Booking, mencatat biaya dan penyesuaian yang menjadi kewenangannya, serta menghasilkan laporan berdasarkan definisi keuangan yang disepakati. Satu PaymentObligation dan seluruh total pembayaran/saldo dihitung secara agregat pada tingkat Booking; Finance tidak mengalokasikan pembayaran ke peserta individual. Finance tidak boleh mengubah status Booking, memverifikasi bukti pembayaran, atau menulis ulang PaymentTransaction. Koreksi dilakukan melalui operasi sumber yang berwenang atau FinanceAdjustment dengan alasan dan audit.
+Finance mengonsumsi fakta pembayaran dan transaksi dari domain Payment/Booking, mencatat biaya dan penyesuaian yang menjadi kewenangannya, serta menghasilkan laporan berdasarkan definisi keuangan yang disepakati. Satu PaymentObligation dan transaksi provider tetap agregat pada tingkat Booking. Domain Payment menyimpan ledger alokasi nominal internal per peserta untuk paid-share, saldo, refund, dan forfeiture; Finance membaca fakta agregat sesuai kebutuhan laporan dan tidak membuat transaksi provider per peserta. Finance tidak boleh mengubah status Booking, memverifikasi bukti pembayaran, atau menulis ulang PaymentTransaction. Koreksi dilakukan melalui operasi sumber yang berwenang atau FinanceAdjustment dengan alasan dan audit.
 
 Laporan harus membedakan setidaknya:
 - Nilai booking/penjualan yang disepakati.
@@ -77,7 +80,7 @@ Contoh pemisahan permission:
 - Finance: `finance.dashboard.read`, `finance.transactions.read`, `finance.expenses.manage`, `finance.reports.read`, `finance.reconciliation.manage`.
 - Security: permission pengelolaan akun, role, sesi, MFA, dan audit sesuai batas sensitif.
 
-Nama permission adalah kandidat kontrak yang perlu direkonsiliasi dengan katalog permission final. Role hanya mengelompokkan permission; backend tetap memeriksa permission dan konteks objek. Hak CMS tidak otomatis memberikan hak Finance. Hak membaca transaksi untuk Finance tidak otomatis memberikan hak memverifikasi pembayaran atau mengubah Booking.
+Nama permission merupakan kontrak desain yang diselesaikan ZiroCraft dan harus direkonsiliasi dengan katalog permission kanonis. Role hanya mengelompokkan permission; backend tetap memeriksa permission dan konteks objek. NUN menetapkan staf nyata yang menerima akses sesuai tugasnya. Hak CMS tidak otomatis memberikan hak Finance. Hak membaca transaksi untuk Finance tidak otomatis memberikan hak memverifikasi pembayaran atau mengubah Booking.
 
 Akses laporan dapat dibatasi lagi berdasarkan jenis laporan, rentang periode, unit bisnis, dan tingkat sensitivitas jika kebutuhan operasional mengharuskannya. Aksi sensitif memerlukan MFA/step-up sesuai kebijakan keamanan.
 

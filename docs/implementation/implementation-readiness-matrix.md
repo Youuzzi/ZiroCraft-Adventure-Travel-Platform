@@ -1,118 +1,249 @@
-# Implementation Readiness Matrix V1
+# Matriks Kesiapan Dokumentasi, Skema, Runtime, dan Implementasi V1
 
-> **Current V1 scope:** PRE_TRIP participant guidance is CMS content; participant and crew coordination remains an NUN offline operating procedure. No PRE_TRIP readiness persistence, evidence checklist, approval gate, attendance, or check-in workflow is required. Departure manifest is derived from confirmed Booking and eligible CapacityAllocation. The defined crew capability is a simple Admin-maintained Departure roster; confirmation, availability, replacement, and communication remain offline. See [Operational Model V1](./operational-model-v1.md).
+> **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-
-> Status: blueprint/readiness assessment against main per 9 Desember 2026. Matrix ini adalah gate untuk memulai implementation PR, bukan klaim bahwa runtime sudah tersedia. Migration SG-003 scope constraint sudah merged melalui PR #61; PR #62–#73 hanya menyelaraskan dokumentasi dan tidak mengubah schema/runtime.
+> Status: penilaian ulang 12 Desember 2026 setelah cross-audit lintas domain, API/security/deployment boundary, RBAC, Finance/Retention/Media, verifikasi schema/migration baseline `main`, serta final consistency sweep. CI run #2128 telah SUCCESS pada exact head `f8174924c3ad553f55ea61e765d574f927d44baa`. Commit setelah head tersebut memerlukan validasi CI exact-head tersendiri; run dari commit sebelumnya tidak membuktikan perubahan berikutnya. Sweep tautan relatif dan inventory route API telah dilakukan; kontradiksi keputusan Privasi/Pembayaran yang ditemukan telah direkonsiliasi pada Client Decision Register dan dicatat di Audit Register. Global sign-off tetap menunggu klasifikasi 41 dokumen cross-audit parsial dan penutupan bukti tersisa. **Gerbang Docs-First belum ditutup dan dokumen ini bukan persetujuan mulai runtime modul bisnis.**
 
 ## 1. Baseline repository
 
-| Area | Status main |
+| Area | Kondisi pada `main` |
 |---|---|
-| NestJS API foundation | Ada |
-| Health module | Runtime tersedia |
-| Identity & Access | Identity runtime foundation and MFA security hardening are on main (PR #29; CI #181/#182 passed) |
-| Prisma/PostgreSQL | 100 tables/models, 8 migrations, 876 scalar columns, 187 foreign keys (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, 53 triggers, dan catalog assertions tersedia |
-| CMS runtime | Belum ada |
-| Catalog/Product/Pricing runtime | Belum ada |
-| Departure/Scheduling/Capacity runtime | Belum ada |
-| Booking/Private Trip runtime | Belum ada |
-| Payment/Refund runtime | Belum ada |
-| Operations/Crew runtime | Belum ada |
-| Finance runtime | Belum ada |
-| Outbox/Notification workers | Belum ada |
-| Production deployment | Belum ada |
+| Fondasi API NestJS | Tersedia |
+| Health | Runtime tersedia |
+| Identity & Access | Fondasi runtime tersedia sebagian, termasuk autentikasi sesi, MFA/TOTP, permission guard, step-up, audit, dan kontrol keamanan terkait; belum boleh dianggap seluruh alur identitas produksi selesai |
+| Prisma/PostgreSQL | 100 model/tabel dan 876 scalar columns pada baseline yang diaudit; 8 migration directories di `main`. Angka constraint/index harus mengikuti hasil audit katalog terbaru |
+| CMS runtime | Belum tersedia |
+| Catalog/Product/Pricing runtime | Belum tersedia |
+| Departure/Scheduling/Capacity runtime | Belum tersedia |
+| Booking/Private Trip runtime | Belum tersedia |
+| Payment/Refund runtime | Belum tersedia |
+| Operations/Crew runtime | Belum tersedia |
+| Finance runtime | Belum tersedia |
+| Outbox/Notification worker | Belum tersedia |
+| Deployment production | Belum tersedia |
 
-Current CI validates dependency install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, lint, typecheck, tests, and build. CI green does not imply production readiness.
+CI saat ini memeriksa instalasi dependency, validasi dan pembuatan Prisma Client, penerapan migration pada PostgreSQL 18.7, pemeriksaan katalog schema, lint, typecheck, test, dan build. CI hijau hanya membuktikan pemeriksaan tersebut pada lingkungan CI; bukan bukti kesiapan production, integrasi provider, object storage, pemulihan backup, atau perilaku runtime yang belum dibuat.
 
-## 2. Module readiness matrix
+## 2. Matriks kondisi per modul
 
-| Module | Design/API/use-case docs | Schema foundation | Runtime on main | Readiness / blocker |
+Status dokumentasi pada tabel ini membedakan kontrak yang sudah diaudit dari kesiapan implementasi. Cross-audit lintas domain dan rekonsiliasi schema/migration terhadap source `main` telah dilakukan pada area yang tercatat di Audit Register. Final sweep masih memeriksa konsistensi seluruh dokumen, link, ID acceptance, serta klaim readiness; kondisi populated production database/provider/deployment belum diverifikasi. Keberadaan file spesifikasi, endpoint draft, atau schema tidak otomatis berarti modul siap diimplementasikan.
+
+| Modul | Kondisi dokumentasi | Fondasi schema pada `main` | Runtime pada `main` | Status dan pekerjaan tersisa |
 |---|---|---|---|---|
-| API / Health | Complete baseline contract | N/A | Health runtime exists | Foundation available; production hardening remains |
-| Identity / Access | Security spec and permission matrix complete | Schema + MFA replay/challenge/recovery/rate-limit migrations are on main | Partial | PARTIAL: MFA security foundation implemented on main and PostgreSQL CI passed; remaining identity workflows and production hardening include full browser E2E, broader session revocation, secret provisioning, and key restore/rotation drills |
-| CMS | Runtime specification, fixed template registry contract, use cases, API, authorization, traceability, integration and testing blueprint | Page/revision/site config/media/navigation/FAQ/gallery models, MediaAsset purpose, and MediaAssetUploadIntent now exist in main via PR #46 | SG-008 implementation | DESIGN + DOCUMENTATION COMPLETE; DATABASE IMPLEMENTED (SG-008 design PR #44, schema/enforcement PR #46; CI #47846784125 passed): main enforces CMS_CONTENT, purpose/visibility matrix, immutable purpose, MediaAssetUploadIntent, fail-closed backfill, all eight DB association guards, financial source binding, and purpose-aware publication checks. Runtime, frontend, and test-traceability specifications plus provider-neutral storage/scanner/CDN/KMS/monitoring direction are complete and cross-linked (closure review on main baseline `24aaf90`). Runtime is still NOT implemented and remains gated by populated-target DB/object-store preflight, vendor selection, staging capability proof, and provider/scanner adapters. NUN retention durations and Legal Hold authority remain a production-activation gate. |
-| Catalog / Product | Blueprint, traceability, API contracts complete | TravelProduct/revision/destination/category/relations exist; ProductMedia/TravelProductRevisionMedia exist | SG-008 implementation | DESIGN CLOSED; DATABASE IMPLEMENTED: CATALOG_CONTENT ownership, Catalog-scoped API/permissions, purpose guard, and publication gate are frozen in SG-008 PR #44 and database enforcement is merged via PR #46. Catalog media list/upload/attach runtime remains blocked until target data preflight and storage/scanner adapter pass. Versioned TravelProduct contentSnapshot field registry remains required. |
-| Pricing | Package/A-B-C, inclusions, Meeting Point, add-on API contracts complete | PricePackage/package inclusion/MeetingPoint price/add-on models exist | None | PARTIAL: Meeting Point adjustment sign and application basis remain NUN decisions; non-zero adjustment cannot be silently interpreted |
-| Scheduling / Capacity | Lifecycle, transaction, API and tests documented | Departure/capacity/itinerary/mapping models exist | None | PARTIAL: core schedule/capacity can be built after pricing; the participant manifest is a read model over confirmed Booking and eligible CapacityAllocation, with no attendance schema/workflow. SG-003 has no PRE_TRIP persistence; SG-004 roster persistence migration is a separate pending capability |
-| Booking / Private Trip | Use cases, transaction, API, integration and tests documented | Main includes SG-001 participant fields, Booker attestation, checkout context/slot/upload models and migration (PR #40); runtime not implemented | None | ENGINEERING DESIGN + IMPLEMENTATION DOCUMENTATION COMPLETE; RUNTIME NOT IMPLEMENTED: participant field mapping, Booker-level group attestation, context/slot/upload models, typed/composite ownership, aggregate Booking-level DP SQL range, schema, and canonical Booking/Payment API contract is documented and aligned. One PaymentObligation covers the total Booking; no participant-level payment allocation/status exists. Runtime, frontend, and test-traceability specifications are cross-linked (PRs #50–#55). The 15-minute initial `FULL`/`DEPOSIT` payment-instruction expiry is now aligned across Booking/Payment API §4.1–4.2, runtime spec, frontend spec, and traceability; it uses `validUntil`, existing schema states, server authority, and late-payment reconciliation. Runtime gates remain checkout services, encryption/age service, Restricted Evidence storage/scanner, JPEG/PNG validation, and no attendance subsystem or Operations attendance port. HEIC is disabled in V1. WNI-only remains NUN tenant policy while Core schema stays nationality-neutral; participant cancellation/refund policy and final H-3 consequence for reachable participants remain NUN gates. No participant self-confirmation, guardian flow, customer account, OTP, or participant intake link. |
-| Payment / Refund | Payment stage, verification, cancellation/refund API and lock order documented | Obligation/submission/verification/transaction/refund/payout models plus SG-008 proof-purpose/upload-intent schema and claim guards exist | None | DESIGN COMPLETE / SCHEMA IMPLEMENTED: FULL 100% or one aggregate Booking-level DP payment at the fixed 50%, 60%, or 70% choice, followed by one final payment of the entire remainder; all Open Trip/Private Trip support DP. No participant-level payment allocation/status exists; Booking `CONFIRMED` may coexist with PaymentObligation `PARTIALLY_PAID`. SG-001 payment-stage CHECK is merged via PR #40. SG-008 PAYMENT_PROOF/REFUND_PROOF purpose isolation, exact Booking/RefundPayoutAttempt binding, one-time claims, and restricted evidence guards are merged via PR #46. Payment calculation/verification services, proof upload/storage/scanner runtime, and service-level boundary/concurrency tests remain required before runtime release. |
-| Operations | Manifest, TripExecution, ON_TRIP/POST_TRIP checklist, participant manifest and Departure History contracts documented | TripExecution/checklist/history models exist; no DeparturePreparation, attendance, or check-in persistence is required in V1; checklist templates constrained to ON_TRIP/POST_TRIP | None for attendance | Participant manifest is derived from confirmed Booking and eligible CapacityAllocation. No physical attendance workflow or attendance integration is part of V1. |
-| Crew | CrewProfile and minimal Departure crew roster contract documented | CrewProfile/CrewAssignment exist; DepartureCrewRosterEntry persistence is not yet migrated | SG-004 | SG-004 minimal roster contract is defined. Admin records simple roster entries per Departure with editable role labels and optional notes; confirmation/availability remain offline. No role catalogue, overlap/buffer automation, or TripExecution handoff. Roster migration, API runtime, and Admin UI are not implemented. CrewProfile remains separate from User identity. |
-| Finance | Finance-lite API, ownership and traceability documented | Expense/category/adjustment/reconciliation models plus SG-008 EXPENSE_ATTACHMENT purpose and MediaAssetUploadIntent binding exist | None | PARTIAL: SG-008 database attachment purpose, exact Expense binding, and one-time claim enforcement are merged via PR #46; upload/attachment storage and scanner runtime remain unimplemented. Implement operational records only; report metric definitions and formal accounting policy must remain explicit. |
-| Outbox / Notification | Integration contracts, API and worker tests documented | OutboxMessage/NotificationTemplate/Delivery/Attempt models exist | None | PARTIAL: worker/adapter implementation possible after source domain events; provider/sender/consent configuration remains open |
-| Audit / Evidence / Retention | Audit/security API and retention contract documented | AuditEvent/LegalHold/RestrictedEvidence/DataRetention models exist | Audit writer foundation only | PARTIAL: Restricted Evidence storage, Legal Hold workflow, retention worker and deletion propagation required |
-| Production operations | Deployment, secrets, backup, observability, runbooks documented | N/A | Not deployed | BLOCKED: provider choices, RPO/RTO/SLO, backups/restore drill, secrets, monitoring, incident ownership |
+| API / Health | Kontrak dasar tersedia; perlu pemeriksaan konsistensi akhir | Tidak memerlukan schema domain khusus | Health runtime tersedia | Fondasi tersedia. Pemeriksaan production dan observability tetap diperlukan. |
+| Identity / Access | Cross-audit kontrak login/MFA, RBAC, staff lifecycle/session revoke, password reset, dan Owner bootstrap selesai pada level dokumentasi; final sweep global masih memeriksa konsistensi referensi dan status lintas dokumen | Model identitas, sesi, MFA, recovery, dan rate limit tersedia | Fondasi runtime tersedia sebagian | Belum boleh disebut selesai untuk production. Perlu pemeriksaan alur browser end-to-end, pencabutan sesi, provisioning secret, pemulihan/rotasi kunci, serta bukti operasional. |
+| CMS | Spesifikasi runtime CMS dan Team Directory tersedia; audit publication/media/Team Profile selesai pada sub-area, final cross-audit CMS/frontend telah dilakukan; runtime dan UI tetap belum tersedia | Page/revision/site config/media/navigation/FAQ/gallery tersedia; TeamMemberProfile, revision, dan revision-media adalah target additive baru dan belum ada pada `main` | Tidak ada runtime CMS maupun Team Profile | CMS runtime, frontend, Team Profile Admin/public UI, migration/schema tambahan, storage/scanner/CDN/KMS adapter, dan worker belum tersedia. Team Profile memerlukan persistence berversi, media CMS_CONTENT, kontak WhatsApp resmi dari konfigurasi, serta preflight migration; tidak menggunakan CrewProfile operasional. |
+| Catalog / Product | Blueprint dan kontrak API/domain telah dicross-check; runtime Catalog tetap belum tersedia | TravelProduct/revision/destination/category/relations serta relasi media tersedia | Tidak ada runtime Catalog | Kepemilikan Catalog dan tujuan CATALOG_CONTENT sudah ditetapkan pada desain/schema. Runtime list/upload/attach/publikasi belum tersedia. Registry field TravelProduct contentSnapshot harus terversi dan diuji kompatibilitasnya. |
+| Pricing | Kontrak package, inclusions, Meeting Point, dan add-on telah dicross-check terhadap Catalog/Booking; runtime Pricing tetap belum tersedia | Model package, inclusion, MeetingPoint price, dan add-on tersedia | Tidak ada runtime Pricing | ZiroCraft menetapkan formula, validasi, dan snapshot. Default V1 adalah penyesuaian harga Meeting Point nol; konfigurasi non-nol hanya diaktifkan bila NUN kelak memasukkan nilai komersial melalui CMS/Admin. |
+| Scheduling / Capacity | Cross-audit kapasitas, reschedule history, cancellation, TripExecution, dan module ownership telah dilakukan; runtime Scheduling tetap belum tersedia | Departure, capacity, itinerary, dan mapping tersedia | Tidak ada runtime Scheduling | Kontrak Scheduling/Capacity dapat diimplementasikan setelah dependency Pricing sesuai urutan pada workplan. Manifest adalah read model dari Booking terkonfirmasi dan CapacityAllocation eligible; tidak ada schema/workflow attendance. SG-003 tidak memiliki persistence PRE_TRIP. |
+| Booking / Private Trip | Use case, transaksi, API, integrasi, dan pengujian memiliki dokumen rancangan; belum dinyatakan matang | Field peserta SG-001, Booker attestation, checkout context/slot, dan model upload legacy beserta migration tersedia di `main`; upload KTP dikeluarkan dari NUN V1 dan memerlukan migration cleanup. Abstraksi identity document policy generik (IDENTITY-001) belum tersedia; `PARTICIPANT-LIFECYCLE-001` juga memerlukan status CANCELLED/FORFEITED dan scope participant pada cancellation request; kontrak `PublicBookingAccessGrant` telah dirancang tetapi migration/runtime belum tersedia | Tidak ada runtime Booking | DP agregat Booking tepat 50% atau FULL 100%; satu PaymentObligation per Booking dengan ledger alokasi nominal internal per peserta. CHECK legacy DP di main masih terlalu longgar dan harus diperketat melalui migration additive sebelum runtime. Runtime checkout, policy identitas generik dan migration kompatibilitas, validasi/enkripsi NIK, perhitungan usia, migration lifecycle participant/cancellation scope, persistence/cookie `PublicBookingAccessGrant`, serta migration penghapusan artefak upload KTP lama belum tersedia. Upload/scanner foto KTP bukan kebutuhan NUN V1. Kontrak akses Booker pasca-checkout melalui `PublicBookingAccessGrant` telah dirancang; migration, provisioning cookie, dan runtime masih menjadi blocker. Checkout context yang telah COMPLETED tidak boleh digunakan sebagai credential. Kontrak baca/accept Offer Private Trip melalui `PublicPrivateTripRequestAccessGrant` hash-only juga telah dirancang; migration dan runtime grant/read masih belum tersedia. Tidak ada customer account, OTP, participant self-confirmation, intake link, guardian flow, atau attendance subsystem. |
+| Payment / Refund | Cross-audit source reservation, refund concurrency, payout UNKNOWN/retry, PaymentException RETURN_FUNDS, dan Finance reconciliation selesai pada level kontrak; runtime Payment/Refund dan provider adapter tetap belum tersedia | Obligation/submission/verification/transaction/refund/payout serta isolasi bukti SG-008 tersedia | Tidak ada runtime Payment/Refund | Belum tersedia kalkulasi dan verifikasi pembayaran, service boundary, concurrency test, serta adapter Midtrans. NUN V1 tidak memiliki customer payment-proof upload/PaymentSubmission/PAYMENT_PROOF; capability manual-payment tetap generic untuk instalasi lain. Desain PaymentException, aplikasi receipt ke PaymentTransaction, resolusi pengembalian/penutupan, serta proof `REFUND_PROOF` sudah didokumentasikan; target `payment_exception_id` pada MediaAssetUploadIntent memerlukan migration additive yang belum ada di main, demikian pula persistence dan runtime PaymentException. Upload/scanner yang masih menjadi kebutuhan adalah proof payout/refund dan Finance attachment yang memang aktif, bukan bukti pembayaran pelanggan. Booking dapat CONFIRMED saat DP agregat terverifikasi sementara PaymentObligation PARTIALLY_PAID. Kebijakan refund peserta dan forfeiture H-3 telah ditetapkan Owner 9 Desember 2026; seluruh peserta menjadi CANCELLED/FORFEITED tidak otomatis mengubah Booking.status atau melepas CapacityAllocation; model alokasi nominal per peserta telah ditetapkan sebagai ledger internal yang merekonsiliasi setiap transaksi agregat; target satu payout sukses per Refund (UNIQUE refund_id) sudah didokumentasikan sebagai REFUND-PAYOUT-001 karena constraint tersebut belum ada di Prisma main; detail schema/API/algoritme dan acceptance test telah didokumentasikan; migration additive, runtime, locking/idempotency integration test, dan adapter Midtrans masih harus dibuat sebelum runtime. |
+| Operations | Kontrak manifest, TripExecution, checklist ON_TRIP/POST_TRIP, dan Departure History tersedia sebagai rancangan | TripExecution/checklist/history tersedia; tidak ada DeparturePreparation, attendance, atau check-in persistence | Tidak ada runtime Operations | Manifest dibaca dari Booking terkonfirmasi dan CapacityAllocation eligible. Tidak ada workflow kehadiran fisik. Checklist hanya ON_TRIP/POST_TRIP. |
+| Crew | Kontrak roster sederhana telah dicross-check dengan Team Directory dan Operations; persistence/runtime roster tetap belum tersedia | CrewProfile dan schema CrewAssignment tersedia pada `main`; CrewAssignment deferred dan tidak digunakan/dibuat/diekspose pada NUN V1; DepartureCrewRosterEntry belum ada pada `main` | Tidak ada runtime roster | SG-004 menetapkan roster sederhana per Departure. Katalog profil publik Tim/Pemandu adalah aggregate CMS terpisah dan tidak menggantikan CrewProfile/roster. Migration/API/Admin UI roster belum tersedia pada `main`. |
+| Finance | Kontrak Finance-lite, ownership, dan traceability tersedia sebagai rancangan; reconciliation full-reversal/import provenance dan export lifecycle/authorization kini ditentukan pada level desain | Expense/category/adjustment/reconciliation serta tujuan EXPENSE_ATTACHMENT tersedia | Tidak ada runtime Finance | Private attachment storage/scanner untuk `EXPENSE_ATTACHMENT` belum tersedia. Implementasi hanya operational recordkeeping/reconciliation; bukan General Ledger, ERP, atau akuntansi penuh. Reconciliation reversal/import persistence, API, runtime, workload identity, export worker/lease/storage lifecycle, and executable concurrency/security tests masih belum tersedia di main. Definisi metrik laporan eksplisit; migration, runtime, and tests remain engineering gates. |
+| Outbox / Notification | Kontrak integrasi dan worker telah dicross-check untuk event ownership, retry, dan provider delivery; worker/provider adapter tetap belum tersedia | OutboxMessage/NotificationTemplate/Delivery/Attempt tersedia | Tidak ada worker | Worker dan adapter provider belum tersedia. Konfigurasi provider, sender identity, dan kebijakan persetujuan notifikasi harus diselesaikan sebelum aktivasi. Koordinasi WhatsApp operasional NUN tetap manual. |
+| Audit / Evidence / Retention | Kontrak audit, keamanan, dan retensi tersedia sebagai rancangan | AuditEvent/LegalHold/RestrictedEvidence/DataRetention tersedia | Hanya fondasi penulisan audit | Restricted Evidence generik tidak diaktifkan pada NUN V1 dan bukan blocker checkout; penyimpanannya hanya diperlukan bila policy instalasi lain mengaktifkan use case yang sah. Workflow Legal Hold, retention worker, dan propagasi penghapusan untuk kategori data yang memang digunakan tetap harus diselesaikan. Legacy retention_days backfill hanya menerima nilai positif; NULL/0/invalid ACTIVE policy harus dikarantina dan count migrated/retained/quarantined/manually resolved dibuktikan sebelum aktivasi. Bukti payout/refund/Finance mengikuti private MediaAsset SG-008, bukan Restricted Evidence; tidak ada customer payment-proof upload pada NUN Midtrans V1. Participant yang masih direferensikan ledger dianonimkan, bukan dihapus; financial facts dipertahankan. MediaAsset retention memerlukan typed RetentionSubject additive, purpose-aware schedule, exact-version propagation, dan restore-time tombstone replay. Finance archive target design telah ditentukan: trusted lifecycle eligibility, approved source policy/legal basis/duration, empat typed source FK, immutable archive generation, exact-version verification, Legal Hold, dan safe detachment/tombstone. Seluruhnya tetap OPEN — ENGINEERING karena schema/migration, safe historical backfill, provider object-version evidence, worker, restore, dan acceptance tests belum diimplementasikan/dibuktikan. Bukti legacy/ambiguous tetap quarantine/no-action. |
 
-## 3. Documentation alignment and implementation readiness
+**Engineering design decision resolved:** generic `RetentionSubject` + `RetentionAssignment` is the selected target model. It stores typed Booking/Participant source FK plus target additive MediaAsset source FK, immutable policy/basis/action/duration/version snapshot, and due timestamp; Legal Hold binds to the retention subject; successful destructive action detaches the source pointer while preserving a non-PII tombstone. Worker completion requires atomic DB/outbox intent and confirmed idempotent propagation. LegalHoldSubject uses a direct FK to RetentionSubject; RetentionAssignment uses a composite FK to policy id/category/version.
 
-SG-001 and SG-008 documentation/schema closure are complete; their runtime remains unimplemented. The V1 operating model excludes PRE_TRIP readiness persistence and physical attendance/check-in. SG-004 has a simple roster contract but no roster migration/runtime. Documentation completeness does not itself mean runtime implementation.
+**OPEN — ENGINEERING / implementation blocker:** schema migration, safe historical backfill, lifecycle assignment creation, worker locking/retry, Legal Hold race handling, external propagation, and acceptance evidence remain unimplemented. Historical records without reliable start date/policy provenance must be quarantined, never assigned guessed deadlines. NUN/legal owner still must approve category-specific duration and legal basis before policy activation.
 
-Implementation work follows the dependency-aware sequence in the [V1 Implementation Workplan](./v1-implementation-workplan.md):
+| Operasi production | Dokumen deployment, secret, backup, observability, dan runbook tersedia; production-readiness review terpisah tetap diperlukan | Tidak berlaku | Belum dideploy | Belum siap. Pilihan provider, RPO/RTO/SLO, latihan backup/restore, secret, monitoring, kepemilikan insiden, dan bukti staging harus ditutup. |
 
-1. **SG-001 — Booking/checkout:** engineering design and Prisma/SQL baseline are merged/documented. Runtime checkout, encryption/age services, Restricted Evidence storage/scanner adapters, JPEG/PNG upload validation, and refund policy remain implementation/release gates. WNI-only is a NUN tenant policy; Core schema must remain nationality-neutral. Initial `FULL`/`DEPOSIT` payment instructions expire after 15 minutes from successful issuance; H-3 `BALANCE` payment is governed separately. Late payment requires reconciliation and never automatically reactivates an expired Booking or reacquires capacity. No attendance integration is required.
-2. **SG-008 — CMS/Media boundary:** design and database enforcement are closed/merged via PRs #44 and #46. Next: run target DB/storage preflight, verify provider/scanner adapters, then implement domain-scoped upload/complete/claim/read/delivery and cleanup workers. RestrictedEvidence remains separate.
-3. **Operations/Crew:** keep PRE_TRIP readiness and attendance out of V1; implement only the defined simple Departure roster when its migration/API/UI work is scheduled.
-4. Complete whole-repository consistency/readiness review before authorizing runtime implementation.
+## 3. Batas desain dan urutan kerja
 
-SG-005 durable rate limiting and SG-006 MFA challenge expiry-index decision are already resolved on main through PR #29; they are not part of the remaining documentation scope.
+Dokumentasi dan fondasi schema SG-001 serta SG-008 sudah tersedia pada `main`, tetapi runtime keduanya belum diimplementasikan. Ketersediaan schema atau CI tidak berarti runtime siap. SG-004 memiliki kontrak roster sederhana, tetapi migration roster belum ada pada `main`.
 
-SG-005 durable rate limiting is implemented on main via PR #29 with PostgreSQL-backed buckets and a passing multi-client integration test. SG-006 is resolved by removing the unused challenge expiry index; CI #181/#182 catalog assertions pass.
+Urutan implementasi terdahulu pada [Rencana Kerja Implementasi V1](./v1-implementation-workplan.md) tetap menjadi urutan dependensi teknis, tetapi **belum boleh dijalankan untuk modul bisnis sebelum tahap Docs-First selesai**:
 
-## 4. Definition of Ready per implementation PR
+1. **SG-001 — Booking/checkout:** fondasi desain dan Prisma/SQL tersedia. Abstraksi identity document policy generik masih menjadi gap schema (IDENTITY-001). Runtime checkout, layanan enkripsi NIK, perhitungan usia, dan validasi PII belum tersedia. Upload foto KTP serta Restricted Evidence KTP dikeluarkan dari V1. WNI-only adalah kebijakan instalasi NUN; schema Core tetap nationality-neutral. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan. Pelunasan BALANCE memiliki tenggat H-3 dan tidak mewarisi aturan expiry 15 menit. Pembayaran terlambat masuk rekonsiliasi dan tidak mengaktifkan ulang Booking atau mengambil kapasitas otomatis.
+2. **SG-008 — CMS/Media:** purpose/association baseline tersedia pada `main`; target additive runtime contract kini juga mencakup storage_object_version, storage_deleted_at tombstone, dan upload-intent DELETING/DELETED cleanup lifecycle (MEDIA-CLEANUP-001..002). Runtime masih memerlukan preflight database/storage target, pemilihan vendor, pembuktian adapter provider/scanner, migration additive, lalu implementasi upload/complete/claim/read/delivery dan cleanup worker. Finance CLAIMED evidence tetap dikecualikan dari orphan cleanup dan menunggu RETENTION-MEDIA-003 approved source eligibility + safe archive/detachment. Restricted Evidence tetap merupakan domain penyimpanan terpisah untuk kebutuhan tenant yang menggunakannya; bukan prasyarat checkout NUN V1.
+3. **Operations/Crew:** PRE_TRIP readiness dan attendance tetap di luar V1. Roster kru sederhana hanya diimplementasikan sesuai kontrak SG-004 ketika seluruh dokumentasi, migration, API, UI, dan pengujian telah siap.
+4. Setelah seluruh dokumen matang, lakukan pemeriksaan kesiapan lintas repository sebelum memberi otorisasi implementasi runtime.
 
-Every implementation PR must:
-- Reference one or more Use Case IDs.
-- Implement only its bounded module responsibilities; no cross-module table writes.
-- Update API contract/OpenAPI (when introduced), authorization matrix, data traceability, integration contract, transaction spec and testing spec where relevant.
-- Include Prisma migration/catalog assertion when schema changes.
-- Include unit tests and PostgreSQL integration/concurrency tests for database invariants.
-- Include positive and negative authorization tests.
-- Include AuditEvent/outbox behavior where required.
-- Include no unresolved business policy encoded as a default.
-- Pass CI; update main docs in the same PR.
-- State implemented vs still pending; do not mark design-only endpoints as runtime.
+Fondasi durable rate limiting dan MFA challenge expiry sudah berada di `main`. Status tersebut tidak boleh dipakai sebagai bukti bahwa seluruh Identity & Access atau security production telah selesai.
 
-## 5. Business decisions that remain open
+## 4. Kriteria kesiapan setiap PR implementasi
 
-These are not reasons to block unrelated technical foundations, but no implementation may invent their policy outcome:
+Setiap PR implementasi wajib:
+- Merujuk satu atau lebih Use Case ID.
+- Mengimplementasikan tanggung jawab modul yang terbatas; tidak melakukan penulisan langsung ke tabel milik modul lain.
+- Memperbarui kontrak API/OpenAPI bila relevan, matriks otorisasi, data traceability, kontrak integrasi, spesifikasi transaksi, dan spesifikasi pengujian.
+- Menyertakan migration dan pemeriksaan katalog bila schema berubah.
+- Menyertakan unit test serta PostgreSQL integration/concurrency test untuk invariant database.
+- Memastikan setiap Test ID kritis memiliki skenario eksplisit pada Backend Testing Specification atau spec test khusus; rentang placeholder di Data Traceability bukan acceptance evidence sampai case dan file test tersedia.
+- Menyertakan pengujian otorisasi positif dan negatif.
+- Menyertakan AuditEvent/Outbox sesuai kebutuhan.
+- Tidak mengodekan kebijakan bisnis yang belum diputuskan sebagai nilai default.
+- Lulus CI dan memperbarui dokumentasi sumber pada PR yang sama.
+- Memisahkan fitur yang benar-benar tersedia dari kontrak desain atau endpoint yang belum memiliki runtime.
 
-- Meeting Point adjustment sign and application basis (per participant/per Booking).
-- NUN assignment of Restricted Evidence search/metadata/file-read permissions to staff roles based on operational responsibilities; technical permission boundaries are defined by ZiroCraft.
-- Under/overpayment operational resolution.
-- Customer-requested cancellation eligibility, DP treatment, refund amount and refund SLA start.
-- Capacity release after participant cancellation.
-- Exact cancellation reason categories and force majeure details.
-- Final data retention durations by category/legal basis and disclosure process; category-based configurable retention mechanism is accepted as engineering baseline.
-- Payment provider integration details for QRIS, Virtual Account, and e-Wallet; the customer journey must remain on the NUN website and must not depend on a separate payment link or external hosted-checkout redirect. Manual proof submission/reconciliation remains supported.
-- Follow the canonical [Booking and Payment API contract](../api/api-contracts-booking-payment-v1.md) for affected runtime work; complete the normal provider/security/readiness gates before implementation.
+## 5. Kebijakan terkonfirmasi dan dependensi onboarding
 
-Technical services must expose flexible, validated structures and keep unresolved decisions behind explicit configuration/policy gates.
+Tidak ada OPEN DECISION bisnis yang saat ini menahan desain sistem V1. Penanganan peserta dan remedy komersial ketika perjalanan yang sudah dimulai dihentikan (`Departure ABORTED`) merupakan SOP/internal NUN di luar workflow Core. Core hanya mencatat lifecycle abort dan Departure History; tidak membangun workflow remedy atau otomasi refund/reschedule akibat abort. Perlakuan unpaid remainingAmount peserta CANCELLED sebelum H-3 sudah dikonfirmasi pada 10 Desember 2026: unpaid remainder dihapus dari collectibleBalance dan tidak dialihkan ke peserta lain; paid-share mengikuti refund policy snapshot. Butir berikut adalah batas komitmen publik, materi onboarding/compliance, atau konfigurasi yang dapat diselesaikan saat penyiapan instalasi; bukan blocker dokumentasi atau alasan untuk membuka kembali keputusan yang sudah CONFIRMED.
 
-## 6. Explicit V1 exclusions
+- **Pembatalan yang diminta peserta:** kebijakan telah CONFIRMED mengikuti refund policy Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
+- **Trip dihentikan setelah mulai (ABORTED):** penanganan peserta, komunikasi, dan remedy komersial menjadi SOP/internal NUN, bukan workflow Core V1. Core hanya mencatat TripExecution/Departure ABORTED dan Departure History; tidak ada kalkulasi kompensasi, refund otomatis, reschedule otomatis, atau perubahan Booking/capacity akibat abort. Aturan pembatalan peserta dan reschedule normal tetap berlaku pada use case masing-masing dan tidak diperluas menjadi kebijakan abort.
+- **SLA refund:** jangan menjanjikan target tujuh hari atau waktu lain kepada pelanggan sebelum NUN menetapkannya.
+- **Meeting Point:** keputusan NUN hanya diperlukan bila ada penyesuaian harga non-nol; tentukan nilai dan apakah berlaku per peserta atau per Booking. Bila semua titik kumpul berharga sama, gunakan penyesuaian nol.
+- **Konsekuensi H-3:** sudah final; peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang sudah dibayar hangus tanpa refund. Sisa pekerjaan adalah mematangkan schema, API, algoritme, locking, idempotency, koreksi, dan pengujian ledger alokasi peserta; keputusan produk untuk menggunakan alokasi internal sudah disetujui.
+- **Retensi data:** NUN telah menerima minimum operasional peserta `12 MONTH` kalender setelah trip selesai; nilai minimum ini adalah business requirement yang disepakati, bukan 365 fixed days dan bukan auto-delete tepat pada bulan ke-12. Legal basis/approver formal serta durasi kategori lain tetap memerlukan persetujuan NUN/legal owner sebelum policy kategori tersebut ACTIVE. Permintaan penghapusan ditinjau per kategori, tujuan, Legal Hold, dan kewajiban audit/keuangan. Booking yang ditutup tanpa trip dan Departure ABORTED tetap no-action sampai trusted lifecycle start event ditetapkan; engineering tidak boleh menebak tanggal mulai atau membuat assignment.
+- **Profil Tim/Pemandu:** keputusan penambahan scope V1 telah dikonfirmasi Owner 10 Desember 2026. Isi profil, foto, kategori, statistik editorial, sertifikasi, dan kredensial disediakan/diverifikasi NUN saat onboarding; desain aggregate, schema, API, dan UI menjadi tanggung jawab ZiroCraft.
+- **Penetapan staf:** NUN menentukan orang/staf nyata yang memerlukan akses. ZiroCraft menentukan katalog permission, scope, guard, step-up, dan audit.
 
-- Merchandise catalog/inventory/sales.
-- Standalone equipment rental.
-- Standalone transport/fleet rental or driver management.
-- Standalone lodging inventory/reservation.
-- Page builder/arbitrary page layout.
-- CMS Article runtime/public API.
-- Full General Ledger/ERP, formal revenue recognition, tax filing and accounting close.
-- Multi-trip cart and multi-installment payment beyond FULL or one DP payment at 50%, 60%, or 70% followed by one final payment of the remaining balance.
-- Public refund request form.
-- Automatic refund/cancellation policy not approved by NUN.
+Hal-hal berikut merupakan tanggung jawab engineering dan **bukan pertanyaan untuk NUN**: desain kapasitas/locking setelah pembatalan yang sah, model exception under/overpayment, pilihan provider dan konfigurasi webhook, batas payout: nominal Refund dihitung dari immutable policy snapshot dan paid-share; Admin hanya approve nominal eligible penuh atau reject, sedangkan satu Refund hanya memiliki satu payout sukses tepat sebesar approved_amount; partial payout terhadap approved_amount dan payout sukses kedua dilarang, serta mekanisme teknis pemisahan aktor approval/payout. Proses koordinasi peserta/kru melalui WhatsApp juga tetap berada di luar Core.
 
-## 7. Readiness rule
+## 6. Pengecualian eksplisit V1
 
-A module is Ready only when:
-1. Its use cases, API contract, ownership, authorization, transaction boundaries and test evidence are explicit.
-2. Required schema exists and is catalog-verified.
-3. All upstream dependencies have stable contracts.
-4. No blocking schema gap remains for its core workflow.
-5. Any unresolved NUN decision is isolated and does not silently alter policy.
-6. Implementation PR CI and main CI are green.
+- Katalog, persediaan, dan penjualan merchandise.
+- Penyewaan alat secara mandiri.
+- Rental transportasi/armada atau pengelolaan pengemudi secara mandiri.
+- Inventaris/reservasi penginapan secara mandiri.
+- Page builder atau layout halaman bebas.
+- Runtime/API publik Article CMS.
+- General Ledger/ERP penuh, pengakuan pendapatan formal, pelaporan pajak, dan proses tutup buku akuntansi.
+- Keranjang multi-trip dan cicilan lebih dari dua tahap. Pilihan pembayaran hanya FULL 100% atau satu pembayaran DP tepat 50% diikuti satu pelunasan seluruh sisa.
+- Formulir refund publik.
+- Eksekusi payout refund otomatis tanpa verifikasi hasil provider atau pencatatan transfer sukses; policy refund peserta sendiri telah disetujui dan disimpan sebagai snapshot.
+- Attendance/check-in, konfirmasi hadir/tidak hadir, pelacakan keberangkatan aktual, PRE_TRIP readiness, evidence center, approval, dan READY gate.
 
-This matrix is the implementation source of truth for sequencing. Update it after every implementation PR merge.
+## 7. Aturan penetapan kesiapan
+
+Modul baru dapat dinyatakan siap implementasi jika seluruh syarat berikut terpenuhi:
+
+1. Use case, kontrak API, kepemilikan data, otorisasi, batas transaksi, integrasi, dan bukti pengujian telah eksplisit.
+2. Schema yang diperlukan tersedia dan diverifikasi melalui pemeriksaan katalog.
+3. Semua dependensi hulu memiliki kontrak stabil.
+4. Tidak ada kesenjangan schema yang menghalangi alur inti.
+5. Keputusan NUN yang belum final telah diisolasi dan tidak mengubah kebijakan secara diam-diam.
+6. Audit dokumentasi lintas modul telah ditutup; kontrak dan acceptance criteria konsisten.
+7. CI PR implementasi dan CI `main` lulus.
+8. Integrasi eksternal, backup/restore, security, dan deployment memiliki bukti sesuai risiko.
+
+Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main`. Status audit dokumentasi diperbarui hanya setelah pemeriksaan isi dan konflik lintas dokumen benar-benar selesai.
+
+## 8. Keputusan CONFIRMED yang tidak boleh ditanyakan ulang
+
+- DP ditetapkan tepat 50%; tidak ada pilihan persentase atau nominal bebas.
+- FULL 100% tetap tersedia.
+- Semua produk Open Trip dan Private Trip mendukung DP.
+- Pelunasan collectibleBalance peserta ACTIVE paling lambat H-3; peserta CANCELLED langsung dikeluarkan dari collectibleBalance dan unpaid remainder tidak dialihkan ke peserta lain.
+- Data wajib Booker dan peserta mengikuti Register Keputusan Bisnis.
+- Satu akun bootstrap Owner yang nyata; tidak ada akun dummy. First Owner dibuat melalui one-time ZiroCraft deployment command, fixed Owner grant, invitation acceptance, dan BOOTSTRAP AuditEvent; tidak ada HTTP bootstrap endpoint/default credential. Password reset/change self-service dengan token hash-only, rate limit, session revoke-all, audit atomik, dan MFA preservation. Last privileged operator recovery tetap membutuhkan approved two-person break-glass runbook/tooling sebelum production.
+- Pembatalan oleh NUN memberi pilihan refund 100% dana yang diterima tanpa potongan atau reschedule tanpa biaya tambahan.
+- Koordinasi PRE_TRIP dan kehadiran peserta/kru dilakukan NUN di luar Core.
+- Manifest peserta berasal dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat; bukan daftar attendance.
+
+Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai sumber keputusan bisnis terkonfirmasi dan materi onboarding/legal-operasional yang masih menunggu.
 
 
-Client decisions that must not be reopened: fixed DP choices of 50%, 60%, or 70% (not arbitrary percentages), FULL 100% remains available, all Open Trip/Private Trip support DP, H-3 balance deadline, required participant data, one real bootstrap Owner/no dummy accounts, and NUN-operator cancellation choice. See [Client Decision Register](../business/client-decisions-and-open-items.md).
+### Catatan blocker SG-001 legacy KTP
+
+Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop tabel: fungsi deferred Booking dan context masih menghitung/menautkan KTP_FRONT, trigger RestrictedEvidence masih memengaruhi commit checkout, Prisma masih memuat TemporaryRestrictedUpload dan relation fields, serta catalog assertion masih mengharapkan object legacy. Cleanup harus mempertahankan validasi Booker/peserta/slot, membuang seluruh dependency upload KTP, dan mem-preflight/preservasi record serta object historis yang terkena retention/Legal Hold. `ktp_address_ciphertext` tetap menyimpan alamat terdaftar yang diketik dan dienkripsi; field tersebut bukan bagian dari penghapusan upload KTP. Checkout runtime tidak boleh dimulai sebelum migration additive, Prisma schema, catalog assertion, behavior probes, dan upgrade fixture lulus.
+
+## Audit detail SG-001: persistence dan batas implementasi — 10 Desember 2026
+
+- NIK pada API berupa string 16 digit; Prisma menyimpan identity_reference_ciphertext BYTEA, bukan plaintext. Validasi 16 digit dan enkripsi belum merupakan invariant SQL dan harus dilakukan runtime.
+- DOB wajib untuk intake V1, tetapi usia minimal 17 tahun belum memiliki CHECK database; server menghitung pada waktu checkout. Gender MALE/FEMALE memiliki CHECK. Alamat sesuai KTP adalah teks terenkripsi, bukan upload KTP. Emergency contact wajib; health notes opsional.
+- Participant status main hanya ACTIVE. Lifecycle CANCELLED/FORFEITED dan cancellation scope peserta tetap blocker migration additive.
+- DP tepat 50% adalah keputusan final V1, tetapi constraint efektif main dan catalog probe masih mengizinkan DP di atas 50%. Migration additive, preflight data legacy, catalog assertion equality, dan boundary probe fixed-50% wajib lulus sebelum runtime checkout/payment dinyatakan siap.
+- SG-001 clean deploy main saat ini tidak membuktikan checkout tanpa evidence; dedicated transaction behavior probe masih belum ada. Jangan menandai SG-001 siap sebelum probe commit/rollback tanpa KTP, upgrade fixture historis, serta test DP exact-50% tersedia dan lulus.
+
+
+### Gerbang verifikasi catalog setelah cleanup SG-001
+
+- Angka baseline `main` yang saat ini ditegakkan catalog assertion adalah 100 tabel, 100 PK, 187 FK, 33 FK komposit, 122 non-PK unique indexes, 25 partial/expression unique indexes, 48 operational indexes, 198 CHECK, dan 53 user triggers.
+- Proyeksi jika hanya object upload/KTP yang diaudit di blueprint dihapus adalah 99 tabel, 99 PK, 184 FK, 32 FK komposit, 117 non-PK unique indexes, 22 partial/expression unique indexes, 46 operational indexes, 188 CHECK, dan 51 user triggers. Angka ini **provisional**, bukan target assertion yang boleh disalin tanpa bukti.
+- `unique_index_count` mencakup partial unique indexes; penurunan lima index terdiri dari dua unique-constraint indexes pada tabel upload dan tiga partial unique indexes upload/KTP. CHECK berkurang sepuluh dan trigger berkurang dua hanya jika tidak ada object lain berubah.
+- Migration final wajib menjalankan clean deploy dan upgrade fixture, menghitung ulang seluruh kategori katalog dari PostgreSQL aktual, lalu memperbarui exact-count serta name assertions secara atomik. Jangan mengendurkan assertion atau menganggap proyeksi sebagai bukti.
+- Gate behavior terpisah wajib membuktikan checkout commit tanpa RestrictedEvidence/upload, sementara Booker attestation, kelengkapan/count peserta, context target, dan exact slot binding tetap menolak transaksi invalid. Upgrade fixture wajib membuktikan preservasi row/object historis sesuai manifest dan Legal Hold.
+
+
+## 9. Hasil audit akhir lintas domain — 10 Desember 2026
+
+### Penilaian kesiapan dokumentasi
+
+- Kontrak identitas: login/MFA, RBAC, staff lifecycle, revoke session, password reset, one-time Owner bootstrap, dan larangan API bypass/break-glass sudah memiliki use case, permission, API target, transaksi, schema target, serta acceptance IDs. Migration/runtime/delivery/E2E tetap belum tersedia pada `main`.
+- Kapasitas dan operasi: reschedule mempertahankan allocation RELEASED pada Departure asal sebagai histori; ownership Booking/Scheduling/Payment/Operations memakai command ports dan satu transaction context; operator cancellation dan TripExecution completion/abort/history dipisahkan.
+- Finance: Refund source reservation dimulai saat REQUESTED; active commitment dihitung terhadap participant net allocation/paid-share; allocation adjustment tidak boleh mengurangi backing. Payout UNKNOWN menahan retry sampai status eksternal dipastikan. PaymentException RETURN_FUNDS baru menjadi cash-out setelah attempt sukses dan resolution finalized; reconciliation memakai typed source terpisah.
+- Keputusan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED. Penanganan Departure ABORTED setelah perjalanan dimulai adalah SOP/internal NUN dan berada di luar workflow Core V1; tidak ada OPEN DECISION bisnis untuk scope sistem ini.
+- Frontend memiliki spesifikasi integrasi website publik/Admin, tetapi tidak ada frontend runtime pada baseline repository. Kontrak machine-readable OpenAPI dan browser E2E masih merupakan gerbang implementasi/integrasi.
+
+### Status
+
+**Belum dinyatakan siap implementasi secara global.** Cross-audit domain/API/security dan rekonsiliasi baseline Prisma/migration terhadap source `main` telah dilakukan dan dicatat pada Audit Register. CI run #2128 SUCCESS pada exact head `f8174924c3ad553f55ea61e765d574f927d44baa`; setiap commit sesudahnya wajib divalidasi pada exact head sebelum dinyatakan lulus. Gerbang Docs-First masih terbuka untuk final sweep konsistensi semua dokumen, link, acceptance ID, traceability, dan sign-off; populated production DB, provider object versions, secrets/key recovery, deployment topology, dan restore evidence belum diverifikasi. Setelah sign-off dokumentasi, implementasi tetap dimulai melalui schema/migration preflight dan bounded migrations—bukan menganggap target schema di dokumen sudah ada di database.
+
+### Gerbang sebelum Docs-First ditutup
+
+1. Selesaikan final sweep seluruh dokumen isi dan semua link/ID acceptance/traceability.
+2. Pastikan keputusan dan konfigurasi onboarding dibedakan dari invariant Core; tidak ada kontak/brand NUN yang di-hardcode pada backend.
+3. Rekonsiliasi DDL/Prisma terhadap source `main` untuk legacy KTP cleanup, fixed DP 50%, participant lifecycle, CapacityAllocation reschedule FK, participant allocation/refund sources, PaymentException, Team Directory, invitation/password reset, dan crew roster telah dilakukan pada level source/migration; sebelum implementasi, ulangi catalog/data preflight pada database target yang benar-benar akan dimigrasikan.
+4. Pastikan API, authorization, use case, transaction, tests, traceability, dan readiness memiliki status yang sama.
+5. Jalankan dan verifikasi CI pada exact PR head; jangan menganggap CI lama sebagai bukti head baru.
+6. Tutup Docs-First melalui keputusan eksplisit; setelah itu baru Rush + PNPM dan implementasi sesuai workplan.
+
+- Finance evidence archive / RETENTION-MEDIA-003..004 — OPEN — ENGINEERING: target additive finance_evidence_archives + typed finance_evidence_archive_sources preserve the original MediaAsset metadata tombstone and every Finance source FK; archive must be private, encrypted, exact-version pinned, SHA-256/byte-length/MIME verified, and mapped to the complete source FK consumer set before original binary deletion. Legal Hold lock order and post-I/O rechecks are specified; any hold, uncertain mapping, missing source policy/trusted lifecycle event, or incomplete source map remains no-action/quarantine. No legal retention duration/basis is inferred; NUN/legal owner approval remains pending. Prisma, migration, archive adapter, worker, restore drill, and executable acceptance are not implemented.
+
+
+- **Finance archive-backed proof access / RETENTION-MEDIA-005 — OPEN — ENGINEERING:** existing source-specific proof permissions are retained; all four binary read paths (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, Expense) require exact source scope, fresh MFA, purpose/reason, and AuditEvent. API internally resolves live pinned object or VERIFIED archive; no archive endpoint/permission/locator or public URL. Expense attachment read now explicitly follows fresh MFA. Runtime archive resolver, private read adapter, source authorization integration, restore verification, and executable tests remain unimplemented.
+- **Finance archive restore — OPEN — DEPLOYMENT/ENGINEERING:** quarantine restore must reconcile archive object/version/checksum/length/MIME/key reference, typed source map, MediaAsset tombstone, and Legal Hold across split-point DB/storage recovery before traffic. Backup/versioning, encryption-key recovery, archive expiry, and restore drill depend on provider selection and remain deployment gates.
+
+- Finance archive schema integrity / RETENTION-MEDIA-006..007 — OPEN — ENGINEERING: archive supports immutable generations (no overwrite), typed map rows are per-generation and must prove source FK points to the same MediaAsset, and deferred completeness guard must match all live source references. Every source-association writer and archive reservation serializes on MediaAsset FOR UPDATE; existing aggregate locks precede it, archive worker does not lock source aggregates, and reservation + source-map snapshot commit atomically before external I/O. Migration must include composite identity guards, immutable/status-transition triggers, and concurrency acceptance; none is implemented.
+
+
+- **MediaAsset API gate + tiga Outbox lifecycle events — OPEN — ENGINEERING:** sebelum media runtime dinyatakan Ready, migration/Prisma harus memuat `storage_object_version`, `storage_delete_reserved_at`, `storage_delete_started_at`, `storage_deleted_at` dan state/timestamp parity untuk UploadIntent. Semua upload completion, CMS/Catalog association/publish, MakeMediaPublic, Finance proof claim, dan public delivery wajib memeriksa ketiga latch di bawah canonical row-lock order; no API path may clear the deletion latch. Implementasikan atomic reservation + Outbox producer untuk `media.asset.orphan_cleanup.requested.v1`, `finance.evidence.archive.requested.v1`, dan `finance.evidence.original_delete.requested.v1`; payload opaque IDs only, authoritative reload from DB, deterministic deduplication, DB-time lease/fencing, bounded retry/dead-letter, and guard-preserving replay. Ketiganya merupakan internal worker commands, bukan HTTP/Admin endpoints.
+- **Orphan cleanup readiness:** exact provider object-version pinning, proof of exact-version absence, reference/association preflight, Legal Hold checks, DELETING/DELETED tombstone behavior, and race tests MEDIA-CLEANUP-001..007 must pass. CLAIMED Finance proof is excluded.
+- **Finance archive/delete readiness:** approved source policy + trusted lifecycle eligibility + legal basis/duration must exist before assignment/eligibility; all Finance source FK consumers must be enumerated and mapped per immutable archive generation; archive must be private/encrypted, read-back verified (SHA-256, byte length, MIME, key reference), and VERIFIED before a separate original-delete command is created. Legal Hold must be rechecked after external I/O and before irreversible delete-start; original deletion requires complete typed source map and exact-version absence. Source FKs and MediaAsset metadata tombstone remain.
+- **Finance proof read readiness:** all four typed sources resolve exact live pinned object before delete-start and only matching VERIFIED archive after delete-start; no live fallback after tombstone. Existing source-specific permission/scope, fresh MFA, purpose/reason, AuditEvent, no locator exposure, and RETENTION-MEDIA-009 tests must pass.
+- **Restore/deployment readiness:** provider versioning, private storage ACL, encryption/key recovery, object retention/backup policy, alerting, quarantine, split-point DB/object-store restore reconciliation, and restore drill are deployment gates. Restore must reconcile archive generations, source maps, tombstones/latches, exact object versions/checksums, and Legal Hold before traffic; stale backup must never clear deletion latches.
+- **Locking/failure readiness:** preserve owning aggregate/attempt → UploadIntent when applicable → MediaAsset for API/claim/orphan cleanup; CMS/Catalog association writers lock aggregate/revision → MediaAsset; Finance retention locks RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset and never locks Finance source aggregates or UploadIntent. No storage I/O under DB locks. Ambiguous provider outcome keeps reservation and retries same immutable target; exhausted retries dead-letter/quarantine; no false VERIFIED/DELETED state.
+
+
+## 10. Cross-domain schema migration dependency audit — 11 Desember 2026
+
+The canonical DAG and work-package acceptance rules are in [Schema Gap Resolution Blueprint §11](./schema-gap-resolution-blueprint.md). Critical path:
+
+1. M0 read-only inventory and explicit legacy disposition.
+2. Independent integrity migrations: KTP upload cleanup, fixed 50% DP/Booker validation, CapacityAllocation FK correction, and one-successful-payout uniqueness.
+3. Independent capability branches: public access grants, staff invitation/reset, generic identity policy (after KTP cleanup), participant lifecycle, Departure roster, and CMS Team Directory.
+4. Participant allocation/refund-source migration after participant lifecycle and payout uniqueness.
+5. Payment Exception and separately Payment-owned RefundPayoutException source packages before typed Finance reconciliation and archive source-map creation.
+6. Finance report export persistence/worker is a separate package after typed reconciliation; it does not depend on MediaAsset proof archive.
+7. Typed Retention/Legal Hold and MediaAsset lifecycle foundations before Finance archive.
+8. Outbox producer/worker activation only after schema, compatible API, provider version proof and restore gates; original-object deletion is the final separate release gate.
+
+M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B/M3B2, M3B+M3B2 → M3C → M3D, M3B+M3B2+M4A+M4B → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
+
+This is engineering sequencing, not a client decision or implementation approval. Exact migration IDs/timestamps and final object names require direct Prisma/migration dependency verification.
+
+
+### 10.1 Exact Prisma/migration dependency verification — 11 Desember 2026
+
+The dependency graph has now been checked against `main`'s Prisma schema and all eight migration SQL files. The exact CapacityAllocation correction is to remove `capacity_allocations_booking_departure_fkey` (the composite FK to `bookings(id, departure_id)`) and, only after catalog dependency preflight, its supporting `bookings_id_departure_id_key`; retain the independent Booking and Departure FKs. SG-001 cleanup must replace the KTP-dependent deferred completion functions before dropping their triggers and upload-specific objects, while retaining checkout contexts/slots, typed encrypted address, and generic RestrictedEvidence. SG-008 already provides the five named CMS/Catalog purpose-association triggers and `CMS_CONTENT`; Team Directory adds the sixth association guard, not a tenth. Existing `RefundPayout`, `RefundPayoutAttempt`, `Expense`, `OutboxMessage`, `DataRetentionPolicy`, and polymorphic `LegalHoldSubject` are foundations; typed PaymentException/Resolution, RefundPayoutException, RetentionSubject/Assignment, direct Legal Hold subject FK, archive tables, and MediaAsset lifecycle columns remain additive gaps. `users.status=INVITED` exists but invitation/reset token persistence does not. The full exact-object inventory and migration names are recorded in [Schema Gap Resolution Blueprint §11.5–11.6](./schema-gap-resolution-blueprint.md).
+
+No schema/runtime/migration was changed or run. This is a source-verification update only; populated-upgrade preflight and production/provider evidence remain outstanding.
+
+### 10.3 API security dan deployment boundary readiness — 12 Desember 2026
+
+Cross-audit of the deployment, identity, API, authorization, integration, and test contracts establishes the following go-live gates. All are **OPEN — ENGINEERING/DEPLOYMENT** unless verified in a real target environment:
+
+| Boundary | Target contract | Evidence still required |
+|---|---|---|
+| Trusted proxy / canonical host | `TRUST_PROXY` only; default trust 0; exact hop count or explicit trusted CIDRs; edge strips/re-writes forwarded headers; direct app access blocked; host/origin from per-installation allowlist. `TRUSTED_PROXY_HOPS` is unsupported. | Startup validation for malformed config; ingress topology/CIDR or hop evidence; spoofed header tests through trusted/untrusted paths; TLS/canonical host/cookie behavior on deployed topology. |
+| CSRF / Origin | Browser cookie mutation requires `X-CSRF-Token` HMAC-bound to session/capability cookie plus exact Origin and strict Referer fallback only when Origin is absent. Login/MFA_PENDING, `/auth/me`, Open Trip context bootstrap, and PrivateTripRequest create/current have explicit token issuance/recovery contracts; initial no-cookie bootstrap is Origin-only. | Synchronizer-token runtime, per-installation CSRF HMAC key provisioning/rotation, token delivery/no-store behavior, cookie rotation/revocation, login-CSRF and public-capability tests, browser E2E. `main` currently implements Origin/Referer policy only; synchronizer token runtime is absent. |
+| Workload identity | Distinct trusted principal per workload class and installation; no Admin session, caller-supplied identity, or cross-installation privilege; capability/resource allowlist and least-privilege DB/secret access. | Provisioned credentials or trusted in-process bootstrap, issuer/audience/expiry/revocation/rotation, per-worker DB grants, negative cross-worker/cross-installation tests. Worker runtime is not available on `main`. |
+| Provider callback | Midtrans endpoint, merchant/environment, signature secret, adapter actor, inbox, and idempotency namespace are installation-bound; payload cannot select tenant/resource/status. Exact callback route may bypass browser Origin middleware only after route classification and must require provider authentication. | `main` currently applies Origin middleware globally, so callback without Origin/Referer would be rejected. Refactor route classification before enabling adapter; then merchant onboarding, secret custody/rotation, HTTPS ingress, signature/replay/collision tests, durable inbox, Get Status/settlement reconciliation. Payment callback adapter is not available on `main`. |
+| Tenant / resource isolation | V1 tenant boundary is one backend + DB + secrets + provider credentials + storage + backup/recovery domain per client; resource ownership checks remain mandatory inside each installation. Shared DB multi-tenancy is out of scope. | Two-installation synthetic isolation test covering DB, storage, secrets, provider callback, worker identity, backup, and Recovery Control Journal; no client-controlled tenant/install selector. |
+| Privilege boundary / RBAC | Default-deny granular permissions; no implicit cross-domain grants; role catalog is deployment-managed; role assignment only for explicitly delegable roles within actor delegation ceiling; no self-grant; resource scope enforced in application layer; fresh MFA/reason/idempotency/audit for privilege changes. | Existing target acceptance `IAM-RBAC-001..012` and negative authorization matrix cover delegation ceiling, indirect privilege, self-target, catalog protection, revoke/cache freshness, concurrency, idempotency, step-up, audit atomicity, and resource scope. Role Admin API/runtime and complete endpoint tests are not available on `main`; implementation + PostgreSQL/API adversarial tests remain OPEN. |
+
+CI success does not satisfy these deployment gates. No proxy topology, CSRF runtime, workload credential, provider callback adapter, tenant runtime, Admin RBAC role-management runtime, or browser E2E was implemented by this documentation audit.
+
+### 10.2 Finance and Identity target-schema traceability correction — 11 Desember 2026
+
+A follow-up cross-document audit against the branch's DDL Design, Logical Schema, Data Dictionary, Identity Security Specification, Finance/Outbox Audit, Operations/Finance API, Transaction Specification, and Backend Data Traceability resolves three previously overstated open findings:
+
+- **Identity M2B is contract-complete at design level.** Target tables are `user_invitations` and `password_reset_tokens`; hash-only, single-use tokens; one outstanding token per User; invitation for INVITED; reset only for ACTIVE + verified email; reset atomically revokes sessions and never auto-logs in. No plaintext token/password in DB/logs. Migration and runtime are absent; no further schema-ownership decision is pending.
+- **Finance M3B2 has an explicit owner/package.** `refund_payout_exceptions` belongs to Payment (PAY-014 / PAY-REFUND-020..022), with one-to-one payout-attempt binding, Refund/currency identity, unique external transfer reference, REFUND_PROOF, verifier/reason, and VERIFIED-only exceptional cash-out. It is separate from PAY-EXCEPTION-001; its migration/runtime are absent.
+- **Finance M3C/M3D designs exist.** M3C specifies four typed reconciliation sources, stable statement-line identity, ADMIN/SYSTEM_IMPORT provenance, idempotency, source ceiling and locking, and one full append-only reversal. M3D is the separate `finance_report_export_jobs` lifecycle with immutable snapshots, requester-only authorization, REPEATABLE READ `data_as_of`, database-time lease/fencing, private encrypted artifact, expiry and idempotent cleanup. M3D follows M3C but is independent of MediaAsset proof archive M4C.
+
+These are not remaining DDL-design questions. They remain unimplemented Prisma/migration/runtime and executable acceptance work. The canonical DAG is updated in Schema Gap Resolution Blueprint §11.

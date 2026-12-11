@@ -1,13 +1,13 @@
 # Audit Finance, Batas Payment, Rekonsiliasi, dan Transactional Outbox
 
-> Status: audit teknis V1, 5 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal dan kebijakan refund peserta yang belum diputuskan NUN tidak di-hardcode.
+> Status: audit teknis V1, diselaraskan 10 Desember 2026. Finance tetap menjadi modul internal di Admin Dashboard. Definisi akuntansi formal berada di luar V1. Kebijakan refund peserta mengikuti Tigadewa dan telah ditetapkan Owner; atribusi paid-share peserta berasal dari ledger alokasi internal atas transaksi provider agregat.
 
 ## 1. Ringkasan
 
 Schema memisahkan sumber fakta operasional dari pencatatan Finance dan efek eksternal:
 
 - Booking memiliki nilai pemesanan, jumlah peserta, status, dan snapshot.
-- Payment memiliki kewajiban, submission, keputusan verifikasi, dan fakta PaymentTransaction yang diakui.
+- Payment memiliki satu kewajiban agregat per Booking, submission, keputusan verifikasi, fakta PaymentTransaction agregat yang diakui, serta ledger alokasi nominal internal per peserta untuk paid-share/refund/forfeiture.
 - Refund memiliki lifecycle permintaan/persetujuan/pemrosesan; RefundPayout mencatat uang yang benar-benar dikirim; RefundPayoutAttempt mencatat percobaan transfer.
 - Finance memiliki expense, adjustment append-only, reconciliation record, dan laporan turunan dari fakta sumber.
 - Outbox memiliki pekerjaan pasca-commit yang durable; Notification memiliki status dan percobaan pengiriman.
@@ -22,9 +22,10 @@ Finance boleh:
 - Membaca total/snapshot Booking dan PaymentTransaction yang diakui sesuai permission Finance.
 - Membaca fakta jatuh tempo/terbayar/sisa PaymentObligation.
 - Membaca permintaan, keputusan, dan payout sukses Refund.
+- Membaca PaymentException sebagai antrean receipt/unapplied serta RETURN_FUNDS yang telah difinalisasi setelah payout attempt sukses; attempt PENDING/UNKNOWN/FAILED bukan fakta cash-out.
 - Membuat/mengelola Expense dan melampirkan evidence privat.
 - Membuat FinanceAdjustment append-only dengan alasan dan aktor.
-- Membuat ReconciliationRecord append-only terhadap PaymentTransaction yang diakui.
+- Membuat ReconciliationRecord append-only terhadap satu sumber canonical: PaymentTransaction yang diakui, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS yang telah difinalisasi setelah transfer berhasil.
 - Membuat laporan menggunakan ukuran yang diberi nama dan definisi eksplisit.
 
 Finance tidak boleh:
@@ -32,6 +33,7 @@ Finance tidak boleh:
 - Memverifikasi PaymentSubmission atau membuat PaymentTransaction.
 - Mengubah nominal PaymentObligation, payment stage, atau PaymentTransaction yang telah diakui.
 - Menyetujui refund atau menandai refund PAID hanya karena Finance mencatat expense/adjustment.
+- Membuat/mengubah PaymentExceptionResolution atau memfinalisasi payout attempt; mutasi tersebut tetap dimiliki use case Payment/PaymentException dengan permission, step-up, proof, idempotency, dan audit.
 - Menulis ulang snapshot sumber atau keputusan pembatalan operator/peserta.
 
 RBAC Finance bersifat independen. Akses CMS tidak memberi akses Finance; Finance read tidak memberi hak verifikasi Payment atau mutasi Booking.
@@ -41,16 +43,16 @@ RBAC Finance bersifat independen. Akses CMS tidak memberi akses Finance; Finance
 Laporan harus memisahkan ukuran berikut:
 
 1. Nilai komersial Booking (grand_total/snapshot harga immutable).
-2. Kas yang diterima dan diakui (jumlah PaymentTransaction immutable).
-3. Sisa kewajiban pembayaran (amount_due dikurangi pembayaran yang diakui).
+2. Kas yang diterima dan diakui (jumlah PaymentTransaction immutable); ledger alokasi peserta harus direkonsiliasi persis terhadap transaksi sumber.
+3. Collectible outstanding (jumlah remainingAmount peserta ACTIVE); gross payment gap (amount_due dikurangi pembayaran yang diakui) dilaporkan terpisah dan bukan otomatis tagihan setelah forfeiture.
 4. Refund yang diminta.
 5. Refund yang disetujui.
-6. Uang keluar aktual yang berhasil (jumlah row RefundPayout).
+6. Uang keluar aktual yang berhasil: RefundPayout sukses, RefundPayoutException VERIFIED, dan PaymentExceptionResolution RETURN_FUNDS finalized, dilaporkan sebagai kategori terpisah.
 7. Record Expense.
 8. FinanceAdjustment.
 9. Nilai rekonsiliasi yang terhubung ke fakta pembayaran yang diakui.
 
-Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP minimal 50% (kurang dari 100%) dan satu pelunasan seluruh sisa kewajiban. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
+Nilai Booking bukan otomatis kas yang diterima atau revenue yang diakui secara formal. DP adalah satu tahap pembayaran yang diakui, bukan penjualan Booking kedua. FULL adalah satu tahap 100%; DEPOSIT_AND_BALANCE terdiri dari satu DP tepat 50% dan satu pelunasan collectibleBalance peserta ACTIVE; tanpa perubahan peserta nilainya sama dengan gross remainder setelah DP. Pembayaran kurang/lebih adalah exception yang membutuhkan review; tidak boleh otomatis menandai kewajiban PAID.
 
 Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, pajak, penutupan periode akuntansi, chart of accounts, dan laporan keuangan wajib tetap di luar schema sampai kebijakan NUN/akuntansi ditetapkan.
 
@@ -66,23 +68,31 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 
 ## 5. Rekonsiliasi
 
-- ReconciliationRecord terhubung ke satu PaymentTransaction yang diakui dan mencatat nominal, waktu, aktor, serta catatan referensi opsional.
-- Rekonsiliasi adalah bukti bahwa fakta pembayaran yang diterima cocok dengan statement bank/provider eksternal; rekonsiliasi tidak membuat PaymentTransaction atau mengubah status Booking.
-- Akumulasi nominal rekonsiliasi tidak boleh melebihi nominal PaymentTransaction sumber.
-- Rekonsiliasi bersamaan mengunci PaymentTransaction sumber (dengan urutan lock stabil) sebelum memeriksa sisa nominal dan memasukkan record immutable baru.
-- Koreksi menggunakan record reconciliation/reversal baru dengan alasan; histori rekonsiliasi tidak ditimpa.
-- Workflow status/variance rekonsiliasi dan format impor bank statement dapat diperluas setelah NUN memilih prosedur/provider operasional.
+- ReconciliationRecord mengikat tepat satu canonical source melalui typed source/FK pair: PaymentTransaction committed/diakui (inflow), RefundPayout sukses (refund outflow normal), RefundPayoutException VERIFIED (exceptional refund cash-out), atau PaymentExceptionResolution RETURN_FUNDS finalized setelah transfer sukses (exception-return outflow). Reversal tidak menghapus/mengubah match original; V1 hanya full reversal satu kali dengan nominal persis sama melalui ReconciliationReversal, reason/evidence/actor/idempotency/AuditEvent wajib. Statement-line tuple tetap reserved setelah reversal; net source ceiling dihitung dari match yang belum direverse. SYSTEM_IMPORT hanya workload command internal dengan batch/row/hash/workload provenance + idempotency wajib; bukan endpoint Admin.
+- Rekonsiliasi adalah bukti kontrol bahwa fakta uang dari source canonical cocok dengan statement bank/provider eksternal; record ini bukan fakta uang, tidak membuat PaymentTransaction/RefundPayout/Resolution, dan tidak mengubah Booking atau source state.
+- Setiap statement line memiliki identitas unik `(statementProvider, settlementAccountReference, statementLineReference)` dan hanya boleh diklaim satu kali. Satu source dapat memiliki partial matches, tetapi cumulative reconciled amount tidak boleh melebihi nominal source dan currency harus sama.
+- Request Admin wajib menyertakan reason/evidence reference (`referenceNote`), permission, step-up sesuai policy, Idempotency-Key, dan AuditEvent. System import boleh tidak mengisi referenceNote hanya bila provenance serta idempotency ekuivalen tersedia dan tercatat.
+- Rekonsiliasi bersamaan mengunci canonical source row dan statement-line identity secara atomik sebelum memeriksa status/amount/currency dan menyimpan immutable match; lock order stabil mencegah over-reconciliation serta duplicate statement claim.
+- Unmatched/duplicate/mismatch menghasilkan discrepancy/audit finding saja. Koreksi menggunakan record reversal/unmatch dan re-match baru dengan alasan, aktor, bukti, idempotency, dan AuditEvent; histori tidak ditimpa.
+- Workflow status/variance rekonsiliasi dan format impor bank statement merupakan keputusan desain engineering berdasarkan sumber data/provider yang benar-benar digunakan; jangan menjadikannya pertanyaan desain kepada NUN.
 
 ## 6. Refund dibanding payout aktual
 
 - `Refund.status` mewakili lifecycle permintaan/keputusan/pemrosesan.
 - RefundPayout mewakili transfer uang keluar yang benar-benar berhasil. Record membutuhkan amount, currency, payout reference, proof media, paid_at, dan konteks actor/system.
-- RefundPayoutAttempt mewakili percobaan transfer. Attempt FAILED tidak pernah dihitung sebagai uang keluar; retry menggunakan attempt_number baru.
+- RefundPayoutAttempt mewakili percobaan transfer. Attempt FAILED/UNKNOWN tidak dihitung sebagai uang keluar; UNKNOWN berarti hasil eksternal belum pasti dan menahan retry; retry menggunakan attempt_number baru hanya setelah FAILED.
 - Satu attempt hanya dapat difinalisasi sekali dari PENDING menjadi SUCCEEDED/FAILED. Attempt sukses harus terhubung ke satu RefundPayout; attempt gagal harus memiliki detail kegagalan.
-- Refund.status PAID hanya diizinkan setelah aggregate payout sukses memenuhi approved_amount dan bukti/reference payout tersedia.
-- Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan aggregate refund sebelum payout diterima; total approved/processing/paid tidak boleh melebihi sumber pembayaran yang berlaku.
-- Partial payout belum diaktifkan pada V1 sampai NUN menyetujuinya. Jangan menyimpulkan dukungan partial payout hanya karena tabel dapat menyimpan payout_sequence.
-- Kelayakan, nominal, dan timeline refund untuk pembatalan oleh peserta adalah kebijakan NUN. Pembatalan oleh operator sudah ditetapkan terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
+- Refund.status PAID hanya diizinkan setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference payout tersedia; target schema menegakkan UNIQUE (refund_id).
+- Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan seluruh Refund reservation REQUESTED/APPROVED/PROCESSING/PAID; total source commitment tidak boleh melebihi net allocation peserta, paid-share, atau total pembayaran bersih. Backend menghitung requested_amount dari policy snapshot dan paid-share; Admin hanya approve nominal eligible itu atau reject. Saat APPROVED, approved_amount wajib sama dengan requested_amount; tidak ada discretionary partial approval atau pengajuan ulang selisih.
+- Partial payout terhadap approved_amount dan multiple successful payout untuk satu Refund tidak diaktifkan pada baseline V1. Payout attempt finalization mengunci Refund lalu attempt; unique refund_id menegakkan satu payout internal. Constraint ini tidak mencegah dua transfer eksternal yang sama-sama berhasil; kasus tersebut menjadi exception/reconciliation incident. Nilai Refund tetap boleh parsial terhadap paid-share peserta sesuai policy snapshot; payout tunggal harus sama persis dengan approved_amount. UNIQUE (refund_id) adalah target schema; main saat ini belum memiliki constraint tersebut dan memerlukan migration additive. Percobaan gagal tetap dicatat pada RefundPayoutAttempt.
+- Kelayakan dan nominal refund pembatalan peserta ditentukan policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-1 sampai H-6 0% dari paid-share peserta terkait. Backend menghitung nominal eligible; Admin hanya approve nominal itu atau reject, tidak boleh mengurangi/menentukan nominal secara discretionary. Pembatalan oleh operator sebelum trip dimulai terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
+
+## 6.1 Transfer refund eksternal tambahan (duplicate cash-out)
+
+- Baseline tetap membatasi satu `RefundPayout` canonical per Refund. Jika dua transfer eksternal benar-benar berhasil karena race, transfer kedua tidak boleh dipalsukan sebagai FAILED atau dimasukkan sebagai RefundPayout kedua.
+- Tambahkan `RefundPayoutException` append-only yang mengikat Refund dan attempt yang mengalami transfer tambahan; state PENDING_REVIEW → VERIFIED/REJECTED. VERIFIED wajib memiliki amount/currency, external transfer reference unik, waktu transfer, REFUND_PROOF, verifikasi bank/provider, actor/reason, dan AuditEvent. Attempt terkait menjadi EXTERNAL_DUPLICATE; Refund tetap PAID dan satu RefundPayout canonical tetap tidak berubah.
+- Hanya VERIFIED exception menjadi typed cash-out source `REFUND_PAYOUT_EXCEPTION`; Finance menampilkan exceptional refund cash-out sebagai metrik terpisah dari refund outflow normal. ReconciliationRecord dapat mencocokkan statement line ke exception VERIFIED, tetapi tetap merupakan control match, bukan cash fact kedua. PENDING_REVIEW/REJECTED/attempt UNKNOWN/EXTERNAL_DUPLICATE tanpa exception VERIFIED bukan cash-out.
+- Upload intent REFUND_PROOF memerlukan typed target `refund_payout_exception_id`; migration additive, API, authorization, traceability, runtime, dan tests wajib mengikuti kontrak ini. Finance tidak menulis tabel Payment.
 
 ## 7. Transactional Outbox
 
@@ -108,8 +118,13 @@ Setiap transaksi sumber yang membutuhkan side effect pasca-commit memasukkan Out
 
 ## 9. Invariant locking dan konkurensi
 
-Urutan lock kanonis tetap:
+Urutan lock kanonis untuk transaksi Booking/Payment/Refund tetap:
 Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund.
+
+Jalur khusus PaymentException RETURN_FUNDS:
+PaymentException → PaymentExceptionReturnPayoutAttempt → MediaAssetUploadIntent → MediaAsset → PaymentExceptionResolution.
+
+Finalisasi payout attempt, claim bukti, resolution RETURN_FUNDS, dan AuditEvent harus atomik. Jalur ini tidak boleh mengambil lock Booking/PaymentObligation kecuali use case aplikasi receipt secara eksplisit memerlukan sumber tersebut; jika beberapa jalur bertemu, satu urutan global terdokumentasi wajib dipatuhi untuk menghindari deadlock.
 
 Jalur khusus konversi Private Trip:
 PrivateTripRequest → PrivateTripOffer → Departure → Booking → PaymentObligation.
@@ -118,7 +133,7 @@ Persyaratan tambahan:
 - Alokasi kapasitas dan pembaruan counter harus atomik/idempoten.
 - Keunikan payment stage ditegakkan melalui unique obligation/stage dan relasi transaction/verification.
 - Pemeriksaan Refund payout mengunci sumber pembayaran dan aggregate Refund.
-- Pemeriksaan rekonsiliasi mengunci PaymentTransaction sumber.
+- Pemeriksaan rekonsiliasi mengunci satu canonical source row sebelum memeriksa status/amount/currency: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line tuple diklaim dalam transaksi yang sama.
 - Worker Outbox mengklaim pekerjaan melalui row lock/lease dengan SKIP LOCKED atau mekanisme aman yang setara.
 - Tidak ada network/provider call di dalam transaksi database; simpan intent/outbox, commit, lalu panggil provider.
 
@@ -146,9 +161,59 @@ Tabel dan laporan Finance membutuhkan permission Finance di backend. API publik 
 | Atomicity/idempotency Outbox | Siap | Rollback, duplicate, lease reclaim, replay tests |
 | Notification attempts | Siap | Finalisasi satu kali dan PII-redaction tests |
 | Semantik akuntansi formal | Kebijakan NUN/akuntansi menunggu | Tetap di luar laporan V1 sampai didefinisikan |
-| Setup provider dan Notification | Konfigurasi deployment menunggu | Pilih provider/secret/limit |
-| Kebijakan refund peserta | Menunggu NUN | Jangan implementasikan hasil kebijakan |
+| Setup provider dan Notification | Konfigurasi deployment menunggu | Pilihan provider, secret, dan limit ditetapkan oleh engineering saat deployment |
+| Kebijakan pembatalan/refund peserta | CONFIRMED | H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; implementasi wajib mengikuti snapshot policy dan ledger alokasi peserta |
 
 ## 12. Kesimpulan
 
-Desain schema/migration saat ini cukup untuk memulai implementasi Finance, batas Payment, Outbox, dan infrastruktur Notification tanpa menunggu kebijakan bisnis yang belum diputuskan. Pekerjaan tersisa adalah integration/concurrency test perilaku, konfigurasi provider, dan definisi laporan Finance secara eksplisit—bukan menambah tabel spekulatif.
+Baseline `main` masih belum memiliki PaymentException persistence, ledger alokasi/refund peserta, atau refinement reconciliation typed-source; semuanya target additive dan belum tersedia sebagai runtime. Kontrak desain menetapkan empat typed reconciliation sources: committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, dan finalized PaymentExceptionResolution RETURN_FUNDS. PaymentExceptionReturnPayoutAttempt mencatat percobaan sebelum exception-return sukses. Migration, persistence, runtime, dan integration tests masih menjadi pekerjaan engineering. Keputusan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED oleh Owner: unpaid remainder dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta lain.
+
+Finance outstanding adalah ukuran collectible, bukan gross cash-coverage gap: SUM `remainingAmount` peserta ACTIVE. Gross `PaymentObligation.amount_due` dan gross payment gap tetap ditampilkan terpisah dari collectible receivable. Setelah keputusan CANCELLED diterapkan, jangan menagih unpaid remainder peserta CANCELLED dan jangan mengubah gross obligation atau transaksi provider historis.
+
+### Audit lanjutan — canonical cash-out untuk PaymentException RETURN_FUNDS
+
+- `PaymentExceptionResolution` RETURN_FUNDS sudah menyimpan resolved_amount, payout_reference, proof, reason, dan actor, tetapi kontrak Finance sebelumnya mengecualikannya dari sumber rekonsiliasi dan recognized refund outflow karena bukan RefundPayout.
+- Menganggapnya sekadar queue disposition membuat uang yang benar-benar dikembalikan dari receipt exception tidak muncul sebagai cash-out yang dapat direkonsiliasi. Sebaliknya, menghitungnya sebagai outflow sebelum transfer sukses akan salah mengakui kas.
+- Target: RETURN_FUNDS resolution hanya dibuat/finalized setelah transfer berhasil dan menjadi canonical cash-out fact dengan timestamp, currency, amount, reference, proof, dan actor. Percobaan transfer sebelum sukses dicatat terpisah sebagai append-only `PaymentExceptionReturnPayoutAttempt`; PENDING/UNKNOWN/FAILED attempt bukan cash-out. Admin dapat menandai PENDING menjadi UNKNOWN dengan fresh step-up, reason, dan Idempotency-Key; retry ditahan sampai hasil eksternal diverifikasi. Endpoint SUCCEEDED hanya menerima uploadIntentId; server mengklaim intent REFUND_PROOF CLEAN/RESTRICTED yang terikat pada attempt yang sama secara atomik bersama resolution dan AuditEvent. Satu resolution RETURN_FUNDS hanya boleh memiliki satu successful completion.
+- `ReconciliationRecord` menambah typed source `PAYMENT_EXCEPTION_RETURN` yang menunjuk tepat satu PaymentExceptionResolution RETURN_FUNDS. Source harus sukses, amount/currency match, statement-line tuple unik, cumulative reconciliation tidak melebihi amount, dan source lock/statement claim atomik. Reconciliation tetap bukan cash fact.
+- Finance menampilkan refund outflow dari RefundPayout sukses, exceptional refund cash-out dari RefundPayoutException VERIFIED, dan exception-return outflow dari PaymentExceptionResolution RETURN_FUNDS sebagai sub-metrik terpisah; total cash-out boleh menjumlahkan ketiganya dalam currency yang sama. Jangan hitung PaymentException.received_amount atau payout attempt sebagai cash-out.
+- Ini keputusan engineering, bukan keputusan bisnis NUN. Kontrak target harus tetap konsisten pada Data Dictionary, DDL, API, transaction spec, traceability, dan acceptance tests; migration/runtime persistence serta bukti integration tests masih belum tersedia.
+
+
+## 9. Cross-audit addendum — immutable reversal dan import provenance (11 Desember 2026)
+
+- Reconciliation reversal harus memiliki persistence terpisah (`ReconciliationReversal`), endpoint Admin dan permission `finance.reconciliation.reverse`; tidak boleh UPDATE/DELETE match original. V1 hanya full reversal satu kali, amount sama dengan original, reason/evidence/idempotency/AuditEvent wajib.
+- Reversal mengurangi net source ceiling, tetapi tidak melepaskan unique statement-line tuple. Rematch membutuhkan statement-line identity baru. Create dan reversal menggunakan source lock yang sama; reversal mengunci original match setelah source.
+- SYSTEM_IMPORT bukan endpoint Admin. Setiap row memerlukan workload identity, batch reference, row reference, canonical payload hash, dan idempotency record. Import menjalankan eligibility, locking, uniqueness, currency, ceiling, dan audit yang sama.
+- API, Transaction Specification, DDL, Data Dictionary, Authorization Matrix, Use Case Catalog, Data Traceability, Integration Contracts, dan acceptance tests kini diselaraskan. Seluruh tambahan masih target desain; belum ada migration/runtime/test implementation.
+
+
+## 10. Cross-audit addendum — Finance export authorization dan worker lifecycle (11 Desember 2026)
+
+- Pemeriksaan menemukan bahwa desain export sebelumnya menyebut requester/resource scope, status/expiry, dan short-lived URL tetapi belum menentukan requester-only V1, tenant/resource scope snapshot, worker lease/fencing, consistent data snapshot, URL TTL versus remaining job lifetime, serta cleanup partial/orphan artifact. Semantik worker race dan expiry/download race belum dapat diuji secara tegas.
+- Kontrak diperketat: V1 status/download requester-only; permission dan resource scope diperiksa ulang pada setiap request; tenant/resource/filter/metric snapshots immutable; worker menggunakan database-time lease + fencing token; DB lock dilepas sebelum query/storage I/O; hasil hanya dipublish oleh lease owner aktif; data_as_of dan checksum/row count direkam; artifact private/encrypted tanpa URL tersimpan; expiry dan download diserialisasi pada job; TTL URL dibatasi sisa umur job; FAILED/partial/EXPIRED tidak dapat diunduh dan cleanup idempoten/alertable.
+- Acceptance ditambah untuk stale worker, snapshot konsisten, requester isolation, expiry race, dan partial artifact cleanup. Authorization matrix menegaskan requester-only serta audit fail-closed. API summary/contract dan schema dictionary/DDL diselaraskan.
+- Ini perubahan target desain dokumentasi. Belum ada Prisma/schema migration, runtime worker/storage, atau executable test. Finance tetap OPEN — ENGINEERING; Docs-First global sign-off belum diberikan.
+
+### Finance evidence archive and source-FK preservation cross-audit — 11 December 2026
+
+- RETENTION-MEDIA-003 sebelumnya meminta safe archive/detachment secara umum, tetapi belum mendefinisikan archive metadata, typed mapping seluruh pemakai FK, atau resolusi bukti setelah binary asli dihapus. DDL/Data Dictionary kini menargetkan finance_evidence_archives (private encrypted archive, exact object version, SHA-256, byte length, MIME, key reference, verification timestamps) dan finance_evidence_archive_sources dengan typed FK ke RefundPayout, RefundPayoutException, PaymentExceptionResolution, dan Expense.
+- Semua Finance source FK tetap menunjuk MediaAsset row yang dipertahankan sebagai metadata tombstone. Archive lookup memakai MediaAsset ID; source FK tidak pernah dikosongkan. Hanya binary original dapat dihapus setelah archive VERIFIED dan mapping source FK lengkap; fakta Finance/ledger/reconciliation tidak berubah.
+- Legal Hold dan worker memakai lock order RetentionSubject → LegalHoldSubject → LegalHoldCase; recheck setelah external I/O dan sebelum tiap target. Hold aktif/ambigu/legacy mapping unresolved mempertahankan source + archive dan menahan detachment/deletion. Tidak ada external I/O saat DB lock dipegang.
+- RETENTION-MEDIA-003 diperluas dan RETENTION-MEDIA-004 ditambahkan untuk archive integrity, complete typed source mapping, hold race, serta restore reconciliation. Eligibility policy dan trusted lifecycle event tetap belum disetujui; duration/legal basis menunggu NUN/legal owner.
+- Specification-only. Tidak ada Prisma, migration SQL, runtime archive adapter/worker, object storage, database, frontend, atau executable test. Audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
+
+
+### Finance archive-backed proof access and restore cross-audit — 11 December 2026
+
+- Cross-check API v1, Operations/Finance API, Authorization Matrix, Transaction Specification, and testing found that source-specific proof read permissions existed, but archive-backed read resolution was not defined; Expense attachment binary access also did not explicitly require fresh MFA step-up.
+- Existing source-specific permissions are retained without a generic archive permission or new endpoint. All four typed source reads (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, Expense) require exact source scope, fresh MFA, purpose/reason, and AuditEvent. The service resolves live pinned object or VERIFIED archive internally; no archive locator, storage key, permanent/public URL is exposed. Missing/mismatched archive fails closed.
+- RETENTION-MEDIA-005 added for archive-backed proof authorization and source immutability. RETENTION-MEDIA-004 extended with split-point restore reconciliation for archive metadata/object integrity, typed source map, MediaAsset tombstone, and Legal Hold. Operational Readiness and Readiness Matrix now identify provider-specific backup/versioning/key-recovery/restore drill as deployment gates.
+- Specification-only. No runtime resolver, permission middleware, archive adapter, migration, database, object storage, frontend, or executable tests were implemented/executed. Finance source facts/FKs remain immutable. Audit inventory unchanged; Docs-First global sign-off not granted.
+
+### Finance archive schema integrity and association-race cross-audit — 11 December 2026
+
+- Schema review found the initial target UNIQUE(media_asset_id) permitted only one archive generation despite the requirement for separately audited replacement/correction. It is replaced by immutable per-asset archive generations with unique (media_asset_id, archive_generation); prior bytes and VERIFIED metadata are never overwritten.
+- The original typed-source CHECK (exactly one nullable source FK) did not prove that the typed source row's own MediaAsset FK matched the archive's MediaAsset. Target design now requires composite identity plus deferred validation against each source row and complete live FK consumer set.
+- An unlocked completeness query was race-prone: a concurrent Finance evidence association could appear after the snapshot. All source association writers now serialize on MediaAsset FOR UPDATE; they reject an existing deletion reservation/tombstone. The archive worker takes that row lock without locking source aggregates, snapshots all committed source references, persists complete map + reservation atomically, then releases locks before external I/O. Existing aggregate locks precede MediaAsset for writers, avoiding reverse lock-order deadlocks.
+- Added RETENTION-MEDIA-006..007 for generation/source identity and association race. These are schema/runtime acceptance targets only; no trigger, constraint, migration, database, or concurrency test was implemented/executed. Source policy/trusted lifecycle event/legal basis/duration remain unapproved and destructive work remains no-action. Audit inventory unchanged; Docs-First sign-off not granted.

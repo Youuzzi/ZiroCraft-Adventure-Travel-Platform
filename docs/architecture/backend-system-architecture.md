@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Per 9 Desember 2026, Logical Schema, Data Dictionary, DDL, dan Prisma selaras pada 100 model/tabel, 876 scalar columns, dan delapan migrations (termasuk SG-001 checkout, SG-008 media-purpose isolation, serta SG-003 checklist-scope constraint). PR #66–#68 hanya memperbarui dokumentasi API, Schema, dan Business/Product; tidak mengubah Prisma schema atau migration. Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime masih terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
+> Status: Baseline arsitektur backend V1. Modular monolith, batas domain, kepemilikan data, prinsip transaksi, dan topologi deployment telah ditetapkan. Per 10 Desember 2026, Logical Schema, Data Dictionary, DDL, dan Prisma selaras pada 100 model/tabel, 876 kolom skalar, dan delapan migration (termasuk SG-001 checkout, SG-008 media-purpose isolation, serta SG-003 checklist-scope constraint). PR #66–#68 dan perubahan dokumentasi pada PR #81 tidak mengubah Prisma schema atau migration; PR #81 masih Draft/open dan belum merged. Angka ini harus diverifikasi ulang setiap kali schema/migration berubah. Implementasi runtime masih terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya masih berupa desain dan belum boleh dianggap tersedia.
 
 ## Gaya arsitektur
 
@@ -25,7 +25,7 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Domain | Tanggung jawab |
 |---|---|
 | Identity and Access | Akun staf, autentikasi, sesi, role, permission, MFA |
-| CMS and Media | Halaman, artikel, navigasi, FAQ, media, publikasi |
+| CMS and Media | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, media, publikasi, dan direktori profil Tim/Pemandu melalui TeamMemberProfile; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
 | Destination Catalog | Destinasi, produk perjalanan, kategori pengalaman, itinerary, fasilitas, persyaratan |
 | Pricing | Paket, titik kumpul, add-on, kalkulasi, kutipan dan snapshot harga |
 | Scheduling | Keberangkatan, ketersediaan, kapasitas, alokasi |
@@ -50,9 +50,9 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - PaymentSubmission (bukti/klaim) berbeda dari PaymentTransaction (pembayaran yang diakui).
 - Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
-- Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan dengan skema FULL atau DEPOSIT_AND_BALANCE; DP agregat dengan pilihan tetap 50%, 60%, atau 70%, diikuti satu kali pelunasan seluruh sisa; backend memvalidasi persentase pilihan dan menghitung nominal dari total Booking. Tidak ada nominal DP bebas, alokasi pembayaran/status per peserta, atau cicilan tahap ketiga.
-- Booking menjadi CONFIRMED setelah DP agregat Booking sebesar 50%, 60%, atau 70%, atau FULL 100% berhasil diverifikasi; PaymentObligation dapat tetap PARTIALLY_PAID sampai saldo H-3 dilunasi.
-- Refund diproses terpisah dari keputusan pembatalan. Pembatalan oleh NUN memberi pilihan refund 100% dana diterima atau reschedule tanpa biaya; kebijakan pembatalan/refund peserta tetap menunggu NUN.
+- Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan dengan skema FULL atau DEPOSIT_AND_BALANCE; DP agregat tepat 50%, diikuti satu kali pelunasan seluruh sisa; client hanya memilih payment plan dan backend menghitung nominal otomatis dari total Booking. Tidak ada nominal DP bebas atau cicilan tahap ketiga. Setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta untuk menghitung paid-share, saldo, refund, dan forfeiture; ledger bukan transaksi provider atau status kewajiban individual.
+- Booking menjadi CONFIRMED setelah DP agregat Booking tepat 50%, atau FULL 100% berhasil diverifikasi; PaymentObligation dapat tetap PARTIALLY_PAID sampai saldo H-3 dilunasi.
+- Refund diproses terpisah dari keputusan pembatalan. Pembatalan oleh NUN mengikuti kebijakan operator yang tercatat pada Register Keputusan Bisnis; kebijakan pembatalan/refund peserta telah dikonfirmasi mengikuti acuan Tigadewa: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait.
 - Finance mengonsumsi fakta pembayaran dan mencatat biaya/penyesuaian; Finance tidak mengambil alih status Booking atau Payment.
 - Finance adalah modul domain tersendiri di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah pada V1; permission Finance tidak otomatis diberikan oleh akses CMS.
 - Website publik, Admin Dashboard, dan Backend API menggunakan origin/domain terpisah sesuai konfigurasi instalasi; API publik dan admin memiliki kontrak serta otorisasi berbeda.
@@ -132,16 +132,13 @@ Rincian tabel, kolom, constraint, dan indeks berada di [rancangan skema logis Po
 - Security hardening Identity/Access dan integration test PostgreSQL.
 - Deployment, backup/restore, observability, dan operational runbook.
 
-## Keputusan bisnis yang masih terbuka
+## Keputusan bisnis terkonfirmasi dan dependensi onboarding
 
-- Masa berlaku instruksi `BALANCE`, konsekuensi H-3 bagi peserta yang masih dapat dihubungi, serta penanganan pembayaran kurang/lebih. Initial `FULL`/`DEPOSIT` instruction expiry 15 menit dan late-payment reconciliation sudah diputuskan dan bukan lagi open decision.
-- Kebijakan pembatalan/refund peserta dan pelepasan kapasitas setelah cancellation peserta.
-- Apakah Private Trip perlu menahan slot sementara sebelum penawaran diterima.
-- Strategi locking final setelah implementasi dan pengujian kapasitas.
-- Apakah shared kernel diperlukan atau cukup tipe kontrak.
-- Strategi penyimpanan media.
-- Strategi job/queue dan scheduler.
-- Durasi retensi per kategori dan observability operasional; mekanisme audit/retention/Legal Hold telah dimodelkan.
+Tidak ada keputusan bisnis wajib tambahan dari NUN yang saat ini menghalangi desain V1. Keputusan refund/cancellation peserta, forfeiture H-3, reschedule, DP/FULL, Meeting Point default nol, batas usia, NIK tanpa unggahan KTP, serta batas operasional PRE_TRIP/attendance telah ditetapkan dan dirujuk ke [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Dokumen arsitektur tidak boleh membuka kembali keputusan tersebut sebagai pertanyaan klien.
+
+Materi yang masih dapat menyusul adalah redaksi final kebijakan refund untuk CMS, kontak resmi, identitas visual/logo, onboarding merchant Midtrans, serta bukti/dasar legal-operasional retensi atau dokumen khusus bila memang diwajibkan otoritas. Materi ini dicatat sebagai dependensi onboarding/compliance, bukan keputusan desain bisnis yang memblokir dokumentasi.
+
+Masa berlaku teknis instruksi BALANCE mengikuti konfigurasi/provider contract dengan jatuh tempo pelunasan H-3; penanganan under/overpayment, pelepasan kapasitas, hold kapasitas Private Trip, locking, shared kernel, storage, job/queue, scheduler, dan observability merupakan tanggung jawab engineering ZiroCraft. Jangan meminta NUN menentukan detail arsitektur atau implementasi.
 
 
 ## Implementation readiness

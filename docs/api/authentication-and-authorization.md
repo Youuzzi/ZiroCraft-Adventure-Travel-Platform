@@ -62,34 +62,45 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 - `PermissionsGuard` mewajibkan seluruh permission yang diminta tersedia pada effective permission set user.
 - Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
+- Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` deployment-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
+- Revoke harus menghilangkan effective permission pada request berikutnya; permission cache wajib memiliki invalidation/version check. Admin role API tetap target contract sampai endpoint dan test tersedia pada `main`.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
 ## 5. Request security dan audit
 
 - API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan request ID yang diterbitkan server pada header `X-Request-Id`.
-- `CORS_ORIGINS` adalah allowlist origin eksplisit; wajib terisi pada production. Unsafe methods require exact allowlisted Origin or an allowlisted Referer fallback; missing/malformed/untrusted origin is rejected. Safe GET/HEAD/OPTIONS requests are not blocked by the mutation-origin policy.
+- `CORS_ORIGINS` adalah allowlist origin eksplisit; wajib terisi pada production. Setiap browser unsafe request wajib exact allowlisted Origin; Referer hanya fallback jika Origin tidak ada. Cookie-authenticated/capability mutation juga wajib `X-CSRF-Token` yang terikat pada cookie capability/session. Bootstrap request tanpa cookie authority sebelumnya (login, pembuatan checkout context Open Trip, dan pembuatan PrivateTripRequest) memakai exact Origin/Referer + rate limit/anti-abuse; response sukses menerbitkan cookie dan token untuk mutasi berikutnya. Safe GET/HEAD/OPTIONS tidak boleh mengubah state. Machine-to-machine provider callback diklasifikasikan terpisah dan memakai provider authentication; global middleware `main` harus dipersempit ke browser routes sebelum callback diaktifkan.
 - Login success/denial dan logout menulis `AuditEvent` dalam transaksi yang sama dengan perubahan session jika relevan.
 - Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
 - Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
 
+### 5.1 Kontrak synchronizer CSRF token
+
+- Header kanonis adalah `X-CSRF-Token`; token dikirim hanya pada unsafe browser mutation yang memakai session/capability cookie. Token harus cocok dengan cookie authority pada request yang sama, diverifikasi constant-time, tidak boleh diterima dari URL/body/query, dan tidak pernah dicatat ke log/audit/analytics. Response yang menerbitkan token menggunakan `Cache-Control: no-store` dan `Vary: Cookie, Origin`.
+- Admin: `POST /auth/login` adalah origin-only bootstrap karena belum ada session cookie. Response no-store mengembalikan `csrfToken` yang terikat pada session cookie baru, termasuk `MFA_PENDING`. `POST /auth/mfa/verify` dan `/auth/mfa/recovery` wajib mengirim token challenge tersebut; setelah autentikasi berhasil, session cookie dirotasi/dipromosikan dan response menerbitkan token baru untuk full session. `GET /auth/me` mengembalikan token aktif agar tab yang reload dapat melanjutkan; token konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan. Logout/session revoke/session rotation menginvalidasi token lama.
+- Public Open Trip: `POST /public/checkout/contexts` tanpa cookie checkout yang ada adalah origin-only bootstrap; response menetapkan cookie context dan mengembalikan `csrfToken` yang terikat pada cookie tersebut. `POST /public/bookings` memakai cookie context + token tersebut.
+- Public Private Trip: `POST /public/private-trip-requests` adalah origin-only bootstrap; response menetapkan `PublicPrivateTripRequestAccessGrant` dan mengembalikan token terikat pada grant. `GET /public/private-trip-requests/current` mengembalikan token yang sama secara no-store untuk pemulihan setelah reload. Pembuatan checkout context/accept/decline untuk Offer memakai token terikat pada Request grant; acceptance juga memerlukan checkout context cookie yang terikat pada Offer. Setelah konversi, Request grant dicabut dan `PublicBookingAccessGrant` V1 bersifat read-only.
+- Invitation acceptance dan password reset request/confirm tidak menggunakan session cookie; perlindungan berasal dari exact Origin/Referer, one-time token yang terikat pada user/operation, rate limit, dan no-store. Jangan meminta CSRF token dari session yang belum ada.
+- Token adalah nilai opaque yang dihasilkan server menggunakan HMAC-SHA-256 dengan key khusus CSRF per instalasi atas nama cookie + raw cookie secret; token tidak disimpan plaintext. Secret CSRF terpisah dari encryption/provider secrets. Perbandingan constant-time. Token hanya berada di memory frontend. Rotasi/revocation cookie authority otomatis menginvalidasi token lama.
+
 ## 6. Gerbang keamanan sebelum production
 
 - TOTP enrollment/verification, MFA_PENDING challenge, recovery-code single-use/rotation, step-up, matched-counter replay prevention, dan durable PostgreSQL rate limiting sudah tersedia pada main melalui PR #29; jangan membuat ulang endpoint/fondasi tersebut.
-- Strict Origin/Referer mutation enforcement juga sudah tersedia. CSRF/anti-CSRF protection untuk cookie-authenticated mutation tetap harus diverifikasi dan ditutup sebelum production; Origin validation saja tidak boleh diasumsikan sebagai seluruh CSRF defense.
-- Remaining production gates: initial Owner provisioning/invitation tanpa akun default, password reset/credential rotation, session revoke-all dan lifecycle lengkap, trusted-proxy/rate-limit deployment configuration, key rotation/restore drills, runtime DB grants, sensitive-read authorization/audit coverage, PII/Restricted Evidence encryption dan storage authorization, permission negative/leak tests, serta browser E2E.
+- Strict Origin/Referer mutation enforcement juga sudah tersedia. CSRF/anti-CSRF protection untuk cookie-authenticated mutation tetap harus diverifikasi dan ditutup sebelum production: synchronizer token terikat session/capability wajib bersama Origin/Referer exact allowlist; SameSite dan Fetch Metadata hanya defense-in-depth. Trusted proxy, workload identity, provider callback, dan installation/resource boundary memiliki acceptance tests tersendiri. Origin validation saja bukan seluruh CSRF defense.
+- Gerbang production yang tersisa: implementasi invitation/bootstrap Owner dan password setup, self-service password reset/change + token persistence/delivery, break-glass last privileged operator recovery runbook/tooling, session revoke-all + lifecycle status transition (termasuk MFA_PENDING dan cache invalidation), Admin-assisted MFA recovery policy gate, konfigurasi trusted-proxy `TRUST_PROXY`/rate-limit deployment dan uji spoofed forwarded headers, workload identity per worker/per instalasi, provider callback installation binding, latihan rotasi/pemulihan key, runtime DB grants, cakupan otorisasi/audit untuk pembacaan sensitif, enkripsi PII/Restricted Evidence dan otorisasi storage, pengujian permission negatif/kebocoran, serta browser E2E. Kontrak password recovery/bootstrap/lifecycle target dirinci pada `identity-security-implementation-specification.md`; migration/runtime belum tersedia.
 - Audit redaction baseline tersedia, tetapi allowlist per event, request context, leak tests, dan runtime DB grants harus dibuktikan sebelum production.
 - Enkripsi PII dan Restricted Evidence harus menggunakan key manager/KMS; jangan memakai key material dari repository. Tidak ada plaintext fallback.
 
 ## 7. Batas keputusan bisnis
 
-Role mapping Owner/Admin/Content Editor/Finance, siapa yang memperoleh permission sensitif, dan prosedur pemulihan akun adalah konfigurasi/operasional NUN. Permission codes, session enforcement, audit integrity, dan MFA mechanisms merupakan tanggung jawab engineering ZiroCraft.
+ZiroCraft menetapkan katalog role, role-to-permission mapping, permission code, session enforcement, audit integrity, dan mekanisme MFA. NUN menetapkan staf nyata yang menerima akses sesuai tanggung jawabnya serta menjalankan prosedur operasional pemulihan akun.
 
 
-## 8. Spesifikasi implementasi security
+## 8. Spesifikasi implementasi keamanan
 
-Persyaratan implementasi detail untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, encryption key rotation dan PostgreSQL security tests berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 ditutup sebagai superseded; PR #29 sudah merged ke main dan CI #181/#182 lulus.
+Persyaratan implementasi terperinci untuk session, MFA TOTP/replay, recovery code, step-up, Origin/CSRF, durable rate limiting, rotasi encryption key, dan pengujian keamanan PostgreSQL berada pada [Spesifikasi Implementasi Identity dan Security V1](../implementation/identity-security-implementation-specification.md). PR #17 ditutup sebagai superseded; PR #29 sudah merged ke main dan CI #181/#182 lulus.
 
 
-## 9. Security implementation status
+## 9. Status implementasi keamanan
 
-Main (PR #29, commit `61cb3d6`) includes matched-counter replay prevention, MFA_PENDING challenge expiry, recovery-code rotation, durable PostgreSQL rate limiting, strict Origin/Referer enforcement, and versioned AES-GCM key envelopes. PostgreSQL lifecycle/concurrency tests pass; operational key-rotation/restore exercises and full browser E2E remain production gates.
+Main (PR #29, commit `61cb3d6`) sudah mencakup pencegahan replay berdasarkan matched counter, expiry challenge MFA_PENDING, rotasi recovery code, durable rate limiting PostgreSQL, penegakan Origin/Referer yang ketat, dan key envelope AES-GCM berversi. Pengujian lifecycle/konkurensi PostgreSQL telah lulus; latihan operasional rotasi/pemulihan key dan browser E2E penuh masih menjadi gerbang production.

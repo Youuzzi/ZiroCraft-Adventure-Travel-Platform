@@ -73,7 +73,7 @@ PNPM Workspace sudah cukup untuk memisahkan aplikasi API dan package internal. A
 
 ### Penilaian
 
-Prisma ORM 7 merupakan rilis stabil dan masih mendapat dukungan. Prisma ORM 7 mendukung PostgreSQL serta menggunakan driver adapter untuk koneksi langsung melalui driver seperti `pg` dan `@prisma/adapter-pg`. Prisma ORM 7 juga mengharuskan konfigurasi datasource URL melalui `prisma.config.ts` dan output generator client yang ditentukan.
+Prisma ORM 7 merupakan rilis stabil dan masih mendapat dukungan. Prisma ORM 7 mendukung PostgreSQL serta menggunakan driver adapter untuk koneksi langsung melalui driver seperti `pg` dan `@prisma/adapter-pg`. Prisma ORM 7 mengharuskan konfigurasi datasource URL melalui file konfigurasi Prisma dan output generator client yang ditentukan. Repository ini menggunakan `packages/database/prisma7.config.ts` dan script package secara eksplisit menunjuk file tersebut.
 
 Pada tanggal evaluasi, Prisma ORM 8 masih berstatus Release Candidate. Dokumentasi Prisma menyatakan API release candidate dapat berubah dan kompatibilitas antar-release candidate tidak dijamin. Karena platform ini memerlukan fondasi produksi yang dapat direproduksi, release candidate tidak dipilih untuk implementasi awal.
 
@@ -99,11 +99,11 @@ Untuk Prisma ORM 7, gunakan provider PostgreSQL dan driver adapter `@prisma/adap
 
 ### Versi PostgreSQL target
 
-**Baseline V1: PostgreSQL 18, mulai dari patch 18.7.** PostgreSQL 19.0 telah dirilis pada 19 November 2026 dan didukung, tetapi masih merupakan major release yang sangat baru. Untuk V1 yang belum memiliki migration produksi, pilih PostgreSQL 18 sebagai baseline konservatif: patch 18.7 tersedia dan didukung, serta masa dukung major 18 dijadwalkan sampai November 2030. Jangan menggunakan PostgreSQL 19 hanya karena merupakan versi terbaru; evaluasi major upgrade setelah CI, Prisma adapter, backup/restore, migration, dan provider hosting terbukti kompatibel.
+**Baseline V1: PostgreSQL 18, mulai dari patch 18.7.** PostgreSQL 19.0 dirilis pada 19 November 2026 dan dukungannya dijadwalkan sampai 19 November 2031; PostgreSQL 18.7 dirilis pada 12 November 2026 dan dukungan major 18 berakhir 14 November 2030. Walaupun PostgreSQL 19 sudah didukung, versi tersebut masih sangat baru. Karena V1 belum memiliki migration produksi, PostgreSQL 18.7 dipilih sebagai baseline konservatif. Jangan menggunakan PostgreSQL 19 hanya karena merupakan versi terbaru; evaluasi major upgrade setelah CI, Prisma adapter, backup/restore, migration, dan provider hosting terbukti kompatibel.
 
 Semua lingkungan harus menggunakan major 18. Patch minor boleh dinaikkan secara terkontrol setelah regression test; jangan memakai tag `latest` untuk database. CI dan development harus menguji image PostgreSQL 18.7 atau patch 18 terbaru yang secara eksplisit disetujui.
 
-Sumber resmi: [kebijakan versi PostgreSQL](https://www.postgresql.org/support/versioning/) dan [rilis PostgreSQL 18.7](https://www.postgresql.org/docs/18/release-18-7.html).
+Sumber resmi: [kebijakan versi PostgreSQL](https://www.postgresql.org/support/versioning/), [rilis PostgreSQL 19.0](https://www.postgresql.org/docs/release/19.0/), dan [rilis PostgreSQL 18.7](https://www.postgresql.org/docs/18/release-18-7.html).
 
 ## Pengelolaan database dalam repository
 
@@ -128,7 +128,7 @@ Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa b
 - Gunakan filter workspace untuk menjalankan lint, typecheck, test, dan build pada package yang relevan.
 - Gunakan Vitest untuk unit test dan integration test awal.
 - Integration test menggunakan PostgreSQL sungguhan dengan versi yang sama seperti target deployment, bukan SQLite sebagai pengganti.
-- Jalankan pemeriksaan format, lint, typecheck, unit test, integration test, dan build di CI.
+- Gunakan Prettier dan sediakan `format:check` untuk pemeriksaan lokal. Workflow CI saat ini belum memiliki step format terpisah; CI aktif menjalankan lint, typecheck, unit/integration test yang tersedia, migration/catalog assertion, dan build. Jika format check diputuskan sebagai required CI gate, tambahkan step eksplisit dan verifikasi pada exact head sebelum menyebutnya aktif.
 - Tambahkan task runner atau build cache hanya jika durasi dan dependensi build sudah menunjukkan kebutuhan terukur.
 - Versi Node.js, PNPM, NestJS, Prisma, adapter, dan toolchain harus dipatok dan diperbarui secara terkontrol.
 

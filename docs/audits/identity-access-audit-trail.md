@@ -1,6 +1,6 @@
 # Audit Identity, Access Control, Audit Trail, dan Perlindungan Data
 
-> Status: audit desain teknis V1; diperiksa kembali 9 Desember 2026. Audit ini tidak menetapkan role bisnis final NUN atau durasi retensi yang masih menunggu keputusan klien. Required participant identity fields are confirmed in the Client Decision Register. PR #66–#71 were documentation-only and did not change Identity/Security runtime or schema.
+> Status: audit desain teknis V1; diperiksa kembali 11 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Minimum retensi operasional data peserta setelah trip telah dikonfirmasi sebagai 12 bulan kalender; basis hukum formal, approver, durasi kategori finansial/khusus, dan lifecycle start untuk Booking tanpa trip tetap memerlukan persetujuan NUN/legal owner sebelum policy terkait ACTIVE. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. Audit ini tidak mengklaim runtime/schema Identity/Security sudah lengkap.
 
 ## 1. Ringkasan hasil
 
@@ -45,7 +45,7 @@ Tidak ada perubahan tabel yang wajib untuk menutup audit arsitektur ini. Risiko 
 - `departure_history_participants` menyimpan snapshot participant_reference/booking_reference; tidak menyimpan nama, NIK, dokumen identitas, atau status kehadiran fisik.
 - `participant_id` pada historical participant record boleh NULL setelah erasure/anonymization yang sah; snapshot operasional tidak boleh menjadi salinan identitas permanen.
 - `special_notes` tidak boleh menjadi tempat bebas untuk data kesehatan atau informasi sensitif yang tidak diperlukan. Field tambahan hanya boleh dibuat bila tujuan, dasar pemrosesan, permission, dan retensinya jelas.
-- Bukti identitas/dokumen sensitif disimpan di Restricted Evidence Archive, bukan MediaAsset publik atau AuditEvent.
+- Dokumen identitas yang memang diwajibkan oleh policy suatu instalasi disimpan di Restricted Evidence Archive, bukan MediaAsset publik atau AuditEvent. NUN V1 hanya mengumpulkan NIK yang diketik sebagai teks; tidak ada foto/scan KTP atau RestrictedEvidenceRecord KTP.
 
 ## 6. Restricted Evidence Archive
 
@@ -65,6 +65,7 @@ AuditEvent bukan operational history, Departure History, atau evidence archive. 
 - Sensitive read harus diaudit, bukan hanya INSERT/UPDATE/DELETE. Audit event untuk read tidak boleh berisi isi PII/evidence; cukup target, scope, purpose/reason, actor, outcome, dan correlation.
 - `before_data`, `after_data`, dan `metadata` memakai allowlist field per event. Redaction dilakukan sebelum persistence; jangan mengandalkan masking UI.
 - AuditEvent append-only dilindungi trigger database dan runtime DB role tanpa UPDATE/DELETE. Kegagalan pencatatan audit harus menghasilkan alert/controlled failure untuk aksi sensitif; jangan diam-diam mengabaikan audit failure.
+- Pembacaan AuditEvent melalui `audit.read` juga merupakan akses sensitif: setiap request termasuk DENIED/FAILED wajib dicatat ke security-access telemetry terpisah, append-only, dan berisi actor, filter/scope allowlisted, request/correlation reference, waktu, serta outcome saja. Jangan menulis telemetry tersebut kembali sebagai AuditEvent (hindari recursive audit); jika telemetry tidak dapat dicatat, tolak pembacaan audit secara fail-closed. Telemetry tidak menyimpan event payload, PII, secret, atau hasil query.
 - Audit log memiliki retention/access policy tersendiri dan hanya dapat dibaca role berizin.
 
 ## 8. Historical records, retensi, dan Legal Hold
@@ -78,8 +79,10 @@ Tiga lapisan data tetap dipisahkan:
 - Data peserta disimpan selama diperlukan untuk administrasi, keselamatan, incident handling, dispute, dan kewajiban hukum yang relevan.
 - Dokumen transaksi/keuangan mengikuti masa simpan yang berlaku untuk kategorinya; kewajiban retensi dokumen perusahaan tidak otomatis berarti seluruh PII peserta disimpan selamanya.
 - Saat tujuan dan dasar retensi berakhir, data dihapus atau dianonimkan sesuai proses. Legal Hold OPEN menahan hanya subject yang terhubung; CLOSED melepas hold setelah penutupan tercatat.
-- Retention policy ACTIVE wajib memiliki basis, approver, action, dan durasi. Durasi per kategori belum di-hardcode; perlu validasi legal/operasional NUN.
+- Retention policy ACTIVE wajib memiliki basis, approver, action, dan durasi. NUN telah menetapkan minimum operasional peserta sebesar `12 MONTH` kalender setelah TripExecution COMPLETED; ini bukan tanggal auto-delete. Basis hukum formal/approver, durasi kategori finansial dan kategori khusus, serta event start bagi Booking tanpa trip tetap menunggu NUN/legal owner. Tidak ada policy terkait yang boleh ACTIVE tanpa persetujuan tersebut.
 - Retention worker harus memeriksa Legal Hold sebelum tindakan, membuat audit trail, menghapus object storage sesuai urutan, dan menangani backup melalui lifecycle backup terbatas. Backup bukan arsip permanen.
+- RetentionSubject/RetentionAssignment/Outbox pada database aktif bukan satu-satunya recovery authority karena snapshot lama dapat menghilangkan perubahan setelah backup point. Recovery Control Journal independen juga mencakup Identity security state: session revocation, password/MFA credential generation, recovery-code consumption, accepted TOTP counter, User status, RBAC grant/revoke, Owner bootstrap/break-glass, AuditEvent ID/digest, dan Outbox command/dedup identity. Journal non-PII memakai write-ahead intent + DB commit marker; tidak menyimpan password/hash, token, MFA secret, recovery code, TOTP code, PII, provider payload, atau storage locator. Restore mencabut semua session termasuk MFA_PENDING, mencegah credential/counter rollback, merekonstruksi User/RBAC state, dan memverifikasi AuditEvent/Outbox sebelum membuka autentikasi/traffic.
+- Legal Hold OPEN intent dan retention PREPARED dicatat sebelum mutasi; CLOSE hanya dianggap berlaku dengan post-commit marker dan DB subject-link yang cocok. Intent ambigu ditangani konservatif: revoke/disable/consume/OPEN menang; grant/reactivate/enroll/CLOSE tidak dianggap committed. Journal sequence/integrity failure, key loss, atau event yang tidak dapat direkonstruksi membuat instalasi quarantine/ON_HOLD; tidak ada auth atau destructive worker sampai rekonsiliasi selesai.
 - Data yang telah dihapus permanen tidak dijanjikan dapat dipulihkan. Historical snapshot sengaja tidak menyimpan identitas langsung agar fakta perjalanan tetap ada tanpa mempertahankan PII yang tidak diperlukan.
 
 ## 9. Temuan dan kontrol implementasi
@@ -100,17 +103,15 @@ Tiga lapisan data tetap dipisahkan:
 | Legal Hold/retention | Siap secara struktur | Retention worker, legal review, deletion propagation |
 | Redaction audit data | Sanitizer dasar tersedia | Allowlist per event, request context, leak tests, dan runtime DB grants |
 
-## 10. Batas keputusan bisnis yang tetap terbuka
+## 10. Materi onboarding dan legal-operasional yang masih diperlukan dari NUN
 
-- Field wajib peserta dan dokumen tambahan per produk/Departure.
-- Durasi retensi per kategori dan dasar hukum final.
-- Role mapping/siapa yang diberi permission sensitif oleh NUN.
-- Prosedur operasional verifikasi permintaan data pihak berwenang.
-- Kebijakan data-subject request dan kanal pengajuan yang akan digunakan.
+- Durasi retensi per kategori serta dasar hukum/operasional khusus yang wajib dipenuhi NUN.
+- Penetapan staf nyata yang memerlukan permission sensitif Restricted Evidence (search metadata, metadata read, atau file read). Ini merupakan konfigurasi onboarding, bukan keputusan desain RBAC.
+- Kewajiban dan kanal penanganan data-subject request atau permintaan data dari otoritas hanya jika diwajibkan oleh kebijakan/hukum yang berlaku; penanganan operasional tidak otomatis menjadi workflow Core V1.
 
 Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, dan PostgreSQL durable rate limiting (PR #29/#30; CI #181/#182 pada baseline sebelumnya). Ini belum siap production: initial Owner provisioning/invitation, password reset, full participant PII/Restricted Evidence encryption and authorization, sensitive-read coverage, runtime DB grants, CSRF/anti-CSRF verification, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
 
 
 ## Decision alignment
 
-Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada dummy accounts atau shared default credentials. Owner mengelola akun staf setelah provisioning aman. Required participant identity fields dan data minimization sudah ditetapkan pada [Client Decision Register](../business/client-decisions-and-open-items.md); full NIK/KTP tidak boleh masuk audit/log biasa.
+Setiap instalasi NUN memiliki tepat satu bootstrap Owner nyata; tidak ada akun dummy atau kredensial bawaan bersama. Owner mengelola akun staf setelah provisioning aman. Field identitas peserta wajib dan minimisasi data sudah ditetapkan pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md); NIK lengkap tidak boleh masuk audit/log biasa dan NUN V1 tidak mengumpulkan foto/scan KTP.

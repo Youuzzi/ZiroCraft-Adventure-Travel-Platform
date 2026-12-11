@@ -1,4 +1,4 @@
-# Backend Module Implementation Blueprint
+# Cetak Biru Implementasi Modul Backend
 
 > Status: spesifikasi implementasi V1. Dokumen ini melengkapi desain domain/schema/API yang sudah ada. Semua endpoint yang belum memiliki controller, DTO, authorization, OpenAPI, dan integration test pada main tetap berstatus rancangan. Tidak ada bagian dokumen ini yang mengklaim modul bisnis sudah berjalan.
 
@@ -29,7 +29,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Health | Liveness dan readiness | Module tersedia |
 | Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA security merged via PR #29; invitation/provisioning dan lifecycle lanjutan masih partial |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
-| CMS and Media | Structured content, revisions, publication, media lifecycle | Belum ada runtime module |
+| CMS and Media | Structured content, revisions, publication, media lifecycle, direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
@@ -37,38 +37,38 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Payment | Obligation, submission, verification, recognized transaction, refund/payout | Belum ada runtime module |
 | Operations | Participant manifest, TripExecution, checklist, Departure History | Belum ada runtime module |
 | Crew | Crew profile, assignment, operational relationship | Belum ada runtime module |
-| Finance | Expense, adjustment, reconciliation, reports | Belum ada runtime module |
+| Finance | Expense, adjustment, reconciliation matches/reversals, reports | Belum ada runtime module |
 | Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | Belum ada runtime module |
 | Audit | AuditEvent, sensitive-read/disclosure trace, redaction | Fondasi writer awal ada pada Identity; coverage domain belum lengkap |
 
-Status di atas adalah baseline setelah merge dokumentasi PR #18. Perubahan status wajib diverifikasi dari main dan CI, bukan disimpulkan dari schema atau dokumen.
+Status di atas adalah baseline dokumentasi yang harus diverifikasi ulang terhadap `main` pada setiap audit/PR. Perubahan status wajib didukung file runtime, test, authorization, dan CI; tidak boleh disimpulkan dari schema atau dokumen.
 
 ## 4. API bootstrap, Health, dan Database
 
-### Ownership
+### Kepemilikan
 
 API adalah satu NestJS backend untuk public website dan Admin Dashboard. AppModule mengimpor feature modules secara eksplisit. Database package menjadi satu-satunya package koneksi Prisma/PostgreSQL. Shared request context menyediakan request ID, correlation context, dan actor context.
 
-### Use case / kontrak
+### Use case dan kontrak
 
 - Bootstrap konfigurasi, request pipeline, DTO validation, centralized exception mapping, CORS/security headers, authentication dan authorization.
 - Liveness memeriksa proses; readiness memeriksa dependency kritis seperti database.
 - Prisma migrations menjadi jalur perubahan schema; setiap migration direkonsiliasi dengan Prisma Schema, Logical Schema, Data Dictionary, DDL Design, dan catalog assertions.
 - Transaction boundary berada pada application use case; SQL constraint/trigger tetap menjadi lapisan integritas.
 
-### Acceptance tests
+### Pengujian penerimaan
 
 Readiness gagal saat PostgreSQL tidak tersedia; liveness tidak bergantung pada database; request ID konsisten; unknown DTO fields ditolak; error tidak membocorkan stack/query/secret/PII; migration clean deploy dan catalog assertions lulus; shutdown menutup koneksi.
 
-## 5. Identity and Access
+## 5. Identitas dan Akses
 
-### Ownership dan use case
+### Kepemilikan dan use case
 
 Memiliki staff users, credentials, sessions, roles, permissions, user-role assignment, MFA credentials/recovery, step-up, serta authorization decisions. Bookers, booking participants, dan crew profiles adalah identitas domain berbeda.
 
-Use case minimum: login/logout/me, session revoke/revoke-all, initial Owner provisioning/invitation, password reset/rotation, MFA enrollment/verify/challenge/recovery/rotation/revoke, step-up, user lifecycle, role/permission assignment, permission evaluation, dan resource-scope checks.
+Kasus penggunaan minimum: login/logout/me, session revoke/revoke-all, initial Owner provisioning/invitation, password reset/rotation, MFA enrollment/verify/challenge/recovery/rotation/revoke, step-up, user lifecycle, role/permission assignment, permission evaluation, dan resource-scope checks.
 
-### Invariants keamanan
+### Invariant keamanan
 
 - Session token acak hanya dikirim melalui secure HttpOnly cookie; database menyimpan hash.
 - MFA-enabled user tidak memperoleh session penuh hanya dengan password.
@@ -76,45 +76,47 @@ Use case minimum: login/logout/me, session revoke/revoke-all, initial Owner prov
 - TOTP counter yang diterima harus dikonsumsi atomik; replay dan parallel replay ditolak.
 - Recovery code disimpan sebagai hash dan dikonsumsi single-use secara atomik.
 - Login/MFA/recovery rate limit harus durable lintas instance.
-- Cookie-authenticated mutation harus memiliki CSRF/Origin policy yang juga mendefinisikan request tanpa Origin/Referer.
+- Cookie-authenticated mutation wajib memakai synchronizer CSRF token terikat session/capability plus exact Origin dan strict Referer fallback hanya bila Origin tidak ada; missing token atau Origin/Referer tidak valid ditolak. `SameSite`/Fetch Metadata hanya defense-in-depth. `main` saat ini baru mengimplementasikan Origin/Referer middleware; synchronizer token tetap production blocker.
+- `TRUST_PROXY` adalah satu-satunya konfigurasi proxy yang didukung (default trust 0); hanya trusted hop/CIDR yang boleh memasok forwarded headers. Edge strips/re-writes forwarded headers dan direct-to-app access diblokir. TRUSTED_PROXY_HOPS bukan alias yang didukung.
+- Worker memakai principal non-human per workload class dan instalasi, dibentuk dari trusted bootstrap atau authenticated workload channel; queue payload/actor_reference bukan credential. Worker tidak memperoleh Admin session atau privilege lintas instalasi.
 - Sensitive actions memerlukan step-up dan freshness check.
 - Perubahan akses dan sensitive read/disclosure diaudit; secret/token/PII tidak masuk log/audit metadata.
 
-### Acceptance tests dan blocker
+### Pengujian penerimaan dan penghambat
 
 Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race, recovery single-use/rotation/rollback, step-up freshness, CSRF/Origin matrix, durable rate limit, permission deny, resource-scope deny, audit redaction, dan audit failure. PR #29 menutup replay, challenge, recovery rotation, durable rate limit dan index catalog; CI #181/#182 lulus. Full browser E2E, session revocation lifecycle lanjutan, key provisioning/restore/rotation tetap production gates.
 
-## 6. CMS and Media
+## 6. CMS dan Media
 
 ### Ownership dan use case
 
-CMS owns static Page/PageRevision, SiteConfiguration and its revision, Navigation, FAQ, Gallery source records, MediaAsset metadata, revision-media associations, template registry, publication lifecycle, and public CMS read projection.
+CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, metadata MediaAsset, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik. CMS juga memiliki katalog profil Tim/Pemandu terstruktur melalui TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; modul ini terpisah dari Crew operasional dan bukan Page generic. Rancangan rinci mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md).
 
-Catalog owns TravelProduct/TravelProductRevision and all product/pricing/scheduling relations. A public Open Trip/Private Trip detail page is a Catalog TravelProduct page, not a second CMS Page. CMS may consume CatalogPublishedReadPort for home-page product cards but cannot write Catalog tables.
+Catalog memiliki TravelProduct/TravelProductRevision serta seluruh relasi produk/harga/jadwal. Halaman detail Open Trip/Private Trip publik merupakan halaman TravelProduct milik Catalog, bukan Page CMS kedua. CMS boleh menggunakan CatalogPublishedReadPort untuk kartu produk homepage, tetapi tidak boleh menulis tabel Catalog.
 
-CMS V1 is structured content with fixed code-owned templates. Admin fills allowed fields and supported repeatable lists only; cannot create components, rearrange sections, or build arbitrary layouts. No Article runtime/page builder in V1.
+CMS V1 merupakan konten terstruktur dengan template tetap yang dimiliki kode. Admin hanya mengisi field yang diizinkan dan daftar berulang yang didukung; Admin tidak dapat membuat komponen, mengubah urutan section, atau membangun layout bebas. Tidak ada runtime Article/page builder pada V1.
 
 Use [CMS Runtime Implementation Specification](../implementation/cms-runtime-implementation-specification.md) as the detailed implementation source of truth.
 
 ### Invariants
 
-- Page, TravelProduct, and SiteConfiguration use current_draft_revision_id and published_revision_id; owner/revision composite FKs, deferred pointer triggers, and one-draft partial unique indexes are already in schema.
-- PageRevision.content_snapshot stores schemaVersion/templateVersion and template-defined structured fields. Template registry is code-owned.
-- Navigation/FAQ/header/footer public state is frozen in SiteConfigurationRevision; mutable source rows are never read directly by public API.
+- Page, TravelProduct, dan SiteConfiguration menggunakan `current_draft_revision_id` dan `published_revision_id`; composite FK owner/revision, deferred pointer trigger, dan partial unique index satu draft sudah tersedia pada schema.
+- `PageRevision.content_snapshot` menyimpan schemaVersion/templateVersion dan field terstruktur yang ditetapkan template. Template registry dimiliki kode.
+- State publik Navigation/FAQ/header/footer dibekukan pada SiteConfigurationRevision; API publik tidak pernah membaca row sumber yang masih dapat diubah secara langsung.
 - TravelProduct public presentation is owned by Catalog and frozen in TravelProductRevision.
-- Draft edits do not change public response until publish. Published/SUPERSEDED revisions remain immutable.
-- Publish is atomic with owner pointer update, AuditEvent and OutboxMessage.
-- MediaAsset storage_key is opaque; public delivery requires purpose CMS_CONTENT or CATALOG_CONTENT + CLEAN + PUBLIC + association to the currently published revision owned by the matching domain. PRIVATE/RESTRICTED/evidence media never receive public delivery.
-- MediaAsset purpose and MediaAssetUploadIntent schema plus association/publication guards are merged via SG-008 PR #46; runtime remains gated by target preflight and provider/scanner adapters.
-- GalleryAlbum/GalleryItem are source records, not standalone public publication owners.
-- Media storage uses a provider-neutral port; direct object storage SDK calls stay outside CMS application/domain services.
+- Pengeditan draft tidak mengubah response publik sebelum publish. Revision PUBLISHED/SUPERSEDED tetap immutable.
+- Publish berlangsung atomik bersama pembaruan pointer owner, AuditEvent, dan OutboxMessage.
+- `MediaAsset.storage_key` bersifat opaque; pengiriman publik mensyaratkan purpose CMS_CONTENT atau CATALOG_CONTENT + CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan oleh domain terkait. Media PRIVATE/RESTRICTED/evidence tidak pernah dikirim ke publik.
+- Schema purpose MediaAsset dan MediaAssetUploadIntent beserta guard asosiasi/publikasi sudah digabung melalui SG-008 PR #46; runtime masih menunggu preflight target serta adapter provider/scanner.
+- GalleryAlbum/GalleryItem merupakan record sumber, bukan pemilik publikasi publik mandiri.
+- Penyimpanan media menggunakan port yang netral provider; pemanggilan langsung SDK object storage tidak boleh berada di dalam application/domain service CMS.
 
-### Acceptance tests
+### Pengujian penerimaan
 
-Template allowlist/schema version validation; draft/public separation; optimistic concurrency; owner/revision pointer integrity; publish/unpublish atomicity; audit/outbox rollback; SiteConfiguration navigation/FAQ snapshot; slug redirect; media quarantine and scanner trust; CLEAN/PUBLIC/published-association delivery gates; private evidence non-disclosure; historical media reference retention; Catalog ownership isolation; cache invalidation/outbox retry.
+Validasi allowlist dan schema version template; pemisahan draft/public; optimistic concurrency; integritas pointer owner/revision; atomicity publish/unpublish; rollback audit/outbox; snapshot navigasi/FAQ SiteConfiguration; slug redirect; karantina media dan kepercayaan scanner; gerbang delivery CLEAN/PUBLIC/published-association; larangan pengungkapan evidence privat; retensi referensi media historis; isolasi kepemilikan Catalog; invalidasi cache dan retry outbox.
 
 
-## 7. Destination Catalog and Pricing
+## 7. Katalog Destinasi dan Pricing
 
 ### Ownership dan use case
 
@@ -130,20 +132,20 @@ Use case Catalog: create/edit product draft, manage destination/category/format,
 - Public catalog tidak membaca mutable draft relations.
 - Itinerary variant harus kompatibel secara eksplisit dengan product/package/Meeting Point.
 - Harga dihitung backend menggunakan decimal/currency; payload frontend bukan sumber total.
-- Meeting Point adjustment disimpan fleksibel; tanda dan semantik per peserta/per Booking tetap keputusan NUN.
+- Penyesuaian harga Meeting Point disimpan fleksibel. Default V1 nol; bila NUN kelak mengaktifkan nilai non-nol, nilai dan cakupan per peserta/per Booking dicatat pada konfigurasi serta snapshot harga. Ini bukan keputusan yang menghambat desain saat ini.
 - Tidak ada merchandise, equipment rental, fleet rental, atau standalone lodging inventory pada V1.
 
 ### Acceptance tests
 
 Package uniqueness/limit, inactive package rejection, snapshot setelah master edit, inclusion/add-on arithmetic, currency precision, Meeting Point/itinerary compatibility, unpublished isolation, price tampering, dan publish conflict.
 
-## 8. Scheduling, Departure, and Capacity
+## 8. Scheduling, Departure, dan Capacity
 
 ### Ownership dan use case
 
 Scheduling memiliki Departure, schedule/status, Meeting Point availability mapping, capacity unit/total, allocations, releases, dan reconciliation. Booking meminta alokasi melalui interface Scheduling; tidak mengubah counter langsung.
 
-Use case: create/update Departure, assign Meeting Points, query availability, allocate/release capacity, reconcile allocations, operator cancellation/reschedule, dan bagian scheduling dari Private Trip conversion.
+Kasus penggunaan: create/update Departure, assign Meeting Points, query availability, allocate/release capacity, reconcile allocations, operator cancellation/reschedule, dan bagian scheduling dari Private Trip conversion.
 
 ### Invariants
 
@@ -158,13 +160,13 @@ Use case: create/update Departure, assign Meeting Points, query availability, al
 
 Concurrent last-seat allocation, duplicate idempotency key, rollback saat Booking gagal, release replay, participant-count adjustment, group capacity, invalid Meeting Point, product/package mismatch, operator cancellation, dan Private Trip conversion.
 
-## 9. Booking and Private Trip
+## 9. Booking dan Private Trip
 
 ### Ownership dan use case
 
 Booking memiliki booker/booking references, participant records, selected product/departure/package/Meeting Point, price/terms/itinerary snapshots, lifecycle, cancellation request/decision. Private Trip Request/Offer/revision berada pada domain Booking sesuai schema.
 
-Use case: create Open Trip Booking, capture data per participant, snapshot transaction, create Private Trip Request, issue/revise/send Offer, accept/reject/expire, atomic Offer conversion, cancellation request/decision, expiry, dan reschedule.
+Kasus penggunaan: membuat Open Trip Booking, mengumpulkan data tiap peserta, membuat snapshot transaksi, membuat Private Trip Request, menerbitkan/merevisi/mengirim Offer, menerima/menolak/kedaluwarsa, mengonversi Offer secara atomik, mencatat/memutuskan cancellation request, menangani expiry, dan reschedule.
 
 ### Invariants
 
@@ -179,45 +181,45 @@ Use case: create Open Trip Booking, capture data per participant, snapshot trans
 
 ### Acceptance tests
 
-Idempotent booking creation, participant/snapshot integrity, product/package/Meeting Point/itinerary compatibility, cancellation transitions, concurrent Offer acceptance, one Booking per Offer, Request/Offer mismatch, expiry replay, reschedule capacity transfer, dan PII access control.
+Pembuatan Booking idempoten, integritas peserta/snapshot, kompatibilitas product/package/Meeting Point/itinerary, transisi pembatalan, penerimaan Offer bersamaan, satu Booking per Offer, ketidakcocokan Request/Offer, replay setelah expiry, pemindahan kapasitas saat reschedule, dan kontrol akses PII.
 
-Kebijakan refund peserta, capacity release pasca pembatalan peserta, detail force majeure, dan prosedur under/overpayment tetap menunggu keputusan NUN.
+Kebijakan pembatalan/refund peserta telah dikonfirmasi: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait; reschedule maksimal satu kali minimal H-7, gratis, harga sama, sesuai ketersediaan. SLA refund publik belum dijanjikan. Pelepasan kapasitas dan pemodelan exception under/overpayment merupakan pekerjaan engineering ZiroCraft, bukan pertanyaan kebijakan untuk NUN.
 
-## 10. Payment and Refund
+## 10. Pembayaran dan Refund
 
 ### Ownership dan use case
 
 Payment memiliki obligations, instructions, submissions/evidence, verification decisions, recognized PaymentTransactions, Refund lifecycle, RefundPayout, dan payout attempts. Finance mengonsumsi fakta Payment; tidak mengubahnya.
 
-Use case: create obligation, calculate due amount, issue instruction, submit evidence, verify/reject, recognize transaction, optional verified provider webhook, record/approve/reject refund, manual payout, attach proof/reference, dan reconciliation read contract.
+Use case: membuat obligation, menghitung due amount, menerbitkan instruction, mengirim evidence, memverifikasi/menolak, mencatat recognized transaction, menerima webhook provider yang telah diverifikasi bila digunakan, mencatat/menyetujui/menolak Refund, mencatat payout manual, melampirkan proof/reference, dan menyediakan kontrak baca rekonsiliasi.
 
 ### Invariants
 
 - FULL = satu tahap 100%.
-- Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan; tidak ada alokasi pembayaran atau status pembayaran per peserta.
-- DEPOSIT_AND_BALANCE = satu DP agregat dengan pilihan 50%, 60%, atau 70% dari grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
-- Backend menghitung grand total dari trusted pricing snapshot, menerima hanya `depositPercentage` 50/60/70, dan menghitung `depositAmount` dari pilihan tersebut. Nominal bebas dan persentase lain ditolak. Database CHECK rentang 50% ≤ DP < 100% tetap menjadi guard integritas tambahan. boleh diasumsikan. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
+- Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat untuk total tagihan. Setiap transaksi yang diakui memiliki ledger alokasi immutable per peserta; ledger bukan transaksi provider atau status kewajiban individual, tetapi menjadi sumber perhitungan paid-share, saldo, refund, dan forfeiture.
+- DEPOSIT_AND_BALANCE = satu DP agregat tepat 50% dari grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
+- Backend menghitung grand total dari trusted pricing snapshot. Client hanya mengirim `paymentPlan`; untuk DEPOSIT_AND_BALANCE, backend menghitung `depositAmount` tepat 50% secara otomatis. Client tidak boleh mengirim `depositPercentage` atau `depositAmount`. Database CHECK legacy rentang 50% ≤ DP < 100% wajib diperketat melalui migration additive menjadi tepat 50%. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
 - Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
 - Under/overpayment menjadi exception review, bukan auto-PAID.
 - Submission, verification, dan recognized transaction adalah fakta berbeda.
-- Refund approval bukan bukti uang dikirim. Hanya successful payout dihitung sebagai uang keluar.
-- Refund PAID hanya setelah successful payout aggregate memenuhi approved amount dan bukti/reference tersedia.
-- Refund ceiling diperiksa dalam transaksi dengan canonical source-payment locks.
-- Partial payout tidak diaktifkan sebelum persetujuan NUN.
-- NUN cancellation memberikan pilihan 100% refund dana diterima atau reschedule tanpa biaya; customer cancellation policy tetap belum final.
+- Persetujuan Refund bukan bukti bahwa dana telah dikirim. Hanya payout sukses yang dihitung sebagai uang keluar.
+- Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh target UNIQUE (refund_id).
+- Batas maksimum Refund diperiksa secara atomik dengan mengunci sumber pembayaran kanonis.
+- Refund peserta mengikuti immutable policy calculation snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-6 sampai H-0 0% dari paid-share peserta terkait; backend menghitung nominal eligible dan Admin hanya approve nominal itu secara penuh atau reject. Satu Refund yang disetujui memiliki satu payout sukses; payout sukses lebih dari satu untuk Refund yang sama tidak diaktifkan.
+- Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
 
 ### Acceptance tests
 
-Payment stage amount, aggregate amount/status derivation (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`, absence of participant-level payment allocation, duplicate submission, concurrent verification, transaction uniqueness, under/overpayment, provider signature/replay jika gateway dipakai, refund ceiling race, failed payout retry, payout proof, PAID aggregate, dan Finance read isolation.
+Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`, alokasi ledger internal per peserta yang jumlahnya sama dengan transaksi agregat tanpa membuat transaksi provider atau status pembayaran publik individual, batch adjustment zero-sum, submission duplikat, verifikasi bersamaan, keunikan transaksi, under/overpayment, signature/replay Midtrans, race batas refund, retry payout gagal, bukti payout, agregat PAID, dan isolasi pembacaan Finance.
 
-## 11. Operations and Crew
+## 11. Operations dan Kru
 
 ### Ownership dan use case
 
-Operations menyediakan participant manifest, TripExecution, checklist ON_TRIP/POST_TRIP, operational events, dan Departure History. Crew memiliki CrewProfile, simple Departure crew roster, dan optional execution-bound actual CrewAssignment. Crew profile bukan otomatis akun staf.
+Operations menyediakan manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, operational event, Departure History, dan `DepartureCrewRosterEntry` sederhana per Departure. Modul Crew hanya memiliki katalog `CrewProfile` yang dipilih Admin pada roster. Model `CrewAssignment` yang mungkin masih ada pada schema `main` tidak digunakan/dibuat dalam V1; tidak ada actual/planned assignment lifecycle, confirmation state, source linkage, overlap/buffer engine, atau handoff otomatis ke TripExecution. CrewProfile bukan otomatis akun staf.
 
-Use case: aggregate manifest dari Booking CONFIRMED dan CapacityAllocation eligible, maintain Departure roster, start/update/complete TripExecution, manage execution checklist/incident notes, dan finalize immutable Departure History. Tidak ada attendance/check-in atau actual-departure workflow.
+Use case: menyusun manifest dari Booking CONFIRMED dan CapacityAllocation yang memenuhi syarat, mengelola roster Departure, memulai/memperbarui/menyelesaikan TripExecution, mengelola checklist eksekusi/catatan insiden, dan memfinalisasi Departure History yang immutable. Tidak ada workflow attendance/check-in atau keberangkatan aktual.
 
 ### Invariants
 
@@ -231,45 +233,45 @@ Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment 
 
 ### Ownership dan use case
 
-Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment/Refund facts melalui interface read-only.
+Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, ReconciliationReversal (full unmatch only), dan reports. Finance reads remain source-domain read-only. Reconciliation create/reverse serializes on canonical source lock; source ceiling uses net unreversed matches; original statement-line identity remains reserved after reversal. SYSTEM_IMPORT is an internal workload command with immutable batch/row/hash/workload provenance and mandatory idempotency. Finance membaca Booking/Payment facts melalui interface read-only, termasuk PaymentException queue/application/resolution dan RefundPayout.
 
-Use case: record/void expense, create adjustment/reversal, reconcile statement dengan recognized PaymentTransaction, dan reports dengan definisi terpisah untuk booking value, recognized cash, outstanding obligation, refund requested/approved/paid, expense, adjustment, dan reconciled amount. Pembayaran dan saldo ditampilkan agregat per Booking, tanpa status pembayaran per peserta.
+Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan committed PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo kewajiban provider ditampilkan agregat per Booking. Ledger alokasi internal per peserta tersedia bagi Finance/Admin berizin untuk menghitung paid-share, sisa kewajiban, refundable ceiling, dan forfeiture; tidak ada transaksi provider atau PaymentObligation individual per peserta.
 
 ### Invariants
 
-Finance tidak mengubah Booking, Payment verification, PaymentTransaction, Refund approval, atau payout. Booking value bukan otomatis cash received atau formal accounting revenue. Expense void membutuhkan reason/audit. Reconciliation tidak boleh melebihi sumber PaymentTransaction dan harus menggunakan lock order konsisten. General ledger, revenue recognition, tax, cash/accrual policy, dan closing periods di luar V1 sampai diputuskan.
+Finance tidak mengubah Booking, Payment verification, PaymentTransaction, PaymentException, Refund approval, atau payout. Booking value bukan otomatis cash received atau formal accounting revenue. Expense void membutuhkan reason/audit. Reconciliation hanya mengikat satu typed canonical source (PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS), tidak boleh melebihi nominal source tersebut, dan harus menggunakan lock order konsisten. General ledger, pengakuan pendapatan, pajak, kebijakan kas/akrual, dan periode penutupan berada di luar V1 sampai diputuskan.
 
 ### Acceptance tests
 
 Finance permission isolation, expense void audit, append-only adjustment, concurrent reconciliation ceiling, report arithmetic, dan source facts read-only.
 
-## 13. Outbox, Notification, and Audit
+## 13. Outbox, Notifikasi, dan Audit
 
 ### Outbox / Notification
 
-Outbox menyimpan pekerjaan eksternal secara atomik dengan transaksi sumber. Worker mengirim setelah commit. Notification memiliki delivery state/attempt dan provider adapters.
+Outbox menyimpan pekerjaan eksternal secara atomik dengan transaksi sumber. Worker menggunakan workload identity, melakukan claim/lease aman untuk multi-instance, lalu mengirim setelah commit. Notification memiliki delivery state/attempt append-only dan provider adapters. Admin hanya memantau metadata/error yang telah disanitasi; replay hanya untuk DEAD_LETTER dengan permission `outbox.replay`, fresh MFA step-up, reason, dan Idempotency-Key. Replay tidak mengubah event/payload/aggregate/deduplication identity. NotificationTemplate dikelola terpisah melalui `notification.template.read/manage`; `(code, channel)` unik, channel/content allowlist, create/update idempotent, PUT memakai `expectedUpdatedAt`, dan seluruh perubahan diaudit. EMAIL/IN_APP adalah channel otomatis awal; WHATSAPP/SMS memerlukan implementasi/konfigurasi terpisah, dan koordinasi WhatsApp NUN tetap manual.
 
-Invariants: tidak ada external side effect sebelum commit; worker claim/lease aman untuk multi-instance; retry memakai backoff; consumer idempoten; exactly-once delivery tidak diasumsikan; poison event menghasilkan dead-letter/alert; delivery state tidak mengubah Booking/Payment source truth. Payload minimal dan tidak mengandung secret, token, full NIK, evidence, atau PII tidak perlu.
+Invariant: tidak ada efek samping eksternal sebelum commit; retry memakai bounded backoff + jitter; consumer/provider idempoten bila didukung; exactly-once delivery tidak diasumsikan; poison event menghasilkan dead-letter/alert; delivery state tidak mengubah source of truth Booking/Payment. Payload minimal dan tidak mengandung secret, token, full NIK, evidence, atau PII tidak perlu.
 
-Acceptance tests: atomic enqueue, double-claim prevention, retry/backoff, poison event, duplicate delivery, no send before commit, consumer idempotency, dan payload redaction.
+Acceptance tests: atomic enqueue, double-claim prevention, lease reclaim/stale owner, retry/backoff, poison event, duplicate delivery, controlled replay/idempotency, template validation/concurrency, no send before commit, consumer idempotency, channel activation, dan payload redaction.
 
 ### Audit
 
-AuditEvent menjawab siapa melakukan apa, pada objek mana, kapan, request mana, dan hasilnya. AuditEvent berbeda dari operational history, Departure History, dan Restricted Evidence Archive. Sensitive read/disclosure, permission changes, payment verification, refund decision, publication, finance adjustment, evidence access, dan security actions harus diaudit. Redaction menggunakan allowlist; append-only diperkuat database grants; operasi yang wajib fail-closed dibatalkan jika audit gagal.
+AuditEvent menjawab siapa melakukan apa, pada objek mana, kapan, request mana, dan hasilnya. AuditEvent berbeda dari operational history, Departure History, dan Restricted Evidence Archive. Pembacaan/pengungkapan sensitif, perubahan permission, verifikasi pembayaran, keputusan Refund, publikasi, penyesuaian Finance, akses evidence, dan tindakan keamanan harus diaudit. Redaction menggunakan allowlist; append-only diperkuat database grants; operasi yang wajib fail-closed dibatalkan jika audit gagal.
 
 Acceptance tests: event coverage, redaction/leak tests, append-only/tamper denial, sensitive-read authorization, audit failure behavior, dan correlation ID.
 
-## 14. Cross-domain transaction and dependency rules
+## 14. Aturan transaksi dan dependensi lintas domain
 
 - Booking orchestration meminta capacity allocation ke Scheduling dan payment obligation ke Payment melalui kontrak aplikasi.
-- Private Trip acceptance mengikuti urutan lock dan transaction flow pada Transaction Specifications; Request/Offer/Departure/Booking/Capacity/Payment tidak boleh dipecah menjadi partial success.
+- Acceptance Private Trip mengikuti urutan lock dan alur transaksi pada Transaction Specifications; Request/Offer/Departure/Booking/Capacity/Payment tidak boleh dipecah menjadi keberhasilan parsial.
 - Payment verification membuat recognized PaymentTransaction dan memicu Booking transition melalui use case terorkestrasi, bukan direct table update dari Finance.
-- Cancellation decision, capacity release, dan refund payout adalah keputusan/fakta terpisah.
+- Keputusan pembatalan, pelepasan kapasitas, dan payout Refund merupakan keputusan/fakta yang terpisah.
 - Finance hanya membaca fakta uang otoritatif dan mencatat fakta Finance sendiri.
 - Outbox enqueue berada pada transaksi sumber; delivery terjadi sesudah commit.
 - Lock order canonical dari Transaction Specifications wajib dipatuhi. Setiap perubahan urutan lock harus disertai analisis deadlock dan concurrency tests.
 
-## 15. Definition of Ready per modul
+## 15. Kriteria kesiapan setiap modul
 
 Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 
@@ -282,7 +284,7 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 7. Keputusan bisnis terbuka ditandai sebagai blocker hanya untuk fitur/policy yang membutuhkannya; jangan menebak.
 8. Acceptance tests dan migration/catalog impacts sudah ditentukan.
 
-## 16. Definition of Done per modul
+## 16. Kriteria penyelesaian setiap modul
 
 - Controller/DTO/use case/repository/provider adapter mengikuti batas tanggung jawab.
 - OpenAPI dan API Contract aktual disinkronkan.
@@ -295,7 +297,7 @@ Sebelum implementasi dimulai, checklist berikut harus terpenuhi:
 - Dokumentasi modul, API, lifecycle, schema, dan status implementasi diperbarui dalam PR yang sama.
 
 
-## 15. Schema gaps yang memblokir implementasi domain terkait
+## 17. Kesenjangan schema yang memblokir implementasi domain terkait
 
 API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan dengan workaround di service:
 
@@ -307,9 +309,9 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 | SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |
 | SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
 
-Detail field, constraint, transaction, test dan open decisions ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). SG-004 roster persistence has a defined target contract but has not yet been added to Prisma or a migration; other entries describe explicit exclusions or completed schema work.
+Detail field, constraint, transaksi, pengujian, dan keputusan yang belum ditetapkan ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). Persistence roster SG-004 memiliki kontrak target yang sudah ditentukan, tetapi belum ditambahkan ke Prisma atau migration pada `main`; entri lain menjelaskan pengecualian eksplisit atau pekerjaan schema yang sudah selesai.
 
 
-## Implementation sequencing
+## Urutan implementasi
 
-Gunakan [Implementation Readiness Matrix V1](./implementation-readiness-matrix.md) sebagai gate dan urutan resmi saat mulai coding. Blueprint modul ini menjelaskan target; matrix membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada main.
+Gunakan [Matriks Kesiapan Implementasi V1](./implementation-readiness-matrix.md) sebagai gerbang dan urutan resmi setelah audit Docs-First ditutup dan implementasi diotorisasi. Blueprint modul ini menjelaskan target; matriks membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada `main`.

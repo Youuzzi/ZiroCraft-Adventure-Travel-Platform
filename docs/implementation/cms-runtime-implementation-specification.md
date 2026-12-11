@@ -119,7 +119,21 @@ TravelProduct detail menggunakan Catalog-owned travel-product template registry.
 - Template version lama baru boleh dipensiunkan setelah semua owner terkait dimigrasikan dan compatibility test lulus.
 - Template/schema registry tidak boleh mengambil field name atau renderer dari user-provided JSON.
 
+### 2.5 Profil Tim dan Pemandu
+
+CMS juga memiliki aggregate terstruktur TeamMemberProfile untuk direktori publik tim/pemandu. Aggregate ini memiliki TeamMemberProfileRevision dan TeamMemberProfileRevisionMedia tersendiri; bukan Page generic, bukan CrewProfile operasional, dan bukan User/Role Identity. Field snapshot, kategori, filter, urutan, publikasi, media, CTA WhatsApp, batas privasi, dan acceptance mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md). Schema targetnya additive dan belum tersedia pada Prisma/main. Kontak WhatsApp diambil dari SiteConfiguration kontak resmi. CTA hanya membuka WhatsApp dan tidak memulai Booking/PrivateTripRequest.
+
 ## 3. Revision lifecycle dan transaction boundaries
+
+### 3.0 TeamMemberProfile lifecycle (target additive)
+
+TeamMemberProfile tidak memakai enum status Page. Aggregate memakai `ACTIVE`, `INACTIVE`, `ARCHIVED`; revision memakai `DRAFT`, `PUBLISHED`, `SUPERSEDED`, `DISCARDED`. Publish draft memvalidasi expected draft pointer, seluruh field dan media, lalu mengaktifkan aggregate serta mengganti pointer secara atomik. Re-activate INACTIVE dapat menunjuk kembali published revision yang sama dengan expected pointer; unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; ARCHIVED terminal V1. Public query hanya membaca aggregate ACTIVE + pointer published yang konsisten.
+
+Preview memakai revision ID eksplisit, permission `cms.team_member.preview`, owner/revision scope, session valid, dan `Cache-Control: no-store`. Permission `cms.team_member.read` tidak memberikan preview secara implisit.
+
+TeamMemberProfileRevisionMedia menerima hanya asset CMS_CONTENT dari database instalasi yang sama dan berstatus CLEAN saat attach. PRIVATE boleh terkait draft; sebelum publish, owner media manager harus menyetujui MakeMediaPublic. Public delivery memerlukan CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`, owner ACTIVE, published pointer yang menunjuk revision pemilik media, dan role yang valid.
+
+
 
 ### 3.1 Page lifecycle
 
@@ -139,20 +153,34 @@ Aturan:
 - Unpublish mengubah owner status ke UNPUBLISHED, mempertahankan published_revision_id dan revision history. Public endpoint tidak mengirim konten owner UNPUBLISHED.
 - Re-publish memerlukan draft revision baru atau explicit publish operation yang lolos expected-revision check.
 
-### 3.2 Publish transaction
+### 3.2 PublishPageRevision transaction
 
-PublishPageRevision transaction:
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
 3. Lock draft revision dan validasi owner ID, state DRAFT, schema version, template version, required fields, slug, SEO, dan media associations.
-4. Validasi setiap referenced MediaAsset: purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, tidak REJECTED/QUARANTINED, dan association scope/usage role cocok dengan Page revision.
+4. Lock seluruh MediaAsset yang direferensikan dalam urutan ID stabil, lalu validasi CMS_CONTENT + CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` dan association scope/usage role. Asset PRIVATE/blocked harus lebih dahulu melalui `POST /admin/cms/media/{mediaAssetId}/make-public`; command tersebut memerlukan cms.media.manage + fresh step-up + reason + expectedUpdatedAt + Idempotency-Key, mengunci asset, dan mengaudit promosi/clear latch. Lock ini disinkronkan dengan transaksi scanner agar publish tidak lolos berdasarkan scan state usang.
 5. Ubah revision published sebelumnya dari PUBLISHED menjadi SUPERSEDED.
 6. Ubah draft revision menjadi PUBLISHED dan set published_at.
-7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, set owner status PUBLISHED.
-8. Insert AuditEvent dan OutboxMessage (CMS_PAGE_PUBLISHED) dalam transaksi yang sama.
+7. Set published_revision_id ke revision baru, kosongkan current_draft_revision_id, dan set Page menjadi PUBLISHED.
+8. Insert AuditEvent dan OutboxMessage `cms.content.published.v1` dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
-Audit/outbox failure harus rollback seluruh transaksi publish. Consumer failure setelah commit tidak membatalkan publikasi; retry harus idempotent.
+#### 3.2.1 PublishTeamMemberProfileRevision transaction (target additive)
+
+1. Lock TeamMemberProfile aggregate (FOR UPDATE); validasi scope instalasi dan expectedRevisionId terhadap current draft pointer.
+2. Lock draft revision dan validasi owner ID, state DRAFT, schema/field allowlist, slug, kategori, statistik editorial, kredensial, serta batas media association.
+3. Lock semua MediaAsset yang dirujuk dalam urutan ID stabil. Validasi database instalasi yang sama, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, `public_delivery_blocked_at IS NULL`, usageRole allowlist, maksimal satu PORTRAIT, dan association benar-benar milik revision tersebut. Asset PRIVATE/blocked harus lebih dahulu disetujui melalui MakeMediaPublic; re-activation memakai endpoint yang sama dengan expectedPublishedRevisionId dan tetap mengaudit.
+4. Ubah revision published sebelumnya menjadi SUPERSEDED; promosikan draft menjadi PUBLISHED; set published pointer ke revision baru, kosongkan draft pointer, dan ubah aggregate menjadi ACTIVE.
+5. Insert AuditEvent dan OutboxMessage cms.team_member.published.v1 dalam transaksi yang sama; kegagalan salah satunya me-rollback seluruh perubahan.
+6. Untuk re-activate, lock aggregate dan published revision yang ditunjuk; validasi expectedPublishedRevisionId sama dengan pointer saat ini, status INACTIVE, status revision PUBLISHED, dan validasi ulang seluruh media dengan syarat yang sama. Ubah aggregate menjadi ACTIVE dan kirim event lifecycle Team tanpa membuat revision baru.
+7. Unpublish mengubah ACTIVE menjadi INACTIVE dengan expectedPublishedRevisionId; mempertahankan published pointer/revision dan mengirim cms.team_member.unpublished.v1 secara atomik dengan AuditEvent.
+8. Archive mengubah aggregate menjadi ARCHIVED secara terminal dengan expected version/reason, mempertahankan revision/history, dan mengirim cms.team_member.archived.v1. Reorder mengubah sortOrder aggregate secara idempoten dan mengirim cms.team_member.reordered.v1.
+9. Semua consumer Outbox bersifat idempoten. Lookup publik memeriksa status ACTIVE dan published pointer; unpublish/archive tidak boleh bergantung hanya pada cache invalidation untuk menolak akses.
+
+#### 3.2.2 Aturan bersama scan-state race dan cache
+
+Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset dengan visibility PUBLIC atau published revision association berubah menjadi REJECTED atau QUARANTINED, scanner menetapkan `public_delivery_blocked_at` dan memperbarui `updated_at` secara atomik; MediaDeliveryService langsung menolak delivery berdasarkan state sumber/latch dan consumer mem-purge cache/derived variants. CLEAN hasil re-scan tidak menghapus latch; owner harus mengotorisasi ulang melalui MakeMediaPublic setelah policy dan association checks. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
+
 
 ### 3.3 SiteConfiguration publication
 
@@ -160,10 +188,17 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 - NavigationMenu/NavigationItem dan FaqItem adalah mutable editing records.
 - Perubahan source record tidak mengubah public website secara langsung.
-- SiteConfigurationRevision.content_snapshot membekukan header/footer, navigation tree, FAQ list, global SEO/default metadata, dan konfigurasi public chrome.
-- Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, dan global schema.
+- SiteConfigurationRevision.content_snapshot membekukan header/footer, navigation tree, FAQ list, global SEO/default metadata, dan kontak/sosial publik. Allowlist V1: `contact.whatsappNumber` (E.164), `contact.email` (normalized email), `social.instagramUrl` (HTTPS instagram.com/www.instagram.com), dan `social.tiktokUrl` (HTTPS tiktok.com/www.tiktok.com); seluruh field boleh null bila kanal tidak digunakan. Tolak URL dengan credential, port non-default, scheme selain HTTPS, host tidak sesuai, atau redirect URL yang tidak canonical. Nilai hanya berubah melalui draft + publish.
+- Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, global schema, format WhatsApp/email, dan allowlist host sosial. Media pada revision harus sudah CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`; PRIVATE/blocked asset lebih dahulu melalui MakeMediaPublic dengan `cms.media.manage`.
 - Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
+
+#### 3.3.1 Kontak resmi dan tautan sosial
+
+- Kontak publik berasal dari SiteConfigurationRevision published, bukan environment variable yang ditampilkan sebagai konten, profile draft, atau field per anggota tim.
+- WhatsApp disimpan E.164; email dinormalisasi; URL Instagram/TikTok hanya HTTPS dan host platform allowlist. Nilai kosong menghasilkan tidak ada link, bukan fallback ke akun pribadi.
+- Frontend hanya merender URL kanonis dari `GET /public/site`; jangan menyusun link dari handle mentah atau menerima URL dari query pengunjung.
+- Perubahan draft tidak mengubah website sampai publish. Publish memicu `cms.content.published.v1` dan cache invalidation untuk header/footer/contact/social serta CTA Team Directory.
 
 ### 3.4 Slug dan routing
 
@@ -177,7 +212,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 ### 4.1 Ownership
 
-> SG-008 detailed purpose map, eight association guards, migration/backfill, and permission boundaries: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md). CMS upload sets CMS_CONTENT only; Catalog assets use CATALOG_CONTENT and must not appear in CMS Media Library.
+Peta SG-008 baseline memiliki sembilan association/reference paths dan 13 trigger dengan keluarga enforcement yang terpisah; hanya lima dari trigger tersebut merupakan purpose-association trigger. Target Team Directory menambah association path kesepuluh dan purpose-association trigger keenam. Typed claim untuk bukti RETURN_FUNDS PaymentException merupakan perluasan financial-claim validation, bukan purpose-association trigger. Rincian migration/backfill dan permission ada pada [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md). Upload CMS hanya menetapkan `CMS_CONTENT`; aset Catalog menggunakan `CATALOG_CONTENT` dan tidak boleh muncul pada Media Library CMS.
 
 MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46; media listing/upload runtime tetap menunggu target preflight serta adapter storage/scanner yang terverifikasi.
 
@@ -192,32 +227,34 @@ Implementasi adapter provider-neutral harus memenuhi kontrak konseptual berikut:
 | createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry + uploadIntentId | Upload ke private quarantine; short-lived |
 | verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
 | readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
-| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + attached published revision + allowed usage role |
+| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration/TeamMemberProfile or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + attached published revision + allowed usage role; TeamMemberProfile owner ACTIVE + matching published pointer |
 | deleteObject | storage key | result | Hanya setelah reference/retention check; outbox/retry |
 
 Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih. API contract tidak boleh mengunci provider-specific headers, bucket name, CDN hostname, atau presigned URL format.
 
 ### 4.3 Upload and scan state machine
 
-1. Admin meminta upload intent dengan filename, declared MIME, size, checksum, desired visibility.
-2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
+1. Admin meminta upload intent dengan filename, declared MIME, size, dan checksum; request tidak menerima purpose atau visibility.
+2. Server memvalidasi extension/MIME allowlist, size bound, actor permission, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan visibility PRIVATE, `public_delivery_blocked_at = NULL`, `updated_at = created_at`, storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
 3. Storage adapter membuat short-lived upload target ke private quarantine.
 4. Client upload langsung atau melalui proxy sesuai adapter.
 5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
 6. Scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi.
 7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
-8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS dan CATALOG_CONTENT untuk Catalog; untuk publish/public delivery harus CLEAN + PUBLIC dan terkait ke published Page/SiteConfiguration/TravelProduct revision.
+8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Untuk menjaga revision immutable, perubahan atau detach asosiasi pada draft membuat revision draft pengganti dan tidak mengubah association row revision lama. Publish/public delivery harus CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
+
+Kontrak upload-intent tidak menerima visibility dari browser; server menetapkan visibility awal PRIVATE dan `public_delivery_blocked_at = NULL`. Owner-authorized transition kini ditetapkan sebagai `POST /admin/cms/media/{mediaAssetId}/make-public` (permission `cms.media.manage`) dan `POST /admin/catalog/media/{mediaAssetId}/make-public` (permission `catalog.product.media.manage`), keduanya memerlukan fresh step-up, reason, expectedUpdatedAt, dan Idempotency-Key. Command hanya menerima asset purpose domain yang benar, CLEAN, dan sudah memiliki owner association; command mempromosikan PRIVATE→PUBLIC, menghapus delivery-revocation latch, memperbarui `updated_at`, dan menulis AuditEvent dan OutboxMessage `media.asset.public_delivery_approved.v1` atomik untuk cache/variant invalidation, serta tidak mengembalikan URL/storage key. Public delivery tetap mensyaratkan published revision association/usage role. Scanner downgrade menetapkan latch dan CLEAN rescan tidak menghapusnya; re-approval eksplisit diperlukan. Jangan menambahkan field visibility pada request upload.
 9. Rescan adalah privileged operation dengan alasan dan AuditEvent.
 
 visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
 
 ### 4.4 Public/private media policy
 
-- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template, dan owner status PUBLISHED.
-- CLEAN + PUBLIC tanpa published association tidak boleh menghasilkan public URL.
+- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template; owner Page/SiteConfiguration/TravelProduct harus PUBLISHED, sedangkan TeamMemberProfile harus ACTIVE dengan published pointer yang menunjuk revision pemilik media.
+- CLEAN + PUBLIC + latch NULL tanpa published association tidak boleh menghasilkan public URL.
 - Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
 - PRIVATE dan RESTRICTED tidak memiliki public delivery route.
-- Payment proof, refund payout proof, expense attachment, restricted evidence, dan crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list. RestrictedEvidenceRecord memakai encrypted evidence storage terpisah, bukan MediaAsset. Admin/staff mencari metadata atau membuka KTP hanya melalui Restricted Evidence search/detail/access API dengan permission evidence.restricted.search, evidence.restricted.metadata.read, dan evidence.restricted.file.read yang terpisah; CMS Media Library tidak pernah menjadi alat pencarian KTP.
+- Payment proof, refund payout proof, expense attachment, restricted evidence, dan crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list. RestrictedEvidenceRecord memakai encrypted evidence storage terpisah, bukan MediaAsset. Jika instalasi lain memang mewajibkan dokumen identitas/evidence, Admin/staff hanya dapat mengaksesnya melalui Restricted Evidence search/detail/access API dengan permission `evidence.restricted.search`, `evidence.restricted.metadata.read`, dan `evidence.restricted.file.read` yang terpisah; CMS Media Library bukan alat pencarian dokumen identitas. NUN V1 tidak mengumpulkan foto/scan KTP dan tidak menyediakan pencarian atau akses KTP melalui Restricted Evidence.
 - CMS media list/read/attach hanya boleh mengakses purpose CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog tersendiri. PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT harus terisolasi dari CMS/Catalog permissions. OPERATIONAL_PRIVATE tidak menjadi purpose V1 karena belum ada association Operations/Crew di schema. Asset tanpa provenance/relation yang dapat dibuktikan tetap unclassified/blocked; jangan backfill otomatis menjadi CMS_CONTENT, CATALOG_CONTENT, atau purpose lain.
 - API tidak pernah mengembalikan storage_key, storage credentials, quarantine URL, scanner internals, atau raw object metadata yang sensitif.
 - Public delivery URL dibuat oleh MediaDeliveryService/adapter, bukan disimpan pada content_snapshot.
@@ -276,7 +313,7 @@ Target NestJS module:
       public-read/
         cms-public-read.service.ts
 
-CatalogModule owns TravelProduct and product revision lifecycle. CMS may consume CatalogPublishedReadPort for public homepage/product selection; CMS must not import Catalog repositories or write Catalog tables. Cross-module calls use application ports, not Prisma writes into another module's tables.
+CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh menggunakan CatalogPublishedReadPort untuk pemilihan produk/homepage publik; CMS tidak boleh mengimpor repository Catalog atau menulis tabel Catalog. Pemanggilan lintas modul menggunakan application port, bukan penulisan Prisma ke tabel modul lain.
 
 ### 5.1 Application service responsibilities
 
@@ -306,48 +343,52 @@ CatalogModule owns TravelProduct and product revision lifecycle. CMS may consume
 - MediaAssetRepository: MediaAsset metadata and ownership/reference queries.
 - MediaStoragePort: object storage operations only.
 - CatalogPublishedReadPort: read-only product projections. No CMS write access to Catalog repository.
-- Outbox and Audit use shared application ports; CMS does not insert their tables with ad-hoc SQL.
+- Outbox dan Audit menggunakan application port bersama; CMS tidak menyisipkan data ke tabel tersebut dengan SQL ad-hoc.
 
 ## 6. API and authorization contract
 
-Endpoint paths in api-contracts-cms-catalog-scheduling-v1.md remain canonical. This specification adds implementation requirements:
+Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acuan kanonis. Spesifikasi ini menambahkan persyaratan implementasi:
 
-- Every Admin route uses SessionAuthGuard + resource permission guard; resource ownership and revision ownership are checked server-side.
-- cms.page.preview is separate from read and always no-store.
-- cms.page.publish and cms.site_configuration.manage use expected revision IDs and step-up according to authorization matrix.
-- Media upload intent, completion, rescan, attach, and delivery are separate operations. cms.media.upload does not grant cms.media.manage or access to private evidence.
-- Public GET /public/site and GET /public/pages/{slug} have no session requirement but return only owner status PUBLISHED + published pointer.
-- Public product detail routes are Catalog public APIs, not CMS Page API.
-- Article and article categories are not public/admin CMS V1 use cases.
+- Setiap route Admin menggunakan SessionAuthGuard + resource permission guard; kepemilikan resource dan revision diperiksa di sisi server.
+- cms.page.preview terpisah dari read dan selalu menggunakan no-store.
+- cms.page.publish dan cms.site_configuration.manage menggunakan expected revision ID serta step-up sesuai matriks authorization.
+- Upload intent, completion, rescan, attach, dan delivery media merupakan operasi terpisah. cms.media.upload tidak memberikan cms.media.manage atau akses ke evidence privat.
+- GET publik /public/site dan /public/pages/{slug} tidak memerlukan sesi, tetapi hanya mengembalikan owner dengan status PUBLISHED dan published pointer.
+- Route detail produk publik merupakan API publik Catalog, bukan API Page CMS.
+- Article dan kategori Article bukan use case publik/Admin CMS V1.
 
 ### 6.1 Public response and cache rules
 
 - Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
 - Cache key includes owner ID/slug + published revision ID. New publish/unpublish emits an Outbox event for cache invalidation.
-- Draft preview never shares public cache.
-- On owner status UNPUBLISHED, public lookup returns not found (404) rather than serving stale cached content; cache invalidation must be idempotent.
-- Slug redirect returns permanent redirect according to API contract and cannot expose draft slug changes.
-- Public response strips internal IDs not required by frontend, editor metadata, user IDs, storage keys, scan details, and audit context.
+- Draft preview never shares public cache; TeamMemberProfile preview uses its dedicated permission and `Cache-Control: no-store`.
+- Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten. Perubahan scan state asset terpublikasi ke REJECTED/QUARANTINED juga menutup delivery dan mem-purge cache/variant terkait.
+- Team directory cache key mencakup query/filter/pagination dan directory generation; detail cache key mencakup published profile revision serta published SiteConfigurationRevision untuk CTA. Reorder, profile lifecycle, dan SiteConfiguration publish menginvalidasi cache terkait melalui Outbox.
+- Slug redirect mengembalikan permanent redirect sesuai kontrak API dan tidak boleh mengekspos perubahan slug draft.
+- Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, detail scan, dan konteks audit.
 
 ## 7. Outbox events and audit
 
 Minimum events:
-- CMS_PAGE_PUBLISHED
-- CMS_PAGE_UNPUBLISHED
-- CMS_SITE_CONFIGURATION_PUBLISHED
-- CMS_MEDIA_SCAN_COMPLETED
-- CMS_MEDIA_REJECTED
-- CMS_MEDIA_ORPHANED_FOR_CLEANUP
+- cms.content.published.v1
+- cms.content.unpublished.v1
+- cms.team_member.published.v1
+- cms.team_member.unpublished.v1
+- cms.team_member.archived.v1
+- cms.team_member.reordered.v1
+- media.asset.scan_state_changed.v1
+- media.asset.orphan_cleanup_requested.v1
 
 Event envelope includes event ID, event type, occurred time, aggregate type/ID, revision ID, schema version, request/correlation ID, and minimal non-PII metadata.
 
 Audit actions:
 - page created/updated/previewed/published/unpublished/slug-renamed;
+- TeamMemberProfile created/updated/previewed/published/unpublished/archived/reordered;
 - site configuration updated/published/unpublished;
 - navigation/FAQ/gallery source updated;
 - media upload intent created/completed, scan result, rescan, attach/detach, access denied.
 
-Audit metadata must not contain file bytes, signed URLs, storage credentials, private content bodies, or arbitrary PII. Outbox publication is committed with the revision state; external cache/index/storage actions occur after commit.
+Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi konten privat, atau PII sembarang. Publikasi Outbox di-commit bersama state revision; aksi eksternal cache/index/storage dilakukan setelah commit.
 
 ## 8. Test matrix and acceptance criteria
 
@@ -377,6 +418,10 @@ Audit metadata must not contain file bytes, signed URLs, storage credentials, pr
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
+| CMS-TEAM-PREVIEW-001 | Preview without cms.team_member.preview or outside owner/revision scope | 403/404; no draft data or media URL leakage |
+| CMS-TEAM-PREVIEW-002 | Preview response | `Cache-Control: no-store`; absent from public/CDN cache |
+| CMS-TEAM-CACHE-001 | Reorder/publish/unpublish/archive | Directory and affected detail caches invalidated idempotently |
+| CMS-TEAM-CACHE-002 | SiteConfiguration contact publish changes/removes official WhatsApp | Team detail CTA cache invalidated; new response reflects published contact or `cta: null` |
 
 Required evidence:
 - unit tests for template registry and DTO validation;
@@ -390,7 +435,7 @@ Required evidence:
 - Page builder, arbitrary section/component creation, drag-and-drop layout, custom HTML/CSS/JS.
 - CMS Article publication and public article API.
 - Standalone media marketplace or direct public bucket browsing.
-- Public gallery standalone publication; gallery must be embedded in a published Page/SiteConfiguration/TravelProduct revision.
+- Publikasi galeri publik mandiri; galeri harus ditanamkan pada revision Page/SiteConfiguration/TravelProduct yang telah dipublikasikan.
 - Direct CMS mutation of Catalog product/pricing/scheduling records.
 - Media upload through permanent public bucket before scan.
 - Public preview URLs or anonymous draft preview.
@@ -399,26 +444,26 @@ Required evidence:
 ## 10. Open engineering decisions before runtime PR
 
 These are ZiroCraft implementation/deployment choices, not unresolved NUN business policies:
-1. Select object storage provider and define credentials, bucket separation (quarantine/private/public delivery), and lifecycle policy.
+1. Pilih penyedia object storage dan tetapkan kredensial, pemisahan bucket (quarantine/private/public delivery), serta lifecycle policy.
 2. Select malware scanner and authenticated callback/worker topology.
-3. Define image MIME/size/dimension allowlists and transformation variants (thumbnail/card/hero/OG); do not hardcode provider-specific URLs in API.
+3. Tetapkan allowlist MIME/ukuran/dimensi gambar dan varian transformasi (thumbnail/card/hero/OG); jangan mengunci URL khusus provider pada API.
 4. Select CDN/delivery URL strategy and expiry/cache behavior.
 5. Decide restricted rich-text representation and sanitizer; raw HTML/JS remains forbidden.
 6. Define orphan-media cleanup schedule and retention window; never delete referenced historical/financial/evidence assets.
-7. Confirm final fixed template keys/versions with the frontend implementation before the first runtime PR.
+7. Konfirmasi template key/version final yang tetap bersama implementasi frontend sebelum PR runtime pertama.
 
-NUN owns content values, copy, images, package/product details, and which content is published. ZiroCraft owns the template schema, revision engine, validation, media security, storage abstraction, and publication consistency.
+NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalog, dan menentukan konten yang dipublikasikan. ZiroCraft memiliki template schema, revision engine, validasi, keamanan media, abstraksi storage, dan konsistensi publikasi.
 
 ## 11. Definition of Ready for CMS implementation
 
 CMS runtime coding may start only when:
-1. This specification and aligned API contracts are merged to main (this document must be merged to main before CMS runtime implementation begins).
-2. CMS template registry keys and versioning envelope are agreed with the frontend renderer.
+1. Audit Docs-First seluruh modul telah ditutup dan seluruh spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling terkait telah disetujui serta digabung ke `main`; spesifikasi CMS dan kontrak API terkait termasuk di dalamnya.
+2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
-4. SG-008 MediaAsset.purpose migration and purpose-mismatch guards are already merged via PR #46. Before CMS media list/read/attach runtime, run populated-target DB/storage preflight and verify provider/scanner adapters. **Do not recreate the migration; runtime remains blocked until environment gates pass.**
-5. Storage adapter contract, quarantine/scan flow, and public delivery policy are selected at provider-neutral interface level.
-6. Permission matrix and data traceability map every CMS use case to owner model, service, endpoint/worker, permission, and test.
+4. Migration MediaAsset.purpose SG-008 dan guard purpose-mismatch sudah digabung melalui PR #46. Sebelum runtime list/read/attach media CMS, jalankan preflight DB/storage pada target berisi data dan verifikasi adapter provider/scanner. **Jangan membuat ulang migration; runtime tetap diblokir sampai gerbang lingkungan terpenuhi.**
+5. Kontrak storage adapter, alur quarantine/scan, dan kebijakan public delivery ditetapkan pada tingkat interface yang netral terhadap provider.
+6. Matriks permission dan data traceability memetakan setiap use case CMS ke owner model, service, endpoint/worker, permission, dan test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
 8. No V1 exclusion is reintroduced by an implementation PR.
 
-Every CMS implementation PR must update this specification, API contracts, data traceability, authorization matrix, integration contracts, and tests in the same PR.
+Setiap PR implementasi CMS wajib memperbarui spesifikasi ini, kontrak API, data traceability, matriks authorization, kontrak integrasi, dan pengujian pada PR yang sama.

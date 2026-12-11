@@ -14,6 +14,19 @@ Platform backend untuk operator wisata petualangan yang dibangun di atas Core ne
 
 Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokkan berdasarkan bidang produk, bisnis, API, riset referensi, website, dan arsitektur.
 
+## Status Docs-First
+
+| Area | Status saat ini |
+|---|---|
+| Dokumentasi V1 | Inventaris 61 dokumen isi: 20 audit penuh, 41 cross-audit parsial, dan 0 belum diaudit penuh; rekonsiliasi lintas dokumen masih berlangsung, belum ada sign-off global. |
+| Keputusan bisnis NUN V1 | Tidak ada keputusan bisnis terbuka yang saat ini memblokir desain sistem. Materi onboarding/legal dan konfigurasi deployment tetap ditangani terpisah. |
+| Keputusan engineering | Gap schema, migration, API, integrasi, dan acceptance masih harus ditutup sesuai [Matriks Kesiapan](./docs/implementation/implementation-readiness-matrix.md). Sebagian rentang Test ID pada Data Traceability masih placeholder dan belum menjadi skenario/acceptance evidence. |
+| Backend / frontend runtime | Modul bisnis belum tersedia sebagai runtime; pengembangan terkoordinasi dimulai setelah Docs-First sign-off. |
+| Onboarding / deployment | Pending sampai konfigurasi provider, storage, operasional, backup, dan release gates diselesaikan. |
+| Implementation Master Checklist | Belum dibuat; dibuat satu kali setelah seluruh dokumen matang dan Docs-First disetujui. |
+
+**Gate saat ini:** Docs-First belum ditutup. README ini hanya dashboard status; sumber aturan tetap dokumen spesifikasi dan register keputusan. Perubahan dokumentasi atau CI hijau tidak dengan sendirinya menjadi bukti implementasi/runtime siap.
+
 ## Fondasi teknologi
 
 - Runtime: Node.js 26 LTS.

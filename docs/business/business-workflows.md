@@ -1,6 +1,8 @@
 # Spesifikasi Alur Bisnis
 
-> Status: Spesifikasi bisnis awal. State machine dan rincian domain final diselesaikan pada perancangan domain.
+> Status: Peta alur bisnis V1. Dokumen ini menjelaskan perjalanan pengguna dan urutan proses secara lintas domain; dokumen ini bukan sumber tunggal untuk invariant, lifecycle, aturan transaksi, atau kontrak API.
+>
+> **Urutan sumber kebenaran:** keputusan bisnis yang telah dikonfirmasi berada pada [Register Keputusan Bisnis NUN ADVENTURE V1](./client-decisions-and-open-items.md). Aturan perilaku tiap domain mengikuti spesifikasi domain dan lifecycle terkait. Batas atomisitas, locking, idempotency, dan rollback mengikuti [Spesifikasi Transaksi dan Konsistensi](../domain/transaction-specifications.md). Kontrak transport mengikuti dokumen pada direktori `docs/api/`. Dokumen ini merangkum alur end-to-end dan harus selaras dengan sumber-sumber tersebut; jika ditemukan konflik, jangan menafsirkan dokumen ini sebagai pengganti keputusan atau spesifikasi yang lebih otoritatif—rekonsiliasi seluruh dokumen terkait sebelum implementasi.
 >
 ## 1. Prinsip alur
 - Setiap proses memiliki aktor, prasyarat, hasil, dan kondisi gagal.
@@ -10,6 +12,30 @@
 - Frontend mengatur pengalaman pengguna, tetapi backend memvalidasi aturan dan izin.
 
 ## 2. Penjelajahan katalog publik
+
+### 2.1 Direktori Tim dan Profil Pemandu
+
+1. Pengunjung membuka halaman Tim untuk melihat anggota tim yang berstatus aktif dan telah dipublikasikan.
+2. Pengunjung dapat memfilter kategori Guide, Asisten, Porter, Dokumenter, atau Admin; kategori tanpa profil publik tidak ditampilkan.
+3. Pengunjung membuka detail profil untuk membaca biografi, pengalaman, spesialisasi, sertifikasi/kredensial, dan statistik editorial yang disediakan NUN.
+4. Tombol **Konsultasi Private Trip** membuka WhatsApp ke kontak resmi NUN. Pesan awal menyebut nama anggota tim yang dipilih dan meminta informasi rencana perjalanan dengan bahasa NUN, bukan menyalin template operator lain. Template kanonis:
+
+   > Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
+   >
+   > Berikut gambaran perjalanan yang ingin saya rencanakan:
+   > - Tujuan/gunung:
+   > - Tanggal rencana:
+   > - Jumlah peserta:
+   > - Durasi perjalanan:
+   >
+   > Mohon arahan dan informasi lebih lanjut. Terima kasih.
+
+5. Nama anggota tim diisi dari profil yang sedang dibuka; nomor tujuan berasal dari kontak WhatsApp resmi pada konfigurasi instalasi. Pesan harus di-URL-encode dengan benar.
+6. Percakapan dan tindak lanjut dilakukan oleh NUN di WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, alokasi kapasitas, pembayaran, atau penugasan guide dari CTA ini.
+7. Admin mengelola profil, foto, urutan, dan status publikasi melalui CMS. Foto mengikuti pipeline Media SG-008; statistik dan rating adalah input editorial, bukan agregasi transaksi/review otomatis.
+
+### 2.2 Penjelajahan katalog perjalanan
+
 1. Pengunjung membuka website publik.
 2. Frontend meminta halaman terbit, destinasi, kategori pengalaman, dan katalog perjalanan.
 3. Pengunjung menggunakan filter yang tersedia.
@@ -27,10 +53,10 @@ Contoh: satu pemesan memilih tiga peserta.
 3. Pada halaman checkout yang sama, pemesan mengisi Data Pemesan (nama sesuai KTP, WhatsApp, email) dan jumlah peserta.
 4. Halaman checkout menampilkan satu bagian Data Peserta untuk setiap orang. Data wajib peserta diisi langsung di halaman tersebut dan setiap orang memiliki record terpisah. Booker memberikan satu attestation tingkat checkout yang mencakup seluruh data peserta; tidak ada konfirmasi individual oleh peserta. Form dapat menyediakan prefill/copy dari Data Pemesan sebagai kemudahan. Tidak ada halaman intake eksternal, token undangan, link WhatsApp/email, reissue link, atau OTP.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan seluruh data peserta sesuai policy perjalanan.
-6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, history, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
+6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, BookingStatusHistory, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
-8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70%, lalu satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet; provider aktual bergantung integrasi. Frontend hanya menawarkan pilihan tetap 50%, 60%, atau 70%; backend menghitung nominal DP dari total Booking dan memvalidasi allowlist tersebut.
-9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode pembayaran, melakukan pembayaran, mengisi referensi, dan mengunggah bukti jika metode/provider memerlukan verifikasi manual. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
+8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat pada tingkat Booking tepat 50%, lalu satu pelunasan collectibleBalance peserta ACTIVE; semua produk Open Trip dan Private Trip mendukung DP. Jika peserta CANCELLED, unpaid remainingAmount langsung dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share mengikuti refund policy snapshot. Metode target QRIS, Virtual Account, dan e-Wallet melalui Midtrans. Metode hanya ditampilkan setelah akun merchant NUN diverifikasi, dikonfigurasi, dan diuji. Frontend hanya menawarkan DP tetap 50%; backend menghitung nominal DP dari total Booking. Tidak ada persentase DP lain atau nominal bebas.
+9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode Midtrans, melakukan pembayaran melalui metode yang tersedia pada akun merchant, lalu memeriksa status pembayaran. NUN V1 tidak menyediakan input referensi transfer manual, upload bukti pelanggan, PaymentSubmission, atau PAYMENT_PROOF. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
 10. Sistem menampilkan status pembayaran (misalnya menunggu verifikasi) di website. Pelunasan wajib paling lambat H-3 sebelum keberangkatan. Admin memverifikasi melalui Admin Dashboard.
 11. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
@@ -50,46 +76,46 @@ Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam pake
 8. Setelah jadwal ditetapkan, sistem mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
 9. Pada halaman penerimaan penawaran/checkout website, pemesan mengisi Data Pemesan dan satu form Data Peserta untuk setiap orang, lalu mengonfirmasi penawaran dan memilih FULL atau DP + satu kali pelunasan.
 10. Dalam transaksi yang sama, sistem membuat Booking resmi, satu BookingParticipant per orang, snapshot harga/kebijakan, CapacityAllocation, dan satu PaymentObligation. Penawaran diterima hanya dapat dikonversi satu kali.
-11. Pemesan tetap berada di website NUN untuk instruksi pembayaran, pengiriman bukti, dan melihat status pembayaran; tidak ada payment link atau participant intake link terpisah.
+11. Pemesan tetap berada di website NUN untuk melihat instruksi dan status pembayaran Midtrans; tidak ada upload bukti pembayaran pelanggan, payment link, atau participant intake link terpisah.
 
 PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
 
 ## 5. Pembayaran melalui website NUN
 
-1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP 50%, 60%, atau 70% dan satu pelunasan seluruh sisa kewajiban; semua produk Open Trip dan Private Trip mendukung DP. Metode yang ditargetkan QRIS, Virtual Account, dan e-Wallet, sesuai integrasi provider.
-2. Sistem membuat satu PaymentObligation agregat untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend memvalidasi nominal DP 50%, 60%, atau 70% dan kurang dari 100% total tagihan; satu kali pelunasan membayar seluruh sisa kewajiban. Sistem tidak mengalokasikan pembayaran atau status pembayaran kepada peserta individual.
-3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran. Jika metode yang digunakan memerlukan transfer manual, pemesan melakukan transfer melalui aplikasi bank/e-wallet miliknya, lalu kembali ke halaman pembayaran website yang sama untuk memasukkan referensi dan mengunggah bukti. Perpindahan ke aplikasi bank milik pelanggan bukan payment redirect dari website NUN.
-4. Jika provider mendukung konfirmasi melalui API/webhook, sistem memperbarui status dari konfirmasi provider yang tervalidasi tanpa mengharuskan pelanggan membuka payment link terpisah. Provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
-5. Backend memvalidasi format, ukuran, keterkaitan Booking, tahap pembayaran, dan status yang masih dapat menerima bukti.
-6. Sistem mencatat PaymentSubmission menunggu verifikasi jika bukti manual dikirim.
-7. Petugas berizin memeriksa nominal, tanggal, rekening tujuan, dan bukti; Admin juga dapat memeriksa mutasi rekening atau dashboard provider.
-8. Petugas menyetujui atau menolak dengan alasan. Jika dana nyata telah diterima tetapi belum tercermin pada sistem, Admin melakukan manual reconciliation melalui Dashboard dengan actor, waktu, reference, alasan, nominal yang diakui, dan audit.
-9. Jika DP diverifikasi, sistem mencatat sisa pelunasan sesuai total kewajiban dikurangi DP yang telah dibayar dengan deadline paling lambat H-3 sebelum keberangkatan. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
-10. Bukti upload bukan transaksi yang diakui. Invalid proof ditolak dan dapat dikirim ulang dari halaman pembayaran website. Under/overpayment atau nominal/tahap tidak cocok masuk exception/review dan tidak otomatis membuat kewajiban lunas.
+1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan collectibleBalance peserta ACTIVE; semua produk Open Trip dan Private Trip mendukung DP. Metode target QRIS, Virtual Account, dan e-Wallet melalui Midtrans, sesuai metode yang telah aktif pada akun merchant NUN.
+2. Sistem membuat satu PaymentObligation agregat untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend menghitung DP tepat 50%; satu kali pelunasan membayar collectibleBalance peserta ACTIVE setelah lifecycle peserta diterapkan. Transaksi provider tetap agregat, tetapi nominal transaksi terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran. Alokasi ini digunakan untuk menghitung saldo, refund, dan forfeiture per peserta; bukan transaksi provider individual.
+3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran Midtrans dan status transaksi. Pelanggan menyelesaikan pembayaran melalui metode yang tersedia pada akun merchant; frontend tidak meminta referensi transfer manual atau upload bukti pembayaran.
+4. Status pembayaran diperbarui dari callback Midtrans yang tervalidasi dan direkonsiliasi melalui Get Status sesuai kontrak provider. Callback bukan instruksi otoritatif untuk memilih tenant, Booking, atau status; provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
+5. Backend memvalidasi signature callback, merchant/environment, order/resource binding, amount, currency, status transaksi, replay/idempotency, dan keterkaitan PaymentObligation.
+6. Tidak ada PaymentSubmission atau customer payment-proof upload pada NUN V1. Pembayaran yang tidak cocok, belum final, atau terlambat masuk PaymentException/reconciliation sesuai kontrak.
+7. Admin berizin dapat memeriksa transaksi aktual melalui mutasi rekening/dashboard provider bila diperlukan untuk rekonsiliasi; Admin tidak memverifikasi file bukti yang diunggah pelanggan karena alur tersebut tidak tersedia pada NUN V1.
+8. Jika dana nyata telah diterima tetapi belum tercermin pada sistem, Admin melakukan manual reconciliation melalui Dashboard dengan actor, waktu, provider/bank reference, alasan, nominal yang diakui, dan audit. Rekonsiliasi tidak boleh menciptakan transaksi tanpa verifikasi dana aktual.
+9. Jika DP diverifikasi, sistem mencatat sisa pelunasan sesuai collectibleBalance peserta ACTIVE (pada kondisi tanpa pembatalan/forfeiture sama dengan gross kewajiban dikurangi DP) dengan deadline paling lambat H-3 sebelum keberangkatan. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
+10. Callback invalid, nominal/currency/order mismatch, transaksi belum final, duplikat/collision, atau pembayaran terlambat masuk exception/review dan tidak otomatis membuat kewajiban lunas. Tidak ada file bukti pembayaran pelanggan yang dapat diunggah atau dikirim ulang.
 11. Finance membaca fakta pembayaran yang telah diakui untuk rekonsiliasi.
 
-V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak didukung. Submission yang ditolak tidak menghasilkan PaymentTransaction; pemesan dapat mengirim bukti baru sesuai aturan.
+V1 mendukung pembayaran Midtrans FULL atau DP lalu satu kali pelunasan. Cicilan bertahap dan customer PaymentSubmission tidak didukung. Status PaymentTransaction hanya berasal dari fakta provider tervalidasi atau rekonsiliasi Admin atas dana nyata.
 
 ## 6. Pembatalan dan kedaluwarsa
 
-1. Customer atau petugas berwenang mengajukan pembatalan dengan pihak pengaju, alasan, dan waktu yang tercatat.
+1. Pelanggan menyampaikan permintaan melalui kanal resmi NUN. Admin mencatat permintaan tersebut di Dashboard beserta pihak pengaju, alasan, dan waktu penerimaan. V1 tidak menyediakan formulir pengajuan refund publik.
 2. Sistem membuat cancellation request/case; pengajuan belum otomatis mengubah Booking menjadi CANCELLED.
 3. Sistem menilai snapshot kebijakan Booking, kategori pembatalan, waktu terhadap Departure, pembayaran yang benar-benar diakui, serta pengecualian yang disetujui.
 4. Petugas berwenang menerima/menolak permintaan atau mencatat keputusan pembatalan operator/keselamatan sesuai kewenangan.
-5. Hanya keputusan pembatalan yang diterima yang mentransisikan Booking ke CANCELLED. Keputusan dan alasan dicatat secara audit.
-6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber pembayaran dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
-7. Payout dicatat sebagai fakta tersendiri setelah transfer benar-benar dilakukan. Status Refund selesai hanya setelah jumlah payout sukses memenuhi jumlah yang disetujui.
+5. Dampak keputusan mengikuti scope cancellation request: scope BOOKING dapat mentransisikan Booking ke CANCELLED; scope PARTICIPANT hanya mengubah BookingParticipant terkait menjadi CANCELLED dan tidak membatalkan peserta lain. Booking tetap berjalan selama peserta lain masih eligible dan kewajibannya terpenuhi. Keputusan, scope, peserta sasaran, aktor, dan alasan dicatat secara audit.
+6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber transaksi pembayaran peserta dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
+7. Setiap Refund diselesaikan melalui tepat satu payout sukses dengan nominal sama persis dengan approved_amount. Payout attempt yang gagal dicatat terpisah dan bukan fakta uang keluar; payout sukses kedua untuk Refund yang sama tidak diperbolehkan.
 8. Pelepasan CapacityAllocation diputuskan terpisah dari DP hangus/refund dan dilakukan secara idempoten sesuai kebijakan operasional.
 9. Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah transaksi Booking commit. Jika tidak ada pembayaran tepat waktu, Booking menjadi EXPIRED, CapacityAllocation dilepas tepat satu kali, dan instruksi aktif direvoke secara atomik. Aturan ini bukan masa berlaku instruksi BALANCE H-3.
 10. Pembayaran yang dilaporkan setelah deadline dinilai memakai timestamp transaksi provider yang terautentikasi, bukan waktu webhook diterima atau timestamp dari browser/customer. Pembayaran yang terbukti selesai sebelum deadline tetapi callback-nya terlambat masuk rekonsiliasi terhadap status Booking dan kapasitas saat ini; dana yang benar-benar terlambat/ambigu juga masuk rekonsiliasi Admin. Tidak ada auto-reactivation atau reacquisition kapasitas.
 
-Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Kebijakan pembatalan oleh peserta (eligibility, time window, nominal refund/DP, biaya, sakit/kecelakaan, force majeure, penggantian peserta), konsekuensi H-3 bagi peserta yang masih berkomunikasi, dan kapan kapasitas dilepas tetap menunggu keputusan NUN. Partial/multiple payout dinonaktifkan sampai disetujui; rekomendasi V1 adalah satu payout sukses per Refund. Paid checkout production direkomendasikan diblokir bila belum ada refund policy resmi yang dipublikasikan, ditampilkan, disetujui, dan disimpan sebagai snapshot; status keputusan ini masih pending.
+Pembatalan Departure oleh NUN sebelum trip dimulai karena cuaca/force majeure/kuota tidak terpenuhi: Booker menyampaikan pilihan FULL_REFUND 100% dana yang telah diterima atau RESCHEDULE tanpa biaya tambahan melalui kanal operasional NUN; Admin berwenang mencatat pilihan dan memproses resolution. Tidak ada customer account, OTP, customer portal, atau public resolution endpoint. Kebijakan pembatalan peserta telah dikonfirmasi Owner: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama, sesuai ketersediaan. Tidak melunasi sampai H-3 menyebabkan peserta dan slot hangus; seluruh paid-share hangus tanpa refund, sedangkan unpaid remainingAmount tidak lagi ditagih. CollectibleBalance hanya mencakup peserta ACTIVE yang masih memenuhi syarat. Partial refund didukung; satu Refund yang disetujui memiliki satu payout sukses. SLA publik tidak dijanjikan saat ini; retensi khusus dicatat saat onboarding/legal review. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Sebelum checkout berbayar diaktifkan, UI wajib menampilkan policy yang telah dikonfirmasi, meminta persetujuan pelanggan, dan menyimpan snapshot versi policy; ini adalah gerbang publikasi/penerapan teknis, bukan keputusan bisnis yang masih menunggu NUN.
 
 ## 7. Operasional perjalanan
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
 2. Admin meninjau manifest peserta serta total pembayaran, saldo, dan status pembayaran pada tingkat Booking; sistem tidak menampilkan status pembayaran individual peserta.
 3. Panduan packing/perlengkapan peserta ditulis sebagai konten editorial pada paket di CMS yang sudah ada; tidak ada checklist kesiapan internal atau evidence center.
-4. Admin mengoordinasikan peserta dan kru internal melalui WhatsApp/telepon sesuai SOP NUN. KTP, data kesehatan, dan identitas sensitif tidak dikirim ke grup; KTP tetap melalui Restricted Evidence pada checkout.
+4. Admin mengoordinasikan peserta dan kru internal melalui WhatsApp/telepon sesuai SOP NUN. NIK, alamat, data kesehatan, dan identitas sensitif tidak dikirim ke grup. NIK dikumpulkan sebagai teks pada form checkout dan dilindungi sebagai PII; foto/scan KTP tidak diunggah, tidak disimpan, dan tidak menggunakan Restricted Evidence pada NUN V1.
 5. Admin dapat mencatat CrewProfile yang ditugaskan pada roster Departure dengan role label bebas dan catatan opsional. Konfirmasi, availability, dan penggantian kru tetap offline.
 6. TripExecution mencatat pelaksanaan aktual. Checklist yang tersedia hanya ON_TRIP/POST_TRIP dan terikat pada TripExecution.
 7. Setelah perjalanan, petugas mencatat penyelesaian dan catatan operasional relevan.
@@ -97,7 +123,7 @@ Pembatalan oleh NUN karena cuaca/force majeure/kuota tidak terpenuhi: pelanggan 
 
 ## 8. Pengelolaan konten
 1. Content Editor membuat atau mengubah Page statis dan SiteConfiguration melalui template/field yang diizinkan; mengelola FAQ, navigasi, galeri, dan media sesuai kontrak.
-2. Konten profil/tim, bila dipakai, menjadi field pada template Page yang sesuai; Article bukan bagian CMS V1.
+2. Profil tim/pemandu dikelola sebagai aggregate/revision CMS khusus `TeamMemberProfile`, terpisah dari Page statis dan `CrewProfile` operasional; Article bukan bagian CMS V1.
 3. Package, inclusion, itinerary, dan informasi produk perjalanan dikelola melalui capability Catalog/Pricing yang tersedia pada Admin content workspace; CMS Page tidak menjadi pemilik data produk.
 4. Backend memvalidasi schema, revision, relasi, media purpose, dan izin.
 5. Konten disimpan sebagai draf dan diterbitkan melalui revision lifecycle.
@@ -125,7 +151,7 @@ Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/
 
 ## 11. Ringkasan status domain
 
-Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/status-lifecycle-catalog.md). Dokumen ini hanya ringkasan alur; kebijakan bisnis yang belum diputuskan tidak boleh disimpulkan dari status teknis.
+Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/status-lifecycle-catalog.md). Dokumen ini hanya ringkasan alur; keputusan bisnis yang telah dikonfirmasi harus mengikuti [Register Keputusan Bisnis](./client-decisions-and-open-items.md), sedangkan detail atribusi pembayaran per peserta mengikuti spesifikasi transaksi dan Data Dictionary.
 
 ### Pemesanan
 - PENDING_PAYMENT — menunggu pembayaran sesuai skema yang dipilih.
@@ -141,19 +167,21 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 - OVERDUE — tenggat kewajiban terlewati.
 - Status Refund tidak menjadi status PaymentObligation. Ringkasan REFUND_PENDING / PARTIALLY_REFUNDED / REFUNDED, bila dibutuhkan untuk tampilan, diturunkan dari aggregate Refund dan payout, bukan disimpan sebagai lifecycle kewajiban pembayaran.
 
-### Bukti pembayaran
+### Status submission bukti pembayaran — ekstensi generic pembayaran manual
+
+Status berikut hanya berlaku bagi instalasi Core yang secara eksplisit mengaktifkan pembayaran manual. Status ini **tidak digunakan pada NUN V1 Midtrans**, yang tidak memiliki PaymentSubmission atau unggah bukti pembayaran pelanggan.
 - PENDING_VERIFICATION — menunggu pemeriksaan.
 - ACCEPTED — diverifikasi dan menghasilkan transaksi pembayaran yang diakui.
 - REJECTED — ditolak dengan alasan.
 - WITHDRAWN — ditarik sesuai aturan.
 
-Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking sebesar 50%, 60%, atau 70% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada status pembayaran per peserta. Pembatalan tidak otomatis berarti refund selesai; participant-side cancellation/refund policy dan final H-3 consequence for reachable participants remain pending.
+Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Booking sebesar 50% diverifikasi, atau pembayaran FULL 100% diverifikasi. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation berstatus `PARTIALLY_PAID` sampai pelunasan diterima. Tidak ada PaymentObligation, transaksi provider, atau status kewajiban individual per peserta. Setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta untuk menghitung paid-share, sisa kewajiban, refund, dan forfeiture; ledger tidak mencatat siapa pengirim dana. Pembatalan tidak otomatis berarti refund selesai. Kebijakan pembatalan peserta dan konsekuensi H-3 telah dikonfirmasi Owner.
 
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
 - Permintaan pemesanan dikirim berulang kali.
-- Bukti diunggah setelah pemesanan kedaluwarsa.
-- Bukti ditolak lalu diunggah ulang.
+- Untuk instalasi yang mengaktifkan pembayaran manual generik: bukti diunggah setelah pemesanan kedaluwarsa.
+- Untuk instalasi yang mengaktifkan pembayaran manual generik: bukti ditolak lalu diunggah ulang. Skenario ini tidak berlaku pada pembayaran pelanggan NUN V1 melalui Midtrans.
 - Nominal kurang atau lebih dari tagihan.
 - Admin mencoba verifikasi tanpa izin.
 - Harga berubah setelah pemesanan dibuat.
@@ -166,4 +194,4 @@ Setiap alur akan memiliki diagram transisi dan pengujian jalur berhasil, validas
 
 ## 13. Referensi keputusan klien
 
-Keputusan CONFIRMED dan daftar PENDING NUN dirangkum pada [Register Keputusan Bisnis NUN ADVENTURE V1](client-decisions-and-open-items.md). Register tersebut menjadi acuan untuk mencegah pertanyaan ulang atas hal yang sudah diputuskan.
+Keputusan bisnis V1 yang CONFIRMED serta item onboarding/konfigurasi non-blocking dirangkum pada [Register Keputusan Bisnis NUN ADVENTURE V1](client-decisions-and-open-items.md). Tidak ada OPEN DECISION bisnis yang saat ini menahan desain Core V1; register tersebut menjadi acuan untuk mencegah pertanyaan ulang atas hal yang sudah diputuskan.

@@ -1,282 +1,276 @@
-# SG-001 Runtime Implementation Specification V1
+# Spesifikasi Implementasi Runtime SG-001 V1
 
-> Status: **DOCUMENTATION BASELINE — RUNTIME NOT IMPLEMENTED.** This is a living implementation specification. It operationalizes, but does not replace or amend, the frozen SG-001 design, Restricted Evidence contract, API contracts, database schema, authorization matrix, and testing specification.
+> Status: **baseline dokumentasi — runtime belum diimplementasikan.** Dokumen ini merupakan spesifikasi implementasi yang dapat diperbarui. Isinya mengoperasionalkan, tetapi tidak menggantikan atau mengubah, desain SG-001 yang telah ditetapkan, kontrak Restricted Evidence, kontrak API, schema database, matriks otorisasi, dan spesifikasi pengujian.
 
-## 1. Purpose and authority
+## 1. Tujuan dan otoritas
 
-This document translates SG-001 into an implementation-ready backend plan for anonymous public checkout, participant intake, KTP evidence handling, Booking creation, payment-stage initialization, and Booking confirmation hand-off.
+Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pengisian data peserta dan perlindungan NIK sebagai PII, pembuatan Booking, inisialisasi tahap pembayaran, dan konfirmasi Booking.
 
-Authority order:
-1. Frozen [SG-001 Booking and Public Checkout Design](./sg-001-booking-public-checkout-design.md).
-2. [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md).
-3. [Booking and Payment API Contract](../api/api-contracts-booking-payment-v1.md).
-4. Existing Prisma schema/migrations on `main`.
-5. [Backend Authorization Matrix](./backend-authorization-matrix.md), [Module Integration Contracts](./backend-module-integration-contracts.md), and [Backend Testing Specification](./backend-testing-specification.md).
-6. This document for implementation sequencing, logical component boundaries, operational behavior, and traceability only.
+Urutan otoritas:
+1. [Desain Booking dan Checkout Publik SG-001](./sg-001-booking-public-checkout-design.md) yang telah ditetapkan.
+2. [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
+3. [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md).
+4. Prisma schema dan migration yang sudah ada pada `main`.
+5. [Matriks Otorisasi Backend](./backend-authorization-matrix.md), [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md).
+6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan traceability.
 
-If this document appears to conflict with a higher-authority source, stop the affected work and raise a documented discrepancy. Do not silently change frozen specifications.
+Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan pekerjaan yang terdampak dan catat discrepancy. Jangan mengubah spesifikasi yang telah ditetapkan secara diam-diam.
 
-## 2. Scope and non-goals
+## 2. Cakupan dan hal yang tidak dikerjakan
 
-### In scope
-- Anonymous checkout context lifecycle for Open Trip and Private Trip Offer acceptance.
-- Booker and participant data intake in one NUN website checkout session.
-- Participant-slot-bound KTP_FRONT upload and Restricted Evidence claim.
-- Server-side validation, age eligibility, encryption, masking, audit, idempotency, and abuse controls.
-- Atomic initial Booking creation and PaymentObligation creation.
-- Payment instructions/submission boundary and verified-payment confirmation hand-off.
-- Departure manifest eligibility through confirmed Booking and CapacityAllocation reads; no attendance registration port.
-- Expiry, cleanup, retry, and reconciliation behavior.
+### Termasuk
+- Lifecycle anonymous checkout context untuk Open Trip dan penerimaan Private Trip Offer.
+- Pengumpulan data Booker dan peserta dalam satu sesi checkout website NUN.
+- Input NIK sebagai teks yang terikat pada BookingParticipant; tidak ada unggahan foto KTP.
+- Validasi server, kelayakan usia, enkripsi, masking, audit, idempotency, dan kontrol penyalahgunaan.
+- Pembuatan Booking awal, PaymentObligation, dan `PublicBookingAccessGrant` secara atomik.
+- Batas instruksi/submission pembayaran dan konfirmasi setelah pembayaran terverifikasi.
+- Kelayakan peserta untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada attendance registration port.
+- Penerbitan/rotasi cookie akses Booker pasca-checkout, expiry/revocation grant, cleanup, retry, dan rekonsiliasi.
 
-### Explicitly out of scope
-- Customer account, password, OTP, participant self-confirmation, participant intake token, invitation/link delivery, guardian/minor flow, WNA checkout, KTP_BACK, public refund request form, hosted payment redirect, and direct Booking writes to Operations tables.
-- Selecting a storage/scanner vendor or claiming an adapter exists.
-- Implementing an attendance subsystem. Booking confirmation only changes Booking/payment state; the manifest is derived from confirmed Booking participants and eligible allocations.
-- Production rollout until all operational and security gates are signed off.
+### Secara eksplisit tidak termasuk
+- Akun pelanggan, password, OTP, konfirmasi mandiri peserta, participant intake token, pengiriman undangan/link, alur wali/minor, checkout WNA, KTP_BACK, formulir refund publik, hosted payment redirect, dan penulisan langsung Booking ke tabel Operations.
+- Memilih vendor storage/scanner atau mengklaim adapter sudah tersedia.
+- Subsystem attendance. Konfirmasi Booking hanya mengubah state Booking/pembayaran; manifest dibaca dari peserta Booking terkonfirmasi dan alokasi yang memenuhi syarat.
+- Rollout production sebelum seluruh gerbang operasional dan keamanan disetujui.
+- Implementasi runtime modul bisnis sebelum audit Docs-First seluruh modul selesai.
 
-## 3. Runtime module boundaries
+## 3. Batas modul runtime
 
-Use the existing NestJS modular-monolith architecture and Prisma/PostgreSQL. The following are logical responsibilities; names may be adapted to repository conventions without changing behavior.
+Gunakan arsitektur NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipilih. Batas berikut adalah tanggung jawab logis; nama dapat menyesuaikan konvensi repository tanpa mengubah perilaku.
 
-| Logical boundary | Owns | Must not own |
+| Batas logis | Memiliki tanggung jawab | Tidak boleh memiliki |
 |---|---|---|
-| PublicCheckout | Context creation, cookie binding, slot lifecycle, context expiry | Customer identity/account |
-| Booking | Open Trip creation, Private Trip Offer conversion, Booking snapshots, participant persistence, Booking lifecycle | Payment provider internals, Operations tables |
-| ParticipantIntake | Field validation, normalization, age eligibility, intake version | Identity-document policy changes |
-| RestrictedEvidence | Temporary upload intents, exact-object verification, scanning state, evidence claim, restricted read | CMS MediaAsset |
-| Payment | Obligation, instructions, submissions, verification and recognized transaction | Direct public Booking status mutation |
-| Operations port | Register departure participants during confirmation | Booking policy |
-| Audit/Outbox | Append-only audit facts and durable asynchronous work | Business authorization decisions |
+| PublicCheckout | Pembuatan context, pengikatan cookie checkout, lifecycle slot, expiry context | Identitas/akun pelanggan; akses Booking setelah checkout |
+| Booking | Pembuatan Open Trip, konversi Private Trip Offer, snapshot Booking, persistence peserta, lifecycle Booking, `PublicBookingAccessGrant` | Detail internal provider pembayaran, tabel Operations |
+| ParticipantIntake | Validasi field, normalisasi, kelayakan usia, versi intake | Perubahan policy dokumen identitas |
+| Data identitas peserta | Validasi NIK 16 digit, enkripsi, masking, dan pembacaan terbatas sesuai permission PII | CMS MediaAsset |
+| Payment | Obligation, instruksi, submission, verifikasi, transaksi yang diakui | Mutasi langsung status Booking melalui API publik |
+| Operations manifest read | Pembacaan manifest dari Booking dan CapacityAllocation | Penulisan attendance atau registrasi peserta saat konfirmasi |
+| Audit/Outbox | Fakta audit append-only dan pekerjaan asinkron durable | Keputusan otorisasi bisnis |
 
-Controllers remain thin: parse DTOs, enforce request-level guards, invoke an application use case, map domain errors to stable API errors. Domain/application services own invariants and transactions. Repositories own persistence queries. Provider adapters implement explicit ports.
+Controller tetap tipis: membaca DTO, menjalankan guard tingkat request, memanggil application use case, dan memetakan domain error ke API error yang stabil. Domain/application service memiliki invariant dan transaksi. Repository memiliki query persistence. Provider adapter mengimplementasikan port yang eksplisit.
 
-## 4. Anonymous checkout context lifecycle
+### 3.1 Akses Booker setelah checkout
 
-### 4.1 Create context
-Canonical endpoint: `POST /public/checkout/contexts`.
+`PublicCheckoutContext` selesai saat Booking commit dan tidak digunakan untuk membaca instruksi pembayaran. Booking membuat `PublicBookingAccessGrant` satu per Booking dalam transaksi yang sama. Backend mengirim token hanya melalui cookie host-only Secure/HttpOnly yang path-scoped pada Booking reference. Semua request ringkasan/pembayaran mengirim cookie otomatis melalui browser; JavaScript tidak membaca nilainya. Replay idempotent identik dengan checkout context cookie yang masih valid merotasi grant dan mengirim ulang cookie tanpa membuat Booking baru. Tidak ada akun pelanggan, password, OTP, magic link, atau pemulihan publik. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN.
+## 4. Lifecycle anonymous checkout context
 
-- Accept exactly one typed target: `departureId` for Open Trip or `privateTripOfferId` for Private Trip Offer acceptance.
-- Accept immutable `participantCount` and checkout kind.
-- Validate target is eligible and visible to public checkout; Private Trip acceptance additionally requires verified Offer-recipient access.
-- Create one context and exactly `participantCount` participant slots in one transaction.
-- Bind context to one target and count. Changing either requires revoke/expire and create a new context.
-- Set opaque context credential only in a host-only, Secure, HttpOnly cookie. Never return cookie secret in JSON, URL, logs, analytics, or client storage.
-- Context ID and slot IDs are identifiers, not credentials. Require cookie binding and exact Origin/CSRF checks for mutations.
-- Apply rate limits and abuse controls by suitable combination of IP, context, and target without logging raw identity data.
+### 4.1 Membuat context
 
-### 4.2 Context state
-Use the persisted lifecycle and constraints already defined by SG-001 schema. The application must reject expired, revoked, completed, target-mismatched, count-mismatched, or cookie-mismatched contexts. Context completion is one-time and server-timestamped. A completed context cannot be rebound or reused for another Booking.
+Endpoint kanonis: `POST /public/checkout/contexts`.
 
-### 4.3 Participant slots
-- The server issues opaque slot IDs; the browser preserves the slot ID with its participant form state.
-- Slot IDs remain stable if the user reorders participant cards.
-- Each slot belongs to exactly one context. The API must reject cross-context or cross-slot upload references.
-- The number of submitted participants must equal the immutable context count exactly. Do not create placeholders.
+- Terima tepat satu typed target: `departureId` untuk Open Trip atau `privateTripOfferId` untuk penerimaan Private Trip Offer.
+- Terima `participantCount` immutable dan jenis checkout.
+- Validasi target memenuhi syarat dan terlihat untuk checkout publik; penerimaan Private Trip juga memerlukan akses penerima Offer yang telah diverifikasi.
+- Buat satu context dan tepat sebanyak `participantCount` participant slot dalam satu transaksi.
+- Ikat context pada satu target dan jumlah peserta. Perubahan salah satunya mengharuskan context lama dicabut/kedaluwarsa dan context baru dibuat.
+- Simpan credential context opaque hanya pada cookie host-only, Secure, HttpOnly. Jangan pernah mengembalikan cookie secret dalam JSON, URL, log, analytics, atau client storage.
+- Context ID dan slot ID adalah identifier, bukan credential. Open Trip context creation tanpa cookie context sebelumnya adalah origin-only bootstrap; response menetapkan cookie dan mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip Offer context creation harus memakai `PublicPrivateTripRequestAccessGrant` + `X-CSRF-Token` Request grant. Mutasi berikutnya wajib cookie binding + `X-CSRF-Token` capability yang sesuai + exact Origin/Referer.
+- Terapkan rate limit dan kontrol penyalahgunaan dengan kombinasi IP, context, dan target yang sesuai tanpa mencatat data identitas mentah.
 
-## 5. Participant intake and validation
+### 4.2 State context
+
+Gunakan lifecycle dan constraint persistence yang sudah ditentukan schema SG-001. Application harus menolak context yang expired, revoked, completed, target mismatch, count mismatch, atau cookie mismatch. Penyelesaian context hanya dapat terjadi satu kali dan timestamp ditentukan server. Context completed tidak dapat diikat ulang atau digunakan untuk Booking lain.
+
+### 4.3 Participant slot
+
+- Server menerbitkan slot ID opaque; browser mempertahankan slot ID bersama state formulir peserta.
+- Slot ID tetap stabil jika pengguna mengurutkan ulang kartu peserta.
+- Setiap slot hanya dimiliki satu context. API harus menolak referensi unggahan lintas context atau lintas slot.
+- Jumlah peserta yang dikirim harus tepat sama dengan jumlah immutable pada context. Jangan membuat placeholder.
+
+## 5. Pengumpulan dan validasi data peserta
 
 ### 5.1 Booker
-Required: legal name, WhatsApp number, and email. Normalize phone numbers to the canonical format while preserving the user-visible input where useful for correction. Validate email syntax and bounded lengths. Do not infer identity verification from contact validation.
 
-### 5.2 Each participant
-Required V1 fields:
-- Legal name as shown on KTP.
-- Date of birth.
-- NIK as a string (never numeric JSON); exactly 16 decimal digits, preserving leading zeroes.
-- Gender code `MALE` or `FEMALE`; Indonesian labels are presentation-only.
-- WhatsApp number, normalized and validated as a contact channel for the participant.
-- KTP address required for SIMAKSI.
-- Official hiking/permit booking code.
-- One KTP_FRONT evidence upload.
-- Emergency contact name, relationship, and phone.
-- Health/allergy notes where the contract marks them optional.
+Field wajib: nama lengkap sesuai KTP, nomor WhatsApp, dan email. Normalisasi nomor telepon ke format kanonis sambil mempertahankan input yang terlihat pengguna bila berguna untuk koreksi. Validasi sintaks email dan batas panjang. Validasi kontak tidak boleh dianggap sebagai verifikasi identitas.
 
-The exact DTO field names and required/optional flags remain those in the canonical API contract and schema. Do not create new fields or relax required fields in this document.
+### 5.2 Setiap peserta
 
-### 5.3 Eligibility and validation
-- V1 eligibility is WNI-only; do not add nationality/region/passport fields to the V1 request.
-- Minimum age is 17 at server-evaluated checkout time. Calculate using the authoritative server clock and a defined timezone/date-only rule; do not trust browser-calculated age.
-- Reject missing, malformed, out-of-range, or inconsistent participant records before opening the Booking transaction.
-- Gender values must match database enum/check vocabulary. UI labels must not be persisted.
-- NIK/KTP collection is not proof that nationality was verified. The NUN operational verification procedure is a go-live gate.
-- Destination-specific SIMAKSI/permit mapping must be checked during destination onboarding. Do not silently transform gender codes.
+Field wajib V1:
+- Nama lengkap sesuai KTP.
+- Tanggal lahir.
+- NIK sebagai string (bukan JSON numeric); tepat 16 digit desimal dan mempertahankan angka nol di depan.
+- Kode gender `MALE` atau `FEMALE`; label Bahasa Indonesia hanya untuk tampilan.
+- Nomor WhatsApp peserta yang dinormalisasi dan divalidasi sebagai kanal kontak peserta.
+- Alamat KTP yang diwajibkan untuk SIMAKSI.
+- Kode booking pendakian/izin resmi.
+- Tidak ada unggahan evidence identitas pada V1.
+- Nama, hubungan, dan nomor telepon kontak darurat.
+- Catatan kesehatan/alergi bila kontrak menandainya opsional.
+
+Nama field DTO dan status wajib/opsional tetap mengikuti kontrak API kanonis dan schema. Jangan membuat field baru atau melonggarkan field wajib melalui dokumen ini.
+
+### 5.3 Kelayakan dan validasi
+
+- Kelayakan V1 adalah WNI-only; jangan menambahkan field nationality/region/passport pada request V1.
+- Usia minimum 17 tahun pada waktu checkout yang dihitung server. Gunakan jam server otoritatif dan aturan timezone/date-only yang telah ditentukan; jangan percaya perhitungan usia dari browser.
+- Tolak record peserta yang tidak lengkap, format salah, di luar rentang, atau tidak konsisten sebelum transaksi Booking dibuka.
+- Nilai gender harus sesuai kosakata CHECK database. Label UI tidak disimpan.
+- Pengumpulan NIK/KTP bukan bukti bahwa kewarganegaraan telah diverifikasi. Jangan mengklaim adanya verifikasi otomatis.
+- Pemetaan SIMAKSI/izin khusus tujuan diperiksa saat onboarding tujuan. Jangan mengubah kode gender secara diam-diam.
 
 ### 5.4 Booker attestation
-Require `bookerAttestation: true` for checkout. The server generates the timestamp and persists the agreed attestation text version. The browser must not provide the timestamp or text version. This is a Booker-level statement covering the submitted group; it is not individual participant confirmation or identity verification.
 
-## 6. Restricted KTP upload workflow
+Wajibkan `bookerAttestation: true` pada checkout. Server membuat timestamp dan menyimpan versi teks attestation yang disepakati. Browser tidak boleh mengirim timestamp atau versi teks. Pernyataan tingkat Booker mencakup seluruh data rombongan yang dikirim; bukan konfirmasi individual peserta dan bukan verifikasi identitas.
 
-KTP evidence is a separate Restricted Evidence subsystem. It must never be stored, listed, attached, or delivered through SG-008 MediaAsset.
+## 6. Perlindungan data identitas tanpa unggahan dokumen
 
-### 6.1 Intent creation
-Canonical endpoint: `POST /public/checkout/contexts/{contextId}/participants/{slotId}/ktp-upload-intents`.
+Checkout NUN V1 hanya menerima data identitas dalam bentuk field teks. Booker mengirim NIK peserta sebagai string 16 digit; backend memvalidasi sebelum enkripsi application-layer dan penyimpanan. Tidak ada foto/scan KTP, upload intent identitas, temporary upload, scanner identitas, claim Restricted Evidence KTP, atau record KTP_FRONT. NIK dimasking pada tampilan biasa, akses penuh dibatasi melalui permission dan kebutuhan tugas, setiap pembacaan sensitif diaudit, dan nilai lengkap tidak boleh masuk log, analytics, atau audit umum.
 
-- Require matching active context cookie, exact Origin/CSRF, rate limit, and slot ownership.
-- Accept only `KTP_FRONT` in V1.
-- Enforce JPEG/PNG allowlist and the single 10 MiB engineering limit. HEIC is disabled in V1 and must be rejected.
-- Server generates opaque object key and intent; client never chooses bucket, key, visibility, evidence owner, or scan status.
-- Return only intent ID, short-lived write-only upload target, expiry, and required transport headers.
-- Upload capability is single-object, write-only, no list/read/overwrite, and short-lived. The precise TTL must use the shared configuration specified in the frozen Restricted Evidence contract.
+Restricted Evidence tetap merupakan domain generik terpisah untuk kebutuhan instalasi lain yang benar-benar memiliki bukti identitas atau dokumen terbatas. Kemampuan generik tersebut tidak diaktifkan oleh checkout NUN V1 dan tidak boleh menjadi prasyarat Booking.
 
-### 6.2 Completion and scanning
-Canonical endpoints:
-- `POST /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}/complete`
-- `GET /public/checkout/contexts/{contextId}/uploads/{uploadIntentId}`
-
-Completion is a request for server verification, not proof of upload. The backend verifies the exact immutable object version, actual bytes, size, MIME, checksum, and object binding outside a database transaction. It then records UPLOADED and queues scanning. Only a trusted scanner identity can record terminal scan outcome and provenance. Browser input cannot set CLEAN.
-
-Scanner timeout, unavailable provider, malformed file, MIME mismatch, checksum mismatch, or scanner error remains blocked; fail closed. Checkout can proceed only when every participant's exact KTP_FRONT intent is CLEAN, unexpired, unclaimed, and bound to that participant slot.
-
-### 6.3 Claim
-During Booking creation, each CLEAN temporary upload is claimed exactly once into the corresponding RestrictedEvidenceRecord in the same transaction that creates the participant and Booking. Verify context, slot, evidence type, object version, checksum, expiry, scan provenance, and unclaimed state under the lock order defined by the frozen design.
-
-If the Booking transaction rolls back, no permanent evidence association may remain. The verified temporary object remains retryable while its context/intent is valid. Cleanup must use the DELETING reservation protocol and exact object version; it must not race a successful claim or bypass Legal Hold.
-
-## 7. Booking creation use cases
+## 7. Use case pembuatan Booking
 
 ### 7.1 Open Trip
-Canonical endpoint: `POST /public/bookings`.
 
-Pre-transaction:
-1. Validate idempotency key and request shape.
-2. Resolve active context from the protected cookie; verify exact Departure target and participant count.
-3. Validate current public-bookable product/Departure/package/Meeting Point/add-ons and all immutable price inputs.
-4. Validate Booker and all participant fields; calculate age server-side.
-5. Verify all participant KTP uploads are CLEAN, correctly bound, and claimable.
-6. Validate selected payment plan and compute monetary values using currency-safe decimal/minor-unit rules.
-7. Confirm a published, effective refund-policy snapshot exists before paid production checkout; if absent, block production checkout rather than inventing policy.
+Endpoint kanonis: `POST /public/bookings`.
 
-Transaction:
-- Lock resources in the canonical lock order in the frozen SG-001 design.
-- Revalidate capacity, Departure/product state, price snapshot inputs, context state, idempotency, and evidence claimability after locks.
-- Create Booking as `PENDING_PAYMENT`, Booker snapshot/attestation, exactly one BookingParticipant per submitted participant, restricted evidence claims, immutable product/package/Meeting Point/itinerary/price/terms/refund-policy snapshots, add-ons, CapacityAllocation/counter, one PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, and one-time context completion.
-- Do not create attendance records during checkout or Booking confirmation.
-- Commit all database facts atomically.
+Sebelum transaksi:
+1. Validasi idempotency key dan bentuk request.
+2. Ambil context aktif dari cookie terlindungi; verifikasi target Departure dan jumlah peserta secara tepat.
+3. Validasi product/Departure/package/Meeting Point/add-on yang masih dapat dipesan secara publik serta seluruh input harga immutable.
+4. Validasi Booker dan seluruh field peserta; hitung usia di server.
+5. Validasi NIK setiap peserta sebagai string 16 digit; tidak ada unggahan atau verifikasi file identitas.
+6. Validasi payment plan terpilih dan hitung nilai uang dengan aturan decimal/minor-unit yang aman terhadap mata uang.
+7. Pastikan refund policy yang resmi, berlaku, dan telah dipublikasikan tersedia sebelum checkout berbayar production diaktifkan. Jika tidak tersedia, blokir checkout berbayar production; jangan mengarang policy.
 
-### 7.2 Private Trip Offer acceptance
-Canonical endpoint: `POST /public/private-trip-offers/{offerCode}/accept`.
+Dalam transaksi:
+- Kunci resource mengikuti urutan lock kanonis pada desain SG-001.
+- Validasi ulang kapasitas, state Departure/product, input snapshot harga, state context, idempotency, dan claimability evidence setelah lock diperoleh.
+- Buat Booking berstatus `PENDING_PAYMENT`, snapshot/attestation Booker, tepat satu BookingParticipant per peserta yang dikirim, snapshot immutable product/package/Meeting Point/itinerary/price/terms/refund policy, add-on, CapacityAllocation/counter, satu PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, dan penyelesaian context satu kali.
+- Jangan membuat record attendance saat checkout atau konfirmasi Booking.
+- Commit seluruh fakta database secara atomik.
 
-- Require verified Offer-recipient access and a checkout context bound to that exact Offer.
-- Require the participant count to equal the immutable Offer count.
-- Reuse the same participant validation, CLEAN KTP claim, attestation, pricing/payment-plan, and idempotency guarantees as Open Trip.
-- Atomically validate Offer/Request/recipient/expiry, create or assign Departure, create Booking/participants/snapshots/GROUP capacity allocation/PaymentObligation, claim evidence, and transition Offer/Request.
-- One accepted Offer per Request and one Booking per Offer. A failed transaction leaves no partial conversion.
+### 7.2 Penerimaan Private Trip Offer
+
+Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
+
+- Wajibkan `PublicPrivateTripRequestAccessGrant` penerima Offer yang valid, `X-CSRF-Token` yang terikat pada grant tersebut, exact Origin/Referer, dan checkout context yang terikat pada Offer yang sama. Token diambil dari create Request response atau `GET /public/private-trip-requests/current` no-store.
+- Jumlah peserta wajib sama dengan jumlah immutable pada Offer.
+- Gunakan validasi peserta, enkripsi/masking NIK, attestation Booker, pricing/payment-plan, dan jaminan idempotency yang sama seperti Open Trip. Tidak ada claim KTP CLEAN atau Restricted Evidence pada checkout NUN V1.
+- Validasi Offer/Request/recipient/expiry, buat atau tetapkan Departure, buat Booking/peserta/snapshot/alokasi kapasitas GROUP/PaymentObligation, cabut Request grant, dan transisikan Offer/Request secara atomik. Tidak ada upload/claim identity evidence atau payment proof dari browser.
+- Satu Request hanya boleh memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Transaksi gagal tidak boleh meninggalkan konversi parsial.
 
 ### 7.3 Payment plan
-- `FULL`: one payment of 100%.
-- `DEPOSIT_AND_BALANCE`: one DP payment at the selected 50%, 60%, or 70% option, then one final payment of the full remainder.
-- Both Open Trip and Private Trip support both options.
-- No third installment.
-- Backend recalculates and validates all amounts; never trust client totals.
-- DP remainder due H-3 as the current business baseline. Initial `FULL`/`DEPOSIT` payment-instruction deadline is 15 minutes from successful instruction issuance after Booking commit for both Open Trip and public Private Trip checkout; expired unpaid Booking releases held capacity. Late or ambiguous funds never auto-reactivate the Booking; they enter reconciliation.
 
-### 7.4 Payment instruction expiry and late-payment reconciliation
-- Start the 15-minute deadline only after the Booking transaction commits and the system successfully issues the payment instruction/reference. The server is authoritative; the browser countdown is display-only.
-- Apply the same behavior to public Open Trip and public Private Trip Offer acceptance, regardless of trip format.
-- Persist the initial `FULL`/`DEPOSIT` deadline in the existing `PaymentInstruction.valid_until` field and expose it as server-generated `validUntil` in the payment-instructions API response. Record the instruction only after successful issuance and calculate `valid_until` from the server-recorded issuance time; replacement instructions/payment-method selection must preserve the original checkout deadline and never reset it.
-- This 15-minute rule does not apply to the later `BALANCE` instruction generated for the H-3 remainder. Its separate validity policy must not be inferred from the initial checkout rule.
-- At expiry, under the canonical transaction lock order, transition Booking `PENDING_PAYMENT` → `EXPIRED`, active CapacityAllocation `ACTIVE` → `RELEASED`, and active PaymentInstruction `ACTIVE` → `REVOKED`; leave PaymentObligation status derived from recognized transactions. These are existing allowed schema states; do not introduce an unsupported `EXPIRED` PaymentInstruction status. Persist/outbox the transition atomically and make retries/callback races idempotent.
-- A callback received after the deadline is not automatically a late payment: compare the authenticated provider transaction timestamp with persisted `valid_until`. A payment proven successful before deadline is not classified as late solely due to delayed webhook delivery; it enters reconciliation against current Booking/capacity state. If expiry has already released capacity, only an audited Admin recovery decision may proceed, after checking remaining capacity; never auto-reacquire capacity. A genuinely late or ambiguous payment also enters audited Admin reconciliation. Customer-submitted `transferredAt` and browser clocks are not authoritative provider evidence.
-- Admin checks transaction reference, verified amount/currency, provider timestamp, Booking expiry, and current capacity. Any manual acceptance requires an explicit audited recovery operation; otherwise follow the approved refund procedure. Never oversell or automatically reacquire capacity.
-- Align provider-side expiry to the same initial 15-minute deadline where supported. If a provider cannot honor it, backend expiry remains authoritative and post-deadline funds follow reconciliation. Do not reset the deadline when retrying/reissuing an instruction.
-- On expiry the payment-instructions read returns `bookingStatus=EXPIRED` and no active instructions; the frontend follows this state rather than inventing a client-side expiry status.
+- `FULL`: satu pembayaran 100%.
+- `DEPOSIT_AND_BALANCE`: satu pembayaran DP tepat 50%, lalu satu pembayaran akhir seluruh sisa kewajiban.
+- Open Trip dan Private Trip mendukung kedua pilihan.
+- Tidak ada cicilan tahap ketiga.
+- Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
+- Sisa DP jatuh tempo H-3 sesuai baseline bisnis saat ini. Instruksi pembayaran awal `FULL`/`DEPOSIT` berlaku 15 menit sejak instruksi berhasil diterbitkan setelah Booking commit untuk checkout Open Trip dan Private Trip publik; Booking yang tidak dibayar tepat waktu menjadi EXPIRED dan kapasitas yang ditahan dilepas. Dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis; dana masuk rekonsiliasi.
 
-## 8. Payment and Booking confirmation boundary
+### 7.4 Expiry instruksi pembayaran dan rekonsiliasi pembayaran terlambat
 
-- Payment proof submission is not a recognized transaction and does not confirm Booking.
-- Only accepted verification and recorded recognized payment facts may invoke the Booking confirmation use case.
-- A verified aggregate Booking-level DP payment selected at 50%, 60%, or 70% of the total Booking amount, or verified FULL payment (100%), triggers confirmation according to the frozen contract. The system does not allocate payment amounts/statuses to individual participants.
-- The Booking confirmation use case updates Booking and payment facts in the same PostgreSQL transaction. It does not invoke an Operations attendance port.
-- Confirmed Booking participants become eligible for the Departure manifest. No attendance row is created and Booking does not write Operations tables.
-- If Booking/payment persistence fails, the confirmation transaction rolls back. No separate Operations attendance registration is part of this transaction.
-- Duplicate verification/confirmation is idempotent. A late, duplicate, underpaid, overpaid, or wrong-stage submission follows the documented exception path and cannot silently confirm Booking.
+- Mulai tenggat 15 menit hanya setelah transaksi Booking commit dan sistem berhasil menerbitkan instruksi/referensi pembayaran. Server adalah otoritas; hitung mundur browser hanya untuk tampilan.
+- Terapkan perilaku yang sama untuk Open Trip publik dan penerimaan Private Trip Offer publik, tanpa membedakan format perjalanan.
+- Simpan tenggat instruksi awal `FULL`/`DEPOSIT` pada field `PaymentInstruction.valid_until` yang sudah ada dan tampilkan sebagai `validUntil` dari server pada response API payment-instructions. Catat instruksi hanya setelah penerbitan berhasil dan hitung `valid_until` dari waktu penerbitan server; penggantian instruksi/pemilihan metode pembayaran tidak boleh mengatur ulang tenggat checkout awal.
+- Aturan 15 menit tidak berlaku untuk instruksi `BALANCE` berikutnya yang dibuat untuk sisa H-3. Masa berlaku terpisahnya tidak boleh disimpulkan dari aturan checkout awal.
+- Saat expiry, dengan urutan lock transaksi kanonis, ubah Booking `PENDING_PAYMENT` → `EXPIRED`, CapacityAllocation aktif `ACTIVE` → `RELEASED`, dan PaymentInstruction awal aktif `ACTIVE` → `REVOKED`; status PaymentObligation tetap diturunkan dari transaksi yang diakui. Ini adalah state schema yang sudah ada; jangan menambahkan status PaymentInstruction `EXPIRED` yang tidak didukung. Simpan transisi/outbox secara atomik dan buat retry/callback race idempoten.
+- Callback yang diterima setelah tenggat tidak otomatis berarti pembayaran terlambat: bandingkan timestamp transaksi provider yang terautentikasi dengan `valid_until` tersimpan. Pembayaran yang terbukti berhasil sebelum tenggat tidak diklasifikasikan terlambat hanya karena webhook tertunda; pembayaran tersebut masuk rekonsiliasi terhadap state Booking/kapasitas saat ini. Jika expiry sudah melepas kapasitas, hanya keputusan pemulihan Admin yang diaudit dapat dilanjutkan setelah pemeriksaan kapasitas; jangan mengambil kapasitas kembali secara otomatis. Pembayaran yang benar-benar terlambat atau ambigu juga masuk rekonsiliasi Admin yang diaudit. `transferredAt` dari pelanggan dan jam browser bukan bukti provider yang otoritatif.
+- Admin memeriksa referensi transaksi, nominal/mata uang terverifikasi, timestamp provider, expiry Booking, dan kapasitas saat ini. Penerimaan manual memerlukan operasi pemulihan eksplisit yang diaudit; selain itu ikuti prosedur refund yang berlaku. Jangan menjual melebihi kapasitas atau mengambil kapasitas secara otomatis.
+- Jika didukung, atur expiry pada sisi provider ke tenggat awal 15 menit yang sama. Jika provider tidak dapat mematuhinya, expiry backend tetap menjadi otoritas dan dana setelah tenggat mengikuti rekonsiliasi. Jangan mengatur ulang tenggat ketika instruksi dicoba ulang/diterbitkan kembali.
+- Saat expiry, pembacaan payment-instructions mengembalikan `bookingStatus=EXPIRED` tanpa instruksi aktif; frontend mengikuti state tersebut dan tidak membuat status expiry lokal.
 
-## 9. Data protection, authorization, and audit
+## 8. Batas konfirmasi pembayaran dan Booking
 
-- Encrypt NIK, KTP address, and health/allergy notes at application layer before persistence. Use a managed key/envelope-encryption design with versioned key identifiers; exact KMS/HSM provider and key custody remain infrastructure decisions, not assumptions in this document.
-- Define authenticated decryption only inside narrowly scoped use cases. Do not return ciphertext, key identifiers, or full identity values in ordinary DTOs.
-- Mask sensitive values by default. Full identity/evidence access requires separate permissions, resource scope, reason, step-up where specified, and immutable audit.
-- Never place NIK, KTP image bytes, address, health notes, raw upload URLs, cookies, or secrets in logs, analytics, error messages, or ordinary AuditEvent metadata.
-- Separate restricted-evidence search, metadata read, and binary read permissions.
-- Apply Origin/CSRF protections, Secure/HttpOnly/SameSite cookie policy consistent with the API security contract, rate limits, request-size limits, and generic public errors that do not leak whether a participant or identity exists.
-- Define retention, deletion, legal hold, backup encryption, and key rotation operational procedures before production use.
+- Pengiriman bukti pembayaran bukan transaksi yang diakui dan tidak mengonfirmasi Booking.
+- Hanya verifikasi yang diterima dan fakta pembayaran yang diakui yang dapat memanggil use case konfirmasi Booking.
+- Pembayaran DP agregat tingkat Booking yang terverifikasi sebesar 50% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
+- Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil Operations attendance port.
+- Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure. Tidak ada attendance row dan Booking tidak menulis tabel Operations.
+- Jika persistence Booking/pembayaran gagal, transaksi konfirmasi harus rollback. Tidak ada registrasi attendance Operations terpisah dalam transaksi ini.
+- Verifikasi/konfirmasi duplikat bersifat idempoten. Submission terlambat, duplikat, kurang bayar, lebih bayar, atau tahap yang salah mengikuti jalur exception terdokumentasi dan tidak boleh diam-diam mengonfirmasi Booking.
 
-## 10. Failure, retry, and reconciliation
+## 9. Perlindungan data, otorisasi, dan audit
 
-| Failure | Required outcome |
+- Enkripsi NIK, alamat KTP, dan catatan kesehatan/alergi pada application layer sebelum persistence. Gunakan desain managed key/envelope encryption dengan key identifier berversi; provider KMS/HSM dan custody kunci merupakan keputusan infrastruktur, bukan asumsi dokumen ini.
+- Dekripsi hanya boleh dilakukan dalam use case terautentikasi dengan scope sempit. Jangan mengembalikan ciphertext, key identifier, atau nilai identitas lengkap melalui DTO biasa.
+- Masking nilai sensitif secara default. Akses penuh terhadap NIK memerlukan permission PII terpisah, resource scope, reason, step-up sesuai ketentuan, dan audit immutable. Restricted Evidence generik hanya berlaku bila diaktifkan oleh policy instalasi lain; bukan bagian checkout NUN V1.
+- Jangan menaruh NIK, alamat, catatan kesehatan, cookie, atau secret pada log, analytics, pesan error, atau metadata AuditEvent biasa.
+- Checkout NUN V1 tidak menyediakan pencarian, metadata read, atau binary read Restricted Evidence. Bila subsistem generik tersebut diaktifkan oleh instalasi lain, ketiga permission harus dipisahkan.
+- Terapkan Origin/CSRF, kebijakan cookie Secure/HttpOnly/SameSite sesuai kontrak keamanan API, rate limit, batas ukuran request, dan public error generik yang tidak membocorkan keberadaan peserta/identitas.
+- Tetapkan prosedur operasional retensi, penghapusan, legal hold, enkripsi backup, dan rotasi kunci sebelum penggunaan production.
+
+## 10. Kegagalan, retry, dan rekonsiliasi
+
+| Kegagalan | Hasil yang diwajibkan |
 |---|---|
-| Invalid participant or age | Reject before Booking transaction; no partial records |
-| Wrong context/slot/upload binding | Reject; no evidence claim |
-| Upload pending/rejected/error/expired | Block checkout; allow documented retry/new intent |
-| Booking payment deadline reached without verified payment | Expire attempt, release held capacity once, and reject stale checkout retries |
-| Provider callback arrives after Booking deadline | Verify authenticated provider timestamp; timely payment may be accepted idempotently, genuinely late/ambiguous payment goes to reconciliation and never auto-reactivates Booking |
-| Duplicate idempotency key, same payload | Return the original logical result |
-| Same key, different payload | Deterministic conflict |
-| Capacity lost before commit | Roll back; no partial Booking/evidence claim |
-| Storage/scanner unavailable | Fail closed; preserve retryable state where safe |
-| DB transaction failure | Roll back all Booking facts; no attendance record |
-| Booking confirmation persistence failure | Roll back Booking confirmation and payment facts together |
-| Cleanup vs claim race | Row reservation protocol chooses one winner; never delete claimed/legal-held object |
-| Worker crash | Outbox retry and reconciliation; operations idempotent |
+| Peserta atau usia tidak valid | Tolak sebelum transaksi Booking; tidak ada record parsial |
+| Context/slot/target binding salah | Tolak; tidak ada Booking atau participant write parsial. Checkout NUN V1 tidak membuat evidence claim |
+| Bukti pembayaran pending/rejected/error/expired setelah Booking dibuat | Tidak mengubah Booking menjadi CONFIRMED atau PaymentObligation menjadi PAID; retry submission mengikuti kontrak Payment/Media |
+| Tenggat pembayaran Booking tercapai tanpa pembayaran terverifikasi | Expire percobaan, lepaskan kapasitas yang ditahan satu kali, dan tolak retry checkout yang sudah usang |
+| Callback provider tiba setelah deadline Booking | Verifikasi timestamp provider terautentikasi; pembayaran tepat waktu dapat diterima secara idempoten, pembayaran yang benar-benar terlambat/ambigu masuk rekonsiliasi dan tidak mengaktifkan Booking otomatis |
+| Idempotency key duplikat, payload sama | Kembalikan hasil logis pertama |
+| Key sama, payload berbeda | Conflict deterministik |
+| Kapasitas habis sebelum commit | Rollback; tidak ada Booking/evidence claim parsial |
+| Storage/scanner tidak tersedia | Fail closed; pertahankan state retryable jika aman |
+| Transaksi DB gagal | Rollback seluruh fakta Booking; tidak ada attendance record |
+| Persistence konfirmasi Booking gagal | Rollback konfirmasi Booking dan fakta pembayaran bersama |
+| Perlombaan cleanup dengan claim | Protokol reservasi row memilih satu pemenang; objek yang sudah di-claim/Legal Hold tidak dihapus |
+| Worker crash | Retry Outbox dan rekonsiliasi; operasi idempoten |
 
-Required scheduled/reconciliation processes: expire abandoned contexts, revoke unused upload capabilities, clean expired unclaimed exact object versions, retry failed deletion, detect orphan objects/rows, reconcile scanner jobs, and reconcile outbox delivery. Each worker must be idempotent, observable, bounded, and auditable.
+Proses terjadwal/rekonsiliasi SG-001: expire checkout context yang ditinggalkan, bersihkan context/slot teknis yang kedaluwarsa sesuai retensi, deteksi row yatim, dan rekonsiliasi delivery Outbox. Cleanup upload object, upload capability, dan scanner job untuk bukti pembayaran/media mengikuti worker SG-008; bukan lifecycle upload identitas checkout. Setiap worker harus idempoten, dapat diamati, memiliki batas retry, dan dapat diaudit.
 
-## 11. Observability and operational runbooks
+## 11. Observability dan runbook operasional
 
-Record correlation IDs, context/Booking references, safe state transitions, retry counts, and provider-neutral error codes. Never record participant PII or raw evidence identifiers in general telemetry.
+Catat correlation ID, referensi context/Booking, transisi state aman, jumlah retry, dan kode error provider-neutral. Jangan mencatat PII peserta atau identifier evidence mentah pada telemetry umum.
 
-Runbooks must cover: scanner outage, storage outage, stuck upload, context abuse, encryption-key unavailability/rotation, failed evidence deletion, outbox backlog, capacity conflict, payment verification retry, and manifest read/query failure and Booking/Payment transaction rollback. Define alert thresholds and on-call ownership before production.
+Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak tersedia/rotasi, Outbox backlog, konflik kapasitas, retry verifikasi pembayaran, serta kegagalan query/read manifest dan rollback transaksi Booking/Payment. Gangguan storage/scanner, upload macet, dan penghapusan asset ditangani melalui runbook media SG-008; Restricted Evidence generik bukan prasyarat checkout NUN V1. Threshold alert dan kepemilikan on-call harus ditetapkan sebelum production.
 
-## 12. Implementation sequence and Definition of Ready
+## 12. Urutan implementasi dan Kriteria Kesiapan
 
-1. Close NUN operational/business gates in §13.
-2. Verify frozen schema/API/permission contracts against current `main`; do not alter them silently.
-3. Provision and verify encryption/key-management, private Restricted Evidence storage, scanner, and deletion capability.
-4. Implement context and participant-intake application services.
-5. Implement Restricted Evidence adapter/worker lifecycle and claim/cleanup.
-6. Implement Open Trip checkout transaction.
-7. Implement Private Trip Offer acceptance using the same invariants.
-8. Implement payment submission/verification integration and confirmed-Booking manifest read model.
-9. Implement observability, reconciliation workers, and operational runbooks.
-10. Complete all unit, PostgreSQL, adapter, API, security, concurrency, browser, and E2E tests before activation.
+Urutan berikut hanya boleh dimulai setelah audit Docs-First seluruh modul dan spesifikasi lintas modul ditutup serta implementasi runtime mendapat otorisasi.
 
-A runtime PR is Ready only when it references the exact API routes/DTOs, transaction/lock order, permission IDs, schema constraints, error codes, audit/outbox behavior, tests, and rollback behavior it implements.
+1. Verifikasi materi onboarding dan konfigurasi aktivasi yang relevan pada §13; item tersebut bukan keputusan desain bisnis yang masih terbuka.
+2. Verifikasi kontrak schema/API/permission yang telah ditetapkan terhadap `main`; jangan mengubahnya secara diam-diam.
+3. Provisioning dan verifikasi enkripsi/key management untuk NIK/PII serta secret/cookie checkout. Restricted Evidence storage/scanner bukan prasyarat SG-001 NUN V1.
+4. Implementasikan checkout context dan participant-slot application service untuk pengumpulan data peserta langsung dalam satu sesi; tidak ada participant-intake token, invitation link, atau upload identitas.
+5. Tidak ada adapter/worker Restricted Evidence pada checkout SG-001. Upload bukti pembayaran dan lifecycle MediaAsset/MediaAssetUploadIntent mengikuti implementasi SG-008.
+6. Implementasikan transaksi checkout Open Trip.
+7. Implementasikan penerimaan Private Trip Offer dengan invariant yang sama.
+8. Implementasikan submission/verifikasi pembayaran dan read model manifest Booking terkonfirmasi.
+9. Implementasikan observability, worker rekonsiliasi, dan runbook operasional.
+10. Selesaikan unit test, PostgreSQL, adapter, API, security, concurrency, browser, dan E2E sebelum aktivasi.
 
-## 13. NUN / product-owner gates — do not assume
+PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permission ID, schema constraint, error code, perilaku audit/outbox, pengujian, dan rollback yang diimplementasikannya secara tepat.
 
-| Gate | Current documentation status | Required closure |
+## 13. Gerbang NUN / pemilik produk — jangan diasumsikan
+
+| Gerbang | Status dokumentasi saat ini | Penutupan yang diperlukan |
 |---|---|---|
-| WNI-only tenant policy | NUN V1 is WNI-only; shared Core schema remains nationality-neutral and must not infer nationality from NIK/KTP | Enforce tenant policy; any additional manual check is an operational go-live item |
-| Refund policy publication | Participant cancellation/refund policy remains open; operator cancellation outcome is defined | NUN supplies approved customer-facing policy/version before paid production checkout |
-| Booking/payment expiry and late payment | 15-minute payment-instruction expiry and no-auto-reactivation reconciliation are confirmed; H-3 no-response treatment remains temporary | Implement server deadline, capacity release, provider timestamp reconciliation; final H-3 policy remains NUN-owned |
-| DP balance due H-3 | H-3 confirmed. Temporary assumption: unpaid + no response = no-show/no refund; reachable participant outcome is pending NUN | Keep policy configurable; do not hard-code reachable-participant consequence before NUN approval |
-| Destination SIMAKSI mapping | Gender code vocabulary is fixed | NUN confirms destination-specific permit form mapping and accepted booking-code format |
-| Payment methods | Manual transfer/evidence verification baseline; provider methods are future integrations | NUN confirms launch methods and reconciliation responsibility |
-| Sensitive-data retention | Technical controls specified; business/legal retention schedule not finalized | NUN approves retention duration, deletion triggers, and legal-hold owner |
-| Booking access after checkout | API requires verified access context; exact customer-facing recovery/support journey must follow API contract | Confirm support procedure without introducing OTP or participant intake links |
+| Policy WNI-only | NUN V1 hanya menerima WNI; schema Core tetap nationality-neutral dan tidak boleh menyimpulkan kewarganegaraan dari NIK/KTP | Terapkan policy instalasi; pemeriksaan manual tambahan, bila ada, merupakan prosedur operasional sebelum go-live |
+| Publikasi refund policy | Kebijakan peserta telah ditetapkan; versi policy harus disimpan sebagai snapshot | ZiroCraft membangun publikasi/snapshot policy; NUN menyediakan konten final untuk ditampilkan sebelum checkout berbayar production |
+| Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; forfeiture H-3 per peserta juga sudah ditetapkan Owner | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider, dan forfeiture H-3 berdasarkan ledger alokasi peserta |
+| Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat. Tidak diperlukan keputusan bisnis tambahan dari NUN. |
+| Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
+| Retensi data sensitif | Kontrol teknis sudah ditentukan; jadwal retensi bisnis/hukum belum difinalkan | NUN menetapkan durasi retensi, pemicu penghapusan, dan pemilik Legal Hold yang menjadi tanggung jawabnya |
+| Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
 
-These gates do not authorize inventing new schema fields or reopening closed decisions. Record closure in the living decision register through a separate approved change.
+Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membuka kembali keputusan yang sudah CLOSED. Catat penutupan pada register keputusan aktif melalui perubahan terpisah yang disetujui.
 
-## 14. Acceptance evidence required before release
+## 14. Bukti penerimaan wajib sebelum rilis
 
-- Exact participant count and required-field validation, including age boundary and NIK leading zero preservation.
-- Booker attestation server timestamp/version and tamper rejection.
-- Context cookie, Origin/CSRF, rate-limit, expiry, slot-binding, and cross-context negative tests.
-- CLEAN-only exact-object evidence claim, scanner provenance, MIME/checksum/size verification, and KTP_FRONT-only behavior.
-- Encryption/decryption, masking, permission separation, reason/step-up, audit redaction, key rotation and recovery evidence.
-- PostgreSQL transaction rollback, capacity race, idempotency, duplicate request, evidence claim/cleanup race, and lock-order tests.
-- Open Trip and Private Trip Offer acceptance end-to-end.
-- Payment stage/amount boundary, verification, duplicate/late submission, and atomic Booking/payment confirmation rollback tests.
-- Outbox/worker retry, reconciliation, retention/legal hold, and operational runbook exercises.
-- No production-readiness claim until actual provider, target database, security, and operational evidence exists.
+- Validasi jumlah peserta dan field wajib secara tepat, termasuk batas usia dan pelestarian angka nol NIK di depan.
+- Timestamp/versi Booker attestation dari server dan penolakan manipulasi.
+- Pengujian cookie context, Origin/CSRF, rate limit, expiry, slot binding, dan kasus negatif lintas context.
+- Validasi dan enkripsi NIK; tidak ada claim evidence KTP.
+- Bukti enkripsi/dekripsi, masking, pemisahan permission, reason/step-up, redaksi audit, rotasi dan pemulihan kunci.
+- Pengujian PostgreSQL untuk rollback transaksi, race kapasitas, idempotency, request duplikat, race claim/cleanup evidence, dan urutan lock.
+- Pengujian end-to-end penerimaan Open Trip dan Private Trip Offer.
+- Pengujian batas tahap/nominal pembayaran, verifikasi, submission duplikat/terlambat, serta rollback atomik konfirmasi Booking/pembayaran.
+- Latihan Outbox/worker retry, rekonsiliasi, retensi/Legal Hold, dan runbook operasional.
+- Tidak ada klaim kesiapan production sampai bukti provider aktual, database target, keamanan, dan operasi tersedia.
 
-## 15. Related documents
+## 15. Dokumen terkait
 
-- [SG-001 Design V1](./sg-001-booking-public-checkout-design.md)
-- [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md)
-- [Booking and Payment API Contract](../api/api-contracts-booking-payment-v1.md)
-- [Backend Authorization Matrix](./backend-authorization-matrix.md)
-- [Backend Module Integration Contracts](./backend-module-integration-contracts.md)
-- [Backend Testing Specification](./backend-testing-specification.md)
-- [Client Decision Register](../business/client-decisions-and-open-items.md)
-- [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md)
+- [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
+- [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md)
+- [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md)
+- [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
+- [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md)
+- [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
+- [Register Keputusan Klien](../business/client-decisions-and-open-items.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)

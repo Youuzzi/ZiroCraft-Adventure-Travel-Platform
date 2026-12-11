@@ -1,233 +1,317 @@
-# SG-001 / SG-008 Frontend Integration Specification V1
+# SG-001 / SG-008 — Spesifikasi Integrasi Frontend V1
 
-> Status: **DOCUMENTATION BASELINE — FRONTEND APPLICATION NOT PRESENT IN THIS REPOSITORY BASELINE.** This is a client-integration contract for the future NUN website/Admin frontend. It defines required user-visible behavior and API interactions; it does not prescribe a visual design system or claim any frontend implementation exists.
+> Status: **baseline dokumentasi; aplikasi frontend belum tersedia pada baseline repository ini.** Dokumen ini merupakan kontrak integrasi untuk website publik dan Admin NUN di masa depan. Dokumen menetapkan perilaku pengguna dan interaksi API yang diwajibkan; dokumen ini bukan bukti bahwa frontend sudah diimplementasikan.
+>
+> ZiroCraft bertanggung jawab merancang UI/UX. Referensi visual dan pengalaman pengguna menggunakan TigaDewa Adventure sebagai acuan; NUN tidak diminta merancang sitemap, struktur halaman, atau sistem visual. Konten bisnis seperti profil, foto, paket, itinerary, dan galeri dikelola NUN melalui CMS.
 
-## 1. Authority and scope
+## 1. Otoritas dan cakupan
 
-This document is subordinate to:
-- [SG-001 Design V1](./sg-001-booking-public-checkout-design.md)
-- [Restricted Evidence and Checkout Upload Contract](./restricted-evidence-and-checkout-upload-contract.md)
-- [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md)
-- [Booking/Payment API Contract](../api/api-contracts-booking-payment-v1.md)
-- [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md)
-- [Backend Authorization Matrix](./backend-authorization-matrix.md)
-- [Backend Testing Specification](./backend-testing-specification.md)
+Dokumen ini tunduk pada:
+- [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
+- [Kontrak Input NIK dan Perlindungan Identitas](./restricted-evidence-and-checkout-upload-contract.md)
+- [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
+- [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
+- [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
+- [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
+- [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 
-The API contract is authoritative for routes, DTOs, permissions, and error codes. The UI must not invent endpoints or client-side business rules that conflict with it.
+Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error code. UI tidak boleh mengarang endpoint atau aturan bisnis sisi client yang bertentangan dengan kontrak tersebut.
 
-## 2. Shared frontend principles
+## 2. Prinsip frontend bersama
 
-- NUN public website branding and customer journey remain first-party. Do not send customers to a separate payment link or participant intake link.
-- Treat server responses as authoritative for price, capacity, eligibility, upload state, payment state, publication state, and permissions.
-- Never persist sensitive participant PII, NIK, KTP image bytes, health notes, signed upload targets, context credentials, or signed read URLs in localStorage, sessionStorage, analytics, browser logs, or error-report payloads.
-- Keep anonymous checkout context credentials in the server-issued Secure/HttpOnly cookie. JavaScript must not read or copy the credential.
-- All mutating requests include the required Origin/CSRF behavior and credentials policy. Frontend and API origins must be configured consistently.
-- Never send purpose, visibility, owner, scan status, object key, storage provider, or scanner result as authoritative client input.
-- Preserve stable server-issued slot/resource IDs when cards or rows are reordered.
-- Use accessible labels, keyboard navigation, focus management, announced validation errors, reduced-motion support, and clear loading/disabled states.
-- Never imply success before the server confirms it. Pending upload scan, pending payment verification, and Booking confirmation are distinct states.
+- Branding website publik NUN dan perjalanan pelanggan tetap first-party. Jangan mengarahkan pelanggan ke payment link terpisah atau participant intake link.
+- Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
+- Jangan menyimpan PII peserta, NIK, file identitas, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
+- Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
+- Semua mutasi cookie-capability mengirim `X-CSRF-Token` terikat pada capability utama yang mengotorisasi request, plus credentials dan exact Origin/Referer. Untuk Open Trip, `POST /public/checkout/contexts` tanpa cookie context adalah origin-only bootstrap dan response no-store mengembalikan token terikat pada cookie context; `POST /public/bookings` memakai token tersebut. Untuk Private Trip, `POST /public/private-trip-requests` adalah origin-only bootstrap dan response mengembalikan token terikat pada `PublicPrivateTripRequestAccessGrant`; `GET /public/private-trip-requests/current` mengembalikan token yang sama no-store untuk reload. Checkout-context creation/accept/decline pada Private Trip memakai token Request grant, sementara checkout context tetap wajib sebagai binding Offer. Token disimpan hanya di memory dan tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
+- Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
+- Pertahankan ID slot/resource stabil dari server ketika kartu atau baris diurutkan ulang.
+- Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
+- Jangan menampilkan keberhasilan sebelum server mengonfirmasikannya. Scan unggahan yang masih pending, verifikasi pembayaran yang masih pending, dan konfirmasi Booking merupakan state yang berbeda.
 
-## 3. SG-001 public checkout journey
+## 3. Perjalanan checkout publik SG-001
 
-### 3.1 Entry and checkout context
-1. Customer selects an eligible Open Trip Departure or enters a valid Private Trip Offer acceptance journey.
-2. Website displays authoritative participant count and required checkout details.
-3. Frontend calls `POST /public/checkout/contexts` with exactly one typed target and participant count.
-4. Server sets the protected checkout context cookie and returns opaque context/slot identifiers.
-5. Frontend keeps slot IDs in in-memory checkout state and associates each form card with its slot. Reordering cards must not change the binding.
-6. If target or participant count changes, discard the old context through the documented lifecycle and create a new one. Do not mutate the existing context's target/count locally.
+### 3.1 Masuk dan membuat checkout context
 
-### 3.2 Booker form
-Collect required legal name, WhatsApp number, and email. Display format guidance and inline validation, but submit canonical values according to API contract. The Booker is the person placing the order; do not merge Booker fields into participant records.
+1. Pelanggan memilih Departure Open Trip yang memenuhi syarat atau masuk ke perjalanan penerimaan Private Trip Offer yang valid.
+2. Website menampilkan jumlah peserta otoritatif dan rincian checkout yang diwajibkan.
+3. Untuk Open Trip, frontend memanggil `POST /public/checkout/contexts` sebagai origin-only bootstrap (belum ada cookie context) dengan tepat satu typed target dan jumlah peserta. Untuk Private Trip Offer, request harus menyertakan `PublicPrivateTripRequestAccessGrant` dan `X-CSRF-Token` yang diperoleh dari Request.
+4. Server menetapkan cookie checkout context yang dilindungi dan mengembalikan identifier context/slot yang opaque; Open Trip response juga mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip tetap memakai token Request grant.
+5. Frontend menyimpan ID slot hanya pada state checkout dalam memori dan menghubungkan setiap kartu formulir ke slot tersebut. Pengurutan ulang kartu tidak boleh mengubah binding.
+6. Jika target atau jumlah peserta berubah, buang context lama melalui lifecycle yang didokumentasikan dan buat context baru. Jangan mengubah target/jumlah context lama hanya di sisi client.
 
-### 3.3 Participant forms
-Render one distinct form section per participant slot. Collect all required participant fields before submission:
-- Legal name as KTP.
-- Date of birth (Indonesian display format DD/MM/YYYY; API date format per contract).
-- NIK as text input, not numeric input; preserve leading zeroes and prevent scientific notation.
-- Gender choices displayed as `Laki-laki` and `Perempuan`, submitted as `MALE` and `FEMALE`.
-- Participant WhatsApp number, KTP address, and official hiking/SIMAKSI booking code. Booker WhatsApp/email are collected separately.
-- Emergency contact name, relationship, and phone.
-- Optional health/allergy notes according to the canonical contract.
+#### 3.1.1 Akses Booking setelah checkout
 
-Display WNI-only and minimum-age-17 eligibility before final submission. Do not add a nationality selector, passport field, guardian/minor flow, or participant self-confirmation. Do not describe NIK/KTP as an automated nationality verification.
+- Setelah `POST /public/bookings` atau penerimaan Private Trip Offer berhasil, server menerbitkan cookie `PublicBookingAccessGrant` melalui `Set-Cookie`. Browser mengirim cookie otomatis pada request dengan credentials yang diizinkan.
+- Cookie bersifat host-only, Secure, HttpOnly, SameSite=Lax, dan dibatasi path untuk satu Booking. JavaScript tidak membaca, menyimpan, menyalin, atau mengirim nilai cookie secara manual.
+- `bookingReference` hanya locator; frontend tidak boleh menganggap reference sebagai credential.
+- Halaman ringkasan Booking, instruksi pembayaran, upload bukti, dan submission pembayaran hanya dapat diakses dengan cookie grant yang valid. Jangan menampilkan PII lengkap peserta kepada Booker.
+- Jika response checkout hilang, frontend boleh mengulang request dengan Idempotency-Key dan payload yang sama selama checkout context cookie masih valid; backend dapat menerbitkan ulang cookie tanpa membuat Booking kedua.
+- Jika cookie hilang/kedaluwarsa, tampilkan instruksi untuk menghubungi kanal resmi NUN. Jangan membuat OTP, magic link, password, atau public recovery flow.
+### 3.2 Form Booker
 
-### 3.4 KTP_FRONT upload
-- Show only the front-side KTP upload control.
-- Accept JPEG/PNG up to the single configured 10 MiB limit. HEIC must not be offered while disabled.
-- Create an upload intent for the exact context and participant slot. Upload directly only to the returned short-lived write-only target using required headers.
-- Call completion endpoint after transfer; poll/read safe status using the API contract.
-- Display states: selecting, uploading, verifying, scanning, clean/ready, rejected, retryable error, expired.
-- The participant cannot submit checkout until every participant slot has a CLEAN KTP_FRONT intent.
-- Do not preview or expose a permanent private file URL. Any local preview must be transient and revoked when no longer needed.
-- On rejection/error/expiry, explain the safe next action and create a new intent only through the documented API flow. Never reuse an intent for another participant.
-- A successful browser transfer is not a successful scan or completed Booking.
+Kumpulkan nama lengkap sesuai KTP, nomor WhatsApp, dan email. Tampilkan panduan format serta validasi langsung, tetapi kirim nilai kanonis sesuai kontrak API. Booker adalah orang yang melakukan pemesanan; jangan menggabungkan field Booker ke record peserta.
 
-### 3.5 Booker attestation and review
-- Display the canonical Booker-level attestation text/version supplied by product/API contract.
-- Require an explicit affirmative action before submission.
-- Do not ask every participant to confirm individually.
-- Show a final review of participant count, non-sensitive summary, selected trip/package/add-ons, and server-quoted price. Avoid echoing full NIK, full address, health notes, or KTP image in the review screen.
-- Frontend does not create timestamps or attestation version values.
+### 3.3 Form peserta
 
-### 3.6 Open Trip submit
-- Submit one `POST /public/bookings` with the required Idempotency-Key and exact participant count, participant slot IDs, CLEAN upload intent IDs, Booker data, participant data, attestation boolean, and selected payment plan according to API contract.
-- Prevent accidental double-submit while request is in flight, but rely on server idempotency for retries/reloads.
-- If response is lost, retry with the same idempotency key and same logical payload; do not generate a new key for an uncertain submission.
-- On success, navigate to the first-party Booking/payment page using the safe response route/reference and verified access context established by the backend.
-- Show Booking as PENDING_PAYMENT until server reports otherwise. Never show CONFIRMED merely because checkout succeeded.
+Tampilkan satu bagian formulir terpisah untuk setiap participant slot. Kumpulkan seluruh field wajib sebelum pengiriman:
 
-### 3.7 Private Trip Offer acceptance
-- Preserve verified Offer-recipient context and bind checkout context to the exact Offer.
-- Show immutable Offer terms, schedule, price, participant count, and expiry from the server.
-- Collect Booker and one form per participant, KTP_FRONT per participant, and one Booker-level attestation.
-- Submit through the canonical Offer acceptance endpoint using the same idempotency behavior.
-- Do not create a separate Request or public Booking before successful acceptance. Show conversion outcome only after server success.
+- Nama lengkap sesuai KTP.
+- Tanggal lahir (format tampilan Indonesia DD/MM/YYYY; format tanggal API mengikuti kontrak).
+- NIK sebagai input teks, bukan input angka; pertahankan angka nol di depan dan cegah notasi ilmiah.
+- Pilihan gender ditampilkan sebagai `Laki-laki` dan `Perempuan`, lalu dikirim sebagai `MALE` dan `FEMALE`.
+- Nomor WhatsApp peserta, alamat terdaftar yang diperlukan untuk SIMAKSI, dan kode booking pendakian/SIMAKSI resmi. WhatsApp/email Booker dikumpulkan secara terpisah.
+- Nama, hubungan, dan nomor telepon kontak darurat.
+- Catatan kesehatan/alergi opsional sesuai kontrak kanonis.
 
-## 4. SG-001 payment journey
+Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman akhir. Jangan menambahkan pemilih kewarganegaraan, field paspor, alur wali/minor, atau konfirmasi mandiri peserta. Jangan menyebut NIK/KTP sebagai verifikasi kewarganegaraan otomatis.
 
-- Payment remains within the NUN website's Booking experience.
-- Render payment instructions only from the verified Booking access context and server response; do not expose bank configuration to unverified callers.
-- Support the current V1 plan vocabulary: FULL 100%, or one aggregate Booking-level DP payment of 50%, 60%, or 70% followed by one final payment of the entire remaining balance. No third installment and no participant-level payment allocation/status.
-- Display expected stage amount, aggregate amount received/verified, outstanding Booking balance, and due date only when returned by the server. Do not show or infer payment status per participant.
-- Render Booking lifecycle status and PaymentObligation status separately. A Booking may be `CONFIRMED` while its PaymentObligation is `PARTIALLY_PAID` until the remaining balance is paid by H-3. `UNPAID`, `PARTIALLY_PAID`, and `PAID` describe the aggregate Booking obligation, not individual participants.
-- Render the fixed DP choices 50%, 60%, and 70% through a percentage stepper with 10-point increments alongside FULL 100%. Submit `depositPercentage` only; do not send a client-calculated `depositAmount` or allow arbitrary percentages. Display the backend-calculated nominal and remaining balance. Render the server-provided expected amount.
-- For initial `FULL`/`DEPOSIT` payment instructions, display the server-provided `validUntil` timestamp and derive the 15-minute countdown from it. `validUntil` is an ISO 8601 UTC server value; the countdown is display-only and cannot extend or decide the deadline. Reissued instructions/payment-method selection must not reset it. The 15-minute rule does not apply to a later `BALANCE` instruction.
-- If the deadline is reached without a verified timely payment, stop presenting the instruction as payable, refresh Booking/payment status from the API, and show the expired state with a clear restart/contact-support path. Do not create a new instruction, reacquire capacity, or reactivate the expired Booking from the browser.
-- When the deadline passes, refresh payment-instructions/Booking state. Render `bookingStatus=EXPIRED` with no active instructions when returned by the server; do not infer expiry locally. A provider callback may arrive after the displayed deadline: render the backend's authoritative reconciliation/confirmed state and never infer lateness solely from webhook delivery time. Customer-entered transfer timestamps are not authoritative.
-- Payment proof upload uses the Payment domain endpoint and server-derived PAYMENT_PROOF purpose. Do not reuse KTP upload UI state or Restricted Evidence APIs.
-- Show proof transfer, scan, submission, verification, accepted/rejected/exception states distinctly.
-- A submitted proof is not a recognized payment and does not confirm Booking.
-- Show CONFIRMED only after backend reports confirmation. If confirmation is pending Operations registration, show a neutral processing state and poll/read status through supported API. Keep the Booking status and aggregate PaymentObligation status visible as separate values.
-- Do not introduce hosted checkout redirects, external payment links, or participant intake links.
+### 3.4 Input NIK tanpa unggahan KTP
 
-## 5. SG-001 error and recovery behavior
+- Sediakan input NIK sebagai teks untuk setiap peserta; jangan gunakan input numerik yang mengubah angka nol di depan atau notasi ilmiah.
+- Validasi format 16 digit di frontend untuk umpan balik awal dan ulangi validasi otoritatif di backend.
+- Tidak ada kontrol unggah, preview, upload intent, temporary object, scanner, status CLEAN, atau pemanggilan Restricted Evidence untuk KTP.
+- Masking NIK pada tampilan setelah disimpan; jangan menampilkan nilai penuh kecuali melalui alur permission PII yang memang diperlukan.
+- NUN V1 menggunakan Midtrans untuk pembayaran pelanggan. Tidak ada kontrol unggah bukti transfer, PAYMENT_PROOF upload intent, scan, atau PaymentSubmission pada checkout maupun halaman pembayaran pelanggan. Tampilkan instruksi dan status pembayaran yang dikembalikan server.
 
-| API/domain outcome | UI behavior |
+### 3.5 Booker attestation dan pemeriksaan akhir
+
+- Tampilkan teks/versi Booker-level attestation kanonis yang disediakan kontrak produk/API.
+- Wajibkan tindakan persetujuan eksplisit sebelum pengiriman.
+- Jangan meminta setiap peserta melakukan konfirmasi sendiri.
+- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, trip/package/add-on yang dipilih, dan harga dari server. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
+- Frontend tidak membuat timestamp atau nilai versi attestation.
+
+### 3.6 Pengiriman Open Trip
+
+- Kirim satu `POST /public/bookings` dengan Idempotency-Key dan `X-CSRF-Token` yang sesuai cookie authority, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, boolean attestation, dan payment plan sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
+- Cegah pengiriman ganda yang tidak disengaja saat request berjalan, tetapi tetap andalkan idempotency server untuk retry/reload.
+- Jika response hilang, ulangi dengan idempotency key, payload logis, cookie authority, dan `X-CSRF-Token` yang sama; jangan membuat key baru untuk pengiriman yang hasilnya belum diketahui.
+- Jika berhasil, arahkan ke halaman Booking/pembayaran first-party menggunakan route/reference aman dari response dan verified access context yang ditetapkan backend.
+- Tampilkan Booking sebagai PENDING_PAYMENT sampai server menyatakan status lain. Checkout berhasil tidak berarti Booking otomatis CONFIRMED.
+
+### 3.7 Penerimaan Private Trip Offer
+
+- Pertahankan konteks penerima Offer yang telah diverifikasi. `GET /public/private-trip-requests/current` mengembalikan `csrfToken` no-store yang terikat pada Request grant; token disimpan di memory dan dikirim melalui `X-CSRF-Token` pada create checkout context, accept, atau decline. Ikat checkout context pada Offer yang tepat.
+- Tampilkan terms, jadwal, harga, jumlah peserta, dan expiry Offer yang immutable dari server.
+- Kumpulkan data Booker, satu formulir setiap peserta termasuk NIK, dan satu Booker-level attestation.
+- Kirim melalui endpoint penerimaan Offer kanonis dengan `X-CSRF-Token` Request grant, checkout context cookie yang sesuai, dan perilaku idempotency yang sama.
+- Jangan membuat Request atau Booking publik terpisah sebelum penerimaan berhasil. Tampilkan hasil konversi hanya setelah server mengonfirmasi keberhasilan.
+
+## 4. Perjalanan pembayaran SG-001
+
+- Pembayaran tetap berlangsung dalam pengalaman Booking pada website NUN.
+- Tampilkan instruksi pembayaran hanya berdasarkan verified Booking access context dan response server; jangan membuka konfigurasi rekening kepada pemanggil yang belum terverifikasi.
+- Dukung kosakata payment plan V1: FULL 100%, atau satu pembayaran DP agregat tingkat Booking tepat 50%, lalu satu kali pelunasan seluruh sisa kewajiban. Tidak ada cicilan ketiga. Tampilan pelanggan hanya menyajikan status dan nominal agregat Booking; ledger alokasi internal per peserta tetap digunakan backend untuk paid-share, saldo, refund, dan forfeiture, tetapi tidak diekspos sebagai status pembayaran individual kepada pelanggan.
+- Tampilkan nominal tahap yang diharapkan, jumlah agregat yang diterima/terverifikasi, saldo Booking, dan tanggal jatuh tempo hanya jika dikembalikan server. Jangan menampilkan atau menyimpulkan status pembayaran per peserta.
+- Tampilkan lifecycle Booking dan status PaymentObligation secara terpisah. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai sisa saldo dilunasi maksimal H-3. `UNPAID`, `PARTIALLY_PAID`, dan `PAID` menjelaskan kewajiban agregat Booking, bukan peserta individual.
+- Tampilkan hanya dua pilihan: FULL 100% atau DP 50%. Tidak ada pemilih persentase DP. Kirim `paymentPlan` saja; jangan mengirim `depositPercentage` atau `depositAmount`. Tampilkan nominal DP dan sisa saldo hasil kalkulasi backend.
+- Untuk instruksi pembayaran awal `FULL`/`DEPOSIT`, tampilkan timestamp `validUntil` dari server dan hitung mundur 15 menit darinya. `validUntil` adalah nilai ISO 8601 UTC dari server; hitung mundur hanya untuk tampilan dan tidak dapat memperpanjang atau menentukan tenggat. Penerbitan ulang instruksi/pemilihan metode pembayaran tidak boleh mengatur ulang tenggat. Aturan 15 menit tidak berlaku untuk instruksi `BALANCE` berikutnya.
+- Jika tenggat tercapai tanpa pembayaran tepat waktu yang terverifikasi, hentikan tampilan instruksi sebagai instruksi yang masih dapat dibayar, muat ulang status Booking/pembayaran dari API, dan tampilkan state kedaluwarsa dengan arahan mulai ulang/menghubungi dukungan. Jangan membuat instruksi baru, mengambil kapasitas kembali, atau mengaktifkan ulang Booking kedaluwarsa dari browser.
+- Saat tenggat lewat, muat ulang state instruksi pembayaran/Booking. Tampilkan `bookingStatus=EXPIRED` tanpa instruksi aktif hanya jika server mengembalikannya; jangan menyimpulkan expiry secara lokal. Callback provider dapat diterima setelah tenggat yang terlihat di layar: tampilkan state rekonsiliasi/konfirmasi otoritatif dari backend dan jangan menyimpulkan keterlambatan hanya dari waktu webhook diterima. Timestamp transfer yang dimasukkan pelanggan bukan bukti otoritatif.
+- Pembayaran pelanggan NUN V1 diproses melalui Midtrans; frontend tidak menyediakan upload bukti pembayaran atau PaymentSubmission.
+- Bedakan instruksi pembayaran, status provider, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
+- Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya Operations attendance registration; peserta terkonfirmasi menjadi sumber read model manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
+- Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
+
+## 5. Perilaku error dan pemulihan SG-001
+
+| Hasil API/domain | Perilaku UI |
 |---|---|
-| Context expired/revoked | Explain checkout expired; restart context and re-enter required data safely |
-| Context/slot mismatch | Stop submission; do not silently remap uploads |
-| Participant validation error | Associate field errors with correct slot; preserve non-sensitive form state in memory |
-| Age ineligible | Explain V1 age rule without exposing server internals |
-| Upload pending scan | Keep checkout blocked; show processing and retry/poll |
-| Upload rejected | Explain file requirements; allow a new intent |
-| Rate limited | Respect Retry-After when provided; avoid aggressive retry |
-| Capacity/price changed | Refresh authoritative availability/quote and ask customer to review changes |
-| Idempotency conflict | Stop automatic retry; show recoverable support error |
-| Payment pending verification | Show submitted/pending, not paid |
-| Payment instruction expired | Stop payment CTA for that instruction; refresh authoritative status and show expired/restart guidance without automatic Booking reactivation |
-| Late/ambiguous provider payment | Show reconciliation/pending-support state returned by server; never show paid/confirmed based only on client timer or transfer claim |
-| Generic server error | Show correlation reference; never echo PII or raw provider errors |
+| Context kedaluwarsa/dicabut | Jelaskan checkout kedaluwarsa; mulai ulang context dan masukkan kembali data wajib secara aman |
+| Context/slot tidak cocok | Hentikan pengiriman; jangan memetakan ulang data formulir peserta ke slot lain secara diam-diam |
+| Error validasi peserta | Hubungkan error field ke slot yang tepat; pertahankan state formulir non-sensitif di memori |
+| Usia tidak memenuhi syarat | Jelaskan aturan usia V1 tanpa membuka detail internal server |
+| NIK tidak valid | Tampilkan validasi format 16 digit pada peserta yang tepat; jangan mengirim payload sampai diperbaiki |
+| Rate limited | Ikuti Retry-After bila diberikan; hindari retry agresif |
+| Kapasitas/harga berubah | Muat ulang ketersediaan/quote otoritatif dan minta pelanggan meninjau perubahan |
+| Konflik idempotency | Hentikan retry otomatis; tampilkan error dukungan yang dapat ditindaklanjuti |
+| Pembayaran menunggu verifikasi | Tampilkan terkirim/menunggu, bukan lunas |
+| Instruksi pembayaran kedaluwarsa | Hentikan CTA pembayaran untuk instruksi itu; muat ulang status otoritatif dan tampilkan arahan kedaluwarsa/mulai ulang tanpa mengaktifkan Booking otomatis |
+| Pembayaran provider terlambat/ambigu | Tampilkan state rekonsiliasi/dukungan dari server; jangan menampilkan lunas/confirmed hanya berdasarkan timer client atau klaim transfer |
+| Error server umum | Tampilkan correlation reference; jangan mengulang PII atau error provider mentah |
 
-Do not persist sensitive form values across browser restart. If a refresh loses in-memory data, the UI may restart checkout context; it must not invent a recovery token or store the context credential in JavaScript-accessible storage.
+Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh menghilangkan data dalam memori, UI boleh memulai ulang checkout context; UI tidak boleh mengarang recovery token atau menyimpan credential context pada storage yang dapat dibaca JavaScript.
 
-## 6. SG-008 Admin media integration
+## 6. Integrasi CMS Team & Guide Profile
 
-### 6.1 CMS media library
-- CMS media UI calls only CMS-specific list/read/upload/complete/attach routes.
-- The server assigns `CMS_CONTENT`; UI does not send purpose or visibility as a trusted field.
-- Show only assets returned to the CMS actor under CMS permission and resource scope.
-- Upload JPEG/PNG within the server-provided policy. Show progress, verification, scan status, and actionable errors.
-- A CLEAN asset may still be PRIVATE or unattached; do not equate CLEAN with publishable/public.
-- Preview must use a short-lived authorized delivery response, not a storage key or permanent bucket URL.
-- Attach media only through the CMS resource/revision workflow. Display usage role and publication status returned by server.
+### 6.1 Website publik
 
-### 6.2 Catalog media library
-- Catalog uses Catalog-specific routes and receives only `CATALOG_CONTENT`.
-- Never reuse CMS list endpoints or allow cross-domain selection.
-- Attach to the correct Catalog entity/revision and usage role.
-- Public availability depends on CLEAN + PUBLIC + current published revision and allowed usage role.
+- `/team` memanggil `GET /public/team-members`; filter hanya menampilkan kategori yang tersedia dari hasil published dan pagination mengikuti cursor/metadata server.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender published snapshot, media delivery reference yang sah, serta `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi dibaca dari field `social.instagramUrl`, `social.tiktokUrl`, `contact.email`, dan `contact.whatsappNumber` pada `GET /public/site` published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
+- Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
+- Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
 
-### 6.3 Payment, Refund, and Finance attachments
-- These are separate domain flows, not part of the CMS media library.
-- Payment uses PAYMENT_PROOF; Refund uses REFUND_PROOF; Finance uses EXPENSE_ATTACHMENT. Purpose and RESTRICTED visibility are server-derived.
-- UI displays safe metadata and scan state, never public preview or permanent URL.
-- Binary read requires the specific permission and resource scope. Metadata visibility does not imply file-read permission.
-- A source association is not shown as complete until the server confirms the one-time claim.
-- Restricted Evidence/KTP is not part of any MediaAsset picker or media library.
+### 6.2 Admin `/cms/team-members`
 
-## 7. SG-008 upload and delivery states
+- Daftar, create, edit, reorder, publish, unpublish, dan archive memakai endpoint serta permission eksplisit pada kontrak API. Hide/disable action di UI hanya affordance; backend tetap wajib menegakkan authorization.
+- Draft disimpan sebagai revision immutable baru dengan `expectedRevisionId`; konflik ditampilkan sebagai concurrency conflict dan tidak boleh overwrite diam-diam.
+- Preview memanggil `POST /admin/team-members/{id}/preview` dengan `revisionId`; memerlukan `cms.team_member.preview`, authenticated session, dan tidak membuka preview publik/shareable. Response `no-store`; UI tidak boleh memasukkan preview ke cache query publik. Foto draft hanya dirender melalui authorized Admin media preview reference berumur pendek; jangan menggunakan public delivery URL, storage key, atau URL bucket.
+- Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya asset CLEAN dapat di-attach. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima storage key/URL dari user.
+- `roleLabel`, statistik, credentials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan credentials terverifikasi oleh platform.
 
-| State | UI behavior |
+## 7. Integrasi media Admin SG-008
+
+### 7.1 Pustaka media CMS
+
+- UI media CMS hanya memanggil route list/read/upload/complete/attach khusus CMS.
+- Server menetapkan `CMS_CONTENT`; UI tidak mengirim purpose atau visibility sebagai field tepercaya.
+- Tampilkan hanya asset yang dikembalikan untuk actor CMS sesuai permission dan resource scope.
+- Unggah JPEG/PNG sesuai policy dari server. Tampilkan progress, verifikasi, status scan, dan error yang dapat ditindaklanjuti.
+- Asset CLEAN masih dapat berstatus PRIVATE atau belum terhubung; CLEAN tidak sama dengan dapat dipublikasikan/diakses publik.
+- Preview menggunakan response delivery berotorisasi dan berumur pendek, bukan storage key atau URL bucket permanen.
+- Hubungkan media hanya melalui workflow resource/revision CMS. Tampilkan usage role dan status publikasi dari server.
+
+### 7.2 Pustaka media Catalog
+
+- Catalog menggunakan route khusus Catalog dan hanya menerima `CATALOG_CONTENT`.
+- Jangan menggunakan ulang endpoint list CMS atau mengizinkan pemilihan lintas domain.
+- Hubungkan ke entity/revision Catalog dan usage role yang tepat.
+- Ketersediaan publik bergantung pada CLEAN + PUBLIC + revision publikasi aktif dan usage role yang diizinkan.
+
+### 7.3 Lampiran Payment, Refund, dan Finance
+
+- Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.
+- Pada NUN V1, Refund menggunakan REFUND_PROOF dan Finance menggunakan EXPENSE_ATTACHMENT; purpose dan visibility RESTRICTED ditetapkan server. PAYMENT_PROOF merupakan ekstensi generic pembayaran manual dan tidak aktif untuk pembayaran pelanggan NUN V1 yang memakai Midtrans.
+- UI menampilkan metadata aman dan status scan, bukan preview publik atau URL permanen.
+- Pembacaan binary memerlukan permission dan resource scope khusus. Hak melihat metadata tidak otomatis memberi hak membaca file.
+- Asosiasi sumber belum boleh ditampilkan selesai sampai server mengonfirmasi claim satu kali.
+- Restricted Evidence/KTP bukan bagian dari pemilih MediaAsset atau pustaka media mana pun.
+
+## 8. State unggahan dan delivery SG-008
+
+| State | Perilaku UI |
 |---|---|
-| AUTHORIZED | Upload target available; show expiry countdown if provided |
-| UPLOADED / PENDING_SCAN | Show processing; prevent attach/publish/financial claim where contract requires CLEAN |
-| CLEAN | Show verified/clean; continue only if purpose, owner, visibility, and resource state permit |
-| REJECTED | Block use; explain safe remediation; do not offer bypass |
-| QUARANTINED | Block use and public delivery; show restricted administrative state |
-| EXPIRED / REVOKED | Disable old target; create a new intent through domain route if still allowed |
-| DELETING / DELETED | Treat as unavailable; never restore as claimable |
-| MEDIA_SCAN_PENDING | Retry/poll according to server guidance; do not create source association |
-| Authorization denied | Do not reveal whether another domain's asset exists |
+| AUTHORIZED | Target unggah tersedia; tampilkan hitung mundur expiry bila diberikan |
+| UPLOADED / PENDING_SCAN | Tampilkan proses; cegah attach/publish/klaim keuangan jika kontrak mensyaratkan CLEAN |
+| CLEAN | Tampilkan terverifikasi/bersih; lanjut hanya jika purpose, owner, visibility, dan state resource mengizinkan |
+| REJECTED | Blokir penggunaan; jelaskan perbaikan yang aman; jangan sediakan bypass |
+| QUARANTINED | Blokir penggunaan dan delivery publik; tampilkan state administratif terbatas |
+| EXPIRED / REVOKED | Nonaktifkan target lama; buat intent baru melalui route domain jika masih diizinkan |
+| DELETING / DELETED | Perlakukan sebagai tidak tersedia; jangan pulihkan menjadi asset yang dapat di-claim |
+| MEDIA_SCAN_PENDING | Retry/poll sesuai arahan server; jangan membuat asosiasi sumber |
+| Authorization denied | Jangan mengungkap apakah asset domain lain tersedia |
 
-Public pages must handle missing/unavailable media gracefully. Do not cache a private or superseded asset in a public client cache. On publish/unpublish or media replacement, honor server cache invalidation/version behavior.
+Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Jangan menyimpan asset privat atau superseded pada cache publik client. Saat publish/unpublish atau penggantian media, ikuti perilaku cache invalidation/version dari server.
 
-## 8. Accessibility, privacy, and security
+## 9. Aksesibilitas, privasi, dan keamanan
 
-- Labels and instructions must identify each participant slot without exposing NIK in DOM IDs, analytics, or telemetry.
-- Announce asynchronous upload/scanning states to screen readers.
-- Provide keyboard-accessible upload, remove/retry, participant reorder, and review actions.
-- Avoid color-only status communication.
-- Clear transient object URLs and file references when the component unmounts or file changes.
-- Do not send participant values, KTP metadata, payment proof, or restricted asset details to analytics/session replay.
-- Do not log request bodies or attach raw API response payloads to client error reports.
-- Protect against stale tabs: server context expiry and idempotency remain authoritative.
-- Do not bypass API authorization by assuming a hidden button is sufficient security.
-- Respect server-provided permissions and errors; UI gating is usability only.
+- Label dan instruksi harus mengidentifikasi setiap participant slot tanpa menampilkan NIK pada DOM ID, analytics, atau telemetry.
+- Umumkan state unggahan/pemindaian asinkron kepada screen reader.
+- Sediakan pengurutan peserta, penghapusan/koreksi isian, dan pemeriksaan akhir yang dapat digunakan melalui keyboard. Media CMS/Catalog mengikuti kontrol unggah domain masing-masing; checkout tidak mengunggah evidence identitas atau bukti pembayaran pelanggan.
+- Jangan menyampaikan status hanya melalui warna.
+- Untuk komponen upload media, hapus object URL sementara dan referensi file ketika komponen dilepas atau file berubah.
+- Jangan mengirim nilai peserta, metadata identitas, data pembayaran, atau detail asset terbatas ke analytics/session replay.
+- Jangan mencatat request body atau melampirkan payload response API mentah pada laporan error client.
+- Lindungi tab lama: expiry context server dan idempotency tetap menjadi otoritas.
+- Jangan melewati otorisasi API dengan menganggap tombol tersembunyi sudah cukup sebagai kontrol keamanan.
+- Ikuti permission dan error dari server; pembatasan UI hanya untuk kemudahan penggunaan.
 
-## 9. Frontend component and state boundaries
+## 10. Batas komponen dan state frontend
 
-Suggested logical UI units:
+Unit UI logis yang disarankan:
 - CheckoutContextController
 - BookerForm
 - ParticipantSlotList / ParticipantForm
-- RestrictedKtpUpload
+- ParticipantNikField
 - BookerAttestation
 - CheckoutReview
 - PaymentStagePanel / PaymentProofUpload
 - CmsMediaLibrary / CmsMediaUploader
 - CatalogMediaLibrary / CatalogMediaUploader
-- RestrictedAttachmentPanel per owning domain
+- AttachmentPanel khusus domain yang memang memiliki kontrak lampiran privat; tidak ada panel Restricted Evidence pada checkout NUN V1
 
-Keep form state per slot. Separate sensitive in-memory form state from non-sensitive navigation state. Upload intent state must be keyed by context + participant slot + evidence type. Media state must be keyed by domain + resource + asset ID, never just filename.
+Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori dari state navigasi non-sensitif. Checkout peserta tidak memiliki state upload intent atau evidence slot. Upload media dikunci berdasarkan domain + resource + purpose + asset ID, bukan hanya nama file.
 
-Do not create a universal upload component that lets callers choose a purpose string. A shared low-level transfer widget may accept an already-authorized domain intent and policy, but the owning domain must create and complete the intent.
+Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
 
-## 10. Frontend acceptance criteria
+## 11. Kriteria penerimaan frontend
 
 ### SG-001
-- Open Trip and Private Trip paths use the correct typed context target.
-- Exact participant count and stable slot bindings survive reorder.
-- All required fields and age/eligibility feedback are correct.
-- NIK is handled as a string and leading zeroes survive.
-- UI labels map to canonical gender codes.
-- Only KTP_FRONT JPEG/PNG <= configured size is offered.
-- Checkout is blocked until all participant evidence is CLEAN.
-- Booker attestation is one group-level declaration.
-- Idempotent submission cannot create duplicate Booking on retry.
-- Payment remains first-party and pending proof is never displayed as paid/confirmed.
-- Aggregate payment totals/statuses are displayed at Booking level; no per-participant payment status is shown.
-- A verified DP selected at 50%, 60%, or 70% can yield Booking `CONFIRMED` with PaymentObligation `PARTIALLY_PAID`; the UI must not treat this as inconsistent.
-- Sensitive data is absent from browser storage, analytics, logs, and session replay.
+- Jalur Open Trip dan Private Trip menggunakan typed context target yang tepat.
+- Jumlah peserta tepat dan binding slot stabil setelah pengurutan ulang.
+- Seluruh field wajib serta umpan balik usia/kelayakan benar.
+- NIK ditangani sebagai string dan angka nol di depan tetap terjaga.
+- Label UI dipetakan ke kode gender kanonis.
+- Checkout tidak menyediakan unggahan foto/scan KTP; NIK diketik sebagai string 16 digit.
+- Checkout hanya bergantung pada kelengkapan/validitas field peserta dan validasi server; tidak ada evidence identitas atau status scanner sebagai prasyarat checkout.
+- Booker attestation merupakan satu pernyataan untuk seluruh rombongan.
+- Pengiriman idempoten tidak membuat Booking duplikat saat retry.
+- Pembayaran tetap first-party; bukti yang menunggu verifikasi tidak pernah ditampilkan sebagai lunas/confirmed.
+- Total dan status kewajiban/pembayaran provider ditampilkan pada tingkat Booking. Ledger alokasi internal per peserta dipakai Admin/Finance untuk menghitung share, refund, dan forfeiture; tidak ada PaymentObligation atau transaksi provider individual per peserta.
+- DP tepat 50% yang terverifikasi dapat menghasilkan Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`; UI tidak boleh menganggap kombinasi ini inkonsisten.
+- Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
 
 ### SG-008
-- CMS and Catalog media libraries are isolated.
-- Purpose/visibility/scan status are never client-authoritative.
-- Upload state and scan state are distinct and accurately rendered.
-- Unclean, rejected, quarantined, private, stale, and wrong-purpose assets cannot be attached/published/delivered.
-- Financial attachments remain restricted and separate from CMS/Catalog.
-- Restricted Evidence never appears in MediaAsset UI.
-- Metadata and binary read permissions are distinct.
-- Expiry, retry, deletion, and cache invalidation behavior follows server responses.
+- Pustaka media CMS dan Catalog terisolasi.
+- Purpose/visibility/scan status tidak pernah dianggap otoritatif dari client.
+- State unggahan dan scan dibedakan serta ditampilkan secara akurat.
+- Asset yang belum bersih, ditolak, dikarantina, privat, stale, atau salah purpose tidak dapat di-attach/publish/delivery.
+- Lampiran keuangan tetap terbatas dan terpisah dari CMS/Catalog.
+- Restricted Evidence tidak pernah muncul pada UI MediaAsset.
+- Permission metadata dan binary read dibedakan.
+- Perilaku expiry, retry, penghapusan, dan cache invalidation mengikuti response server.
 
-## 11. Related documents
+## 12. Dokumen terkait
 
-- [SG-001 Runtime Implementation Specification](./sg-001-runtime-implementation-specification.md)
-- [SG-008 Media Runtime Implementation Specification](./sg-008-media-runtime-implementation-specification.md)
-- [SG-001 Design V1](./sg-001-booking-public-checkout-design.md)
-- [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md)
-- [Booking/Payment API Contract](../api/api-contracts-booking-payment-v1.md)
-- [CMS/Catalog API Contract](../api/api-contracts-cms-catalog-scheduling-v1.md)
-- [Backend Authorization Matrix](./backend-authorization-matrix.md)
-- [Backend Testing Specification](./backend-testing-specification.md)
-- [SG-001 / SG-008 Documentation and Test Traceability](./sg-001-sg-008-documentation-and-test-traceability.md)
+- [Spesifikasi Implementasi Runtime SG-001](./sg-001-runtime-implementation-specification.md)
+- [Spesifikasi Implementasi Runtime Media SG-008](./sg-008-media-runtime-implementation-specification.md)
+- [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
+- [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
+- [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
+- [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
+- [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
+- [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
+
+
+## 13. Integrasi frontend Admin — autentikasi dan pemulihan akun staf
+
+Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang tercantum pada Kontrak API V1 menggunakan base path `/api/v1`; frontend wajib memakai route, DTO, permission, dan error dari kontrak tersebut, bukan menurunkan endpoint dari nama tombol atau halaman.
+
+### 13.1 Login dan MFA
+
+- Form login mengirim email dan password melalui HTTPS ke `POST /api/v1/auth/login`. Password hanya berada di memory selama submit; jangan simpan di browser storage, query cache, analytics, atau telemetry.
+- Jika server mengembalikan MFA challenge, UI mempertahankan alur challenge melalui cookie HttpOnly dan hanya menampilkan input TOTP/recovery sesuai endpoint `/auth/mfa/verify` atau `/auth/mfa/recovery`. Jangan menganggap login berhasil atau membuka Admin routes sebelum server mengonfirmasi session penuh.
+- Enrollment TOTP memakai `/auth/mfa/enroll` lalu `/auth/mfa/enroll/verify`. Secret/otpauth URI hanya ditampilkan pada layar enrollment yang terautentikasi; recovery codes ditampilkan sekali dan pengguna diminta menyimpannya secara aman. Jangan mengirim nilai tersebut ke analytics, log, clipboard otomatis, atau telemetry.
+- Fresh step-up menggunakan `/auth/mfa/step-up`; UI tidak membuat timestamp/freshness sendiri dan mengikuti hasil server. MFA recovery-code rotation memakai `/auth/mfa/recovery/rotate` dan memerlukan step-up pada session yang sama.
+- Setelah Owner pertama menerima invitation dan login, UI hanya boleh membuka enrollment/verification MFA, logout, dan endpoint sesi yang diizinkan. Jangan menampilkan dashboard atau business/admin navigation sebelum server mengonfirmasi TOTP verified dan permission efektif.
+
+### 13.2 Self-service password reset
+
+- Halaman request mengirim email ke `POST /api/v1/auth/password/reset/request`. Selalu tampilkan pesan generik yang sama untuk alamat yang terdaftar maupun tidak; jangan menampilkan account existence, status User, atau status delivery.
+- Link email membawa token pada URL fragment, bukan query string. Client membaca token satu kali, segera menghapus fragment dari address bar/history sebelum memuat resource pihak ketiga, dan tidak menyimpan token pada localStorage/sessionStorage, analytics, logs, error reports, atau referrer.
+- Halaman konfirmasi mengirim hanya `token` dan `newPassword` melalui HTTPS POST ke `POST /api/v1/auth/password/reset/confirm`. Jangan menaruh token pada path/query, request header yang dicatat, atau URL navigasi setelah submit.
+- Validasi UI untuk kenyamanan tidak menggantikan policy backend. Jangan melakukan silent truncation atau mengirim password ke layanan pihak ketiga untuk pemeriksaan breached-password.
+- Saat berhasil, tampilkan instruksi login ulang. Reset tidak membuat session otomatis dan tidak menghapus TOTP/recovery codes; user MFA-enabled tetap harus menyelesaikan MFA pada login berikutnya.
+- Token invalid/expired/consumed/revoked menghasilkan pesan aman dan CTA meminta link baru; UI tidak membedakan apakah email memiliki akun aktif. Jangan retry otomatis dengan token baru atau mengubah token lama.
+
+### 13.3 Ganti password dari sesi aktif
+
+- Form mengirim `currentPassword`, `newPassword`, dan `Idempotency-Key` ke `POST /api/v1/auth/password/change`.
+- Bila MFA aktif, minta fresh TOTP step-up pada session yang sama sesuai response server; jangan menerima freshness dari session/tab lain.
+- Setelah berhasil, hapus state sensitif dari memory, hormati cookie clear dari server, kosongkan cache data Admin yang terautentikasi, lalu arahkan user ke login. Semua session lama dicabut; UI tidak boleh menganggap tab/perangkat lain masih aktif.
+- Tidak ada UI atau endpoint Admin untuk menetapkan/reset password milik staf lain.
+
+### 13.4 Invitation dan lifecycle staf
+
+- Penerimaan invitation memakai `POST /api/v1/auth/invitations/accept`; token diperlakukan seperti credential reset: tidak disimpan, tidak dicatat, dan hanya dikirim melalui HTTPS POST. Invitation acceptance menetapkan password, memverifikasi email, dan mengaktifkan User sesuai hasil server.
+- Halaman Admin staff menggunakan `GET /api/v1/admin/users`, endpoint invitation, suspend/reactivate/disable, serta revoke-all session yang tercantum pada Kontrak API V1. Action hanya ditampilkan berdasarkan permission dari server, tetapi backend tetap menjadi otoritas authorization.
+- Mutasi staff menampilkan konfirmasi alasan dan mengikuti fresh step-up, Idempotency-Key, scope, serta response status server. Setelah suspend/disable/revoke-all, UI memperbarui daftar/session state; jangan menganggap menyembunyikan tombol atau menghapus cache sebagai pencabutan akses.
+- Self-suspend/self-disable tidak ditawarkan. DISABLED terminal; reactivation hanya untuk SUSPENDED dan tidak memulihkan session lama.
+
+### 13.5 Batas Owner bootstrap
+
+- First Owner bootstrap bukan halaman, form, atau endpoint Admin/public. Tidak ada tombol “create Owner”, public signup, atau pengaturan role Owner dari frontend.
+- First Owner dibuat oleh ZiroCraft melalui deployment/bootstrap command. Setelah invitation acceptance, frontend hanya memandu MFA enrollment sampai server menyatakan privileged access aktif.
+- Last privileged operator recovery tidak memiliki UI self-service/Admin. Proses hanya melalui two-person deployment break-glass runbook yang disetujui; frontend tidak menyediakan bypass, temporary password, atau MFA reset darurat.
+
+### 13.6 Kriteria penerimaan frontend identity
+
+- Request password reset selalu memberi pesan generik; tidak ada account enumeration melalui copy, status, atau timing UI.
+- Reset/invitation token tidak pernah berada pada query string, browser storage, analytics, log, referrer, atau telemetry; fragment dihapus sebelum resource eksternal dimuat.
+- Reset sukses tidak auto-login dan tidak menonaktifkan MFA; seluruh session lama dianggap revoked.
+- Password change meminta current password dan same-session step-up bila MFA aktif, lalu membersihkan cookie/cache dan meminta login ulang.
+- MFA_PENDING tidak dapat mengakses Admin route; first Owner tidak dapat membuka privileged UI sebelum TOTP terverifikasi.
+- Bootstrap dan last-operator recovery tidak memiliki HTTP/frontend entry point.
+- Test UI/API harus menautkan IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, dan IAM-MFA-ADMIN-001..006 sesuai perilaku yang diuji. Definisi ID backend bukan bukti bahwa browser E2E telah tersedia atau lulus.
