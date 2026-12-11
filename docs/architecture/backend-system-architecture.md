@@ -69,7 +69,7 @@ Struktur berikut adalah peta target arsitektur. Keberadaan schema/database model
 - apps/api/src/modules/health: liveness/readiness sudah tersedia.
 - apps/api/src/modules/identity-access: fondasi Identity/Access tersedia pada main; detail kemampuan dan production hardening mengikuti status implementasi terbaru.
 - packages/database: Prisma schema, client, dan migration sudah tersedia.
-- cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
+- media, cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang, tetapi modul runtime/use case lengkap belum tersedia.
 
 Peta package target:
 
@@ -79,6 +79,7 @@ apps/
     src/
       modules/
         identity-access/
+        media/
         cms/
         catalog/
         pricing/
