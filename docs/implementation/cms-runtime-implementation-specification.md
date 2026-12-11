@@ -407,14 +407,22 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-PUB-005 | Unpublish | Public 404 after cache invalidation; history retained |
 | CMS-SITE-001 | Edit Navigation/FAQ source only | Public /public/site remains unchanged |
 | CMS-SITE-002 | Publish SiteConfiguration | Header/footer/navigation/FAQ switch atomically |
-| CMS-MEDIA-001 | Client claims CLEAN in completion request | Ignored/rejected; only scanner can set CLEAN |
-| CMS-MEDIA-002 | Scanner callback unauthenticated | Reject |
-| CMS-MEDIA-003 | PUBLIC + PENDING_SCAN | No public delivery |
-| CMS-MEDIA-004 | CLEAN + PRIVATE | No public delivery |
-| CMS-MEDIA-005 | CLEAN + PUBLIC but not attached to published revision | No public delivery |
-| CMS-MEDIA-006 | Payment/refund/expense/restricted MediaAsset requested through CMS list/read/public API | Denied/not found; no metadata leakage |
-| CMS-MEDIA-007 | Detach media referenced by historical revision | Historical reference remains valid |
-| CMS-MEDIA-008 | CMS lists or attaches MediaAsset with non-CMS_CONTENT purpose | Denied/not found; no private evidence metadata leakage |
+| CMS-MEDIA-001 | Upload intent assigns CMS_CONTENT and PRIVATE quarantine; client cannot select purpose/visibility | Purpose and visibility are server-controlled; invalid client claims are ignored/rejected |
+| CMS-MEDIA-002 | Completion verifies exact object, MIME, size, checksum, and pinned version | Completion cannot claim CLEAN; asset remains PENDING_SCAN until authenticated scanner decision |
+| CMS-MEDIA-003 | Unauthenticated, wrong-workload, replayed, or cross-installation scanner callback | Reject; scan state and provenance remain unchanged |
+| CMS-MEDIA-004 | PUBLIC + PENDING_SCAN, CLEAN + PRIVATE, or CLEAN + PUBLIC without published revision association | No public delivery URL or binary response |
+| CMS-MEDIA-005 | CMS list/read/attach requests Catalog, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, Restricted Evidence, or unclassified assets | Deny/not-found without metadata leakage |
+| CMS-MEDIA-006 | Attempt to mutate/detach historical revision media association | Historical association remains immutable; replacement creates a new draft revision |
+| CMS-MEDIA-007 | CMS attach/publish/MakeMediaPublic/public delivery races with asset lifecycle reservation/start/tombstone | Recheck purpose, owner/revision, scan/visibility/latch, and all deletion fields under MediaAsset lock; reject any non-null deletion latch |
+| CMS-MEDIA-008 | CMS MakeMediaPublic command | Require cms.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CMS_CONTENT and valid CMS owner association; AuditEvent + Outbox commit atomically; never clear deletion latches |
+| MEDIA-PUBLIC-001 | Explicit owner approval for PRIVATE→PUBLIC | Only the domain MakeMediaPublic endpoint with exact manager permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, and AuditEvent can approve; upload-intent has no visibility input |
+| MEDIA-PUBLIC-002 | Purpose, scan-state, and owner-association gate | Only CLEAN CMS_CONTENT/CATALOG_CONTENT with valid owner association may be promoted; financial/restricted/wrong-purpose/orphan assets are denied; PUBLIC without published revision association is not delivered |
+| MEDIA-PUBLIC-003 | Atomic MakeMediaPublic promotion | PUBLIC visibility, cleared public_delivery_blocked_at, updated_at, AuditEvent, and media.asset.public_delivery_approved.v1 commit atomically; failure rolls back and identical replay does not duplicate event |
+| MEDIA-PUBLIC-004 | Scanner downgrade from CLEAN to REJECTED/QUARANTINED | Set delivery-revocation latch and purge cache atomically; CLEAN rescan does not clear latch; explicit owner re-approval required |
+| MEDIA-PUBLIC-005 | Concurrent publish, MakeMediaPublic, and scanner transition | Serialize on MediaAsset lock; no publish or delivery uses stale scan/latch state |
+| MEDIA-PUBLIC-006 | CMS vs Catalog approval scope | CMS manager can approve CMS_CONTENT only; Catalog manager CATALOG_CONTENT only; asset-wide approval applies only to valid same-purpose associations; no cross-purpose/evidence exposure |
+| CAT-MEDIA-007 | Catalog MakeMediaPublic command | Require catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association; AuditEvent + Outbox are atomic |
+| CAT-MEDIA-008 | Catalog media operations race with deletion reservation/start/tombstone | Attach/publish/MakeMediaPublic/delivery reject reserved, delete-started, or tombstoned assets under row lock; historical revision associations remain immutable |
 | CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
 | CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
