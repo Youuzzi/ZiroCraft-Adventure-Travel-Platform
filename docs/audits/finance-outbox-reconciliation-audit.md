@@ -87,6 +87,13 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 - Partial payout terhadap approved_amount dan multiple successful payout untuk satu Refund tidak diaktifkan pada baseline V1. Payout attempt finalization mengunci Refund lalu attempt; unique refund_id menegakkan satu payout internal. Constraint ini tidak mencegah dua transfer eksternal yang sama-sama berhasil; kasus tersebut menjadi exception/reconciliation incident. Nilai Refund tetap boleh parsial terhadap paid-share peserta sesuai policy snapshot; payout tunggal harus sama persis dengan approved_amount. UNIQUE (refund_id) adalah target schema; main saat ini belum memiliki constraint tersebut dan memerlukan migration additive. Percobaan gagal tetap dicatat pada RefundPayoutAttempt.
 - Kelayakan, nominal, dan rentang waktu refund untuk pembatalan oleh peserta telah ditetapkan NUN dan tercatat pada Register Keputusan Bisnis: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari paid-share peserta terkait. Pembatalan oleh operator sebelum trip dimulai terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
 
+## 6.1 Transfer refund eksternal tambahan (duplicate cash-out)
+
+- Baseline tetap membatasi satu `RefundPayout` canonical per Refund. Jika dua transfer eksternal benar-benar berhasil karena race, transfer kedua tidak boleh dipalsukan sebagai FAILED atau dimasukkan sebagai RefundPayout kedua.
+- Tambahkan `RefundPayoutException` append-only yang mengikat Refund dan attempt yang mengalami transfer tambahan; state PENDING_REVIEW → VERIFIED/REJECTED. VERIFIED wajib memiliki amount/currency, external transfer reference unik, waktu transfer, REFUND_PROOF, verifikasi bank/provider, actor/reason, dan AuditEvent. Attempt terkait menjadi EXTERNAL_DUPLICATE; Refund tetap PAID dan satu RefundPayout canonical tetap tidak berubah.
+- Hanya VERIFIED exception menjadi typed cash-out source `REFUND_PAYOUT_EXCEPTION`; Finance menampilkan exceptional refund cash-out sebagai metrik terpisah dari refund outflow normal. ReconciliationRecord dapat mencocokkan statement line ke exception VERIFIED, tetapi tetap merupakan control match, bukan cash fact kedua. PENDING_REVIEW/REJECTED/attempt UNKNOWN/EXTERNAL_DUPLICATE tanpa exception VERIFIED bukan cash-out.
+- Upload intent REFUND_PROOF memerlukan typed target `refund_payout_exception_id`; migration additive, API, authorization, traceability, runtime, dan tests wajib mengikuti kontrak ini. Finance tidak menulis tabel Payment.
+
 ## 7. Transactional Outbox
 
 Setiap transaksi sumber yang membutuhkan side effect pasca-commit memasukkan OutboxMessage dalam transaksi database yang sama dengan mutasi sumber.
