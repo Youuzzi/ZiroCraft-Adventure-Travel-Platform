@@ -154,11 +154,11 @@
 | `finance.expense.attachment.read` | Membaca binary lampiran expense | Expense scope, reason/audit; metadata read tidak otomatis memberi binary access |
 | `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari client |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
-| `finance.expense.void` | One-way RECORDED→VOIDED | Fresh step-up per policy; non-empty reason; actor/time metadata; idempotency; immutable facts; AuditEvent; no reactivation |
+| `finance.expense.void` | One-way RECORDED→VOIDED | Fresh step-up per policy; non-empty reason; actor/time metadata; mandatory idempotency; Expense row lock; immutable facts; AuditEvent; no reactivation |
 | `finance.expense_category.read` | Membaca ExpenseCategory | Kategori aktif untuk input baru |
 | `finance.expense_category.manage` | Mengelola ExpenseCategory | Tidak mengubah expense historis |
 | `finance.adjustment.read` | Read adjustment | Finance scope |
-| `finance.adjustment.create` | Append signed reporting-only adjustment/exact reversal | Step-up per policy; reason; idempotency; source context scope; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
+| `finance.adjustment.create` | Append signed reporting-only adjustment/exact reversal | Fresh step-up per policy; reason; mandatory idempotency; source context scope; original-row lock for reversal; server-derived exact opposite amount/same currency/reference; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
 | `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, or finalized PaymentExceptionResolution RETURN_FUNDS; statement/account references masked as needed |
 | `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; net cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
 | `finance.reconciliation.reverse` | Full unmatch of one immutable reconciliation match | Same source/account scope; one full reversal only; fresh MFA step-up; reason + evidence reference; idempotency; source/original-match locks; AuditEvent; no partial reversal, statement-line reuse, or source/cash mutation |
