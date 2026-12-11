@@ -143,7 +143,7 @@ DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit,
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
 - [x] Baseline Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada snapshot audit: 100 tabel / 876 kolom dan delapan migration, termasuk CHECK scope SG-003. Angka ini hanya baseline main; target design baru (termasuk RetentionSubject/RetentionAssignment) belum termasuk hitungan dan belum diimplementasikan.
-- [x] Seluruh 100 tabel baseline Data Dictionary yang diimplementasikan pada main tercakup dalam DDL Design dan Prisma Schema baseline; target design tambahan di branch docs-first tidak boleh dihitung sebagai implementasi main. Persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
+- [x] Seluruh 100 tabel baseline Data Dictionary yang diimplementasikan pada main tercakup dalam DDL Design dan Prisma Schema baseline; target design tambahan yang kini terdokumentasi pada main (termasuk RetentionSubject/RetentionAssignment dan TeamMemberProfile) tidak boleh dihitung sebagai persistence Prisma yang sudah diimplementasikan. Persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
 - [x] Katalog status/lifecycle teknis dikonsolidasikan.
