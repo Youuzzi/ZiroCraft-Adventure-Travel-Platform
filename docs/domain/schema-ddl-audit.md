@@ -206,3 +206,20 @@ Migration additive yang direncanakan harus melakukan preflight referential integ
 ### 8.1 Dampak unique index pendukung
 
 Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure_id_key`; Prisma model `Booking` mendeklarasikan `@@unique([id, departure_id])`. Integrity migration berikutnya memakai pasangan tersebut sebagai target composite FK CapacityAllocation. Karena target model menggunakan FK independen dan allocation RELEASED harus menyimpan Departure historis, migration forward-only harus melepas `capacity_allocations_booking_departure_fkey` terlebih dahulu, lalu menghapus `bookings_id_departure_id_key` dan deklarasi Prisma `@@unique([id, departure_id])`. Preflight harus memastikan tidak ada FK lain yang bergantung pada index tersebut.
+
+
+## 9. MediaAsset lifecycle schema / Data Dictionary / DDL cross-audit — 11 Desember 2026
+
+### Temuan dan alignment
+
+1. **MediaAsset logical schema drift:** Logical Schema previously listed only the pre-lifecycle columns. It now explicitly includes target-additive `storage_object_version`, `public_delivery_blocked_at`, `storage_delete_reserved_at`, `storage_delete_started_at`, `storage_deleted_at`, and `updated_at`, and marks all absent from main. Data Dictionary/DDL remain the detailed source for type, immutability, lock gate, and tombstone behavior.
+2. **UploadIntent lifecycle parity:** Logical Schema now lists `delete_reserved_at` and `deleted_at` and the target DELETING/DELETED state transitions, while preserving the distinction between intent-local reservation and asset-wide MediaAsset latch.
+3. **Finance archive source-map identity:** Data Dictionary and DDL now agree that each archive-source row stores `media_asset_id`, references archive by composite `(finance_evidence_archive_id, media_asset_id)`, and must prove the selected typed Finance source FK points to that same MediaAsset. A one-non-null typed-source CHECK alone is insufficient. Archive metadata required at creation is NOT NULL; copied/verified timestamps remain lifecycle nullable. Archive generations are immutable and scoped per exact source object version.
+4. **Outbox persistence:** The three event names are registered against the existing `outbox_messages` table, not modeled as new tables or public endpoints. Event identity/payload remain immutable; reservation + Outbox commit atomically; consumers reload authoritative facts and use deduplication, DB-time leases/fencing, retry/dead-letter, and guarded replay.
+5. **Target migration dependency:** Finance archive/source-map tables are created after MediaAsset and all four typed Finance source tables; RetentionSubject/Assignment and direct LegalHoldSubject FK are additive, with deterministic legacy-hold mapping. None of these target tables/columns/workers is claimed as present on main.
+6. **Implementation status:** Prisma implementation status now lists the MediaAsset lifecycle/archive/Outbox schema gaps explicitly. Existing main baseline remains 100 models/8 migrations; docs-only target additions do not change catalog counts.
+
+### Acceptance / limits
+
+- Cross-document acceptance: exact object-version pinning; irreversible asset-wide latch; intent-local state parity; one typed source per archive-source row plus same-MediaAsset composite identity; complete source map before VERIFIED; separate archive-copy and original-delete events; Legal Hold lock/recheck; proof-read phase boundary; tombstone retention; and no storage I/O under DB locks.
+- No Prisma schema, SQL migration, database, runtime, Outbox producer/consumer, storage/archive adapter, or executable test was changed or run. This audit updates documentation only. Main implementation status and global Docs-First sign-off remain unchanged.
