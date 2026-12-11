@@ -1205,3 +1205,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Cross-audit menemukan satu wording stale pada Status Lifecycle Catalog: DataRetentionPolicy ACTIVE masih mensyaratkan `retention_days`, padahal kontrak schema/API terkini memakai `retention_duration_value` + `retention_duration_unit` (`DAY`/`MONTH`/`YEAR`).
 - Lifecycle Catalog kini memakai duration value/unit sebagai kontrak canonical; `retention_days` hanya legacy compatibility/backfill selama migrasi. MONTH/YEAR ditegaskan memakai calendar arithmetic. Minimum operasional NUN `12 MONTH` setelah trip selesai dicatat sebagai keputusan yang diterima, terpisah dari legal basis/approver formal dan durasi kategori lain yang masih menunggu NUN/legal owner.
 - Perubahan specification-only. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau deployment yang diubah. Inventaris audit tetap 61 dokumen isi, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa; Docs-First global sign-off belum diberikan.
+
+
+### Finance/Payment proof-binding cross-audit — 11 Desember 2026
+
+- Acceptance PAY-EXCEPTION-009 masih memakai wording lama bahwa bukti RETURN_FUNDS hanya terikat pada PaymentException. Ini terlalu longgar dan bertentangan dengan kontrak API, DDL target, dan PAY-EXCEPTION-015/019 yang mensyaratkan upload intent terikat pada PaymentExceptionReturnPayoutAttempt tertentu yang dimiliki exception tersebut.
+- PAY-EXCEPTION-009 kini diperjelas: proof REFUND_PROOF + RESTRICTED harus berasal dari intent payout-attempt yang sukses; claim intent, finalisasi attempt, PaymentExceptionResolution RETURN_FUNDS, dan AuditEvent harus atomik. Pembacaan bukti tetap permissioned dan teraudit.
+- Cross-check menemukan PAY-EXCEPTION-015..019, API endpoint, target typed MediaAssetUploadIntent, dan Data Traceability PAY-010 telah membawa kontrak attempt-scoped yang benar. Tidak ditemukan perubahan pada empat canonical Finance reconciliation sources atau policy Refund H-14/H-13/H-7/H-6.
+- Perubahan specification-only pada Backend Testing Specification dan audit register. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau test execution. Inventaris audit tidak dinaikkan dan Docs-First global sign-off belum diberikan.
