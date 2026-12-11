@@ -298,6 +298,62 @@ Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan over
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
+### 6.1 Login, MFA challenge, recovery, logout, dan current-user acceptance
+
+#### Login
+
+- **IAM-LOGIN-001 — active credentials:** User ACTIVE dengan kredensial valid memperoleh session server-side dan cookie HttpOnly; token tidak berada pada response body, URL, atau log.
+- **IAM-LOGIN-002 — invalid credentials:** password salah atau akun tidak ditemukan menghasilkan response generik yang tidak mengungkap keberadaan akun; tidak ada session baru.
+- **IAM-LOGIN-003 — inactive account:** INVITED, SUSPENDED, DISABLED, atau status tidak dikenal tidak memperoleh full session; tidak ada jalur yang melewati invitation atau lifecycle.
+- **IAM-LOGIN-004 — MFA challenge boundary:** bila policy mewajibkan MFA, login hanya membuat session MFA_PENDING; tidak ada effective Admin permission atau data Admin sampai challenge berhasil.
+- **IAM-LOGIN-005 — session and audit atomicity:** session creation dan AuditEvent mengikuti transaction boundary; kegagalan audit tidak meninggalkan session autentikasi yang tidak tercatat.
+- **IAM-LOGIN-006 — durable abuse control:** percobaan login lintas instance berbagi rate-limit bucket account/IP yang sama; limit dan outage mengikuti fail-closed policy tanpa account enumeration.
+
+#### MFA login challenge
+
+- **IAM-MFA-LOGIN-001 — valid TOTP promotion:** matched TOTP pada credential aktif mempromosikan session MFA_PENDING yang sama menjadi full session; tidak membuat session kedua.
+- **IAM-MFA-LOGIN-002 — challenge-only access:** MFA_PENDING hanya dapat memanggil endpoint TOTP/recovery challenge yang diizinkan; Admin API biasa ditolak.
+- **IAM-MFA-LOGIN-003 — invalid TOTP:** kode invalid atau credential tidak verified/revoked ditolak tanpa promosi session.
+- **IAM-MFA-LOGIN-004 — expired challenge:** challenge melewati TTL ditolak dan tidak dapat dipromosikan walaupun TOTP valid.
+- **IAM-MFA-LOGIN-005 — inactive user recheck:** User yang menjadi SUSPENDED/DISABLED setelah password login tidak dapat menyelesaikan challenge.
+- **IAM-MFA-LOGIN-006 — counter replay:** matched counter yang sudah dikonsumsi atau lebih lama dari counter tersimpan ditolak.
+- **IAM-MFA-LOGIN-007 — atomic promotion and audit:** konsumsi counter, promosi auth level/session, cookie rotation, dan AuditEvent atomik; audit/transaction failure tidak menghasilkan promosi parsial.
+- **IAM-MFA-LOGIN-008 — concurrent challenge:** dua koneksi PostgreSQL independen yang memakai credential/counter sama menghasilkan paling banyak satu promosi sukses.
+
+#### MFA recovery login
+
+- **IAM-MFA-RECOVERY-001 — valid single-use code:** recovery code unused milik User yang benar mempromosikan MFA_PENDING session dan dikonsumsi atomik.
+- **IAM-MFA-RECOVERY-002 — reused code:** code yang telah dikonsumsi/revoked atau tidak dikenal ditolak; tidak mempromosikan session.
+- **IAM-MFA-RECOVERY-003 — ownership isolation:** recovery code User A tidak dapat menyelesaikan challenge User B, termasuk bila kedua request berlangsung bersamaan.
+- **IAM-MFA-RECOVERY-004 — session and account state:** expired/revoked MFA_PENDING session atau User non-ACTIVE tidak dapat menggunakan recovery code.
+- **IAM-MFA-RECOVERY-005 — atomic consume/promotion:** konsumsi code, promosi session, cookie rotation, dan AuditEvent berada pada satu transaction boundary.
+- **IAM-MFA-RECOVERY-006 — concurrent single use:** dua koneksi independen yang memakai recovery code sama menghasilkan tepat satu sukses dan satu penolakan; final DB state memiliki satu consumption.
+
+#### Logout dan current-user
+
+- **IAM-SESSION-LOGOUT-001 — valid logout:** logout mencabut session aktif dan menghapus cookie; token/session lama ditolak pada request berikutnya.
+- **IAM-SESSION-LOGOUT-002 — optional/invalid session:** logout tanpa session atau dengan cookie invalid tetap mengembalikan hasil aman dan clear-cookie; tidak membuat session atau mengungkap status session lain.
+- **IAM-SESSION-LOGOUT-003 — idempotent logout and audit:** replay logout tidak menghidupkan session atau menggandakan state transition; audit mengikuti outcome contract dan tidak memuat token.
+- **IAM-ME-001 — full-session profile:** session aktif mengembalikan profil minimum dan effective permission codes terkini; tidak mengembalikan password/hash, session token, MFA secret, recovery code, atau PII yang tidak diperlukan.
+- **IAM-ME-002 — unauthenticated session:** anonymous, expired, revoked, atau User non-ACTIVE menerima 401 tanpa user/permission data.
+- **IAM-ME-003 — MFA_PENDING response:** challenge session tidak memperoleh Admin profile/permission yang dapat dipakai untuk mengakses modul terlindungi.
+- **IAM-ME-004 — authorization freshness:** perubahan status User atau revoke permission tercermin pada request berikutnya; cache stale tidak mempertahankan hak akses.
+
+#### MFA enrollment dan step-up lifecycle
+
+- **IAM-MFA-LIFECYCLE-001 — enrollment ownership:** enrollment hanya dapat dimulai oleh User ACTIVE pada full session miliknya sendiri; target User ID tidak diterima.
+- **IAM-MFA-LIFECYCLE-002 — pending credential:** enrollment awal membuat credential belum verified; credential pending tidak dapat dipakai untuk login challenge atau step-up.
+- **IAM-MFA-LIFECYCLE-003 — one-time secret disclosure:** TOTP secret/otpauth URI hanya ditampilkan pada response enrollment yang sah satu kali dan tidak masuk DB plaintext, log, AuditEvent, Outbox, atau telemetry.
+- **IAM-MFA-LIFECYCLE-004 — invalid enrollment code:** kode verifikasi invalid/expired tidak mengaktifkan credential dan tidak mengonsumsi state yang tidak terkait.
+- **IAM-MFA-LIFECYCLE-005 — verified enrollment:** kode valid mengaktifkan credential dan menyimpan encrypted secret; status verified dan AuditEvent commit atomik.
+- **IAM-MFA-LIFECYCLE-006 — enrollment counter consumption:** matched counter pada enrollment confirmation langsung dikonsumsi sehingga kode yang sama tidak dapat dipakai ulang untuk login atau step-up.
+- **IAM-MFA-LIFECYCLE-007 — credential uniqueness:** enrollment tidak membuat dua credential aktif tanpa replacement policy yang eksplisit; duplicate/concurrent enrollment ditolak secara konsisten.
+- **IAM-MFA-LIFECYCLE-008 — transaction rollback:** kegagalan penyimpanan credential, counter, atau AuditEvent tidak meninggalkan credential aktif/verified parsial.
+- **IAM-MFA-LIFECYCLE-009 — same-session step-up:** step-up hanya memperbarui freshness pada full session saat ini; bukti MFA dari session lain atau recovery-code login tidak memenuhi guard.
+- **IAM-MFA-LIFECYCLE-010 — freshness expiry:** operasi yang memerlukan step-up menolak freshness yang missing, expired, revoked, atau melampaui batas server-side.
+- **IAM-MFA-LIFECYCLE-011 — step-up anti-replay:** matched TOTP counter hanya dapat dikonsumsi sekali lintas enrollment/login/step-up; counter lama tidak diterima.
+- **IAM-MFA-LIFECYCLE-012 — durable rate limit:** enrollment, verify, recovery, dan step-up mengikuti durable account/session/IP limits lintas instance; DB outage tidak membuat endpoint unlimited.
+
 Setiap Admin endpoint harus memiliki:
 - Anonymous → 401.
 - Invalid/expired/revoked session → 401.
