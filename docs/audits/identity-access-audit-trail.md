@@ -60,7 +60,7 @@ Tidak ada perubahan tabel yang wajib untuk menutup audit arsitektur ini. Risiko 
 
 AuditEvent bukan operational history, Departure History, atau evidence archive. AuditEvent menjawab siapa melakukan apa, pada objek/subjek mana, kapan, dari request mana, dan dengan hasil apa.
 
-- Setiap event menyimpan actor (nullable untuk proses sistem yang sah), action, entity_type/entity_id, optional subject_type/subject_id, request_id, outcome SUCCESS/DENIED/FAILED, reason/legal_basis_reference, source_ip/user_agent, dan before/after/metadata yang telah disanitasi.
+- Setiap event baru menyimpan `actor_type` dan provenance yang valid: HUMAN mengikat `actor_user_id` dan melarang `actor_reference`; SYSTEM_WORKER/PROVIDER/BOOTSTRAP mewajibkan opaque nonblank `actor_reference` dan melarang `actor_user_id`. Historical rows tanpa `actor_user_id` tetap unattributed (nullable actor fields); migration hanya backfill HUMAN ketika `actor_user_id` membuktikan User. Event juga menyimpan action, entity_type/entity_id, optional subject_type/subject_id, request_id, outcome SUCCESS/DENIED/FAILED, reason/legal_basis_reference, source_ip/user_agent, dan before/after/metadata yang telah disanitasi.
 - Catat perubahan role/permission, akses/ekspor PII, akses evidence, disclosure, Finance export/reconciliation, Payment verification/refund, perubahan policy, Legal Hold, dan aksi Admin sensitif.
 - Sensitive read harus diaudit, bukan hanya INSERT/UPDATE/DELETE. Audit event untuk read tidak boleh berisi isi PII/evidence; cukup target, scope, purpose/reason, actor, outcome, dan correlation.
 - `before_data`, `after_data`, dan `metadata` memakai allowlist field per event. Redaction dilakukan sebelum persistence; jangan mengandalkan masking UI.
