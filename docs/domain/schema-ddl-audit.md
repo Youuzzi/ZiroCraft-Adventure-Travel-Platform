@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap `main` per 12 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Main CI #2198 SUCCESS pada exact commit `15155a3cabe83741a1c7f0a9d090828ea1918155` setelah PR #97; migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada klaim database production telah dimigrasikan.
+> Status: audit statis dan PostgreSQL migration/catalog CI terhadap `main` per 12 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah PR #98; migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada klaim database production telah dimigrasikan.
 
 ## 1. Hasil cakupan
 
@@ -55,7 +55,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 ## 4. Batas verifikasi CI
 
-Jalur CI `main` saat ini memvalidasi Prisma schema/client generation, penerapan migration pada PostgreSQL kosong, catalog assertion, behavior probe purpose media SG-008, assertion/probe scope checklist SG-003, lint, typecheck, test, dan build. Main push CI #47930574976 lulus; validasi baseline schema lengkap berikutnya CI #47932644722 juga lulus. CI PR #62, #63, dan #64 dengan run #48238102958, #48238600676, dan #48238938738 merupakan bukti historis pipeline yang lulus setelah penyelarasan dokumentasi API, schema, serta business/product; tidak satu pun PR tersebut mengubah Prisma atau file migration. Main CI #2198 SUCCESS pada exact commit `15155a3cabe83741a1c7f0a9d090828ea1918155` menjalankan Prisma validation/generation, PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build setelah PR #97 yang dokumentasi-only.
+Jalur CI `main` saat ini memvalidasi Prisma schema/client generation, penerapan migration pada PostgreSQL kosong, catalog assertion, behavior probe purpose media SG-008, assertion/probe scope checklist SG-003, lint, typecheck, test, dan build. Main push CI #47930574976 lulus; validasi baseline schema lengkap berikutnya CI #47932644722 juga lulus. CI PR #62, #63, dan #64 dengan run #48238102958, #48238600676, dan #48238938738 merupakan bukti historis pipeline yang lulus setelah penyelarasan dokumentasi API, schema, serta business/product; tidak satu pun PR tersebut mengubah Prisma atau file migration. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` menjalankan Prisma validation/generation, PostgreSQL 18.7 clean migration/catalog assertions, SG-008 preflight/behavior, lint, typecheck, tests, dan build setelah PR #97 yang dokumentasi-only.
 
 Belum diverifikasi:
 - preflight database target yang sudah berisi data dan inventaris object storage;
@@ -300,9 +300,16 @@ These are design-complete but implementation-pending. No target constraint/index
 
 ## 14. Current main source and catalog verification — 12 Desember 2026
 
-- Direct source inspection of `packages/database/prisma/schema.prisma` confirms 100 Prisma models; the repository tree contains exactly eight migration directories. Main CI #2198 SUCCESS on exact commit `15155a3cabe83741a1c7f0a9d090828ea1918155` confirms clean PostgreSQL 18.7 migration/catalog, Prisma validation/generation, SG-008 preflight/behavior, lint, typecheck, tests, and build.
+- Direct source inspection of `packages/database/prisma/schema.prisma` confirms 100 Prisma models; the repository tree contains exactly eight migration directories. Main CI #2201 SUCCESS on exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` confirms clean PostgreSQL 18.7 migration/catalog, Prisma validation/generation, SG-008 preflight/behavior, lint, typecheck, tests, and build.
 - Catalog assertions enforce 100 tables and PK, 187 FK (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 user triggers. The 876 scalar-column count is an inventory result, not an explicit scalar-column count assertion in `schema_catalog_assertions.sql`.
 - The eight source migration files and Prisma schema were inspected directly. CapacityAllocation composite FK/supporting unique index, SG-001 KTP-only objects/functions/triggers, five SG-008 purpose-association triggers, 13 total SG-008 enforcement triggers, existing Finance/Retention/Outbox/CMS/Crew tables, and target-table absences described in §12 were confirmed. Nine baseline MediaAsset association/reference paths must not be mislabeled as nine purpose-association triggers.
 - The prior §12 wording that treated RefundPayoutException ownership/API as unresolved is corrected: §13 establishes Payment ownership, separate from PAY-EXCEPTION-001; persistence remains a target migration gap.
 - PR #94–#97 are documentation-only; they do not change Prisma schema, migration SQL, or database catalog. The baseline remains 100 models/tables, 876 scalar columns, and eight migrations.
 - All three relative Markdown links in this audit resolve. This is source-level/CI verification only: no populated production database, provider storage/versioning, deployed runtime, or restore drill was inspected. No migration, runtime, or executable test was changed.
+
+- PR #98 memperbaiki taksonomi SG-008 dan kepemilikan RefundPayoutException; exact-head CI #2199 SUCCESS. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah merge. Tidak ada perubahan Prisma/schema/migration; audit tetap cross-audit partial.
+
+
+### 14.1 Exact baseline DataRetentionPolicy constraint vs target policy gate
+
+Direct inspection of Prisma and the first two migration SQL files confirms that current `main` has nullable `retention_days`, `data_retention_policies_days_ck` allowing NULL or values >= 0, and `data_retention_policies_active_approval_ck` requiring `retention_days IS NOT NULL`, nonblank basis, and approver for ACTIVE. The target canonical duration migration must preserve this legacy behavior during expand, backfill only positive legacy days to value + DAY, quarantine NULL/0/invalid ACTIVE rows, add the composite policy identity, and replace the ACTIVE gate to require positive `retention_duration_value` + allowlisted `retention_duration_unit` + basis + approver. This is a target migration requirement, not a claim that canonical duration columns or checks exist on main.
