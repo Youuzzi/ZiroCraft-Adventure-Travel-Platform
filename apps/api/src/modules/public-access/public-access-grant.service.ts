@@ -39,7 +39,7 @@ export class PublicAccessGrantService {
     `;
     if (!bookingRows[0]) throw new NotFoundException('Booking not found');
     const token = this.newToken();
-    const digest = this.digest(token);
+    const digest = this.digest(token, 'booking');
     const expiry = this.getBookingGrantExpiry(departureEndAt, bookingTerminalAt);
     const rows = await executor.$queryRaw<ExpiryRow[]>`
       INSERT INTO public_booking_access_grants (
@@ -74,7 +74,7 @@ export class PublicAccessGrantService {
 
     const ttlDays = configuredInteger('PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS', 180, 1, 180);
     const token = this.newToken();
-    const digest = this.digest(token);
+    const digest = this.digest(token, 'private-trip-request');
 
     // Revoke the previous row first so each new grant receives its own 180-day window.
     await executor.$executeRaw`
@@ -97,7 +97,7 @@ export class PublicAccessGrantService {
   }
 
   async validateBookingGrant(executor: GrantExecutor, bookingId: string, token: string): Promise<boolean> {
-    const digest = this.tryDigest(token);
+    const digest = this.tryDigest(token, 'booking');
     if (!digest) return false;
     const rows = await executor.$queryRaw<Array<{ id: string }>>`
       UPDATE public_booking_access_grants
@@ -116,7 +116,7 @@ export class PublicAccessGrantService {
     requestId: string,
     token: string,
   ): Promise<boolean> {
-    const digest = this.tryDigest(token);
+    const digest = this.tryDigest(token, 'private-trip-request');
     if (!digest) return false;
     const rows = await executor.$queryRaw<Array<{ id: string }>>`
       UPDATE public_private_trip_request_access_grants
@@ -179,22 +179,22 @@ export class PublicAccessGrantService {
     return randomBytes(32).toString('base64url');
   }
 
-  private tryDigest(token: string): Buffer | null {
+  private tryDigest(token: string, scope: 'booking' | 'private-trip-request'): Buffer | null {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token) || Buffer.from(token, 'base64url').length !== 32) {
       return null;
     }
-    return this.digest(token);
+    return this.digest(token, scope);
   }
 
-  private digest(token: string): Buffer {
-    return createHmac('sha256', this.getKey()).update(token).digest();
+  private digest(token: string, scope: 'booking' | 'private-trip-request'): Buffer {
+    return createHmac('sha256', this.getKey()).update(scope).update('\0').update(token).digest();
   }
 
   private getKey(): Buffer {
     const encoded = process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
     if (!encoded) throw new Error('PUBLIC_ACCESS_TOKEN_HMAC_KEY must be configured');
     const key = Buffer.from(encoded, 'base64');
-    if (key.length !== 32) {
+    if (key.length !== 32 || key.toString('base64') !== encoded) {
       throw new Error('PUBLIC_ACCESS_TOKEN_HMAC_KEY must be a base64-encoded 32-byte key');
     }
     return key;
