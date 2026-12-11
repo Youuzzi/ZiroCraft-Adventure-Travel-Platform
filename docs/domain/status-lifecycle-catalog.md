@@ -231,7 +231,7 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DELETED.
 - AUTHORIZED → UPLOADED hanya setelah completion mem-pin exact provider object version/checksum dan recheck asset lifecycle latches.
 - UPLOADED → CLAIMED hanya satu kali setelah aggregate pemilik mengikat intent/asset yang tepat; CLAIMED Finance evidence tidak pernah masuk orphan cleanup.
-- AUTHORIZED/UPLOADED dapat berakhir EXPIRED atau REVOKED; hanya EXPIRED/REVOKED yang dapat masuk DELETING lalu DELETED. DELETING/DELETED tidak boleh berasal dari CLAIMED.
+- AUTHORIZED dapat berakhir EXPIRED (berdasarkan expires_at) atau REVOKED oleh owner. UPLOADED tidak menjadi EXPIRED hanya karena capability expiry; owner harus merevoke/membatalkan intent terlebih dahulu sebelum orphan cleanup. CLAIMED tidak dapat masuk orphan cleanup. Hanya EXPIRED/REVOKED yang dapat masuk DELETING lalu DELETED.
 - `delete_reserved_at` wajib konsisten untuk DELETING/DELETED; `deleted_at` hanya terisi pada DELETED. DELETED hanya setelah exact pinned object version dipastikan tidak ada.
 - Reservation intent tidak menggantikan asset-wide MediaAsset deletion latches. Provider I/O tidak dilakukan saat DB lock dipegang.
 
