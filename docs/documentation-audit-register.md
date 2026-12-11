@@ -1271,3 +1271,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Target schema menyimpan import channel/provenance secara eksplisit dan mewajibkan idempotency pada ADMIN maupun SYSTEM_IMPORT. Import-row identity unik pada workload/batch/row; payload hash adalah SHA-256 hex. SYSTEM_IMPORT tetap workload-only.
 - Reversal lock order: canonical source row lalu original ReconciliationRecord; full reversal satu kali, nilai sama persis, append-only. Source ceiling memakai net unreversed matches dan statement-line identity tidak pernah dilepas.
 - Perubahan tetap specification-only. Tidak ada Prisma, SQL migration, runtime, database, frontend, atau executable test changes. Inventaris audit tetap 61 dokumen, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa; Docs-First global sign-off belum diberikan.
+
+
+### Cross-audit Finance export lifecycle dan authorization — 11 Desember 2026
+
+- Ditemukan ambiguitas requester/resource scope dan belum adanya kontrak lease/fencing untuk worker, consistent data snapshot, expiry/download serialization, signed URL lifetime, serta partial artifact cleanup. Ditutup pada Transaction Specification §18.4, API Finance, Authorization Matrix, Testing Specification FIN-REPORT-013..017 / FIN-AUTH-010, PostgreSQL DDL/Data Dictionary, Finance Audit, dan Readiness Matrix.
+- V1 status/download requester-only dengan permission/resource-scope recheck terkini; job mengikat immutable tenant/resource/filter/metric snapshot. Worker menggunakan database-time lease + fencing token, tidak menahan DB lock selama external I/O, mencatat data_as_of, dan hanya lease aktif boleh publish. Download diaudit sebelum URL dikeluarkan; TTL tidak melampaui sisa umur job; expiry/download berlomba diserialisasi. Artifact private/encrypted, no stored URL, no partial/failed/expired download, cleanup idempoten dan alertable.
+- Audit inventory tidak dinaikkan karena cross-audit lanjutan ini belum mengubah jumlah dokumen yang sepenuhnya diaudit: 61 dokumen, 19 full audits, 42 partial cross-audits, 0 unchecked. Tidak ada runtime/schema migration/test execution; Docs-First sign-off tetap pending.
