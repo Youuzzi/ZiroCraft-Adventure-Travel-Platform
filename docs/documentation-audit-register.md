@@ -1238,3 +1238,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - FIN-OVERVIEW-003 kini mengecualikan seluruh non-successful RefundPayoutAttempt state (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE) dan menampilkan RefundPayoutException VERIFIED serta RETURN_FUNDS finalized pada metrik terpisah.
 - FIN-REPORT-002 kini mencakup date basis setiap metrik termasuk RefundPayoutException.transferred_at, PaymentExceptionResolution.resolved_at, PaymentException.received_at/current status, dan PaymentObligation due-date basis; export date_basis_snapshot harus mempertahankan definisi tersebut.
 - Tidak ada perubahan Finance source of truth, report API surface, authorization, atau runtime. Perubahan specification-only; tidak ada Prisma/migration/database/frontend/test execution. Audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
+
+
+### Reconciliation typed-source schema cross-audit — 11 Desember 2026
+
+- DDL Design telah menetapkan empat typed FK untuk `reconciliation_records`: PaymentTransaction, RefundPayout, PaymentExceptionResolution, dan RefundPayoutException. Data Dictionary mencantumkan empat kolom FK tetapi ringkasan constraint hanya menyebut FK PaymentTransaction/RefundPayout, sehingga tidak lengkap untuk dua source Finance terbaru.
+- Data Dictionary kini menyebut keempat FK secara eksplisit dan menegaskan eligibility source-specific: PaymentExceptionResolution harus finalized RETURN_FUNDS; RefundPayoutException harus VERIFIED. CHECK tepat satu pasangan source_type/FK tetap wajib.
+- Cross-check API, PAY-RECON-001..013, FIN-RECON-001..013, dan DDL menemukan typed-source behavior, uniqueness statement line, idempotency, currency, cumulative ceiling, discrepancy isolation, dan no-source-mutation konsisten.
+- Perubahan specification-only. Tidak ada runtime/schema migration/database/frontend/test execution. Audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
