@@ -1372,3 +1372,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Removed duplicate/malformed `refund_payout_attempts` rows from DDL and Data Dictionary while preserving their canonical contract rows. Clarified report-export artifacts are private and separate from MediaAsset/FinanceEvidenceArchive. Reordered Finance DDL and Data Dictionary rows to follow M3C → M3D → M4C dependencies and clarified existing-main tables are extended additively, not recreated.
 - Corrected duplicate step numbering in the implementation migration dependency sequence. No business decision was reopened; no Prisma model, SQL migration, database, runtime, worker, provider integration, or executable test was changed or run.
 - These edits remain documentation-only. CI must be revalidated on the resulting exact branch head. Production/populated-data backfill counts, provider object-version evidence, key recovery, and restore drills remain unverified; Docs-First global sign-off remains pending.
+
+
+
+## Cross-audit NUN payment evidence scope — 11 Desember 2026
+
+- Cross-check menemukan kontrak frontend dan API tingkat kebutuhan masih menyebut unggah bukti pembayaran pelanggan/`PAYMENT_PROOF` sebagai bagian alur NUN, bertentangan dengan keputusan V1 dan Operational Readiness: pembayaran pelanggan memakai Midtrans, tanpa customer receipt upload atau `PAYMENT_PROOF` MediaAsset.
+- Menyelaraskan API and Integration Requirements, SG-001/SG-008 Frontend Integration Specification, dan V1 Feature Scope. NUN UI kini hanya menampilkan instruksi/status dari server; Midtrans webhook + Get Status reconciliation menjadi jalur otoritatif. Receipt tidak cocok masuk PaymentException, bukan PaymentSubmission.
+- `PAYMENT_PROOF` tetap disebut hanya sebagai generic manual-payment extension untuk instalasi lain; NUN V1 aktif hanya `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` untuk media Finance privat.
+- Tidak ada perubahan backend/frontend runtime, Prisma, migration SQL, database, provider adapter, atau executable tests. Inventaris audit tidak dinaikkan; Docs-First global sign-off tetap pending.
