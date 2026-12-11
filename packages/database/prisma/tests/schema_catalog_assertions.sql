@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 99 THEN
-    RAISE EXCEPTION 'expected 99 application tables after M1A, found %', table_count;
+  IF table_count <> 101 THEN
+    RAISE EXCEPTION 'expected 101 application tables after M1/M2G/M2A, found %', table_count;
   END IF;
-  IF primary_key_count <> 99 THEN
-    RAISE EXCEPTION 'expected 99 primary keys after M1A, found %', primary_key_count;
+  IF primary_key_count <> 101 THEN
+    RAISE EXCEPTION 'expected 101 primary keys after M2A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 183 THEN
-    RAISE EXCEPTION 'expected 183 foreign keys after M1A/M1C, found %', foreign_key_count;
+  IF foreign_key_count <> 185 THEN
+    RAISE EXCEPTION 'expected 185 foreign keys after M2A, found %', foreign_key_count;
   END IF;
   IF composite_foreign_key_count <> 31 THEN
     RAISE EXCEPTION 'expected 31 composite foreign keys after M1A/M1C, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 117 THEN
-    RAISE EXCEPTION 'expected 117 non-primary unique indexes after M1A/M1C/M1D, found %', unique_index_count;
+  IF unique_index_count <> 121 THEN
+    RAISE EXCEPTION 'expected 121 non-primary unique indexes after M2A, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 22 THEN
-    RAISE EXCEPTION 'expected 22 partial/expression unique indexes after M1A, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 23 THEN
+    RAISE EXCEPTION 'expected 23 partial/expression unique indexes after M2A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 48 THEN
-    RAISE EXCEPTION 'expected 48 operational indexes after M1A/M2G, found %', operational_index_count;
+  IF operational_index_count <> 50 THEN
+    RAISE EXCEPTION 'expected 50 operational indexes after M2A, found %', operational_index_count;
   END IF;
-  IF check_count <> 190 THEN
-    RAISE EXCEPTION 'expected 190 CHECK constraints after M1A/M1B/M2G, found %', check_count;
+  IF check_count <> 195 THEN
+    RAISE EXCEPTION 'expected 195 CHECK constraints after M2A, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 52 THEN
-    RAISE EXCEPTION 'expected 52 user triggers after M1A/M2G, found %', trigger_count;
+  IF trigger_count <> 54 THEN
+    RAISE EXCEPTION 'expected 54 user triggers after M2A, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -279,6 +279,37 @@ BEGIN
       WHERE tgname = 'audit_events_actor_provenance_required' AND NOT tgisinternal
     ) THEN
     RAISE EXCEPTION 'M2G AuditEvent actor provenance schema objects are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'public_booking_access_grants'
+      AND column_name = 'access_token_hash' AND udt_name = 'bytea'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'public_private_trip_request_access_grants'
+      AND column_name = 'access_token_hash' AND udt_name = 'bytea'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'public_booking_access_grants_booking_fkey' AND contype = 'f'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'public_private_trip_request_access_grants_request_fkey' AND contype = 'f'
+  ) OR to_regclass('public.public_booking_access_grants_booking_id_key') IS NULL
+    OR to_regclass('public.public_booking_access_grants_access_token_hash_key') IS NULL
+    OR to_regclass('public.public_private_trip_request_access_grants_access_token_hash_key') IS NULL
+    OR to_regclass('public.public_private_trip_request_access_grants_one_active_per_request_uq') IS NULL
+    OR to_regclass('public.public_booking_access_grants_expiry_revocation_idx') IS NULL
+    OR to_regclass('public.public_private_trip_request_access_grants_expiry_revocation_idx') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgname = 'public_private_trip_request_access_grants_open_guard' AND NOT tgisinternal
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgname = 'private_trip_requests_revoke_public_access_grant' AND NOT tgisinternal
+    ) THEN
+    RAISE EXCEPTION 'M2A public capability grant schema objects are missing';
   END IF;
 
   IF NOT EXISTS (
