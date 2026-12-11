@@ -210,7 +210,7 @@ The canonical DAG and work-package acceptance rules are in [Schema Gap Resolutio
 5. Payment Exception and separately Payment-owned RefundPayoutException source packages before typed Finance reconciliation and archive source-map creation.
 6. Finance report export persistence/worker is a separate package after typed reconciliation; it does not depend on MediaAsset proof archive.
 7. Typed Retention/Legal Hold and MediaAsset lifecycle foundations before Finance archive.
-7. Outbox producer/worker activation only after schema, compatible API, provider version proof and restore gates; original-object deletion is the final separate release gate.
+8. Outbox producer/worker activation only after schema, compatible API, provider version proof and restore gates; original-object deletion is the final separate release gate.
 
 M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B/M3B2, M3B+M3B2 → M3C → M3D, M3B+M3B2+M4A+M4B → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
 
