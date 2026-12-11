@@ -1535,3 +1535,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Pemeriksaan teks pada branch memastikan seluruh ID baru hadir tepat sekali dan tidak ada duplicate explicit acceptance ID di Backend Testing Specification. Ini hanya validasi struktur dokumen; CI dan runtime evidence tetap terpisah.
 - Status backend-data-traceability.md dan backend-testing-specification.md tetap Cross-audit parsial sampai seluruh use case dan evidence aktual direkonsiliasi; tidak ada promosi audit penuh dari satu batch.
 - Tidak ada perubahan runtime, Prisma, migration SQL, database, frontend, atau executable tests.
+### Final sweep batch 2 — Booking, Private Trip, Scheduling, Payment — 12 Desember 2026
+
+- Cross-check Data Traceability terhadap Backend Testing Specification menemukan acceptance families yang direferensikan tetapi belum memiliki skenario bernomor eksplisit: Open Trip context, participant checkout/NIK, Booker access grant, Private Trip request/access/offer, cancellation, public availability, operator cancellation, PaymentObligation, dan generic manual PaymentSubmission/Verification.
+- Ditambahkan 122 acceptance scenarios eksplisit untuk families tersebut. Generic manual-payment cases tetap dibatasi untuk instalasi yang mengaktifkannya dan dinyatakan nonaktif pada NUN V1 Midtrans; tidak ada customer payment-proof upload pada NUN.
+- Data Traceability diselaraskan agar membedakan acceptance specification yang tersedia dari schema/migration/runtime yang masih belum tersedia di main.
+- Acceptance scenario bukan executable test evidence. Tidak ada klaim bahwa runtime behavior telah diuji atau implementasi telah tersedia.
+- Tidak ada perubahan runtime, Prisma, migration SQL, database, frontend, atau worker.

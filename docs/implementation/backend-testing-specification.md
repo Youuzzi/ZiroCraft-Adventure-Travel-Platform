@@ -1070,3 +1070,156 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
 - TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
 - TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, object storage, Recovery Control Journal, signing/encryption keys, atau sessions installation lain.
+
+
+## 16. Final sweep batch 2 — Booking, Private Trip, Scheduling, dan Payment traceability
+
+Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability tetapi sebelumnya belum dinyatakan sebagai acceptance ID eksplisit. Skenario generic manual-payment hanya berlaku untuk instalasi yang mengaktifkannya; seluruhnya nonaktif untuk NUN V1 Midtrans. Skenario ini adalah spesifikasi, bukan klaim bahwa runtime test telah dieksekusi.
+
+### Open Trip checkout context
+- **BKG-OPEN-001 — Context Open Trip hanya diterbitkan untuk Departure PUBLISHED dan booking window aktif:** Context Open Trip hanya diterbitkan untuk Departure PUBLISHED dan booking window aktif; product/package/Meeting Point/itinerary harus kompatibel.
+- **BKG-OPEN-002 — Context menyimpan installation, target type/ID, expiry, dan slot count:** Context menyimpan installation, target type/ID, expiry, dan slot count; client tidak dapat mengganti target atau jumlah slot setelah penerbitan.
+- **BKG-OPEN-003 — Context expired, revoked, completed, atau target tidak lagi eligible menolak checkout tanpa membuat Booking.:** Context expired, revoked, completed, atau target tidak lagi eligible menolak checkout tanpa membuat Booking.
+- **BKG-OPEN-004 — Context Private Trip hanya terikat pada Offer SENT tertentu:** Context Private Trip hanya terikat pada Offer SENT tertentu; context Offer lain atau Open Trip tidak dapat dipertukarkan.
+- **BKG-OPEN-005 — Slot participant dibuat server-side dengan ID stabil:** Slot participant dibuat server-side dengan ID stabil; duplicate, missing, foreign-context, atau consumed slot ditolak.
+- **BKG-OPEN-006 — Cookie context opaque, HttpOnly, Secure, SameSite sesuai kontrak:** Cookie context opaque, HttpOnly, Secure, SameSite sesuai kontrak; token mentah tidak disimpan dan tidak masuk log.
+- **BKG-OPEN-007 — GET context/current hanya mengungkap state minimum milik cookie yang benar:** GET context/current hanya mengungkap state minimum milik cookie yang benar; tanpa cookie atau cookie lain ditolak aman.
+- **BKG-OPEN-008 — Origin/CSRF bootstrap dan mutasi mengikuti API edge contract:** Origin/CSRF bootstrap dan mutasi mengikuti API edge contract; Origin palsu dan Referer fallback yang tidak sah ditolak.
+- **BKG-OPEN-009 — Jumlah peserta harus sama dengan slot yang dialokasikan:** Jumlah peserta harus sama dengan slot yang dialokasikan; client tidak dapat menambah/mengurangi slot pada submission.
+- **BKG-OPEN-010 — Checkout hanya menerima satu Booker attestation yang mencakup seluruh peserta:** Checkout hanya menerima satu Booker attestation yang mencakup seluruh peserta; timestamp dan text version dibuat server-side.
+- **BKG-OPEN-011 — Idempotency key sama dan payload sama mengembalikan hasil pertama:** Idempotency key sama dan payload sama mengembalikan hasil pertama; payload berbeda menghasilkan conflict.
+- **BKG-OPEN-012 — Concurrent checkout untuk context/key yang sama menghasilkan satu Booking dan satu CapacityAllocation.:** Concurrent checkout untuk context/key yang sama menghasilkan satu Booking dan satu CapacityAllocation.
+- **BKG-OPEN-013 — DB failure pada tahap participant/snapshot/payment obligation/history/audit/outbox mengembalikan seluruh transaksi tanpa state parsial.:** DB failure pada tahap participant/snapshot/payment obligation/history/audit/outbox mengembalikan seluruh transaksi tanpa state parsial.
+
+### Participant checkout dan NIK
+- **BKG-PAX-CHECKOUT-001 — Setiap slot peserta harus memiliki tepat satu participant payload:** Setiap slot peserta harus memiliki tepat satu participant payload; duplicate/missing slot ditolak.
+- **BKG-PAX-CHECKOUT-002 — Urutan kartu frontend tidak mengubah slot identity:** Urutan kartu frontend tidak mengubah slot identity; mapping server memakai slot ID, bukan array index.
+- **BKG-PAX-CHECKOUT-003 — Field wajib peserta divalidasi server-side dan normalisasi tidak mengubah identitas secara ambigu.:** Field wajib peserta divalidasi server-side dan normalisasi tidak mengubah identitas secara ambigu.
+- **BKG-PAX-CHECKOUT-004 — Nama, tanggal lahir, gender, kontak, alamat, dan data lain hanya disimpan sesuai field contract:** Nama, tanggal lahir, gender, kontak, alamat, dan data lain hanya disimpan sesuai field contract; field tak dikenal ditolak/diabaikan sesuai schema policy.
+- **BKG-PAX-CHECKOUT-005 — NIK wajib berupa string 16 digit:** NIK wajib berupa string 16 digit; leading zero dipertahankan dan numeric JSON ditolak.
+- **BKG-PAX-CHECKOUT-006 — NIK dienkripsi sebelum persistence:** NIK dienkripsi sebelum persistence; response hanya masked value sesuai permission dan purpose.
+- **BKG-PAX-CHECKOUT-007 — NIK plaintext tidak muncul di log, trace, analytics, AuditEvent, Outbox, error, atau telemetry.:** NIK plaintext tidak muncul di log, trace, analytics, AuditEvent, Outbox, error, atau telemetry.
+- **BKG-PAX-CHECKOUT-008 — Checkout tidak menerima upload KTP, file identity, media intent, scanner result, atau RestrictedEvidence identity.:** Checkout tidak menerima upload KTP, file identity, media intent, scanner result, atau RestrictedEvidence identity.
+- **BKG-PAX-CHECKOUT-009 — Attestation Booker tunggal berlaku untuk semua peserta dan versi teks disimpan immutable.:** Attestation Booker tunggal berlaku untuk semua peserta dan versi teks disimpan immutable.
+- **BKG-PAX-CHECKOUT-010 — Semua participant rows, checkout slot claims, snapshots, obligation, allocation, idempotency, history, audit, dan outbox commit atomik.:** Semua participant rows, checkout slot claims, snapshots, obligation, allocation, idempotency, history, audit, dan outbox commit atomik.
+
+### Booker access grant
+- **BKG-ACCESS-001 — Grant hanya diterbitkan setelah Booking berhasil dan terkait tepat satu Booking serta installation.:** Grant hanya diterbitkan setelah Booking berhasil dan terkait tepat satu Booking serta installation.
+- **BKG-ACCESS-002 — Grant secret opaque ditampilkan satu kali:** Grant secret opaque ditampilkan satu kali; hanya hash disimpan dan token tidak dicatat pada log/audit.
+- **BKG-ACCESS-003 — Cookie Booking A hanya dapat membaca Booking A:** Cookie Booking A hanya dapat membaca Booking A; reference Booking B tidak memperluas scope.
+- **BKG-ACCESS-004 — Grant revoked/expired/rotated tidak dapat digunakan:** Grant revoked/expired/rotated tidak dapat digunakan; replay dan cross-installation access ditolak.
+
+### NIK privacy and encryption
+- **IDENTITY-NIK-CHECKOUT-001 — NIK menerima tepat 16 digit ASCII:** NIK menerima tepat 16 digit ASCII; whitespace, separator, huruf, Unicode lookalike, dan panjang lain ditolak.
+- **IDENTITY-NIK-CHECKOUT-002 — Leading zero dipertahankan pada validasi, enkripsi, dekripsi terotorisasi, dan tampilan masked.:** Leading zero dipertahankan pada validasi, enkripsi, dekripsi terotorisasi, dan tampilan masked.
+- **IDENTITY-NIK-CHECKOUT-003 — Ciphertext disimpan dengan key version/nonce/tag yang dibutuhkan dan tidak ada fallback plaintext.:** Ciphertext disimpan dengan key version/nonce/tag yang dibutuhkan dan tidak ada fallback plaintext.
+- **IDENTITY-NIK-CHECKOUT-004 — Encryption key tidak tersedia untuk frontend/client:** Encryption key tidak tersedia untuk frontend/client; rotasi key mempertahankan kemampuan dekripsi terotorisasi dan audit.
+- **IDENTITY-NIK-CHECKOUT-005 — Response publik/Booker hanya menampilkan masked NIK:** Response publik/Booker hanya menampilkan masked NIK; full NIK tidak dikembalikan pada list/detail standar.
+- **IDENTITY-NIK-CHECKOUT-006 — Full NIK read memerlukan permission, resource scope, fresh step-up bila ditentukan, purpose/reason, dan AuditEvent.:** Full NIK read memerlukan permission, resource scope, fresh step-up bila ditentukan, purpose/reason, dan AuditEvent.
+- **IDENTITY-NIK-CHECKOUT-007 — Search/filter/export/report tidak menerima atau mengeluarkan full NIK:** Search/filter/export/report tidak menerima atau mengeluarkan full NIK; pencarian menggunakan mekanisme yang disetujui tanpa plaintext leakage.
+- **IDENTITY-NIK-CHECKOUT-008 — Backup/restore dan log redaction tidak mengubah NIK menjadi plaintext atau menghilangkan key-version provenance.:** Backup/restore dan log redaction tidak mengubah NIK menjadi plaintext atau menghilangkan key-version provenance.
+
+### Private Trip Request
+- **BKG-PRIVATE-REQUEST-001 — Public create PrivateTripRequest memvalidasi field minimum, rate limit, idempotency, dan tidak membuat Booking/Departure/Capacity.:** Public create PrivateTripRequest memvalidasi field minimum, rate limit, idempotency, dan tidak membuat Booking/Departure/Capacity.
+- **BKG-PRIVATE-REQUEST-002 — Request grant dibuat bersama Request secara atomik:** Request grant dibuat bersama Request secara atomik; cookie secret ditampilkan satu kali dan hanya hash tersimpan.
+- **BKG-PRIVATE-REQUEST-003 — GET current hanya mengembalikan Request yang terikat pada cookie:** GET current hanya mengembalikan Request yang terikat pada cookie; ID/reference Request lain tidak dapat dipakai sebagai credential.
+- **BKG-PRIVATE-REQUEST-004 — Request closed/cancelled/expired menolak create/read Offer action sesuai lifecycle.:** Request closed/cancelled/expired menolak create/read Offer action sesuai lifecycle.
+- **BKG-PRIVATE-REQUEST-005 — Concurrent duplicate submission dengan idempotency sama membuat satu Request dan satu grant.:** Concurrent duplicate submission dengan idempotency sama membuat satu Request dan satu grant.
+- **BKG-PRIVATE-REQUEST-006 — Audit/outbox failure menggagalkan create atomik:** Audit/outbox failure menggagalkan create atomik; tidak ada Request tanpa grant atau grant tanpa Request.
+
+### Private Trip request-scoped access
+- **BKG-PRIVATE-ACCESS-001 — Cookie grant mengakses hanya satu PrivateTripRequest dalam installation yang sama.:** Cookie grant mengakses hanya satu PrivateTripRequest dalam installation yang sama.
+- **BKG-PRIVATE-ACCESS-002 — Offer reference adalah locator, bukan credential:** Offer reference adalah locator, bukan credential; tanpa request grant akses ditolak.
+- **BKG-PRIVATE-ACCESS-003 — Request grant yang revoked/expired/closed tidak dapat membaca Offer atau menerima/menolak Offer.:** Request grant yang revoked/expired/closed tidak dapat membaca Offer atau menerima/menolak Offer.
+- **BKG-PRIVATE-ACCESS-004 — Cookie Request A tidak dapat membaca Offer milik Request B walaupun offerReference valid.:** Cookie Request A tidak dapat membaca Offer milik Request B walaupun offerReference valid.
+- **BKG-PRIVATE-ACCESS-005 — Offer DRAFT/withdrawn/expired tidak diungkapkan sebagai actionable Offer kepada Booker.:** Offer DRAFT/withdrawn/expired tidak diungkapkan sebagai actionable Offer kepada Booker.
+- **BKG-PRIVATE-ACCESS-006 — Offer SENT yang masih valid dapat dibaca melalui request grant dan response hanya berisi snapshot yang boleh diketahui Booker.:** Offer SENT yang masih valid dapat dibaca melalui request grant dan response hanya berisi snapshot yang boleh diketahui Booker.
+- **BKG-PRIVATE-ACCESS-007 — Grant tidak dapat dipindahkan ke installation lain atau dipakai sebagai Admin identity.:** Grant tidak dapat dipindahkan ke installation lain atau dipakai sebagai Admin identity.
+- **BKG-PRIVATE-ACCESS-008 — Rate limit berlaku lintas instance untuk current/read/accept/decline capability endpoints.:** Rate limit berlaku lintas instance untuk current/read/accept/decline capability endpoints.
+- **BKG-PRIVATE-ACCESS-009 — Cookie rotation/revocation segera membuat token lama tidak berlaku dan response menggunakan no-store.:** Cookie rotation/revocation segera membuat token lama tidak berlaku dan response menggunakan no-store.
+- **BKG-PRIVATE-ACCESS-010 — Access denial tidak membocorkan keberadaan Request/Offer di luar grant scope.:** Access denial tidak membocorkan keberadaan Request/Offer di luar grant scope.
+
+### Private Trip Offer
+- **BKG-PRIVATE-OFFER-001 — Create Offer hanya untuk Request OPEN yang belum ditutup:** Create Offer hanya untuk Request OPEN yang belum ditutup; Offer tidak membuat Booking/Departure/Capacity.
+- **BKG-PRIVATE-OFFER-002 — Offer DRAFT memiliki line items tervalidasi dan tidak terlihat sebagai penawaran yang dapat diterima Booker.:** Offer DRAFT memiliki line items tervalidasi dan tidak terlihat sebagai penawaran yang dapat diterima Booker.
+- **BKG-PRIVATE-OFFER-003 — Update DRAFT memerlukan expectedUpdatedAt:** Update DRAFT memerlukan expectedUpdatedAt; stale update konflik tanpa partial mutation.
+- **BKG-PRIVATE-OFFER-004 — Submit mengubah DRAFT menjadi SENT secara atomik setelah quote, expiry, terms, dan resource availability tervalidasi.:** Submit mengubah DRAFT menjadi SENT secara atomik setelah quote, expiry, terms, dan resource availability tervalidasi.
+- **BKG-PRIVATE-OFFER-005 — Offer SENT immutable:** Offer SENT immutable; perubahan komersial memerlukan revision/withdrawal path yang ditentukan, bukan overwrite.
+- **BKG-PRIVATE-OFFER-006 — Offer withdrawal hanya mengubah lifecycle Offer dan tidak membuat Booking atau mengalokasikan kapasitas.:** Offer withdrawal hanya mengubah lifecycle Offer dan tidak membuat Booking atau mengalokasikan kapasitas.
+- **BKG-PRIVATE-OFFER-007 — Offer expiry menggunakan database time:** Offer expiry menggunakan database time; Offer expired tidak dapat diterima meskipun client mengirim waktu lama.
+- **BKG-PRIVATE-OFFER-008 — Accept memerlukan request grant dan offerReference yang benar:** Accept memerlukan request grant dan offerReference yang benar; locator saja tidak cukup.
+- **BKG-PRIVATE-OFFER-009 — Accept hanya untuk Offer SENT yang belum expired dan Request masih OPEN.:** Accept hanya untuk Offer SENT yang belum expired dan Request masih OPEN.
+- **BKG-PRIVATE-OFFER-010 — Offer package/price/Meeting Point/itinerary/currency/participant count dibaca dari immutable Offer snapshot.:** Offer package/price/Meeting Point/itinerary/currency/participant count dibaca dari immutable Offer snapshot.
+- **BKG-PRIVATE-OFFER-011 — Accept memvalidasi semua participant forms dan satu Booker attestation:** Accept memvalidasi semua participant forms dan satu Booker attestation; tidak ada upload KTP.
+- **BKG-PRIVATE-OFFER-012 — Target Departure/resource compatibility dan GROUP capacity diperiksa di dalam transaction dengan row lock.:** Target Departure/resource compatibility dan GROUP capacity diperiksa di dalam transaction dengan row lock.
+- **BKG-PRIVATE-OFFER-013 — Concurrent acceptance Offer yang sama menghasilkan tepat satu Booking dan satu allocation GROUP.:** Concurrent acceptance Offer yang sama menghasilkan tepat satu Booking dan satu allocation GROUP.
+- **BKG-PRIVATE-OFFER-014 — Concurrent acceptance dua Offer yang berebut kapasitas tidak dapat oversell:** Concurrent acceptance dua Offer yang berebut kapasitas tidak dapat oversell; loser menerima conflict/domain rejection.
+- **BKG-PRIVATE-OFFER-015 — Accept commit Booking, participants, snapshots, obligation, allocation, status history, grant state, idempotency, audit, dan outbox atomik.:** Accept commit Booking, participants, snapshots, obligation, allocation, status history, grant state, idempotency, audit, dan outbox atomik.
+- **BKG-PRIVATE-OFFER-016 — Failure setelah reservation capacity atau saat insert Booking me-rollback seluruh state dan tidak meninggalkan allocation orphan.:** Failure setelah reservation capacity atau saat insert Booking me-rollback seluruh state dan tidak meninggalkan allocation orphan.
+
+### Booking cancellation request
+- **BKG-CANCEL-001 — Admin hanya dapat mencatat request melalui kanal resmi NUN:** Admin hanya dapat mencatat request melalui kanal resmi NUN; tidak ada customer cancellation endpoint/form pada V1.
+- **BKG-CANCEL-002 — Request scope BOOKING memerlukan verified Booking access, permission, reason, idempotency, dan actor audit.:** Request scope BOOKING memerlukan verified Booking access, permission, reason, idempotency, dan actor audit.
+- **BKG-CANCEL-003 — Request scope PARTICIPANT wajib menunjuk participant yang masih eligible dan milik Booking tersebut.:** Request scope PARTICIPANT wajib menunjuk participant yang masih eligible dan milik Booking tersebut.
+- **BKG-CANCEL-004 — Foreign participant ID atau Booking/participant mismatch ditolak tanpa mengungkap resource lain.:** Foreign participant ID atau Booking/participant mismatch ditolak tanpa mengungkap resource lain.
+- **BKG-CANCEL-005 — Duplicate active request untuk scope BOOKING yang sama ditolak:** Duplicate active request untuk scope BOOKING yang sama ditolak; replay idempotent mengembalikan request awal.
+- **BKG-CANCEL-006 — Duplicate active request untuk participant yang sama ditolak:** Duplicate active request untuk participant yang sama ditolak; participant berbeda dapat memiliki request aktif masing-masing.
+- **BKG-CANCEL-007 — Scope BOOKING dan PARTICIPANT tidak dapat aktif bersamaan:** Scope BOOKING dan PARTICIPANT tidak dapat aktif bersamaan; uji kedua urutan race dengan Booking row lock.
+- **BKG-CANCEL-008 — Review memerlukan permission dan expectedUpdatedAt:** Review memerlukan permission dan expectedUpdatedAt; stale request tidak dapat disetujui.
+- **BKG-CANCEL-009 — Reject request hanya mengubah request lifecycle dan mencatat reason/audit:** Reject request hanya mengubah request lifecycle dan mencatat reason/audit; participant/Booking/allocation tidak berubah.
+- **BKG-CANCEL-010 — Approval participant hanya mengubah participant sasaran menjadi CANCELLED:** Approval participant hanya mengubah participant sasaran menjadi CANCELLED; peserta lain tetap aktif.
+- **BKG-CANCEL-011 — Approval BOOKING mengubah Booking sesuai lifecycle policy dan tidak secara implisit membuat refund payout.:** Approval BOOKING mengubah Booking sesuai lifecycle policy dan tidak secara implisit membuat refund payout.
+- **BKG-CANCEL-012 — Seluruh peserta CANCELLED/FORFEITED tidak otomatis mengubah Booking.status atau CapacityAllocation.:** Seluruh peserta CANCELLED/FORFEITED tidak otomatis mengubah Booking.status atau CapacityAllocation.
+
+### Public Scheduling availability
+- **SCH-AVAILABILITY-001 — Public availability hanya menampilkan Departure PUBLISHED dalam booking window:** Public availability hanya menampilkan Departure PUBLISHED dalam booking window; DRAFT/terminal tidak bocor.
+- **SCH-AVAILABILITY-002 — Response tidak memuat participant PII, Booking IDs, allocation ledger, internal counters, atau Admin-only fields.:** Response tidak memuat participant PII, Booking IDs, allocation ledger, internal counters, atau Admin-only fields.
+- **SCH-AVAILABILITY-003 — Availability/capacity bersifat indikatif dan tidak menjadi reservasi atau jaminan slot.:** Availability/capacity bersifat indikatif dan tidak menjadi reservasi atau jaminan slot.
+- **SCH-AVAILABILITY-004 — Filter product/date/Meeting Point hanya mengembalikan Departure yang cocok dengan relasi eligible.:** Filter product/date/Meeting Point hanya mengembalikan Departure yang cocok dengan relasi eligible.
+- **SCH-AVAILABILITY-005 — Departure yang berubah menjadi penuh/closed setelah query ditolak saat checkout melalui transactional revalidation.:** Departure yang berubah menjadi penuh/closed setelah query ditolak saat checkout melalui transactional revalidation.
+
+### Operator Departure cancellation
+- **SCH-CANCEL-001 — Cancel command hanya Admin berizin dengan fresh step-up, reason, expectedUpdatedAt, dan idempotency.:** Cancel command hanya Admin berizin dengan fresh step-up, reason, expectedUpdatedAt, dan idempotency.
+- **SCH-CANCEL-002 — Event cancellation snapshot seluruh active allocations pada Departure dalam satu transaction:** Event cancellation snapshot seluruh active allocations pada Departure dalam satu transaction; duplicate event idempotent.
+- **SCH-CANCEL-003 — Departure CANCELLED dan pending resolution set dibuat atomik:** Departure CANCELLED dan pending resolution set dibuat atomik; failure tidak meninggalkan event parsial.
+- **SCH-CANCEL-004 — Booker choice dicatat Admin setelah diterima offline:** Booker choice dicatat Admin setelah diterima offline; tidak ada public resolution endpoint atau customer account.
+- **SCH-CANCEL-005 — FULL_REFUND hanya menghasilkan refund atas paid-share yang eligible:** FULL_REFUND hanya menghasilkan refund atas paid-share yang eligible; tidak melebihi nominal diterima dan tidak membuat payout otomatis sukses.
+- **SCH-CANCEL-006 — RESCHEDULE hanya dapat dipilih melalui resolution valid:** RESCHEDULE hanya dapat dipilih melalui resolution valid; target kompatibel dan maksimal satu reschedule sesuai policy.
+
+### Payment obligation
+- **PAY-OBLIGATION-001 — Satu Booking memiliki tepat satu PaymentObligation:** Satu Booking memiliki tepat satu PaymentObligation; duplicate create ditolak oleh unique invariant.
+- **PAY-OBLIGATION-002 — amount_due dan currency berasal dari immutable Booking commercial snapshot:** amount_due dan currency berasal dari immutable Booking commercial snapshot; client amount/currency diabaikan atau ditolak.
+- **PAY-OBLIGATION-003 — FULL berarti collectible obligation 100% tanpa deposit_amount.:** FULL berarti collectible obligation 100% tanpa deposit_amount.
+- **PAY-OBLIGATION-004 — DEPOSIT_AND_BALANCE mensyaratkan deposit_amount tepat 50% amount_due:** DEPOSIT_AND_BALANCE mensyaratkan deposit_amount tepat 50% amount_due; 49.99/50.01/99.99/100.00 ditolak untuk amount_due 100.00.
+- **PAY-OBLIGATION-005 — DP dihitung server-side:** DP dihitung server-side; client tidak dapat mengirim persentase atau nominal variabel.
+- **PAY-OBLIGATION-006 — PaymentObligation status UNPAID/PARTIALLY_PAID/PAID dihitung dari recognized PaymentTransaction, tidak dari callback browser.:** PaymentObligation status UNPAID/PARTIALLY_PAID/PAID dihitung dari recognized PaymentTransaction, tidak dari callback browser.
+- **PAY-OBLIGATION-007 — Booking CONFIRMED dapat bersamaan dengan obligation PARTIALLY_PAID setelah DP terverifikasi:** Booking CONFIRMED dapat bersamaan dengan obligation PARTIALLY_PAID setelah DP terverifikasi; kedua lifecycle tidak disamakan.
+- **PAY-OBLIGATION-008 — Gross obligation tetap immutable:** Gross obligation tetap immutable; collectibleBalance dihitung dari remainingAmount peserta ACTIVE dan tidak mencakup unpaid share peserta CANCELLED/FORFEITED.
+
+### Generic manual PaymentSubmission — nonaktif pada NUN V1
+- **PAY-SUBMISSION-001 — Manual submission tersedia hanya untuk instalasi yang mengaktifkan generic manual-payment capability:** Manual submission tersedia hanya untuk instalasi yang mengaktifkan generic manual-payment capability; tidak diaktifkan untuk NUN V1 Midtrans.
+- **PAY-SUBMISSION-002 — Submission memerlukan obligation/stage yang eligible dan tidak boleh melebihi outstanding amount.:** Submission memerlukan obligation/stage yang eligible dan tidak boleh melebihi outstanding amount.
+- **PAY-SUBMISSION-003 — Submission reference/idempotency unik:** Submission reference/idempotency unik; duplicate request tidak membuat submission kedua.
+- **PAY-SUBMISSION-004 — Customer tidak dapat mengubah status menjadi verified atau memasok actor/verifier identity.:** Customer tidak dapat mengubah status menjadi verified atau memasok actor/verifier identity.
+- **PAY-SUBMISSION-005 — Manual submission generic tidak boleh dipakai untuk mengakui Midtrans transaction atau bypass provider callback.:** Manual submission generic tidak boleh dipakai untuk mengakui Midtrans transaction atau bypass provider callback.
+- **PAY-SUBMISSION-006 — Submission proof intent, bila diaktifkan pada instalasi lain, harus PAYMENT_PROOF dan terikat pada obligation/submission yang sama.:** Submission proof intent, bila diaktifkan pada instalasi lain, harus PAYMENT_PROOF dan terikat pada obligation/submission yang sama.
+- **PAY-SUBMISSION-007 — Cross-tenant, cross-Booking, wrong-purpose, unscanned, or unclaimed proof asset ditolak.:** Cross-tenant, cross-Booking, wrong-purpose, unscanned, or unclaimed proof asset ditolak.
+- **PAY-SUBMISSION-008 — Admin verification memerlukan permission, source scope, reason, actor, expectedUpdatedAt, dan AuditEvent.:** Admin verification memerlukan permission, source scope, reason, actor, expectedUpdatedAt, dan AuditEvent.
+- **PAY-SUBMISSION-009 — Reject/approve decision bersifat idempotent:** Reject/approve decision bersifat idempotent; conflicting terminal decision memerlukan correction workflow terpisah.
+- **PAY-SUBMISSION-010 — Manual capability disabled pada NUN menolak endpoint, upload intent, permission grant, dan frontend control.:** Manual capability disabled pada NUN menolak endpoint, upload intent, permission grant, dan frontend control.
+
+### Generic manual PaymentVerification — nonaktif pada NUN V1
+- **PAY-VERIFY-001 — Verification hanya untuk submission generic yang eligible:** Verification hanya untuk submission generic yang eligible; tidak digunakan untuk Midtrans NUN V1.
+- **PAY-VERIFY-002 — Verifier tidak dapat memverifikasi submission miliknya sendiri bila separation-of-duties policy melarangnya.:** Verifier tidak dapat memverifikasi submission miliknya sendiri bila separation-of-duties policy melarangnya.
+- **PAY-VERIFY-003 — Approval mengakui nominal yang benar-benar diverifikasi dan tidak melampaui obligation outstanding.:** Approval mengakui nominal yang benar-benar diverifikasi dan tidak melampaui obligation outstanding.
+- **PAY-VERIFY-004 — Submission rejected/expired/revoked tidak dapat diverifikasi ulang melalui replay.:** Submission rejected/expired/revoked tidak dapat diverifikasi ulang melalui replay.
+- **PAY-VERIFY-005 — Duplicate verification request idempotent:** Duplicate verification request idempotent; key sama payload berbeda konflik.
+- **PAY-VERIFY-006 — Concurrent verification untuk obligation yang sama diserialisasi agar total recognized amount tidak overshoot.:** Concurrent verification untuk obligation yang sama diserialisasi agar total recognized amount tidak overshoot.
+- **PAY-VERIFY-007 — Wrong Booking/obligation/stage/currency atau mismatched proof asset ditolak.:** Wrong Booking/obligation/stage/currency atau mismatched proof asset ditolak.
+- **PAY-VERIFY-008 — AuditEvent mencatat actor, reason, source, amount, outcome:** AuditEvent mencatat actor, reason, source, amount, outcome; tidak menyimpan full PII atau storage key.
+- **PAY-VERIFY-009 — Verification transaction failure tidak meninggalkan PaymentTransaction/obligation partial state.:** Verification transaction failure tidak meninggalkan PaymentTransaction/obligation partial state.
+- **PAY-VERIFY-010 — Manual verification tidak mengubah provider event status dan tidak dapat mengakui Midtrans callback yang belum tervalidasi.:** Manual verification tidak mengubah provider event status dan tidak dapat mengakui Midtrans callback yang belum tervalidasi.
+- **PAY-VERIFY-011 — Overpayment/underpayment masuk exception review, bukan auto-paid.:** Overpayment/underpayment masuk exception review, bukan auto-paid.
+- **PAY-VERIFY-012 — Payment proof read memakai permission terpisah, step-up/reason/audit sesuai source:** Payment proof read memakai permission terpisah, step-up/reason/audit sesuai source; tidak ada public proof URL.
+- **PAY-VERIFY-013 — Generic proof access tidak mengaktifkan customer proof upload pada NUN.:** Generic proof access tidak mengaktifkan customer proof upload pada NUN.
+- **PAY-VERIFY-014 — Verification/reconciliation outcome tidak mengubah Booking/Capacity secara tidak sah.:** Verification/reconciliation outcome tidak mengubah Booking/Capacity secara tidak sah.
