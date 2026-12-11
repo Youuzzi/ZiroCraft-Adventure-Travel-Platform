@@ -107,7 +107,7 @@ Registry mendefinisikan:
 - SEO fields;
 - preview renderer/public renderer mapping.
 
-V1 static template keys ditetapkan dalam source code (contoh family: HOME, ABOUT, CONTACT, POLICY). Nama final allowlist diselaraskan dengan frontend route/templates sebelum runtime PR pertama. Tidak ada template editor di Admin.
+V1 static template keys ditetapkan dalam source code: HOME, ABOUT, CONTACT, POLICY, dan TEAM_DIRECTORY. TEAM_DIRECTORY adalah template tetap untuk heading/intro/teamSummary editorial; profile cards diisi dari public TeamMemberProfile query terpisah, bukan ID profil dalam PageRevision.content_snapshot. Tidak ada template editor di Admin.
 
 TravelProduct detail menggunakan Catalog-owned travel-product template registry. CMS tidak mendefinisikan ulang template produk.
 
@@ -373,6 +373,7 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 ### 6.1 Public response and cache rules
 
 - Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
+- TEAM_DIRECTORY content is served through the normal published CMS Page route. Its heading/intro/teamSummary come only from the PageRevision snapshot; the profile collection is fetched separately from `GET /public/team-members`, which returns profile cards and pagination only. Never calculate or silently refresh editorial stats from Booking/Departure/Review.
 - Cache key includes owner ID/slug + published revision ID. New publish/unpublish emits an Outbox event for cache invalidation.
 - Draft preview never shares public cache; TeamMemberProfile preview uses its dedicated permission and `Cache-Control: no-store`.
 - Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten. Perubahan scan state asset terpublikasi ke REJECTED/QUARANTINED juga menutup delivery dan mem-purge cache/variant terkait.
@@ -442,6 +443,7 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
 | CMS-TEAM-021 | TeamMemberProfile preview requires authenticated session, cms.team_member.preview, and owner/revision scope | Deny outside scope; response is `Cache-Control: no-store`; no draft data, public media URL, or public/CDN cache exposure |
 | CMS-TEAM-025 | Profile publish/unpublish/archive/reorder and SiteConfiguration contact change invalidate directory/detail caches | Durable Outbox invalidation; retries are idempotent; stale CDN content cannot survive lifecycle/contact changes |
+| CMS-TEAM-026 | TEAM_DIRECTORY Page content and TeamMemberProfile list use separate published sources | Published PageRevision supplies title/intro/editorial teamSummary; GET /public/team-members supplies ACTIVE/published cards only; profile changes never mutate Page snapshot or auto-recalculate editorial stats |
 
 Required evidence:
 - unit tests for template registry and DTO validation;
