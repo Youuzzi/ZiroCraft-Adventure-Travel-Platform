@@ -489,7 +489,7 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 ### Audit Finance reconciliation — 10 Desember 2026
 
-- PAY-009/FIN-005 traceability sebelumnya menyebut PaymentTransaction, RefundPayout, dan ReconciliationRecord, tetapi API hanya mengizinkan paymentTransactionId; skema hanya mengikat payment_transaction_id. Refund payout sukses belum dapat direkonsiliasi sebagai arus keluar walau tercantum sebagai source domain.
+- [SUPERSEDED oleh cross-audit Finance lanjutan] Gap PAY-009/FIN-005 awalnya hanya mengenali PaymentTransaction. Kontrak terkini memiliki empat typed sources: PaymentTransaction committed, RefundPayout sukses, RefundPayoutException VERIFIED, dan PaymentExceptionResolution RETURN_FUNDS finalized; setiap statement line tepat satu source.
 - ReconciliationRecord belum memiliki statement-line identity yang unik/idempoten. Dengan demikian kontrak belum cukup untuk mencegah satu baris mutasi bank/provider dipasangkan ke beberapa source atau request bersamaan.
 - Backend Testing Specification belum mendefinisikan PAY-RECON-001..008 maupun FIN-RECON-001..010 yang dirujuk traceability.
 - Kontrak kini membatasi source pada tepat satu PaymentTransaction committed untuk inflow atau RefundPayout sukses untuk outflow; statement-line tuple provider/account/reference unik; replay identik idempoten; source currency cocok; cumulative partial reconciliation tidak melebihi nominal sumber di bawah lock.
