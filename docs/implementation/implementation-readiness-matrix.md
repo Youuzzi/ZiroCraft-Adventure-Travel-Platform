@@ -205,7 +205,7 @@ The canonical DAG and work-package acceptance rules are in [Schema Gap Resolutio
 
 1. M0 read-only inventory and explicit legacy disposition.
 2. Independent integrity migrations: KTP upload cleanup, fixed 50% DP/Booker validation, CapacityAllocation FK correction, and one-successful-payout uniqueness.
-3. Independent capability branches: public access grants, staff invitation/reset, generic identity policy (after KTP cleanup), participant lifecycle, Departure roster, and CMS Team Directory.
+3. Capability branches: M2A public Booking/Request grant schema + service implemented on PR #114 branch; staff invitation/reset (M2B) follows M2G; generic identity policy remains separate after KTP cleanup; participant lifecycle, Departure roster, and CMS Team Directory remain independent implementation packages.
 4. Participant allocation/refund-source migration after participant lifecycle and payout uniqueness.
 5. Payment Exception and separately Payment-owned RefundPayoutException source packages before typed Finance reconciliation and archive source-map creation.
 6. Finance report export persistence/worker is a separate package after typed reconciliation; it does not depend on MediaAsset proof archive.
@@ -234,6 +234,13 @@ The 11 December source-verification update itself did not change schema. Subsequ
 | M1D one payout per Refund | Unique `refund_id` index passes catalog/behavior probes | Run duplicate-successful-payout preflight; manual reconciliation if duplicates exist |
 
 CI run #2269 (`48892320412`) is SUCCESS on exact head `6f7639444d986bf68ad7c3cc4503aca195ade359`. This is schema foundation only; Booking/Payment/Refund runtime is still absent and will be implemented after the next dependency packages.
+
+
+### 10.5 M2A public access grant implementation status — PR #114
+
+PR #114 implements the two grant tables and reusable API grant service on top of M1 + M2G. CI #2282 (`48896814690`) is SUCCESS on exact head `0c54a603fb9c1f6af8d599483311900942474508`; it validates all 14 migrations on PostgreSQL 18.7, catalog assertions, M1/M2G/M2A behavior probes, Prisma validate/generate, lint, typecheck, tests, and build.
+
+Remaining runtime work: public Booking/Request controllers, checkout transaction integration, safe public Booking summary/payment-instructions read models, Request/Offer read and accept/decline endpoints, and client cookie consumption. Do not describe these routes as live. PR #114 remains Draft/Open/Unmerged; no production database changed.
 
 ### 10.3 API security dan deployment boundary readiness — 12 Desember 2026
 
@@ -295,4 +302,4 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 
 - Data Dictionary inventory check found and corrected one omitted baseline table definition (`refund_policies`) and clarified target-only tables absent from Prisma/main. This is documentation coverage correction only; no schema change and no audit-full promotion.
 
-- Data Dictionary/Prisma field reconciliation also identified unassigned target-only column groups for Expense void lifecycle, FinanceAdjustment reversal/idempotency, and AuditEvent system-actor identity. Schema Gap Blueprint records these as engineering classification gaps; they remain blockers to a complete schema inventory and are not treated as implemented.
+- Data Dictionary/Prisma field reconciliation identified Expense void lifecycle and FinanceAdjustment reversal/idempotency as target-only column groups still awaiting M3E/M3F implementation. AuditEvent system-actor identity is no longer unassigned: M2G is implemented on PR #113 branch with explicit actor provenance; main remains unchanged until merge.
