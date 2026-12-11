@@ -93,8 +93,8 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-    WHERE conname = 'bookers_contact_nonblank_ck' AND contype = 'c'
-      AND pg_get_constraintdef(oid) ILIKE '%email%' AND pg_get_constraintdef(oid) ILIKE '%phone%'
+    WHERE conname = 'bookers_full_name_nonblank_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%full_name%'
       AND pg_get_constraintdef(oid) ILIKE '%length%' AND pg_get_constraintdef(oid) ILIKE '%> 0%'
   ) THEN
     RAISE EXCEPTION 'Booker nonblank contact CHECK is missing';
