@@ -51,7 +51,7 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Cross-audit module ownership, database-per-client, Operations/Crew boundaries, TeamMemberProfile vs execution CrewAssignment, engineering vs onboarding gates, dan Docs-First readiness; architecture-to-schema/runtime traceability serta deployment review masih perlu audit penuh |
+| `architecture/backend-system-architecture.md` | Modular monolith, batas domain, runtime, dependensi | Audit penuh selesai; modular monolith, domain ownership, cross-domain invariants, runtime map, transaksi/konsistensi, database-per-client deployment boundary, dan seluruh tautan sumber diverifikasi terhadap Logical Schema, DDL, Module Blueprint, Deployment/Data Isolation, Operational Model, serta Readiness Matrix; baseline main 100 models/876 columns/8 migrations dan CI #2160 dicatat; production/provider/restore gates tetap terpisah |
 | `architecture/deployment-and-data-isolation.md` | Database-per-client, konfigurasi, deployment, backup/recovery | Audit penuh selesai; detail provider/infrastruktur tetap pending sesuai klasifikasi onboarding/deployment |
 | `architecture/engineering-quality-strategy.md` | Quality gates, CI, observability, release evidence | Audit penuh selesai; CI aktif diverifikasi terhadap workflow, format check belum menjadi step CI |
 | `architecture/prisma-schema-implementation-status.md` | Akurasi status schema/migration terhadap branch main | Audit penuh selesai; 100 Prisma models dan 8 migrations diverifikasi terhadap main; SG-008 trigger families diklasifikasikan ulang |
@@ -1593,3 +1593,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Cross-reference validation now covers 760 individual test references across 88 Data Traceability table rows, all present in Backend Testing Specification; central spec has 657 explicit acceptance IDs without duplicates. All 116 permission identifiers in the three detailed API contracts are represented in Authorization Matrix. These are documentation structure checks, not executed test/authorization evidence.
 - Audit inventory remains 61 substantive documents: 20 full audits, 41 partial cross-audits, 0 unchecked. No promotion to full audit and no Docs-First global sign-off is granted.
 - No runtime, Prisma, migration SQL, database, frontend, worker, provider adapter, or deployment configuration changed.
+
+### Audit penuh — Backend System Architecture — 12 Desember 2026
+
+- Seluruh 146 baris `architecture/backend-system-architecture.md` diperiksa terhadap Domain Ownership, Logical Schema, Data Dictionary, DDL, Transaction Specifications, Backend Module Blueprint, Operational Model V1, Deployment/Data Isolation, Public/Admin/Finance Architecture, dan Implementation Readiness Matrix.
+- Domain ownership dan cross-domain rules konsisten: Payment memiliki kewajiban/fakta pembayaran; Booking mengorkestrasi perubahan; Scheduling mengelola kapasitas; Finance read-only terhadap fakta sumber; CrewProfile/TeamMemberProfile/DepartureCrewRosterEntry tetap terpisah; NUN V1 tidak memiliki attendance atau PRE_TRIP readiness workflow.
+- Peta runtime cocok dengan source `main`: hanya Health dan Identity/Access berada pada `apps/api/src/modules`; database package berada pada `packages/database`; modul bisnis lainnya masih desain. Database-per-client, origin/cookie boundary, dan no shared-database tenancy cocok dengan Deployment/Data Isolation.
+- Seluruh 10 relative links diverifikasi resolve ke dokumen yang ada. Header stale yang menyebut PR #81 masih Draft/unmerged diperbarui: PR #81 sudah merged, dan baseline main kini merujuk CI #2160 pada exact commit `1e82c328ba089f8b2dd95b9c3e9bb012e3420a81`.
+- Dokumen dipromosikan dari cross-audit parsial menjadi audit penuh. Inventaris menjadi 61 dokumen substantif: 21 audit penuh, 40 cross-audit parsial, 0 belum diperiksa. Ini bukan Docs-First global sign-off.
+- Tidak ada perubahan runtime, Prisma, migration SQL, database, frontend, atau worker.
