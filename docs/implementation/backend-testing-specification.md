@@ -984,7 +984,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 ### Trusted proxy dan canonical host
 
 - SEC-PROXY-001 — Direct client spoofing: forged Forwarded/X-Forwarded-* tidak dapat mengubah client IP, scheme, host, secure-cookie decision, redirect, rate-limit identity, atau audit request context.
-- SEC-PROXY-002 — Trusted proxy chain: `TRUST_PROXY` adalah canonical (default trust zero); `TRUSTED_PROXY_HOPS` hanya alias kompatibilitas yang dinormalisasi saat startup dan nilai konflik menggagalkan startup. Hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed chain, extra hop, wrong peer, boolean true/trust-all, atau direct-to-app path fail closed.
+- SEC-PROXY-002 — Trusted proxy chain: `TRUST_PROXY` adalah satu-satunya konfigurasi yang didukung (default trust zero); `TRUSTED_PROXY_HOPS` tidak didukung dan harus ditolak oleh deployment config validation, bukan dipakai sebagai fallback. Hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed value/chain, extra hop, wrong peer, boolean true/trust-all, atau direct-to-app path fail closed.
 - SEC-PROXY-003 — Host/origin allowlist: unknown Host, forwarded host, scheme downgrade, dan unregistered Origin ditolak; configured per-installation canonical host tetap authoritative.
 - SEC-PROXY-004 — TLS/cookie edge: production cookie Secure/HttpOnly/host-only/SameSite dan HTTPS redirect diverifikasi di reverse-proxy topology nyata; direct backend exposure tidak dapat bypass edge policy.
 
