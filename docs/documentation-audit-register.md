@@ -888,6 +888,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 - Cross-audit schema/domain menemukan checklist DDL menandai migration additive fixed-DP-50% sebagai selesai, padahal baseline `main` dan catalog probe masih menerima 50.01%–99.99%. Checklist dipisah: keputusan/model DP tetap complete, sedangkan migration, preflight legacy, catalog assertion, dan boundary probe tetap `OPEN — ENGINEERING`. Tidak ada perubahan schema/runtime.
 
+- Cross-audit identitas peserta menemukan ketidakkonsistenan antara Privacy Notice (alamat terdaftar), nama fisik legacy `ktp_address_ciphertext`, dan target Core `registered_address_ciphertext`. Logical Schema, Data Dictionary, DDL Design, dan schema-gap blueprint kini membedakan eksplisit kolom legacy pada `main` dari nama canonical target; target migration wajib mempertahankan ciphertext dan kompatibilitas intake version 0. Backend Testing Spec menambahkan `IDENTITY-POLICY-003` untuk preservasi ciphertext. Tidak ada perubahan Prisma/SQL/runtime dan audit inventory tidak berubah.
+
 ## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
 
 - `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
