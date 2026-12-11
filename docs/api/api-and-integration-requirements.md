@@ -121,7 +121,7 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 - Endpoint publik menerapkan validasi, pembatasan laju, dan proteksi penyalahgunaan.
 - Pemeriksaan status pesanan tidak boleh mengandalkan kode yang mudah ditebak sebagai satu-satunya rahasia.
 - Media Finance yang aktif pada NUN V1 (bukti payout refund dan lampiran biaya) disimpan privat, diperiksa tipe/ukuran, diberi nama aman, dan tidak disajikan sebagai berkas publik. Customer payment-proof upload/PAYMENT_PROOF tidak aktif pada jalur Midtrans NUN V1; PAYMENT_PROOF tetap hanya ekstensi generic untuk instalasi yang kelak mengaktifkan pembayaran manual.
-- Kebijakan cookie/sesi, CORS, CSRF, token, rotasi rahasia, dan MFA ditetapkan pada desain keamanan.
+- Mutasi cookie-authenticated/capability memakai `X-CSRF-Token` yang terikat pada cookie authority + exact Origin/Referer. Token issuance, bootstrap origin-only, MFA_PENDING rotation, PublicBooking checkout, dan PrivateTripRequest recovery ditetapkan pada Authentication/Authorization API dan Identity Security Specification; secret HMAC CSRF per instalasi disimpan di secret manager. CORS, SameSite, dan Fetch Metadata tidak menggantikan CSRF.
 - Audit tidak menyimpan kata sandi, token, atau rahasia.
 - Data peserta dibatasi sesuai kebutuhan dan kebijakan retensi.
 
