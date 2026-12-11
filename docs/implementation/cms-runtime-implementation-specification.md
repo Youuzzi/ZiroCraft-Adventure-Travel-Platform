@@ -39,7 +39,7 @@ CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion
 | FaqItem | Mutable source/editing record; bukan public source langsung |
 | NavigationMenu, NavigationItem | Mutable source/editing records; bukan public source langsung |
 | GalleryAlbum, GalleryItem | Source/editing records; tidak punya standalone immutable publication owner |
-| MediaAsset | File metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state; SG-008 purpose schema is merged via PR #46 |
+| MediaAsset | Media-owned file metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state, object-version and delivery/deletion lifecycle; CMS consumes it through Media application ports; SG-008 purpose schema is merged via PR #46 |
 | TravelProduct, TravelProductRevision | Catalog-owned product identity dan content snapshot |
 | TravelProductRevisionMedia | Media associations milik satu product revision |
 | ProductMedia | Mutable Catalog editing relation; bukan public source langsung |
@@ -273,8 +273,17 @@ alt_text wajib untuk image yang menyampaikan informasi; dekoratif boleh mengguna
 
 ## 5. Application module structure
 
-Target NestJS module:
+Target NestJS modules:
 
+    media/
+      media.module.ts
+      media-asset/
+        media-asset.repository.ts
+        media-intent.application-service.ts
+        media-scan.worker.ts
+        media-storage.port.ts
+        media-delivery.service.ts
+        media-publication-approval.port.ts
     cms/
       cms.module.ts
       pages/
@@ -296,6 +305,15 @@ Target NestJS module:
       gallery/
         gallery.controller.ts
         gallery.application-service.ts
+      team-members/
+        team-member.controller.ts
+        team-member.application-service.ts
+        team-member.repository.ts
+        team-member.dto.ts
+      media/
+        cms-media.controller.ts
+        cms-media.application-service.ts
+        cms-media-association.repository.ts
       templates/
         cms-template.registry.ts
         templates/
@@ -303,15 +321,10 @@ Target NestJS module:
           about.v1.schema.ts
           contact.v1.schema.ts
           policy.v1.schema.ts
-      media/
-        media.controller.ts
-        media.application-service.ts
-        media.repository.ts
-        media-storage.port.ts
-        media-delivery.service.ts
-        media-scan.worker.ts
       public-read/
         cms-public-read.service.ts
+
+MediaModule owns MediaAsset/MediaAssetUploadIntent persistence, storage lifecycle, object-version pinning, scanner, delivery, and MakeMediaPublic approval ports. The cms/media adapter owns CMS route/permission orchestration and CMS revision associations only; it must call typed Media application ports and must not contain a MediaAsset repository or storage SDK boundary. CMS owns Page/SiteConfiguration/Gallery/TeamMemberProfile associations and snapshots. Catalog, Payment, Refund, and Finance use the same Media ports under their own resource/permission boundaries.
 
 CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh menggunakan CatalogPublishedReadPort untuk pemilihan produk/homepage publik; CMS tidak boleh mengimpor repository Catalog atau menulis tabel Catalog. Pemanggilan lintas modul menggunakan application port, bukan penulisan Prisma ke tabel modul lain.
 
@@ -320,18 +333,18 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 | Service / use case | Owns | Must not do |
 |---|---|---|
 | CreatePageDraft | Validate template, slug, permission; create Page + initial revision | Create TravelProduct |
-| UpdatePageDraft | Validate expected revision, snapshot schema, media associations; create next draft | Mutate published revision |
+| UpdatePageDraft | Validate expected revision, snapshot schema, CMS media associations through Media port; create next draft | Mutate published revision or write MediaAsset lifecycle columns |
 | PreviewPageRevision | Authorized draft rendering with no-store | Publish or expose to public |
-| PublishPageRevision | Atomic owner/revision/media validation, audit, outbox | Directly invalidate cache before commit |
+| PublishPageRevision | Atomic owner/revision/media validation, audit, outbox; call Media port under canonical owner→MediaAsset lock order | Directly invalidate cache before commit or write MediaAsset lifecycle columns |
 | UnpublishPage | Owner status transition, audit, outbox | Delete published history |
 | UpdateSiteConfigurationDraft | Snapshot navigation/FAQ/header/footer/SEO | Publicly expose mutable source rows |
-| PublishSiteConfiguration | Atomic global publication | Partially publish navigation or FAQ |
-| CreateMediaUploadIntent | Validate metadata and create quarantine upload intent | Trust client MIME/checksum/scan result |
-| CompleteMediaUpload | Verify uploaded object metadata | Mark CLEAN |
-| ProcessMediaScan | Scanner callback, scan state, audit/outbox | Accept unauthenticated callback |
-| AttachMediaToRevision | Validate owner/visibility/scan/role | Attach private/restricted evidence to public revision |
-| GetPublicPage | Resolve published pointer and projection | Read current draft |
-| GetPublicSite | Resolve published SiteConfiguration snapshot | Read mutable navigation/FAQ source tables |
+| PublishSiteConfiguration | Atomic global publication; revalidate MediaAsset through Media port | Partially publish navigation/FAQ or bypass Media lifecycle gate |
+| CMSMediaManagement | CMS-scoped list/read/upload-intent/complete/rescan/MakeMediaPublic orchestration; CMS owner associations remain CMS-owned | Own MediaAsset/UploadIntent persistence, storage key, scan state, object version, or storage SDK |
+| CreateMediaUploadIntent / CompleteMediaUpload | MediaModule owns intent lifecycle, pinned-version verification, and upload completion; CMS adapter forwards scoped commands | Trust client MIME/checksum/scan result or mark CLEAN |
+| ProcessMediaScan | MediaModule scanner worker owns authenticated callback, scan state, provenance, and Outbox | Accept unauthenticated callback or be nested under CMS |
+| AttachMediaToRevision | CMS owns Page/SiteConfiguration/TeamMemberProfile revision association; Media port validates asset purpose/state/latches | Attach private/restricted evidence to public revision or mutate MediaAsset lifecycle |
+| GetPublicPage | Resolve published pointer and projection; Media delivery port resolves eligible media | Read current draft or expose storage identifiers |
+| GetPublicSite | Resolve published SiteConfiguration snapshot; Media delivery port resolves eligible media | Read mutable navigation/FAQ source tables |
 
 ### 5.2 Repository boundaries
 
