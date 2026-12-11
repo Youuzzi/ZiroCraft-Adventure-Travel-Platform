@@ -4,7 +4,7 @@
 DO $m1b_preflight$
 DECLARE
   invalid_obligation_count BIGINT;
-  incomplete_booker_count BIGINT;
+  blank_booker_name_count BIGINT;
 BEGIN
   SELECT count(*) INTO invalid_obligation_count
   FROM payment_obligations
@@ -26,7 +26,7 @@ BEGIN
      OR phone IS NULL OR length(trim(phone)) = 0;
 
   IF incomplete_booker_count <> 0 THEN
-    RAISE EXCEPTION 'M1B preflight: % Booker rows have blank email/phone; reconcile explicitly before migration', incomplete_booker_count;
+    RAISE EXCEPTION 'M1B preflight: % Booker rows have blank full_name; reconcile explicitly before migration', incomplete_booker_count;
   END IF;
 END;
 $m1b_preflight$;
@@ -42,7 +42,6 @@ ALTER TABLE payment_obligations
   );
 
 ALTER TABLE bookers
-  ADD CONSTRAINT bookers_contact_nonblank_ck CHECK (
-    email IS NOT NULL AND length(trim(email)) > 0
-    AND phone IS NOT NULL AND length(trim(phone)) > 0
+  ADD CONSTRAINT bookers_full_name_nonblank_ck CHECK (
+    full_name IS NOT NULL AND length(trim(full_name)) > 0
   );
