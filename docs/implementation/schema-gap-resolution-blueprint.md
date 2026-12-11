@@ -284,7 +284,7 @@ M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
  |
  +--> M4A typed RetentionSubject/Assignment + LegalHold mapping
  +--> M4B MediaAsset lifecycle fields + UploadIntent delete states
- +--> M4C FinanceEvidenceArchive/source map (M3B/M3C + M4A/M4B)
+ +--> M4C FinanceEvidenceArchive/source map (M3B/M3B2 + M4A/M4B)
  +--> M4D Outbox producers/workers and proof-read/archive/delete gates
 ```
 
