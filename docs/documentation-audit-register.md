@@ -1284,3 +1284,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 
 - Export scope snapshot menggunakan `tenant_scope_snapshot` yang tervalidasi/immutable, bukan FK ke tabel `tenants` yang belum ditetapkan sebagai baseline schema. DDL index worker diperjelas untuk eligible retry (`status,next_attempt_at,created_at`), reclaim lease RUNNING, dan expiry cleanup.
 - Acceptance-test line breaks dinormalisasi menjadi entri terpisah; tidak mengubah jumlah dokumen audit. Export tetap target desain dan belum diimplementasikan.
+
+
+### Finance Expense concurrency, adjustment reversal, and report snapshot cross-audit — 11 Desember 2026
+
+- Cross-audit lifecycle menemukan perlunya serialisasi eksplisit antara Expense attachment claim dan void. Kontrak kini mengunci Expense → MediaAssetUploadIntent → MediaAsset untuk claim, sementara void mengunci Expense yang sama. Claim hanya saat RECORDED; bila void lebih dahulu commit claim ditolak, sedangkan attachment yang sudah terpasang tetap private dan terikat setelah void.
+- Multi-query Finance overview/export kini memakai satu transaksi read-only PostgreSQL REPEATABLE READ dan menyimpan `data_as_of` dari awal snapshot. Void sebelum snapshot terlihat VOIDED; void setelah snapshot tidak mengubah hasil export tersebut. Report transaction tidak mengambil row lock dan tidak mencakup storage I/O.
+- FinanceAdjustment reversal kini mengunci row original, memvalidasi ulang target dan status reversal, lalu menulis reversal + AuditEvent atomik. Idempotency-Key diwajibkan untuk semua create/reversal; ditemukan dan diperbaiki inkonsistensi Data Dictionary/DDL yang sebelumnya mengizinkan idempotency null untuk system path yang tidak didefinisikan pada V1.
+- Acceptance baru: FIN-EXPENSE-011, FIN-ADJUSTMENT-009..010, FIN-REPORT-018. API, Transaction Specification, Authorization Matrix, Testing Specification, Data Dictionary, dan DDL diselaraskan.
+- Specification-only. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau executable test execution. Inventaris audit tidak dinaikkan; Docs-First global sign-off tetap belum diberikan.
