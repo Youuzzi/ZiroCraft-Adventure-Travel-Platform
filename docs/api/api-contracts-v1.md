@@ -121,7 +121,7 @@ Endpoint publik hanya membaca published snapshot. Endpoint mutatif publik menera
 |---|---|---|---|---|
 | `GET /public/site` | Header/footer, navigasi, metadata global published | — | `siteConfiguration` snapshot | — |
 | `GET /public/pages/{slug}` | Halaman published | — | `page`, `revisionId`, metadata | — |
-| `GET /public/team-members` | Direktori anggota tim/pemandu published | Filter kategori, pagination | Kartu profil dan statistik editorial | — |
+| `GET /public/team-members` | Direktori anggota tim/pemandu published | Filter kategori, pagination | Kartu profil ACTIVE/published + pagination only; heading/intro/teamSummary editorial berasal dari CMS Page template TEAM_DIRECTORY | — |
 | `GET /public/team-members/{slug}` | Detail profil tim/pemandu published | Slug | Snapshot profil, media publik, metadata CTA WhatsApp | — |
 | `GET /public/destinations` | Daftar destinasi published | Filter/pagination | `items[]`, pagination | — |
 | `GET /public/destinations/{slug}` | Detail destinasi | — | Detail destinasi dan produk published terkait | — |
