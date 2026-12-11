@@ -1735,3 +1735,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Data Traceability remains 88 rows with 774 individual test references; Backend Testing Specification contains 671 unique explicit acceptance IDs. All 116 permission identifiers across three detailed API contracts match Authorization Matrix.
 - CMS/Catalog/Pricing/Scheduling route/error/permission cross-audit now has 95/95 route mentions, 47/47 permission IDs, 19 active error-code mappings, and 14 permission-family acceptance scenarios. These are specification/traceability checks, not executable test evidence.
 - Audit inventory remains 61 substantive documents: 24 full / 37 partial / 0 unchecked. Docs-First global sign-off remains pending; no implementation readiness is inferred.
+
+
+### CMS Runtime media test-ID semantic reconciliation — 12 Desember 2026
+
+- A semantic comparison found that the CMS Runtime test matrix reused `CMS-MEDIA-001..008` with scenario meanings different from the canonical Backend Testing Specification. This was not a missing-ID problem: it was a duplicate-identifier/incorrect-scenario mapping.
+- Rewrote the CMS Runtime media matrix so each `CMS-MEDIA-001..008` scenario matches the canonical section 8A definition, including server-assigned purpose/visibility, pinned upload completion, scanner workload authentication, public-delivery gates, cross-purpose isolation, historical revision immutability, deletion-latch enforcement, and atomic MakeMediaPublic approval.
+- Added explicit references in the runtime matrix to existing shared `MEDIA-PUBLIC-001..006` and Catalog `CAT-MEDIA-007..008` acceptance scenarios. No new test ID was created and Backend Testing Specification IDs remain unchanged.
+- Data Traceability now records one-to-one semantic alignment rather than mere identifier presence. CMS Runtime and Data Traceability remain cross-audit partial; no audit-full promotion or Docs-First sign-off.
