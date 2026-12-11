@@ -1311,3 +1311,9 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Legal Hold/worker lock order ditetapkan RetentionSubject → LegalHoldSubject → LegalHoldCase. Recheck setelah external I/O dan sebelum detachment/deletion; hold aktif, ambigu, atau legacy mapping unresolved mempertahankan source + archive dan menghasilkan ON_HOLD/no-action. External I/O tidak dilakukan sambil memegang DB lock.
 - RETENTION-MEDIA-003 diperluas dan RETENTION-MEDIA-004 ditambahkan. Trusted Finance lifecycle event, source policy, legal basis, dan durasi tetap belum disetujui; tanpa itu tidak ada eligibility atau destructive action.
 - Specification-only. Tidak ada Prisma/schema migration, SQL, runtime/archive worker, object storage, database, frontend, atau executable test execution. Inventaris audit tidak dinaikkan; Docs-First global sign-off belum diberikan.
+
+### Penyelarasan SG-008 dengan Finance evidence archive gate — 11 Desember 2026
+
+- Wording awal RETENTION-MEDIA-003 yang dapat dibaca seolah-olah Finance proof FK akan dilepas telah diperjelas: seluruh Finance source FK tetap menunjuk MediaAsset metadata tombstone; hanya binary asli yang dapat dihapus setelah archive VERIFIED dan typed source mapping lengkap.
+- SG-008 CMS Media Purpose Isolation Design dan Media Runtime Implementation Specification kini secara eksplisit mengecualikan CLAIMED REFUND_PROOF/EXPENSE_ATTACHMENT dari orphan cleanup dan merujuk ke Finance-owned retention flow RETENTION-MEDIA-003..004. Tidak ada retention eligibility yang disimpulkan dari upload time, Expense VOIDED, atau payout terminal.
+- Perubahan specification-only. Tidak ada runtime, Prisma/schema migration, SQL, object storage, database, frontend, atau executable test. Audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
