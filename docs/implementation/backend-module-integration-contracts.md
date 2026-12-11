@@ -253,7 +253,7 @@ Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/applic
 
 TransactionRunner harus memastikan satu koneksi/transaksi PostgreSQL untuk operasi yang wajib atomik. Repository setiap module menerima transaction context yang sama; repository tidak boleh memulai nested independent transaction untuk bagian workflow tersebut.
 
-Urutan lock kanonis dari Transaction Specifications:
+Ringkasan urutan lock kanonis untuk alur Booking/Payment/Operations yang dibahas pada bagian ini (bukan daftar lengkap seluruh domain): urutan penuh, termasuk Finance, Reconciliation, Expense, FinanceAdjustment, Legal Hold, Retention, dan MediaAsset, tetap mengikuti Transaction Specifications serta kontrak Finance/Media khusus:
 
 1. IdempotencyRecord untuk operasi idempoten.
 2. Departure terkait, urut UUID menaik bila lebih dari satu.
