@@ -268,7 +268,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
 | `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
 | `HISTORY_REVISION_IMMUTABLE` | 409 | Percobaan mengubah/menghapus revision historis; koreksi harus membuat revision baru melalui endpoint finalize |
-| `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Cumulative reconciliation melampaui nominal canonical source: PaymentTransaction, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS yang finalized |
+| `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Cumulative reconciliation melampaui nominal canonical source: PaymentTransaction, RefundPayout sukses, VERIFIED RefundPayoutException, atau PaymentExceptionResolution RETURN_FUNDS yang finalized |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
 | `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
 | `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
