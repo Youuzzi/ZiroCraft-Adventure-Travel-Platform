@@ -1743,3 +1743,5 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Rewrote the CMS Runtime media matrix so each `CMS-MEDIA-001..008` scenario matches the canonical section 8A definition, including server-assigned purpose/visibility, pinned upload completion, scanner workload authentication, public-delivery gates, cross-purpose isolation, historical revision immutability, deletion-latch enforcement, and atomic MakeMediaPublic approval.
 - Added explicit references in the runtime matrix to existing shared `MEDIA-PUBLIC-001..006` and Catalog `CAT-MEDIA-007..008` acceptance scenarios. No new test ID was created and Backend Testing Specification IDs remain unchanged.
 - Data Traceability now records one-to-one semantic alignment rather than mere identifier presence. CMS Runtime and Data Traceability remain cross-audit partial; no audit-full promotion or Docs-First sign-off.
+
+- Follow-up semantic check also replaced four CMS Runtime-only Team Directory preview/cache aliases with canonical `CMS-TEAM-021` and `CMS-TEAM-025`; all 34 runtime matrix IDs now resolve to the Backend Testing Specification with no duplicate runtime-matrix ID.
