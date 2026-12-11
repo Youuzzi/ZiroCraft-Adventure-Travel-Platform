@@ -375,3 +375,10 @@ Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 - [ ] Public endpoints only query immutable published snapshots.
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
 - [ ] Permission additions are seeded and negative authorization tests exist.
+
+
+#### 3.1.3 MediaAsset deletion-reservation and tombstone gate
+
+All CMS/Catalog media operations that complete upload, attach media to a draft/revision, publish a revision, promote visibility, or resolve public delivery must recheck `storage_delete_reserved_at`, `storage_delete_started_at`, and `storage_deleted_at` under the MediaAsset row lock after the owning aggregate/revision and (for upload) MediaAssetUploadIntent locks. Any non-null field rejects new attachment, publication, MakeMediaPublic, and public delivery. Upload completion also rejects these fields before AUTHORIZED → UPLOADED. No API or scanner path may clear them. MakeMediaPublic clears only `public_delivery_blocked_at`; the deletion latch is independent and irreversible.
+
+CMS/Catalog list/detail expose safe metadata only. A reserved/DELETING/tombstoned asset cannot be attached or published and is not publicly delivered, even if scan status is CLEAN and visibility PUBLIC. Draft historical references remain immutable; cleanup must not delete an asset still referenced by a current or historical revision. The same gate applies to TeamMemberProfile, Gallery, Page, SiteConfiguration, and TravelProduct media association/publish paths.
