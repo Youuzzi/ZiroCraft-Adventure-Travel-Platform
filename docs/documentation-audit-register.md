@@ -885,6 +885,9 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 - Audit ini menutup gap kontrak data kontak, bukan implementasi CMS/frontend. Tidak ada runtime, Prisma, migration, database, atau UI yang diubah.
 
 
+
+- Cross-audit schema/domain menemukan checklist DDL menandai migration additive fixed-DP-50% sebagai selesai, padahal baseline `main` dan catalog probe masih menerima 50.01%–99.99%. Checklist dipisah: keputusan/model DP tetap complete, sedangkan migration, preflight legacy, catalog assertion, dan boundary probe tetap `OPEN — ENGINEERING`. Tidak ada perubahan schema/runtime.
+
 ## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
 
 - `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
