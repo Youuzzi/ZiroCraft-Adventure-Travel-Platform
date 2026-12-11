@@ -33,7 +33,8 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 2. Response no-store menetapkan HttpOnly session cookie dan mengembalikan `csrfToken` yang terikat pada cookie tersebut, termasuk jika statusnya `MFA_PENDING`; simpan token hanya di memory.
 3. Bila server mengembalikan status MFA challenge, UI hanya menampilkan langkah verifikasi MFA dan tidak membuka Admin Dashboard.
 4. Bila MFA tidak diwajibkan untuk akun tersebut, UI mengikuti status autentikasi yang diberikan server.
-5. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.\n6. Setelah reload, panggil `GET /api/v1/auth/me` dan ambil `csrfToken` no-store untuk cookie session yang sedang aktif.
+5. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.
+6. Setelah reload, panggil `GET /api/v1/auth/me` dan ambil `csrfToken` no-store untuk cookie session yang sedang aktif.
 
 ### 3.2 MFA challenge
 
