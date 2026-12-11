@@ -1091,6 +1091,8 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 - **BKG-OPEN-012 — Concurrent checkout untuk context/key yang sama menghasilkan satu Booking dan satu CapacityAllocation.:** Concurrent checkout untuk context/key yang sama menghasilkan satu Booking dan satu CapacityAllocation.
 - **BKG-OPEN-013 — DB failure pada tahap participant/snapshot/payment obligation/history/audit/outbox mengembalikan seluruh transaksi tanpa state parsial.:** DB failure pada tahap participant/snapshot/payment obligation/history/audit/outbox mengembalikan seluruh transaksi tanpa state parsial.
 
+- **BKG-OPEN-014 — Checkout context credential separation:** Context ID is a locator, not a credential; cookie authority is host-only Secure/HttpOnly, raw cookie secret is never returned in JSON/URL/log, and CSRF token is returned only through the documented no-store bootstrap and bound to the correct cookie/grant.
+
 ### Participant checkout dan NIK
 - **BKG-PAX-CHECKOUT-001 — Setiap slot peserta harus memiliki tepat satu participant payload:** Setiap slot peserta harus memiliki tepat satu participant payload; duplicate/missing slot ditolak.
 - **BKG-PAX-CHECKOUT-002 — Urutan kartu frontend tidak mengubah slot identity:** Urutan kartu frontend tidak mengubah slot identity; mapping server memakai slot ID, bukan array index.
@@ -1368,3 +1370,10 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 - **EVD-ACCESS-010 — Search, metadata read, file read, and disclosure permissions are independent:** Search, metadata read, file read, and disclosure permissions are independent; one grant never implies another capability.
 - **EVD-ACCESS-011 — Restricted binary uses encrypted restricted storage and is never delivered through MediaAsset public URL, CMS/Catalog library, public API, or ordinary Finance/Operations response.:** Restricted binary uses encrypted restricted storage and is never delivered through MediaAsset public URL, CMS/Catalog library, public API, or ordinary Finance/Operations response.
 - **EVD-ACCESS-012 — Retention and Legal Hold apply to Restricted Evidence:** Retention and Legal Hold apply to Restricted Evidence; missing policy/provenance or uncertain hold state blocks destructive action, and historical KTP records are handled only through audited legacy disposition—not new intake.
+
+### IDENTITY-POLICY — installation-bound identity policy acceptance
+- **IDENTITY-POLICY-004 — Versioned policy binding:** Checkout context and resulting Booking bind the exact installation policy version; later policy edits do not silently reinterpret existing participant identity data or historical Booking snapshots.
+- **IDENTITY-POLICY-005 — Allowed document and issuer rules:** Only document types enabled by the installation policy are accepted; required issuer country must be valid ISO 3166-1 alpha-2; unsupported type or missing required issuer is rejected.
+- **IDENTITY-POLICY-006 — Generic encrypted identity reference:** Identity reference is stored only as non-empty ciphertext with policy/version provenance; plaintext NIK/passport is never persisted, logged, exposed as a public identifier, or used to infer citizenship.
+- **IDENTITY-POLICY-007 — Optional evidence capability:** NUN V1 policy requires no identity evidence and rejects/omits identity upload intent or KTP evidence; a separate installation that explicitly requires generic evidence must bind exactly one approved evidence record to the same participant and Booking without making it a Core checkout dependency.
+- **IDENTITY-POLICY-008 — Configurable registered address:** NUN V1 requires encrypted registered address; another installation may omit it when its policy allows. No universal KTP-specific field/constraint or KTP_FRONT deferred-trigger dependency may be reintroduced into Core.
