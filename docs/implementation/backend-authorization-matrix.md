@@ -159,7 +159,7 @@
 
 | `finance.read` | Read Finance overview | Finance aggregate/read-model scope only; no source-domain mutation, no implicit `participant.pii.read`, `participant.identity.read_full`, or `evidence.*`; participant names/contact/NIK/full identity and evidence metadata/binary are excluded |
 | `finance.expense.read` | Read expense metadata/records | Expense scope only; does not grant attachment metadata beyond the Expense response contract or binary access; `finance.expense.attachment.read` remains separate and audited |
-| `finance.expense.attachment.read` | Membaca binary lampiran expense | Expense scope, reason/audit; metadata read tidak otomatis memberi binary access |
+| `finance.expense.attachment.read` | Membaca binary lampiran expense | Exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent; metadata read tidak otomatis memberi binary access |
 | `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari client |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
 | `finance.expense.void` | One-way RECORDED→VOIDED | Fresh step-up per policy; non-empty reason; actor/time metadata; mandatory idempotency; Expense row lock; immutable facts; AuditEvent; no reactivation |
