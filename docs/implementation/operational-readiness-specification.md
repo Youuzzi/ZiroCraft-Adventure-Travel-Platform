@@ -16,7 +16,7 @@ Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung
 - Background workers untuk Outbox/Notification, media scanning, retention, expiry, dan maintenance jobs.
 - Secret management, observability, backup, dan alerting.
 
-Setiap klien ZiroCraft memperoleh backend/database/credentials/secrets/domain/integrations/backup sendiri. Tidak ada shared operational database atau cross-client tenant_id untuk menyatukan data klien. Core codebase tetap brand-neutral; perbedaan NUN berada pada konfigurasi dan data instalasi.
+Setiap klien ZiroCraft memperoleh backend/database/credentials/secrets/domain/integrations/backup sendiri. Batas tenant V1 adalah batas instalasi/deployment: tidak ada shared operational database atau cross-client tenant_id untuk menyatukan data klien. Request tidak boleh memilih instalasi melalui tenantId, tenant header, hostname yang tidak tervalidasi, atau resource ID dari instalasi lain. Konteks instalasi berasal dari deployment/host routing yang telah divalidasi; setiap resource tetap diperiksa terhadap relasi dan scope database instalasi aktif. Core codebase tetap brand-neutral; perbedaan NUN berada pada konfigurasi dan data instalasi. Shared-database multi-tenant deployment memerlukan ADR dan threat model terpisah; bukan mode implisit V1.
 
 ## 2. Pemisahan lingkungan
 
@@ -48,7 +48,7 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
 | Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas. Email is the V1 automated notification target; WhatsApp coordination is manual and provider delivery is not enabled by default. |
 
-Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah.
+Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah. `TRUST_PROXY` adalah satu-satunya nama konfigurasi canonical; jangan memperkenalkan alias `TRUSTED_PROXY_HOPS` yang dapat menghasilkan dua sumber konfigurasi. Jika memakai hop count, jumlah hop harus cocok dengan topologi tetap dan jalur langsung ke aplikasi harus diblokir. Jika memakai CIDR, hanya alamat proxy ingress aktual yang dipercaya. Edge proxy wajib menghapus nilai `Forwarded`/`X-Forwarded-*` kiriman internet lalu menulis ulang header canonical; backend tidak boleh dapat diakses langsung dari internet. Validasi host/origin dilakukan terhadap allowlist instalasi, bukan nilai forwarded host mentah.
 
 ### 3.2 Penanganan secret
 
@@ -131,6 +131,21 @@ Setiap worker memiliki:
 - Alert untuk queue lag, lease starvation dan repeated failure.
 - Graceful shutdown.
 - Jangan melakukan panggilan jaringan eksternal di dalam transaksi database sumber.
+
+### 6.1 Workload identity dan privilege boundary
+
+- Setiap kelas workload memiliki principal stabil dan terpisah per instalasi: minimal Outbox/notification delivery, media scanning, retention, payment reconciliation, dan recovery-journal writer/reader bila dipisah. Jangan memakai satu identitas super-worker untuk semua job.
+- Identitas dibentuk oleh trusted deployment/bootstrap atau platform workload identity. Untuk komunikasi lintas proses, gunakan credential workload yang diverifikasi secara kriptografis (mis. mTLS atau token bertanda tangan berumur pendek dengan issuer, audience, subject, expiry, dan rotation policy). Untuk worker in-process, principal hanya boleh dibuat oleh trusted application bootstrap; bukan dari request header, body, queue payload, atau `actor_reference` yang dikirim caller.
+- Principal harus di-allowlist per instalasi dan dipetakan ke capability/service permission minimum serta resource scope yang dibutuhkan. Worker tidak memperoleh User/session Admin, permission Admin, atau akses lintas instalasi. DB credential tetap least-privilege; workload authentication tidak menggantikan DB grants.
+- Queue message hanya membawa opaque command/resource IDs. Consumer mengautentikasi principal, memuat ulang tenant/install scope dan source facts dari database lokal, lalu menolak resource yang tidak cocok. Unknown identity, expired credential, wrong audience, revoked identity, atau missing scope berarti deny/fail-closed dan security event.
+- `actor_reference` audit adalah identitas principal yang telah diverifikasi, bukan bukti autentikasi itu sendiri.
+
+### 6.2 Provider callback boundary
+
+- Setiap payment callback endpoint, merchant configuration, credential, inbox/idempotency namespace, dan provider actor mapping terikat pada satu instalasi. Callback tidak memilih tenant/installation melalui body, query, header, atau order reference yang belum diverifikasi.
+- Adapter memverifikasi signature dengan secret instalasi aktif, merchant/provider environment, server-issued order/reference, dan seluruh fakta transaksi sebelum melakukan lookup/mutasi. Order/resource lookup dibatasi pada database instalasi endpoint tersebut; mismatch berarti reject/quarantine tanpa cross-installation fallback.
+- Provider IP allowlist, bila tersedia, hanya defense-in-depth dan bukan pengganti signature verification. Callback tidak memakai cookie Admin, tidak mendapat CORS credential, dan tidak menggunakan pengecualian CSRF untuk browser session; ia memakai provider authentication khusus.
+- `PROVIDER` AuditEvent actor reference berasal dari adapter/config identity yang tervalidasi, bukan header/nama provider mentah. Durable inbox acceptance dan idempotency tetap wajib sebelum HTTP 2xx.
 
 Jadwal dan worker harus menjalankan keputusan yang telah ditetapkan: instruksi awal `FULL`/`DEPOSIT` kedaluwarsa setelah 15 menit; pembayaran terlambat tidak mengaktifkan ulang Booking atau merebut kapasitas secara otomatis; peserta yang belum melunasi sampai H-3 menjadi `FORFEITED`, slotnya hangus, dan seluruh alokasi dana peserta tersebut tidak dikembalikan. Pembatalan satu peserta tidak membatalkan peserta lain. Jangan membuat pelepasan atau pengalihan slot peserta secara otomatis yang bertentangan dengan kebijakan tersebut. Masa berlaku instruksi `BALANCE` tersendiri masih merupakan detail engineering yang harus diputuskan ZiroCraft sebelum diaktifkan; hal ini tidak mengubah tenggat pembayaran H-3.
 
@@ -253,7 +268,10 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - [ ] Infrastruktur production/staging dan batas jaringan dipilih serta didokumentasikan.
 - [ ] Database per instalasi dan role least-privilege telah diprovisioning.
 - [ ] Encryption at rest untuk database, object storage, dan backup diverifikasi; TLS in transit, field-level encryption NIK/alamat, key access/rotation, serta restore compatibility telah diuji.
-- [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy, dan kebijakan cookie telah diverifikasi.
+- [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy (`TRUST_PROXY`), host allowlist, dan kebijakan cookie telah diverifikasi dari jalur internet hingga aplikasi.
+- [ ] Jalur langsung ke backend diblokir; edge proxy menghapus dan menulis ulang forwarded headers; uji spoofed `Forwarded`/`X-Forwarded-*` tidak dapat mengubah client IP, scheme, host, atau Origin decision.
+- [ ] Workload principal per kelas job dan per instalasi telah diprovisioning, di-allowlist, dibatasi capability-nya, dirotasi, dan diuji untuk wrong-audience/expired/revoked/unknown identity.
+- [ ] Provider callback terikat pada merchant/environment/secret instalasi; payload tenant/resource selector tidak dipercaya; signature, durable inbox, duplicate, collision, dan cross-installation mismatch telah diuji.
 - [ ] Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
 - [ ] Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
 - [ ] Durable rate limiting telah diaktifkan.
