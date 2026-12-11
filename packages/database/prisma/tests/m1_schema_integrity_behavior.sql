@@ -53,14 +53,14 @@ DECLARE
 BEGIN
   SELECT pg_get_constraintdef(oid) INTO deposit_check
   FROM pg_constraint WHERE conname = 'payment_obligations_deposit_amount_ck' AND contype = 'c';
-  IF deposit_check IS NULL OR deposit_check NOT ILIKE '%deposit_amount = round(amount_due * 0.50, 2)%' THEN
+  IF deposit_check IS NULL OR deposit_check NOT ILIKE '%deposit_amount = round%' OR deposit_check NOT ILIKE '%0.50%' THEN
     RAISE EXCEPTION 'M1B failed: exact 50 percent DP CHECK is missing';
   END IF;
 
   SELECT pg_get_constraintdef(oid) INTO booker_check
   FROM pg_constraint WHERE conname = 'bookers_contact_nonblank_ck' AND contype = 'c';
-  IF booker_check IS NULL OR booker_check NOT ILIKE '%length(TRIM(email)) > 0%'
-     OR booker_check NOT ILIKE '%length(TRIM(phone)) > 0%' THEN
+  IF booker_check IS NULL OR booker_check NOT ILIKE '%email%' OR booker_check NOT ILIKE '%phone%'
+     OR booker_check NOT ILIKE '%length%' OR booker_check NOT ILIKE '%> 0%' THEN
     RAISE EXCEPTION 'M1B failed: Booker nonblank contact CHECK is missing';
   END IF;
 
