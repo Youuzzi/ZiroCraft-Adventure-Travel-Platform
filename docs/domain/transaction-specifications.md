@@ -255,15 +255,11 @@ Pelepasan dilakukan dengan transisi bersyarat ACTIVE → RELEASED:
 - Counter tidak boleh menjadi negatif.
 - Simpan alasan, aktor, waktu, history, audit, dan outbox sesuai use case.
 
-### 6.3 Perubahan jumlah peserta
+### 6.3 Imutabilitas jumlah peserta setelah Booking dibuat
 
-Penambahan/pengurangan peserta harus:
-- memvalidasi batas paket dan waktu perubahan;
-- menghitung selisih unit sesuai capacity_unit;
-- mengunci Departure lalu Booking;
-- memperbarui peserta, participant_count, allocation, dan counter secara atomik;
-- membuat snapshot penyesuaian harga atau adjustment yang dapat diaudit;
-- menolak perubahan jika kapasitas tidak cukup.
+NUN ADVENTURE V1 tidak mendukung penambahan, penggantian, atau penghapusan peserta setelah Booking dibuat. `Booking.participant_count` dan snapshot `CapacityAllocation.participant_count` tetap mencatat jumlah saat checkout/Offer acceptance; perubahan status peserta menjadi CANCELLED/FORFEITED tidak mengubah keduanya dan tidak otomatis mengubah `capacity_units` maupun counter Departure. Tidak ada transfer slot kepada peserta lain.
+
+Jika kebutuhan operasional mengharuskan perubahan unit kapasitas yang ditahan, tindakan itu merupakan use case Admin Scheduling terpisah: wajib authorization, reason, optimistic concurrency, idempotency, audit, lock Departure → Booking → CapacityAllocation, conditional counter update, dan perubahan counter/ledger dalam satu transaksi. Aksi tersebut tidak menambah/mengganti BookingParticipant dan tidak menulis ulang snapshot participant_count. Perubahan peserta di luar lifecycle cancellation/forfeiture bukan bagian V1.
 
 ### 6.4 Rekonsiliasi
 
