@@ -1458,3 +1458,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Tenant boundary V1 ditegaskan sebagai deployment + database + secret isolation per klien. Client tidak dapat memilih tenant/installation melalui request field/header/host/resource ID. Shared-database multi-tenant memerlukan ADR dan threat model tersendiri.
 - Acceptance tidak dibuat duplikat: suite yang sudah ada (`SEC-PROXY-001..004`, `SEC-CSRF-001..004`, `SEC-WORKLOAD-001..003`, `PAY-MIDTRANS-023..026`, `TENANT-ISOLATION-001..006`) diperjelas untuk canonical proxy alias behavior, CSRF token + Origin precedence, per-installation workload/provider identity, dan cross-installation denial.
 - Tidak ada perubahan runtime, Prisma, migration SQL, database, provider adapter, proxy config, workload credential, frontend, atau executable test. Production remains blocked on real proxy topology, workload credentials, Midtrans merchant onboarding/callback verification, network boundary, and browser E2E evidence. Docs-First global sign-off remains pending.
+
+
+### Provider callback versus global Origin middleware cross-audit — 12 Desember 2026
+
+- Pemeriksaan langsung source `main` (`apps/api/src/main.ts`, `apps/api/src/security/origin-policy.ts`) menemukan Origin policy middleware dipasang global untuk seluruh request unsafe. Helper menerima hanya exact Origin atau Referer; karena itu Midtrans machine callback tanpa Origin/Referer akan ditolak sebelum signature verification jika adapter ditambahkan tanpa perubahan middleware.
+- Kontrak kini memisahkan browser cookie/capability routes (synchronizer CSRF token + Origin/Referer) dari machine-to-machine provider callback. Hanya exact callback route/method yang terdaftar boleh dikecualikan dari browser-origin policy; setelah itu provider signature, merchant/environment, order/resource binding, dan durable inbox tetap wajib. Tidak ada wildcard `/webhooks/*` atau all-POST bypass.
+- Main belum memiliki callback adapter, synchronizer token, atau route-classified Origin policy. Ini blocker implementasi sebelum Midtrans callback diaktifkan; tidak ada runtime change pada audit ini.
