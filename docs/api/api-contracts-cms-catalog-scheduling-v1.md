@@ -117,7 +117,7 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedPublishedRevisionId` | Aggregate INACTIVE; published pointer retained | Public endpoint berhenti menyajikan profil; revision/audit retained; cache invalidation |
 | POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | `reason`, `expectedVersion` | Aggregate ARCHIVED | Terminal pada V1; tidak menghapus histori revision/audit; cache invalidation |
 | PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted aggregate `sortOrder` | Hanya profil pada scope instalasi; idempotent; tidak membuat content revision |
-| GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + pagination only | Hanya profil ACTIVE/published; no PII/draft; directory heading/intro/teamSummary are not duplicated here |
+| GET `/public/team-members` | Public | `page` (default 1), `pageSize` (default 20, max 100), optional `category` | `data: PublicTeamMemberCard[]`; standard pagination meta | Hanya profil ACTIVE/published; no PII/draft; directory heading/intro/teamSummary are not duplicated here |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata (NUN copy, official WhatsApp contact, selected profile identity) | Tidak mengembalikan storage key/private data; slug published only |
 
 Team Directory menggunakan CMS Page template tetap `TEAM_DIRECTORY`. Frontend mengambil heading, intro, dan `teamSummary` editorial dari `GET /public/pages/{teamDirectorySlug}` (published PageRevision), lalu mengambil kartu profil dari `GET /public/team-members` secara terpisah. Field halaman adalah `content.title` (string wajib), `content.intro` (string opsional), dan `content.teamSummary` (opsional: `totalMembers` integer non-negatif, `totalTrips` integer non-negatif, `averageRating` number 0–5). `teamSummary` tidak dihitung dari transaksi dan tidak disalin/diulang pada response daftar profil. Admin mengelola konten halaman melalui CMS Page editor; tidak ada endpoint atau aggregate TeamDirectoryConfig tambahan.
@@ -194,7 +194,7 @@ type PublicTeamMemberDetail = PublicTeamMemberCard & {
   biography: string | null;
   credentials: string[];
   gallery: PublicMediaRef[];
-  cta: null | { kind: "WHATSAPP"; label: string; href: string };
+  cta: null | { label: string; whatsappUrl: string };
 };
 ```
 CTA dihitung server dari SiteConfigurationRevision resmi; frontend tidak menyusun nomor/pesan dan tidak menerima nomor kontak pribadi profil.
