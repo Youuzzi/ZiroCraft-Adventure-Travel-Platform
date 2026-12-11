@@ -313,3 +313,23 @@ These are design-complete but implementation-pending. No target constraint/index
 ### 14.1 Exact baseline DataRetentionPolicy constraint vs target policy gate
 
 Direct inspection of Prisma and the first two migration SQL files confirms that current `main` has nullable `retention_days`, `data_retention_policies_days_ck` allowing NULL or values >= 0, and `data_retention_policies_active_approval_ck` requiring `retention_days IS NOT NULL`, nonblank basis, and approver for ACTIVE. The target canonical duration migration must preserve this legacy behavior during expand, backfill only positive legacy days to value + DAY, quarantine NULL/0/invalid ACTIVE rows, add the composite policy identity, and replace the ACTIVE gate to require positive `retention_duration_value` + allowlisted `retention_duration_unit` + basis + approver. This is a target migration requirement, not a claim that canonical duration columns or checks exist on main.
+
+## 15. Field-level reconciliation of all baseline Prisma models — 12 Desember 2026
+
+A direct field inventory against the PR #111 working branch confirms **100 Prisma models and 876 scalar fields**. Every baseline model has a corresponding table row in both the Data Dictionary and Logical Schema. The Data Dictionary and Logical Schema also describe 23 target-only tables that are intentionally absent from current Prisma/main; the Data Dictionary separately records three future generic identity/address field concepts, not physical tables.
+
+The field comparison found 13 model-level difference groups between baseline Prisma and target documentation. These are intentional additive targets, not evidence that the target columns already exist on main:
+
+- MediaAsset storage-version, delivery-block, deletion-latch, and updated-at fields (M4B).
+- BookingParticipant canonical registered-address field and BookingCancellationRequest participant-scope fields.
+- PaymentInstruction provider order/method/snapshot/expiry fields and PaymentTransaction provider/instruction references.
+- Refund participant and immutable policy-calculation snapshot references.
+- Expense void provenance (M3E) and FinanceAdjustment reversal/idempotency (M3F).
+- ReconciliationRecord expansion from the current PaymentTransaction-only baseline to four typed source relations and import/idempotency provenance.
+- DataRetentionPolicy calendar duration value/unit and typed LegalHoldSubject → RetentionSubject.
+- AuditEvent actor_type/actor_reference provenance (M2G).
+- MediaAssetUploadIntent PaymentException/RefundPayoutException targets and intent-local delete timestamps.
+
+Two baseline field descriptions were under-specified and have been corrected in the Data Dictionary/Logical Schema on this branch: PaymentInstruction now explicitly lists its existing created_at/updated_at timestamps; ReconciliationRecord now distinguishes the existing NOT NULL payment_transaction_id from the three target-additive nullable typed source FKs and target source_type. The Finance evidence archive/source-map contract was already described in detailed prose but lacked structured Data Dictionary rows; explicit typed rows have now been added for both target tables.
+
+No Prisma model, migration, SQL constraint, or runtime code was changed by this audit. The 23 target-only tables remain design targets and must not be counted as deployed schema. This pass verifies model/table coverage and scalar-field classification; FK topology, nullability/default parity, index/constraint/trigger parity, and API/transaction write-path consistency remain separate audit passes. The catalog assertion SQL still checks the 100-table baseline but does not explicitly assert the 876 scalar-column count.
