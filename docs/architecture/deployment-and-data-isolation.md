@@ -77,7 +77,7 @@ Prinsip deployment dan isolasi per klien pada dokumen ini diperinci melalui [Spe
 
 ## API edge dan identitas antar-layanan
 
-- Reverse proxy adalah trust boundary. Proxy harus menghapus dan menulis ulang Forwarded/X-Forwarded-*; backend hanya mempercayai peer/hop/CIDR eksplisit. Konfigurasi kanonis TRUST_PROXY default 0; TRUSTED_PROXY_HOPS hanya alias kompatibilitas dan nilai konflik menggagalkan startup. Host publik dan Origin berasal dari allowlist per instalasi, bukan request header.
+- Reverse proxy adalah trust boundary. Proxy harus menghapus dan menulis ulang Forwarded/X-Forwarded-*; backend hanya mempercayai peer/hop/CIDR eksplisit. Konfigurasi kanonis hanya `TRUST_PROXY` dengan default 0; `TRUSTED_PROXY_HOPS` bukan alias yang didukung dan harus ditolak oleh deployment config validation. Main saat ini hanya membaca `TRUST_PROXY`. Host publik dan Origin berasal dari allowlist per instalasi, bukan request header.
 - Cookie-authenticated mutation wajib memakai synchronizer CSRF token yang terikat session atau public capability, ditambah Origin/Referer exact allowlist. SameSite dan Fetch Metadata hanya defense-in-depth. Server-to-server worker/provider endpoint tidak memakai cookie session.
 - Setiap worker memiliki workload identity unik per service/environment, audience-bound, short-lived, rotatable/revocable, dan least-privilege. Outbox payload bukan credential. Worker tidak memakai Admin account atau shared static identity; database/secret grants dibatasi sesuai fungsi.
 - Provider callback memakai HTTPS dan signature/authentication spesifik provider + merchant/environment, constant-time verification, idempotency/replay protection, serta rotasi secret. IP allowlist bukan pengganti signature.
