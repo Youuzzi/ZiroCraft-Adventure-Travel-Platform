@@ -51,7 +51,7 @@ describe('PublicAccessGrantService', () => {
     )).resolves.toBe(true);
 
     const [, ...values] = queryRaw.mock.calls[0] as unknown as [TemplateStringsArray, ...unknown[]];
-    const expected = createHmac('sha256', Buffer.from(hmacKey, 'base64')).update(token).digest();
+    const expected = createHmac('sha256', Buffer.from(hmacKey, 'base64')).update('booking').update('\0').update(token).digest();
     expect((values[1] as Buffer).equals(expected)).toBe(true);
   });
 
