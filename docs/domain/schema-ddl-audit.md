@@ -308,3 +308,8 @@ These are design-complete but implementation-pending. No target constraint/index
 - All three relative Markdown links in this audit resolve. This is source-level/CI verification only: no populated production database, provider storage/versioning, deployed runtime, or restore drill was inspected. No migration, runtime, or executable test was changed.
 
 - PR #98 memperbaiki taksonomi SG-008 dan kepemilikan RefundPayoutException; exact-head CI #2199 SUCCESS. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah merge. Tidak ada perubahan Prisma/schema/migration; audit tetap cross-audit partial.
+
+
+### 14.1 Exact baseline DataRetentionPolicy constraint vs target policy gate
+
+Direct inspection of Prisma and the first two migration SQL files confirms that current `main` has nullable `retention_days`, `data_retention_policies_days_ck` allowing NULL or values >= 0, and `data_retention_policies_active_approval_ck` requiring `retention_days IS NOT NULL`, nonblank basis, and approver for ACTIVE. The target canonical duration migration must preserve this legacy behavior during expand, backfill only positive legacy days to value + DAY, quarantine NULL/0/invalid ACTIVE rows, add the composite policy identity, and replace the ACTIVE gate to require positive `retention_duration_value` + allowlisted `retention_duration_unit` + basis + approver. This is a target migration requirement, not a claim that canonical duration columns or checks exist on main.
