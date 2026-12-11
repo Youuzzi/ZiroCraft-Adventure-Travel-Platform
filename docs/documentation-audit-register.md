@@ -1213,3 +1213,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - PAY-EXCEPTION-009 kini diperjelas: proof REFUND_PROOF + RESTRICTED harus berasal dari intent payout-attempt yang sukses; claim intent, finalisasi attempt, PaymentExceptionResolution RETURN_FUNDS, dan AuditEvent harus atomik. Pembacaan bukti tetap permissioned dan teraudit.
 - Cross-check menemukan PAY-EXCEPTION-015..019, API endpoint, target typed MediaAssetUploadIntent, dan Data Traceability PAY-010 telah membawa kontrak attempt-scoped yang benar. Tidak ditemukan perubahan pada empat canonical Finance reconciliation sources atau policy Refund H-14/H-13/H-7/H-6.
 - Perubahan specification-only pada Backend Testing Specification dan audit register. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau test execution. Inventaris audit tidak dinaikkan dan Docs-First global sign-off belum diberikan.
+
+
+### Finance/Payment resolution-shape cross-audit — 11 Desember 2026
+
+- API hanya menerima CLOSE_DUPLICATE/CLOSE_INVALID melalui resolution endpoint tanpa payout attempt atau proof upload. Namun Data Dictionary dan DDL sebelumnya tidak menyatakan payout_reference/proof_media_asset_id nullable dan tidak menetapkan bentuk kolom non-cash; konvensi NOT NULL dapat memaksa bukti payout untuk disposition yang tidak mengembalikan dana.
+- Data Dictionary dan DDL kini menetapkan currency diwarisi dari PaymentException; RETURN_FUNDS wajib amount positif, payout attempt sukses, payout reference, proof, reason, actor, dan timestamp. CLOSE_DUPLICATE/CLOSE_INVALID wajib resolved_amount = 0 serta payout_attempt_id/payout_reference/proof_media_asset_id NULL. DDL memerlukan CHECK code-specific shape. Acceptance PAY-EXCEPTION-010 diperbarui untuk menguji bentuk tersebut dan memastikan non-cash resolution bukan reconciliation source.
+- Bersamaan dengan itu, acceptance PAY-EXCEPTION-009 diperketat: proof RETURN_FUNDS harus terikat ke PaymentExceptionReturnPayoutAttempt sukses milik exception yang sama, bukan hanya ke PaymentException secara umum.
+- API route dan Finance canonical source set tetap konsisten: hanya finalized RETURN_FUNDS yang menjadi source typed PAYMENT_EXCEPTION_RETURN. Perubahan specification-only; migration/runtime/executable test belum dibuat atau dijalankan. Audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
