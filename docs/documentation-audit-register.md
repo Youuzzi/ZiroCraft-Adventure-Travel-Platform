@@ -1172,3 +1172,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Authorization Matrix, Backend Testing Specification (OPS-MANIFEST-017 dan PRIVACY-RIGHTS-006), serta Data Traceability diselaraskan. Finance join/report tetap tidak memperoleh participant PII; Departure History tetap hanya menyimpan opaque participant reference, bukan identitas atau attendance.
 - Readiness Matrix diperjelas: NUN telah menerima minimum operasional peserta 12 MONTH kalender setelah trip selesai; yang masih menunggu persetujuan NUN/legal owner adalah legal basis/approver formal dan durasi kategori lain. Booking no-trip dan Departure ABORTED tetap no-action sampai trusted lifecycle start event disetujui; tidak ada tanggal mulai yang ditebak.
 - Perubahan specification-only. Tidak ada runtime, Prisma, SQL migration, database, frontend, atau deployment change. Acceptance belum executable; audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
+
+
+## Cross-audit lifecycle catalog retention policy contract — 11 Desember 2026
+
+- Cross-audit menemukan satu wording stale pada Status Lifecycle Catalog: DataRetentionPolicy ACTIVE masih mensyaratkan `retention_days`, padahal kontrak schema/API terkini memakai `retention_duration_value` + `retention_duration_unit` (`DAY`/`MONTH`/`YEAR`).
+- Lifecycle Catalog kini memakai duration value/unit sebagai kontrak canonical; `retention_days` hanya legacy compatibility/backfill selama migrasi. MONTH/YEAR ditegaskan memakai calendar arithmetic. Minimum operasional NUN `12 MONTH` setelah trip selesai dicatat sebagai keputusan yang diterima, terpisah dari legal basis/approver formal dan durasi kategori lain yang masih menunggu NUN/legal owner.
+- Perubahan specification-only. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau deployment yang diubah. Inventaris audit tetap 61 dokumen isi, 19 audit penuh, 42 cross-audit parsial, 0 belum diperiksa; Docs-First global sign-off belum diberikan.
