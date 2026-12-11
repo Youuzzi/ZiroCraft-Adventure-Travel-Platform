@@ -326,3 +326,11 @@ The target branch schema has **99 Prisma models/tables and 852 scalar fields**. 
 M1A is fail-closed on any remaining TemporaryRestrictedUpload or KTP_FRONT RestrictedEvidence rows. M1B is fail-closed on any non-50% PaymentObligation or blank Booker full_name. M1C checks ACTIVE allocation consistency and all FK dependencies on the supporting Booking unique index. M1D is fail-closed on duplicate successful RefundPayout facts. No historical financial/evidence rows are silently rewritten or deleted.
 
 This proves a clean-database migration path only. Populated-database preflight and provider-side object inventory remain deployment gates; no production database has been migrated. PR #112 remains Draft/Open/Unmerged. Main baseline remains eight migrations, 100 models/tables, 876 scalar fields, and its prior catalog counts until merge.
+
+## 16. M2G + M2A implementation branch verification — 12 Desember 2026
+
+The stacked PR #114 branch contains M1A–M1D, M2G, and M2A: **101 Prisma models/tables and 870 scalar fields across 14 migrations**. PostgreSQL catalog assertions expect **101 tables/PK, 185 FK (31 composite), 121 non-primary unique indexes (23 partial/expression), 50 operational indexes, 195 CHECK constraints, and 54 user triggers**.
+
+CI #2282 / run `48896814690` is SUCCESS on exact head `0c54a603fb9c1f6af8d599483311900942474508`. It validates all 14 migrations on clean PostgreSQL 18.7, catalog assertions, M1/M2G/M2A behavior probes, Prisma validation/generation, lint, typecheck, tests, and build. M2G CI #2280 / run `48895338866` separately passed on its exact head. PR #112, #113, and #114 remain Draft/Open/Unmerged; main is still the 100-model/eight-migration baseline.
+
+M2A delivers schema and reusable grant primitives only. Public Booking/Request controllers, checkout integration, safe read models, and Request/Offer accept/decline runtime are not implemented by these grants. No production database was migrated; populated DB and provider-side object preflight remain deployment gates.
