@@ -38,6 +38,14 @@
 | Payment provider | Verified provider identity/signature | Hanya callback/event yang sesuai integrasi aktif; tidak dapat memilih status internal |
 | Authorized authority recipient | Bukan actor aplikasi | Penerima disclosure; identitas, legal basis, scope dan keputusan dicatat oleh Admin berwenang |
 
+### Batas instalasi dan principal non-human
+
+- V1 menjalankan satu backend dan satu database operasional per klien; instalasi adalah security/tenant boundary. Tidak ada cross-installation query atau shared tenant table. Konteks instalasi ditentukan deployment/host routing yang tervalidasi, bukan `tenantId`, `X-Tenant-*`, `installationId`, atau resource ID yang dikirim client.
+- Setiap request tetap memverifikasi resource ownership/relationship terhadap database instalasi aktif. Foreign resource ID, mismatched owner, unknown host, atau resource dari instalasi lain harus menghasilkan deny/not-found tanpa enumeration dan tanpa fallback ke instalasi lain.
+- System worker memakai principal non-human yang berbeda per workload class dan per instalasi. Principal diverifikasi dari trusted bootstrap atau workload authentication; `actor_reference`/queue payload tidak dapat mengautentikasi dirinya sendiri. Hak worker dibatasi capability dan typed resource scope; tidak ada role Admin, impersonation User, atau privilege lintas instalasi.
+- Payment provider hanya memperoleh kemampuan mengirim callback terautentikasi untuk merchant/environment instalasi yang terikat. Signature/provider identity diverifikasi sebelum event lookup; payload tidak boleh memilih tenant, User, Booking, atau status internal. Callback yang valid secara kriptografis tetapi tidak cocok dengan order/resource lokal dikarantina/ditolak, bukan dicari pada instalasi lain.
+- Jika kelak shared-database multi-tenant ditawarkan, wajib ada ADR terpisah yang menetapkan tenant context propagation, database row-level isolation, tenant-scoped unique/FK constraints, worker/provider scope, backup/restore, dan adversarial cross-tenant tests. Hal itu bukan asumsi atau permission V1.
+
 ## Akses publik Booking tanpa akun pelanggan
 
 - `bookingReference` hanya locator, bukan credential. Public Booking read/mutation setelah checkout memerlukan cookie capability `PublicBookingAccessGrant` yang hash-nya cocok dengan Booking tujuan.
