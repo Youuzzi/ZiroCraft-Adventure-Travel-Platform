@@ -99,7 +99,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Pengunjung dapat menemukan perjalanan, melihat detail, memilih jadwal, dan membuat pemesanan.
 - Alokasi kuota aman terhadap permintaan bersamaan.
 - Kode pemesanan dapat digunakan untuk pemeriksaan dengan verifikasi yang tidak membocorkan data pribadi.
-- Bukti pembayaran dapat diunggah, diverifikasi, ditolak, dan ditelusuri.
+- Pembayaran pelanggan diproses melalui Midtrans; status provider diverifikasi melalui webhook dan rekonsiliasi Get Status. Tidak ada unggah bukti transfer pelanggan pada NUN V1. Receipt tidak cocok ditangani sebagai PaymentException.
 - Status pemesanan dan pembayaran tetap terpisah.
 - Pemesanan dikelola pada modul Pemesanan, bukan CMS.
 - Finance tidak mengambil alih status domain pemesanan/pembayaran.
