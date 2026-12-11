@@ -131,6 +131,9 @@
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/policy snapshot |
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
 | `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, fresh step-up, reason, audit |
+| `payment.refund.payout.exception.read` | Membaca metadata transfer refund eksternal tambahan | Refund scope; masked metadata; AuditEvent |
+| `payment.refund.payout.exception.manage` | Mencatat dan memverifikasi transfer refund eksternal tambahan | Fresh MFA step-up, bank/provider verification reference, REFUND_PROOF, reason, idempotency, AuditEvent; tidak membuat RefundPayout kedua atau mengubah Refund |
+| `payment.refund.payout.exception.proof.read` | Membaca binary bukti exceptional refund cash-out | Exception scope, fresh step-up, reason, AuditEvent |
 | `payment.refund.payout.exception.read` | Membaca catatan transfer refund eksternal tambahan | Refund scope; metadata masked; audit |
 | `payment.refund.payout.exception.manage` | Mencatat dan memverifikasi transfer refund eksternal tambahan yang terbukti sukses | Fresh MFA step-up, bank/provider verification reference, reason, proof REFUND_PROOF, idempotency, AuditEvent; tidak membuat RefundPayout kedua atau mengubah Refund |
 | `payment.refund.payout.exception.proof.read` | Membaca binary bukti exceptional refund cash-out | Exception scope, fresh step-up, reason, AuditEvent |
