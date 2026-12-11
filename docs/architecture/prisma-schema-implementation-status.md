@@ -110,7 +110,7 @@ This confirms schema dependencies only. It does not claim production database de
 
 ## 9. Target DDL contract status correction — 11 Desember 2026
 
-The target DDL/Data Dictionary/API/Transaction Specification/Identity Security docs already define:
+The Logical Schema, target DDL, Data Dictionary, API, Transaction Specification, and Identity Security docs now align on the following complete design targets:
 - `user_invitations` and `password_reset_tokens`;
 - Payment-owned `refund_payout_exceptions` separately from PAY-EXCEPTION-001;
 - four-source typed `reconciliation_records` refinement and append-only `reconciliation_reversals`, including internal SYSTEM_IMPORT provenance;
