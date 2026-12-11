@@ -2,7 +2,7 @@
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-> Status: penilaian ulang 12 Desember 2026 setelah cross-audit lintas domain, API/security/deployment boundary, RBAC, Finance/Retention/Media, serta verifikasi schema/migration baseline `main`. CI PR #81 pada exact head `6224cdec` telah lulus. Final sweep konsistensi seluruh dokumen, tautan, acceptance ID, dan status sign-off masih berlangsung. **Gerbang Docs-First belum ditutup dan dokumen ini bukan persetujuan mulai runtime modul bisnis.**
+> Status: penilaian ulang 12 Desember 2026 setelah cross-audit lintas domain, API/security/deployment boundary, RBAC, Finance/Retention/Media, verifikasi schema/migration baseline `main`, serta final consistency sweep. CI PR #81 run #2128 telah SUCCESS pada exact head `f8174924c3ad553f55ea61e765d574f927d44baa`. Sweep tautan relatif dan inventory route API telah dilakukan; kontradiksi keputusan Privasi/Pembayaran yang ditemukan sedang direkonsiliasi. Global sign-off tetap menunggu klasifikasi 42 dokumen cross-audit parsial dan penutupan bukti tersisa. **Gerbang Docs-First belum ditutup dan dokumen ini bukan persetujuan mulai runtime modul bisnis.**
 
 ## 1. Baseline repository
 
@@ -171,7 +171,7 @@ Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop
 
 ### Status
 
-**Belum dinyatakan siap implementasi secara global.** Cross-audit domain/API/security dan rekonsiliasi baseline Prisma/migration terhadap source `main` telah dilakukan dan dicatat pada Audit Register. CI PR #81 pada exact head `6224cdec` lulus. Gerbang Docs-First masih terbuka untuk final sweep konsistensi semua dokumen, link, acceptance ID, traceability, dan sign-off; populated production DB, provider object versions, secrets/key recovery, deployment topology, dan restore evidence belum diverifikasi. Setelah sign-off dokumentasi, implementasi tetap dimulai melalui schema/migration preflight dan bounded migrations—bukan menganggap target schema di dokumen sudah ada di database.
+**Belum dinyatakan siap implementasi secara global.** Cross-audit domain/API/security dan rekonsiliasi baseline Prisma/migration terhadap source `main` telah dilakukan dan dicatat pada Audit Register. CI PR #81 run #2128 SUCCESS pada exact head `f8174924c3ad553f55ea61e765d574f927d44baa`. Gerbang Docs-First masih terbuka untuk final sweep konsistensi semua dokumen, link, acceptance ID, traceability, dan sign-off; populated production DB, provider object versions, secrets/key recovery, deployment topology, dan restore evidence belum diverifikasi. Setelah sign-off dokumentasi, implementasi tetap dimulai melalui schema/migration preflight dan bounded migrations—bukan menganggap target schema di dokumen sudah ada di database.
 
 ### Gerbang sebelum Docs-First ditutup
 
