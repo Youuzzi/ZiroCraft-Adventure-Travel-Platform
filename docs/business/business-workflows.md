@@ -167,7 +167,9 @@ Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan 
 - OVERDUE — tenggat kewajiban terlewati.
 - Status Refund tidak menjadi status PaymentObligation. Ringkasan REFUND_PENDING / PARTIALLY_REFUNDED / REFUNDED, bila dibutuhkan untuk tampilan, diturunkan dari aggregate Refund dan payout, bukan disimpan sebagai lifecycle kewajiban pembayaran.
 
-### Bukti pembayaran
+### Status submission bukti pembayaran — ekstensi generic pembayaran manual
+
+Status berikut hanya berlaku bagi instalasi Core yang secara eksplisit mengaktifkan pembayaran manual. Status ini **tidak digunakan pada NUN V1 Midtrans**, yang tidak memiliki PaymentSubmission atau unggah bukti pembayaran pelanggan.
 - PENDING_VERIFICATION — menunggu pemeriksaan.
 - ACCEPTED — diverifikasi dan menghasilkan transaksi pembayaran yang diakui.
 - REJECTED — ditolak dengan alasan.
