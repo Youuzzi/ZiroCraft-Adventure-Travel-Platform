@@ -1317,3 +1317,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Wording awal RETENTION-MEDIA-003 yang dapat dibaca seolah-olah Finance proof FK akan dilepas telah diperjelas: seluruh Finance source FK tetap menunjuk MediaAsset metadata tombstone; hanya binary asli yang dapat dihapus setelah archive VERIFIED dan typed source mapping lengkap.
 - SG-008 CMS Media Purpose Isolation Design dan Media Runtime Implementation Specification kini secara eksplisit mengecualikan CLAIMED REFUND_PROOF/EXPENSE_ATTACHMENT dari orphan cleanup dan merujuk ke Finance-owned retention flow RETENTION-MEDIA-003..004. Tidak ada retention eligibility yang disimpulkan dari upload time, Expense VOIDED, atau payout terminal.
 - Perubahan specification-only. Tidak ada runtime, Prisma/schema migration, SQL, object storage, database, frontend, atau executable test. Audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
+
+
+### Archive-backed Finance proof access and restore cross-audit — 11 Desember 2026
+
+- API v1, Operations/Finance API, Authorization Matrix, Transaction Specification, dan Backend Testing diselaraskan: bukti RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, serta Expense dibaca melalui permission dan source scope masing-masing; service memilih live pinned object atau VERIFIED FinanceEvidenceArchive secara internal.
+- Seluruh pembacaan binary kini mensyaratkan fresh MFA step-up, purpose/reason, dan AuditEvent, termasuk Expense attachment. Tidak ada permission/endpoint archive baru, storage key/archive locator, atau public/permanent URL. Finance metadata/report/export tetap tidak memberi akses binary.
+- RETENTION-MEDIA-005 mencakup otorisasi, archive resolution, fail-closed behavior, dan larangan mutasi source facts. RETENTION-MEDIA-004 diperluas untuk split-point restore: archive metadata/object integrity, typed source mapping, MediaAsset tombstone, dan Legal Hold harus direkonsiliasi sebelum traffic dibuka. Provider backup/versioning, key recovery, expiry, dan restore drill tetap deployment gates.
+- Specification-only; tidak ada runtime, migration, database, object storage, frontend, atau executable test. Inventaris audit tidak dinaikkan; Docs-First global sign-off belum diberikan.
