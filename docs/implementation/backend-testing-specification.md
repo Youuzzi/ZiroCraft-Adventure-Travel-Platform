@@ -749,7 +749,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 
 ## FIN-RECON — Finance reconciliation acceptance tests
 
-- **FIN-RECON-001 — source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
+- **FIN-RECON-001 — source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, VERIFIED RefundPayoutException exceptional refund cash-outs, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
 - **FIN-RECON-002 — exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
 - **FIN-RECON-003 — statement reference deduplication:** provider + settlement account + statement line is unique and protected against concurrent claims.
 - **FIN-RECON-004 — replay behavior:** exact replay is idempotent; altered payload on same statement identity is a conflict.
@@ -759,7 +759,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-RECON-012 — exception return reconciliation isolation:** reconciliation match amount is a control metric only and never adds a second cash-out recognition beside its finalized RETURN_FUNDS source.
 - **FIN-RECON-013 — duplicate refund transfer cash-out:** only VERIFIED RefundPayoutException is a typed exceptional refund cash-out source; PENDING_REVIEW/REJECTED and EXTERNAL_DUPLICATE attempt alone are not cash facts; reconciliation is capped by exception amount and separately reported from canonical RefundPayout.
 - **FIN-RECON-007 — exception receipt non-duplication:** PaymentException receipt is not separately counted after application into PaymentTransaction; unresolved exception remains a separate unapplied-receipt measure.
-- **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction, RefundPayout, and finalized exception-return resolution once each in their own cash metric; never add linked ReconciliationRecord or payout attempt amounts.
+- **FIN-RECON-008 — no duplicate recognition:** reports count PaymentTransaction, RefundPayout, VERIFIED RefundPayoutException, and finalized exception-return resolution once each in separate cash metrics; never add linked ReconciliationRecord or payout attempt amounts.
 - **FIN-RECON-009 — discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
 - **FIN-RECON-010 — authorization and audit:** reject cross-source/account scope, unauthorized read/create, stale/missing required step-up, and missing reason; audit successful matching, reversal, export, and sensitive reference access.
 
