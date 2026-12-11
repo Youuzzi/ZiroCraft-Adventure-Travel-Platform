@@ -271,9 +271,6 @@ BEGIN
     WHERE tgname = 'booking_participants_v1_checkout_complete_at_commit' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
-    WHERE tgname = 'restricted_evidence_v1_checkout_complete_at_commit' AND NOT tgisinternal
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_trigger
     WHERE tgname = 'public_checkout_contexts_identity_immutable' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
@@ -284,9 +281,6 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'booking_participants_intake_schema_version_monotonic' AND NOT tgisinternal
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgname = 'temporary_restricted_uploads_claimed_immutable' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'audit_events_append_only' AND NOT tgisinternal
