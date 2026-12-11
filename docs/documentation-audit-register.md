@@ -898,6 +898,8 @@ SCH-010 ditambahkan sebagai consumer use case untuk fan-in payout; traceability 
 
 - Cross-audit lifecycle peserta/payment menemukan acceptance coverage belum mengunci race keputusan pembatalan peserta terhadap callback Midtrans tahap BALANCE. Ditambahkan PAY-BALANCE-007 dengan lock order Departure → Booking → PaymentObligation: cancellation-first merevoke/supersede instruksi lama dan callback nominal lama menjadi PaymentException; callback-first mengakui transaksi/alokasi secara atomik lalu keputusan cancellation menghitung ulang paid-share/refund ceiling. Data Traceability diperluas ke PAY-BALANCE-001..007. Ini acceptance specification, bukan runtime/test execution.
 
+- Payment/Refund concurrency cross-audit menemukan urutan lock global §2.2 menempatkan PaymentAllocationAdjustment sebelum Refund/source, sedangkan alur approval dan PAY-ALLOC-011 mengunci Refund/source sebelum adjustment. Urutan kanonis diperbaiki: PaymentObligation → PaymentInstruction/provider claim → PaymentTransaction → participant allocation → Refund → Refund source → adjustment → payout attempt/payout. Ini menghilangkan lock-order inversion yang dapat memicu deadlock pada adjustment-vs-refund. Ditemukan pula ambiguitas bisnis ketika `approved_amount < requested_amount`: source reservation immutable tetap sebesar requested_amount hingga Refund PAID, sehingga selisih tidak dapat diklaim ulang. Ditambahkan sebagai OPEN — CLIENT DECISION; tidak diasumsikan/diubah oleh engineering.
+
 ## Koreksi struktur dan duplikasi lintas dokumen — 11 Desember 2026
 
 - `api/api-and-integration-requirements.md`: pemisah paragraf ditambahkan sebelum tabel konsumen agar tabel dirender dan dibaca sebagai tabel Markdown, bukan lanjutan paragraf.
