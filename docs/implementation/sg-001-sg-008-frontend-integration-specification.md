@@ -72,7 +72,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Validasi format 16 digit di frontend untuk umpan balik awal dan ulangi validasi otoritatif di backend.
 - Tidak ada kontrol unggah, preview, upload intent, temporary object, scanner, status CLEAN, atau pemanggilan Restricted Evidence untuk KTP.
 - Masking NIK pada tampilan setelah disimpan; jangan menampilkan nilai penuh kecuali melalui alur permission PII yang memang diperlukan.
-- Unggahan bukti pembayaran manual menggunakan endpoint Payment dan purpose PAYMENT_PROOF yang ditetapkan server; alur tersebut terpisah dari input NIK. Status scan/payment proof diproses setelah Booking dibuat dan tidak menjadi gerbang upload identitas pada checkout.
+- NUN V1 menggunakan Midtrans untuk pembayaran pelanggan. Tidak ada kontrol unggah bukti transfer, PAYMENT_PROOF upload intent, scan, atau PaymentSubmission pada checkout maupun halaman pembayaran pelanggan. Tampilkan instruksi dan status pembayaran yang dikembalikan server.
 
 ### 3.5 Booker attestation dan pemeriksaan akhir
 
@@ -109,9 +109,8 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Untuk instruksi pembayaran awal `FULL`/`DEPOSIT`, tampilkan timestamp `validUntil` dari server dan hitung mundur 15 menit darinya. `validUntil` adalah nilai ISO 8601 UTC dari server; hitung mundur hanya untuk tampilan dan tidak dapat memperpanjang atau menentukan tenggat. Penerbitan ulang instruksi/pemilihan metode pembayaran tidak boleh mengatur ulang tenggat. Aturan 15 menit tidak berlaku untuk instruksi `BALANCE` berikutnya.
 - Jika tenggat tercapai tanpa pembayaran tepat waktu yang terverifikasi, hentikan tampilan instruksi sebagai instruksi yang masih dapat dibayar, muat ulang status Booking/pembayaran dari API, dan tampilkan state kedaluwarsa dengan arahan mulai ulang/menghubungi dukungan. Jangan membuat instruksi baru, mengambil kapasitas kembali, atau mengaktifkan ulang Booking kedaluwarsa dari browser.
 - Saat tenggat lewat, muat ulang state instruksi pembayaran/Booking. Tampilkan `bookingStatus=EXPIRED` tanpa instruksi aktif hanya jika server mengembalikannya; jangan menyimpulkan expiry secara lokal. Callback provider dapat diterima setelah tenggat yang terlihat di layar: tampilkan state rekonsiliasi/konfirmasi otoritatif dari backend dan jangan menyimpulkan keterlambatan hanya dari waktu webhook diterima. Timestamp transfer yang dimasukkan pelanggan bukan bukti otoritatif.
-- Unggahan bukti pembayaran menggunakan endpoint domain Payment dan purpose PAYMENT_PROOF yang ditetapkan server. Jangan menggunakan ulang state UI unggahan KTP atau API Restricted Evidence.
-- Bedakan state transfer bukti, scan, submission, verifikasi, diterima/ditolak, dan exception.
-- Bukti yang dikirim bukan pembayaran yang telah diakui dan tidak mengonfirmasi Booking.
+- Pembayaran pelanggan NUN V1 diproses melalui Midtrans; frontend tidak menyediakan upload bukti pembayaran atau PaymentSubmission.
+- Bedakan instruksi pembayaran, status provider, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
 - Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya Operations attendance registration; peserta terkonfirmasi menjadi sumber read model manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
 - Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
 
@@ -173,7 +172,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 ### 7.3 Lampiran Payment, Refund, dan Finance
 
 - Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.
-- Payment menggunakan PAYMENT_PROOF; Refund menggunakan REFUND_PROOF; Finance menggunakan EXPENSE_ATTACHMENT. Purpose dan visibility RESTRICTED ditetapkan server.
+- Pada NUN V1, Refund menggunakan REFUND_PROOF dan Finance menggunakan EXPENSE_ATTACHMENT; purpose dan visibility RESTRICTED ditetapkan server. PAYMENT_PROOF merupakan ekstensi generic pembayaran manual dan tidak aktif untuk pembayaran pelanggan NUN V1 yang memakai Midtrans.
 - UI menampilkan metadata aman dan status scan, bukan preview publik atau URL permanen.
 - Pembacaan binary memerlukan permission dan resource scope khusus. Hak melihat metadata tidak otomatis memberi hak membaca file.
 - Asosiasi sumber belum boleh ditampilkan selesai sampai server mengonfirmasi claim satu kali.
@@ -199,10 +198,10 @@ Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Ja
 
 - Label dan instruksi harus mengidentifikasi setiap participant slot tanpa menampilkan NIK pada DOM ID, analytics, atau telemetry.
 - Umumkan state unggahan/pemindaian asinkron kepada screen reader.
-- Sediakan pengurutan peserta, penghapusan/koreksi isian, dan pemeriksaan akhir yang dapat digunakan melalui keyboard. Upload bukti pembayaran dan media CMS/Catalog mengikuti kontrol unggah domain masing-masing; checkout tidak mengunggah evidence identitas.
+- Sediakan pengurutan peserta, penghapusan/koreksi isian, dan pemeriksaan akhir yang dapat digunakan melalui keyboard. Media CMS/Catalog mengikuti kontrol unggah domain masing-masing; checkout tidak mengunggah evidence identitas atau bukti pembayaran pelanggan.
 - Jangan menyampaikan status hanya melalui warna.
-- Untuk komponen upload bukti pembayaran atau media, hapus object URL sementara dan referensi file ketika komponen dilepas atau file berubah.
-- Jangan mengirim nilai peserta, metadata KTP, bukti pembayaran, atau detail asset terbatas ke analytics/session replay.
+- Untuk komponen upload media, hapus object URL sementara dan referensi file ketika komponen dilepas atau file berubah.
+- Jangan mengirim nilai peserta, metadata identitas, data pembayaran, atau detail asset terbatas ke analytics/session replay.
 - Jangan mencatat request body atau melampirkan payload response API mentah pada laporan error client.
 - Lindungi tab lama: expiry context server dan idempotency tetap menjadi otoritas.
 - Jangan melewati otorisasi API dengan menganggap tombol tersembunyi sudah cukup sebagai kontrol keamanan.
@@ -222,7 +221,7 @@ Unit UI logis yang disarankan:
 - CatalogMediaLibrary / CatalogMediaUploader
 - AttachmentPanel khusus domain yang memang memiliki kontrak lampiran privat; tidak ada panel Restricted Evidence pada checkout NUN V1
 
-Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori dari state navigasi non-sensitif. Checkout peserta tidak memiliki state upload intent atau evidence slot. Upload bukti pembayaran dan media dikunci berdasarkan domain + resource + purpose + asset ID, bukan hanya nama file.
+Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori dari state navigasi non-sensitif. Checkout peserta tidak memiliki state upload intent atau evidence slot. Upload media dikunci berdasarkan domain + resource + purpose + asset ID, bukan hanya nama file.
 
 Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
 
