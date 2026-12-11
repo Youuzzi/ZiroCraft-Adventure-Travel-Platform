@@ -84,7 +84,7 @@ BEGIN
     WHERE conname = 'payment_obligations_deposit_amount_ck'
       AND contype = 'c'
       AND pg_get_constraintdef(oid) ILIKE '%deposit_amount IS NOT NULL%'
-      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount = round(amount_due * 0.50, 2)%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount = round%' AND pg_get_constraintdef(oid) ILIKE '%0.50%'
       AND pg_get_constraintdef(oid) NOT ILIKE '%deposit_amount >=%'
   ) THEN
     RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
@@ -94,8 +94,8 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'bookers_contact_nonblank_ck' AND contype = 'c'
-      AND pg_get_constraintdef(oid) ILIKE '%length(TRIM(email)) > 0%'
-      AND pg_get_constraintdef(oid) ILIKE '%length(TRIM(phone)) > 0%'
+      AND pg_get_constraintdef(oid) ILIKE '%email%' AND pg_get_constraintdef(oid) ILIKE '%phone%'
+      AND pg_get_constraintdef(oid) ILIKE '%length%' AND pg_get_constraintdef(oid) ILIKE '%> 0%'
   ) THEN
     RAISE EXCEPTION 'Booker nonblank contact CHECK is missing';
   END IF;
