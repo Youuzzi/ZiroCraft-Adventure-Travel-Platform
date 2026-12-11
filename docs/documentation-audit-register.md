@@ -1635,3 +1635,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Cross-audit found the detailed Expense endpoint table, Expense attachment lifecycle paragraph, Authorization Matrix permission row, API V1 proof-read summary, and FIN-002..003 Data Traceability row did not all state the requirement explicitly. Updated those summaries/rows to match the established source-specific proof-read contract; no new permission or endpoint was introduced.
 - Expense metadata read remains separate from binary read. VOIDED Expense does not expose or reassign attachment; retained attachment access remains exact-source scoped, short-lived/private, MFA stepped-up, reasoned, and audited.
 - Existing FIN-EXPENSE-010 and FIN-AUTH-008 acceptance IDs remain the test references. No runtime, Prisma, migration SQL, database, frontend, or worker changes.
+
+
+### Cross-audit batch 8 — Finance proof access and idempotency contract alignment — 12 Desember 2026
+
+- Expense attachment binary read contract was reconciled across the detailed Operations/Finance API, API V1 proof-read summary, Authorization Matrix, Data Traceability, Transaction Specifications, and existing acceptance scenarios FIN-EXPENSE-010 / FIN-AUTH-008. Fresh MFA step-up, exact Expense scope, purpose/reason, and AuditEvent are explicit; metadata read remains separate and VOIDED Expense does not broaden access.
+- Transaction Specifications §3.2 now clarifies its listed idempotent operations are core examples, not an exhaustive allowlist: every Admin mutation marked Wajib in API summary/domain contract follows §3.1 key semantics; worker/Outbox consumers retain deterministic deduplication and domain revalidation.
+- No new permission, endpoint, acceptance ID, or business decision. No runtime, Prisma, migration SQL, database, frontend, provider adapter, or worker changed. Operations/Finance API and Transaction Specifications remain cross-audit partial pending full route/transaction/lock review.
