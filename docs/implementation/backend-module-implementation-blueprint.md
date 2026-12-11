@@ -29,7 +29,8 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Health | Liveness dan readiness | Module tersedia |
 | Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA security merged via PR #29; invitation/provisioning dan lifecycle lanjutan masih partial |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
-| CMS and Media | Structured content, revisions, publication, media lifecycle, direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
+| CMS | Structured content, revisions, publication, navigation/FAQ/gallery, dan direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
+| Media | MediaAsset/MediaAssetUploadIntent, object storage/version lifecycle, scanner, delivery, public-delivery approval, cleanup | Belum ada runtime module; schema purpose/intent SG-008 tersedia tetapi target latch/provider/runtime gates masih open |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
