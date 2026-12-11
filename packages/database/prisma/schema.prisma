@@ -973,7 +973,6 @@ model Booking {
   rel_media_asset_upload_intents_booking_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_booking_id")
   @@unique([id, travel_product_id, currency, grand_total])
   @@unique([booking_reference])
-  @@unique([id, departure_id])
   @@unique([id, currency, grand_total])
   @@map("bookings")
 }
@@ -991,7 +990,7 @@ model BookingParticipant {
   checkout_participant_slot_id String? @unique @db.Uuid
   date_of_birth DateTime? @db.Date
   gender_code String? @db.VarChar(24)
-  ktp_address_ciphertext Bytes?
+  registered_address_ciphertext Bytes?
   hiking_booking_code String? @db.VarChar(100)
   emergency_contact_relationship String? @db.VarChar(80)
   health_notes_ciphertext Bytes?
@@ -1031,7 +1030,6 @@ model PublicCheckoutContext {
   rel_private_trip_offer_id PrivateTripOffer? @relation("R_public_checkout_contexts_private_trip_offer_id", fields: [private_trip_offer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_booking_id Booking? @relation("R_public_checkout_contexts_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_checkout_participant_slots_checkout_context_id CheckoutParticipantSlot[] @relation("R_checkout_participant_slots_checkout_context_id")
-  rel_temporary_restricted_uploads_checkout_context_id TemporaryRestrictedUpload[] @relation("R_temporary_restricted_uploads_checkout_context_id")
   @@index([status, expires_at, absolute_expires_at])
   @@map("public_checkout_contexts")
 }
@@ -1044,45 +1042,12 @@ model CheckoutParticipantSlot {
 
   rel_checkout_context_id PublicCheckoutContext @relation("R_checkout_participant_slots_checkout_context_id", fields: [checkout_context_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_booking_participant BookingParticipant? @relation("R_booking_participants_checkout_participant_slot_id")
-  rel_temporary_restricted_uploads_participant_slot_id TemporaryRestrictedUpload[] @relation("R_temporary_restricted_uploads_participant_slot_id")
   @@unique([checkout_context_id, slot_number])
   @@unique([id, checkout_context_id])
   @@map("checkout_participant_slots")
 }
 
-model TemporaryRestrictedUpload {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  checkout_context_id String @db.Uuid
-  participant_slot_id String @db.Uuid
-  evidence_type String @db.VarChar(40)
-  storage_key String @unique @db.VarChar(500)
-  expected_mime_type String @db.VarChar(100)
-  verified_mime_type String? @db.VarChar(100)
-  size_bytes BigInt?
-  checksum String? @db.VarChar(128)
-  encryption_key_reference String? @db.VarChar(240)
-  storage_object_version String? @db.VarChar(240)
-  upload_status String @db.VarChar(24)
-  scan_status String @db.VarChar(24)
-  scan_completed_at DateTime? @db.Timestamptz(6)
-  scanner_engine String? @db.VarChar(80)
-  scanner_version String? @db.VarChar(80)
-  scan_result_code String? @db.VarChar(80)
-  expires_at DateTime @db.Timestamptz(6)
-  claimed_at DateTime? @db.Timestamptz(6)
-  delete_reserved_at DateTime? @db.Timestamptz(6)
-  deleted_at DateTime? @db.Timestamptz(6)
-  claimed_evidence_record_id String? @unique @db.Uuid
-  created_at DateTime @default(now()) @db.Timestamptz(6)
-  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_checkout_context_id PublicCheckoutContext @relation("R_temporary_restricted_uploads_checkout_context_id", fields: [checkout_context_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_participant_slot_id CheckoutParticipantSlot @relation("R_temporary_restricted_uploads_participant_slot_id", fields: [participant_slot_id, checkout_context_id], references: [id, checkout_context_id], onDelete: Restrict, onUpdate: Restrict)
-  rel_claimed_evidence_record_id RestrictedEvidenceRecord? @relation("R_temporary_restricted_uploads_claimed_evidence_record_id", fields: [claimed_evidence_record_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  @@index([checkout_context_id, upload_status, expires_at])
-  @@index([participant_slot_id, evidence_type, upload_status])
-  @@map("temporary_restricted_uploads")
-}
 
 model BookingAddOn {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -1352,6 +1317,7 @@ model RefundPayout {
 
   rel_refund_payout_attempts_payout_id RefundPayoutAttempt? @relation("R_refund_payout_attempts_payout_id")
   @@unique([refund_id, payout_sequence])
+  @@unique([refund_id], map: "refund_payouts_one_success_per_refund_uq")
   @@unique([id, refund_id, currency])
   @@unique([payout_reference])
   @@map("refund_payouts")
@@ -1543,7 +1509,6 @@ model RestrictedEvidenceRecord {
   rel_booking_id Booking? @relation("R_restricted_evidence_records_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_retention_policy_id DataRetentionPolicy @relation("R_restricted_evidence_records_retention_policy_id", fields: [retention_policy_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_created_by_user_id User? @relation("R_restricted_evidence_records_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
-  rel_temporary_restricted_upload_claimed_evidence_record_id TemporaryRestrictedUpload? @relation("R_temporary_restricted_uploads_claimed_evidence_record_id")
   @@unique([storage_key])
   @@map("restricted_evidence_records")
 }
@@ -1760,7 +1725,9 @@ model NotificationDeliveryAttempt {
 
 model AuditEvent {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_type String? @db.VarChar(24)
   actor_user_id String? @db.Uuid
+  actor_reference String? @db.VarChar(160)
   action String @db.VarChar(120)
   entity_type String @db.VarChar(80)
   entity_id String @db.Uuid

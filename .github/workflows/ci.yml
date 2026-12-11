@@ -68,6 +68,12 @@ jobs:
       - name: Assert SG-008 media purpose behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg008_media_purpose_behavior.sql
 
+      - name: Assert M1 schema integrity behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m1_schema_integrity_behavior.sql
+
+      - name: Assert M2G AuditEvent actor provenance behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2g_audit_actor_provenance_behavior.sql
+
       - name: Lint
         run: pnpm lint
 
