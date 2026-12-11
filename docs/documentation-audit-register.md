@@ -4,7 +4,7 @@
 
 ## Tujuan
 
-Register ini melacak seluruh dokumen isi di bawah `docs/` (61 berkas), di luar `docs/README.md` yang berfungsi sebagai indeks. Setiap dokumen harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
+Register ini melacak 61 dokumen isi substantif di bawah `docs/`. Angka tersebut tidak menghitung `docs/README.md` sebagai indeks maupun berkas register ini sendiri sebagai alat kendali audit. Dengan demikian, inventaris saat ini terdiri dari 61 dokumen yang dinilai, 1 register audit, dan 1 indeks utama. Setiap dokumen substantif harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
 
 ## Standar bahasa
 
