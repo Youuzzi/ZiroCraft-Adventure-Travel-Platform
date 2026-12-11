@@ -42,7 +42,7 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 - Membaca daftar/detail destinasi dan perjalanan berdasarkan slug.
 - Membaca kategori pengalaman dan jadwal tersedia.
 - Mengirim formulir kontak bila diaktifkan.
-- Mengunggah bukti pembayaran melalui mekanisme aman.
+- Memulai dan memeriksa pembayaran melalui integrasi Midtrans sesuai instruksi server; tidak ada unggah bukti transfer pelanggan pada NUN V1.
 
 ### Katalog, harga, dan jadwal
 - Mengelola destinasi, produk, kategori pengalaman, fasilitas, persyaratan, dan itinerary.
@@ -59,8 +59,8 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 
 ### Pembayaran
 - Membaca tagihan dan instruksi pembayaran.
-- Mengirim bukti pembayaran.
-- Memeriksa bukti dan mencatat keputusan verifikasi.
+- Memproses notifikasi/webhook Midtrans dan rekonsiliasi status melalui Get Status API.
+- Mencatat PaymentException untuk receipt yang underpayment, overpayment, terlambat, atau tidak cocok; receipt tidak otomatis menjadi pembayaran yang diakui.
 - Mencatat pembayaran sebagian, pelunasan, penolakan, dan refund sesuai kebijakan.
 - Mencatat receipt underpayment, overpayment, late payment, atau nominal tidak cocok sebagai PaymentException sampai rekonsiliasi yang sah; receipt tidak otomatis menjadi PaymentTransaction atau mengonfirmasi Booking.
 - Mengalokasikan setiap PaymentTransaction agregat terverifikasi ke peserta melalui ledger internal immutable untuk menghitung paid-share, saldo, refund, dan forfeiture tanpa mengidentifikasi pengirim dana.
@@ -120,7 +120,7 @@ Respons memuat kode mesin stabil, pesan aman, detail field bila relevan, dan req
 - Semua endpoint admin memerlukan autentikasi dan pemeriksaan izin backend.
 - Endpoint publik menerapkan validasi, pembatasan laju, dan proteksi penyalahgunaan.
 - Pemeriksaan status pesanan tidak boleh mengandalkan kode yang mudah ditebak sebagai satu-satunya rahasia.
-- Bukti pembayaran disimpan privat, diperiksa tipe/ukuran, diberi nama aman, dan tidak disajikan sebagai berkas publik.
+- Media Finance yang aktif pada NUN V1 (bukti payout refund dan lampiran biaya) disimpan privat, diperiksa tipe/ukuran, diberi nama aman, dan tidak disajikan sebagai berkas publik. Customer payment-proof upload/PAYMENT_PROOF tidak aktif pada jalur Midtrans NUN V1; PAYMENT_PROOF tetap hanya ekstensi generic untuk instalasi yang kelak mengaktifkan pembayaran manual.
 - Kebijakan cookie/sesi, CORS, CSRF, token, rotasi rahasia, dan MFA ditetapkan pada desain keamanan.
 - Audit tidak menyimpan kata sandi, token, atau rahasia.
 - Data peserta dibatasi sesuai kebutuhan dan kebijakan retensi.
