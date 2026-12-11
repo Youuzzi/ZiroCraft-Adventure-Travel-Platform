@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac, randomBytes } from 'node:crypto';
-import { PrismaService } from '@zirocraft/database';
+import type { PrismaService } from '@zirocraft/database';
 
 type GrantExecutor = Pick<PrismaService, '$executeRaw' | '$queryRaw'>;
 interface StatusRow { status: string }
@@ -17,7 +17,6 @@ function configuredInteger(name: string, fallback: number, min: number, max: num
 
 @Injectable()
 export class PublicAccessGrantService {
-  constructor() {}
 
   getBookingGrantExpiry(departureEndAt: Date, bookingTerminalAt: Date | null): Date {
     const graceDays = configuredInteger('PUBLIC_BOOKING_ACCESS_GRACE_DAYS', 30, 1, 365);
