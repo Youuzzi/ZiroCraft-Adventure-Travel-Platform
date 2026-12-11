@@ -357,3 +357,16 @@ This confirms the dependency graph's existing-object assumptions and corrects th
 - Reconciled the Retention and Finance archive target definitions against Logical Schema, Data Dictionary, DDL Design, and Transaction Specifications. M4A typed Retention/Legal Hold and M4B MediaAsset lifecycle precede M4C archive/source map; M3B/M3B2 provide the typed Finance source tables; M4D Outbox workers remain last.
 - Retention duration remains policy-owned and no-action without trusted lifecycle start/legal basis. Finance proof binaries remain no-action until approved source eligibility, exact provider version, verified archive, complete source map, Legal Hold, and restore gates pass.
 - Main baseline remains eight migrations / 100 models / 876 columns. These target packages remain absent and no migration is authorized by this cross-audit.
+
+
+### 11.7 Target column gaps not yet assigned to a migration package — 12 Desember 2026
+
+Direct comparison of Data Dictionary target fields with `packages/database/prisma/schema.prisma` found three existing-table column groups that are designed in Data Dictionary/DDL but are not currently represented as a named work package in the M0–M4 dependency DAG:
+
+| Existing baseline table | Target-only columns | Required disposition before implementation |
+|---|---|---|
+| `expenses` | `voided_at`, `voided_by_user_id`, `void_reason` | Assign an owning Finance work package and dependency/preflight/test plan for one-way RECORDED→VOIDED lifecycle; no field is present in current Prisma/main. |
+| `finance_adjustments` | `reversal_of_adjustment_id`, `idempotency_record_id` | Assign a bounded Finance package for append-only full reversal, idempotency FK, partial uniqueness, and concurrency tests; no field is present in current Prisma/main. |
+| `audit_events` | `actor_type`, `actor_reference` | Assign an Identity/Audit foundation package for HUMAN vs SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor semantics, nullability/CHECK and migration/backfill; no field is present in current Prisma/main. |
+
+These are documented target contracts, not current persistence. Do not silently bundle them into M3C/M4 or claim they are covered by the Retention/Finance archive work. Before a migration is proposed, record an explicit package ID, hard predecessors, legacy-row disposition, API/runtime consumers, catalog assertions, and executable tests. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A and are already represented in the dependency DAG.
