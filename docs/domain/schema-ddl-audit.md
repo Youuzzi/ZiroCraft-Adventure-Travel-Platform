@@ -223,3 +223,35 @@ Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure
 
 - Cross-document acceptance: exact object-version pinning; irreversible asset-wide latch; intent-local state parity; one typed source per archive-source row plus same-MediaAsset composite identity; complete source map before VERIFIED; separate archive-copy and original-delete events; Legal Hold lock/recheck; proof-read phase boundary; tombstone retention; and no storage I/O under DB locks.
 - No Prisma schema, SQL migration, database, runtime, Outbox producer/consumer, storage/archive adapter, or executable test was changed or run. This audit updates documentation only. Main implementation status and global Docs-First sign-off remain unchanged.
+
+
+## 10. Migration dependency and execution-plan cross-audit — 11 Desember 2026
+
+### Findings
+
+1. **Clean-deploy vs populated-upgrade gap:** Existing CI evidence validates the eight-migration baseline on an empty PostgreSQL database. It does not prove that MediaAsset rows, UploadIntent lifecycle, Finance source associations, polymorphic Legal Hold subjects, provider object versions, or backup/object-store split points can be migrated safely. A read-only M0 inventory and populated-upgrade test are now explicit gates.
+2. **Typed dependency ordering:** RetentionSubject/Assignment and direct LegalHoldSubject FK depend on deterministic mapping of current Legal Hold subjects. FinanceEvidenceArchiveSource depends on all four typed Finance source relations and MediaAsset; if PaymentException/Resolution persistence is introduced separately, archive migration must depend on that migration. No placeholder source table or FK is allowed.
+3. **Expand/contract sequencing:** New MediaAsset version/latch/tombstone fields and UploadIntent delete timestamps/state are additive and nullable initially. Outbox reuses the existing `outbox_messages` table. API/worker activation remains OFF through schema deploy, catalog validation, provider version proof, and compatible application rollout.
+4. **No inferred historical provenance:** Null object version, ambiguous storage key, unknown Finance FK consumer, or unresolved polymorphic Legal Hold subject remains quarantine/no-action. No upload timestamp or guessed lifecycle event creates RetentionAssignment eligibility.
+5. **Trigger/function dependency:** New association/source guards are installed only after all referenced relations exist. Dependent functions are replaced before obsolete triggers are removed; catalog assertions verify both presence of new guards and absence of obsolete guards. Deferred archive VERIFIED guard proves same-MediaAsset source identity and complete mapping.
+6. **Destructive boundary and recovery:** Orphan cleanup, Finance archive copy, and Finance original deletion are separate worker gates. Original-delete activation is last; `storage_delete_started_at` is irreversible and set only after final Legal Hold/source-map/version/lease recheck. Provider ambiguity, interrupted I/O, or split-point restore preserves copies and quarantine.
+7. **No migration-side external I/O:** SQL migrations only alter/validate DB schema and deterministic metadata. Object storage copy/delete, provider lookup, encryption-key validation, and archive read-back occur through workers/adapters after committed reservations and outside DB locks.
+
+### Approved target execution order (not yet implemented)
+
+- **M0:** read-only inventory + disposition manifest for all current references, source FK consumers, Outbox, Retention/Legal Hold, provider versions, and backups.
+- **M1:** expand-only MediaAsset/UploadIntent columns, state checks, indexes; retain nullable legacy compatibility and keep flags OFF.
+- **M2:** typed RetentionSubject/Assignment and deterministic LegalHoldSubject mapping/FK; unresolved rows remain legacy/quarantined.
+- **M3:** ensure all four Finance source relations exist; create immutable FinanceEvidenceArchive generations and typed source map with composite MediaAsset identity and deferred completeness guard.
+- **M4:** install lifecycle/source-association/transition guards in dependency order and validate all catalog objects.
+- **M5:** compatible API deploy, no destructive workers; run populated-upgrade and concurrency/security tests.
+- **M6:** provider-backed exact object-version inventory; unversioned objects quarantine.
+- **M7:** independently enable API reservation/Outbox producers, orphan cleanup and archive-copy on allowlisted targets.
+- **M8:** verify private archive read-back, full source map and post-I/O Legal Hold; enable VERIFIED archive proof reads.
+- **M9:** separately approve original deletion after restore drill; set irreversible delete-start immediately before exact-version provider I/O and tombstone only after absence proof.
+
+### Verification and limits
+
+- CI must cover both clean deploy and populated upgrade from the supported prior migration chain, including legacy holds, missing object versions, multiple typed Finance source consumers, claimed Finance evidence, orphan candidates, pending/leased/dead-letter Outbox rows, and every interruption split point.
+- Catalog assertions must verify columns/types/nullability/defaults, PK/FK/composite-FK targets and delete actions, CHECKs, partial/unique indexes, trigger/function dependency graph, and obsolete guard absence.
+- No migration IDs/timestamps are assigned in this audit; they are reserved for implementation after dependency review. No Prisma schema, SQL migration, database, provider adapter, worker, or executable test was changed/run. This is documentation-only; main baseline remains 100 models/8 migrations and global Docs-First sign-off remains pending.
