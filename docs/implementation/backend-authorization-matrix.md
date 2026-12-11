@@ -160,7 +160,8 @@
 | `finance.adjustment.read` | Read adjustment | Finance scope |
 | `finance.adjustment.create` | Append signed reporting-only adjustment/exact reversal | Step-up per policy; reason; idempotency; source context scope; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
 | `finance.reconciliation.read` | Read reconciliation | Source scope restricted to committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, or finalized PaymentExceptionResolution RETURN_FUNDS; statement/account references masked as needed |
-| `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
+| `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; net cumulative ceiling; step-up per policy; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
+| `finance.reconciliation.reverse` | Full unmatch of one immutable reconciliation match | Same source/account scope; one full reversal only; fresh MFA step-up; reason + evidence reference; idempotency; source/original-match locks; AuditEvent; no partial reversal, statement-line reuse, or source/cash mutation |
 | `finance.report.read` | Read report projections | Allowlisted report keys/filters; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
 | `finance.report.export` | Create/read own scoped export job status | Step-up/approval per policy; export idempotency; actor/filter/format/row count metadata; audit creation; PII minimized |
 | `finance.report.download` | Download successful export | Fresh step-up per policy; requester/resource scope; SUCCEEDED + not expired; short-lived private URL; audit download |
@@ -323,3 +324,9 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 
 CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. NUN V1 tidak membuat PAYMENT_PROOF untuk transaksi Midtrans; PAYMENT_PROOF hanya generic manual-payment extension. Refund/PaymentException payout menggunakan REFUND_PROOF, dan Finance expense menggunakan EXPENSE_ATTACHMENT melalui alur server-side. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. Migration SG-008, backfill aman, lima purpose-association trigger baseline dari 13 trigger SG-008, serta trigger keenam untuk Team Directory pada migration target harus diverifikasi sebelum runtime media CMS/Catalog diaktifkan.
+
+
+### Finance reconciliation reversal — negative authorization cases
+
+- `finance.reconciliation.create` tidak mengizinkan reversal; hanya `finance.reconciliation.reverse` dengan fresh MFA step-up, source/account scope, reason, evidence reference, idempotency, dan AuditEvent.
+- Tolak partial/duplicate reversal, cross-source/account scope, original match yang sudah direverse, missing/stale step-up, serta upaya memakai ulang statement-line identity original.
