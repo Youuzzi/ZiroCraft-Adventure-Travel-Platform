@@ -109,6 +109,8 @@ Registry mendefinisikan:
 
 V1 static template keys ditetapkan dalam source code: HOME, ABOUT, CONTACT, POLICY, dan TEAM_DIRECTORY. TEAM_DIRECTORY adalah template tetap untuk heading/intro/teamSummary editorial; profile cards diisi dari public TeamMemberProfile query terpisah, bukan ID profil dalam PageRevision.content_snapshot. Tidak ada template editor di Admin.
 
+Schema TEAM_DIRECTORY V1: `content.title` adalah string wajib; `content.intro` adalah string opsional; `content.teamSummary` opsional berisi `totalMembers` (integer non-negatif), `totalTrips` (integer non-negatif), dan `averageRating` (number 0–5). Nilai statistik editorial, tidak dihitung dari transaksi. Template renderer mengisi fixed profile-list slot dari `GET /public/team-members`; PageRevision tidak menyimpan profile IDs.
+
 TravelProduct detail menggunakan Catalog-owned travel-product template registry. CMS tidak mendefinisikan ulang template produk.
 
 ### 2.4 Version compatibility
@@ -443,6 +445,7 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 | CMS-PUB-006 | Publish succeeds but cache consumer fails | Publication remains committed; outbox retry repairs cache |
 | CMS-TEAM-021 | TeamMemberProfile preview requires authenticated session, cms.team_member.preview, and owner/revision scope | Deny outside scope; response is `Cache-Control: no-store`; no draft data, public media URL, or public/CDN cache exposure |
 | CMS-TEAM-025 | Profile publish/unpublish/archive/reorder and SiteConfiguration contact change invalidate directory/detail caches | Durable Outbox invalidation; retries are idempotent; stale CDN content cannot survive lifecycle/contact changes |
+| CMS-TEAM-026 | TEAM_DIRECTORY Page content and TeamMemberProfile list use separate published sources | Published PageRevision supplies title/intro/editorial teamSummary; GET /public/team-members supplies ACTIVE/published cards only; profile changes never mutate Page snapshot or auto-recalculate editorial stats |
 | CMS-TEAM-026 | TEAM_DIRECTORY Page content and TeamMemberProfile list use separate published sources | Published PageRevision supplies title/intro/editorial teamSummary; GET /public/team-members supplies ACTIVE/published cards only; profile changes never mutate Page snapshot or auto-recalculate editorial stats |
 
 Required evidence:
