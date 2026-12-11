@@ -56,7 +56,7 @@ Contoh: satu pemesan memilih tiga peserta.
 6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, BookingStatusHistory, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
 8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat pada tingkat Booking tepat 50%, lalu satu pelunasan collectibleBalance peserta ACTIVE; semua produk Open Trip dan Private Trip mendukung DP. Jika peserta CANCELLED, unpaid remainingAmount langsung dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share mengikuti refund policy snapshot. Metode target QRIS, Virtual Account, dan e-Wallet melalui Midtrans. Metode hanya ditampilkan setelah akun merchant NUN diverifikasi, dikonfigurasi, dan diuji. Frontend hanya menawarkan DP tetap 50%; backend menghitung nominal DP dari total Booking. Tidak ada persentase DP lain atau nominal bebas.
-9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode pembayaran, melakukan pembayaran, mengisi referensi, dan mengunggah bukti jika metode/provider memerlukan verifikasi manual. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
+9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode Midtrans, melakukan pembayaran melalui metode yang tersedia pada akun merchant, lalu memeriksa status pembayaran. NUN V1 tidak menyediakan input referensi transfer manual, upload bukti pelanggan, PaymentSubmission, atau PAYMENT_PROOF. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
 10. Sistem menampilkan status pembayaran (misalnya menunggu verifikasi) di website. Pelunasan wajib paling lambat H-3 sebelum keberangkatan. Admin memverifikasi melalui Admin Dashboard.
 11. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
@@ -76,7 +76,7 @@ Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam pake
 8. Setelah jadwal ditetapkan, sistem mengalokasikan kapasitas sesuai konfigurasi Private Trip. Satu rombongan dapat mengalokasikan satu unit GROUP, sedangkan jumlah peserta aktual tetap dicatat.
 9. Pada halaman penerimaan penawaran/checkout website, pemesan mengisi Data Pemesan dan satu form Data Peserta untuk setiap orang, lalu mengonfirmasi penawaran dan memilih FULL atau DP + satu kali pelunasan.
 10. Dalam transaksi yang sama, sistem membuat Booking resmi, satu BookingParticipant per orang, snapshot harga/kebijakan, CapacityAllocation, dan satu PaymentObligation. Penawaran diterima hanya dapat dikonversi satu kali.
-11. Pemesan tetap berada di website NUN untuk instruksi pembayaran, pengiriman bukti, dan melihat status pembayaran; tidak ada payment link atau participant intake link terpisah.
+11. Pemesan tetap berada di website NUN untuk melihat instruksi dan status pembayaran Midtrans; tidak ada upload bukti pembayaran pelanggan, payment link, atau participant intake link terpisah.
 
 PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tidak menahan kapasitas secara default.
 
@@ -84,17 +84,17 @@ PrivateTripRequest dan penawaran yang belum diterima bukan Booking resmi dan tid
 
 1. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dan satu pelunasan collectibleBalance peserta ACTIVE; semua produk Open Trip dan Private Trip mendukung DP. Metode target QRIS, Virtual Account, dan e-Wallet melalui Midtrans, sesuai metode yang telah aktif pada akun merchant NUN.
 2. Sistem membuat satu PaymentObligation agregat untuk total Booking dan menampilkan halaman pembayaran internal website yang terikat pada Booking. Backend menghitung DP tepat 50%; satu kali pelunasan membayar collectibleBalance peserta ACTIVE setelah lifecycle peserta diterapkan. Transaksi provider tetap agregat, tetapi nominal transaksi terverifikasi dialokasikan secara internal kepada peserta melalui ledger immutable berdasarkan snapshot harga dan tahap pembayaran. Alokasi ini digunakan untuk menghitung saldo, refund, dan forfeiture per peserta; bukan transaksi provider individual.
-3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran. Jika metode yang digunakan memerlukan transfer manual, pemesan melakukan transfer melalui aplikasi bank/e-wallet miliknya, lalu kembali ke halaman pembayaran website yang sama untuk memasukkan referensi dan mengunggah bukti. Perpindahan ke aplikasi bank milik pelanggan bukan payment redirect dari website NUN.
-4. Jika provider mendukung konfirmasi melalui API/webhook, sistem memperbarui status dari konfirmasi provider yang tervalidasi tanpa mengharuskan pelanggan membuka payment link terpisah. Provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
-5. Backend memvalidasi format, ukuran, keterkaitan Booking, tahap pembayaran, dan status yang masih dapat menerima bukti.
-6. Sistem mencatat PaymentSubmission menunggu verifikasi jika bukti manual dikirim.
-7. Petugas berizin memeriksa nominal, tanggal, rekening tujuan, dan bukti; Admin juga dapat memeriksa mutasi rekening atau dashboard provider.
-8. Petugas menyetujui atau menolak dengan alasan. Jika dana nyata telah diterima tetapi belum tercermin pada sistem, Admin melakukan manual reconciliation melalui Dashboard dengan actor, waktu, reference, alasan, nominal yang diakui, dan audit.
+3. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran Midtrans dan status transaksi. Pelanggan menyelesaikan pembayaran melalui metode yang tersedia pada akun merchant; frontend tidak meminta referensi transfer manual atau upload bukti pembayaran.
+4. Status pembayaran diperbarui dari callback Midtrans yang tervalidasi dan direkonsiliasi melalui Get Status sesuai kontrak provider. Callback bukan instruksi otoritatif untuk memilih tenant, Booking, atau status; provider/fitur yang belum diintegrasikan tidak boleh dianggap tersedia.
+5. Backend memvalidasi signature callback, merchant/environment, order/resource binding, amount, currency, status transaksi, replay/idempotency, dan keterkaitan PaymentObligation.
+6. Tidak ada PaymentSubmission atau customer payment-proof upload pada NUN V1. Pembayaran yang tidak cocok, belum final, atau terlambat masuk PaymentException/reconciliation sesuai kontrak.
+7. Admin berizin dapat memeriksa transaksi aktual melalui mutasi rekening/dashboard provider bila diperlukan untuk rekonsiliasi; Admin tidak memverifikasi file bukti yang diunggah pelanggan karena alur tersebut tidak tersedia pada NUN V1.
+8. Jika dana nyata telah diterima tetapi belum tercermin pada sistem, Admin melakukan manual reconciliation melalui Dashboard dengan actor, waktu, provider/bank reference, alasan, nominal yang diakui, dan audit. Rekonsiliasi tidak boleh menciptakan transaksi tanpa verifikasi dana aktual.
 9. Jika DP diverifikasi, sistem mencatat sisa pelunasan sesuai collectibleBalance peserta ACTIVE (pada kondisi tanpa pembatalan/forfeiture sama dengan gross kewajiban dikurangi DP) dengan deadline paling lambat H-3 sebelum keberangkatan. Jika pelunasan diverifikasi, kewajiban menjadi lunas.
-10. Bukti upload bukan transaksi yang diakui. Invalid proof ditolak dan dapat dikirim ulang dari halaman pembayaran website. Under/overpayment atau nominal/tahap tidak cocok masuk exception/review dan tidak otomatis membuat kewajiban lunas.
+10. Callback invalid, nominal/currency/order mismatch, transaksi belum final, duplikat/collision, atau pembayaran terlambat masuk exception/review dan tidak otomatis membuat kewajiban lunas. Tidak ada file bukti pembayaran pelanggan yang dapat diunggah atau dikirim ulang.
 11. Finance membaca fakta pembayaran yang telah diakui untuk rekonsiliasi.
 
-V1 mendukung pembayaran penuh atau DP lalu satu kali pelunasan. Cicilan bertahap tidak didukung. Submission yang ditolak tidak menghasilkan PaymentTransaction; pemesan dapat mengirim bukti baru sesuai aturan.
+V1 mendukung pembayaran Midtrans FULL atau DP lalu satu kali pelunasan. Cicilan bertahap dan customer PaymentSubmission tidak didukung. Status PaymentTransaction hanya berasal dari fakta provider tervalidasi atau rekonsiliasi Admin atas dana nyata.
 
 ## 6. Pembatalan dan kedaluwarsa
 
