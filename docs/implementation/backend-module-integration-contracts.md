@@ -233,7 +233,7 @@ Departure History dimiliki Operations dan difinalisasi melalui Admin use case te
 
 ### 4.7 Pembacaan Finance dan rekonsiliasi
 
-Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, RefundPayoutException VERIFIED, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` yang finalized menjadi canonical exception-return cash-out source terpisah dari successful RefundPayout; `RefundPayoutException VERIFIED` menjadi exceptional refund cash-out source terpisah dan tidak membuat RefundPayout kedua. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord miliknya. Reconciliation mengikat tepat satu typed source dan tidak boleh mengubah data sumber Payment/Booking.
+Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, RefundPayoutException VERIFIED, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` finalized adalah canonical exception-return cash-out source terpisah dari successful RefundPayout; `RefundPayoutException VERIFIED` adalah exceptional refund cash-out source terpisah. Finance menulis Expense, FinanceAdjustment, ReconciliationRecord, dan ReconciliationReversal. ReconciliationReversal hanya melakukan full unmatch append-only, memakai source/original-match lock, alasan/bukti/idempotency/AuditEvent, tidak membebaskan statement-line identity, dan menghitung ulang net source ceiling tanpa mengubah data sumber Payment/Booking. SYSTEM_IMPORT berjalan hanya melalui internal workload command dengan provenance batch/row/hash/workload dan idempotency wajib.
 
 ## 5. Transaction context dan urutan lock
 
