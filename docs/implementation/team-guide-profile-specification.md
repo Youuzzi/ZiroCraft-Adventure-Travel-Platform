@@ -80,7 +80,7 @@ Untuk menjaga riwayat publikasi dan penggunaan ulang lintas klien, rancangan per
 - `TeamMemberProfileRevision`: snapshot immutable dari nama tampilan, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, serta referensi media.
 - Relasi media revision menggunakan pola owner/revision media yang eksplisit dan purpose `CMS_CONTENT`; jangan menyimpan binary pada PostgreSQL.
 - Kontak WhatsApp resmi berada pada snapshot `SiteConfigurationRevision` yang sedang dipublikasikan; bukan source/draft SiteConfiguration dan tidak disalin ke setiap profil. Jika belum ada snapshot published atau nomor resmi belum tersedia, API mengembalikan `cta: null`.
-- Sumber heading, pengantar, dan statistik editorial Team Directory ditetapkan pada CMS Page template `TEAM_DIRECTORY` di `PageRevision.contentSnapshot`; tidak disimpan pada SiteConfigurationRevision dan tidak memerlukan aggregate/tabel baru. `GET /public/team-members` hanya mengembalikan kartu profil yang ACTIVE/published. Statistik tidak dihitung dari Booking, Departure, atau Review.
+- Sumber heading, pengantar, dan statistik editorial Team Directory ditetapkan pada CMS Page template `TEAM_DIRECTORY` di `PageRevision.contentSnapshot`; tidak disimpan pada SiteConfigurationRevision dan tidak memerlukan aggregate/tabel baru. `GET /public/team-members` hanya mengembalikan kartu profil yang ACTIVE/published. Statistik tidak dihitung dari Booking, Departure, atau Review. Struktur field halaman: `content.title: string` wajib; `content.intro: string | null` opsional; `content.teamSummary: { totalMembers?: integer >= 0, totalTrips?: integer >= 0, averageRating?: number 0..5 } | null` opsional. Semua nilai teamSummary adalah editorial dan tidak otomatis berubah ketika profile/Booking berubah.
 
 ### 4.1 Kontrak field dan sumber kebenaran
 
@@ -166,6 +166,7 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Prev
 12. Preview revision hanya tersedia untuk actor terautentikasi dengan permission preview dan selalu `no-store`; draft tidak boleh masuk CDN/public cache atau menghasilkan public media URL.
 13. Cache publik menggunakan revision TeamMemberProfile yang dipublikasikan serta versi direktori untuk hasil list; cache detail juga memperhitungkan revision SiteConfiguration yang memasok kontak CTA. Publish/unpublish/archive/reorder dan publish SiteConfiguration mengirim Outbox event untuk invalidasi idempoten; unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan menyajikan cache lama.
 14. Test meliputi permission deny, draft isolation, media rejection, slug collision, XSS/rich-text sanitization, invalid WhatsApp configuration, URL encoding, dan tidak adanya efek samping Booking.
+15. TEAM_DIRECTORY title/intro/teamSummary berasal dari published CMS PageRevision, sedangkan GET /public/team-members hanya mengembalikan profile cards; kedua published sources tidak saling mengubah.
 
 ## 9. Di luar V1
 
