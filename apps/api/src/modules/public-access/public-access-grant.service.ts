@@ -17,7 +17,7 @@ function configuredInteger(name: string, fallback: number, min: number, max: num
 
 @Injectable()
 export class PublicAccessGrantService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor() {}
 
   getBookingGrantExpiry(departureEndAt: Date, bookingTerminalAt: Date | null): Date {
     const graceDays = configuredInteger('PUBLIC_BOOKING_ACCESS_GRACE_DAYS', 30, 1, 365);
@@ -35,6 +35,10 @@ export class PublicAccessGrantService {
     departureEndAt: Date,
     bookingTerminalAt: Date | null,
   ): Promise<{ token: string; expiresAt: Date }> {
+    const bookingRows = await executor.$queryRaw<Array<{ id: string }>>\`
+      SELECT id FROM bookings WHERE id = ${bookingId}::uuid FOR UPDATE
+    \`;
+    if (!bookingRows[0]) throw new NotFoundException('Booking not found');
     const token = this.newToken();
     const digest = this.digest(token);
     const expiry = this.getBookingGrantExpiry(departureEndAt, bookingTerminalAt);
