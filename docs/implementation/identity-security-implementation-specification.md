@@ -213,8 +213,8 @@ Deployment contract:
 5. Key version tercantum pada ciphertext envelope; encryption key dan data-encryption key tidak boleh di-hardcode.
 6. Rotation runbook: provision V2, deploy reader yang mendukung V1+V2, re-encrypt records secara bertahap/transaksional, verify semua row, baru retire V1.
 7. Backup/restore harus memastikan key version yang dibutuhkan tersedia selama retention yang sah.
-9. Recovery Control Journal memakai signing/integrity key terpisah dari MFA encryption key dan rate-limit HMAC key. Rotasi journal key memakai overlap verify (old+new), signed checkpoint/sequence continuity, dan restore drill; key lama tidak boleh dipensiunkan sebelum seluruh journal segment/checkpoint dalam retention horizon tervalidasi ulang atau di-re-sign oleh key baru. Key loss/tamper membuat restore quarantine, bukan bypass.
 8. Key loss tidak boleh diselesaikan dengan reset plaintext atau bypass MFA; gunakan controlled recovery workflow.
+9. Recovery Control Journal memakai signing/integrity key terpisah dari MFA encryption key dan rate-limit HMAC key. Rotasi journal key memakai overlap verify (old+new), signed checkpoint/sequence continuity, dan restore drill; key lama tidak boleh dipensiunkan sebelum seluruh journal segment/checkpoint dalam retention horizon tervalidasi ulang atau di-re-sign oleh key baru. Key loss/tamper membuat restore quarantine, bukan bypass.
 
 Code mendukung dual-version read dan active-version write, dengan unit test V1→V2. Provisioning via secret manager, batch re-encryption job, restore drill, ownership dan key-loss recovery runbook tetap deployment gates; jangan retire V1 sebelum seluruh ciphertext dire-encrypt dan restore diuji.
 
