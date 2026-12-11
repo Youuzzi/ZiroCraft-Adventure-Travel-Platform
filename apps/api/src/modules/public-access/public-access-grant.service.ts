@@ -35,9 +35,9 @@ export class PublicAccessGrantService {
     departureEndAt: Date,
     bookingTerminalAt: Date | null,
   ): Promise<{ token: string; expiresAt: Date }> {
-    const bookingRows = await executor.$queryRaw<Array<{ id: string }>>\`
+    const bookingRows = await executor.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM bookings WHERE id = ${bookingId}::uuid FOR UPDATE
-    \`;
+    `;
     if (!bookingRows[0]) throw new NotFoundException('Booking not found');
     const token = this.newToken();
     const digest = this.digest(token);
