@@ -94,7 +94,7 @@ Kontak privasi ditampilkan menggunakan email dan WhatsApp resmi NUN. Alamat/nomo
 - Di bawah H-7 sampai hari keberangkatan (termasuk H-0): tidak ada refund; dana yang telah dibayarkan hangus.
 - Jika satu peserta dari Booking rombongan membatalkan, kebijakan refund dihitung hanya untuk pembayaran yang dapat diatribusikan kepada peserta tersebut. Slot peserta yang membatalkan hangus; tidak dialihkan otomatis. Perlakuan kapasitas tersisa untuk penjualan kembali mengikuti keputusan operasional NUN.
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum keberangkatan awal, tanpa biaya tambahan, mengikuti ketersediaan jadwal, dan harga jadwal pengganti dianggap sama. Tidak ada penagihan/pengembalian selisih harga.
-- Refund 50% pada rentang H-13 sampai H-7 merupakan 50% dari nominal yang telah dibayar untuk peserta terkait, bukan 50% dari total Booking. Satu Refund dapat disetujui sesuai hasil policy snapshot dan memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak diaktifkan.
+- Refund 50% pada rentang H-13 sampai H-7 merupakan 50% dari nominal yang telah dibayar untuk peserta terkait, bukan 50% dari total Booking. Nominal eligible dihitung sistem dari policy snapshot dan paid-share; Admin hanya menyetujui atau menolak hasil tersebut, bukan mengurangi/menentukan nominal secara discretionary. Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 ### 2.8 Kanal operasional refund
 - V1 tidak menyediakan public refund request form. Pelanggan menghubungi kanal resmi NUN; Admin mencatat dan memproses permintaan di Dashboard.
@@ -117,13 +117,10 @@ Kontak privasi ditampilkan menggunakan email dan WhatsApp resmi NUN. Alamat/nomo
 
 **Tidak ada keputusan bisnis V1 yang saat ini menahan desain sistem.** Penanganan peserta ketika perjalanan yang sudah dimulai dihentikan (`Departure ABORTED`) merupakan urusan operasional/internal NUN di luar workflow Core V1. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
 
-### OPEN — CLIENT DECISION: selisih Refund saat approval lebih rendah
-- Jika Admin menyetujui `approved_amount` lebih kecil daripada `requested_amount`, apakah selisih yang tidak disetujui dianggap ditolak final (tidak dapat diajukan kembali), atau Booker/peserta boleh mengajukan sisa nominal pada request baru?
-- Kontrak engineering saat ini membuat source reservation immutable sebesar `requested_amount` dan mempertahankannya selama Refund REQUESTED/APPROVED/PROCESSING/PAID; payout tunggal hanya sebesar `approved_amount`. Karena itu, bila approval lebih rendah, sisa source amount tetap terkunci setelah PAID. Jangan mengubah source reservation atau mengizinkan klaim ulang sampai keputusan ini dikonfirmasi.
-
 ### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
 - Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
 - Persentase dihitung dari nominal yang telah dibayarkan untuk peserta yang membatalkan, bukan total harga Booking.
+- Nominal eligible Refund dihitung backend dari policy snapshot dan paid-share peserta. Admin hanya dapat menyetujui nominal hasil perhitungan tersebut atau menolak pengajuan; Admin tidak dapat mengurangi/menentukan nominal secara discretionary. Jika policy menghasilkan 0%, tidak dibuat Refund payout/reservation bernilai nol.
 - Pembatalan satu peserta dalam Booking rombongan hanya berlaku untuk peserta tersebut. Slotnya hangus dan tidak dialihkan otomatis. Perlakuan penjualan kembali kapasitas yang tersisa merupakan keputusan operasional NUN.
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga jadwal pengganti sama.
 - Refund pada rentang H-13 sampai H-7 adalah 50% dari nominal yang telah dibayar peserta terkait. Satu Refund memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak termasuk V1.
