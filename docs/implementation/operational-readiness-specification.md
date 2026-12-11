@@ -39,7 +39,8 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | Runtime | NODE_ENV, HOST, PORT | Production mode eksplisit; bind ke interface sesuai runtime/network policy |
 | CORS/origin | CORS_ORIGINS, APP_ALLOWED_ORIGINS | Exact origin allowlist; no wildcard credentials |
 | Session | SESSION_TTL_SECONDS | Range tervalidasi; cookie secure/host-only di production |
-| MFA | MFA_CHALLENGE_TTL_SECONDS, MFA_ENCRYPTION_KEY_V1 | Challenge TTL bounded; key secret manager only |\n| Browser CSRF | CSRF_HMAC_KEY_V1 | Dedicated per-installation HMAC key in secret manager; separate from encryption/provider secrets; never in repository/config artifact/log; rotation invalidates tokens derived under prior key |
+| MFA | MFA_CHALLENGE_TTL_SECONDS, MFA_ENCRYPTION_KEY_V1 | Challenge TTL bounded; key secret manager only |
+| Browser CSRF | CSRF_HMAC_KEY_V1 | Dedicated per-installation HMAC key in secret manager; separate from encryption/provider secrets; never in repository/config artifact/log; rotation invalidates tokens derived under prior key |
 | Database | DATABASE_URL | TLS sesuai provider; least privilege runtime role |
 | Storage | STORAGE_PROVIDER, STORAGE_BUCKETS, STORAGE_ENDPOINT, storage credentials | Provider belum dipilih; public/private/restricted class terpisah |
 | Proxy/network | TRUST_PROXY (canonical; exact hop count or trusted CIDRs), APP_PUBLIC_HOSTS | Default trust 0; only TRUST_PROXY is supported; TRUSTED_PROXY_HOPS is unsupported and must fail deployment config validation; edge strips/replaces forwarded headers; no arbitrary forwarded host/proto/client IP |
