@@ -117,6 +117,10 @@ Kontak privasi ditampilkan menggunakan email dan WhatsApp resmi NUN. Alamat/nomo
 
 **Tidak ada keputusan bisnis V1 yang saat ini menahan desain sistem.** Penanganan peserta ketika perjalanan yang sudah dimulai dihentikan (`Departure ABORTED`) merupakan urusan operasional/internal NUN di luar workflow Core V1. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
 
+### OPEN — CLIENT DECISION: selisih Refund saat approval lebih rendah
+- Jika Admin menyetujui `approved_amount` lebih kecil daripada `requested_amount`, apakah selisih yang tidak disetujui dianggap ditolak final (tidak dapat diajukan kembali), atau Booker/peserta boleh mengajukan sisa nominal pada request baru?
+- Kontrak engineering saat ini membuat source reservation immutable sebesar `requested_amount` dan mempertahankannya selama Refund REQUESTED/APPROVED/PROCESSING/PAID; payout tunggal hanya sebesar `approved_amount`. Karena itu, bila approval lebih rendah, sisa source amount tetap terkunci setelah PAID. Jangan mengubah source reservation atau mengizinkan klaim ulang sampai keputusan ini dikonfirmasi.
+
 ### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
 - Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
 - Persentase dihitung dari nominal yang telah dibayarkan untuk peserta yang membatalkan, bukan total harga Booking.
