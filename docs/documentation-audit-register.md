@@ -1381,3 +1381,13 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Menyelaraskan API and Integration Requirements, SG-001/SG-008 Frontend Integration Specification, dan V1 Feature Scope. NUN UI kini hanya menampilkan instruksi/status dari server; Midtrans webhook + Get Status reconciliation menjadi jalur otoritatif. Receipt tidak cocok masuk PaymentException, bukan PaymentSubmission.
 - `PAYMENT_PROOF` tetap disebut hanya sebagai generic manual-payment extension untuk instalasi lain; NUN V1 aktif hanya `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` untuk media Finance privat.
 - Tidak ada perubahan backend/frontend runtime, Prisma, migration SQL, database, provider adapter, atau executable tests. Inventaris audit tidak dinaikkan; Docs-First global sign-off tetap pending.
+
+
+
+## Cross-audit Payment lifecycle, Finance, dan readiness matrix — 11 Desember 2026
+
+- CI #2046 pada exact head sebelum audit ini selesai SUCCESS. Cross-check Booking/Payment API, Operations/Finance API, Transaction Specifications, Authorization Matrix, Data Traceability, Backend Testing, Operational Readiness, dan Implementation Readiness.
+- Kontrak Midtrans NUN V1, PaymentException, Payment-owned RefundPayoutException, empat typed Finance reconciliation sources, SYSTEM_IMPORT provenance, append-only full reversal, M3D export-job lifecycle, requester-only authorization, private artifact, lease/fencing, expiry, dan cleanup konsisten pada API/transaction/authorization/testing/traceability.
+- Menemukan Implementation Readiness Matrix masih memakai wording lama seolah upload/storage/scanner bukti pembayaran pelanggan merupakan kebutuhan Payment V1, dan menyatakan trusted Finance archive eligibility/source policy belum ditentukan. Ini bertentangan dengan kontrak Midtrans NUN V1 dan desain Finance archive yang sudah dirinci. Matrix diperbarui: Midtrans adapter tetap belum tersedia; customer payment-proof upload/PAYMENT_PROOF bukan kebutuhan NUN; hanya REFUND_PROOF dan EXPENSE_ATTACHMENT yang memerlukan private proof storage; Finance archive design sudah ditentukan tetapi implementasi, migration, backfill evidence, provider/version, worker, restore, dan acceptance proof tetap OPEN.
+- Operational Readiness tetap membedakan keputusan provider Midtrans dari aktivasi integrasi: onboarding merchant, credential, webhook, settlement, dan integration test belum diverifikasi. Production belum siap karena provider infra/storage/KMS, RPO/RTO, backup/restore, secret recovery, monitoring, incident runbook, dan deployment evidence belum ditutup.
+- Tidak ada perubahan runtime, Prisma, migration SQL, database, worker, provider adapter, atau executable tests. Docs-First global sign-off tetap pending.
