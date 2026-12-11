@@ -456,6 +456,8 @@ Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 - [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
 - [ ] Public endpoints only query immutable published snapshots.
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
+
+Public CMS response DTO projections untuk Site, Page, Media, dan Team sudah ditetapkan pada §2.6; item checklist ini tetap terbuka untuk seluruh Admin/Catalog/Pricing/Scheduling DTO, machine-readable OpenAPI, dan integration-test evidence.
 - [ ] Permission additions are seeded and negative authorization tests exist.
 
 
