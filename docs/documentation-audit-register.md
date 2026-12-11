@@ -143,7 +143,7 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 
 ## Status program Docs-First — 12 Desember 2026
 
-- **Inventaris:** 61 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 20 audit penuh, 41 cross-audit parsial, 0 belum diperiksa. Cross-audit parsial bukan sign-off kematangan dokumen.
+- **Inventaris:** 61 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 21 audit penuh, 40 cross-audit parsial, 0 belum diperiksa. Cross-audit parsial bukan sign-off kematangan dokumen.
 - **Perapihan bahasa dan editorial:** belum ditutup secara global; masih perlu final sweep istilah, status, tanggal, contoh, dan klaim implementasi.
 - **Product/Business/Domain/Database:** keputusan bisnis V1 dan banyak invariant/domain/DDL target telah direkonsiliasi. Audit source `main` mencakup baseline delapan migration serta gap schema yang tercatat. Ini bukan bukti populated production DB atau target deployment sudah dipreflight; catalog/data preflight tetap wajib sebelum migration.
 - **API contract:** kontrak endpoint, DTO, permission, error, ownership, dan integrasi telah banyak dicross-check. Machine-readable OpenAPI generation/validation serta final route-to-use-case-to-permission traceability masih perlu ditutup pada tahap implementasi/integration readiness; jangan menganggap draft contract sebagai runtime.
@@ -1591,7 +1591,7 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Reconfirmed directly against `main` after PR #82, #83, #84, #85, #87, #88, dan #91 that Prisma baseline remains 100 models/tables, 876 scalar columns, and 8 migration directories; these batches changed documentation only.
 - Main CI #2168 SUCCESS on exact commit b6b52df97ed6502106a9766969ddf891066bbaf0; the run covers clean PostgreSQL 18.7 migration/catalog assertions, Prisma validation/generation, lint, typecheck, tests, and build. It does not prove populated-client upgrade, runtime, provider integration, production secrets, storage, backup/restore, or E2E readiness.
 - Cross-reference validation now covers 760 individual test references across 88 Data Traceability table rows, all present in Backend Testing Specification; central spec has 657 explicit acceptance IDs without duplicates. All 116 permission identifiers in the three detailed API contracts are represented in Authorization Matrix. These are documentation structure checks, not executed test/authorization evidence.
-- Audit inventory remains 61 substantive documents: 20 full audits, 41 partial cross-audits, 0 unchecked. No promotion to full audit and no Docs-First global sign-off is granted.
+- Audit inventory remains 61 substantive documents: 21 full audits, 40 partial cross-audits, 0 unchecked. Backend System Architecture was promoted to full audit after its separate content/link/source review; no Docs-First global sign-off is granted.
 - No runtime, Prisma, migration SQL, database, frontend, worker, provider adapter, or deployment configuration changed.
 
 ### Audit penuh — Backend System Architecture — 12 Desember 2026
