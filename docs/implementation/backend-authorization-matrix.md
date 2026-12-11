@@ -330,3 +330,8 @@ CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list
 
 - `finance.reconciliation.create` tidak mengizinkan reversal; hanya `finance.reconciliation.reverse` dengan fresh MFA step-up, source/account scope, reason, evidence reference, idempotency, dan AuditEvent.
 - Tolak partial/duplicate reversal, cross-source/account scope, original match yang sudah direverse, missing/stale step-up, serta upaya memakai ulang statement-line identity original.
+
+
+### Finance evidence archive-backed binary access
+
+Existing source-specific permissions remain canonical; no generic archive-read permission is introduced. payment.exception.proof.read, payment.refund.payout.proof.read, payment.refund.payout.exception.proof.read, and finance.expense.attachment.read authorize only their own typed source scope. Every binary read requires fresh MFA step-up, reason/purpose, and AuditEvent, including Expense attachment reads. The service resolves the source MediaAsset internally and may serve only its live pinned object or its VERIFIED FinanceEvidenceArchive. A tombstoned original without a valid archive, an integrity mismatch, or a source-scope mismatch fails closed. Finance read/metadata/report/export permissions never grant binary access, archive locator access, or storage-key visibility. No archive-specific endpoint/permission or public URL is exposed.
