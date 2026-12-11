@@ -140,7 +140,8 @@ Minimal operations requiring step-up:
 - Recovery-code rotation for the current user requires same-session fresh TOTP step-up. MFA credential revoke/replace is not a V1 Admin operation; it remains blocked until the independent policy gate in §11.3 is approved.
 - Payment verification.
 - Refund approval dan payout.
-- Sensitive participant full identity access.
+- Sensitive participant full identity access (`participant.identity.read_full`). Privacy access fulfillment yang mencakup full identity mewarisi permission dan fresh step-up ini.
+- Privacy erasure review (`participant.privacy.erasure.review`) memerlukan fresh same-session TOTP step-up, reason, verified request reference, scoped dependency/Legal Hold review, dan AuditEvent; review tidak mengeksekusi deletion atau mengubah RetentionAssignment.
 - Restricted Evidence access/disclosure hanya bila capability generik tersebut diaktifkan oleh policy instalasi; tidak menjadi kebutuhan checkout NUN V1.
 - Legal Hold open/close dan retention policy approval.
 - Outbox dead-letter replay.
