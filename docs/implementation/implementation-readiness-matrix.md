@@ -283,7 +283,7 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 
 - Data Dictionary inventory check found and corrected one omitted baseline table definition (`refund_policies`) and clarified target-only tables absent from Prisma/main. This is documentation coverage correction only; no schema change and no audit-full promotion.
 
-- Data Dictionary/Prisma field reconciliation also identified unassigned target-only column groups for Expense void lifecycle, FinanceAdjustment reversal/idempotency, and AuditEvent system-actor identity. Schema Gap Blueprint records these as engineering classification gaps; they remain blockers to a complete schema inventory and are not treated as implemented.
+- Data Dictionary/Prisma field reconciliation identified three target-only column groups; ownership/dependency classification is now closed by M2G (AuditEvent actor provenance), M3E (Expense void lifecycle), and M3F (FinanceAdjustment reversal/idempotency). All remain implementation gaps. Legacy AuditEvent actor and FinanceAdjustment idempotency values without evidence remain nullable/unattributed; never fabricate them.
 
 
 **Package assignment correction — 12 Desember 2026:** the three previously unassigned target-only column groups now have explicit owners and dependency edges: M2G (Platform AuditEvent actor provenance); M3E (Finance Expense void lifecycle); M3F (FinanceAdjustment reversal/idempotency). They remain engineering implementation gaps, not unresolved ownership decisions and not existing persistence. Historical AuditEvent rows without actor_user_id remain unattributed; no synthetic system identity may be backfilled.
