@@ -37,7 +37,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Payment | Obligation, submission, verification, recognized transaction, refund/payout | Belum ada runtime module |
 | Operations | Participant manifest, TripExecution, checklist, Departure History | Belum ada runtime module |
 | Crew | Crew profile, assignment, operational relationship | Belum ada runtime module |
-| Finance | Expense, adjustment, reconciliation, reports | Belum ada runtime module |
+| Finance | Expense, adjustment, reconciliation matches/reversals, reports | Belum ada runtime module |
 | Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | Belum ada runtime module |
 | Audit | AuditEvent, sensitive-read/disclosure trace, redaction | Fondasi writer awal ada pada Identity; coverage domain belum lengkap |
 
@@ -231,7 +231,7 @@ Manifest aggregation, confirmed Booking/allocation eligibility, crew assignment 
 
 ### Ownership dan use case
 
-Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, dan reports. Finance membaca Booking/Payment facts melalui interface read-only, termasuk PaymentException queue/application/resolution dan RefundPayout.
+Finance memiliki Expense, append-only FinanceAdjustment, ReconciliationRecord, ReconciliationReversal (full unmatch only), dan reports. Finance reads remain source-domain read-only. Reconciliation create/reverse serializes on canonical source lock; source ceiling uses net unreversed matches; original statement-line identity remains reserved after reversal. SYSTEM_IMPORT is an internal workload command with immutable batch/row/hash/workload provenance and mandatory idempotency. Finance membaca Booking/Payment facts melalui interface read-only, termasuk PaymentException queue/application/resolution dan RefundPayout.
 
 Use case: mencatat/membatalkan Expense, membuat adjustment/reversal, merekonsiliasi statement dengan committed PaymentTransaction, successful RefundPayout, atau finalized PaymentExceptionResolution RETURN_FUNDS, dan menyusun laporan dengan definisi terpisah untuk booking value, kas yang diakui, outstanding obligation, Refund requested/approved/paid, Expense, adjustment, dan reconciled amount. Pembayaran dan saldo kewajiban provider ditampilkan agregat per Booking. Ledger alokasi internal per peserta tersedia bagi Finance/Admin berizin untuk menghitung paid-share, sisa kewajiban, refundable ceiling, dan forfeiture; tidak ada transaksi provider atau PaymentObligation individual per peserta.
 
