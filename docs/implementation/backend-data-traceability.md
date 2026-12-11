@@ -207,3 +207,8 @@ SEC-003 RetentionSubject mencakup typed source Booking, Participant, dan target 
 ### Finance evidence archive traceability addition
 
 RETENTION-MEDIA-003..004 map Finance proof sources (RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense) to target additive FinanceEvidenceArchive and typed FinanceEvidenceArchiveSource rows. Finance source FKs remain attached to MediaAsset tombstone; only original binary may be removed after verified private archive and complete source mapping. Legal Hold race, legacy hold quarantine, restore reconciliation, and no-source-fact-mutation are acceptance gates. OPEN — ENGINEERING; no runtime/migration exists.
+
+
+### Finance archive-backed read and restore traceability
+
+RETENTION-MEDIA-005 covers archive-transparent reads for the four typed Finance evidence sources using existing source-specific permissions; all require exact source scope, fresh MFA, purpose/reason, and AuditEvent. API never exposes archive locator/storage key. RETENTION-MEDIA-004 restore acceptance reconciles FinanceEvidenceArchive object integrity, typed source mappings, MediaAsset tombstones, and Legal Hold across split-point DB/storage restores before traffic. Missing/mismatched archive or unresolved hold keeps reads/destructive work quarantined. OPEN — ENGINEERING; no runtime or migration implemented.
