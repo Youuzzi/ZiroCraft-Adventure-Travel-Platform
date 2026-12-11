@@ -1,13 +1,13 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: main per 10 Desember 2026 memuat 100 Prisma tables / 876 scalar columns dan delapan migration, termasuk persistence checkout SG-001 (PR #40), isolasi purpose media SG-008 (PR #46), serta penutupan scope checklist SG-003 (PR #61). Pelacakan kehadiran fisik bukan bagian V1; manifest peserta diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang eligible. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, lint, typecheck, test, dan build lulus pada main CI #47932644722. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
+> Status: verifikasi source `main` per 12 Desember 2026 menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration; Main CI #2194 SUCCESS pada exact commit `560b31b2ab390597d0169494120773dc46c073e7`. PR #94–#95 merupakan perubahan dokumentasi-only dan tidak mengubah Prisma schema atau migration. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
 - Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **100 tabel dan 876 scalar columns** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
 - DDL Design memetakan seluruh 100 tabel yang telah diterapkan pada main. Main memiliki delapan migration; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
 - Baseline katalog main memiliki 187 foreign key (33 komposit), 122 unique index non-primary (25 partial/expression), 48 indeks operasional, 198 CHECK constraint, dan 53 trigger. Jumlah ini diverifikasi oleh catalog assertion PostgreSQL 18.7 pada CI main.
-- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik
+- Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
 - Scope NUN ADVENTURE V1 tetap mengecualikan merchandise, penyewaan alat mandiri, dan transportasi/armada mandiri.
 - Add-on hanya layanan pelengkap perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada rental/transportasi mandiri.
@@ -70,7 +70,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Satu Booker dapat mengisi seluruh form peserta dalam satu sesi checkout website; tidak ada konfirmasi individual, participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
-- [x] Baseline DataRetentionPolicy versioned dan LegalHoldCase/subject sudah dimodelkan pada main. Generic RetentionSubject + RetentionAssignment, typed FK, policy-version provenance, per-target propagation, dan Legal Hold race contract adalah target desain tambahan di branch docs-first; migration/runtime belum ada pada main. Durasi dan dasar hukum per kategori tetap menunggu NUN/legal owner.
+- [x] Baseline DataRetentionPolicy versioned dan LegalHoldCase/subject sudah dimodelkan pada main. Generic RetentionSubject + RetentionAssignment, typed FK, policy-version provenance, per-target propagation, dan Legal Hold race contract kini terdokumentasi sebagai target desain pada `main`; model Prisma, migration, dan runtime target tersebut belum tersedia pada main. Durasi dan dasar hukum per kategori tetap menunggu NUN/legal owner.
 - [x] Field peserta baseline telah ditetapkan berdasarkan referensi Tiga Dewa Adventure dan keputusan user; kebutuhan dokumen tambahan spesifik gunung/izin tetap hanya ditambahkan bila ada persyaratan resmi baru.
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
