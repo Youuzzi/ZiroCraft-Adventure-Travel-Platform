@@ -25,7 +25,8 @@ Microservices tidak menjadi target awal. Pemisahan layanan hanya dapat dipertimb
 | Domain | Tanggung jawab |
 |---|---|
 | Identity and Access | Akun staf, autentikasi, sesi, role, permission, MFA |
-| CMS and Media | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, media, publikasi, dan direktori profil Tim/Pemandu melalui TeamMemberProfile; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
+| CMS | Halaman statis, SiteConfiguration, navigasi, FAQ, galeri/portofolio, publikasi, dan direktori profil Tim/Pemandu melalui TeamMemberProfile; CMS owns content/revision associations, not MediaAsset lifecycle; Article/blog publik tidak termasuk V1 dan model Article legacy tidak diaktifkan |
+| Media | MediaAsset/MediaAssetUploadIntent, storage/object-version lifecycle, scan provenance, public delivery/revocation, MakeMediaPublic approval, orphan cleanup dan adapter boundary; dipakai lintas CMS/Catalog/Payment/Refund/Finance melalui typed ports |
 | Destination Catalog | Destinasi, produk perjalanan, kategori pengalaman, itinerary, fasilitas, persyaratan |
 | Pricing | Paket, titik kumpul, add-on, kalkulasi, kutipan dan snapshot harga |
 | Scheduling | Keberangkatan, ketersediaan, kapasitas, alokasi |
