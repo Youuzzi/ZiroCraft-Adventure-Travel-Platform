@@ -68,15 +68,10 @@ export class AuthService {
       : (await this.passwordHasher.hash(password), false);
 
     if (!user || !passwordMatches || user.status !== 'ACTIVE') {
-      const auditActor = user
-        ? { actorType: 'HUMAN' as const, actorUserId: user.id, actorReference: null }
-        : {
-            actorType: 'SYSTEM_WORKER' as const,
-            actorUserId: null,
-            actorReference: 'identity.auth-service',
-          };
       await this.audit.record(this.prisma, {
-        ...auditActor,
+        actorType: 'SYSTEM_WORKER',
+        actorUserId: null,
+        actorReference: 'identity.auth-service',
         action: 'AUTH_LOGIN',
         entityType: user ? 'USER' : 'AUTHENTICATION_ATTEMPT',
         entityId: user?.id ?? randomUUID(),
