@@ -86,7 +86,7 @@ SiteConfiguration merupakan batas publikasi untuk konten global website. Pengedi
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/navigation-menus` | `cms.navigation.read` | — | Menu list and items | Source/editing records |
-| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?`, `parentId?`, `label`, `targetType`, `targetValue`, `sortOrder`, `isActive` | Validated menu tree | Validate no cycles, valid parent belongs to same menu, unique ordering policy |
+| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?`, `parentId?`, `label`, `targetType` (`PAGE` or `URL`), `targetValue` (page slug or HTTPS URL), `sortOrder`, `isActive` | Validated menu tree | Validate no cycles, valid parent belongs to same menu, unique ordering policy |
 | GET `/admin/cms/faqs` | `cms.faq.read` | Query: `category`, `isPublished` | FAQ items | Source/editing records |
 | POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication |
 | PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
@@ -117,12 +117,93 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedPublishedRevisionId` | Aggregate INACTIVE; published pointer retained | Public endpoint berhenti menyajikan profil; revision/audit retained; cache invalidation |
 | POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | `reason`, `expectedVersion` | Aggregate ARCHIVED | Terminal pada V1; tidak menghapus histori revision/audit; cache invalidation |
 | PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted aggregate `sortOrder` | Hanya profil pada scope instalasi; idempotent; tidak membuat content revision |
-| GET `/public/team-members` | Public | Pagination, optional category | Published profile cards + pagination only | Hanya profil ACTIVE/published; no PII/draft; directory heading/intro/teamSummary are not duplicated here |
+| GET `/public/team-members` | Public | `page` (default 1), `pageSize` (default 20, max 100), optional `category` | `data: PublicTeamMemberCard[]`; standard pagination meta | Hanya profil ACTIVE/published; no PII/draft; directory heading/intro/teamSummary are not duplicated here |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata (NUN copy, official WhatsApp contact, selected profile identity) | Tidak mengembalikan storage key/private data; slug published only |
 
 Team Directory menggunakan CMS Page template tetap `TEAM_DIRECTORY`. Frontend mengambil heading, intro, dan `teamSummary` editorial dari `GET /public/pages/{teamDirectorySlug}` (published PageRevision), lalu mengambil kartu profil dari `GET /public/team-members` secara terpisah. Field halaman adalah `content.title` (string wajib), `content.intro` (string opsional), dan `content.teamSummary` (opsional: `totalMembers` integer non-negatif, `totalTrips` integer non-negatif, `averageRating` number 0–5). `teamSummary` tidak dihitung dari transaksi dan tidak disalin/diulang pada response daftar profil. Admin mengelola konten halaman melalui CMS Page editor; tidak ada endpoint atau aggregate TeamDirectoryConfig tambahan.
 
 `contentSnapshot` mengikuti allowlist field pada Spesifikasi Modul Profil Tim dan Pemandu: `displayName`, `roleLabel`, `biography`, `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, `reviewCount`, `specialties[]`, dan `credentials[]`. Media hanya berasal dari `TeamMemberProfileRevisionMedia`; `sortOrder` direktori hanya berada pada aggregate. Nilai statistik/rating editorial, bukan agregasi Booking/Review. Publish draft mengaktifkan aggregate dan mengganti published pointer; publish atas published pointer yang sama mengaktifkan kembali aggregate INACTIVE tanpa revision baru; unpublish mengubah status aggregate ke INACTIVE tetapi mempertahankan published pointer; archive bersifat terminal pada V1. Endpoint detail publik mengembalikan `cta: { label, whatsappUrl }` yang dibentuk server dari `contact.whatsappNumber` pada `SiteConfigurationRevision` yang sedang dipublikasikan (bukan source/draft SiteConfiguration); nomor E.164 dikonversi ke digit internasional untuk path `wa.me` dan template NUN yang menyebut **nama anggota tim saja** dari revision terpilih (tanpa `roleLabel`). Jika tidak ada SiteConfiguration published atau kontak resmi belum dikonfigurasi, `cta` bernilai null; ketiadaan CTA tidak menghalangi pembacaan profil. Frontend hanya merender URL tersebut dan tidak menyusun ulang nomor/pesan; tautan tidak membuat Booking atau PrivateTripRequest.
+
+### 2.6 Public CMS response DTO projections
+
+Semua response mengikuti envelope standar API V1: single resource menggunakan `data` + `meta.requestId`; collection menggunakan `data` array + `meta.page`, `pageSize`, `totalItems`, `totalPages`, dan `requestId`. DTO berikut adalah allowlist publik, bukan serialisasi langsung Prisma model.
+
+**Shared PublicMediaRef**
+```ts
+type PublicMediaRef = {
+  url: string;                 // opaque delivery URL/reference from MediaDeliveryService
+  usageRole: string;
+  altText: string | null;
+  caption: string | null;
+};
+```
+`url` hanya URL/reference delivery publik yang sudah lolos CLEAN + PUBLIC + published-owner-association + delivery latch. Dilarang mengirim MediaAsset ID internal, storage key, object version, provider object ID, archive locator, atau signed URL bucket mentah.
+
+**PublicSiteResponse**
+```ts
+type PublicSiteResponse = {
+  revisionId: string;
+  header: object;              // versioned SiteConfiguration header schema
+  footer: object;              // versioned SiteConfiguration footer schema
+  navigation: Array<{
+    label: string;
+    targetType: "PAGE" | "URL";
+    target: string;
+    children?: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+  }>;
+  faqs: Array<{ question: string; answer: string; category: string | null }>;
+  seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
+  contact: { whatsappNumber: string | null; email: string | null };
+  social: { instagramUrl: string | null; tiktokUrl: string | null };
+};
+```
+Header/footer tetap divalidasi oleh versioned SiteConfiguration template registry; object tersebut tidak boleh menjadi arbitrary client-defined JSON.
+
+**PublicPageResponse**
+```ts
+type PublicPageResponse = {
+  revisionId: string;
+  slug: string;
+  templateKey: string;
+  templateVersion: number;
+  schemaVersion: number;
+  content: object;              // validated against the code-owned template schema
+  media: PublicMediaRef[];
+  seo: { title: string; description: string | null; canonicalPath: string | null };
+};
+```
+Untuk template `TEAM_DIRECTORY`, content memakai schema yang ditetapkan pada §2.5: title wajib, intro opsional, dan teamSummary editorial opsional. Profile cards tidak disalin ke PageRevision.
+
+**PublicTeamMemberCard / PublicTeamMemberDetail**
+```ts
+type PublicTeamMemberCard = {
+  slug: string;
+  categoryCode: string;
+  displayName: string;
+  roleLabel: string | null;
+  experienceLabel: string | null;
+  experienceStartYear: number | null;
+  tripCount: number | null;
+  ratingValue: number | null;
+  reviewCount: number | null;
+  specialties: string[];
+  portrait: PublicMediaRef | null;
+};
+
+type PublicTeamMemberDetail = PublicTeamMemberCard & {
+  biography: string | null;
+  credentials: string[];
+  gallery: PublicMediaRef[];
+  cta: null | { label: string; whatsappUrl: string };
+};
+```
+CTA dihitung server dari SiteConfigurationRevision resmi; frontend tidak menyusun nomor/pesan dan tidak menerima nomor kontak pribadi profil.
+
+`GET /public/team-members` menerima `page` (default 1), `pageSize` (default 20, maksimum 100), dan `category` opsional; response data berisi PublicTeamMemberCard[] saja. `GET /public/team-members/{slug}` mengembalikan satu PublicTeamMemberDetail. Heading/intro/teamSummary direktori tetap berasal dari PublicPageResponse TEAM_DIRECTORY. Tidak ada raw PII, unpublished/draft field, storage identifier, atau profile private contact pada DTO publik.
+
+Acceptance mapping: CMS-PUB-007 menguji field allowlist pada PublicSiteResponse/PublicPageResponse/PublicTeamMemberCard/PublicTeamMemberDetail dan larangan kebocoran internal/storage/private fields.
+
+Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pada OpenAPI artifact; definisi di atas menutup public CMS projection V1 saja dan tidak menandakan API contract global telah lengkap.
 
 ## 3. Media dan galeri
 
@@ -377,6 +458,8 @@ Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 - [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
 - [ ] Public endpoints only query immutable published snapshots.
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
+
+Public CMS response DTO projections untuk Site, Page, Media, dan Team sudah ditetapkan pada §2.6; item checklist ini tetap terbuka untuk seluruh Admin/Catalog/Pricing/Scheduling DTO, machine-readable OpenAPI, dan integration-test evidence.
 - [ ] Permission additions are seeded and negative authorization tests exist.
 
 
