@@ -144,6 +144,8 @@ Pembuatan record key dan hasil bisnis harus berada pada transaksi yang sama. Jik
 - Expiry worker.
 - Pemrosesan Outbox dan notifikasi.
 
+Daftar di atas memuat use case inti dan bukan allowlist tertutup. Seluruh mutasi Admin yang pada API V1 summary/kontrak domain ditandai `Wajib` atau mewajibkan `Idempotency-Key` juga harus mengikuti kontrak key §3.1, meskipun tidak diulang satu per satu pada daftar ini. Kontrak endpoint tetap menjadi sumber eksplisit header/key per route; tidak boleh ada detail route yang menghilangkan key ketika API summary menyatakan Wajib. Worker/Outbox consumer harus memakai deduplication identity deterministik dan memvalidasi ulang guard domain sebelum side effect.
+
 Unique constraint tetap diperlukan sebagai pertahanan database, karena idempotency key tidak menggantikan unique business key.
 
 ## 4. Booking Open Trip
