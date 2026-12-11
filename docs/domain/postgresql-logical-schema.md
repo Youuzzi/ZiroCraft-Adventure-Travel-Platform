@@ -1,7 +1,7 @@
 # Rancangan Skema Logis PostgreSQL
 
 
- > Status: Model logis pada main per 8 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. SG-003 checklist scope sudah dibatasi melalui CHECK constraint; SG-004 Departure crew roster memiliki kontrak minimal yang sudah ditetapkan, tetapi persistence migration belum dibuat. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
+ > Status: Model logis pada source `main` per 12 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`; PR #98 merupakan perubahan dokumentasi-only dan tidak mengubah schema/migration. SG-003 checklist scope sudah dibatasi melalui CHECK constraint; SG-004 Departure crew roster memiliki kontrak minimal yang sudah ditetapkan, tetapi persistence migration belum dibuat. Dokumen ini menjadi acuan relasi dan invariant data, bukan kontrak endpoint atau bukti implementasi runtime. Allowlist status teknis dan transisinya ditetapkan pada [katalog status dan lifecycle](./status-lifecycle-catalog.md); kebijakan bisnis NUN yang belum diputuskan tetap terpisah.
 
 **Policy/schema terkini:** Pilihan pembayaran V1 hanya FULL 100% atau DP tepat 50%, diikuti satu kali pelunasan seluruh sisa. Client hanya memilih `paymentPlan`; backend menghitung `deposit_amount` otomatis. SQL CHECK legacy pada `main` masih mengizinkan rentang >=50% dan <100%; migration additive berikutnya wajib memperketatnya menjadi tepat 50%.
 
