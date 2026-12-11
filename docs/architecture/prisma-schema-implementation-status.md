@@ -86,7 +86,7 @@ The canonical target work-package DAG is in [Schema Gap Resolution Blueprint §1
 
 - Participant Lifecycle → participant allocation/refund-source ledger.
 - One successful RefundPayout per Refund → participant refund and Payment Exception payout semantics.
-- Payment Exception/Resolution + RefundPayoutException → typed Finance reconciliation and Finance archive source map.
+- Payment Exception/Resolution + Payment-owned RefundPayoutException → typed Finance reconciliation and Finance archive source map.
 - Typed Retention/Legal Hold + MediaAsset lifecycle + all four Finance source tables → Finance archive/source map.
 - Verified archive + exact provider-version and restore evidence → original-delete worker activation.
 - Team Directory and SG-004 Departure roster are independent; neither depends on or replaces the other.
@@ -102,7 +102,18 @@ The eight migration directories listed in §1 and the full Prisma schema on `mai
 - CapacityAllocation correction removes `capacity_allocations_booking_departure_fkey` before its supporting `bookings_id_departure_id_key`, after catalog dependency preflight; independent Booking and Departure FKs remain.
 - SG-001 KTP cleanup targets `temporary_restricted_uploads`, `restricted_evidence_records_ktp_front_pair_ck`, `restricted_evidence_records_one_ktp_front_per_participant_uq`, and the KTP-dependent portions of `enforce_v1_booking_checkout_completeness()` / `enforce_public_checkout_context_completion()`. Checkout contexts/slots, identity/version guards, encrypted typed address, and generic RestrictedEvidence remain.
 - SG-008 has five existing CMS/Catalog association triggers; `CMS_CONTENT` and SiteConfigurationRevision media already exist. Team Directory adds a sixth association guard. Existing MediaAsset identity/visibility, UploadIntent lifecycle, and Finance claim/source guards must be preserved.
-- RefundPayout, RefundPayoutAttempt, Expense, OutboxMessage, DataRetentionPolicy, LegalHoldCase, and polymorphic LegalHoldSubject already exist. PaymentException/Resolution, RefundPayoutException, typed RetentionSubject/Assignment, direct typed Legal Hold linkage, FinanceEvidenceArchive/source-map, and MediaAsset lifecycle columns do not.
-- `users.status=INVITED` is present, but invitation/password-reset token persistence is absent. TeamMemberProfile/revision/media and DepartureCrewRosterEntry are absent; CrewProfile and Departure exist, while CrewAssignment remains TripExecution-bound.
+- RefundPayout, RefundPayoutAttempt, Expense, OutboxMessage, DataRetentionPolicy, LegalHoldCase, and polymorphic LegalHoldSubject already exist. PaymentException/Resolution/return-payout-attempt, Payment-owned `refund_payout_exceptions`, typed RetentionSubject/Assignment, direct typed Legal Hold linkage, FinanceEvidenceArchive/source-map, and MediaAsset lifecycle columns are target additions absent from the eight migrations.
+- `users.status=INVITED` is present. `user_invitations` and `password_reset_tokens` are fully specified target tables but absent from Prisma/migrations. TeamMemberProfile/revision/media and DepartureCrewRosterEntry are absent; CrewProfile and Departure exist, while CrewAssignment remains TripExecution-bound.
+- Typed reconciliation (including SYSTEM_IMPORT provenance and `reconciliation_reversals`) and Finance export `finance_report_export_jobs` are fully specified target DDL, but not present in Prisma/migrations. Export lifecycle is a separate M3D package after M3C; it does not depend on MediaAsset proof archive.
 
 This confirms schema dependencies only. It does not claim production database deployment or populated-data compatibility, and it does not authorize migration/runtime implementation. No Prisma schema, migration SQL, database, or runtime code was changed/run by this documentation update.
+
+## 9. Target DDL contract status correction — 11 Desember 2026
+
+The target DDL/Data Dictionary/API/Transaction Specification/Identity Security docs already define:
+- `user_invitations` and `password_reset_tokens`;
+- Payment-owned `refund_payout_exceptions` separately from PAY-EXCEPTION-001;
+- four-source typed `reconciliation_records` refinement and append-only `reconciliation_reversals`, including internal SYSTEM_IMPORT provenance;
+- `finance_report_export_jobs` with requester-only access, immutable scope/filter/metric snapshot, REPEATABLE READ `data_as_of`, database-time lease/fencing, private encrypted artifact, expiry and cleanup.
+
+These are contract-complete design targets, not existing Prisma models or deployed tables. M3D Finance export follows M3C reconciliation and is independent of M4C Finance proof archive. No migration/runtime implementation is claimed.
