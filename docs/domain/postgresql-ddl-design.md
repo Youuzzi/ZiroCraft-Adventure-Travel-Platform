@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` per 12 Desember 2026 tetap memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`. PR #98 merupakan perubahan dokumentasi-only. Gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` per 12 Desember 2026 tetap memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2242 SUCCESS pada exact commit `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`. Sembilan commit setelah baseline PR #98 merupakan perubahan dokumentasi-only; Prisma dan migration chain tidak berubah. Gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
@@ -706,3 +706,10 @@ This section defines dependency order and safe rollout gates for the MediaAsset 
 - After `storage_delete_started_at`, original deletion is irreversible from the application perspective. Recovery is forward reconciliation; restore must deny delivery of any resurrected original and preserve a valid archive.
 - Database migration rollback must not drop archive/source-map/tombstone data or restore destructive permissions. Prefer roll-forward corrective migration; application rollback must remain compatible with expanded schema.
 - Worker activation is a separate release gate from schema deployment. Original-delete worker is a separately approved gate after archive verification and restore drill, not bundled with first schema/API deployment.
+
+
+## Cross-audit Retention/Finance migration and locking contracts — 12 Desember 2026
+
+- Retention schema targets, legacy-policy backfill, typed Legal Hold mapping, lease fencing, and calendar-duration constraints align with Logical Schema, Data Dictionary, Transaction Specifications, and Schema Gap dependency DAG.
+- Finance archive DDL preserves the four typed source relations and same-MediaAsset composite identity; source-map completeness is checked under MediaAsset serialization before VERIFIED. Archive copy and original delete remain separate Outbox commands; original deletion is last and gated by exact-version proof and fresh Legal Hold/dependency checks.
+- Migration ordering remains M3B/M3B2 → M3C → M3D and M4A/M4B + four Finance source relations → M4C → M4D. No migration or runtime is created by this audit. Full DDL/table review and populated-target preflight remain open.

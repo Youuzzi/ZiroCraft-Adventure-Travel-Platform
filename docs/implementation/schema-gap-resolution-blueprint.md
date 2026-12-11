@@ -3,7 +3,7 @@
 > **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 12 Desember 2026: source `main` memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah PR #98 (docs-only). SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
+> Status per 12 Desember 2026: source `main` memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2242 SUCCESS pada exact commit `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`. Sembilan commit setelah baseline PR #98 merupakan perubahan dokumentasi-only. SG-001 dan SG-008 database/schema changes sudah merged ke main; SG-003/SG-004 documentation closure merged via PR #60 dan SG-003 scope CHECK via PR #61. Blueprint ini membedakan persistence yang sudah ada dari kontrak schema yang sudah ditetapkan tetapi belum dimigrasikan. Baseline Prisma/SQL harus selalu diverifikasi terhadap migration aktual, bukan proposal historis. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests sebelum migration dibuat.
 
 ## 1. Ringkasan kesenjangan schema
 
@@ -339,7 +339,7 @@ This is a dependency audit only; it does not authorize implementation before Doc
 
 ### 11.6 Exact baseline verification against `main` — refreshed 12 Desember 2026
 
-The source-level object verification above was performed against `main` using `packages/database/prisma/schema.prisma` and all eight migration SQL files. After docs-only PR #98, current `main` is `d675549aaffba592c9bc03fd79923d2fa11698a4`; Main CI #2201 SUCCESS on that exact commit. The merge did not alter Prisma or migration files. The migration sequence is exactly:
+The source-level object verification above was performed against `main` using `packages/database/prisma/schema.prisma` and all eight migration SQL files. After docs-only changes following PR #98, current `main` is `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`; Main CI #2242 SUCCESS on that exact commit. The intervening changes did not alter Prisma or migration files. The migration sequence is exactly:
 
 1. `20261205080000_initial_schema`
 2. `20261205090000_integrity_constraints`
@@ -351,3 +351,22 @@ The source-level object verification above was performed against `main` using `p
 8. `20261208100000_sg003_execution_checklist_scopes`
 
 This confirms the dependency graph's existing-object assumptions and corrects the Team Directory association-guard count. It does not validate production data, provider object versions, deployed database state, or runtime behavior. All proposed changes remain additive/forward-only with fail-closed preflight; no migration is created or authorized by this audit.
+
+### Cross-audit schema target dependency confirmation — 12 Desember 2026
+
+- Reconciled the Retention and Finance archive target definitions against Logical Schema, Data Dictionary, DDL Design, and Transaction Specifications. M4A typed Retention/Legal Hold and M4B MediaAsset lifecycle precede M4C archive/source map; M3B/M3B2 provide the typed Finance source tables; M4D Outbox workers remain last.
+- Retention duration remains policy-owned and no-action without trusted lifecycle start/legal basis. Finance proof binaries remain no-action until approved source eligibility, exact provider version, verified archive, complete source map, Legal Hold, and restore gates pass.
+- Main baseline remains eight migrations / 100 models / 876 columns. These target packages remain absent and no migration is authorized by this cross-audit.
+
+
+### 11.7 Target column gaps not yet assigned to a migration package — 12 Desember 2026
+
+Direct comparison of Data Dictionary target fields with `packages/database/prisma/schema.prisma` found three existing-table column groups that are designed in Data Dictionary/DDL but are not currently represented as a named work package in the M0–M4 dependency DAG:
+
+| Existing baseline table | Target-only columns | Required disposition before implementation |
+|---|---|---|
+| `expenses` | `voided_at`, `voided_by_user_id`, `void_reason` | Assign an owning Finance work package and dependency/preflight/test plan for one-way RECORDED→VOIDED lifecycle; no field is present in current Prisma/main. |
+| `finance_adjustments` | `reversal_of_adjustment_id`, `idempotency_record_id` | Assign a bounded Finance package for append-only full reversal, idempotency FK, partial uniqueness, and concurrency tests; no field is present in current Prisma/main. |
+| `audit_events` | `actor_type`, `actor_reference` | Assign an Identity/Audit foundation package for HUMAN vs SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor semantics, nullability/CHECK and migration/backfill; no field is present in current Prisma/main. |
+
+These are documented target contracts, not current persistence. Do not silently bundle them into M3C/M4 or claim they are covered by the Retention/Finance archive work. Before a migration is proposed, record an explicit package ID, hard predecessors, legacy-row disposition, API/runtime consumers, catalog assertions, and executable tests. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A and are already represented in the dependency DAG.

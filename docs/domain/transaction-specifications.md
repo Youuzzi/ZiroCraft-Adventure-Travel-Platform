@@ -1,6 +1,6 @@
 # Spesifikasi Transaksi dan Konsistensi
 
-> Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final.
+ > Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final. Source `main` per 12 Desember 2026: 100 Prisma models/tables, 876 scalar columns, delapan migrations; Main CI #2242 SUCCESS pada exact commit `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`. Perbandingan sejak baseline PR #98 menunjukkan hanya perubahan dokumentasi, tanpa perubahan Prisma/migration.
 
 ## 1. Tujuan dan prinsip global
 
@@ -679,3 +679,10 @@ API commands are not a separate trust boundary from retention. Upload completion
 Outbox events are versioned internal commands: `media.asset.orphan_cleanup.requested.v1`, `finance.evidence.archive.requested.v1`, and `finance.evidence.original_delete.requested.v1`. The reservation/state transition and corresponding OutboxMessage commit atomically. Payloads contain opaque IDs and generation metadata only; workers reload exact pinned source version, purpose, tenant/resource scope, storage coordinates, complete source map, and Legal Hold from authoritative DB rows. No storage key, signed URL, bytes, NIK, or PII is placed in payloads/logs/dead-letter records.
 
 Finance archive uses two durable stages. The archive worker copies and verifies the exact source version outside DB locks; a transaction then rechecks source-map equality and Legal Hold, commits VERIFIED metadata, and emits the original-delete event. The delete worker performs a final fenced lease + source-map + archive integrity + Legal Hold check, commits `storage_delete_started_at`, then calls the provider outside DB locks. Only exact-version absence permits tombstone completion. At-least-once delivery uses deterministic target/source-version/generation idempotency; lease fencing prevents stale completion. Replay re-runs all guards and never clears a reservation or start marker. A hold or uncertainty preserves both copies and blocks the delete stage.
+
+
+## Cross-audit Retention/Finance locking — 12 Desember 2026
+
+- RetentionAssignment lease claim is a short committed transaction; execution then locks RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset and conditionally fences every state/progress update with the same `attempt_count` + `lease_owner` + `lease_until` tuple. This matches the target DDL/Data Dictionary.
+- Finance source association serializes on MediaAsset after source aggregate locks; archive worker does not lock Finance source aggregates or UploadIntent. Archive reservation/source-map/Outbox intent commit before external I/O; copy and original delete are separate phases, with fresh hold/dependency/version checks at destructive boundary.
+- Lock order and split-point behavior are consistent in the reviewed Retention/Finance sections. Remaining use-case lock/rollback/concurrency coverage and executable evidence are still open.

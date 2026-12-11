@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: verifikasi source `main` per 12 Desember 2026 menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration; Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`. PR #94–#98 merupakan perubahan dokumentasi-only dan tidak mengubah Prisma schema atau migration. PostgreSQL 18.7 clean migration/catalog assertion, preflight/perilaku SG-008, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
+> Status: verifikasi source `main` per 12 Desember 2026 menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration; Main CI #2242 SUCCESS pada exact commit `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`. Seluruh perubahan setelah baseline PR #98 yang tercakup pada perbandingan source hanya dokumentasi; tidak mengubah Prisma/schema/migration. PostgreSQL 18.7 clean migration/catalog assertion, SG-008/SG-003 behavior probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
@@ -199,3 +199,9 @@ The target schema is not migration-ready merely because the clean baseline migra
 10. **No rollback by clearing state:** committed deletion reservation/start latches are irreversible. Disable workers and recover forward; never clear latches or delete archive/tombstone data as rollback.
 
 This is an engineering gate, not a NUN client decision. No production activation until provider/versioning/encryption/key recovery, legal basis and category retention policy, source inventory, and restore evidence are approved.
+
+
+### Cross-audit Retention/Finance readiness confirmation — 12 Desember 2026
+
+- Logical Schema, Data Dictionary, DDL Design, and Transaction Specifications agree on the target RetentionAssignment/Legal Hold and Finance archive/source-map contracts within the reviewed scope. No new client business decision was introduced; legal basis and category retention durations remain NUN/legal-owner inputs before policy activation.
+- Clean migration CI is not populated-client preflight, provider object-version proof, encryption/key-recovery validation, runtime behavior, or split-point restore evidence. M4A–M4D and M3B–M3D remain gated target work; no production deletion/archive worker may be enabled from documentation/CI alone.
