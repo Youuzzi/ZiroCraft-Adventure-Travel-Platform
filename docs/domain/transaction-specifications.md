@@ -104,16 +104,15 @@ Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: I
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan retry terbatas pada keseluruhan use case yang idempoten.
 
+### 2.5 Batas waktu dan retry
+
+Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengiriman notifikasi, atau kalkulasi eksternal dikerjakan di luar transaksi. Gunakan batas retry kecil dengan jitter untuk deadlock/serialization failure; jangan retry semua error database. Unique violation yang menunjukkan request duplikat harus dibaca sebagai hasil idempotensi atau konflik domain.
+
 ### 2.6 Finance-specific locking dan report snapshot
 
 - Expense void dan attachment claim sama-sama mengunci row Expense terlebih dahulu. Setelah Expense, attachment claim mengunci MediaAssetUploadIntent lalu MediaAsset; void tidak mengambil lock media karena tidak mengubah attachment. Attachment claim hanya boleh berhasil saat Expense masih RECORDED. Jika void telah commit lebih dahulu, claim ditolak; jika claim commit lebih dahulu, void tetap mempertahankan attachment yang sudah terpasang. Tidak ada alur yang mengunci MediaAsset/intent lalu mengambil lock Expense.
 - FinanceAdjustment reversal mengunci original FinanceAdjustment row sebelum memeriksa ulang eligibility/reversal target dan memasukkan reversal. UNIQUE partial index tetap menjadi guard terakhir terhadap reversal kedua; konflik concurrent dipetakan ke hasil domain yang deterministik. Tidak ada lock pada referenced operational source karena pointer tersebut bukan write-through FK.
 - Overview dan export report yang membutuhkan satu keadaan lintas-query harus membaca dalam satu transaksi read-only `REPEATABLE READ`. Snapshot PostgreSQL pertama menjadi batas konsistensi; `data_as_of` diambil dari database pada awal transaksi/snapshot dan disimpan bersama hasil export. Jangan memakai beberapa query `READ COMMITTED` terpisah lalu mengklaim satu snapshot konsisten. Transaksi report tidak mengambil row lock dan tidak menahan transaksi selama storage I/O. Expense void yang commit sebelum snapshot terlihat VOIDED; void yang commit setelah snapshot tidak mengubah hasil snapshot tersebut. Overview yang menjalankan satu query atomik boleh memakai statement snapshot tunggal.
-
-
-### 2.5 Batas waktu dan retry
-
-Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengiriman notifikasi, atau kalkulasi eksternal dikerjakan di luar transaksi. Gunakan batas retry kecil dengan jitter untuk deadlock/serialization failure; jangan retry semua error database. Unique violation yang menunjukkan request duplikat harus dibaca sebagai hasil idempotensi atau konflik domain.
 
 ## 3. Idempotensi dan request berulang
 
