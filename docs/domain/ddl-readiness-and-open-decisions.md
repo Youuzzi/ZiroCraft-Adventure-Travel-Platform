@@ -181,3 +181,21 @@ DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit,
 - Status keputusan yang belum selesai hanya mengikuti daftar pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Jangan menganggap item engineering sebagai PENDING NUN atau mengubah keputusan CONFIRMED menjadi default baru.
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai indeks keputusan canonical.
+
+
+## 10. MediaAsset lifecycle migration readiness — OPEN — ENGINEERING
+
+The target schema is not migration-ready merely because the clean baseline migration succeeds. Before implementation/activation, the following gates must be completed in order:
+
+1. **Read-only inventory:** enumerate every MediaAsset/UploadIntent row, every CMS/Catalog/Finance reference, all four typed Finance source consumers, all Outbox pending/leased/dead-letter rows, Retention/Legal Hold subjects, provider object versions, and backup/version metadata. Produce stable disposition counts and quarantine identifiers.
+2. **Expand-only migration:** add nullable MediaAsset version/latch/tombstone fields and UploadIntent deletion timestamps/state values; reuse existing `outbox_messages`. Keep all API/worker feature flags OFF. No default version or fabricated deletion timestamp.
+3. **Retention/Legal Hold mapping:** create typed RetentionSubject/Assignment target and direct LegalHoldSubject FK only after deterministic legacy subject mapping. Unresolved legacy holds block affected targets; retain legacy columns until full verification.
+4. **Finance source dependency:** verify that RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, and Expense attachment relations exist before creating archive-source FKs. If any source relation depends on a separate PaymentException/Finance schema migration, this lifecycle migration must depend on it rather than invent a stub relation.
+5. **Archive/source-map constraints:** enforce archive generation uniqueness, immutable exact source version, required archive metadata, same-MediaAsset composite identity, exactly one typed source, complete mapping of every live Finance FK consumer, and ON DELETE RESTRICT. An exactly-one CHECK by itself is insufficient.
+6. **Guard/trigger sequencing:** preflight old references; add nullable fields/indexes; install new source/association guards only after referenced relations exist; replace dependent functions before dropping obsolete triggers; validate FK/CHECK after deterministic data disposition; assert both new guards and removal of obsolete KTP/upload-only guards when relevant.
+7. **Version proof:** populate `storage_object_version` only from verified provider version metadata. Null/unverifiable legacy objects remain quarantined/no-action; never derive a provider version from key, checksum, timestamp, or current object listing alone.
+8. **Worker gates:** Outbox producers first; orphan cleanup and Finance archive copy separately allowlisted; original-object deletion remains OFF until archive VERIFIED, source map complete, Legal Hold rechecked, exact-version restore reconciliation and all race/security tests pass.
+9. **Upgrade/restore proof:** CI must cover clean deploy and supported populated upgrade; catalog assertions include types/nullability/defaults/FK delete actions/partial indexes/trigger dependencies. Restore drill must cover DB/object-store split points and resurrected object versions before traffic.
+10. **No rollback by clearing state:** committed deletion reservation/start latches are irreversible. Disable workers and recover forward; never clear latches or delete archive/tombstone data as rollback.
+
+This is an engineering gate, not a NUN client decision. No production activation until provider/versioning/encryption/key recovery, legal basis and category retention policy, source inventory, and restore evidence are approved.
