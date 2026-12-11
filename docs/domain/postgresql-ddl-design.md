@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 menghapus index challenge expiry yang tidak digunakan dan menguji index cleanup rate limit; CI #181/#182 adalah bukti historis untuk tahap tersebut. Main kini memiliki delapan migrations setelah SG-001 PR #40, SG-008 PR #46, dan SG-003 scope PR #61; gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` per 12 Desember 2026 tetap memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`. PR #98 merupakan perubahan dokumentasi-only. Gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
