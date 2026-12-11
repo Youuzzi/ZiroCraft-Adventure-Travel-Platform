@@ -197,3 +197,20 @@ Migration cleanup belum tersedia di `main`. Blocker ini lebih luas daripada drop
 - **Finance proof read readiness:** all four typed sources resolve exact live pinned object before delete-start and only matching VERIFIED archive after delete-start; no live fallback after tombstone. Existing source-specific permission/scope, fresh MFA, purpose/reason, AuditEvent, no locator exposure, and RETENTION-MEDIA-009 tests must pass.
 - **Restore/deployment readiness:** provider versioning, private storage ACL, encryption/key recovery, object retention/backup policy, alerting, quarantine, split-point DB/object-store restore reconciliation, and restore drill are deployment gates. Restore must reconcile archive generations, source maps, tombstones/latches, exact object versions/checksums, and Legal Hold before traffic; stale backup must never clear deletion latches.
 - **Locking/failure readiness:** preserve owning aggregate/attempt → UploadIntent when applicable → MediaAsset for API/claim/orphan cleanup; CMS/Catalog association writers lock aggregate/revision → MediaAsset; Finance retention locks RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset and never locks Finance source aggregates or UploadIntent. No storage I/O under DB locks. Ambiguous provider outcome keeps reservation and retries same immutable target; exhausted retries dead-letter/quarantine; no false VERIFIED/DELETED state.
+
+
+## 10. Cross-domain schema migration dependency audit — 11 Desember 2026
+
+The canonical DAG and work-package acceptance rules are in [Schema Gap Resolution Blueprint §11](./schema-gap-resolution-blueprint.md). Critical path:
+
+1. M0 read-only inventory and explicit legacy disposition.
+2. Independent integrity migrations: KTP upload cleanup, fixed 50% DP/Booker validation, CapacityAllocation FK correction, and one-successful-payout uniqueness.
+3. Independent capability branches: public access grants, staff invitation/reset, generic identity policy (after KTP cleanup), participant lifecycle, Departure roster, and CMS Team Directory.
+4. Participant allocation/refund-source migration after participant lifecycle and payout uniqueness.
+5. Payment Exception + RefundPayoutException before typed Finance reconciliation and archive source-map creation.
+6. Typed Retention/Legal Hold and MediaAsset lifecycle foundations before Finance archive.
+7. Outbox producer/worker activation only after schema, compatible API, provider version proof and restore gates; original-object deletion is the final separate release gate.
+
+M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B, M3B → M3C/M4C, M4A+M4B+all four Finance source relations → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
+
+This is engineering sequencing, not a client decision or implementation approval. Exact migration IDs/timestamps and final object names require direct Prisma/migration dependency verification.
