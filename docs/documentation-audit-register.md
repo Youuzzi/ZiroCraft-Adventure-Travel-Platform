@@ -1560,3 +1560,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Existing SG003-OPS, SG004-ROSTER, CREW-PROFILE, OPS-EXEC, INT-OUTBOX, SEC-WORKLOAD, and TENANT-ISOLATION acceptance coverage was checked; these identifiers already exist in the central specification (some are represented as tables rather than bold list entries).
 - Manifest remains registration-only: no attendance/check-in, no actual-departure claim, and no full identity in projection. Departure History remains Admin-finalized append-only snapshots, not an attendance workflow.
 - No runtime, Prisma, migration SQL, database, frontend, or worker changes; no audit-full promotion. Worker/runtime/deployment evidence remains outstanding.
+
+### Acceptance reference reconciliation — identity policy and checkout context — 12 Desember 2026
+
+- A repository-wide expansion of Data Traceability test ranges found six remaining references not yet explicit in the central Backend Testing Specification: BKG-OPEN-014 and IDENTITY-POLICY-004..008.
+- Added the six scenarios based on the API checkout-context contract and the generic identity-policy/schema reconciliation. Existing policy decisions remain unchanged: NUN V1 requires typed 16-digit NIK and registered address, with no KTP upload or Restricted Evidence intake; generic installations may configure another document policy without universal KTP-specific constraints.
+- Data Traceability now marks the eight IDENTITY-POLICY scenarios as explicit acceptance specification while keeping generic policy persistence/migration/runtime open.
+- No runtime, Prisma, migration SQL, database, frontend, or worker changes.
