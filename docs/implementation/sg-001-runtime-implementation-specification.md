@@ -66,7 +66,7 @@ Endpoint kanonis: `POST /public/checkout/contexts`.
 - Buat satu context dan tepat sebanyak `participantCount` participant slot dalam satu transaksi.
 - Ikat context pada satu target dan jumlah peserta. Perubahan salah satunya mengharuskan context lama dicabut/kedaluwarsa dan context baru dibuat.
 - Simpan credential context opaque hanya pada cookie host-only, Secure, HttpOnly. Jangan pernah mengembalikan cookie secret dalam JSON, URL, log, analytics, atau client storage.
-- Context ID dan slot ID adalah identifier, bukan credential. Mutasi tetap memerlukan cookie binding dan pemeriksaan Origin/CSRF yang tepat.
+- Context ID dan slot ID adalah identifier, bukan credential. Open Trip context creation tanpa cookie context sebelumnya adalah origin-only bootstrap; response menetapkan cookie dan mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip Offer context creation harus memakai `PublicPrivateTripRequestAccessGrant` + `X-CSRF-Token` Request grant. Mutasi berikutnya wajib cookie binding + `X-CSRF-Token` capability yang sesuai + exact Origin/Referer.
 - Terapkan rate limit dan kontrol penyalahgunaan dengan kombinasi IP, context, dan target yang sesuai tanpa mencatat data identitas mentah.
 
 ### 4.2 State context
@@ -147,10 +147,10 @@ Dalam transaksi:
 
 Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
-- Wajibkan akses penerima Offer terverifikasi dan checkout context yang terikat pada Offer tersebut.
+- Wajibkan `PublicPrivateTripRequestAccessGrant` penerima Offer yang valid, `X-CSRF-Token` yang terikat pada grant tersebut, exact Origin/Referer, dan checkout context yang terikat pada Offer yang sama. Token diambil dari create Request response atau `GET /public/private-trip-requests/current` no-store.
 - Jumlah peserta wajib sama dengan jumlah immutable pada Offer.
 - Gunakan validasi peserta, enkripsi/masking NIK, attestation Booker, pricing/payment-plan, dan jaminan idempotency yang sama seperti Open Trip. Tidak ada claim KTP CLEAN atau Restricted Evidence pada checkout NUN V1.
-- Validasi Offer/Request/recipient/expiry, buat atau tetapkan Departure, buat Booking/peserta/snapshot/alokasi kapasitas GROUP/PaymentObligation, claim evidence, dan transisikan Offer/Request secara atomik.
+- Validasi Offer/Request/recipient/expiry, buat atau tetapkan Departure, buat Booking/peserta/snapshot/alokasi kapasitas GROUP/PaymentObligation, cabut Request grant, dan transisikan Offer/Request secara atomik. Tidak ada upload/claim identity evidence atau payment proof dari browser.
 - Satu Request hanya boleh memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Transaksi gagal tidak boleh meninggalkan konversi parsial.
 
 ### 7.3 Payment plan
