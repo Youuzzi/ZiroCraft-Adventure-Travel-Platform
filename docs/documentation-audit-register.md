@@ -171,15 +171,8 @@ Pada baseline `main` sebelum PR #81, inventaris berisi **60 berkas Markdown di b
 
 | Dokumen/kelompok | Temuan pada baseline awal | Tindak lanjut saat temuan awal (status terkini lihat inventaris di atas) |
 |---|---|---|
-| `business/client-decisions-and-open-items.md` | Status CLOSED terduplikasi di PENDING; pending bercampur antara keputusan bisnis, keputusan engineering, dan proses offline | Sudah direkonsiliasi pada cabang audit; validasi ulang dampak ke domain, API, transaksi, dan testing |
-| `business/nun-schema-gap-decision-brief.md` | Judul, tujuan, dan isi utama masih berbahasa Inggris | Terjemahkan dan ubah menjadi ringkasan keputusan yang konsisten dengan register utama; hapus pertanyaan yang sudah terjawab |
-| `business/business-workflows.md` | Otoritas peta workflow sudah diperjelas, tetapi isi dan status lama masih perlu dicocokkan dengan keputusan operasional terbaru | Audit setiap alur terhadap register keputusan, lifecycle, dan transaksi |
-| `implementation/implementation-readiness-matrix.md` | Judul dan banyak narasi masih berbahasa Inggris; perlu memastikan PRE_TRIP hanya konten CMS dan koordinasi offline | Terjemahkan dan rekonsiliasi seluruh status readiness dengan repo aktual |
-| `implementation/operational-readiness-specification.md` | Narasi masih menyebut PRE_TRIP participant/crew coordination; berisiko menghidupkan workflow yang sudah dikeluarkan dari V1 | Batasi pada kesiapan teknis deployment dan operasi sistem; pisahkan SOP NUN di luar Core |
-| `implementation/backend-module-integration-contracts.md` | Perlu pemeriksaan eksplisit terhadap istilah attendance/PRE_TRIP dan batas koordinasi offline | Cocokkan semua port/event dengan Operational Model V1 |
 | `implementation/sg-001-sg-008-documentation-and-test-traceability.md` dan `implementation/sg-001-sg-008-frontend-integration-specification.md` | Hampir seluruh narasi berbahasa Inggris | Terjemahkan dan validasi traceability terhadap kontrak yang berlaku |
 | `domain/postgresql-data-dictionary.md`, `domain/postgresql-logical-schema.md`, `domain/postgresql-ddl-design.md` | Dokumen besar dengan campuran istilah teknis dan narasi; angka/status bertanggal perlu diverifikasi terhadap schema/migration terbaru | Audit field, constraint, migration, dan tanggal; jangan mengubah identifier |
-| `api/*` | Kontrak endpoint besar dan sebagian besar berbahasa Inggris; kelengkapan semantik belum dapat disimpulkan dari jumlah endpoint | Audit setiap endpoint terhadap auth, permission, DTO, error, lifecycle, transaksi, idempotency, audit, event, dan OpenAPI |
 | `architecture/prisma-schema-implementation-status.md` dan `domain/ddl-readiness-and-open-decisions.md` | Status schema perlu disinkronkan dengan perubahan PR/migration terbaru | Hitung ulang dari `main`; bedakan fakta repo dari rencana |
 | `reference-research/tiga-dewa-adventure-analysis.md` dan `website/public-website-information-architecture.md` | Harus menjaga pemisahan referensi UI/UX, arsitektur yang dirancang ZiroCraft, dan konten yang dikelola NUN | Pastikan tidak ada permintaan agar NUN menentukan sitemap/UI atau mengisi keputusan teknis |
 
