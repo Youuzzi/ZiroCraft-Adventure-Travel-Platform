@@ -1822,7 +1822,7 @@ model PublicBookingAccessGrant {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_booking_id Booking @relation("R_public_booking_access_grants_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  @@index([expires_at, revoked_at])
+  @@index([expires_at, revoked_at], map: "public_booking_access_grants_expiry_revocation_idx")
   @@map("public_booking_access_grants")
 }
 
@@ -1837,6 +1837,6 @@ model PublicPrivateTripRequestAccessGrant {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_private_trip_request_id PrivateTripRequest @relation("R_public_private_trip_request_access_grants_request_id", fields: [private_trip_request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  @@index([expires_at, revoked_at])
+  @@index([expires_at, revoked_at], map: "public_private_trip_request_access_grants_expiry_revocation_idx")
   @@map("public_private_trip_request_access_grants")
 }
