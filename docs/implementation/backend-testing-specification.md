@@ -217,6 +217,7 @@ Acceptance ini menguji target design saja; migration, worker runtime, provider p
 | PAY-REFUND-022 | Duplicate provider/account/reference tuple, concurrent verification, atau replay payout exception | UNIQUE reference/attempt, row lock, Idempotency-Key, dan AuditEvent memastikan satu exception immutable; tidak ada double count atau RefundPayout kedua |
 | PAY-REFUND-023 | Admin mencoba mengurangi/menaikkan nominal eligible saat approve | Request tidak menerima approvedAmount; APPROVED hanya menyimpan nilai hasil policy snapshot yang sama dengan requested_amount/source reservation; REJECTED melepas reservation atomik |
 | PAY-REFUND-024 | Policy snapshot menghasilkan refund 0% pada H-1 sampai H-6 | Tidak dibuat Refund dengan nominal nol, payout attempt, atau source reservation; cancellation tetap tercatat dan hak refund = 0 |
+| PAY-REFUND-025 | Policy boundary calculation pada H-14, H-13, H-7, H-6, H-1, dan H-0 | H-14=100%; H-13=50%; H-7=50%; H-6=0%; H-1=0%; H-0=0%; batas dihitung dari tanggal/waktu Departure dan effective cancellation timestamp sesuai zona waktu policy; snapshot immutable terhadap perubahan policy/jadwal berikutnya |
 | SCH-RELEASE | Dua worker/call melepas allocation sama | Counter berkurang satu kali |
 | BKG-RESCHEDULE | Dua Booking berebut slot terakhir Departure tujuan | Hanya satu sukses; source allocation tidak hilang bila gagal |
 | INT-OUTBOX | Dua worker claim Outbox row sama | Satu lease aktif; redelivery aman |
