@@ -1593,3 +1593,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Audit inventory remains 61 substantive documents: 20 full audits, 41 cross-audit partial, 0 unchecked. No document was promoted to full audit and no Docs-First global sign-off is granted.
 - Deployment gates remain open: populated database preflight, provider object-version proof, merchant/webhook onboarding, production proxy/topology, secret/KMS recovery, workload credentials, backup/PITR/RPO/RTO, split-point restore, browser E2E, monitoring, and operational ownership.
 - No runtime, Prisma, migration SQL, database, frontend, worker, provider adapter, or deployment configuration changed. Implementation remains blocked on Docs-First global sign-off.
+
+### Finance Expense attachment step-up contract reconciliation — 12 Desember 2026
+
+- FIN-EXPENSE-010 and FIN-AUTH-008 already require fresh MFA step-up, exact Expense scope, purpose/reason, and AuditEvent for Expense attachment binary reads, including retained VOIDED Expense. Finance archive proof-read narrative and the Authorization Matrix's general binary-read rule also required fresh MFA.
+- Cross-audit found the detailed Expense endpoint table, Expense attachment lifecycle paragraph, Authorization Matrix permission row, API V1 proof-read summary, and FIN-002..003 Data Traceability row did not all state the same requirement explicitly. Updated those summaries/rows to match the established source-specific proof-read contract; no new permission or endpoint was introduced.
+- Expense metadata read remains separate from binary read. VOIDED Expense does not expose or reassign attachment; retained attachment access remains exact-source scoped, short-lived/private, MFA stepped-up, reasoned, and audited.
+- No runtime, Prisma, migration SQL, database, frontend, or worker changes. Existing FIN-EXPENSE-010 and FIN-AUTH-008 acceptance IDs remain the test references.
