@@ -71,3 +71,13 @@ Alur checkout anonim dan akses Booking menggunakan cookie host-only Secure/HttpO
 ## Spesifikasi operasional rinci
 
 Prinsip deployment dan isolasi per klien pada dokumen ini diperinci melalui [Spesifikasi Operational Readiness dan Deployment V1](../implementation/operational-readiness-specification.md). Infrastruktur/provider, RPO/RTO, SLO, dan biaya tetap menunggu keputusan deployment.
+
+
+## API edge dan identitas antar-layanan
+
+- Reverse proxy adalah trust boundary. Proxy harus menghapus dan menulis ulang Forwarded/X-Forwarded-*; backend hanya mempercayai peer/hop/CIDR eksplisit. Konfigurasi kanonis TRUST_PROXY default 0; TRUSTED_PROXY_HOPS hanya alias kompatibilitas dan nilai konflik menggagalkan startup. Host publik dan Origin berasal dari allowlist per instalasi, bukan request header.
+- Cookie-authenticated mutation wajib memakai synchronizer CSRF token yang terikat session atau public capability, ditambah Origin/Referer exact allowlist. SameSite dan Fetch Metadata hanya defense-in-depth. Server-to-server worker/provider endpoint tidak memakai cookie session.
+- Setiap worker memiliki workload identity unik per service/environment, audience-bound, short-lived, rotatable/revocable, dan least-privilege. Outbox payload bukan credential. Worker tidak memakai Admin account atau shared static identity; database/secret grants dibatasi sesuai fungsi.
+- Provider callback memakai HTTPS dan signature/authentication spesifik provider + merchant/environment, constant-time verification, idempotency/replay protection, serta rotasi secret. IP allowlist bukan pengganti signature.
+- Installation context ditentukan oleh deployment binding tepercaya. V1 tidak menyediakan shared-database multi-tenant partitioning: setiap klien memiliki backend, DB, secrets, provider credentials, storage namespace, backup, dan Recovery Control Journal terpisah. Dalam satu instalasi, resource ownership checks tetap wajib; client-supplied tenant/install identifiers tidak pernah mengubah scope.
+- Sebelum go-live, jalankan negative tests pada proxy spoofing, CSRF browser flows, workload credential boundaries, provider callback replay/rotation, resource-scope isolation, dan restore antar instalasi.
