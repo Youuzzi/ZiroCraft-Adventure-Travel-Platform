@@ -1,7 +1,7 @@
 # Data Dictionary PostgreSQL V1
 
 
- > Status: kontrak tipe data dan nullability pada source `main` per 12 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`; PR #98 hanya mengubah dokumentasi dan tidak mengubah Prisma/schema/migration. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap harus direkonsiliasi sebagai empat artefak terpisah. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
+ > Status: kontrak tipe data dan nullability pada source `main` per 12 Desember 2026: **100 tabel, 876 scalar columns, dan delapan migrations**. Main CI #2242 SUCCESS pada exact commit `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`. Sembilan commit setelah baseline PR #98 hanya mengubah dokumentasi dan tidak mengubah Prisma/schema/migration. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap harus direkonsiliasi sebagai empat artefak terpisah. Allowlist status teknis mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). Keputusan bisnis NUN tetap berupa konfigurasi/policy, bukan default spekulatif.
 
 **Policy/schema terkini:** pilihan pelanggan hanya FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dari total Booking, diikuti satu pelunasan seluruh sisa. Client hanya mengirim `paymentPlan`; backend menghitung `deposit_amount` otomatis. Migration `20261207100000_sg001_booking_public_checkout` pada `main` masih memiliki CHECK legacy >=50% dan <100% dari kebijakan lama; migration additive berikutnya wajib menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE setelah preflight kewajiban legacy; jika ditemukan nominal DP bukan 50%, migration harus berhenti dan meminta rekonsiliasi eksplisit tanpa mengubah riwayat uang.
 
@@ -402,3 +402,10 @@ The worker performs a final hold/dependency/version check in a short transaction
 A hold arriving during archive copy is checked after copy and before the delete-start boundary; both copies remain and the assignment becomes ON_HOLD. Restore/reconciliation must not clear a latch or start marker merely because an older DB backup lacks it; compare Outbox/provider state and quarantine on uncertainty.
 
 For integrity, add UNIQUE (id, media_asset_id) on archive rows and a composite FK from any archive-source row carrying media_asset_id to (finance_evidence_archives.id, finance_evidence_archives.media_asset_id); alternatively the deferred trigger must verify the same identity on every insert and before VERIFIED. Typed source FK identity must also be checked against its source row's MediaAsset pointer. A simple single-FK-per-row CHECK does not establish that archive and source reference the same MediaAsset.
+
+
+## Cross-audit field/constraint Retention dan Finance archive — 12 Desember 2026
+
+- Field-level target RetentionAssignment (policy composite FK, immutable snapshots, `attempt_count`/`lease_owner`/`lease_until` fencing, propagation counters) cocok dengan Logical Schema, DDL Design, dan Transaction Specifications. Legacy `retention_days` baseline tetap dibedakan dari canonical `duration_value + duration_unit` target; hanya nilai legacy positif yang boleh dipetakan ke DAY.
+- Finance archive fields/nullability/status and typed source-map identity are consistent with DDL Design: required version-pinned archive metadata, `verified_at` iff VERIFIED, immutable archive generations, one typed source per row, composite same-MediaAsset FK, and deferred completeness guard. Source FKs are retained; only original binary deletion is eligible after VERIFIED and final Legal Hold/dependency checks.
+- This is a scoped cross-document check, not a complete audit of all 100 baseline tables or every field/constraint. Document status remains cross-audit partial.
