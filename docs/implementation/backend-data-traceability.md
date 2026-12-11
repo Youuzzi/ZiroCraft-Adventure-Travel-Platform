@@ -212,3 +212,7 @@ RETENTION-MEDIA-003..004 map Finance proof sources (RefundPayout, RefundPayoutEx
 ### Finance archive-backed read and restore traceability
 
 RETENTION-MEDIA-005 covers archive-transparent reads for the four typed Finance evidence sources using existing source-specific permissions; all require exact source scope, fresh MFA, purpose/reason, and AuditEvent. API never exposes archive locator/storage key. RETENTION-MEDIA-004 restore acceptance reconciles FinanceEvidenceArchive object integrity, typed source mappings, MediaAsset tombstones, and Legal Hold across split-point DB/storage restores before traffic. Missing/mismatched archive or unresolved hold keeps reads/destructive work quarantined. OPEN — ENGINEERING; no runtime or migration implemented.
+
+### Finance archive integrity and association-race traceability
+
+RETENTION-MEDIA-006 validates immutable archive generations, exact source-version resolution, typed source-to-MediaAsset identity, per-generation immutable mappings, and complete consumer-set guard. RETENTION-MEDIA-007 validates MediaAsset row-lock serialization between all Finance evidence association writers and archive reservation; concurrent references cannot appear after completeness snapshot. OPEN — ENGINEERING; target triggers, constraints, and runtime locking are not implemented.
