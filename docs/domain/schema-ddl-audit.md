@@ -255,3 +255,20 @@ Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure
 - CI must cover both clean deploy and populated upgrade from the supported prior migration chain, including legacy holds, missing object versions, multiple typed Finance source consumers, claimed Finance evidence, orphan candidates, pending/leased/dead-letter Outbox rows, and every interruption split point.
 - Catalog assertions must verify columns/types/nullability/defaults, PK/FK/composite-FK targets and delete actions, CHECKs, partial/unique indexes, trigger/function dependency graph, and obsolete guard absence.
 - No migration IDs/timestamps are assigned in this audit; they are reserved for implementation after dependency review. No Prisma schema, SQL migration, database, provider adapter, worker, or executable test was changed/run. This is documentation-only; main baseline remains 100 models/8 migrations and global Docs-First sign-off remains pending.
+
+
+## 11. Cross-domain migration dependency graph audit — 11 Desember 2026
+
+The target schema gaps were grouped by bounded context and FK/trigger dependencies, not SG number. Detailed DAG, preflight rules, package gates and parallel branches are in [Schema Gap Resolution Blueprint §11](../implementation/schema-gap-resolution-blueprint.md).
+
+Principal hard edges:
+- SG-001 KTP-upload cleanup preserves checkout context/slots, encrypted typed address and generic RestrictedEvidence. Generic identity policy is a later separate Core enhancement.
+- Fixed 50% DP, Booker nonblank, CapacityAllocation FK correction and one-successful-payout uniqueness are independent integrity migrations after common inventory; each has its own fail-closed preflight.
+- Participant Lifecycle precedes participant allocation/refund-source migration. One-successful-payout uniqueness precedes participant Refund and Payment Exception payout behavior.
+- Payment Exception/Resolution and RefundPayoutException must exist before typed Finance reconciliation and Finance archive-source FKs.
+- Typed Retention/Legal Hold mapping and MediaAsset lifecycle fields are separate foundations. Finance archive waits for both and all four typed Finance consumers: RefundPayout, RefundPayoutException, PaymentExceptionResolution and Expense.
+- Team Directory depends on CMS revision/site configuration and MediaAsset CMS_CONTENT. SG-004 roster depends on Departure + CrewProfile; neither aggregate replaces the other.
+- Public access grants, identity invitation/reset, generic identity policy and independent integrity fixes are parallel branches when their baseline FKs exist.
+- Outbox workers are not migration-time effects. Producers, archive-copy and original-delete are separately activated; original deletion is last after exact-version archive and restore proof.
+
+Audit limits: no migration IDs/timestamps assigned. Exact FK/index/trigger names, invitation/reset schema authorization, RefundPayoutException package boundary, and Finance reconciliation import/export DDL require implementation-time Prisma/migration verification. No schema/runtime/migration was changed or run; main remains eight migrations / 100 models / 876 scalar columns.
