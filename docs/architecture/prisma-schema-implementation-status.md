@@ -78,3 +78,18 @@ Masih diperlukan provisioning/invitation/password reset Owner, DB runtime grants
 
 | RETENTION-MEDIA-ARCHIVE-001 MediaAsset archive/source-map lifecycle | Not present on Prisma/migration main; target only in Data Dictionary/DDL/docs-first contracts | Additive migration must create typed RetentionSubject/Assignment linkage, FinanceEvidenceArchive generations, FinanceEvidenceArchiveSource typed map + composite MediaAsset identity, LegalHoldSubject direct RetentionSubject FK, Outbox payload/state support, and exact source-version constraints. Must preflight every live Finance FK consumer and legacy Legal Hold; unknown/unresolved rows quarantine and block worker activation. |
 | MEDIA-OUTBOX-001 three lifecycle commands | Outbox table baseline exists; event producers/consumers not implemented on main | Add producers/consumers for `media.asset.orphan_cleanup.requested.v1`, `finance.evidence.archive.requested.v1`, and `finance.evidence.original_delete.requested.v1` only after atomic reservation/schema gates; payload opaque IDs/version metadata only; DB reload, deterministic deduplication, DB-time lease/fencing, bounded retry/dead-letter, guarded replay; no external I/O under locks. |
+
+
+## 7. Cross-domain migration dependency status — 11 Desember 2026
+
+The canonical target work-package DAG is in [Schema Gap Resolution Blueprint §11](../implementation/schema-gap-resolution-blueprint.md). Main critical edges:
+
+- Participant Lifecycle → participant allocation/refund-source ledger.
+- One successful RefundPayout per Refund → participant refund and Payment Exception payout semantics.
+- Payment Exception/Resolution + RefundPayoutException → typed Finance reconciliation and Finance archive source map.
+- Typed Retention/Legal Hold + MediaAsset lifecycle + all four Finance source tables → Finance archive/source map.
+- Verified archive + exact provider-version and restore evidence → original-delete worker activation.
+- Team Directory and SG-004 Departure roster are independent; neither depends on or replaces the other.
+- SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
+
+This is target dependency audit only. No migration IDs, Prisma schema, SQL migration, database or runtime implementation were created by this documentation update.
