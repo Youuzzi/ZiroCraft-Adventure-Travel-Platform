@@ -11,7 +11,7 @@ Untuk deployment NUN ADVENTURE, origin target adalah website publik `https://nun
 
 | Konsumen | Kebutuhan |
 |---|---|
-| Website publik | Konten terbit, katalog, detail, jadwal, ketersediaan, pemesanan tamu, unggah bukti, pemeriksaan status |
+| Website publik | Konten terbit, katalog, detail, jadwal, ketersediaan, pemesanan tamu, pembayaran Midtrans, pemeriksaan status |
 | Portal admin | Autentikasi, dashboard, katalog, jadwal, pemesanan, pembayaran, operasional, kru, Finance, CMS, dan staff identity lifecycle |
 | Layanan email | Pemberitahuan berdasarkan kejadian |
 | Penyimpanan media | Berkas publik dan privat dengan kontrol akses |
@@ -60,8 +60,7 @@ Nama kelompok di bawah bukan janji bahwa seluruh path sudah final.
 ### Pembayaran
 - Membaca tagihan dan instruksi pembayaran.
 - Memproses notifikasi/webhook Midtrans dan rekonsiliasi status melalui Get Status API.
-- Mencatat PaymentException untuk receipt yang underpayment, overpayment, terlambat, atau tidak cocok; receipt tidak otomatis menjadi pembayaran yang diakui.
-- Mencatat pembayaran sebagian, pelunasan, penolakan, dan refund sesuai kebijakan.
+- Mencatat pembayaran FULL/DP dan pelunasan, penolakan, serta refund sesuai kebijakan.
 - Mencatat receipt underpayment, overpayment, late payment, atau nominal tidak cocok sebagai PaymentException sampai rekonsiliasi yang sah; receipt tidak otomatis menjadi PaymentTransaction atau mengonfirmasi Booking.
 - Mengalokasikan setiap PaymentTransaction agregat terverifikasi ke peserta melalui ledger internal immutable untuk menghitung paid-share, saldo, refund, dan forfeiture tanpa mengidentifikasi pengirim dana.
 - Menyediakan fakta pembayaran untuk dikonsumsi Finance.

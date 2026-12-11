@@ -55,10 +55,10 @@ ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan pe
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (hanya ON_TRIP/POST_TRIP untuk penggunaan V1) |
-| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `Idempotency-Key`, `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
 | PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Field template yang dapat diubah | Template yang telah diperbarui |
 | GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
-| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `status` COMPLETED/SKIPPED, `notes?` | ChecklistRecord yang telah diperbarui |
+| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `Idempotency-Key`, `status` COMPLETED/SKIPPED, `notes?` | ChecklistRecord yang telah diperbarui |
 
 ### 3.3 Catatan operasional
 
@@ -120,20 +120,20 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 |---|---|---|---|---|
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
 | PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense dengan lampiran | Intent wajib CLEAN, memiliki purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
-| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Purpose/reason | Akses read-only berumur singkat | Expense scope + AuditEvent; metadata read does not imply binary access |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Fresh MFA step-up + purpose/reason | Akses read-only berumur singkat | Exact Expense scope + AuditEvent; metadata read does not imply binary access |
 
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Separate currency-grouped measures: Booking value, recognized inflow, outstanding obligation, successful refund outflow, verified exceptional refund cash-out (separate metric), successful PaymentException return outflow (separate metric), RECORDED expenses, FinanceAdjustment, PaymentException queue, reconciliation status |
 | GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
-| POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `code`, `name` | Category |
+| POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `Idempotency-Key`, `code`, `name` | Category |
 | PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Kategori yang telah diperbarui |
 | GET `/admin/finance/expenses` | `finance.expense.read` | Date/category/status filters | Expense list |
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `Idempotency-Key` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + fresh step-up per policy | `reason`, `Idempotency-Key` | VOIDED expense + immutable void metadata + AuditEvent |
 
-Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Claim mengunci Expense → upload intent → MediaAsset dan hanya diterima selama Expense RECORDED; void mengunci Expense yang sama sehingga operasi bersamaan terserialisasi. Jika void lebih dahulu commit claim ditolak; jika claim lebih dahulu commit, attachment tetap terikat setelah void. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan scope Expense, reason, dan AuditEvent; akses binary tetap terpisah meskipun Expense VOIDED untuk kebutuhan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete.
+Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Claim mengunci Expense → upload intent → MediaAsset dan hanya diterima selama Expense RECORDED; void mengunci Expense yang sama sehingga operasi bersamaan terserialisasi. Jika void lebih dahulu commit claim ditolak; jika claim lebih dahulu commit, attachment tetap terikat setelah void. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent; akses binary tetap terpisah meskipun Expense VOIDED untuk kebutuhan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete.
 
 ### 6.2 Penyesuaian dan rekonsiliasi
 
@@ -208,8 +208,8 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 |---|---|---|---|
 | GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Hanya metadata minimum dalam scope; tidak mengembalikan storage key/binary dan tidak menyediakan pencarian NIK |
 | GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
-| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | Purpose/reason, subject scope | Akses file berumur pendek; otorisasi diperiksa ulang dan diaudit; tidak ada URL permanen |
-| POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | Recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
+| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | `Idempotency-Key`, purpose/reason, subject scope | Akses file berumur pendek; otorisasi diperiksa ulang dan diaudit; tidak ada URL permanen |
+| POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | `Idempotency-Key`, recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
 
 Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi pada restricted storage dan tidak pernah disajikan melalui URL MediaAsset publik. Akses dibatasi berdasarkan kasus/subject dan purpose; storage key atau URL permanen tidak boleh diekspos. Verifikasi kewenangan dan dasar hukum sebelum disclosure; disclosure tidak pernah otomatis. Search, pembacaan metadata, dan akses file merupakan grant terpisah; akses file memerlukan step-up terbaru, alasan/purpose eksplisit, scope subject, dan AuditEvent. Kemampuan ini tidak diaktifkan untuk NUN V1: checkout tidak membuat RestrictedEvidenceRecord, tidak mengumpulkan foto KTP, dan tidak menyediakan endpoint pencarian evidence identitas.
 
@@ -229,12 +229,12 @@ Access export hanya mencakup subject yang telah diverifikasi dan field allowlist
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/legal-holds` | `legal_hold.read` | Status/subject filters | Case list |
-| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `caseReference`, `reason`, `authorityReference?`, `subjects[]` (setiap item wajib `retentionSubjectId` yang valid; tidak menerima polymorphic `subjectType`/`subjectId`) | OPEN LegalHoldCase |
-| POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `reason` | CLOSED case |
+| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `Idempotency-Key`, `caseReference`, `reason`, `authorityReference?`, `subjects[]` (setiap item wajib `retentionSubjectId` yang valid; tidak menerima polymorphic `subjectType`/`subjectId`) | OPEN LegalHoldCase |
+| POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `Idempotency-Key`, `reason` | CLOSED case |
 | GET `/admin/data-retention-policies` | `retention_policy.read` | Category/status | Policy versions |
-| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `dataCategory`, `retentionBasis`, `retentionDurationValue?`, `retentionDurationUnit?` (DAY/MONTH/YEAR), `retentionAction`, `effectiveFrom` | DRAFT policy |
-| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | Approval reason | Policy ACTIVE beserta approver |
-| POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | Reason/effective date | RETIRED policy |
+| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `Idempotency-Key`, `dataCategory`, `retentionBasis`, `retentionDurationValue?`, `retentionDurationUnit?` (DAY/MONTH/YEAR), `retentionAction`, `effectiveFrom` | DRAFT policy |
+| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | `Idempotency-Key`, approval reason | Policy ACTIVE beserta approver |
+| POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | `Idempotency-Key`, reason/effective date | RETIRED policy |
 
 LegalHoldCase OPEN menahan hanya `RetentionSubject` yang ditautkan melalui `LegalHoldSubject.retention_subject_id`; create/close mengunci semua subject UUID menaik sebelum case/link mutation. Hold yang commit sebelum destructive DB commit menghentikan tindakan. Hold yang commit setelah DB commit menghentikan external propagation yang belum berjalan, tetapi tidak memulihkan data DB yang telah terhapus. DataRetentionPolicy ACTIVE memerlukan basis, approver, effective period, retention action dan duration sesuai kategori. Tidak ada default universal retention duration.
 
