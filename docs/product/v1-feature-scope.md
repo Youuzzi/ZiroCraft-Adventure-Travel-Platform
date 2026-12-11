@@ -1,6 +1,6 @@
 # Cakupan V1 dan Matriks Fitur
 
-> Status: Cakupan V1 dikonfirmasi dan diperbarui per 10 Desember 2026, termasuk direktori profil Tim/Pemandu sebagai capability CMS terstruktur. Detail teknis final mengikuti arsitektur, domain, API, dan spesifikasi implementasi; dokumen ini tidak menyatakan runtime sudah tersedia.
+> Status: Cakupan V1 dikonfirmasi dan diperbarui per 12 Desember 2026, termasuk direktori profil Tim/Pemandu sebagai capability CMS terstruktur. Detail teknis final mengikuti arsitektur, domain, API, dan spesifikasi implementasi; dokumen ini tidak menyatakan runtime sudah tersedia.
 
 ## 1. Tujuan dan batas
 
