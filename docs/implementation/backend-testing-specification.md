@@ -713,6 +713,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **BKG-SNAPSHOT-002 — Private Trip source snapshot:** saat Offer diterima, Booking mengambil nilai komersial dari Offer SENT yang diterima dan membekukan harga, currency, participant_count, Meeting Point, itinerary, line items, terms, dan policy yang disepakati; bukan membaca ulang harga master publik.
 - **BKG-SNAPSHOT-003 — master revision isolation:** perubahan atau publikasi baru pada Product, PricePackage, MeetingPoint, itinerary, add-on, atau refund policy setelah Booking commit tidak mengubah snapshot Booking yang sudah ada.
 - **BKG-SNAPSHOT-004 — atomicity and immutability:** kegagalan checkout/Offer acceptance me-rollback Booking, participant, snapshot, PaymentObligation, dan CapacityAllocation bersama-sama; snapshot historis tidak dapat diedit/dihapus melalui Admin API atau mutasi master.
+- **BKG-SNAPSHOT-005 — participant roster freeze:** setelah Booking commit, tidak ada API/use case untuk menambah, mengganti, atau menghapus BookingParticipant; `participant_count` dan allocation participant snapshot tetap. CANCELLED/FORFEITED hanya mengubah lifecycle/eligibility, bukan participant snapshot, capacity units, atau slot peserta lain.
 - Uji source-to-snapshot currency/amount consistency dan pastikan nilai Open Trip serta Private Trip tidak tercampur atau diambil dari source revision yang salah.
 ### 15.5 Input NIK tanpa unggahan KTP
 - Checkout berhasil tanpa file identitas.
