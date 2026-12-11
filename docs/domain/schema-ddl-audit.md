@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap `main` per 9 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada klaim database production telah dimigrasikan.
+> Status: audit statis terhadap source `main` per 12 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Main CI #2198 SUCCESS pada exact commit `15155a3cabe83741a1c7f0a9d090828ea1918155`; clean PostgreSQL 18.7 migration/catalog, Prisma validation/generation, lint, typecheck, tests, dan build lulus. CI tidak membuktikan populated production upgrade, runtime domain, provider, deployment, atau restore. Tidak ada klaim database production telah dimigrasikan.
 
 ## 1. Hasil cakupan
 
@@ -55,7 +55,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 ## 4. Batas verifikasi CI
 
-Jalur CI `main` saat ini memvalidasi Prisma schema/client generation, penerapan migration pada PostgreSQL kosong, catalog assertion, behavior probe purpose media SG-008, assertion/probe scope checklist SG-003, lint, typecheck, test, dan build. Main push CI #47930574976 lulus; validasi baseline schema lengkap berikutnya CI #47932644722 juga lulus. CI PR #62, #63, dan #64 dengan run #48238102958, #48238600676, dan #48238938738 masing-masing lulus pipeline PostgreSQL migration/catalog, Prisma, lint, typecheck, test, dan build setelah penyelarasan dokumentasi API, schema, serta business/product; tidak satu pun PR tersebut mengubah Prisma atau file migration.
+Secara historis, jalur CI `main` memvalidasi Prisma schema/client generation, penerapan migration pada PostgreSQL kosong, catalog assertion, behavior probe purpose media SG-008, assertion/probe scope checklist SG-003, lint, typecheck, test, dan build. Run CI baseline terdahulu dan CI PR #62–#64 lulus pipeline PostgreSQL migration/catalog, Prisma, lint, typecheck, test, dan build setelah penyelarasan dokumentasi; PR tersebut tidak mengubah Prisma atau file migration. Status CI terkini dicatat pada §14 agar tidak tertukar dengan nomor run historis.
 
 Belum diverifikasi:
 - preflight database target yang sudah berisi data dan inventaris object storage;
@@ -297,3 +297,11 @@ Cross-document inspection of the target DDL Design, Logical Schema, Data Diction
 - Finance export design is explicit as `finance_report_export_jobs`, with immutable tenant/requester/filter/metric snapshots, requester-only reauthorization, REPEATABLE READ `data_as_of`, database-time lease/fencing, private encrypted artifact, expiry and idempotent cleanup. It follows typed reconciliation (M3C) as M3D and is independent of MediaAsset proof archive M4C.
 
 These are design-complete but implementation-pending. No target constraint/index names are asserted as existing physical objects; those must be named and verified when SQL migrations are authored.
+
+## 14. Baseline source dan CI setelah final-sweep PR #97 — 12 Desember 2026
+
+- Source `main` setelah PR #97 adalah exact commit `15155a3cabe83741a1c7f0a9d090828ea1918155`. Main CI #2198 SUCCESS pada commit yang sama.
+- Pemeriksaan ulang Prisma schema dan delapan migration SQL mempertahankan baseline 100 model/tabel dan 876 scalar columns. Catalog assertion tetap menegakkan 100 tabel/PK, 187 FK (33 komposit), 122 unique index non-PK (25 partial/expression), 48 operational index, 198 CHECK, dan 53 user trigger. Angka 876 scalar columns berasal dari inventaris Prisma; bukan assertion eksplisit pada catalog SQL.
+- Pemeriksaan source mengonfirmasi object CapacityAllocation composite FK/supporting unique, KTP upload legacy SG-001, lima asosiasi CMS/Catalog SG-008, typed Finance sources yang sudah ada, Retention/Legal Hold polymorphic baseline, dan Outbox baseline sebagaimana diuraikan pada §12. Target PaymentException/Resolution, RefundPayoutException, Finance export, RetentionSubject/Assignment, Team Directory, roster Departure, invitation/reset persistence, dan MediaAsset lifecycle additions tetap tidak tersedia pada Prisma/migration main.
+- Tiga relative links pada dokumen ini resolve ke file repository yang ada.
+- PR #94–#97 adalah perubahan dokumentasi-only; tidak mengubah Prisma schema, migration SQL, database, atau runtime. Audit ini tetap cross-audit, bukan full audit atau Docs-First sign-off. Populated production database, provider object version/checksum, secret/key recovery, deployment, dan restore belum diverifikasi.
