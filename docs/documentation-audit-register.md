@@ -1293,3 +1293,13 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - FinanceAdjustment reversal kini mengunci row original, memvalidasi ulang target dan status reversal, lalu menulis reversal + AuditEvent atomik. Idempotency-Key diwajibkan untuk semua create/reversal; ditemukan dan diperbaiki inkonsistensi Data Dictionary/DDL yang sebelumnya mengizinkan idempotency null untuk system path yang tidak didefinisikan pada V1.
 - Acceptance baru: FIN-EXPENSE-011, FIN-ADJUSTMENT-009..010, FIN-REPORT-018. API, Transaction Specification, Authorization Matrix, Testing Specification, Data Dictionary, dan DDL diselaraskan.
 - Specification-only. Tidak ada runtime, Prisma, migration SQL, database, frontend, atau executable test execution. Inventaris audit tidak dinaikkan; Docs-First global sign-off tetap belum diberikan.
+
+
+### SG-008 MediaAsset cleanup state/schema parity cross-audit — 11 Desember 2026
+
+- Ditemukan mismatch nyata antara desain Data Dictionary/SG-008 yang hanya mengizinkan AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED dan runtime cleanup yang memakai DELETING/DELETED. Testing juga sudah menyebut row DELETING/DELETED, tetapi schema target tidak memiliki state/timestamp tersebut.
+- Kontrak kini menyelaraskan lifecycle: hanya EXPIRED/REVOKED yang dapat masuk DELETING setelah reservation DB + Outbox atomik; DELETING bertahan selama retry; DELETED hanya setelah exact pinned object version terkonfirmasi tidak ada. delete_reserved_at/deleted_at menjadi timestamp state guard.
+- Runtime memerlukan persistensi storage_object_version yang dipin saat upload completion serta MediaAsset.storage_deleted_at sebagai tombstone. Row MediaAsset/UploadIntent dipertahankan; asset terhapus tidak dapat di-attach, di-claim, dibaca, atau di-deliver.
+- Cleanup dibatasi pada unclaimed orphan yang tidak memiliki association atau Legal Hold. CLAIMED Finance evidence tidak pernah masuk cleanup ini; REFUND_PROOF/EXPENSE_ATTACHMENT tetap no-action sampai RETENTION-MEDIA-003 trusted eligibility dan safe archive/detachment contract tersedia.
+- Acceptance baru MEDIA-CLEANUP-001..002 mencakup state/timestamp consistency, exact-version retry, race claim/association/hold, dan fail-closed behavior. SG-008 design, runtime spec, Data Dictionary, DDL Design, dan Backend Testing Specification diselaraskan.
+- Specification-only. Tidak ada Prisma/schema, SQL migration, runtime, object storage, database, atau executable test execution. Audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
