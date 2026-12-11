@@ -271,7 +271,11 @@ M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
  +--> M1D one successful RefundPayout per Refund
  |
  +--> M2A API-ACCESS-001/002 public capability grants
- +--> M2B User invitation/password-reset token persistence
+ +--> M2G AuditEvent actor provenance (target actor_type/actor_reference)
+       |--> M2B User invitation/password-reset token persistence
+       |--> M3C SYSTEM_IMPORT audit provenance
+       |--> M3D export-worker audit provenance
+       +--> M4D worker/provider audit provenance
  +--> M2C IDENTITY-001 generic document policy (after M1A)
  +--> M2D PARTICIPANT-LIFECYCLE-001
  +--> M2E SG-004 DepartureCrewRosterEntry
@@ -280,9 +284,10 @@ M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
  +--> M3A participant payment allocation/refund source ledger (M2D + M1D)
  +--> M3B PAY-EXCEPTION-001 (M1D + SG-008)
  +--> M3B2 REFUND-PAYOUT-EXCEPTION (M1D + RefundPayout/attempts)
- +--> M3C typed Finance reconciliation sources (M1D + M3B + M3B2)
-  +--> M3D Finance report export jobs (M3C + source read models + Idempotency/Audit)
- |
+ +--> M3E Expense void lifecycle (M2G + existing Expense/MediaAsset)
+ +--> M3F FinanceAdjustment reversal/idempotency (M2G + existing IdempotencyRecord)
+ +--> M3C typed Finance reconciliation sources (M1D + M3B + M3B2 + M2G)
+  +--> M3D Finance report export jobs (M3C + M2G + source read models + Idempotency/Audit)
  +--> M4A typed RetentionSubject/Assignment + LegalHold mapping
  +--> M4B MediaAsset lifecycle fields + UploadIntent delete states
  +--> M4C FinanceEvidenceArchive/source map (M3B/M3B2 + M4A/M4B)
@@ -298,26 +303,30 @@ M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
 | M1C CapacityAllocation correction | M0 | Validate ACTIVE allocation matches Booking current Departure; remove only composite Booking/Departure FK and supporting unique after checking dependencies. Preserve independent FKs and RELEASED history. | Required before reschedule runtime |
 | M1D one successful payout | M0 | Find duplicate successful RefundPayout rows; reconcile, never auto-delete/merge. Keep failed/retry attempts separate. | Required before participant refund and Payment Exception payout behavior |
 | M2A public access grants | M0 | Hash-only grants scoped to existing Booking or PrivateTripRequest; expiry/revocation and uniqueness; no account/OTP. | Required before public post-checkout/Request routes |
-| M2B identity invitation/reset | M0 | Add `user_invitations` and `password_reset_tokens` as specified: hash-only 32-byte random tokens, expiry, single-use, revoke/resend, one outstanding per User, FK/unique/partial-unique/index guards. Invitation is for INVITED; reset only for ACTIVE + verified email; session revocation is atomic on reset; no plaintext token/password in DB/logs. Preflight duplicate/outstanding legacy identity state; no remaining contract-ownership decision. | Required before staff provisioning/recovery |
+| M2B identity invitation/reset | M2G, M0 | Add `user_invitations` and `password_reset_tokens` as specified: hash-only 32-byte random tokens, expiry, single-use, revoke/resend, one outstanding per User, FK/unique/partial-unique/index guards. Invitation is for INVITED; reset only for ACTIVE + verified email; session revocation is atomic on reset; no plaintext token/password in DB/logs. Preflight duplicate/outstanding legacy identity state; no remaining contract-ownership decision. | Required before staff provisioning/recovery |
 | M2C generic identity policy | M1A, M0 | Separate reusable Core abstraction from NUN NIK-only input. Preserve ciphertext; generic address rename is additive. No nationality inference or evidence upload. | Not a NUN V1 blocker after M1A; required for multi-document Core claims |
 | M2D participant lifecycle | M0 | Add CANCELLED/FORFEITED, BOOKING/PARTICIPANT cancellation scope, participant composite FK and partial unique indexes. Preserve history; reject mutually conflicting active requests. | Required before participant cancellation/forfeiture |
 | M2E SG-004 roster | M0 | Departure + CrewProfile FKs; uniqueness normalized by Departure/Profile/role; optimistic version. No CrewAssignment/attendance/overlap automation. | Only roster Admin runtime |
 | M2F Team Directory | M0 | Profile/revision/revision-media after confirming CMS revision/site config and MediaAsset CMS_CONTENT targets. Add the sixth CMS/Catalog purpose-association guard for TeamMemberProfileRevisionMedia and profile publication/revision guards; preserve all existing SG-008 guards and their ordering. | Only Team Profile Admin/public runtime |
+| M2G AuditEvent actor provenance | M0 | Add target `actor_type` and `actor_reference` plus actor-shape guard/index. Backfill HUMAN only where existing `actor_user_id` is non-null and proves a User actor. Legacy rows with null actor_user_id remain explicitly unattributed (new actor fields NULL); never infer SYSTEM_WORKER/PROVIDER/BOOTSTRAP identity from action text, request_id, or timestamps. Enforce complete actor identity for all new writes; HUMAN requires actor_user_id and null reference; non-HUMAN requires stable workload/provider/bootstrap reference and null user. | Required before new bootstrap, SYSTEM_IMPORT, export-worker, and Outbox/provider worker audit writes |
 | M3A participant allocation/refund sources | M2D, M1D | Immutable participant allocation, zero-sum adjustments, Refund participant FK, nullable legacy transaction pointer and typed source join. Preflight historical Refund attribution; unresolved rows retain legacy pointer/quarantine; never infer participant/source_amount. | Required before participant-level refund ledger |
 | M3B Payment Exception | M1D, M0 | Create PaymentException, applications, return payout attempts and resolutions in FK order; add typed UploadIntent RETURN_FUNDS proof target only after payout-attempt table exists. UNKNOWN is not cash. | Required before Payment Exception/return-funds proof |
 | M3B2 RefundPayoutException | M1D, SG-008, M0 | Add `refund_payout_exceptions` with one-to-one `payout_attempt_id`, composite attempt/Refund/currency identity, unique external transfer identity, positive amount, and one-way PENDING_REVIEW→VERIFIED/REJECTED. VERIFIED requires existing canonical RefundPayout, REFUND_PROOF, external reference/time, verifier and reason; attempt becomes EXTERNAL_DUPLICATE and no second RefundPayout is created. Preflight legacy duplicate transfers and proof references. | Required before typed Finance reconciliation and archive source map |
 | M3C Finance reconciliation | M1D, M3B, M3B2, M0 | Refine existing `reconciliation_records` to four typed source/FK pairs; stable unique statement-line tuple; ADMIN vs internal SYSTEM_IMPORT provenance; required idempotency; amount/currency/source ceiling; source-row locking; append-only `reconciliation_reversals` with one full reversal and permanently reserved statement-line identity. SYSTEM_IMPORT is workload-only, never HTTP/Admin. | Required before typed multi-source reconciliation |
-| M3D Finance report exports | M3C, source read models, existing IdempotencyRecord/AuditEvent | Add `finance_report_export_jobs` with immutable requester/tenant/filter/metric snapshots, idempotency, expiry, QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED state, database-time lease/fencing, snapshot `data_as_of`, row count/checksum, private encrypted storage reference, requester-only access and idempotent artifact cleanup. No persistent/public URL; worker does not reuse MediaAsset or Finance proof archive. | Required before Finance report export runtime; private storage/provider and worker restore gates apply |
+| M3E Expense void lifecycle | M2G, M0, existing Expense/MediaAsset | Add target `voided_at`, `voided_by_user_id`, `void_reason` and one-way RECORDED→VOIDED guard; preflight every existing Expense status and actor/metadata shape. Existing VOIDED rows with incomplete provenance are quarantined/manual-resolution, never assigned a fabricated actor or timestamp. Keep amount/category/currency/occurred_at/attachment immutable; serialize Expense→UploadIntent→MediaAsset claim against void; commit AuditEvent atomically. | Required before Expense void command/report behavior |
+| M3F FinanceAdjustment reversal/idempotency | M2G, M0, existing FinanceAdjustment/IdempotencyRecord | Add nullable self-FK `reversal_of_adjustment_id`, `idempotency_record_id` (nullable for legacy rows; required for new writes), partial UNIQUE reversal target, and transaction guard. Preflight duplicate/conflicting reversal references and idempotency coverage; never synthesize historical reversals or idempotency keys. Existing adjustments remain immutable. | Required before FinanceAdjustment create/reversal runtime |
+| M3D Finance report exports | M3C, M2G, source read models, existing IdempotencyRecord/AuditEvent | Add `finance_report_export_jobs` with immutable requester/tenant/filter/metric snapshots, idempotency, expiry, QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED state, database-time lease/fencing, snapshot `data_as_of`, row count/checksum, private encrypted storage reference, requester-only access and idempotent artifact cleanup. No persistent/public URL; worker does not reuse MediaAsset or Finance proof archive. | Required before Finance report export runtime; private storage/provider and worker restore gates apply |
 | M4A Retention + Legal Hold | M0 and retained source tables | Typed RetentionSubject/Assignment and policy composite identity; deterministic mapping of every polymorphic LegalHoldSubject. Positive legacy retention_days maps to value + DAY; NULL/0/invalid ACTIVE policy is quarantined and blocks activation; report migrated/retained/quarantined/manually resolved counts. Keep legacy representation until verified; ambiguous hold blocks target. No invented basis/duration/start event. | Worker OFF until policy/legal basis, duration backfill, and mapping gates pass |
 | M4B MediaAsset lifecycle | M0, existing SG-008 | Add nullable object-version/lifecycle latches and UploadIntent delete states/timestamps; reuse OutboxMessage. No inferred object version. | API latch only after compatible app + race tests |
 | M4C Finance archive | M3B, M3B2, M4A, M4B | Four source relations must exist: RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense. Enforce archive/media composite identity, deferred same-asset proof, complete source map. Typed Finance reconciliation is a separate consumer and is not a prerequisite unless it adds a new MediaAsset source FK. | Archive-copy only after provider encryption/version/read-back readiness |
-| M4D Outbox/workers | M4A–M4C | Three event families; reservation+Outbox atomic; DB reload, dedup, lease/fencing, retry/dead-letter, I/O outside locks. Archive-copy and original-delete separate. | Original deletion last after VERIFIED archive, Legal Hold race and split-point restore drill |
+| M4D Outbox/workers | M2G, M4A–M4C | Three event families; reservation+Outbox atomic; DB reload, dedup, lease/fencing, retry/dead-letter, I/O outside locks. Archive-copy and original-delete separate. | Original deletion last after VERIFIED archive, Legal Hold race and split-point restore drill |
 
 ### 11.4 Parallel branches and hard ordering
 
-- After M0, M1A–M1D and independent M2A/M2B/M2E/M2F branches may proceed in parallel. M1B and M1C remain separate integrity fixes, not bundled into unrelated table creation.
+- After M0, M1A–M1D and independent M2A/M2E/M2F branches may proceed in parallel. M2G is the shared audit-actor foundation and precedes M2B, M3C SYSTEM_IMPORT audit, M3D worker audit, M3E/M3F, and M4D non-human worker/provider audit writes. M1B and M1C remain separate integrity fixes, not bundled into unrelated table creation.
 - M2C follows M1A so generic identity design cannot preserve KTP upload dependencies. It is a reusable Core enhancement, not a blocker for NUN's NIK-only checkout after M1A.
 - M2D → M3A and M1D → M3A/M3B are hard dependencies.
+- M2G → M2B and all new non-human audit-producing work. M3E Expense void and M3F FinanceAdjustment reversal are Finance-owned independent packages; both depend on M2G and existing IdempotencyRecord as applicable, but neither depends on M3C/M3D or Finance archive M4C.
 - M3B and M3B2 → M3C → M3D; M3B + M3B2 + M4A + M4B → M4C because PaymentExceptionResolution and RefundPayoutException are typed Finance sources. M3D export is a separate artifact lifecycle and does not depend on MediaAsset proof archive.
 - M4A + M4B + all four Finance source relations → M4C; M4C → M4D.
 - M2E roster and M2F Team Directory are independent aggregates. TeamMemberProfile does not replace CrewProfile or DepartureCrewRosterEntry.
@@ -359,14 +368,16 @@ This confirms the dependency graph's existing-object assumptions and corrects th
 - Main baseline remains eight migrations / 100 models / 876 columns. These target packages remain absent and no migration is authorized by this cross-audit.
 
 
-### 11.7 Target column gaps not yet assigned to a migration package — 12 Desember 2026
+### 11.7 Target column gaps assigned to packages — 12 Desember 2026
 
-Direct comparison of Data Dictionary target fields with `packages/database/prisma/schema.prisma` found three existing-table column groups that are designed in Data Dictionary/DDL but are not currently represented as a named work package in the M0–M4 dependency DAG:
+Direct comparison of Data Dictionary target fields with `packages/database/prisma/schema.prisma` found three existing-table column groups. Their package ownership and dependencies are now assigned; all remain target-only and absent from current Prisma/main:
 
-| Existing baseline table | Target-only columns | Required disposition before implementation |
+| Existing baseline table | Target-only columns | Package and disposition |
 |---|---|---|
-| `expenses` | `voided_at`, `voided_by_user_id`, `void_reason` | Assign an owning Finance work package and dependency/preflight/test plan for one-way RECORDED→VOIDED lifecycle; no field is present in current Prisma/main. |
-| `finance_adjustments` | `reversal_of_adjustment_id`, `idempotency_record_id` | Assign a bounded Finance package for append-only full reversal, idempotency FK, partial uniqueness, and concurrency tests; no field is present in current Prisma/main. |
-| `audit_events` | `actor_type`, `actor_reference` | Assign an Identity/Audit foundation package for HUMAN vs SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor semantics, nullability/CHECK and migration/backfill; no field is present in current Prisma/main. |
+| `expenses` | `voided_at`, `voided_by_user_id`, `void_reason` | Finance M3E; one-way RECORDED→VOIDED, immutable original facts, Expense→UploadIntent→MediaAsset lock order, atomic AuditEvent, historical status/metadata preflight and claim-vs-void race tests. |
+| `finance_adjustments` | `reversal_of_adjustment_id`, `idempotency_record_id` | Finance M3F; append-only single full reversal, exact opposite amount/same currency/reference, original-row lock, partial UNIQUE, mandatory Idempotency-Key for new writes. Historical rows without a provable IdempotencyRecord retain NULL; never synthesize keys or reversal rows. |
+| `audit_events` | `actor_type`, `actor_reference` | Platform M2G; backfill HUMAN only where actor_user_id proves a User actor. Legacy rows with null actor_user_id remain unattributed with null actor_type/reference. New writes require HUMAN or SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor shape and stable non-human reference. |
 
-These are documented target contracts, not current persistence. Do not silently bundle them into M3C/M4 or claim they are covered by the Retention/Finance archive work. Before a migration is proposed, record an explicit package ID, hard predecessors, legacy-row disposition, API/runtime consumers, catalog assertions, and executable tests. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A and are already represented in the dependency DAG.
+M2G precedes M2B bootstrap/invitation audit, M3C SYSTEM_IMPORT audit, M3D export-worker audit, M3E/M3F Finance audit, and M4D worker/provider audit. M3E and M3F are independent Finance packages; neither is bundled into M3C/M3D/M4C. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A.
+
+These assignments close classification/ownership only. They do not create persistence, approve migrations, or close Docs-First. Each package still requires populated-data preflight, catalog assertions, API/runtime alignment, and executable PostgreSQL integration/concurrency tests.

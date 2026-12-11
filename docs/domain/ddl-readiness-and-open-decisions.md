@@ -205,3 +205,18 @@ This is an engineering gate, not a NUN client decision. No production activation
 
 - Logical Schema, Data Dictionary, DDL Design, and Transaction Specifications agree on the target RetentionAssignment/Legal Hold and Finance archive/source-map contracts within the reviewed scope. No new client business decision was introduced; legal basis and category retention durations remain NUN/legal-owner inputs before policy activation.
 - Clean migration CI is not populated-client preflight, provider object-version proof, encryption/key-recovery validation, runtime behavior, or split-point restore evidence. M4A–M4D and M3B–M3D remain gated target work; no production deletion/archive worker may be enabled from documentation/CI alone.
+
+
+## 11. Assignment of previously unmapped Finance/Audit schema gaps — 12 Desember 2026
+
+The three target-only column groups identified by the Prisma/Data Dictionary inventory are now assigned to bounded work packages. This is classification and sequencing only; none of the target columns exists in the eight-migration `main` baseline.
+
+| Gap | Owner/package | Hard dependencies | Required preflight and acceptance |
+|---|---|---|---|
+| Expense void lifecycle (`voided_at`, `voided_by_user_id`, `void_reason`) | Finance / M3E | M0, shared M2G AuditEvent actor provenance, existing Expense + MediaAsset/UploadIntent | Inventory every Expense status and existing void metadata. Preserve all existing rows; quarantine malformed historical VOIDED rows. Verify one-way RECORDED→VOIDED, required reason/actor/time/step-up, immutable source facts, Expense→UploadIntent→MediaAsset lock order, attachment-claim race, atomic AuditEvent, and RECORDED-only totals. |
+| FinanceAdjustment reversal/idempotency (`reversal_of_adjustment_id`, `idempotency_record_id`) | Finance / M3F | M0, shared M2G, existing FinanceAdjustment + IdempotencyRecord | Inventory existing adjustments and any external evidence of duplicate/reversal operations. Do not invent reversal rows or idempotency records; historical rows without a provable IdempotencyRecord retain NULL while new writes require one. Verify one full opposite-value/same-currency/same-reference reversal, unique partial target, original-row lock, mandatory Idempotency-Key, append-only behavior, and atomic AuditEvent. |
+| AuditEvent system actor (`actor_type`, `actor_reference`) | Platform audit foundation / M2G | M0; precedes M2B bootstrap/invitation audit, M3C SYSTEM_IMPORT audit, M3D export-worker audit, M3E/M3F audit, and M4D worker/provider audit | Backfill HUMAN only where actor_user_id exists. Preserve null-actor legacy rows as unattributed; never infer non-human identity. New writes must have valid HUMAN or SYSTEM_WORKER/PROVIDER/BOOTSTRAP identity. Verify append-only privileges, shape constraints, workload identity provenance, correlation, and payload redaction. |
+
+M3E and M3F are independent Finance packages and do not need to be bundled with M3C reconciliation or M3D exports. M2G is a shared cross-cutting foundation, not a Finance-owned table migration. Existing `audit_events` rows with no actor_user_id must remain visible as legacy-unattributed history until a separately evidenced/manual disposition is approved; a schema migration must not fabricate actor_reference values.
+
+No migration ID/timestamp is assigned. The target DDL, Prisma model, API/application use cases, catalog assertions, and PostgreSQL integration/concurrency tests must be updated together when these packages are implemented. Docs-First global sign-off remains pending.

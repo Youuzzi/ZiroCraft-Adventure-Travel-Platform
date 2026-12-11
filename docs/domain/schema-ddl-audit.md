@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap `main` per 12 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah PR #98; migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada klaim database production telah dimigrasikan.
+> Status: baseline `main` per 12 Desember 2026 memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Main CI #2250 SUCCESS pada exact commit `10d92eec1d6a1637a4472699954ba8a3064ea97c` setelah PR #110; migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Field-level inventory tambahan pada PR #111 branch memeriksa seluruh 100 model tanpa mengubah Prisma/migration. Tidak ada klaim database production telah dimigrasikan.
 
 ## 1. Hasil cakupan
 
@@ -313,3 +313,30 @@ These are design-complete but implementation-pending. No target constraint/index
 ### 14.1 Exact baseline DataRetentionPolicy constraint vs target policy gate
 
 Direct inspection of Prisma and the first two migration SQL files confirms that current `main` has nullable `retention_days`, `data_retention_policies_days_ck` allowing NULL or values >= 0, and `data_retention_policies_active_approval_ck` requiring `retention_days IS NOT NULL`, nonblank basis, and approver for ACTIVE. The target canonical duration migration must preserve this legacy behavior during expand, backfill only positive legacy days to value + DAY, quarantine NULL/0/invalid ACTIVE rows, add the composite policy identity, and replace the ACTIVE gate to require positive `retention_duration_value` + allowlisted `retention_duration_unit` + basis + approver. This is a target migration requirement, not a claim that canonical duration columns or checks exist on main.
+
+## 15. Field-level reconciliation of all baseline Prisma models — 12 Desember 2026
+
+A direct field inventory against the PR #111 working branch confirms **100 Prisma models and 876 scalar fields**. Every baseline model has a corresponding table row in both the Data Dictionary and Logical Schema. The Data Dictionary and Logical Schema also describe 23 target-only tables that are intentionally absent from current Prisma/main; the Data Dictionary separately records three future generic identity/address field concepts, not physical tables.
+
+The field comparison found 13 model-level difference groups between baseline Prisma and target documentation. These are intentional additive targets, not evidence that the target columns already exist on main:
+
+- MediaAsset storage-version, delivery-block, deletion-latch, and updated-at fields (M4B).
+- BookingParticipant canonical registered-address field and BookingCancellationRequest participant-scope fields.
+- PaymentInstruction provider order/method/snapshot/expiry fields and PaymentTransaction provider/instruction references.
+- Refund participant and immutable policy-calculation snapshot references.
+- Expense void provenance (M3E) and FinanceAdjustment reversal/idempotency (M3F).
+- ReconciliationRecord expansion from the current PaymentTransaction-only baseline to four typed source relations and import/idempotency provenance.
+- DataRetentionPolicy calendar duration value/unit and typed LegalHoldSubject → RetentionSubject.
+- AuditEvent actor_type/actor_reference provenance (M2G).
+- MediaAssetUploadIntent PaymentException/RefundPayoutException targets and intent-local delete timestamps.
+
+Field-type reconciliation maps all 876 baseline Prisma scalar fields to explicit Data Dictionary types. The only initial two-field omission was the legacy polymorphic `legal_hold_subjects.subject_type`/`subject_id` pair, whose target replacement row had listed only `retention_subject_id`; both baseline fields are now explicitly marked legacy/removed-by-target-migration, while the typed FK is marked target additive. Other under-specified descriptions corrected on this branch: PaymentInstruction explicitly lists existing created_at/updated_at timestamps; ReconciliationRecord distinguishes its existing NOT NULL payment_transaction_id from three target-additive nullable typed source FKs and target source_type. The Finance evidence archive/source-map contract was already described in detailed prose but lacked structured Data Dictionary rows; explicit typed rows have now been added for both target tables. A nullability sweep covered 216 optional scalar Prisma fields; five descriptions were previously implicit in generic-payment/crew rows and are now explicitly marked nullable (`PaymentSubmission` transfer fields/proof reference, `PaymentVerification.verified_amount`, and `CrewAssignment.notes`).
+
+No Prisma model, migration, SQL constraint, or runtime code was changed by this audit. The 23 target-only tables remain design targets and must not be counted as deployed schema. This pass verifies model/table coverage and scalar-field classification; FK topology, nullability/default parity, index/constraint/trigger parity, and API/transaction write-path consistency remain separate audit passes. The catalog assertion SQL still checks the 100-table baseline but does not explicitly assert the 876 scalar-column count.
+
+### 15.1 Prisma relation declarations vs SQL-managed composite integrity
+
+The same source pass counted 162 Prisma relation declarations with `fields: [...]`, including eight composite relations. The eight migrations/catalog baseline enforce 187 foreign keys, including 33 composite FKs. The difference is exactly 25 SQL-managed composite FKs that are not represented as Prisma `@relation(fields: ...)` declarations; the remaining 154 single-column FK relations align with the Prisma relation count. These SQL-managed composite constraints are intentional cross-row integrity guards documented by their column tuples in DDL Design §3 and the SG-001 audit, not 25 missing scalar Prisma columns.
+
+One of the 25, `capacity_allocations_booking_departure_fkey`, is a known correction target under M1C: remove that composite FK and its supporting `bookings_id_departure_id_key` plus the now-unneeded Prisma `@@unique([id, departure_id])`, while retaining the two independent CapacityAllocation FKs. This is required because RELEASED allocations must preserve their historical Departure after Booking reschedule. The other SQL-managed composite guards remain required unless a separately reviewed design changes them. Catalog baseline remains 187 FK / 33 composite until M1C is implemented and its catalog assertions are intentionally revised.
+
