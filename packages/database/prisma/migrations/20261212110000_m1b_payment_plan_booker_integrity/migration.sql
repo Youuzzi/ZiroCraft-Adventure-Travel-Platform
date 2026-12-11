@@ -20,13 +20,13 @@ BEGIN
     RAISE EXCEPTION 'M1B preflight: % historical PaymentObligation rows violate FULL/50%% rules; reconcile explicitly before migration', invalid_obligation_count;
   END IF;
 
-  SELECT count(*) INTO incomplete_booker_count
+  SELECT count(*) INTO blank_booker_name_count
   FROM bookers
   WHERE email IS NULL OR length(trim(email)) = 0
      OR phone IS NULL OR length(trim(phone)) = 0;
 
-  IF incomplete_booker_count <> 0 THEN
-    RAISE EXCEPTION 'M1B preflight: % Booker rows have blank full_name; reconcile explicitly before migration', incomplete_booker_count;
+  IF blank_booker_name_count <> 0 THEN
+    RAISE EXCEPTION 'M1B preflight: % Booker rows have blank full_name; reconcile explicitly before migration', blank_booker_name_count;
   END IF;
 END;
 $m1b_preflight$;
