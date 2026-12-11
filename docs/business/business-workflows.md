@@ -178,8 +178,8 @@ Transisi Booking menjadi CONFIRMED setelah pembayaran DP agregat pada tingkat Bo
 ## 12. Skenario pengecualian wajib diuji
 - Dua pengunjung memesan kuota terakhir secara bersamaan.
 - Permintaan pemesanan dikirim berulang kali.
-- Bukti diunggah setelah pemesanan kedaluwarsa.
-- Bukti ditolak lalu diunggah ulang.
+- Untuk instalasi yang mengaktifkan pembayaran manual generik: bukti diunggah setelah pemesanan kedaluwarsa.
+- Untuk instalasi yang mengaktifkan pembayaran manual generik: bukti ditolak lalu diunggah ulang. Skenario ini tidak berlaku pada pembayaran pelanggan NUN V1 melalui Midtrans.
 - Nominal kurang atau lebih dari tagihan.
 - Admin mencoba verifikasi tanpa izin.
 - Harga berubah setelah pemesanan dibuat.
@@ -192,4 +192,4 @@ Setiap alur akan memiliki diagram transisi dan pengujian jalur berhasil, validas
 
 ## 13. Referensi keputusan klien
 
-Keputusan CONFIRMED dan daftar PENDING NUN dirangkum pada [Register Keputusan Bisnis NUN ADVENTURE V1](client-decisions-and-open-items.md). Register tersebut menjadi acuan untuk mencegah pertanyaan ulang atas hal yang sudah diputuskan.
+Keputusan bisnis V1 yang CONFIRMED serta item onboarding/konfigurasi non-blocking dirangkum pada [Register Keputusan Bisnis NUN ADVENTURE V1](client-decisions-and-open-items.md). Tidak ada OPEN DECISION bisnis yang saat ini menahan desain Core V1; register tersebut menjadi acuan untuk mencegah pertanyaan ulang atas hal yang sudah diputuskan.
