@@ -68,7 +68,7 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 
 ## 5. Rekonsiliasi
 
-- ReconciliationRecord mengikat tepat satu canonical source melalui typed source/FK pair: PaymentTransaction committed/diakui (inflow), RefundPayout sukses (refund outflow), atau PaymentExceptionResolution RETURN_FUNDS yang finalized setelah transfer sukses (exception-return outflow). Receipt PaymentException mentah, PaymentSubmission, payout attempt PENDING/FAILED/UNKNOWN, dan resolution non-RETURN_FUNDS bukan source rekonsiliasi.
+- ReconciliationRecord mengikat tepat satu canonical source melalui typed source/FK pair: PaymentTransaction committed/diakui (inflow), RefundPayout sukses (refund outflow normal), RefundPayoutException VERIFIED (exceptional refund cash-out), atau PaymentExceptionResolution RETURN_FUNDS finalized setelah transfer sukses (exception-return outflow). Receipt PaymentException mentah, PaymentSubmission, payout attempt PENDING/FAILED/UNKNOWN/EXTERNAL_DUPLICATE tanpa exception VERIFIED, RefundPayoutException PENDING_REVIEW/REJECTED, dan resolution non-RETURN_FUNDS bukan source rekonsiliasi.
 - Rekonsiliasi adalah bukti kontrol bahwa fakta uang dari source canonical cocok dengan statement bank/provider eksternal; record ini bukan fakta uang, tidak membuat PaymentTransaction/RefundPayout/Resolution, dan tidak mengubah Booking atau source state.
 - Setiap statement line memiliki identitas unik `(statementProvider, settlementAccountReference, statementLineReference)` dan hanya boleh diklaim satu kali. Satu source dapat memiliki partial matches, tetapi cumulative reconciled amount tidak boleh melebihi nominal source dan currency harus sama.
 - Request Admin wajib menyertakan reason/evidence reference (`referenceNote`), permission, step-up sesuai policy, Idempotency-Key, dan AuditEvent. System import boleh tidak mengisi referenceNote hanya bila provenance serta idempotency ekuivalen tersedia dan tercatat.
@@ -85,7 +85,7 @@ Finance V1 bukan general ledger/ERP. Revenue recognition, metode cash/accrual, p
 - Refund.status PAID hanya diizinkan setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference payout tersedia; target schema menegakkan UNIQUE (refund_id).
 - Pemeriksaan refund ceiling mengunci sumber pembayaran kanonis dan seluruh Refund reservation REQUESTED/APPROVED/PROCESSING/PAID; total source commitment tidak boleh melebihi net allocation peserta, paid-share, atau total pembayaran bersih. Approval tidak melepas/menambah reservation; perubahan sumber memerlukan amendment yang mengulang ceiling check.
 - Partial payout terhadap approved_amount dan multiple successful payout untuk satu Refund tidak diaktifkan pada baseline V1. Payout attempt finalization mengunci Refund lalu attempt; unique refund_id menegakkan satu payout internal. Constraint ini tidak mencegah dua transfer eksternal yang sama-sama berhasil; kasus tersebut menjadi exception/reconciliation incident. Nilai Refund tetap boleh parsial terhadap paid-share peserta sesuai policy snapshot; payout tunggal harus sama persis dengan approved_amount. UNIQUE (refund_id) adalah target schema; main saat ini belum memiliki constraint tersebut dan memerlukan migration additive. Percobaan gagal tetap dicatat pada RefundPayoutAttempt.
-- Kelayakan, nominal, dan rentang waktu refund untuk pembatalan oleh peserta telah ditetapkan NUN dan tercatat pada Register Keputusan Bisnis: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, di bawah H-7 sampai H-0 0% dari paid-share peserta terkait. Pembatalan oleh operator sebelum trip dimulai terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
+- Kelayakan dan nominal refund pembatalan peserta ditentukan policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-1 sampai H-6 0% dari paid-share peserta terkait. Backend menghitung nominal eligible; Admin hanya approve nominal itu atau reject, tidak boleh mengurangi/menentukan nominal secara discretionary. Pembatalan oleh operator sebelum trip dimulai terpisah: refund 100% dari uang yang diterima ATAU reschedule tanpa biaya tambahan.
 
 ## 6.1 Transfer refund eksternal tambahan (duplicate cash-out)
 
@@ -133,7 +133,7 @@ Persyaratan tambahan:
 - Alokasi kapasitas dan pembaruan counter harus atomik/idempoten.
 - Keunikan payment stage ditegakkan melalui unique obligation/stage dan relasi transaction/verification.
 - Pemeriksaan Refund payout mengunci sumber pembayaran dan aggregate Refund.
-- Pemeriksaan rekonsiliasi mengunci satu canonical source row sebelum memeriksa status/amount/currency: PaymentTransaction, RefundPayout sukses, atau PaymentExceptionResolution RETURN_FUNDS yang finalized; statement-line tuple diklaim dalam transaksi yang sama.
+- Pemeriksaan rekonsiliasi mengunci satu canonical source row sebelum memeriksa status/amount/currency: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line tuple diklaim dalam transaksi yang sama.
 - Worker Outbox mengklaim pekerjaan melalui row lock/lease dengan SKIP LOCKED atau mekanisme aman yang setara.
 - Tidak ada network/provider call di dalam transaksi database; simpan intent/outbox, commit, lalu panggil provider.
 
