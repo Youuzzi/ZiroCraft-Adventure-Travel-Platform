@@ -93,3 +93,16 @@ The canonical target work-package DAG is in [Schema Gap Resolution Blueprint §1
 - SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
 
 This is target dependency audit only. No migration IDs, Prisma schema, SQL migration, database or runtime implementation were created by this documentation update.
+
+
+## 8. Exact migration dependency verification — 11 Desember 2026
+
+The eight migration directories listed in §1 and the full Prisma schema on `main` were inspected directly. Exact verified edges and names:
+
+- CapacityAllocation correction removes `capacity_allocations_booking_departure_fkey` before its supporting `bookings_id_departure_id_key`, after catalog dependency preflight; independent Booking and Departure FKs remain.
+- SG-001 KTP cleanup targets `temporary_restricted_uploads`, `restricted_evidence_records_ktp_front_pair_ck`, `restricted_evidence_records_one_ktp_front_per_participant_uq`, and the KTP-dependent portions of `enforce_v1_booking_checkout_completeness()` / `enforce_public_checkout_context_completion()`. Checkout contexts/slots, identity/version guards, encrypted typed address, and generic RestrictedEvidence remain.
+- SG-008 has five existing CMS/Catalog association triggers; `CMS_CONTENT` and SiteConfigurationRevision media already exist. Team Directory adds a sixth association guard. Existing MediaAsset identity/visibility, UploadIntent lifecycle, and Finance claim/source guards must be preserved.
+- RefundPayout, RefundPayoutAttempt, Expense, OutboxMessage, DataRetentionPolicy, LegalHoldCase, and polymorphic LegalHoldSubject already exist. PaymentException/Resolution, RefundPayoutException, typed RetentionSubject/Assignment, direct typed Legal Hold linkage, FinanceEvidenceArchive/source-map, and MediaAsset lifecycle columns do not.
+- `users.status=INVITED` is present, but invitation/password-reset token persistence is absent. TeamMemberProfile/revision/media and DepartureCrewRosterEntry are absent; CrewProfile and Departure exist, while CrewAssignment remains TripExecution-bound.
+
+This confirms schema dependencies only. It does not claim production database deployment or populated-data compatibility, and it does not authorize migration/runtime implementation. No Prisma schema, migration SQL, database, or runtime code was changed/run by this documentation update.
