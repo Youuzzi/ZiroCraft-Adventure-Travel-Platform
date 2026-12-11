@@ -297,7 +297,9 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
 | `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
 | `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
-| `media.asset.orphan_cleanup_requested.v1` | Media | Retention/cleanup policy confirms an unreferenced object is eligible for cleanup |
+| `finance.evidence.archive.requested.v1` | Finance/Retention | Finance archive reservation + complete typed source-map snapshot commit; archive copy is a separate worker stage |
+| `finance.evidence.original_delete.requested.v1` | Finance/Retention | Only after a matching immutable FinanceEvidenceArchive generation is VERIFIED and source mapping is complete; deletion is a separate worker stage |
+| `media.asset.orphan_cleanup.requested.v1` | Media | Atomic orphan-cleanup reservation + Outbox commit for an unreferenced EXPIRED/REVOKED object with no Legal Hold |
 | `catalog.product.published.v1` | Catalog | Product revision commit |
 | `booking.created.v1` | Booking | Booking + capacity + obligation commit |
 | `booking.cancelled.v1` | Booking | Cancellation decision commit |
@@ -385,3 +387,34 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 
 Kesenjangan schema untuk persistence peserta pada checkout langsung, pembersihan artefak upload KTP legacy, klasifikasi purpose MediaAsset, dan roster kru Departure sederhana dikonsolidasikan pada [Blueprint Resolusi Kesenjangan Schema V1](./schema-gap-resolution-blueprint.md), [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md), serta [Spesifikasi Roster Kru Departure Sederhana SG-004](./sg-004-minimal-departure-crew-roster-specification.md). Tidak ada unggahan Restricted Evidence yang terikat checkout pada NUN V1. Peta purpose/owner MediaAsset, sembilan association/reference paths, lima purpose-association triggers dari 13 trigger SG-008 baseline, binding sumber `MediaAssetUploadIntent`, dan rencana backfill dijelaskan pada [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md); jangan membuat workaround attach media generik lintas domain. Kontrak integrasi tidak boleh menggunakan workaround yang melanggar batas tersebut.
+
+
+## 8. MediaAsset lifecycle integration contract
+
+### 8.1 Ownership and API lock gates
+
+- Media owns MediaAsset, MediaAssetUploadIntent, storage lifecycle state, object-version pinning, and storage adapter boundary. CMS, Catalog, Payment/Finance own their aggregate associations and source facts; they may not write MediaAsset lifecycle columns or another module's tables directly.
+- API upload completion locks the owning attempt/aggregate → MediaAssetUploadIntent → MediaAsset. Association/claim locks the owning aggregate/revision/attempt → UploadIntent when applicable → MediaAsset. CMS/Catalog association without upload intent locks owner aggregate/revision → MediaAsset. Under the MediaAsset row lock, every path rechecks tenant/installation, purpose, target binding, scan state, exact object version, and `storage_delete_reserved_at`, `storage_delete_started_at`, `storage_deleted_at`. Any non-null asset-wide latch rejects new association, claim, visibility promotion, publish, and public delivery. No API clears these fields.
+- `public_delivery_blocked_at` is a separate scanner/publication latch; MakeMediaPublic may clear it only under its own authorization, step-up, reason, expectedUpdatedAt, idempotency, audit, and Outbox contract. It must never clear a storage deletion latch.
+- MediaStoragePort is the only object-storage boundary. Domain modules call typed Media application ports; they do not receive storage keys, provider object IDs, signed URLs, or direct storage SDK access.
+
+### 8.2 Internal Outbox command stages
+
+| Event | Producer/commit boundary | Consumer responsibility |
+|---|---|---|
+| `media.asset.orphan_cleanup.requested.v1` | Media reservation sets UploadIntent DELETING + asset-wide latch + Outbox in one transaction after no-reference/no-hold preflight | Reload authoritative intent/tenant/purpose/pinned version/reference/hold state; delete exact orphan version; confirm exact-version absence before DELETED/tombstone |
+| `finance.evidence.archive.requested.v1` | Finance/Retention locks RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset; atomically snapshots every typed Finance source FK consumer, reserves asset, and inserts Outbox | Copy exact pinned original to private encrypted immutable archive generation; read-back verify SHA-256/length/MIME/key reference; commit VERIFIED only after complete typed map and post-I/O Legal Hold recheck |
+| `finance.evidence.original_delete.requested.v1` | Separate event created only after matching archive generation VERIFIED and source map complete | Recheck hold/source map/version under canonical locks; set irreversible `storage_delete_started_at` immediately before external delete; delete exact original version; set `storage_deleted_at` only after exact-version absence |
+
+All three are internal worker commands, never public/Admin endpoints. Payload contains only opaque IDs and immutable version/generation metadata. Consumer reloads tenant, purpose, storage key, exact object version, source FK consumers, archive state, and Legal Hold from authoritative DB; no storage key/provider locator/signed URL/binary/PII/caller-supplied provider identifier in event payload. Reservation and Outbox insert are atomic. Delivery is at-least-once with deterministic target/version/generation deduplication, DB-time lease/fencing, bounded exponential backoff + jitter, dead-letter, and controlled replay. Replay re-runs all domain guards and cannot clear latches or promote unverified archive state.
+
+### 8.3 Lock order, phase reads, and fail-closed behavior
+
+- Upload/claim/revoke/orphan cleanup: owning domain aggregate/attempt → MediaAssetUploadIntent → MediaAsset. CMS/Catalog association without intent: owning aggregate/revision → MediaAsset. Finance archive/delete: RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset; Finance worker does not lock source aggregates or UploadIntent.
+- No object-storage/provider I/O while DB locks are held. Reservation/source-map snapshot commits first; worker reloads and verifies authoritative data, performs I/O without DB locks, then re-locks and rechecks Legal Hold/dependencies before each state transition or destructive action.
+- Finance proof reads use existing source-specific permission and exact resource scope, fresh MFA, purpose/reason, and AuditEvent. Before delete-start, only exact pinned live object is readable; after delete-start, only a matching VERIFIED archive generation; after tombstone, never fall back to the original object. Missing/mismatched/quarantined archive or incomplete source map fails closed.
+- Legal Hold or uncertain legacy mapping preserves both copies and blocks destructive action. Ambiguous storage result retains reservation and retries the same immutable object version. Original deletion never removes Finance source FKs or MediaAsset metadata tombstone.
+
+### 8.4 Acceptance and implementation status
+
+Required acceptance: MEDIA-CLEANUP-006..007 and RETENTION-MEDIA-009, plus MEDIA-CLEANUP-001..005 and RETENTION-MEDIA-003..008. The contracts are design-only: schema/migration, Outbox producer/consumers, provider adapter, archive resolver, executable concurrency/security tests, and restore drill remain implementation/deployment gates.
