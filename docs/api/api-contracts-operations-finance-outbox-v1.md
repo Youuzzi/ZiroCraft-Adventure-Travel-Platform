@@ -213,7 +213,7 @@ AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang di
 
 Jika policy instalasi mengaktifkan Restricted Evidence, binary harus dienkripsi pada restricted storage dan tidak pernah disajikan melalui URL MediaAsset publik. Akses dibatasi berdasarkan kasus/subject dan purpose; storage key atau URL permanen tidak boleh diekspos. Verifikasi kewenangan dan dasar hukum sebelum disclosure; disclosure tidak pernah otomatis. Search, pembacaan metadata, dan akses file merupakan grant terpisah; akses file memerlukan step-up terbaru, alasan/purpose eksplisit, scope subject, dan AuditEvent. Kemampuan ini tidak diaktifkan untuk NUN V1: checkout tidak membuat RestrictedEvidenceRecord, tidak mengumpulkan foto KTP, dan tidak menyediakan endpoint pencarian evidence identitas.
 
-### 8.2 Pemenuhan hak privasi peserta
+### 8.3 Pemenuhan hak privasi peserta
 
 Permintaan akses/salinan dan penghapusan diterima NUN melalui email/WhatsApp resmi dan diverifikasi secara manual oleh Admin sebelum tindakan. V1 tidak menyediakan customer account, privacy portal, public endpoint, atau upload dokumen verifikasi. `requestReference` adalah referensi opaque ke korespondensi NUN; jangan menyalin isi pesan atau bukti identitas ke AuditEvent.
 
@@ -224,7 +224,7 @@ Permintaan akses/salinan dan penghapusan diterima NUN melalui email/WhatsApp res
 
 Access export hanya mencakup subject yang telah diverifikasi dan field allowlist yang relevan; tidak ada global search/bulk export. NIK hanya disertakan bila diminta dan actor memiliki permission full-identity terpisah dengan step-up terbaru. Erasure review memeriksa minimum operasional 12 MONTH setelah trip selesai, policy/basis aktif per kategori, Legal Hold, dependency FK/Finance, dan audit obligations. Status ELIGIBLE hanya menyatakan lolos review; trusted lifecycle/retention worker tetap menjadi satu-satunya pelaksana tindakan sesuai RetentionAssignment due dan immutable snapshot. Jika assignment, basis, due date, atau hold tidak dapat diverifikasi, hasilnya DEFERRED/no-action. Tidak ada penghapusan fakta transaksi/keuangan.
 
-### 8.3 Legal Hold dan kebijakan retensi
+### 8.4 Legal Hold dan kebijakan retensi
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
@@ -290,14 +290,14 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi migration persistence roster belum tersedia. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
 
 
-### 6.1.1 Finance attachment binary read and archive resolution
+## 12. Finance attachment binary read and archive resolution
 
 GET /admin/finance/expenses/{expenseId}/attachment returns the attachment binary through a short-lived private read path, not merely attachment metadata. It requires finance.expense.attachment.read, Expense scope, fresh MFA step-up, purpose/reason, and AuditEvent. The same rule applies whether the binary is served from the live MediaAsset object or a VERIFIED FinanceEvidenceArchive selected internally by the MediaAsset ID. No archive endpoint, storage key, archive locator, or public/permanent URL is exposed. If the archive is absent, unverified, quarantined, or integrity-mismatched after original-object tombstoning, fail closed and alert; do not fallback to arbitrary storage object/version.
 
 Expense metadata and attachment metadata remain separate from binary authorization. finance.expense.read and metadata responses never imply attachment access. VOIDED Expense retains the same scoped proof-read control for audit needs.
 
 
-### 6.2 MediaAsset cleanup and Finance archive Outbox contract
+## 13. MediaAsset cleanup and Finance archive Outbox contract
 
 The following are internal worker events, never public/Admin endpoints. The exact event type is versioned and the event is committed atomically with its corresponding database reservation/state transition:
 
