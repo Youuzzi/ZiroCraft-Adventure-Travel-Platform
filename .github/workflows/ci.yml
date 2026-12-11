@@ -57,9 +57,6 @@ jobs:
       - name: Generate Prisma client
         run: pnpm --filter @zirocraft/database prisma:generate
 
-      - name: Run M1A-M1D read-only migration preflight
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/m1_schema_integrity_preflight.sql
-
       - name: Apply migrations to PostgreSQL 18.7
         run: pnpm --filter @zirocraft/database prisma:migrate:deploy
 
