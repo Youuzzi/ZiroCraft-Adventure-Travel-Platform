@@ -124,6 +124,85 @@ Team Directory menggunakan CMS Page template tetap `TEAM_DIRECTORY`. Frontend me
 
 `contentSnapshot` mengikuti allowlist field pada Spesifikasi Modul Profil Tim dan Pemandu: `displayName`, `roleLabel`, `biography`, `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, `reviewCount`, `specialties[]`, dan `credentials[]`. Media hanya berasal dari `TeamMemberProfileRevisionMedia`; `sortOrder` direktori hanya berada pada aggregate. Nilai statistik/rating editorial, bukan agregasi Booking/Review. Publish draft mengaktifkan aggregate dan mengganti published pointer; publish atas published pointer yang sama mengaktifkan kembali aggregate INACTIVE tanpa revision baru; unpublish mengubah status aggregate ke INACTIVE tetapi mempertahankan published pointer; archive bersifat terminal pada V1. Endpoint detail publik mengembalikan `cta: { label, whatsappUrl }` yang dibentuk server dari `contact.whatsappNumber` pada `SiteConfigurationRevision` yang sedang dipublikasikan (bukan source/draft SiteConfiguration); nomor E.164 dikonversi ke digit internasional untuk path `wa.me` dan template NUN yang menyebut **nama anggota tim saja** dari revision terpilih (tanpa `roleLabel`). Jika tidak ada SiteConfiguration published atau kontak resmi belum dikonfigurasi, `cta` bernilai null; ketiadaan CTA tidak menghalangi pembacaan profil. Frontend hanya merender URL tersebut dan tidak menyusun ulang nomor/pesan; tautan tidak membuat Booking atau PrivateTripRequest.
 
+### 2.6 Public CMS response DTO projections
+
+Semua response mengikuti envelope standar API V1: single resource menggunakan `data` + `meta.requestId`; collection menggunakan `data` array + `meta.page`, `pageSize`, `totalItems`, `totalPages`, dan `requestId`. DTO berikut adalah allowlist publik, bukan serialisasi langsung Prisma model.
+
+**Shared PublicMediaRef**
+```ts
+type PublicMediaRef = {
+  url: string;                 // opaque delivery URL/reference from MediaDeliveryService
+  usageRole: string;
+  altText: string | null;
+  caption: string | null;
+};
+```
+`url` hanya URL/reference delivery publik yang sudah lolos CLEAN + PUBLIC + published-owner-association + delivery latch. Dilarang mengirim MediaAsset ID internal, storage key, object version, provider object ID, archive locator, atau signed URL bucket mentah.
+
+**PublicSiteResponse**
+```ts
+type PublicSiteResponse = {
+  revisionId: string;
+  header: object;              // versioned SiteConfiguration header schema
+  footer: object;              // versioned SiteConfiguration footer schema
+  navigation: Array<{
+    label: string;
+    targetType: "PAGE" | "URL";
+    target: string;
+    children?: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+  }>;
+  faqs: Array<{ question: string; answer: string; category: string | null }>;
+  seo: { title: string; description: string | null; canonicalPath: string | null };
+  contact: { whatsappNumber: string | null; email: string | null };
+  social: { instagramUrl: string | null; tiktokUrl: string | null };
+};
+```
+Header/footer tetap divalidasi oleh versioned SiteConfiguration template registry; object tersebut tidak boleh menjadi arbitrary client-defined JSON.
+
+**PublicPageResponse**
+```ts
+type PublicPageResponse = {
+  revisionId: string;
+  slug: string;
+  templateKey: string;
+  templateVersion: number;
+  schemaVersion: number;
+  content: object;              // validated against the code-owned template schema
+  media: PublicMediaRef[];
+  seo: { title: string; description: string | null; canonicalPath: string | null };
+};
+```
+Untuk template `TEAM_DIRECTORY`, content memakai schema yang ditetapkan pada §2.5: title wajib, intro opsional, dan teamSummary editorial opsional. Profile cards tidak disalin ke PageRevision.
+
+**PublicTeamMemberCard / PublicTeamMemberDetail**
+```ts
+type PublicTeamMemberCard = {
+  slug: string;
+  categoryCode: string;
+  displayName: string;
+  roleLabel: string | null;
+  experienceLabel: string | null;
+  experienceStartYear: number | null;
+  tripCount: number | null;
+  ratingValue: number | null;
+  reviewCount: number | null;
+  specialties: string[];
+  portrait: PublicMediaRef | null;
+};
+
+type PublicTeamMemberDetail = PublicTeamMemberCard & {
+  biography: string | null;
+  credentials: string[];
+  gallery: PublicMediaRef[];
+  cta: null | { kind: "WHATSAPP"; label: string; href: string };
+};
+```
+CTA dihitung server dari SiteConfigurationRevision resmi; frontend tidak menyusun nomor/pesan dan tidak menerima nomor kontak pribadi profil.
+
+`GET /public/team-members` menerima `page` (default 1), `pageSize` (default 20, maksimum 100), dan `category` opsional; response data berisi PublicTeamMemberCard[] saja. `GET /public/team-members/{slug}` mengembalikan satu PublicTeamMemberDetail. Heading/intro/teamSummary direktori tetap berasal dari PublicPageResponse TEAM_DIRECTORY. Tidak ada raw PII, unpublished/draft field, storage identifier, atau profile private contact pada DTO publik.
+
+Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pada OpenAPI artifact; definisi di atas menutup public CMS projection V1 saja dan tidak menandakan API contract global telah lengkap.
+
 ## 3. Media dan galeri
 
 ### 3.1 Media endpoints
