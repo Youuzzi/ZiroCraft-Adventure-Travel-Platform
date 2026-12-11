@@ -200,7 +200,7 @@ Kosakata channel pada schema/API adalah EMAIL, WHATSAPP, SMS, IN_APP, tetapi all
 |---|---|---|---|
 | GET `/admin/audit-events` | `audit.read` | Filter actor/action/entity/outcome/date/requestId; pagination | Sanitized immutable events |
 
-AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang diberikan kepada Admin; aplikasi menulis melalui AuditRecordPort. Kegagalan audit pada operasi sensitif yang fail-closed membatalkan aksi bisnis. Akses baca AuditEvent sendiri dicatat melalui security telemetry terpisah jika didukung.
+AuditEvent bersifat append-only. Tidak ada endpoint create/update/delete yang diberikan kepada Admin; aplikasi menulis melalui AuditRecordPort. Kegagalan audit pada operasi sensitif yang fail-closed membatalkan aksi bisnis. Setiap pembacaan AuditEvent (termasuk DENIED/FAILED) wajib dicatat pada append-only security-access telemetry terpisah dengan actor, allowlisted filter/scope, request/correlation reference, waktu, dan outcome; telemetry tidak menyalin event payload/hasil query/PII/secret dan tidak ditulis kembali sebagai AuditEvent. Jika telemetry tidak tersedia, audit read ditolak secara fail-closed.
 
 ### 8.2 Restricted Evidence (opsional per instalasi; tidak diaktifkan untuk NUN V1)
 
