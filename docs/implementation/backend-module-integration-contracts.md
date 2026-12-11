@@ -311,6 +311,7 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
 | `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
 | `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
+| `media.asset.public_delivery_approved.v1` | Media | Authorized MakeMediaPublic command commits PRIVATE→PUBLIC or clears `public_delivery_blocked_at` after purpose/CLEAN/owner-association checks, with AuditEvent and Outbox atomically |
 | `finance.evidence.archive.requested.v1` | Finance/Retention | Finance archive reservation + complete typed source-map snapshot commit; archive copy is a separate worker stage |
 | `finance.evidence.original_delete.requested.v1` | Finance/Retention | Only after a matching immutable FinanceEvidenceArchive generation is VERIFIED and source mapping is complete; deletion is a separate worker stage |
 | `media.asset.orphan_cleanup.requested.v1` | Media | Atomic orphan-cleanup reservation + Outbox commit for an unreferenced EXPIRED/REVOKED object with no Legal Hold |
