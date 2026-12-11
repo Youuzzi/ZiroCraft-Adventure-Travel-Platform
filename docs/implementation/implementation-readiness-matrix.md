@@ -207,11 +207,12 @@ The canonical DAG and work-package acceptance rules are in [Schema Gap Resolutio
 2. Independent integrity migrations: KTP upload cleanup, fixed 50% DP/Booker validation, CapacityAllocation FK correction, and one-successful-payout uniqueness.
 3. Independent capability branches: public access grants, staff invitation/reset, generic identity policy (after KTP cleanup), participant lifecycle, Departure roster, and CMS Team Directory.
 4. Participant allocation/refund-source migration after participant lifecycle and payout uniqueness.
-5. Payment Exception and RefundPayoutException source packages before typed Finance reconciliation and archive source-map creation.
-6. Typed Retention/Legal Hold and MediaAsset lifecycle foundations before Finance archive.
+5. Payment Exception and separately Payment-owned RefundPayoutException source packages before typed Finance reconciliation and archive source-map creation.
+6. Finance report export persistence/worker is a separate package after typed reconciliation; it does not depend on MediaAsset proof archive.
+7. Typed Retention/Legal Hold and MediaAsset lifecycle foundations before Finance archive.
 7. Outbox producer/worker activation only after schema, compatible API, provider version proof and restore gates; original-object deletion is the final separate release gate.
 
-M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B, M3B+M3B2 → M3C, M3B+M3B2+M4A+M4B → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
+M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B/M3B2, M3B+M3B2 → M3C → M3D, M3B+M3B2+M4A+M4B → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
 
 This is engineering sequencing, not a client decision or implementation approval. Exact migration IDs/timestamps and final object names require direct Prisma/migration dependency verification.
 
@@ -221,3 +222,13 @@ This is engineering sequencing, not a client decision or implementation approval
 The dependency graph has now been checked against `main`'s Prisma schema and all eight migration SQL files. The exact CapacityAllocation correction is to remove `capacity_allocations_booking_departure_fkey` (the composite FK to `bookings(id, departure_id)`) and, only after catalog dependency preflight, its supporting `bookings_id_departure_id_key`; retain the independent Booking and Departure FKs. SG-001 cleanup must replace the KTP-dependent deferred completion functions before dropping their triggers and upload-specific objects, while retaining checkout contexts/slots, typed encrypted address, and generic RestrictedEvidence. SG-008 already provides the five named CMS/Catalog purpose-association triggers and `CMS_CONTENT`; Team Directory adds the sixth association guard, not a tenth. Existing `RefundPayout`, `RefundPayoutAttempt`, `Expense`, `OutboxMessage`, `DataRetentionPolicy`, and polymorphic `LegalHoldSubject` are foundations; typed PaymentException/Resolution, RefundPayoutException, RetentionSubject/Assignment, direct Legal Hold subject FK, archive tables, and MediaAsset lifecycle columns remain additive gaps. `users.status=INVITED` exists but invitation/reset token persistence does not. The full exact-object inventory and migration names are recorded in [Schema Gap Resolution Blueprint §11.5–11.6](./schema-gap-resolution-blueprint.md).
 
 No schema/runtime/migration was changed or run. This is a source-verification update only; populated-upgrade preflight and production/provider evidence remain outstanding.
+
+### 10.2 Finance and Identity target-schema traceability correction — 11 Desember 2026
+
+A follow-up cross-document audit against the branch's DDL Design, Logical Schema, Data Dictionary, Identity Security Specification, Finance/Outbox Audit, Operations/Finance API, Transaction Specification, and Backend Data Traceability resolves three previously overstated open findings:
+
+- **Identity M2B is contract-complete at design level.** Target tables are `user_invitations` and `password_reset_tokens`; hash-only, single-use tokens; one outstanding token per User; invitation for INVITED; reset only for ACTIVE + verified email; reset atomically revokes sessions and never auto-logs in. No plaintext token/password in DB/logs. Migration and runtime are absent; no further schema-ownership decision is pending.
+- **Finance M3B2 has an explicit owner/package.** `refund_payout_exceptions` belongs to Payment (PAY-014 / PAY-REFUND-020..022), with one-to-one payout-attempt binding, Refund/currency identity, unique external transfer reference, REFUND_PROOF, verifier/reason, and VERIFIED-only exceptional cash-out. It is separate from PAY-EXCEPTION-001; its migration/runtime are absent.
+- **Finance M3C/M3D designs exist.** M3C specifies four typed reconciliation sources, stable statement-line identity, ADMIN/SYSTEM_IMPORT provenance, idempotency, source ceiling and locking, and one full append-only reversal. M3D is the separate `finance_report_export_jobs` lifecycle with immutable snapshots, requester-only authorization, REPEATABLE READ `data_as_of`, database-time lease/fencing, private encrypted artifact, expiry and idempotent cleanup. M3D follows M3C but is independent of MediaAsset proof archive M4C.
+
+These are not remaining DDL-design questions. They remain unimplemented Prisma/migration/runtime and executable acceptance work. The canonical DAG is updated in Schema Gap Resolution Blueprint §11.
