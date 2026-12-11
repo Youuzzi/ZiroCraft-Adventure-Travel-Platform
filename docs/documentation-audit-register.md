@@ -1528,3 +1528,10 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - PR #81 tetap Draft/Open/Unmerged; 62 file berubah, semuanya README/docs. Tidak ada runtime, Prisma, migration SQL, database, frontend, worker, provider adapter, atau konfigurasi deployment yang diubah.
 
 - Audit penuh tambahan: `implementation/operational-model-v1.md` (98 baris) telah diperiksa menyeluruh dan dicocokkan dengan Client Decision Register, Business Workflows, Product Feature Scope, serta Operations/Crew schema boundary. Tidak ditemukan konflik; audit register diperbarui dari cross-audit parsial menjadi audit penuh. Hitungan menjadi 20 audit penuh dan 41 cross-audit parsial dari 61 dokumen isi.
+### Final sweep batch 1 — Identity acceptance traceability — 12 Desember 2026
+
+- Ditemukan bahwa IAM-001..005 dan IAM-006..008 merujuk rentang acceptance yang belum dijabarkan sebagai skenario bernomor pada Backend Testing Specification. Ini merupakan gap dokumentasi traceability, bukan kegagalan runtime.
+- Ditambahkan skenario eksplisit IAM-LOGIN-001..006, IAM-MFA-LOGIN-001..008, IAM-MFA-RECOVERY-001..006, IAM-SESSION-LOGOUT-001..003, IAM-ME-001..004, dan IAM-MFA-LIFECYCLE-001..012. Traceability IAM diperjelas tanpa menyatakan bahwa semua skenario tersebut telah dieksekusi.
+- Pemeriksaan teks pada branch memastikan seluruh ID baru hadir tepat sekali dan tidak ada duplicate explicit acceptance ID di Backend Testing Specification. Ini hanya validasi struktur dokumen; CI dan runtime evidence tetap terpisah.
+- Status backend-data-traceability.md dan backend-testing-specification.md tetap Cross-audit parsial sampai seluruh use case dan evidence aktual direkonsiliasi; tidak ada promosi audit penuh dari satu batch.
+- Tidak ada perubahan runtime, Prisma, migration SQL, database, frontend, atau executable tests.
