@@ -223,6 +223,20 @@ The dependency graph has now been checked against `main`'s Prisma schema and all
 
 No schema/runtime/migration was changed or run. This is a source-verification update only; populated-upgrade preflight and production/provider evidence remain outstanding.
 
+### 10.3 API security dan deployment boundary readiness — 12 Desember 2026
+
+Cross-audit of the deployment, identity, API, authorization, integration, and test contracts establishes the following go-live gates. All are **OPEN — ENGINEERING/DEPLOYMENT** unless verified in a real target environment:
+
+| Boundary | Target contract | Evidence still required |
+|---|---|---|
+| Trusted proxy / canonical host | `TRUST_PROXY` only; default trust 0; exact hop count or explicit trusted CIDRs; edge strips/re-writes forwarded headers; direct app access blocked; host/origin from per-installation allowlist. `TRUSTED_PROXY_HOPS` is unsupported. | Startup validation for malformed config; ingress topology/CIDR or hop evidence; spoofed header tests through trusted/untrusted paths; TLS/canonical host/cookie behavior on deployed topology. |
+| CSRF / Origin | Browser cookie mutation requires session/capability-bound synchronizer token plus exact Origin and strict Referer fallback only when Origin is absent; SameSite/CORS/Fetch Metadata are defense-in-depth only. | Synchronizer-token runtime, token rotation/cache/no-store behavior, login-CSRF and public-capability tests, browser E2E. `main` currently implements Origin/Referer policy only; it does not implement the synchronizer token. |
+| Workload identity | Distinct trusted principal per workload class and installation; no Admin session, caller-supplied identity, or cross-installation privilege; capability/resource allowlist and least-privilege DB/secret access. | Provisioned credentials or trusted in-process bootstrap, issuer/audience/expiry/revocation/rotation, per-worker DB grants, negative cross-worker/cross-installation tests. Worker runtime is not available on `main`. |
+| Provider callback | Midtrans endpoint, merchant/environment, signature secret, adapter actor, inbox, and idempotency namespace are installation-bound; payload cannot select tenant/resource/status. | Merchant onboarding, real secret custody/rotation, HTTPS ingress, callback signature/replay/collision tests, durable inbox, Get Status/settlement reconciliation. Payment callback adapter is not available on `main`. |
+| Tenant / resource isolation | V1 tenant boundary is one backend + DB + secrets + provider credentials + storage + backup/recovery domain per client; resource ownership checks remain mandatory inside each installation. Shared DB multi-tenancy is out of scope. | Two-installation synthetic isolation test covering DB, storage, secrets, provider callback, worker identity, backup, and Recovery Control Journal; no client-controlled tenant/install selector. |
+
+CI success does not satisfy these deployment gates. No proxy topology, CSRF runtime, workload credential, provider callback adapter, tenant runtime, or browser E2E was implemented by this documentation audit.
+
 ### 10.2 Finance and Identity target-schema traceability correction — 11 Desember 2026
 
 A follow-up cross-document audit against the branch's DDL Design, Logical Schema, Data Dictionary, Identity Security Specification, Finance/Outbox Audit, Operations/Finance API, Transaction Specification, and Backend Data Traceability resolves three previously overstated open findings:
