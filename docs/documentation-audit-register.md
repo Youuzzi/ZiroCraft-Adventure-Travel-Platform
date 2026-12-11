@@ -1551,3 +1551,12 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Added 73 explicit acceptance scenarios: CMS-TPL (3), CMS-REV (3), CMS-PUB (6), CMS-SITE (6), CMS-NAV (1), CMS-SEO (1), CMS-MEDIA (8), CMS-TEAM (25), CAT-PUBLISH (12), CAT-MEDIA (8).
 - Data Traceability now distinguishes explicit acceptance specification from runtime/schema readiness. TeamMemberProfile remains target additive; catalog/CMS/media runtime, migration latches, provider/scanner, target data preflight, and integration execution remain open.
 - No runtime, Prisma, migration SQL, database, frontend, or worker changes. No document is promoted to full audit by this batch.
+
+### Final sweep batch 4 — Operations, Departure History, Restricted Evidence — 12 Desember 2026
+
+- Cross-audit Operations API, operational model, manifest/history contracts, Crew/roster boundaries, Authorization Matrix, privacy/evidence API, Legal Hold/Retention, Data Traceability, and Backend Testing Specification.
+- Found missing central explicit scenarios for OPS-MANIFEST-001..014 and OPS-HISTORY-001..010; later ranges 015..017 already existed. Added the missing 24 scenarios. All referenced OPS-MANIFEST-001..017 and OPS-HISTORY-001..017 are now explicit in the central test specification.
+- Added 12 EVD-ACCESS-001..012 acceptance scenarios for generic optional Restricted Evidence. The tests explicitly preserve NUN V1's disabled capability and NIK-only/no-KTP-upload checkout boundary.
+- Existing SG003-OPS, SG004-ROSTER, CREW-PROFILE, OPS-EXEC, INT-OUTBOX, SEC-WORKLOAD, and TENANT-ISOLATION acceptance coverage was checked; these identifiers already exist in the central specification (some are represented as tables rather than bold list entries).
+- Manifest remains registration-only: no attendance/check-in, no actual-departure claim, and no full identity in projection. Departure History remains Admin-finalized append-only snapshots, not an attendance workflow.
+- No runtime, Prisma, migration SQL, database, frontend, or worker changes; no audit-full promotion. Worker/runtime/deployment evidence remains outstanding.
