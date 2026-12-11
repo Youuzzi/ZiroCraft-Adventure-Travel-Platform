@@ -207,10 +207,10 @@ The canonical DAG and work-package acceptance rules are in [Schema Gap Resolutio
 2. Independent integrity migrations: KTP upload cleanup, fixed 50% DP/Booker validation, CapacityAllocation FK correction, and one-successful-payout uniqueness.
 3. Independent capability branches: public access grants, staff invitation/reset, generic identity policy (after KTP cleanup), participant lifecycle, Departure roster, and CMS Team Directory.
 4. Participant allocation/refund-source migration after participant lifecycle and payout uniqueness.
-5. Payment Exception + RefundPayoutException before typed Finance reconciliation and archive source-map creation.
+5. Payment Exception and RefundPayoutException source packages before typed Finance reconciliation and archive source-map creation.
 6. Typed Retention/Legal Hold and MediaAsset lifecycle foundations before Finance archive.
 7. Outbox producer/worker activation only after schema, compatible API, provider version proof and restore gates; original-object deletion is the final separate release gate.
 
-M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B, M3B → M3C/M4C, M4A+M4B+all four Finance source relations → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
+M1A–M1D and independent M2 branches may proceed in parallel after M0. M2D → M3A, M1D → M3A/M3B, M3B+M3B2 → M3C, M3B+M3B2+M4A+M4B → M4C, and M4C → M4D are hard dependencies. SG-004 roster and Team Directory are independent. SG-003 PRE_TRIP and attendance/check-in are not V1 schema gaps.
 
 This is engineering sequencing, not a client decision or implementation approval. Exact migration IDs/timestamps and final object names require direct Prisma/migration dependency verification.
