@@ -337,9 +337,9 @@ M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
 This is a dependency audit only; it does not authorize implementation before Docs-First closure and implementation approval.
 
 
-### 11.6 Exact baseline verification against `main` — 11 Desember 2026
+### 11.6 Exact baseline verification against `main` — refreshed 12 Desember 2026
 
-The verification above was performed against `main` at the current base commit, using `packages/database/prisma/schema.prisma` and all eight migration SQL files. The migration sequence is exactly:
+The source-level object verification above was performed against `main` using `packages/database/prisma/schema.prisma` and all eight migration SQL files. After docs-only PR #98, current `main` is `d675549aaffba592c9bc03fd79923d2fa11698a4`; Main CI #2201 SUCCESS on that exact commit. The merge did not alter Prisma or migration files. The migration sequence is exactly:
 
 1. `20261205080000_initial_schema`
 2. `20261205090000_integrity_constraints`
