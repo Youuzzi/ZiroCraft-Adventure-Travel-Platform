@@ -314,6 +314,24 @@ Setiap Admin endpoint harus memiliki:
 
 Public endpoint harus menguji tidak ada akses draft/preview, participant PII, private evidence, Admin Finance, AuditEvent, Restricted Evidence, dan Booking lain.
 
+### API edge, workload identity, provider callback, dan installation isolation
+
+| ID | Boundary | Acceptance |
+|---|---|---|
+| SEC-EDGE-001 | Trusted proxy default | Dengan `TRUST_PROXY=0`, spoofed `Forwarded`/`X-Forwarded-*` tidak mengubah client IP, scheme, host, secure-cookie decision, atau rate-limit IP scope. |
+| SEC-EDGE-002 | Trusted proxy allowlist | Hanya configured hop/CIDR yang dapat menyuplai forwarded metadata; direct-to-app traffic ditolak oleh network boundary; untrusted peer/header chain tidak dipercaya. |
+| SEC-EDGE-003 | Proxy header sanitization | Edge proxy menghapus client-supplied forwarded headers dan menulis ulang canonical values; malformed/multi-hop spoof chain tidak dapat melewati host/origin validation. |
+| SEC-EDGE-004 | Origin/Referer precedence | Origin valid exact allowlist diterima; Origin invalid/null/malformed ditolak walau Referer valid; Referer hanya fallback saat Origin tidak ada; keduanya hilang berarti cookie mutation ditolak. |
+| SEC-EDGE-005 | CSRF method semantics | GET/HEAD/OPTIONS tidak memiliki side effect; cookie mutation lintas-origin/cross-site ditolak; CORS credential allowlist tidak memperlemah Origin enforcement. |
+| SEC-EDGE-006 | Workload authentication | Unknown, expired, revoked, wrong-issuer, wrong-audience, atau invalid-signature/mTLS peer principal tidak dapat menjalankan internal command; caller tidak dapat meniru principal lewat header, body, queue payload, atau actor_reference. |
+| SEC-EDGE-007 | Workload least privilege | Worker A tidak dapat menjalankan capability Worker B, Admin command, atau resource di luar installation/scope; satu workload principal tidak dapat digunakan lintas instalasi. |
+| SEC-EDGE-008 | Provider callback installation binding | Callback signature valid tetapi merchant/environment/order/resource tidak cocok dengan instalasi lokal ditolak/quarantined; tidak ada cross-installation lookup atau source mutation. |
+| SEC-EDGE-009 | Provider callback authenticity and replay | Invalid signature ditolak; identical duplicate ACK tanpa side effect; same event identity dengan payload/status berbeda quarantined; 2xx hanya setelah durable inbox/idempotency commit. |
+| SEC-EDGE-010 | Tenant/install selector spoofing | Client/callback mengirim tenantId, installationId, host, Booking ID, atau resource reference milik instalasi lain tidak dapat mengubah context atau membaca/memutasi data; default deny tanpa enumeration. |
+| SEC-EDGE-011 | Resource ownership | Permission valid tanpa resource relationship/installation scope tetap ditolak; nested IDs, parent-child mismatch, and foreign references are checked server-side. |
+
+Acceptance ini adalah spesifikasi pengujian, bukan klaim test executable telah dibuat atau dijalankan. Runtime proxy topology, workload credentials, callback provider onboarding, and browser E2E remain deployment gates.
+
 ## 7. Rangkaian pengujian perlindungan data dan audit
 
 - Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
