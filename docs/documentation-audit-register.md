@@ -1230,3 +1230,11 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Cross-check payout exception menemukan tiga permission (`payment.refund.payout.exception.read/manage/proof.read`) sudah ada di Authorization Matrix dan digunakan endpoint, tetapi tidak tercantum dalam ringkasan permission Refund pada API contract. Ringkasan API diperbarui; PAY-REFUND-020..022 sudah mencakup verifikasi exceptional transfer, proof, idempotency, dan duplicate cash-out.
 - Payout boundary konsisten: satu RefundPayout sukses per Refund; UNKNOWN menahan retry; retry hanya setelah FAILED; transfer eksternal tambahan menjadi RefundPayoutException VERIFIED dan bukan payout canonical kedua. Tidak ada perubahan pada Finance canonical source definitions.
 - Perubahan specification-only. Tidak ada runtime, Prisma, SQL migration, database, frontend, atau test execution. Audit inventory tidak dinaikkan; Docs-First global sign-off belum diberikan.
+
+
+### Finance reporting source/date-basis cross-audit — 11 Desember 2026
+
+- Transaction Specification §16.1 memuat dua baris yang menduplikasi RefundPayout cash-out dan belum memiliki baris date-basis tersendiri untuk exceptional refund cash-out, walaupun API/report model sudah menghitung `RefundPayoutException VERIFIED` secara terpisah. Tabel metrik dikonsolidasikan menjadi recognized refund outflow (`RefundPayout.paid_at`), exceptional refund cash-out (`RefundPayoutException.transferred_at`), dan PaymentException return cash-out (`PaymentExceptionResolution.resolved_at`).
+- FIN-OVERVIEW-003 kini mengecualikan seluruh non-successful RefundPayoutAttempt state (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE) dan menampilkan RefundPayoutException VERIFIED serta RETURN_FUNDS finalized pada metrik terpisah.
+- FIN-REPORT-002 kini mencakup date basis setiap metrik termasuk RefundPayoutException.transferred_at, PaymentExceptionResolution.resolved_at, PaymentException.received_at/current status, dan PaymentObligation due-date basis; export date_basis_snapshot harus mempertahankan definisi tersebut.
+- Tidak ada perubahan Finance source of truth, report API surface, authorization, atau runtime. Perubahan specification-only; tidak ada Prisma/migration/database/frontend/test execution. Audit inventory tidak dinaikkan dan Docs-First global sign-off belum diberikan.
