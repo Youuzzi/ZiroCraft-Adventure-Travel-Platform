@@ -54,17 +54,19 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 10. PaymentObligation.
 11. PaymentException rows, urut UUID menaik bila lebih dari satu.
 12. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
-13. PaymentSubmission.
-14. PaymentTransaction.
-15. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
-16. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
-17. PaymentAllocationAdjustment rows/batch yang sudah ada, setelah allocation sumber dikunci.
-18. Refund dan refund source rows.
-19. RefundPayoutAttempt dan RefundPayout rows. ReconciliationRecord rows yang terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
-20. TripExecution (existing row, atau insert di dalam transaksi start).
-21. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-22. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
-23. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+13. PaymentSubmission (hanya generic manual-payment extension).
+14. PaymentInstruction/provider-reference claim, bila use case memvalidasi atau mengakui instruksi provider.
+15. PaymentTransaction, urut UUID menaik bila lebih dari satu.
+16. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
+17. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+18. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
+19. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
+20. PaymentAllocationAdjustment batch/rows terkait, setelah Refund dan source reservation dikunci.
+21. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu; ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik, statement-line unique key diklaim pada transaksi yang sama.
+22. TripExecution (existing row, atau insert di dalam transaksi start).
+23. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+24. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
+25. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
 
 ### 2.3 Urutan lock khusus Legal Hold dan Retention
 
