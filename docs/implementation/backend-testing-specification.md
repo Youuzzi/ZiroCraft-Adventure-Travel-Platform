@@ -1279,6 +1279,7 @@ Seluruh ID pada bagian ini adalah acceptance specification untuk mengisi traceab
 - **CMS-PUB-004 — AuditEvent or publication Outbox insert failure rolls back owner/revision pointer changes atomically.:** AuditEvent or publication Outbox insert failure rolls back owner/revision pointer changes atomically.
 - **CMS-PUB-005 — Unpublish stops public exposure after cache invalidation while retaining published revision and history.:** Unpublish stops public exposure after cache invalidation while retaining published revision and history.
 - **CMS-PUB-006 — Publication commits even if downstream cache consumer fails:** Publication commits even if downstream cache consumer fails; durable Outbox retry eventually repairs cache without republishing or duplicate side effects.
+- **CMS-PUB-007 — Public CMS response DTO allowlist:** Public Site/Page/Team list/detail return only documented published projection fields and safe PublicMediaRef; no draft/private contact/PII, MediaAsset ID, storage key, object version, provider object ID, archive locator, or raw bucket URL leaks.
 
 ### CMS-SITE — acceptance scenarios
 - **CMS-SITE-001 — Editing Navigation/FAQ source records alone does not change GET /public/site before SiteConfiguration publication.:** Editing Navigation/FAQ source records alone does not change GET /public/site before SiteConfiguration publication.
