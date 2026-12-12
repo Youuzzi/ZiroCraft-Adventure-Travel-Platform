@@ -120,9 +120,11 @@ BEGIN
     IF NOT scanner_actor THEN
       RAISE EXCEPTION 'MediaAsset scan state requires the dedicated scanner identity';
     END IF;
-    IF OLD.scan_status <> 'PENDING_SCAN'
-       OR NEW.scan_status NOT IN ('CLEAN', 'REJECTED', 'QUARANTINED') THEN
-      RAISE EXCEPTION 'MediaAsset scanner result is terminal and immutable';
+    IF NOT (
+      (OLD.scan_status = 'PENDING_SCAN' AND NEW.scan_status IN ('CLEAN', 'REJECTED', 'QUARANTINED'))
+      OR (OLD.scan_status = 'CLEAN' AND NEW.scan_status IN ('REJECTED', 'QUARANTINED'))
+    ) THEN
+      RAISE EXCEPTION 'MediaAsset scanner result transition is not allowed';
     END IF;
     IF NEW.scan_status = 'CLEAN'
        AND (NEW.storage_object_version IS NULL OR NEW.scanned_at IS NULL
