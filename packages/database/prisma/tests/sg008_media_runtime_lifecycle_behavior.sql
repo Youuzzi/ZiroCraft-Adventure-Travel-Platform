@@ -17,6 +17,18 @@ GRANT UPDATE (public_delivery_blocked_at) ON media_assets TO media_delivery_mana
 GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
   ON media_assets TO media_cleanup_worker;
 
+DO $scanner_privileges$
+BEGIN
+  IF NOT has_table_privilege('media_scanner', 'outbox_messages', 'SELECT')
+     OR NOT has_table_privilege('media_scanner', 'outbox_messages', 'INSERT')
+     OR NOT has_table_privilege('media_scanner', 'audit_events', 'INSERT')
+     OR NOT has_column_privilege('media_scanner', 'outbox_messages', 'lease_owner', 'UPDATE')
+     OR NOT has_column_privilege('media_scanner', 'media_assets', 'scan_status', 'UPDATE') THEN
+    RAISE EXCEPTION 'Dedicated media scanner role is missing a required least-privilege grant';
+  END IF;
+END;
+$scanner_privileges$;
+
 SELECT gen_random_uuid() AS asset_id \gset
 INSERT INTO media_assets (
   id, storage_key, original_filename, mime_type, size_bytes, checksum,
