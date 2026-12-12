@@ -13,11 +13,12 @@ export interface IdentityDeliveryEnvelope {
 export function sealIdentityDeliveryPayload(
   payload: { recipient: string; template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET'; token: string; expiresAt: string },
 ): IdentityDeliveryEnvelope {
-  const encodedKey = process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY;
-  const keyId = process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_ID?.trim();
-  if (!encodedKey || !keyId || keyId.length > 80) {
-    throw new Error('Identity delivery encryption key and key ID must be configured');
+  const keyId = process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION ?? 'v1';
+  if (keyId !== 'v1' && keyId !== 'v2') {
+    throw new Error('IDENTITY_DELIVERY_ACTIVE_KEY_VERSION must be v1 or v2');
   }
+  const encodedKey = process.env[`IDENTITY_DELIVERY_ENCRYPTION_KEY_${keyId.toUpperCase()}`];
+  if (!encodedKey) throw new Error(`Identity delivery encryption key ${keyId} must be configured`);
   const key = Buffer.from(encodedKey, 'base64');
   if (key.length !== 32) {
     throw new Error('IDENTITY_DELIVERY_ENCRYPTION_KEY must be a base64-encoded 32-byte key');
