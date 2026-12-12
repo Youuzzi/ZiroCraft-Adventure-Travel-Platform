@@ -205,6 +205,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     expect(JSON.stringify(supersededReset[0]?.payload)).not.toContain(firstToken);
     await expect(first.confirmPasswordReset(firstToken, 'ResetPassword#2026!', context())).rejects.toThrow();
     const delivery = decryptPayload(deliveries[0]!.payload);
+    const activeResetHash = createHash('sha256').update(delivery.token, 'utf8').digest('hex');
 
     await expect(first.confirmPasswordReset(delivery.token, 'ResetPassword#2026!', context('not-an-ip'))).rejects.toThrow();
     const rolledBack = await firstDb.$queryRaw<Array<{ password_hash: string; consumed_at: Date | null; revoked_at: Date | null }>>`
@@ -212,7 +213,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       FROM users u
       INNER JOIN password_reset_tokens t ON t.user_id = u.id
       INNER JOIN sessions s ON s.user_id = u.id
-      WHERE u.id = ${userId}::uuid
+      WHERE u.id = ${userId}::uuid AND t.token_hash = ${activeResetHash}
     `;
     expect(rolledBack[0]?.password_hash).toBe('!');
     expect(rolledBack[0]?.consumed_at).toBeNull();
@@ -228,7 +229,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       FROM users u
       INNER JOIN password_reset_tokens t ON t.user_id = u.id
       INNER JOIN sessions s ON s.user_id = u.id
-      WHERE u.id = ${userId}::uuid
+      WHERE u.id = ${userId}::uuid AND t.token_hash = ${activeResetHash}
     `;
     expect(finalState[0]?.password_hash).not.toBe('!');
     expect(finalState[0]?.consumed_at).not.toBeNull();
