@@ -2,7 +2,7 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status: kontrak endpoint tetap belum tersedia pada `main`. PR #116 branch sekarang mengimplementasikan controller, DTO, permission guard, idempotency, CrewProfile locking, AuditEvent, dan unit tests untuk empat endpoint roster SG-004; exact-head CI #2322 SUCCESS on `e4edd132776fc5221a642d3ca768282f655c4452`. Admin UI, CrewProfile CRUD/deactivation runtime, PostgreSQL integration tests, dan OpenAPI belum tersedia pada `main`.
+> Status: kontrak endpoint tetap belum tersedia pada `main`. PR #116 branch sekarang mengimplementasikan controller, DTO, permission guard, idempotency, CrewProfile locking, AuditEvent, dan unit tests untuk empat endpoint roster SG-004; exact-head CI #2322 SUCCESS on `e4edd132776fc5221a642d3ca768282f655c4452`. PR #116 branch now implements CrewProfile list/create/update/deactivate with optimistic version, idempotency, profile-row locking, active-roster deactivation guard, and AuditEvent. Private-contact read endpoint, Admin UI, PostgreSQL integration tests, and OpenAPI remain pending.
 
 ## 1. Prinsip
 
@@ -75,11 +75,11 @@ OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan
 
 | Metode & path | Permission | Permintaan | Respons / invariant |
 |---|---|---|---|
-| GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
+| GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone omitted; pagination capped at 100 |
 | GET `/admin/crew/{crewProfileId}/private-contact` | `crew.pii.read` | `departureId`, `reason` | Private phone hanya jika CrewProfile terhubung ke roster aktif pada Departure dalam scope; AuditEvent wajib; tidak ada akses kontak massal |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; tidak membuat User |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | `Idempotency-Key`, mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
-| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED hanya jika tidak ada DepartureCrewRosterEntry aktif yang masih mereferensikan profil; tidak ada cascade atau mutasi CrewAssignment |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE only if no DepartureCrewRosterEntry references the profile; profile row lock serializes against roster mutations; tidak ada cascade atau mutasi CrewAssignment |
 
 ### 4.2 Roster kru Departure — SG-004
 
@@ -288,7 +288,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi schema/migration dan Admin API CRUD roster kini ada pada PR #116 branch; Admin UI dan CrewProfile management endpoints masih belum tersedia. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
+SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi schema/migration, roster CRUD, and CrewProfile list/create/update/deactivate APIs now exist on PR #116 branch; private-contact read and Admin UI remain pending. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
 
 
 ## 12. Finance attachment binary read and archive resolution
