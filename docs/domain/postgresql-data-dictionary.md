@@ -421,7 +421,7 @@ For integrity, add UNIQUE (id, media_asset_id) on archive rows and a composite F
 
 - Existing-table target columns are now explicitly labeled for `booking_cancellation_requests` (`scope_type`, `participant_id`), `refunds` (`booking_participant_id`, `refund_policy_snapshot_id`, and legacy-nullable `payment_transaction_id`), `booking_participants.registered_address_ciphertext`, `expenses` void metadata, `finance_adjustments` reversal/idempotency, and `audit_events` system-actor identity.
 - Direct Prisma inspection confirms these target columns are not present in current `main`; they must not be interpreted as implemented merely because the containing baseline table exists.
-- Kolom dan relasi M2E/M3E/M3F telah berada pada `main` sejak PR #128 merged. Completion-audit fixes pada PR #129 tidak mengubah baseline model inti, tetapi memperkuat API, audit provenance, dan acceptance evidence.
+- Kolom dan relasi M2E/M3E/M3F berada pada `main` sejak PR #128; PR #129 melengkapi private-contact, Departure History snapshot, Expense void provenance, FinanceAdjustment source guards, audit request context, dan multi-connection evidence.
 
 
 
