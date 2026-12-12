@@ -106,13 +106,32 @@ CREATE TABLE reconciliation_reversals (
 CREATE INDEX reconciliation_reversals_created_idx ON reconciliation_reversals(created_at DESC);
 
 CREATE FUNCTION guard_reconciliation_record_insert()
-RETURNS trigger LANGUAGE plpgsql AS $func$
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $func$
 DECLARE
   v_amount NUMERIC(14,2);
   v_currency CHAR(3);
   v_status TEXT;
   v_total NUMERIC(14,2);
 BEGIN
+  -- SYSTEM_IMPORT is authenticated by a dedicated PostgreSQL login, not a caller-supplied actor field.
+  IF NEW.creation_channel = 'SYSTEM_IMPORT' THEN
+    IF session_user <> 'finance_reconciliation_importer' THEN
+      RAISE EXCEPTION 'SYSTEM_IMPORT requires the dedicated finance reconciliation importer database identity';
+    END IF;
+    IF current_setting('app.finance_import_workload_id', true) IS DISTINCT FROM NEW.created_by_workload_id
+       OR current_setting('app.finance_import_batch_reference', true) IS DISTINCT FROM NEW.import_batch_reference
+       OR current_setting('app.finance_import_row_reference', true) IS DISTINCT FROM NEW.import_row_reference
+       OR current_setting('app.finance_import_payload_hash', true) IS DISTINCT FROM NEW.import_payload_hash THEN
+      RAISE EXCEPTION 'SYSTEM_IMPORT transaction provenance does not match the inserted reconciliation row';
+    END IF;
+  ELSIF session_user = 'finance_reconciliation_importer' THEN
+    RAISE EXCEPTION 'The importer database identity may only create SYSTEM_IMPORT reconciliation rows';
+  END IF;
+
   IF NEW.source_type = 'PAYMENT_TRANSACTION' THEN
     SELECT amount, currency INTO v_amount, v_currency
       FROM payment_transactions WHERE id = NEW.payment_transaction_id FOR UPDATE;
