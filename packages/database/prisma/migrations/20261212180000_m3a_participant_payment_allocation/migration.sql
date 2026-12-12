@@ -148,11 +148,6 @@ CREATE INDEX refund_policy_calculation_snapshots_booking_participant_idx
   ON refund_policy_calculation_snapshots (booking_id, booking_participant_id);
 
 ALTER TABLE refunds
-  DROP CONSTRAINT refunds_payment_obligation_id_fkey,
-  ADD CONSTRAINT refunds_obligation_booking_currency_fkey
-    FOREIGN KEY (payment_obligation_id, booking_id, currency)
-    REFERENCES payment_obligations(id, booking_id, currency)
-    ON UPDATE RESTRICT ON DELETE RESTRICT,
   ALTER COLUMN payment_transaction_id DROP NOT NULL,
   ADD COLUMN booking_participant_id UUID,
   ADD COLUMN refund_policy_snapshot_id UUID,
