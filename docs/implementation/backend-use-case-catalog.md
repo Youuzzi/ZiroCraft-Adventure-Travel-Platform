@@ -12,6 +12,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 - **Provider**: sistem eksternal, hanya bila integrasi provider benar-benar diaktifkan.
 - Permission selalu diperiksa server-side. Role adalah konfigurasi pemetaan permission, bukan aturan domain.
 - Nama service di kolom tanggung jawab adalah nama konseptual yang boleh disesuaikan saat implementasi; kontrak ownership dan perilaku tidak boleh hilang.
+- IAM-012 (self-service password reset) serta invitation lifecycle terkait kini memiliki migration/runtime, encrypted outbox delivery, CSRF/session binding untuk mutasi Admin, dan PostgreSQL concurrency/rollback tests melalui PR #131. IAM-011 First Owner bootstrap tetap deployment command terpisah dan belum diimplementasikan.
 
 ## 2. API bootstrap, Health, dan Database
 
