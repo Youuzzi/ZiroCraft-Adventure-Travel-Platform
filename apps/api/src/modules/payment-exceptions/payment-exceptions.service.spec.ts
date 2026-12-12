@@ -20,7 +20,7 @@ const exception = {
 const attempt = {
   id: attemptId, payment_exception_id: exceptionId, attempt_number: 1,
   intended_amount: '50.00', currency: 'IDR', status: 'PENDING',
-  external_reference: null, successful_resolution_id: null,
+  external_reference: null, successful_resolution_id: null, attempted_at: new Date(Date.now() - 60_000),
 };
 
 function setup(queryHandler: (sql: string) => unknown[]) {
