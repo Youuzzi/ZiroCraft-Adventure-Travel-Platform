@@ -138,7 +138,7 @@ export class MediaImageProcessingGateway {
     if (response.status >= 300 && response.status < 400) {
       throw new ServiceUnavailableException({ code: 'MEDIA_IMAGE_PROCESSING_REDIRECT_REJECTED' });
     }
-    if (!response.ok) throw new ServiceUnavailableException({ code: 'MEDIA_IMAGE_PROCESSING_REQUEST_FAILED' });
+    if (!response.ok) throw new ServiceUnavailableException({ code: 'MEDIA_IMAGE_PROCESSING_HTTP_' + response.status });
     try {
       return await response.json() as T;
     } catch {
