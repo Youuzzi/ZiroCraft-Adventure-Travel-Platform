@@ -244,7 +244,12 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       expect(received).toHaveLength(1);
       expect(received[0]?.authorization).toBe('Bearer m2b-test-provider-key');
       expect(received[0]?.idempotencyKey).toBe(outbox.id);
-      expect(received[0]?.body).toEqual({\n        to: expectedPayload.recipient,\n        template: expectedPayload.template,\n        token: expectedPayload.token,\n        expiresAt: expectedPayload.expiresAt,\n      });
+      expect(received[0]?.body).toEqual({
+        to: expectedPayload.recipient,
+        template: expectedPayload.template,
+        token: expectedPayload.token,
+        expiresAt: expectedPayload.expiresAt,
+      });
       const deliveryRows = await firstDb.$queryRaw<Array<{ status: string; provider_reference: string; attempt_status: string }>>`
         SELECT d.status, d.provider_reference, a.status AS attempt_status
         FROM notification_deliveries d
