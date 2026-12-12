@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { MediaDeliveryDatabase } from './media-delivery.database.js';
+import type { OnModuleDestroy } from '@nestjs/common';
+import { MediaPublicReadDatabase } from './media-public-read.database.js';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import type { PublicMediaVariantProfile } from './media-public-delivery.gateway.js';
 
@@ -10,11 +11,15 @@ interface EligibleMediaVariantRow {
 export interface PublicMediaRef { url: string; usageRole: string; altText: string | null; caption: string | null; }
 
 @Injectable()
-export class MediaDeliveryService {
+export class MediaDeliveryService implements OnModuleDestroy {
   constructor(
-    private readonly database: MediaDeliveryDatabase,
+    private readonly database: MediaPublicReadDatabase,
     private readonly gateway: MediaPublicDeliveryGateway,
   ) {}
+
+  async onModuleDestroy(): Promise<void> {
+    await this.database.disconnect();
+  }
 
   async resolveCmsPageMedia(input: {
     pageRevisionId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
@@ -111,8 +116,8 @@ export class MediaDeliveryService {
   }
 
   private async ensureDatabase(): Promise<void> {
-    const url = process.env.MEDIA_DELIVERY_DATABASE_URL?.trim();
-    if (!url) throw new ServiceUnavailableException({ code: 'MEDIA_DELIVERY_DATABASE_NOT_CONFIGURED' });
+    const url = process.env.MEDIA_PUBLIC_READ_DATABASE_URL?.trim();
+    if (!url) throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_READ_DATABASE_NOT_CONFIGURED' });
     await this.database.connect(url);
   }
 
