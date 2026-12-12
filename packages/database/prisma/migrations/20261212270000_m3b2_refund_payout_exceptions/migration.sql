@@ -389,7 +389,7 @@ END;
 $func$;
 CREATE TRIGGER refund_payout_attempt_initial_state_guard
   BEFORE INSERT ON refund_payout_attempts
-  FOR EACH ROW EXECUTE FUNCTION prevent_direct_external_duplicate_attempt_insert();
+  FOR EACH ROW EXECUTE FUNCTION prevent_non_pending_refund_payout_attempt_insert();
 
 CREATE FUNCTION prevent_refund_payout_attempt_delete()
 RETURNS trigger LANGUAGE plpgsql AS $func$
