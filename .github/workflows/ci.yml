@@ -109,17 +109,23 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'chore/rush-pnpm-monorepo'
         env:
           HEAD_REF: ${{ github.head_ref }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --binary -- common/scripts common/config/rush/pnpm-lock.yaml > /tmp/rush-generated.patch
           git fetch origin "${HEAD_REF}"
-          git checkout -B "${HEAD_REF}" "origin/${HEAD_REF}"
-          git apply /tmp/rush-generated.patch
+          git fetch origin main
+          BRANCH_SHA=$(git rev-parse "origin/${HEAD_REF}")
+          MAIN_SHA=$(git rev-parse origin/main)
+          if [ "${BRANCH_SHA}" != "${EXPECTED_HEAD}" ]; then
+            echo "PR branch moved during CI; refusing to update generated files."
+            exit 1
+          fi
           git add common/scripts common/config/rush/pnpm-lock.yaml
           if git diff --cached --quiet; then
             echo "Rush-generated files are already current."
             exit 0
           fi
-          git commit -m "chore(tooling): commit Rush-generated scripts and lockfile"
-          git push origin "HEAD:${HEAD_REF}"
+          TREE_SHA=$(git write-tree)
+          COMMIT_SHA=$(printf '%s\n' "chore(tooling): commit Rush-generated scripts and lockfile" | git commit-tree "${TREE_SHA}" -p "${BRANCH_SHA}" -p "${MAIN_SHA}")
+          git push origin "${COMMIT_SHA}:refs/heads/${HEAD_REF}"
