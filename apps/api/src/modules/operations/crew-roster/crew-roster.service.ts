@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
@@ -402,7 +403,7 @@ export class CrewRosterService {
       throw new NotFoundException({ code: 'CREW_PROFILE_NOT_FOUND' });
     }
     if (requireActive && profile.status !== 'ACTIVE') {
-      throw new ConflictException({
+      throw new UnprocessableEntityException({
         code: 'CREW_NOT_ASSIGNABLE',
         message: 'Only active CrewProfile records can be rostered',
       });
