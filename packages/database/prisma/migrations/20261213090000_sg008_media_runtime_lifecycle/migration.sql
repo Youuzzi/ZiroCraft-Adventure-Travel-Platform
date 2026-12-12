@@ -14,6 +14,7 @@ END;
 $roles$;
 
 ALTER TABLE media_assets
+  ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT now(),
   ADD COLUMN storage_object_version VARCHAR(500),
   ADD COLUMN scanned_at TIMESTAMPTZ(6),
   ADD COLUMN scan_engine VARCHAR(120),
@@ -70,6 +71,19 @@ DECLARE
   cleanup_actor BOOLEAN := current_user = 'media_cleanup_worker'
     OR pg_has_role(current_user, 'media_cleanup_worker', 'member');
 BEGIN
+  IF NEW.storage_object_version IS DISTINCT FROM OLD.storage_object_version
+     OR NEW.scan_status IS DISTINCT FROM OLD.scan_status
+     OR NEW.scanned_at IS DISTINCT FROM OLD.scanned_at
+     OR NEW.scan_engine IS DISTINCT FROM OLD.scan_engine
+     OR NEW.scan_engine_version IS DISTINCT FROM OLD.scan_engine_version
+     OR NEW.scan_result_code IS DISTINCT FROM OLD.scan_result_code
+     OR NEW.public_delivery_blocked_at IS DISTINCT FROM OLD.public_delivery_blocked_at
+     OR NEW.storage_delete_reserved_at IS DISTINCT FROM OLD.storage_delete_reserved_at
+     OR NEW.storage_delete_started_at IS DISTINCT FROM OLD.storage_delete_started_at
+     OR NEW.storage_deleted_at IS DISTINCT FROM OLD.storage_deleted_at THEN
+    NEW.updated_at := clock_timestamp();
+  END IF;
+
   IF OLD.storage_object_version IS NOT NULL
      AND NEW.storage_object_version IS DISTINCT FROM OLD.storage_object_version THEN
     RAISE EXCEPTION 'MediaAsset storage object version is immutable once pinned';
