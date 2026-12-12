@@ -2,7 +2,7 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status: kontrak endpoint tetap belum tersedia pada `main`. PR #116 branch sekarang mengimplementasikan controller, DTO, permission guard, idempotency, CrewProfile locking, AuditEvent, dan unit tests untuk empat endpoint roster SG-004; exact-head CI masih pending. Admin UI, CrewProfile CRUD/deactivation runtime, PostgreSQL integration tests, dan OpenAPI belum tersedia pada `main`.
+> Status: kontrak endpoint tetap belum tersedia pada `main`. PR #116 branch sekarang mengimplementasikan controller, DTO, permission guard, idempotency, CrewProfile locking, AuditEvent, dan unit tests untuk empat endpoint roster SG-004; exact-head CI #2322 SUCCESS on `e4edd132776fc5221a642d3ca768282f655c4452`. Admin UI, CrewProfile CRUD/deactivation runtime, PostgreSQL integration tests, dan OpenAPI belum tersedia pada `main`.
 
 ## 1. Prinsip
 
