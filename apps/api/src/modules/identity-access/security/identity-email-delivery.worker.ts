@@ -106,7 +106,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         WITH candidates AS (
           SELECT id FROM outbox_messages
           WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
-            AND status IN ('PENDING', 'RETRY')
+            AND status IN ('PENDING', 'RETRY_WAIT')
             AND available_at <= NOW()
             AND (lease_until IS NULL OR lease_until <= NOW())
           ORDER BY available_at, created_at
@@ -122,6 +122,10 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
       `;
       for (const message of claimed) {
+        await this.prisma.$executeRaw\`
+          UPDATE notification_deliveries SET status = 'PROCESSING', updated_at = NOW()
+          WHERE outbox_message_id = ${message.id}::uuid AND status IN ('PENDING', 'RETRY_WAIT')
+        \`;
         await this.deliver(message, configuration.url, configuration.apiKey);
       }
     } finally {
@@ -183,7 +187,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         await tx.$executeRaw`
           INSERT INTO notification_delivery_attempts (
             notification_delivery_id, attempt_number, status, provider_reference, attempted_at
-          ) VALUES (${deliveryId}::uuid, ${message.attempt_count}, 'DELIVERED', ${providerReference}, NOW())
+          ) VALUES (${deliveryId}::uuid, ${message.attempt_count}, 'SUCCEEDED', ${providerReference}, NOW())
         `;
       });
     } catch (error) {
@@ -194,7 +198,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         const deadLetter = message.attempt_count >= 8;
         const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
         await tx.$executeRaw`
-          UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY'},
+          UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
             available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),
             lease_owner = NULL, lease_until = NULL, last_error = ${errorCode},
             dead_lettered_at = CASE WHEN ${deadLetter} THEN NOW() ELSE NULL END
@@ -202,7 +206,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         `;
         if (deliveryId) {
           await tx.$executeRaw`
-            UPDATE notification_deliveries SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY'}, updated_at = NOW()
+            UPDATE notification_deliveries SET status = ${deadLetter ? 'FAILED' : 'RETRY_WAIT'}, updated_at = NOW()
             WHERE id = ${deliveryId}::uuid
           `;
           await tx.$executeRaw`
@@ -210,7 +214,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
               notification_delivery_id, attempt_number, status, error_code, attempted_at, next_attempt_at
             ) VALUES (
               ${deliveryId}::uuid, ${message.attempt_count},
-              ${deadLetter ? 'DEAD_LETTER' : 'RETRY'}, ${errorCode}, NOW(),
+              ${'FAILED'}, ${errorCode}, NOW(),
               CASE WHEN ${deadLetter} THEN NULL ELSE NOW() + (${delaySeconds} * INTERVAL '1 second') END
             )
           `;
