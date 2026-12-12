@@ -401,7 +401,12 @@ export class IdentityLifecycleService {
     return key;
   }
   private async lockIdempotency(tx: IdentityTransaction, scope: string, key: string): Promise<void> {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))`;
+    await tx.$queryRaw<Array<{ locked: number }>>`
+      WITH lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))
+      )
+      SELECT 1::int AS locked FROM lock
+    `;
   }
   private async findIdempotency(tx: IdentityTransaction, scope: string, key: string, requestHash: string): Promise<IdempotencyRow | null> {
     const rows = await tx.$queryRaw<IdempotencyRow[]>`
