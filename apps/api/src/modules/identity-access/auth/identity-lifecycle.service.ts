@@ -77,7 +77,7 @@ export class IdentityLifecycleService {
     return this.prisma.$transaction(async (tx) => {
       await this.lockIdempotency(tx, scope, idempotencyKey);
       const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
-      if (replay) return this.readUser(tx, replay.response_reference);
+      if (replay) return this.readInvitation(tx, replay.response_reference);
 
       const existing = await tx.$queryRaw<IdentityUserRow[]>\`
         SELECT id, email, normalized_email, display_name, status
@@ -90,6 +90,7 @@ export class IdentityLifecycleService {
       const users = await tx.$queryRaw<IdentityUserRow[]>\`
         INSERT INTO users (email, normalized_email, display_name, password_hash, status, created_at, updated_at)
         VALUES (${email}, ${normalizedEmail}, ${displayName}, '!', 'INVITED', NOW(), NOW())
+        ON CONFLICT (normalized_email) DO NOTHING
         RETURNING id, email, normalized_email, display_name, status
       \`;
       const user = users[0];
@@ -109,7 +110,7 @@ export class IdentityLifecycleService {
         reason,
         metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
       });
-      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.id);
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, issued.id);
       return { id: user.id, email: user.email, displayName: user.display_name, status: user.status, invitationExpiresAt: issued.expiresAt };
     });
   }
@@ -142,7 +143,7 @@ export class IdentityLifecycleService {
         userAgent: context.userAgent, reason: reason.trim(),
         metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
       });
-      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.id);
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, issued.id);
       return { id: user.id, email: user.email, status: user.status, invitationExpiresAt: issued.expiresAt };
     });
   }
