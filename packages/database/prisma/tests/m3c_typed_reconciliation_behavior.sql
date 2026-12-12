@@ -74,6 +74,26 @@ DECLARE
   v_idem5 UUID := gen_random_uuid();
   v_idem6 UUID := gen_random_uuid();
   v_idem7 UUID := gen_random_uuid();
+  v_idem8 UUID := gen_random_uuid();
+  v_idem9 UUID := gen_random_uuid();
+  v_idem10 UUID := gen_random_uuid();
+  v_idem11 UUID := gen_random_uuid();
+  v_return_idem UUID := gen_random_uuid();
+  v_refund_id UUID := gen_random_uuid();
+  v_payout_source UUID := gen_random_uuid();
+  v_refund_attempt UUID := gen_random_uuid();
+  v_verified_exception UUID := gen_random_uuid();
+  v_pending_refund_id UUID := gen_random_uuid();
+  v_pending_attempt UUID := gen_random_uuid();
+  v_pending_exception UUID := gen_random_uuid();
+  v_return_booking UUID := gen_random_uuid();
+  v_return_obligation UUID := gen_random_uuid();
+  v_payment_exception UUID := gen_random_uuid();
+  v_return_attempt UUID := gen_random_uuid();
+  v_return_resolution UUID := gen_random_uuid();
+  v_match_payout UUID := gen_random_uuid();
+  v_match_exception UUID := gen_random_uuid();
+  v_match_return UUID := gen_random_uuid();
   v_caught BOOLEAN;
   v_count BIGINT;
 BEGIN
@@ -94,6 +114,83 @@ BEGIN
     100.00, 'IDR', NOW(), v_actor
   );
 
+  -- Additional typed canonical sources are seeded with their FK ancestry bypassed;
+  -- their source eligibility checks run normally when reconciliation rows are inserted.
+  INSERT INTO refunds(
+    id, booking_id, payment_obligation_id, requested_by_type, requested_by_user_id,
+    requested_amount, approved_amount, currency, reason, status, requested_at,
+    decided_by_user_id, decided_at, decision_reason
+  ) VALUES
+    (v_refund_id, gen_random_uuid(), v_obligation, 'BOOKER', v_actor, 40.00, 40.00,
+     'IDR', 'M3C canonical payout source', 'PAID', NOW(), v_actor, NOW(), 'Fixture approved'),
+    (v_pending_refund_id, gen_random_uuid(), v_obligation, 'BOOKER', v_actor, 20.00, 20.00,
+     'IDR', 'M3C pending exception source', 'PAID', NOW(), v_actor, NOW(), 'Fixture approved');
+
+  INSERT INTO refund_payouts(
+    id, refund_id, payout_sequence, amount, currency, payout_reference,
+    proof_media_asset_id, paid_at, recorded_by_user_id
+  ) VALUES (
+    v_payout_source, v_refund_id, 1, 40.00, 'IDR', 'M3C-PAYOUT-' || left(v_payout_source::text, 8),
+    gen_random_uuid(), NOW(), v_actor
+  );
+
+  INSERT INTO refund_payout_attempts(
+    id, refund_id, attempt_number, intended_amount, currency, status,
+    attempted_at, external_reference, initiated_by_user_id
+  ) VALUES
+    (v_refund_attempt, v_refund_id, 2, 20.00, 'IDR', 'EXTERNAL_DUPLICATE', NOW(), 'M3C-VERIFIED-DUP', v_actor),
+    (v_pending_attempt, v_pending_refund_id, 2, 20.00, 'IDR', 'EXTERNAL_DUPLICATE', NOW(), 'M3C-PENDING-DUP', v_actor);
+
+  INSERT INTO refund_payout_exceptions(
+    id, refund_id, payout_attempt_id, external_provider, settlement_account_reference,
+    external_transfer_reference, amount, currency, transferred_at, proof_media_asset_id,
+    status, reason, recorded_by_user_id, verified_by_user_id, verified_at
+  ) VALUES
+    (v_verified_exception, v_refund_id, v_refund_attempt, 'BANK_TEST', 'M3C-SETTLEMENT',
+     'M3C-VERIFIED-TRANSFER', 20.00, 'IDR', NOW(), gen_random_uuid(),
+     'VERIFIED', 'M3C verified duplicate cash-out', v_actor, v_actor, NOW()),
+    (v_pending_exception, v_pending_refund_id, v_pending_attempt, 'BANK_TEST', 'M3C-SETTLEMENT',
+     'M3C-PENDING-TRANSFER', 20.00, 'IDR', NOW(), NULL,
+     'PENDING_REVIEW', 'M3C pending duplicate cash-out', v_actor, NULL, NULL);
+
+  INSERT INTO payment_obligations(
+    id, booking_id, obligation_code, currency, amount_due, payment_plan, status
+  ) VALUES (
+    v_return_obligation, v_return_booking, 'M3C-RETURN-' || left(v_return_obligation::text, 8),
+    'IDR', 30.00, 'FULL', 'PAID'
+  );
+
+  INSERT INTO payment_exceptions(
+    id, booking_id, payment_obligation_id, provider_code, provider_event_reference,
+    payment_stage, expected_amount, received_amount, currency, provider_occurred_at,
+    exception_code, status, source_payload_hash
+  ) VALUES (
+    v_payment_exception, v_return_booking, v_return_obligation, 'BANK_TEST',
+    'M3C-RETURN-EVENT-' || left(v_payment_exception::text, 8), 'FULL', 30.00, 30.00,
+    'IDR', NOW(), 'DUPLICATE_PAYMENT', 'RESOLVED', repeat('d',64)
+  );
+
+  INSERT INTO payment_exception_return_payout_attempts(
+    id, payment_exception_id, attempt_number, intended_amount, currency, status,
+    external_reference, successful_resolution_id, attempted_at, initiated_by_user_id
+  ) VALUES (
+    v_return_attempt, v_payment_exception, 1, 30.00, 'IDR', 'SUCCEEDED',
+    'M3C-RETURN-TRANSFER', v_return_resolution, NOW(), v_actor
+  );
+
+  INSERT INTO idempotency_records(id, scope, idempotency_key, request_hash, response_reference)
+  VALUES (v_return_idem, 'm3c-test-resolution', 'return-' || v_return_idem::text,
+          repeat('e',64), v_return_resolution);
+
+  INSERT INTO payment_exception_resolutions(
+    id, payment_exception_id, payout_attempt_id, resolution_code, resolved_amount,
+    payout_reference, proof_media_asset_id, reason, resolved_by_user_id, idempotency_record_id
+  ) VALUES (
+    v_return_resolution, v_payment_exception, v_return_attempt, 'RETURN_FUNDS', 30.00,
+    'M3C-RETURN-TRANSFER', gen_random_uuid(), 'M3C finalized RETURN_FUNDS fixture',
+    v_actor, v_return_idem
+  );
+
   PERFORM set_config('session_replication_role', 'origin', true);
 
   INSERT INTO idempotency_records(id, scope, idempotency_key, request_hash, response_reference)
@@ -104,7 +201,11 @@ BEGIN
     (v_idem4, 'm3c-test', 'over-ceiling-' || v_idem4::text, repeat('4',64), gen_random_uuid()),
     (v_idem5, 'm3c-test', 'partial-reverse-' || v_idem5::text, repeat('5',64), gen_random_uuid()),
     (v_idem6, 'm3c-test', 'duplicate-line-' || v_idem6::text, repeat('6',64), gen_random_uuid()),
-    (v_idem7, 'm3c-test', 'post-reversal-over-' || v_idem7::text, repeat('7',64), gen_random_uuid());
+    (v_idem7, 'm3c-test', 'post-reversal-over-' || v_idem7::text, repeat('7',64), gen_random_uuid()),
+    (v_idem8, 'm3c-test', 'refund-payout-' || v_idem8::text, repeat('8',64), v_match_payout),
+    (v_idem9, 'm3c-test', 'refund-exception-' || v_idem9::text, repeat('9',64), v_match_exception),
+    (v_idem10, 'm3c-test', 'return-funds-' || v_idem10::text, repeat('a',64), v_match_return),
+    (v_idem11, 'm3c-test', 'pending-exception-' || v_idem11::text, repeat('b',64), gen_random_uuid());
 
   INSERT INTO reconciliation_records(
     id, source_type, payment_transaction_id, statement_provider,
@@ -203,6 +304,54 @@ BEGIN
     v_caught := true;
   END;
   IF NOT v_caught THEN RAISE EXCEPTION 'M3C post-reversal source ceiling was not enforced'; END IF;
+
+  -- Each of the other three typed canonical sources must be accepted at its own amount/currency.
+  INSERT INTO reconciliation_records(
+    id, source_type, refund_payout_id, statement_provider, settlement_account_reference,
+    statement_line_reference, reconciled_amount, currency, reconciled_at, reference_note,
+    creation_channel, reconciled_by_user_id, idempotency_record_id
+  ) VALUES (
+    v_match_payout, 'REFUND_PAYOUT', v_payout_source, 'BANK_TEST', 'M3C-SETTLEMENT',
+    'M3C-REFUND-PAYOUT-LINE', 40.00, 'IDR', NOW(), 'M3C successful refund payout match',
+    'ADMIN', v_actor, v_idem8
+  );
+
+  INSERT INTO reconciliation_records(
+    id, source_type, refund_payout_exception_id, statement_provider, settlement_account_reference,
+    statement_line_reference, reconciled_amount, currency, reconciled_at, reference_note,
+    creation_channel, reconciled_by_user_id, idempotency_record_id
+  ) VALUES (
+    v_match_exception, 'REFUND_PAYOUT_EXCEPTION', v_verified_exception, 'BANK_TEST', 'M3C-SETTLEMENT',
+    'M3C-REFUND-EXCEPTION-LINE', 20.00, 'IDR', NOW(), 'M3C verified exception cash-out match',
+    'ADMIN', v_actor, v_idem9
+  );
+
+  INSERT INTO reconciliation_records(
+    id, source_type, payment_exception_resolution_id, statement_provider, settlement_account_reference,
+    statement_line_reference, reconciled_amount, currency, reconciled_at, reference_note,
+    creation_channel, reconciled_by_user_id, idempotency_record_id
+  ) VALUES (
+    v_match_return, 'PAYMENT_EXCEPTION_RETURN', v_return_resolution, 'BANK_TEST', 'M3C-SETTLEMENT',
+    'M3C-RETURN-FUNDS-LINE', 30.00, 'IDR', NOW(), 'M3C finalized return funds match',
+    'ADMIN', v_actor, v_idem10
+  );
+
+  -- PENDING_REVIEW is not a canonical cash-out source.
+  v_caught := false;
+  BEGIN
+    INSERT INTO reconciliation_records(
+      source_type, refund_payout_exception_id, statement_provider, settlement_account_reference,
+      statement_line_reference, reconciled_amount, currency, reconciled_at, reference_note,
+      creation_channel, reconciled_by_user_id, idempotency_record_id
+    ) VALUES (
+      'REFUND_PAYOUT_EXCEPTION', v_pending_exception, 'BANK_TEST', 'M3C-SETTLEMENT',
+      'M3C-PENDING-EXCEPTION-LINE', 20.00, 'IDR', NOW(), 'M3C pending exception must be rejected',
+      'ADMIN', v_actor, v_idem11
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_caught := true;
+  END;
+  IF NOT v_caught THEN RAISE EXCEPTION 'M3C accepted a PENDING_REVIEW RefundPayoutException source'; END IF;
 
   -- Both canonical match and reversal facts are immutable.
   v_caught := false;
