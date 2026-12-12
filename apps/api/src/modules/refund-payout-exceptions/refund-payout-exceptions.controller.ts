@@ -23,13 +23,18 @@ export class RefundPayoutExceptionsController {
   constructor(private readonly exceptions: RefundPayoutExceptionsService) {}
 
   @Get()
+  @Header('Cache-Control', 'no-store')
   @RequirePermissions('payment.refund.payout.exception.read')
   list(
     @Param('refundId', ParseUUIDPipe) refundId: string,
-    @Query('limit') limit?: string,
-    @Query('offset') offset?: string,
+    @Query('limit') limit: string | undefined,
+    @Query('offset') offset: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
   ) {
-    return this.exceptions.list(refundId, Number(limit ?? 50), Number(offset ?? 0));
+    return this.exceptions.list(
+      refundId, Number(limit ?? 50), Number(offset ?? 0), user.userId, auditRequestContext(request),
+    );
   }
 
   @Post()
