@@ -188,8 +188,8 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
       request.on('end', () => {
         received.push({
-          authorization: request.headers.authorization,
-          idempotencyKey: request.headers['x-idempotency-key'],
+          authorization: typeof request.headers.authorization === 'string' ? request.headers.authorization : undefined,
+          idempotencyKey: typeof request.headers['x-idempotency-key'] === 'string' ? request.headers['x-idempotency-key'] : undefined,
           body: JSON.parse(body) as DeliveryPayload,
         });
         response.writeHead(200, { 'content-type': 'application/json' });
