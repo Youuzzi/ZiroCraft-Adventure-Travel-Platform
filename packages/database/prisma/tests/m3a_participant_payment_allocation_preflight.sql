@@ -27,3 +27,8 @@ FROM booking_participants bp
 JOIN bookings b ON b.id = bp.booking_id
 LEFT JOIN booking_price_snapshots ps ON ps.booking_id = b.id
 WHERE ps.id IS NULL;
+
+SELECT 'legacy_price_snapshot_lines_without_allocation_scope' AS check_name,
+       COUNT(*)::BIGINT AS affected_rows
+FROM booking_price_snapshot_lines
+WHERE allocation_scope IS NULL OR (allocation_scope = 'PARTICIPANT' AND participant_id IS NULL);
