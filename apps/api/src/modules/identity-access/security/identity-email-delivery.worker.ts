@@ -122,10 +122,10 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
       `;
       for (const message of claimed) {
-        await this.prisma.$executeRaw\`
+        await this.prisma.$executeRaw`
           UPDATE notification_deliveries SET status = 'PROCESSING', updated_at = NOW()
           WHERE outbox_message_id = ${message.id}::uuid AND status IN ('PENDING', 'RETRY_WAIT')
-        \`;
+        `;
         await this.deliver(message, configuration.url, configuration.apiKey);
       }
     } finally {
@@ -214,7 +214,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
               notification_delivery_id, attempt_number, status, error_code, attempted_at, next_attempt_at
             ) VALUES (
               ${deliveryId}::uuid, ${message.attempt_count},
-              ${'FAILED'}, ${errorCode}, NOW(),
+              'FAILED', ${errorCode}, NOW(),
               CASE WHEN ${deadLetter} THEN NULL ELSE NOW() + (${delaySeconds} * INTERVAL '1 second') END
             )
           `;
