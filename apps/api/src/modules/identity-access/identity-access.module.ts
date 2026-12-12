@@ -14,6 +14,8 @@ import { MfaEncryptionService } from './security/mfa-encryption.service.js';
 import { RateLimitService } from './security/rate-limit.service.js';
 import { TotpService } from './security/totp.service.js';
 import { IdentityEmailDeliveryWorker } from './security/identity-email-delivery.worker.js';
+import { CsrfTokenService } from './security/csrf-token.service.js';
+import { CsrfGuard } from './security/csrf.guard.js';
 
 @Module({
   controllers: [AuthController, MfaController, IdentityLifecycleController],
@@ -27,6 +29,8 @@ import { IdentityEmailDeliveryWorker } from './security/identity-email-delivery.
     RateLimitService,
     TotpService,
     IdentityEmailDeliveryWorker,
+    CsrfTokenService,
+    CsrfGuard,
     SessionAuthGuard,
     PermissionsGuard,
     StepUpGuard,
