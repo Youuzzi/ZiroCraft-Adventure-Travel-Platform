@@ -67,7 +67,7 @@ describe('CrewRosterService', () => {
 
   it('replays the first result for the same idempotency key and canonical payload', async () => {
     const hash = createHash('sha256')
-      .update(JSON.stringify({ crewProfileId, roleLabel: 'Guide', notes: null }))
+      .update(JSON.stringify({ crewProfileId, roleLabel: 'Guide', notes: null }) ?? 'null')
       .digest('hex');
     const { service, queryRaw, audit } = makeService((sql) => {
       if (sql.includes('INSERT INTO idempotency_records')) return [];
