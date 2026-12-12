@@ -150,11 +150,11 @@ BEGIN
   IF composite_foreign_key_count <> 32 THEN
     RAISE EXCEPTION 'expected 32 composite foreign keys after M2D, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 123 THEN
-    RAISE EXCEPTION 'expected 123 non-primary unique indexes after M2D, found %', unique_index_count;
+  IF unique_index_count <> 122 THEN
+    RAISE EXCEPTION 'expected 122 non-primary unique indexes after M2D, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 25 THEN
-    RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M2D, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 24 THEN
+    RAISE EXCEPTION 'expected 24 partial/expression unique indexes after M2D, found %', partial_or_expression_unique_count;
   END IF;
   IF operational_index_count <> 50 THEN
     RAISE EXCEPTION 'expected 50 operational indexes after M2A, found %', operational_index_count;
