@@ -85,6 +85,8 @@ BEGIN
   IF inserted_id IS DISTINCT FROM fixture.record_a THEN
     RAISE EXCEPTION 'M3C first concurrent insert returned an unexpected record';
   END IF;
+  -- Consume the terminal empty result before issuing COMMIT on this async connection.
+  PERFORM result.id FROM dblink_get_result('m3c_concurrent_a') AS result(id UUID);
 
   statement_sql := format(
     'INSERT INTO reconciliation_records (
@@ -116,6 +118,11 @@ BEGIN
   BEGIN
     SELECT id INTO inserted_id
     FROM dblink_get_result('m3c_concurrent_b') AS result(id UUID);
+  EXCEPTION WHEN OTHERS THEN
+    second_failed := true;
+  END;
+  BEGIN
+    PERFORM result.id FROM dblink_get_result('m3c_concurrent_b') AS result(id UUID);
   EXCEPTION WHEN OTHERS THEN
     second_failed := true;
   END;
