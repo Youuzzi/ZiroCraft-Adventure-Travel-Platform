@@ -1,6 +1,6 @@
 # Evaluasi dan Keputusan Teknologi
 
-> Status: Keputusan fondasi awal. PostgreSQL, Node.js, TypeScript, NestJS, PNPM Workspace, dan Prisma ORM 7 dipilih untuk fondasi awal. Kompatibilitas dan alur build akan dibuktikan melalui pemeriksaan repository dan CI sebelum implementasi domain dimulai.
+> Status: Keputusan fondasi teknologi diperbarui pada 12 Desember 2026. Repository menggunakan Microsoft Rush 5.182.1 sebagai monorepo orchestrator dengan PNPM 12.17.0 sebagai package manager, Node.js 26, TypeScript, NestJS 12, PostgreSQL 18.7, dan Prisma ORM 7. Rush configuration dan CI sedang divalidasi pada PR #120; keputusan tooling ini menggantikan rekomendasi PNPM Workspace tanpa Rush pada evaluasi awal.
 > Tanggal evaluasi: 4 Desember 2026.
 
 ## Tujuan
@@ -57,11 +57,9 @@ PNPM Workspace menyediakan workspace monorepo melalui `pnpm-workspace.yaml`, wor
 
 ### Penilaian untuk repository ini
 
-Rush akan bernilai ketika repository memiliki banyak aplikasi/package dengan dependency graph kompleks, kebutuhan build incremental/cache yang nyata, kebijakan dependency lintas banyak tim, atau workflow rilis package yang terkelola. Saat ini belum ada kebutuhan publikasi package independen atau banyak aplikasi yang membuat overhead Rush menjadi kebutuhan.
+Evaluasi awal 4 Desember 2026 memilih PNPM Workspace karena repository masih memiliki satu aplikasi API dan satu package database. Setelah Docs-First dan pemetaan dependency selesai, pengguna mengonfirmasi bahwa repository akan menggunakan Rush agar project graph, dependency policy, task execution, dan build ordering dikelola secara eksplisit sejak fase implementasi.
 
-PNPM Workspace sudah cukup untuk memisahkan aplikasi API dan package internal. Aturan dependency, lint, test, dan build dapat ditegakkan melalui konfigurasi repository dan CI. Task runner tambahan tidak perlu dipasang sebelum ada masalah orkestrasi yang terukur.
-
-**Keputusan:** gunakan PNPM Workspace sebagai fondasi awal. Jangan gunakan Rush pada saat ini. Evaluasi ulang hanya jika jumlah aplikasi/package, waktu build, atau kebutuhan tata kelola dependency menunjukkan batas nyata PNPM Workspace. Pemilihan ini tidak menghalangi migrasi ke Rush di masa depan.
+**Keputusan terkini (12 Desember 2026):** gunakan Microsoft Rush 5.182.1 bersama PNPM 12.17.0. Rush menjadi orchestrator tunggal untuk install, project graph, lint, typecheck, test, formatting, dan build. PNPM tetap menjadi package manager; Rush mem-pin dan mengelola instalasinya. Aktifkan PNPM workspaces melalui `common/config/rush/pnpm-config.json` (`useWorkspaces: true`), simpan lockfile di `common/config/rush/pnpm-lock.yaml`, dan gunakan `rush install`, `rush build`, serta custom bulk commands. Untuk command package-specific gunakan `rushx` dari folder project; untuk operasi PNPM yang memang diperlukan gunakan `rush-pnpm`, bukan `pnpm` langsung. Node.js dibatasi `>=26.0.0 <27.0.0`. PR #120 menjadi perubahan fondasi tooling dan CI wajib membuktikan konfigurasi ini sebelum dipakai sebagai baseline `main`.
 
 ## ORM dan akses data
 
@@ -124,12 +122,12 @@ Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa b
 
 ## Strategi build, kualitas, dan pengujian
 
-- PNPM menjadi satu-satunya package manager repository; patok versinya dan commit lockfile.
-- Gunakan filter workspace untuk menjalankan lint, typecheck, test, dan build pada package yang relevan.
+- PNPM 12.17.0 menjadi package manager tunggal, dikelola oleh Rush 5.182.1; versi Rush, PNPM, dan Node.js dipin dalam konfigurasi repository.
+- Rush menjadi satu-satunya orchestrator untuk install, dependency graph, lint, typecheck, test, format, dan build. Gunakan `rushx` untuk script package-specific dan `rush-pnpm` untuk operasi PNPM yang didukung.
 - Gunakan Vitest untuk unit test dan integration test awal.
 - Integration test menggunakan PostgreSQL sungguhan dengan versi yang sama seperti target deployment, bukan SQLite sebagai pengganti.
 - Gunakan Prettier dan sediakan `format:check` untuk pemeriksaan lokal. Workflow CI saat ini belum memiliki step format terpisah; CI aktif menjalankan lint, typecheck, unit/integration test yang tersedia, migration/catalog assertion, dan build. Jika format check diputuskan sebagai required CI gate, tambahkan step eksplisit dan verifikasi pada exact head sebelum menyebutnya aktif.
-- Tambahkan task runner atau build cache hanya jika durasi dan dependensi build sudah menunjukkan kebutuhan terukur.
+- Build cache remote tetap nonaktif sampai kebutuhan, provider, dan kredensialnya disetujui; Rush build graph/incremental execution dapat digunakan tanpa mengaktifkan cache remote.
 - Versi Node.js, PNPM, NestJS, Prisma, adapter, dan toolchain harus dipatok dan diperbarui secara terkontrol.
 
 ## Keputusan yang masih terbuka
