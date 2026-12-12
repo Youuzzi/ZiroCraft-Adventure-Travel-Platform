@@ -254,7 +254,8 @@ BEGIN
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
-     OR to_regclass('public.booking_cancellation_requests_one_active_per_booking_uq') IS NULL
+     OR to_regclass('public.booking_cancellation_requests_active_booking_uq') IS NULL
+     OR to_regclass('public.booking_cancellation_requests_active_participant_uq') IS NULL
      OR to_regclass('public.page_revisions_one_draft_per_page_uq') IS NULL
      OR to_regclass('public.private_trip_offers_one_accepted_per_request_uq') IS NULL THEN
     RAISE EXCEPTION 'one or more critical partial unique indexes are missing';
