@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { RefundProofStorageGateway } from './refund-proof-storage.gateway.js';
+import { MediaStorageGateway } from '../media/media-storage.gateway.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 interface IdempotencyRow { id: string; request_hash: string; response_reference: string; }
@@ -46,7 +46,7 @@ export class RefundPayoutExceptionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly storage: RefundProofStorageGateway,
+    private readonly storage: MediaStorageGateway,
   ) {}
 
   async list(refundId: string, limit = 50, offset = 0, actor: string, ctx: AuditRequestContext) {
