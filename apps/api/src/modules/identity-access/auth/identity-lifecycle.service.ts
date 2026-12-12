@@ -81,6 +81,7 @@ export class IdentityLifecycleService {
     const normalizedEmail = email.toLowerCase();
     const displayName = input.displayName?.trim() || email;
     const reason = input.reason.trim();
+    this.assertEmailDeliveryConfigured();
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.user.invite:${actorId}`;
     const requestHash = digest({ email: normalizedEmail, displayName, reason });
@@ -127,6 +128,7 @@ export class IdentityLifecycleService {
   }
 
   async resendInvitation(userId: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    this.assertEmailDeliveryConfigured();
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.user.invite.resend:${actorId}`;
     const requestHash = digest({ userId, reason: reason.trim() });
@@ -243,6 +245,7 @@ export class IdentityLifecycleService {
     const normalizedEmail = emailInput.trim().toLowerCase();
     const scopeDigest = createHmac('sha256', this.rateLimitKey()).update(normalizedEmail).digest('hex');
     const candidateToken = randomBytes(32).toString('base64url');
+    this.assertEmailDeliveryConfigured();
     const candidateHash = tokenDigest(candidateToken);
     const expiresAt = new Date(Date.now() + passwordResetTtlMinutes() * 60 * 1000);
     // Validate delivery encryption before account lookup so missing secrets cannot reveal account existence.
@@ -386,6 +389,15 @@ export class IdentityLifecycleService {
         ${outboxId}::uuid, ${email}, ${email.toLowerCase()}, 'EMAIL', 'PENDING', NOW(), NOW()
       )
     `;
+  }
+
+  private assertEmailDeliveryConfigured(): void {
+    if (process.env.NODE_ENV !== 'production') return;
+    const url = process.env.IDENTITY_EMAIL_DELIVERY_URL?.trim();
+    const apiKey = process.env.IDENTITY_EMAIL_DELIVERY_API_KEY?.trim();
+    if (!url || !apiKey) {
+      throw new Error('Identity email delivery URL and API key must be configured in production');
+    }
   }
 
   private requireIdempotencyKey(key: string | undefined): string {
