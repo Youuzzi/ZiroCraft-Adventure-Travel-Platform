@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
-import { MediaDeliveryDatabase } from './media-delivery.database.js';
+import { MediaPublicReadDatabase } from './media-public-read.database.js';
 import { MediaDeliveryService } from './media-delivery.service.js';
 import type { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 
@@ -18,7 +18,7 @@ function setup(rows: Array<typeof row> = [row]) {
     connect: vi.fn(async () => undefined),
     disconnect: vi.fn(async () => undefined),
     get client() { return client; },
-  } as unknown as MediaDeliveryDatabase;
+  } as unknown as MediaPublicReadDatabase;
   const gateway = {
     createPublicReference: vi.fn(async () => ({
       url: 'https://cdn.example.invalid/media/opaque-image',
@@ -32,7 +32,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('MediaDeliveryService', () => {
   it('resolves CMS Page media only through a currently published revision and safe variant', async () => {
-    vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
     const { service, database, gateway, query } = setup();
 
     await expect(service.resolveCmsPageMedia({
