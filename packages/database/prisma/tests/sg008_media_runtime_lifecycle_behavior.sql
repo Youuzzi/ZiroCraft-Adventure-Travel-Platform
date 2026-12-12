@@ -13,9 +13,23 @@ GRANT SELECT ON media_assets TO media_runtime_app_test, media_scanner, media_del
 GRANT UPDATE (storage_object_version) ON media_assets TO media_runtime_app_test;
 GRANT UPDATE (scan_status, scanned_at, scan_engine, scan_engine_version, scan_result_code, public_delivery_blocked_at)
   ON media_assets TO media_scanner;
-GRANT UPDATE (public_delivery_blocked_at) ON media_assets TO media_delivery_manager;
+GRANT UPDATE (visibility, public_delivery_blocked_at) ON media_assets TO media_delivery_manager;
 GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
   ON media_assets TO media_cleanup_worker;
+
+DO $delivery_privileges$
+BEGIN
+  IF NOT has_column_privilege('media_delivery_manager', 'media_assets', 'visibility', 'UPDATE')
+     OR has_column_privilege('media_runtime_app_test', 'media_assets', 'visibility', 'UPDATE')
+     OR NOT has_table_privilege('media_delivery_manager', 'idempotency_records', 'INSERT')
+     OR NOT has_table_privilege('media_delivery_manager', 'outbox_messages', 'INSERT')
+     OR NOT has_table_privilege('media_delivery_manager', 'audit_events', 'INSERT')
+     OR NOT has_table_privilege('media_delivery_manager', 'page_revision_media', 'SELECT')
+     OR NOT has_table_privilege('media_delivery_manager', 'travel_product_revision_media', 'SELECT') THEN
+    RAISE EXCEPTION 'Media delivery manager grants do not match the least-privilege contract';
+  END IF;
+END;
+$delivery_privileges$;
 
 DO $scanner_privileges$
 BEGIN
@@ -152,6 +166,25 @@ RESET SESSION AUTHORIZATION;
 
 SET SESSION AUTHORIZATION media_delivery_manager;
 UPDATE media_assets SET public_delivery_blocked_at = NULL WHERE id = :'asset_id'::uuid;
+RESET SESSION AUTHORIZATION;
+
+-- Only the delivery-manager database identity can promote a CLEAN, pinned asset.
+SET SESSION AUTHORIZATION media_runtime_app_test;
+DO $visibility_app_guard$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_assets SET visibility = 'PUBLIC'
+    WHERE id = current_setting('sg008.clean_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Ordinary application identity promoted media visibility'; END IF;
+END;
+$visibility_app_guard$;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_delivery_manager;
+UPDATE media_assets SET visibility = 'PUBLIC' WHERE id = :'clean_asset_id'::uuid;
 RESET SESSION AUTHORIZATION;
 
 SET SESSION AUTHORIZATION media_cleanup_worker;
