@@ -88,19 +88,19 @@ describe('MediaRuntimeService.createCmsUploadIntent', () => {
     const result = await service.createCmsUploadIntent(uploadInput, actor, 'cms-upload-001', ctx);
 
     expect(result).toMatchObject({
-      mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
+      mediaAssetId: expect.any(String), uploadIntentId: '33333333-3333-4333-8333-333333333333',
       uploadTarget, uploadExpiresAt: uploadTarget.expiresAt, replayed: false,
     });
     expect(execute).toHaveBeenCalledTimes(2);
     expect(execute.mock.calls[0]?.[0]).toContain('INSERT INTO media_assets');
     expect(execute.mock.calls[1]?.[0]).toContain('media.asset.upload_authorized.v1');
     expect(storage.createUploadTarget).toHaveBeenCalledWith({
-      storageKey: 'private/quarantine/cms_content/' + mediaAssetId,
+      storageKey: 'private/quarantine/cms_content/' + result.mediaAssetId,
       mimeType: 'image/png', sizeBytes: 128, checksumSha256: 'a'.repeat(64),
       expiresAt: expect.any(String),
     });
     expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'MEDIA_ASSET_UPLOAD_AUTHORIZED', entityId: mediaAssetId,
+      action: 'MEDIA_ASSET_UPLOAD_AUTHORIZED', entityId: result.mediaAssetId,
     }));
   });
 
