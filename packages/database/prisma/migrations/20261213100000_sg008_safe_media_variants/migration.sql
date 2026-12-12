@@ -37,6 +37,7 @@ CREATE INDEX media_asset_variants_source_idx
 
 GRANT SELECT ON media_asset_variants TO media_delivery_manager, media_cleanup_worker;
 GRANT SELECT, INSERT ON media_asset_variants TO media_variant_processor;
+GRANT SELECT ON media_assets TO media_variant_processor;
 GRANT INSERT ON audit_events TO media_variant_processor;
 GRANT SELECT ON outbox_messages TO media_variant_processor;
 GRANT INSERT ON outbox_messages TO media_variant_processor;
