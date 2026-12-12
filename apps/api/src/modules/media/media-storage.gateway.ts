@@ -12,6 +12,10 @@ export interface MediaReadTarget {
   objectVersion: string;
 }
 
+function hasControlCharacters(value: string): boolean {
+  return Array.from(value).some(character => character.charCodeAt(0) < 32);
+}
+
 export interface VerifiedMediaObject {
   objectVersion: string;
   sizeBytes: number;
@@ -57,7 +61,7 @@ export class MediaStorageGateway {
     }
     const result = await this.request<VerifiedMediaObject>('/v1/objects/verify-upload', input);
     if (typeof result.objectVersion !== 'string' || !result.objectVersion.trim() || result.objectVersion.length > 500
-      || /[\\u0000-\\u001f]/.test(result.objectVersion)
+      || hasControlCharacters(result.objectVersion)
       || result.sizeBytes !== input.expectedSizeBytes
       || result.mimeType?.toLowerCase() !== input.expectedMimeType.toLowerCase()
       || result.checksumSha256?.toLowerCase() !== input.expectedChecksumSha256.toLowerCase()) {
@@ -91,7 +95,7 @@ export class MediaStorageGateway {
   }
 
   private assertObjectVersion(value: unknown): asserts value is string {
-    if (typeof value !== 'string' || !value.trim() || value.length > 500 || /[\\u0000-\\u001f]/.test(value)) {
+    if (typeof value !== 'string' || !value.trim() || value.length > 500 || hasControlCharacters(value)) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_REQUIRED' });
     }
   }
