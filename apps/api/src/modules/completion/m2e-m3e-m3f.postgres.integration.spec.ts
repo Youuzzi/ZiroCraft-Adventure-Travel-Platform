@@ -158,17 +158,17 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
       amount: '25000.00',
       currency: 'IDR',
       reason: 'Create concurrency reversal source',
-    }, `adjustment-source-${randomUUID()}`, userId);
+    }, `adjustment-source-${randomUUID()}`, userId, context());
 
     const outcomes = await Promise.allSettled([
       serviceA.create({
         reversalOfAdjustmentId: source.id,
         reason: 'Concurrent full reversal request A',
-      }, `reversal-a-${randomUUID()}`, userId),
+      }, `reversal-a-${randomUUID()}`, userId, context()),
       serviceB.create({
         reversalOfAdjustmentId: source.id,
         reason: 'Concurrent full reversal request B',
-      }, `reversal-b-${randomUUID()}`, userId),
+      }, `reversal-b-${randomUUID()}`, userId, context()),
     ]);
     expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
 
