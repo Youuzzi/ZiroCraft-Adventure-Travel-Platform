@@ -48,7 +48,6 @@ ALTER TABLE reconciliation_records
     OR (source_type = 'PAYMENT_EXCEPTION_RETURN' AND payment_transaction_id IS NULL
       AND refund_payout_id IS NULL AND refund_payout_exception_id IS NULL AND payment_exception_resolution_id IS NOT NULL)
   ),
-  ADD CONSTRAINT reconciliation_records_amount_ck CHECK (reconciled_amount > 0),
   ADD CONSTRAINT reconciliation_records_statement_identity_ck CHECK (
     length(btrim(statement_provider)) > 0
     AND length(btrim(settlement_account_reference)) > 0
@@ -166,15 +165,7 @@ CREATE TRIGGER reconciliation_records_source_guard
   BEFORE INSERT ON reconciliation_records
   FOR EACH ROW EXECUTE FUNCTION guard_reconciliation_record_insert();
 
-CREATE FUNCTION prevent_reconciliation_record_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $func$
-BEGIN
-  RAISE EXCEPTION 'ReconciliationRecord is immutable; use full ReconciliationReversal';
-END;
-$func$;
-CREATE TRIGGER reconciliation_records_no_update
-  BEFORE UPDATE OR DELETE ON reconciliation_records
-  FOR EACH ROW EXECUTE FUNCTION prevent_reconciliation_record_mutation();
+-- The baseline reconciliation_records_append_only trigger already enforces immutability.
 
 CREATE FUNCTION guard_reconciliation_reversal_insert()
 RETURNS trigger LANGUAGE plpgsql AS $func$
