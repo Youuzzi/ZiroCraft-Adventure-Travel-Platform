@@ -296,3 +296,21 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 - Data Dictionary inventory check found and corrected one omitted baseline table definition (`refund_policies`) and clarified target-only tables absent from Prisma/main. This is documentation coverage correction only; no schema change and no audit-full promotion.
 
 - Data Dictionary/Prisma field reconciliation also identified unassigned target-only column groups for Expense void lifecycle, FinanceAdjustment reversal/idempotency, and AuditEvent system-actor identity. Schema Gap Blueprint records these as engineering classification gaps; they remain blockers to a complete schema inventory and are not treated as implemented.
+
+
+
+## Pembaruan implementasi branch PR #128 — 12 Desember 2026
+
+Bagian ini menjadi status implementasi terbaru untuk batch M1/M2/M3 pada branch integrasi; pernyataan lama yang menyebut paket berikut belum memiliki migration/API/runtime harus dibaca sebagai status baseline `main`, bukan status branch PR #128.
+
+| Paket | Status pada branch PR #128 | Batas yang masih berlaku |
+|---|---|---|
+| M1A–M1D | Empat migration integritas telah diterapkan pada branch: cleanup upload KTP, DP tepat 50% + Booker name, koreksi riwayat CapacityAllocation, dan satu payout sukses per Refund. | Preflight populated database dan inventory object provider tetap wajib sebelum deployment. |
+| M2G | AuditEvent actor provenance telah dimigrasikan dan diuji. | Tidak mengarang provenance historis yang tidak dapat dibuktikan. |
+| M2A / M2D | Public access grants dan participant lifecycle/cancellation scope telah dimigrasikan dan diuji. | Runtime Booking/Private Trip penuh dan integrasi frontend belum selesai hanya karena fondasi ini tersedia. |
+| M2E | CrewProfile Admin dan DepartureCrewRosterEntry tersedia; profil kru tetap terpisah dari User/Admin dan Team Directory CMS. | Tidak menambah attendance/check-in; koordinasi kru tetap SOP NUN. |
+| M3A / M3B | Ledger alokasi pembayaran peserta dan PaymentException beserta state guards tersedia pada branch. | Provider Midtrans, workflow Payment/Refund penuh, dan paket M3C/M3D tetap pekerjaan terpisah. |
+| M3E | Expense void lifecycle tersedia: RECORDED → VOIDED, provenance actor/reason/time, terminal immutability, dan AuditEvent HUMAN atomik. | Attachment/storage/scanner adapter bukan bagian dari lifecycle void ini. |
+| M3F | FinanceAdjustment append-only, reversal penuh satu kali, opposite amount, same reference/currency, actor/reason, dan idempotency tersedia. | Tidak mencakup reconciliation M3C atau Finance export M3D. |
+
+PR #128 exact head `c2cc1a0c978fcce5e17966440c5c099a9a43d465` lulus CI #48966882470. Branch memuat 110 Prisma models dan 14 migration. `main` belum berubah karena PR masih Draft/Open/Unmerged. CI membuktikan clean migration/catalog/behavior path; bukan populated production upgrade atau deployment readiness.
