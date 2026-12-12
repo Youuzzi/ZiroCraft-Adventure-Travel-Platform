@@ -125,7 +125,7 @@ Domain-specific application use case mengotorisasi actor/resource/purpose dan me
 - Menambahkan AuditEvent dan OutboxMessage `media.asset.upload_authorized.v1` dengan payload ID opaque saja.
 - Commit sebelum meminta upload target create-only ke storage provider; capability tidak boleh overwrite objek yang sama.
 
-Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine. Jika pembuatan target gagal, revoke intent dan antrekan cleanup; retry dengan idempotency key sama mengembalikan intent logis yang sama atau conflict deterministik.
+Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine. Jika pembuatan target gagal setelah commit awal, revoke intent dan tulis `media.asset.cleanup_candidate.requested.v1`; consumer wajib memuat ulang intent dan melakukan no-reference/no-hold preflight sebelum reservasi orphan cleanup. Retry dengan idempotency key dan payload sama mengembalikan intent logis yang sama dengan capability create-only baru atau conflict deterministik.
 
 ### 8.2 Memverifikasi completion
 
