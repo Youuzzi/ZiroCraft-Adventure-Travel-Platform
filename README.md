@@ -21,7 +21,7 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 | Dokumentasi V1 | Inventaris 61 dokumen isi: 24 audit penuh, 37 cross-audit parsial, dan 0 belum diaudit penuh; rekonsiliasi lintas dokumen masih berlangsung, belum ada sign-off global. |
 | Keputusan bisnis NUN V1 | Tidak ada keputusan bisnis terbuka yang saat ini memblokir desain sistem. Materi onboarding/legal dan konfigurasi deployment tetap ditangani terpisah. |
 | Keputusan engineering | Gap schema, migration, API, integrasi, dan acceptance masih harus ditutup sesuai [Matriks Kesiapan](./docs/implementation/implementation-readiness-matrix.md). Data Traceability kini memetakan route/permission/error code lebih eksplisit; 776 referensi test pada 88 baris dan 673 explicit acceptance IDs telah direkonsiliasi untuk keberadaan ID. Rentang/grouped IDs dan kelengkapan semantik response, negative authorization, serta bukti eksekusi tetap perlu ditinjau; referensi bukan bukti test runtime. |
-| Backend / frontend runtime | Modul bisnis belum tersedia sebagai runtime. Fondasi schema M1A–M1D sedang dikerjakan pada PR #112 dan CI exact-head sudah hijau; implementasi API/runtime dilanjutkan berdasarkan dependency graph tanpa menunggu sign-off Docs-First global. |
+| Backend / frontend runtime | Fondasi backend M1, M2, dan M3A/M3B/M3E/M3F tersedia pada branch integrasi PR #128; runtime API yang tercakup sudah diregistrasikan. Ini belum berarti seluruh modul bisnis atau frontend selesai. |
 | Onboarding / deployment | Pending sampai konfigurasi provider, storage, operasional, backup, dan release gates diselesaikan. |
 | Implementation Master Checklist | Belum dibuat; dibuat satu kali setelah seluruh dokumen matang dan Docs-First disetujui. |
 
@@ -33,7 +33,7 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 
 - Runtime: Node.js 26 LTS.
 - Bahasa dan framework: TypeScript, NestJS 12, dan ESM.
-- Workspace: PNPM Workspace.
+- Monorepo/workspace: Microsoft Rush 5.182.1 + PNPM 10.27.0. Instalasi dan task orchestration wajib melalui Rush.
 - Database: PostgreSQL 18.7.
 - ORM: Prisma ORM 7 dengan driver adapter PostgreSQL (`@prisma/adapter-pg`).
 - Pengujian: Vitest dan integration test menggunakan PostgreSQL.
@@ -42,21 +42,26 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Prisma Schema `main` masih menjadi baseline 100 model/tabel dan 876 kolom skalar dengan delapan migration, termasuk SG-001 checkout persistence, SG-008 media-purpose isolation, dan SG-003 checklist-scope constraint. PR #112 mengimplementasikan empat migration berikutnya (M1A KTP cleanup, M1B exact 50% DP + Booker name, M1C CapacityAllocation history, M1D single successful RefundPayout) dan menghasilkan target branch 99 model/tabel, 852 scalar fields, serta 12 migration. PostgreSQL 18.7 clean migration/catalog assertions, M1/SG-008 probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI #2269 exact head `6f7639444d986bf68ad7c3cc4503aca195ade359`. PR #112 belum merged; main baseline belum berubah. SG-001/SG-008 persistence serta SG-003 scope constraint telah digabung ke `main`; itu bukan klaim production database telah dimigrasikan. Runtime workflow bisnis, provider/storage/scanner adapters, integrasi, seed strategy, dan production rollout tetap pekerjaan terpisah. Core hanya memodelkan kebutuhan bisnis yang benar-benar memerlukan dukungan sistem. Konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN; manifest peserta dibaca dari Booking CONFIRMED dan CapacityAllocation. Pilihan Meeting Point tersedia pada alur Booking berdasarkan opsi yang dikonfigurasi NUN. Keputusan bisnis yang belum final tetap berupa policy/configuration dan tidak dipaksakan menjadi default schema.
+Baseline `main` tetap 100 Prisma models/tables dan delapan migration. Branch integrasi PR #128 memuat 110 Prisma models/tables dan 14 migration: M1A–M1D, M2G, M2A, M2D, M2E (roster + Crew Profile Admin), M3A, M3B + state guards, M3E, dan M3F. PR #128 exact head `c2cc1a0c978fcce5e17966440c5c099a9a43d465` lulus CI #48966882470; validasi mencakup Rush install, Prisma validate/generate, seluruh migrasi PostgreSQL, catalog/behavior checks, lint, build, typecheck, dan test. PR #128 masih Draft/Open/Unmerged; `main` belum berubah. Ini membuktikan clean migration/test path, bukan populated production DB, provider integration, atau kesiapan deployment. Core hanya memodelkan kebutuhan bisnis yang memerlukan dukungan sistem. Konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN; manifest dibaca dari Booking CONFIRMED dan CapacityAllocation. Keputusan bisnis yang belum final tetap berupa policy/configuration.
 
 ## Local development
 
-1. Install Node.js 26 dan aktifkan Corepack/PNPM sesuai `packageManager`.
+1. Install Node.js 26 dan Microsoft Rush 5.182.1; PNPM 10.27.0 dikelola oleh Rush.
 2. Salin `.env.example` menjadi `.env`, lalu ubah password lokal.
 3. Jalankan PostgreSQL: `docker compose up -d postgres`.
-4. Install dependencies: `pnpm install`.
-5. Generate Prisma Client: `pnpm --filter @zirocraft/database prisma:generate`.
-6. Jalankan API: `pnpm --filter @zirocraft/travel-api start:dev`.
+4. Install dependencies dari root: `rush install`.
+5. Generate Prisma Client melalui project command database: `cd packages/database && rushx prisma:generate`.
+6. Jalankan API melalui project command: `cd apps/api && rushx start:dev`.
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-Main baseline tetap 100 model/876 scalar fields dengan catalog 187 FK (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK, dan 53 triggers. Target PR #112 setelah M1A–M1D adalah 99 model/852 scalar fields dengan 183 FK (31 composite), 117 non-primary unique indexes (22 partial/expression), 46 operational indexes, 189 CHECK, dan 51 triggers. Tidak ada production deployment. Jangan deploy sebelum populated DB preflight, provider-side object inventory, seed, backup, dan release plan disetujui.
+`main` masih berada pada baseline 100 model/876 scalar fields dan delapan migration. Branch PR #128 memiliki 110 model dan 14 migration; angka katalog branch mengikuti pemeriksaan CI #48966882470. Belum ada production deployment. Jangan deploy sebelum populated DB preflight, provider-side object inventory, seed, backup, dan release plan disetujui.
 
 
 
 Keputusan bisnis NUN yang sudah dikonfirmasi dan yang masih menunggu NUN dipisahkan dalam [Register Keputusan Bisnis NUN ADVENTURE V1](docs/business/client-decisions-and-open-items.md). Dokumen tersebut adalah indeks keputusan klien canonical.
+
+
+## Status implementasi branch integrasi
+
+PR #128 menggabungkan fondasi M1/M2/M3 yang sudah dikerjakan dalam batch ini. M2E menyediakan CrewProfile Admin dan Departure Crew Roster; M3E menyediakan lifecycle Expense `RECORDED → VOIDED` dengan provenance serta AuditEvent atomik; M3F menyediakan FinanceAdjustment append-only dengan reversal penuh satu kali dan idempotency. Seluruhnya telah masuk `AppModule` dan diperiksa oleh CI Rush pada exact head PR #128. Dokumentasi domain dan readiness direkonsiliasi pada branch ini; PR tetap belum di-merge.
