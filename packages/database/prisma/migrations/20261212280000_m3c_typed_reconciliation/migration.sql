@@ -62,7 +62,9 @@ ALTER TABLE reconciliation_records
       AND reference_note IS NULL
       AND import_batch_reference IS NOT NULL AND length(btrim(import_batch_reference)) > 0
       AND import_row_reference IS NOT NULL AND length(btrim(import_row_reference)) > 0
-      AND import_payload_hash IS NOT NULL AND import_payload_hash ~ '^[0-9a-f]{64}
+      AND import_payload_hash IS NOT NULL AND import_payload_hash ~ '^[0-9a-f]{64}$'
+      AND created_by_workload_id IS NOT NULL AND length(btrim(created_by_workload_id)) > 0)
+  );
 
 ALTER TABLE reconciliation_records
   ADD CONSTRAINT reconciliation_records_refund_payout_fkey
