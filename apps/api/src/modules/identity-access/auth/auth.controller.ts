@@ -21,6 +21,7 @@ import { buildSessionCookie, clearSessionCookie, readSessionToken } from './sess
 import { SessionAuthGuard } from './session-auth.guard.js';
 import { RateLimitService } from '../security/rate-limit.service.js';
 import { CsrfTokenService } from '../security/csrf-token.service.js';
+import { CsrfGuard } from '../security/csrf.guard.js';
 
 @Controller('auth')
 export class AuthController {
@@ -53,6 +54,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
