@@ -34,6 +34,21 @@ ALTER TABLE refund_payout_attempts
   ADD CONSTRAINT refund_payout_attempts_status_ck
   CHECK (status IN ('PENDING','UNKNOWN','SUCCEEDED','FAILED','EXTERNAL_DUPLICATE'));
 
+-- The legacy result-shape check predates UNKNOWN and EXTERNAL_DUPLICATE.
+-- Extend it so the new lifecycle states are valid without weakening terminal shapes.
+ALTER TABLE refund_payout_attempts
+  DROP CONSTRAINT refund_payout_attempts_result_ck;
+
+ALTER TABLE refund_payout_attempts
+  ADD CONSTRAINT refund_payout_attempts_result_ck CHECK (
+    (status = 'SUCCEEDED' AND payout_id IS NOT NULL)
+    OR (status = 'FAILED' AND (failure_code IS NOT NULL OR failure_reason IS NOT NULL))
+    OR (status IN ('PENDING','UNKNOWN') AND payout_id IS NULL
+        AND failure_code IS NULL AND failure_reason IS NULL)
+    OR (status = 'EXTERNAL_DUPLICATE' AND payout_id IS NULL
+        AND failure_code IS NULL AND failure_reason IS NULL)
+  );
+
 ALTER TABLE refund_payout_attempts
   ADD CONSTRAINT refund_payout_attempts_id_refund_currency_uq UNIQUE (id, refund_id, currency);
 
