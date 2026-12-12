@@ -2,7 +2,7 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. M3B PaymentException schema dan typed return-proof target tersedia pada PR #118 branch (CI #2348 passed); provider/Admin runtime dan transaction integration tests belum tersedia.
+> Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. M3B schema tersedia pada PR #118 branch (CI #2351); Admin return-payout/close runtime tersedia pada PR #119 branch (CI #2364), tetapi provider callback ingestion, receipt creation/application, binary proof read, Admin UI, dan integrasi PostgreSQL adversarial masih pending.
 
 ## 1. Prinsip
 
@@ -312,3 +312,18 @@ Outbox payloads contain only opaque internal identifiers and versioned command m
 Use deterministic deduplication keys scoped to target + immutable source version + archive generation (or upload intent for orphan cleanup). Delivery is at-least-once. Workers claim with database-time leases and fencing tokens; external copy/read/delete occurs outside DB locks; completion is accepted only for the current lease token and expected state/version. A stale worker cannot mark an archive VERIFIED, mark an object DELETED, clear a latch, or overwrite a newer generation. Retry uses the same immutable target/version and idempotency identity. Provider ambiguity leaves the event retryable/quarantined and all reservation markers intact; exhausted attempts move to dead-letter/manual review without restoring eligibility.
 
 Finance archive is explicitly two-phase: archive-copy event first, original-delete event only after VERIFIED commit. A Legal Hold or uncertainty after copy preserves both source and archive and leaves deletion blocked/ON_HOLD; a later authorized release schedules a fresh guarded delete attempt, never by clearing the original reservation. Outbox replay re-runs domain, tenant, purpose, source-map, exact-version, and Legal Hold guards; replay cannot bypass the delete-start boundary or turn an unverified archive into VERIFIED.
+
+
+## 20. PaymentException Admin return-funds runtime — PR #119 branch
+
+| Method / endpoint | Permission | Controls | Behavior |
+|---|---|---|---|
+| GET `/admin/payment-exceptions` | `payment.exception.read` | status/provider/Booking/date filters; limit max 100 | Safe receipt queue fields only; no raw provider payload or PII |
+| GET `/admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | UUID resource | Safe receipt, application, attempt, and resolution facts |
+| POST `/admin/payment-exceptions/{exceptionId}/return-payout-attempts` | `payment.exception.resolve` | fresh TOTP step-up, reason, Idempotency-Key | Locks exception, checks applied + returned amount ceiling, blocks PENDING/UNKNOWN duplicate attempts, creates PENDING attempt |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/unknown` | `payment.exception.resolve` | fresh step-up, reason, Idempotency-Key | PENDING → UNKNOWN; no retry while outcome unresolved |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/fail` | `payment.exception.resolve` | fresh step-up, failure code/reason, Idempotency-Key | PENDING/UNKNOWN → FAILED; permits a new attempt after verified failure |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/succeed` | `payment.exception.resolve` | fresh step-up, payout reference, paidAt, exact uploadIntentId, reason, Idempotency-Key | Claims exact attempt-bound clean/restricted REFUND_PROOF intent, inserts RETURN_FUNDS resolution, marks attempt SUCCEEDED, updates exception status, and audits atomically |
+| POST `/admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` | fresh step-up, CLOSE_DUPLICATE/CLOSE_INVALID, reason, Idempotency-Key | Closes only undispositioned receipts; no cash allocation/outflow |
+
+PR #119 does not initiate an external transfer. Admin records an independently verified external outcome. Trusted Midtrans callback signature verification/receipt creation, PaymentExceptionApplication to PaymentTransaction, proof binary read, and Admin UI remain separate work; no endpoint accepts browser/customer claims as proof of received funds.
