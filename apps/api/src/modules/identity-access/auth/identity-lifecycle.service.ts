@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -148,6 +149,7 @@ export class IdentityLifecycleService {
         UPDATE user_invitations SET revoked_at = NOW()
         WHERE user_id = ${userId}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
       `;
+      await this.cancelQueuedIdentityEmails(tx, userId, 'IDENTITY_INVITATION_EMAIL');
       const issued = await this.issueInvitation(tx, user, actorId);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actorId,
@@ -180,6 +182,7 @@ export class IdentityLifecycleService {
         UPDATE user_invitations SET revoked_at = NOW()
         WHERE user_id = ${userId}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
       `;
+      await this.cancelQueuedIdentityEmails(tx, userId, 'IDENTITY_INVITATION_EMAIL');
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actorId,
         action: 'IDENTITY_INVITATION_REVOKED', entityType: 'USER', entityId: user.id,
@@ -195,7 +198,8 @@ export class IdentityLifecycleService {
     passwordPolicy(password);
     const passwordHash = await this.passwordHasher.hash(password);
     const hash = tokenDigest(token);
-    return this.prisma.$transaction(async (tx) => {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
       const references = await tx.$queryRaw<Array<{ user_id: string }>>`
         SELECT user_id FROM user_invitations WHERE token_hash = ${hash} LIMIT 1
       `;
@@ -237,11 +241,23 @@ export class IdentityLifecycleService {
         outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
         metadata: { invitationId: invitation.id },
       });
-      return { accepted: true };
-    });
+        return { accepted: true };
+      });
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        await this.audit.record(this.prisma, {
+          actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.invitation-acceptance',
+          action: 'IDENTITY_INVITATION_ACCEPT_DENIED', entityType: 'AUTHENTICATION_ATTEMPT', entityId: randomUUID(),
+          outcome: 'DENIED', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          reason: 'INVALID_OR_EXPIRED_INVITATION_TOKEN',
+        });
+      }
+      throw error;
+    }
   }
 
   async requestPasswordReset(emailInput: string, context: AuditRequestContext): Promise<{ accepted: true }> {
+    const startedAt = performance.now();
     const normalizedEmail = emailInput.trim().toLowerCase();
     const scopeDigest = createHmac('sha256', this.rateLimitKey()).update(normalizedEmail).digest('hex');
     const candidateToken = randomBytes(32).toString('base64url');
@@ -269,6 +285,7 @@ export class IdentityLifecycleService {
           UPDATE password_reset_tokens SET revoked_at = NOW()
           WHERE user_id = ${user.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
         `;
+        await this.cancelQueuedIdentityEmails(tx, user.id, 'IDENTITY_PASSWORD_RESET_EMAIL');
         await tx.$executeRaw`
           INSERT INTO password_reset_tokens (user_id, email_normalized, token_hash, expires_at)
           VALUES (${user.id}::uuid, ${normalizedEmail}, ${candidateHash}, ${expiresAt})
@@ -282,6 +299,8 @@ export class IdentityLifecycleService {
         metadata: { subjectScopeDigest: scopeDigest },
       });
     });
+    const elapsed = performance.now() - startedAt;
+    if (elapsed < 250) await new Promise((resolve) => setTimeout(resolve, 250 - elapsed));
     return { accepted: true };
   }
 
@@ -352,6 +371,26 @@ export class IdentityLifecycleService {
         });
       }
       throw error;
+    }
+  }
+
+  private async cancelQueuedIdentityEmails(
+    tx: IdentityTransaction,
+    userId: string,
+    eventType: 'IDENTITY_INVITATION_EMAIL' | 'IDENTITY_PASSWORD_RESET_EMAIL',
+  ): Promise<void> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      UPDATE outbox_messages SET status = 'CANCELLED', payload = '{"redacted":true,"reason":"SUPERSEDED"}'::jsonb,
+        lease_owner = NULL, lease_until = NULL, processed_at = NOW()
+      WHERE aggregate_id = ${userId}::uuid AND event_type = ${eventType}
+        AND status IN ('PENDING', 'RETRY_WAIT')
+      RETURNING id
+    `;
+    for (const row of rows) {
+      await tx.$executeRaw`
+        UPDATE notification_deliveries SET status = 'CANCELLED', updated_at = NOW()
+        WHERE outbox_message_id = ${row.id}::uuid AND status IN ('PENDING', 'RETRY_WAIT')
+      `;
     }
   }
 
