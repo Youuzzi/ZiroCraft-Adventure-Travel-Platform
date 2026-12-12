@@ -70,6 +70,7 @@ function normalizeRow(
   const settlementAccountReference = requireText(input.settlementAccountReference, 'settlementAccountReference', 180);
   const statementLineReference = requireText(input.statementLineReference, 'statementLineReference', 180);
   const reconciledAmount = requireText(input.reconciledAmount, 'reconciledAmount', 32);
+  if (!amountPattern.test(reconciledAmount)) throw new Error('Invalid reconciledAmount');
   const currency = requireText(input.currency, 'currency', 3).toUpperCase();
   const [wholeAmount, fractionalAmount = ''] = reconciledAmount.split('.');
   const canonicalAmount = `${wholeAmount}.${fractionalAmount.padEnd(2, '0')}`;
@@ -79,7 +80,7 @@ function normalizeRow(
 
   if (!/^[A-Z0-9._-]{2,80}$/.test(statementProvider)
     || settlementAccountReference.length < 2 || statementLineReference.length < 2
-    || !amountPattern.test(reconciledAmount) || amountMinor <= 0n
+    || amountMinor <= 0n
     || !/^[A-Z]{3}$/.test(currency) || !Number.isFinite(reconciledAtDate.getTime())
     || reconciledAtDate.getTime() > Date.now()) {
     throw new Error(`Invalid canonical fields for row ${rowReference}`);
