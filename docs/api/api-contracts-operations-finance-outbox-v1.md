@@ -287,7 +287,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Migration dan backend CRUD roster SG-004 sudah tersedia pada `main` melalui PR #128. Private-contact endpoint dan Departure History roster snapshot ditambahkan pada PR #129; M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Backend CRUD roster SG-004, private-contact endpoint, dan Departure History roster snapshot sudah tersedia pada `main` melalui PR #129. M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
 
 ## 12. Finance attachment binary read and archive resolution
