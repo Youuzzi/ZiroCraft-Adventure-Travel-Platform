@@ -74,7 +74,7 @@ Schema pada `main` telah melewati validasi migration/catalog CI untuk baseline y
 
 ## 6. Audit langsung migration dan catalog assertion (10 Desember 2026)
 
-Pemeriksaan terhadap `main` pada 10 Desember 2026 mengonfirmasi 100 model Prisma, 100 tabel baseline, dan delapan direktori migration. Tiga model Team Directory belum ada pada Prisma maupun migration `main`; ketiganya adalah target additive. Model PaymentException, ledger alokasi transaksi-peserta, dan batch adjustment yang tercantum dalam desain juga belum tersedia pada Prisma `main` dan tetap membutuhkan migration tersendiri.
+Pemeriksaan terhadap `main` pada 10 Desember 2026 mengonfirmasi 100 model Prisma, 100 tabel baseline, dan delapan direktori migration. Tiga model Team Directory belum ada pada Prisma maupun migration `main`; ketiganya adalah target additive. Model PaymentException remains target-only on main. M3A allocation/refund-source schema is now implemented on PR #117 branch but is not merged into main.
 
 ### 6.1 Urutan dan dependensi yang benar-benar ada
 
@@ -341,3 +341,8 @@ PR #115 adds no new table, but changes the target branch inventory to **101 Pris
 M2D deterministically backfills all pre-existing BookingCancellationRequest rows to scope BOOKING because the prior schema had only Booking-level requests. It adds optional participant_id with composite participant_id+booking_id FK, one active Booking-scope request per Booking, one active Participant-scope request per participant, and a Booking-row lock guard preventing both scopes from being active together. BookingParticipant supports ACTIVE/CANCELLED/FORFEITED; new rows must start ACTIVE and terminal states cannot be reactivated or changed to the other terminal state.
 
 This PR is schema/constraint only. Cancellation review/refund execution and the H-3 forfeiture worker depend on M3A participant payment allocation ledger; no partial refund or forfeiture calculation is implemented ahead of that ledger. CI is pending on PR #115 exact head. Main remains unchanged and no production DB was migrated.
+
+
+## 19. M3A participant payment allocation schema branch — 12 Desember 2026
+
+PR #117 introduces four additive tables and expands Refund with participant/policy snapshot attribution while making the single PaymentTransaction pointer nullable for legacy compatibility. Target branch catalog after M3A: 105 tables/PK, 202 FK (41 composite), 131 non-primary unique indexes (25 partial/expression), 57 operational indexes, 211 CHECK constraints, and 67 user triggers. Deferred constraints require each newly recognized PaymentTransaction to have participant allocations summing exactly to its aggregate amount; allocation rows must match stage/currency/Booking. Adjustment batches are append-only, use an IdempotencyRecord identity, span at least two participants on one transaction/Booking, and sum to zero; they cannot make net allocation negative or reduce active Refund backing. Policy calculation snapshots are immutable, use the policy version accepted on Booking, validate policy-local calendar days and exact net paid-share, and compute eligible amount using PostgreSQL NUMERIC rounding. Refund source rows are immutable multi-transaction reservations; source totals equal the server-calculated request and cannot exceed participant net allocation. Existing Refund rows and PaymentTransactions are not attributed/backfilled by inference; read-only preflight reports unresolved legacy counts. CI is pending on the exact PR #117 head. Main and production DB remain unchanged.
