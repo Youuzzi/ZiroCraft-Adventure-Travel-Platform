@@ -1161,6 +1161,7 @@ model IdempotencyRecord {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   @@unique([scope, idempotency_key])
   @@map("idempotency_records")
+  rel_finance_adjustments_idempotency_record_id FinanceAdjustment[] @relation("R_finance_adjustments_idempotency_record_id")
 }
 
 model PaymentObligation {
@@ -1421,6 +1422,11 @@ model FinanceAdjustment {
 
   rel_created_by_user_id User? @relation("R_finance_adjustments_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   @@map("finance_adjustments")
+  reversal_of_adjustment_id String? @db.Uuid
+  idempotency_record_id String? @db.Uuid
+  rel_reversal_of_adjustment FinanceAdjustment? @relation("R_finance_adjustments_reversal", fields: [reversal_of_adjustment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_reversals FinanceAdjustment[] @relation("R_finance_adjustments_reversal")
+  rel_idempotency_record_id IdempotencyRecord? @relation("R_finance_adjustments_idempotency_record_id", fields: [idempotency_record_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 }
 
 model ReconciliationRecord {
