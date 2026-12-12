@@ -422,3 +422,20 @@ For integrity, add UNIQUE (id, media_asset_id) on archive rows and a composite F
 - Existing-table target columns are now explicitly labeled for `booking_cancellation_requests` (`scope_type`, `participant_id`), `refunds` (`booking_participant_id`, `refund_policy_snapshot_id`, and legacy-nullable `payment_transaction_id`), `booking_participants.registered_address_ciphertext`, `expenses` void metadata, `finance_adjustments` reversal/idempotency, and `audit_events` system-actor identity.
 - Direct Prisma inspection confirms these target columns are not present in current `main`; they must not be interpreted as implemented merely because the containing baseline table exists.
 - Expense void metadata, FinanceAdjustment reversal/idempotency, and AuditEvent actor_type/actor_reference are not yet assigned to a named package in the migration dependency graph. They are recorded as unassigned engineering schema gaps below and must be classified before any related runtime/migration work.
+
+
+
+## Implementasi schema M2E, M3E, dan M3F pada PR #128 — 12 Desember 2026
+
+Definisi berikut telah menjadi schema pada branch integrasi PR #128. Bagian inventory yang lebih lama yang menyebut kolom/relasi ini belum dialokasikan atau belum tersedia menggambarkan baseline `main` sebelum integrasi.
+
+| Tabel | Kolom/relasi utama | Aturan integritas |
+|---|---|---|
+| `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status`, `version`, timestamp | Profil kru operasional terpisah dari User/Admin dan aggregate Team Directory CMS. Version wajib positif dan dipakai untuk optimistic concurrency. |
+| `departure_crew_roster_entries` | `id`, `departure_id`, `crew_profile_id`, `role_label`, `notes`, `created_by_user_id`, `updated_by_user_id`, `version`, timestamp | FK ke Departure, CrewProfile, dan dua actor User; role label nonblank; version positif; satu normalized role per Departure; optimistic concurrency. |
+| `expenses` | Kolom existing ditambah `void_reason`, `voided_at`, `voided_by_user_id`, `void_provenance_status` | Void hanya dari RECORDED ke VOIDED. VOIDED terminal dan immutable. Provenance untuk void baru wajib lengkap; riwayat VOIDED tanpa provenance tidak diberi actor/reason/waktu rekaan. |
+| `finance_adjustments` | Kolom existing ditambah `reversal_of_adjustment_id`, `idempotency_record_id` | Data append-only. Maksimal satu reversal per adjustment; reversal harus penuh dengan nominal berlawanan serta reference/currency yang sama. Actor, reason, dan idempotency wajib untuk write baru; NULL historis dipertahankan. |
+
+M3E menggunakan endpoint `POST /admin/finance/expenses/{expenseId}/void`, permission `finance.expense.void`, step-up 300 detik, dan `Idempotency-Key`. M3F menggunakan `POST /admin/finance/adjustments`, permission `finance.adjustment.create`, step-up 300 detik, dan `Idempotency-Key`; nominal reversal diturunkan server dari adjustment sumber. Semua audit HUMAN yang relevan ditulis atomik dalam transaksi bisnis.
+
+PR #128 branch memiliki 110 Prisma models dan 14 migration. Ini bukan klaim bahwa perubahan sudah berada di `main`; PR masih Draft/Open/Unmerged.
