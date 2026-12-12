@@ -121,6 +121,17 @@ describe('MediaRuntimeService.createCmsUploadIntent', () => {
     expect(storage.createUploadTarget).not.toHaveBeenCalled();
   });
 
+  it('revokes a newly committed intent and queues a cleanup candidate when target issuance fails', async () => {
+    const { service, execute, audit, storage } = setupCreation();
+    vi.mocked(storage.createUploadTarget).mockRejectedValueOnce(new Error('storage unavailable'));
+
+    await expect(service.createCmsUploadIntent(uploadInput, actor, 'cms-upload-failed', ctx))
+      .rejects.toThrow('storage unavailable');
+    expect(execute.mock.calls[2]?.[0]).toContain("status = 'REVOKED'");
+    expect(execute.mock.calls[3]?.[0]).toContain('media.asset.cleanup_candidate.requested.v1');
+    expect(audit.record).toHaveBeenCalledTimes(2);
+  });
+
   it('does not accept unsupported MIME types or caller-controlled visibility', async () => {
     const { service, prisma, storage } = setupCreation();
     await expect(service.createCmsUploadIntent({
