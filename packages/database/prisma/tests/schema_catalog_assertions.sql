@@ -168,29 +168,29 @@ BEGIN
     RAISE EXCEPTION 'M2B delivery cancellation terminal states are not supported';
   END IF;
 
-  IF table_count < 112 THEN
-    RAISE EXCEPTION 'expected at least 112 application tables after M2B/M2E/M3F, found %', table_count;
+  IF table_count < 113 THEN
+    RAISE EXCEPTION 'expected at least 113 application tables after M3B2, found %', table_count;
   END IF;
-  IF primary_key_count < 112 THEN
-    RAISE EXCEPTION 'expected at least 112 primary keys after M2B/M2E/M3F, found %', primary_key_count;
+  IF primary_key_count < 113 THEN
+    RAISE EXCEPTION 'expected at least 113 primary keys after M3B2, found %', primary_key_count;
   END IF;
-  IF foreign_key_count < 226 THEN
-    RAISE EXCEPTION 'expected at least 226 foreign keys after M2E/M3F, found %', foreign_key_count;
+  IF foreign_key_count < 232 THEN
+    RAISE EXCEPTION 'expected at least 232 foreign keys after M3B2, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count < 47 THEN
-    RAISE EXCEPTION 'expected at least 47 composite foreign keys after M3B, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count < 49 THEN
+    RAISE EXCEPTION 'expected at least 49 composite foreign keys after M3B2, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count < 146 THEN
-    RAISE EXCEPTION 'expected at least 146 non-primary unique indexes after M2E/M3F, found %', unique_index_count;
+  IF unique_index_count < 151 THEN
+    RAISE EXCEPTION 'expected at least 151 non-primary unique indexes after M3B2, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count < 28 THEN
-    RAISE EXCEPTION 'expected at least 28 partial/expression unique indexes after M2E/M3F, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count < 29 THEN
+    RAISE EXCEPTION 'expected at least 29 partial/expression unique indexes after M3B2, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count < 63 THEN
-    RAISE EXCEPTION 'expected at least 63 operational indexes after M2E/M3F, found %', operational_index_count;
+  IF operational_index_count < 66 THEN
+    RAISE EXCEPTION 'expected at least 66 operational indexes after M3B2, found %', operational_index_count;
   END IF;
-  IF check_count < 228 THEN
-    RAISE EXCEPTION 'expected at least 228 CHECK constraints after M2E/M3F, found %', check_count;
+  IF check_count < 234 THEN
+    RAISE EXCEPTION 'expected at least 234 CHECK constraints after M3B2, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -247,8 +247,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count < 79 THEN
-    RAISE EXCEPTION 'expected at least 79 user triggers after M2E/M3F, found %', trigger_count;
+  IF trigger_count < 82 THEN
+    RAISE EXCEPTION 'expected at least 82 user triggers after M3B2, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -496,6 +496,19 @@ BEGIN
   ) OR to_regclass('public.expenses_voided_by_user_idx') IS NULL
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'expenses_void_lifecycle_guard' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'M3E Expense void provenance schema or lifecycle trigger is missing';
+  END IF;
+
+  IF to_regclass('public.refund_payout_exceptions') IS NULL
+     OR to_regclass('public.refund_payout_exceptions_payout_attempt_uq') IS NULL
+     OR to_regclass('public.refund_payout_exceptions_external_transfer_uq') IS NULL
+     OR to_regclass('public.refund_payout_attempts_one_active_per_refund_uq') IS NULL
+     OR to_regclass('public.media_asset_upload_intents_refund_payout_exception_idx') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'refund_payout_attempts_status_ck' AND pg_get_constraintdef(oid) ILIKE '%EXTERNAL_DUPLICATE%')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_exceptions_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempt_state_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_exceptions_no_delete' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'media_asset_upload_intents' AND column_name = 'refund_payout_exception_id') THEN
+    RAISE EXCEPTION 'M3B2 RefundPayoutException schema, attempt state, or proof binding objects are missing';
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'finance_adjustments_append_only' AND NOT tgisinternal)
