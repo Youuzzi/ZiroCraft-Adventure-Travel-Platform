@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
+import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import { MediaRuntimeService } from './media-runtime.service.js';
 import { MediaScanWorker } from './media-scan.worker.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
@@ -10,11 +11,12 @@ import { MediaStorageGateway } from './media-storage.gateway.js';
   imports: [IdentityAccessModule],
   providers: [
     MediaStorageGateway,
+    MediaImageProcessingGateway,
     MediaRuntimeService,
     MediaScannerDatabase,
     MediaScannerGateway,
     MediaScanWorker,
   ],
-  exports: [MediaStorageGateway, MediaRuntimeService],
+  exports: [MediaStorageGateway, MediaImageProcessingGateway, MediaRuntimeService],
 })
 export class MediaModule {}
