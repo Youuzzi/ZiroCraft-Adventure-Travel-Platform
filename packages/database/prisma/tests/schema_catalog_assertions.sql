@@ -144,8 +144,8 @@ BEGIN
   IF primary_key_count <> 99 THEN
     RAISE EXCEPTION 'expected 99 primary keys after M1A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 183 THEN
-    RAISE EXCEPTION 'expected 183 foreign keys after M1A/M1C, found %', foreign_key_count;
+  IF foreign_key_count <> 184 THEN
+    RAISE EXCEPTION 'expected 184 foreign keys after M3E, found %', foreign_key_count;
   END IF;
   IF composite_foreign_key_count <> 31 THEN
     RAISE EXCEPTION 'expected 31 composite foreign keys after M1A/M1C, found %', composite_foreign_key_count;
@@ -156,11 +156,11 @@ BEGIN
   IF partial_or_expression_unique_count <> 22 THEN
     RAISE EXCEPTION 'expected 22 partial/expression unique indexes after M1A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 48 THEN
-    RAISE EXCEPTION 'expected 48 operational indexes after M1A and M2G, found %', operational_index_count;
+  IF operational_index_count <> 49 THEN
+    RAISE EXCEPTION 'expected 49 operational indexes after M3E, found %', operational_index_count;
   END IF;
-  IF check_count <> 190 THEN
-    RAISE EXCEPTION 'expected 190 CHECK constraints after M1A/M1B/M2G, found %', check_count;
+  IF check_count <> 192 THEN
+    RAISE EXCEPTION 'expected 192 CHECK constraints after M3E, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -222,8 +222,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 52 THEN
-    RAISE EXCEPTION 'expected 52 user triggers after M1A/M2G, found %', trigger_count;
+  IF trigger_count <> 53 THEN
+    RAISE EXCEPTION 'expected 53 user triggers after M3E, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -313,6 +313,15 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'expenses_attachment_intent_claim' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_claimed_source_guard' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'SG-008 purpose/claim enforcement triggers are missing';
+  END IF;
+
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'expenses' AND column_name = 'void_provenance_status'
+  ) OR to_regclass('public.expenses_voided_by_user_idx') IS NULL
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'expenses_void_lifecycle_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'M3E Expense void provenance schema or lifecycle trigger is missing';
   END IF;
 
   RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
