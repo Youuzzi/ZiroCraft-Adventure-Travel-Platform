@@ -10,7 +10,7 @@ import { StepUpGuard } from './authorization/step-up.guard.js';
 import { PasswordHasher } from './security/password-hasher.js';
 import { MfaEncryptionService } from './security/mfa-encryption.service.js';
 import { RateLimitService } from './security/rate-limit.service.js';
-import { TotpService } from './security/totp.service.js';
+import { TotpService } from './security/totp.service.js';\nimport { IdentityEmailDeliveryWorker } from './security/identity-email-delivery.worker.js';
 
 @Module({
   controllers: [AuthController, MfaController, IdentityLifecycleController],
@@ -21,7 +21,7 @@ import { TotpService } from './security/totp.service.js';
     PasswordHasher,
     MfaEncryptionService,
     RateLimitService,
-    TotpService,
+    TotpService,\n    IdentityEmailDeliveryWorker,
     SessionAuthGuard,
     PermissionsGuard,
     StepUpGuard,
