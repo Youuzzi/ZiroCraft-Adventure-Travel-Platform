@@ -126,4 +126,109 @@ describe('RefundPayoutExceptionsService', () => {
       expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_VERIFIED' }));
     expect(query.mock.calls.some(([sql]) => sql.includes('FOR UPDATE'))).toBe(true);
   });
+
+  it('creates a private restricted proof upload intent and returns only the gateway target', async () => {
+    const { service, query, execute, storage, audit } = setup(sql => {
+      if (sql.includes('SELECT id FROM refunds')) return [{ id: refundId }];
+      if (sql.includes('SELECT id FROM refund_payout_exceptions')) return [{ id: exceptionId }];
+      if (sql.includes('SELECT * FROM refund_payout_exceptions')) return [exception];
+      if (sql.includes('FROM media_asset_upload_intents')) return [];
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const result = await service.createProofUploadIntent(refundId, exceptionId, {
+      originalFilename: 'bank-proof.png', mimeType: 'image/png', sizeBytes: 1024,
+      checksumSha256: 'a'.repeat(64),
+    }, actorId, context);
+
+    expect(result).toMatchObject({
+      uploadIntentId: expect.any(String), mediaAssetId: expect.any(String),
+      purpose: 'REFUND_PROOF', visibility: 'RESTRICTED',
+      uploadUrl: 'https://private-upload.example/opaque',
+    });
+    expect(storage.createUploadTarget).toHaveBeenCalledWith(expect.objectContaining({
+      mimeType: 'image/png', sizeBytes: 1024, checksumSha256: 'a'.repeat(64),
+    }));
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_PROOF_INTENT_CREATED' }));
+    expect(query.mock.calls.some(([sql]) => sql.includes('refund_payout_exception_id'))).toBe(true);
+  });
+
+  it('returns a short-lived private proof target only after the read is audited', async () => {
+    const { service, storage, audit } = setup(sql => {
+      if (sql.includes('SELECT id FROM refunds')) return [{ id: refundId }];
+      if (sql.includes('SELECT id FROM refund_payout_exceptions')) return [{ id: exceptionId }];
+      if (sql.includes('SELECT e.id, e.status')) return [{
+        id: exceptionId, status: 'VERIFIED', proof_media_asset_id: assetId,
+        storage_key: 'private/refund-proofs/opaque', purpose: 'REFUND_PROOF',
+        visibility: 'RESTRICTED', scan_status: 'CLEAN',
+      }];
+      if (sql.includes('SELECT e.status')) return [{
+        status: 'VERIFIED', proof_media_asset_id: assetId, storage_key: 'private/refund-proofs/opaque',
+      }];
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const result = await service.proof(refundId, exceptionId, 'Finance audit evidence review', actorId, context);
+    expect(result).toMatchObject({ url: 'https://private-read.example/opaque', purpose: 'REFUND_PROOF' });
+    expect(storage.createReadTarget).toHaveBeenCalledWith(expect.objectContaining({
+      storageKey: 'private/refund-proofs/opaque',
+    }));
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_PROOF_READ' }));
+  });
+
+  it('rejects a claimed duplicate and closes the UNKNOWN attempt as FAILED', async () => {
+    const rejected = { ...exception, status: 'REJECTED', proof_media_asset_id: assetId,
+      verified_by_user_id: actorId, verified_at: new Date('2026-12-12T10:02:00.000Z') };
+    const { service, execute, audit } = setup(sql => {
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idem-record' }];
+      if (sql.includes('SELECT payout_attempt_id FROM refund_payout_exceptions')) return [{ payout_attempt_id: attemptId }];
+      if (sql.includes('FROM refunds') && sql.includes('FOR UPDATE')) return [{ id: refundId, status: 'PAID', currency: 'IDR', approved_amount: '100.00' }];
+      if (sql.includes('FROM refund_payout_attempts') && sql.includes('FOR UPDATE')) {
+        return [{ id: attemptId, refund_id: refundId, intended_amount: '100.00', currency: 'IDR',
+          status: 'UNKNOWN', payout_id: null, external_reference: 'attempt-ref' }];
+      }
+      if (sql.includes('FROM refund_payout_exceptions') && sql.includes('FOR UPDATE')) return [exception];
+      if (sql.includes('FROM media_asset_upload_intents')) {
+        return [{ id: intentId, media_asset_id: assetId, purpose: 'REFUND_PROOF',
+          status: 'UPLOADED', expires_at: new Date(Date.now() + 60_000) }];
+      }
+      if (sql.includes('FROM media_assets')) {
+        return [{ id: assetId, storage_key: 'private/refund-proofs/opaque',
+          purpose: 'REFUND_PROOF', visibility: 'RESTRICTED', scan_status: 'CLEAN' }];
+      }
+      if (sql.includes('SELECT * FROM refund_payout_exceptions')) return [rejected];
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const result = await service.decide(refundId, exceptionId, 'REJECTED', {
+      proofUploadIntentId: intentId, reason: 'Bank evidence did not confirm a second transfer',
+    }, 'reject-m3b2-1', actorId, context);
+
+    expect(result).toMatchObject({ id: exceptionId, status: 'REJECTED', proofMediaAssetId: assetId });
+    expect(execute).toHaveBeenCalledTimes(3);
+    expect(execute.mock.calls[2]?.[0]).toContain("status = 'FAILED'");
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_REJECTED' }));
+  });
+
+  it('lists masked metadata and writes an AuditEvent', async () => {
+    const { service, query, audit } = setup(sql => {
+      if (sql.includes('SELECT id FROM refunds')) return [{ id: refundId }];
+      if (sql.includes('SELECT id, refund_id')) return [{
+        id: exceptionId, refundId, settlementAccountReference: '****T123',
+        externalTransferReference: '****F456', status: 'PENDING_REVIEW',
+      }];
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const result = await service.list(refundId, 50, 0, actorId, context);
+    expect(result).toHaveLength(1);
+    const listQuery = query.mock.calls.find(([sql]) => sql.includes('settlement_account_reference'));
+    expect(listQuery?.[0]).toContain("'****' || RIGHT");
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({
+        action: 'REFUND_PAYOUT_EXCEPTION_LIST_READ',
+        metadata: expect.objectContaining({ masked: true }),
+      }));
+  });
+
 });
