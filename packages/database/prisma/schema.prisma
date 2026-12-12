@@ -1651,6 +1651,7 @@ model CrewProfile {
   status String @db.VarChar(24)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  version Int @default(1)
 
   rel_crew_assignments_crew_profile_id CrewAssignment[] @relation("R_crew_assignments_crew_profile_id")
   rel_departure_crew_roster_entries_crew_profile_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_crew_profile_id")
