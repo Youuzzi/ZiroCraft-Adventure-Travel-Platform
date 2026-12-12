@@ -264,9 +264,9 @@ export class PaymentExceptionsService {
       const idem = await this.claim(tx, `payment.exception.return-attempt.fail:${attemptId}`,
         key, digest({ attemptId, failureCode: code, failureReason: why }), attemptId);
       if (idem.replayReference) return { id: idem.replayReference, status: 'FAILED' };
-      await this.lockException(tx, exceptionId);
+      const exception = await this.lockException(tx, exceptionId);
       const attempts = await tx.$queryRawUnsafe<AttemptRow[]>(
-        'SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, successful_resolution_id, attempted_at FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
+        'SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, successful_resolution_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
         attemptId,
       );
       const attempt = attempts[0];
@@ -322,11 +322,12 @@ export class PaymentExceptionsService {
       const exceptionId = lookup[0].payment_exception_id;
       const exception = await this.lockException(tx, exceptionId);
       const attempts = await tx.$queryRawUnsafe<AttemptRow[]>(
-        'SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, successful_resolution_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
+        'SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, successful_resolution_id, attempted_at FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
         attemptId,
       );
       const attempt = attempts[0];
       if (!attempt) throw new NotFoundException({ code: 'RETURN_PAYOUT_ATTEMPT_NOT_FOUND' });
+      if (!['OPEN', 'UNDER_REVIEW'].includes(exception.status)) throw new ConflictException({ code: 'PAYMENT_EXCEPTION_NOT_RESOLVABLE' });
       if (!['PENDING', 'UNKNOWN'].includes(attempt.status)) {
         throw new ConflictException({ code: 'RETURN_PAYOUT_ATTEMPT_STATE_CONFLICT' });
       }
