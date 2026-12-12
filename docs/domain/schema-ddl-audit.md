@@ -326,3 +326,13 @@ The target branch schema has **99 Prisma models/tables and 852 scalar fields**. 
 M1A is fail-closed on any remaining TemporaryRestrictedUpload or KTP_FRONT RestrictedEvidence rows. M1B is fail-closed on any non-50% PaymentObligation or blank Booker full_name. M1C checks ACTIVE allocation consistency and all FK dependencies on the supporting Booking unique index. M1D is fail-closed on duplicate successful RefundPayout facts. No historical financial/evidence rows are silently rewritten or deleted.
 
 This proves a clean-database migration path only. Populated-database preflight and provider-side object inventory remain deployment gates; no production database has been migrated. PR #112 remains Draft/Open/Unmerged. Main baseline remains eight migrations, 100 models/tables, 876 scalar fields, and its prior catalog counts until merge.
+
+
+
+## Verifikasi schema branch PR #128 — 12 Desember 2026
+
+Inspeksi langsung Prisma schema pada `integration/m2e-m3e-m3f-complete` menemukan 110 model. Branch memuat 14 migration sampai M3F. Tiga gap yang sebelumnya dicatat sebagai belum terklasifikasi kini memiliki implementasi bernama: Expense void lifecycle = M3E; FinanceAdjustment reversal/idempotency = M3F; AuditEvent actor provenance = M2G.
+
+Paket M2E juga menambahkan DepartureCrewRosterEntry dan safeguards CrewProfile/roster. M3E menambahkan metadata/provenance void, trigger transisi/immutability, dan audit atomik. M3F menambahkan reversal self-reference, idempotency relation, serta batas satu reversal penuh per adjustment. Pemeriksaan CI #48966882470 lulus pada exact head PR #128 `c2cc1a0c978fcce5e17966440c5c099a9a43d465` untuk clean PostgreSQL migrations, schema catalog, behavior tests, Prisma validate/generate, dan seluruh task Rush.
+
+**Batas bukti:** `main` tetap 100 model / 8 migration sampai PR #128 di-merge. Tidak ada populated production database atau provider object store yang diuji; clean migration CI tidak menggantikan preflight upgrade. PR #128 masih Draft/Open/Unmerged.
