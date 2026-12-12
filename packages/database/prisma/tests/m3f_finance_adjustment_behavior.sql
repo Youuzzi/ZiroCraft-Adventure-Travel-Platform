@@ -1,5 +1,8 @@
 -- M3F: new FinanceAdjustment writes are idempotent, append-only, and fully reversible.
 BEGIN;
+SELECT set_config('app.request_id', gen_random_uuid()::text, true);
+SELECT set_config('app.source_ip', '127.0.0.1', true);
+SELECT set_config('app.user_agent', 'm3f-postgres-test', true);
 DO $m3f$
 DECLARE
   v_user uuid := gen_random_uuid();
