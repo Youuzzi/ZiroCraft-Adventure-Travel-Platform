@@ -963,7 +963,6 @@ model Booking {
   rel_departure_cancellation_resolutions_booking_id DepartureCancellationResolution[] @relation("R_departure_cancellation_resolutions_booking_id")
   rel_capacity_allocations_booking_id CapacityAllocation[] @relation("R_capacity_allocations_booking_id")
   rel_booking_participants_booking_id BookingParticipant[] @relation("R_booking_participants_booking_id")
-  rel_booking_price_snapshot_lines_participant_booking_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_participant_booking_id")
   rel_payment_transaction_participant_allocations_booking_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_booking_id")
   rel_refund_policy_calculation_snapshots_booking_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_booking_id")
   rel_payment_allocation_adjustments_booking_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_booking_id")
@@ -1017,6 +1016,7 @@ model BookingParticipant {
   rel_refunds_booking_participant_id Refund[] @relation("R_refunds_booking_participant_id")
   rel_refund_policy_calculation_snapshots_booking_participant_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_booking_participant_id")
   rel_payment_allocation_adjustments_booking_participant_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_booking_participant_id")
+  rel_booking_price_snapshot_lines_participant_booking_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_participant_booking_id")
   @@unique([participant_reference])
   @@unique([id, booking_id])
   @@map("booking_participants")
@@ -1091,7 +1091,7 @@ model BookingPriceSnapshot {
 
   rel_booking_id Booking @relation("R_booking_price_snapshots_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  rel_booking_price_snapshot_lines_snapshot_booking_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_price_snapshot_id")
+  rel_booking_price_snapshot_lines_snapshot_booking_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_snapshot_booking_id")
   @@unique([booking_id])
   @@unique([id, booking_id])
   @@map("booking_price_snapshots")
