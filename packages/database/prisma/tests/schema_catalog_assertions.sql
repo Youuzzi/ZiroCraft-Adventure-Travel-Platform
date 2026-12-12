@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 101 THEN
-    RAISE EXCEPTION 'expected 101 application tables after M1/M2G/M2A, found %', table_count;
+  IF table_count <> 105 THEN
+    RAISE EXCEPTION 'expected 105 application tables after M3B, found %', table_count;
   END IF;
-  IF primary_key_count <> 101 THEN
-    RAISE EXCEPTION 'expected 101 primary keys after M2A, found %', primary_key_count;
+  IF primary_key_count <> 105 THEN
+    RAISE EXCEPTION 'expected 105 primary keys after M3B, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 186 THEN
-    RAISE EXCEPTION 'expected 186 foreign keys after M2D, found %', foreign_key_count;
+  IF foreign_key_count <> 201 THEN
+    RAISE EXCEPTION 'expected 201 foreign keys after M3B, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 32 THEN
-    RAISE EXCEPTION 'expected 32 composite foreign keys after M2D, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 37 THEN
+    RAISE EXCEPTION 'expected 37 composite foreign keys after M3B, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 122 THEN
-    RAISE EXCEPTION 'expected 122 non-primary unique indexes after M2D, found %', unique_index_count;
+  IF unique_index_count <> 135 THEN
+    RAISE EXCEPTION 'expected 135 non-primary unique indexes after M3B, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 24 THEN
-    RAISE EXCEPTION 'expected 24 partial/expression unique indexes after M2D, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 25 THEN
+    RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M3B, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 50 THEN
-    RAISE EXCEPTION 'expected 50 operational indexes after M2A, found %', operational_index_count;
+  IF operational_index_count <> 53 THEN
+    RAISE EXCEPTION 'expected 53 operational indexes after M3B, found %', operational_index_count;
   END IF;
-  IF check_count <> 196 THEN
-    RAISE EXCEPTION 'expected 196 CHECK constraints after M2D, found %', check_count;
+  IF check_count <> 207 THEN
+    RAISE EXCEPTION 'expected 207 CHECK constraints after M3B, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 56 THEN
-    RAISE EXCEPTION 'expected 56 user triggers after M2D, found %', trigger_count;
+  IF trigger_count <> 59 THEN
+    RAISE EXCEPTION 'expected 59 user triggers after M3B, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -311,6 +311,27 @@ BEGIN
       WHERE tgname = 'private_trip_requests_revoke_public_access_grant' AND NOT tgisinternal
     ) THEN
     RAISE EXCEPTION 'M2A public capability grant schema objects are missing';
+  END IF;
+
+  IF to_regclass('public.payment_exceptions') IS NULL
+    OR to_regclass('public.payment_exception_applications') IS NULL
+    OR to_regclass('public.payment_exception_resolutions') IS NULL
+    OR to_regclass('public.payment_exception_return_payout_attempts') IS NULL
+    OR to_regclass('public.payment_exceptions_provider_event_uq') IS NULL
+    OR to_regclass('public.payment_exceptions_provider_reference_uq') IS NULL
+    OR to_regclass('public.payment_exceptions_status_received_idx') IS NULL
+    OR to_regclass('public.payment_exception_applications_transaction_idx') IS NULL
+    OR to_regclass('public.media_asset_upload_intents_payment_exception_return_attempt_idx') IS NULL
+    OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_exception_applications_exception_currency_fkey' AND contype = 'f')
+    OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_exception_applications_transaction_currency_fkey' AND contype = 'f')
+    OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pay_exc_return_attempts_exception_currency_fkey' AND contype = 'f')
+    OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_exception_resolutions_attempt_fkey' AND contype = 'f')
+    OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pay_exc_return_attempts_success_resolution_fkey' AND contype = 'f')
+    OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'media_asset_upload_intents_payment_exc_return_attempt_fkey' AND contype = 'f')
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_applications_immutable' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_resolutions_immutable' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_return_resolution_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'M3B PaymentException schema, typed proof binding, or ledger guards are missing';
   END IF;
 
   IF NOT EXISTS (
