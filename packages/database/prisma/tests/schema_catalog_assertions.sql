@@ -166,7 +166,7 @@ BEGIN
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
      OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NOT NULL
      OR to_regclass('public.temporary_restricted_uploads') IS NOT NULL
-     OR to_regclass('public.bookings_id_departure_id_key') IS NOT NULL
+     OR to_regclass('public.bookings_id_departure_id_key') IS NULL
      OR to_regclass('public.refund_payouts_one_success_per_refund_uq') IS NULL THEN
     RAISE EXCEPTION 'M1A/M1C/M1D schema objects are missing or obsolete objects remain';
   END IF;
