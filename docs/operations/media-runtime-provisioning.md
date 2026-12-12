@@ -34,6 +34,18 @@ GRANT media_delivery_manager TO media_delivery_manager_worker;
 
 Set `MEDIA_DELIVERY_DATABASE_URL` ke login tersebut. Haknya dibatasi untuk mengunci/membaca MediaAsset, mengubah hanya visibility dan delivery-revocation latch, memvalidasi asosiasi CMS/Catalog, menulis IdempotencyRecord, AuditEvent, dan Outbox. Role aplikasi umum tidak dapat mengubah visibility atau membuka latch. Setiap perintah MakeMediaPublic tetap memvalidasi permission user, fresh TOTP step-up, reason, expectedUpdatedAt, owner association, CLEAN, object version, dan deletion latch sebelum commit.
 
+## Public delivery/CDN adapter
+
+Konfigurasikan pasangan secret berikut hanya setelah provider CDN/origin dipilih dan diverifikasi pada staging:
+- `MEDIA_PUBLIC_DELIVERY_GATEWAY_URL`: root HTTPS endpoint adapter public delivery.
+- `MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY`: bearer credential dari secret manager.
+
+Adapter menyediakan:
+- `POST /v1/public-references`: input mediaAssetId, profile, private derived storageKey, dan exact objectVersion; output URL HTTPS publik opaque serta objectVersion yang sama. Adapter hanya boleh mengarahkan ke safe variant yang dipin dan harus mempertahankan origin privat.
+- `POST /v1/cache-invalidations`: input mediaAssetId, daftar object version, dan idempotencyKey; output `accepted=true` hanya setelah invalidation diterima untuk semua cache key terkait.
+
+Runtime hanya mengembalikan `PublicMediaRef.url` setelah query asosiasi revision published memverifikasi purpose, visibility PUBLIC, CLEAN, latch kosong, deletion latch kosong, serta source version/checksum varian cocok. Query dipisah untuk PageRevision, SiteConfigurationRevision, dan TravelProductRevision; tidak ada endpoint generik yang menerima storage key atau media ID sebagai bukti publikasi. Adapter tidak boleh mengubah visibility atau scan state.
+
 ## Scanner gateway
 
 Konfigurasikan kedua secret berikut bersama-sama:
@@ -83,4 +95,4 @@ Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapa
 
 Jika salah satu dari database URL atau pasangan scanner gateway URL/API key tidak tersedia, worker tidak berjalan atau startup gagal untuk konfigurasi parsial. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
 
-Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk approval/delivery dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
+Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk approval/delivery dan cleanup. Public delivery gagal tertutup jika adapter belum dikonfigurasi. Jangan memberikan role tersebut kepada scanner atau variant worker.
