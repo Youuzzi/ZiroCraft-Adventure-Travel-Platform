@@ -33,6 +33,17 @@ Worker memanggil POST /v1/scans dengan storageKey, objectVersion, MIME, ukuran, 
 
 Scanner gateway tidak boleh membuat objek publik, mengembalikan URL baca publik, atau mengubah object version. Semua perubahan status dan provenance ditulis worker melalui role database khusus.
 
+## Identitas database variant worker
+
+Migration membuat role grup `media_variant_processor` sebagai NOLOGIN. Buat login deployment terpisah; jangan gunakan login scanner atau DATABASE_URL API:
+
+~~~sql
+CREATE ROLE media_variant_worker LOGIN;
+GRANT media_variant_processor TO media_variant_worker;
+~~~
+
+Simpan credential hanya di secret manager dan set `MEDIA_VARIANT_DATABASE_URL` ke koneksi khusus login tersebut. Hak role grup dibatasi untuk membaca metadata MediaAsset, mengklaim/menyelesaikan Outbox, membaca/menulis MediaAssetVariant, dan menulis AuditEvent. Role ini tidak boleh mengubah scan state, object version, visibility, atau deletion latch.
+
 ## Byte inspection dan safe image variants
 
 Konfigurasikan pasangan secret berikut hanya pada runtime yang mengaktifkan pemrosesan media:
@@ -43,9 +54,11 @@ Kontrak adapter adalah POST /v1/image-inspections. Input menunjuk storageKey pri
 
 Turunan tetap ditulis ke prefix privat `private/derived/`; nama profil tidak memberi izin publik. Response harus mengikat source object version dan checksum yang sama, mengonfirmasi EXIF removal/orientation normalization, menyertakan dimensi aktual, serta metadata exact-version dan SHA-256 untuk kedua varian. Runtime menolak response yang tidak lengkap, versi sumber berbeda, dimensi di luar batas, profil ganda/hilang, atau key varian di luar prefix privat. Gateway ini belum menjadi jalur delivery dan tidak dengan sendirinya mengubah visibility MediaAsset.
 
-## Pemrosesan Outbox
+Worker variant mengonsumsi event `media.asset.scan_state_changed.v1` hanya ketika transisi `PENDING_SCAN -> CLEAN`. Worker mengunci pesan Outbox, memeriksa ulang purpose, scan status, object version, checksum, dan deletion latch; pemrosesan byte dilakukan di luar transaksi terhadap versi sumber yang dipin. Setelah hasil valid, worker mengunci ulang pesan dan MediaAsset lalu memasukkan kedua profil dalam satu transaksi bersama AuditEvent dan penyelesaian Outbox. Proses memakai lease 90 detik, batch maksimal lima, idempotensi dengan perbandingan metadata persis, exponential backoff, dan dead-letter setelah delapan percobaan. Kegagalan atau mismatch tidak pernah membuka akses publik.
 
-Worker mengklaim media.asset.scan_requested.v1 memakai FOR UPDATE SKIP LOCKED, lease 45 detik, dan batch maksimal 10. Setelah hasil scanner diterima, satu transaksi:
+## Pemrosesan Outbox scanner
+
+Worker scanner mengklaim media.asset.scan_requested.v1 memakai FOR UPDATE SKIP LOCKED, lease 45 detik, dan batch maksimal 10. Setelah hasil scanner diterima, satu transaksi:
 1. Mengunci Outbox message lalu MediaAsset.
 2. Memastikan object version masih sama dan status masih PENDING_SCAN.
 3. Menyimpan terminal scan status dan provenance.
@@ -59,4 +72,4 @@ Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapa
 
 Jika salah satu dari database URL atau pasangan scanner gateway URL/API key tidak tersedia, worker tidak berjalan atau startup gagal untuk konfigurasi parsial. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
 
-Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk tahap public delivery dan cleanup. Jangan memberikan role tersebut kepada scanner worker.
+Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk tahap public delivery dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
