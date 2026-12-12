@@ -1,0 +1,367 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { PrismaService } from '@zirocraft/database';
+import type { AuditRequestContext } from '../../../common/request-context.js';
+import { AuditService } from '../audit/audit.service.js';
+import { PasswordHasher } from '../security/password-hasher.js';
+import { sealIdentityDeliveryPayload } from '../security/identity-delivery-envelope.js';
+
+interface IdentityUserRow {
+  id: string;
+  email: string;
+  normalized_email: string;
+  display_name: string;
+  status: string;
+}
+interface IdempotencyRow {
+  request_hash: string;
+  response_reference: string;
+}
+interface IdentityTokenRow {
+  id: string;
+  user_id: string;
+  email_normalized: string;
+  expires_at: Date;
+  consumed_at: Date | null;
+  revoked_at: Date | null;
+  status: string;
+}
+
+function digest(value: unknown): string {
+  return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
+}
+function tokenDigest(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+function invitationTtlHours(): number {
+  const value = Number(process.env.IDENTITY_INVITATION_TTL_HOURS ?? 72);
+  if (!Number.isSafeInteger(value) || value < 1 || value > 168) {
+    throw new Error('IDENTITY_INVITATION_TTL_HOURS must be between 1 and 168');
+  }
+  return value;
+}
+function passwordPolicy(password: string): void {
+  if (password.length < 12 || password.length > 128) {
+    throw new BadRequestException({ code: 'PASSWORD_POLICY_VIOLATION' });
+  }
+}
+
+@Injectable()
+export class IdentityLifecycleService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly passwordHasher: PasswordHasher,
+  ) {}
+
+  async createInvitation(
+    input: { email: string; displayName?: string; reason: string },
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
+    const email = input.email.trim();
+    const normalizedEmail = email.toLowerCase();
+    const displayName = input.displayName?.trim() || email;
+    const reason = input.reason.trim();
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = `identity.user.invite:${actorId}`;
+    const requestHash = digest({ email: normalizedEmail, displayName, reason });
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return this.readUser(tx, replay.response_reference);
+
+      const existing = await tx.$queryRaw<IdentityUserRow[]>\`
+        SELECT id, email, normalized_email, display_name, status
+        FROM users WHERE normalized_email = ${normalizedEmail} FOR UPDATE
+      \`;
+      if (existing[0]) {
+        throw new ConflictException({ code: 'IDENTITY_EMAIL_ALREADY_REGISTERED' });
+      }
+
+      const users = await tx.$queryRaw<IdentityUserRow[]>\`
+        INSERT INTO users (email, normalized_email, display_name, password_hash, status, created_at, updated_at)
+        VALUES (${email}, ${normalizedEmail}, ${displayName}, '!', 'INVITED', NOW(), NOW())
+        RETURNING id, email, normalized_email, display_name, status
+      \`;
+      const user = users[0];
+      if (!user) throw new ConflictException({ code: 'IDENTITY_INVITATION_CREATE_FAILED' });
+
+      const issued = await this.issueInvitation(tx, user, actorId);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'IDENTITY_INVITATION_CREATED',
+        entityType: 'USER',
+        entityId: user.id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason,
+        metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.id);
+      return { id: user.id, email: user.email, displayName: user.display_name, status: user.status, invitationExpiresAt: issued.expiresAt };
+    });
+  }
+
+  async resendInvitation(userId: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = `identity.user.invite.resend:${actorId}`;
+    const requestHash = digest({ userId, reason: reason.trim() });
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return this.readUser(tx, replay.response_reference);
+      const users = await tx.$queryRaw<IdentityUserRow[]>\`
+        SELECT id, email, normalized_email, display_name, status
+        FROM users WHERE id = ${userId}::uuid FOR UPDATE
+      \`;
+      const user = users[0];
+      if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+      if (user.status !== 'INVITED') throw new ConflictException({ code: 'USER_NOT_INVITABLE' });
+
+      await tx.$executeRaw\`
+        UPDATE user_invitations SET revoked_at = NOW()
+        WHERE user_id = ${userId}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
+      \`;
+      const issued = await this.issueInvitation(tx, user, actorId);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actorId,
+        action: 'IDENTITY_INVITATION_RESENT', entityType: 'USER', entityId: user.id,
+        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
+        userAgent: context.userAgent, reason: reason.trim(),
+        metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.id);
+      return { id: user.id, email: user.email, status: user.status, invitationExpiresAt: issued.expiresAt };
+    });
+  }
+
+  async revokeInvitation(userId: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = `identity.user.invite.revoke:${actorId}`;
+    const requestHash = digest({ userId, reason: reason.trim() });
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { id: replay.response_reference, revoked: true };
+      const users = await tx.$queryRaw<IdentityUserRow[]>\`
+        SELECT id, email, normalized_email, display_name, status
+        FROM users WHERE id = ${userId}::uuid FOR UPDATE
+      \`;
+      const user = users[0];
+      if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+      if (user.status !== 'INVITED') throw new ConflictException({ code: 'USER_NOT_INVITABLE' });
+      await tx.$executeRaw\`
+        UPDATE user_invitations SET revoked_at = NOW()
+        WHERE user_id = ${userId}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
+      \`;
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actorId,
+        action: 'IDENTITY_INVITATION_REVOKED', entityType: 'USER', entityId: user.id,
+        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
+        userAgent: context.userAgent, reason: reason.trim(),
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.id);
+      return { id: user.id, revoked: true };
+    });
+  }
+
+  async acceptInvitation(token: string, password: string, context: AuditRequestContext): Promise<{ accepted: true }> {
+    passwordPolicy(password);
+    const passwordHash = await this.passwordHasher.hash(password);
+    const hash = tokenDigest(token);
+    return this.prisma.$transaction(async (tx) => {
+      const tokens = await tx.$queryRaw<IdentityTokenRow[]>\`
+        SELECT i.id, i.user_id, i.email_normalized, i.expires_at, i.consumed_at, i.revoked_at, u.status
+        FROM user_invitations i INNER JOIN users u ON u.id = i.user_id
+        WHERE i.token_hash = ${hash} FOR UPDATE OF i, u
+      \`;
+      const invitation = tokens[0];
+      if (!invitation || invitation.status !== 'INVITED' || invitation.consumed_at || invitation.revoked_at || invitation.expires_at <= new Date()) {
+        throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
+      }
+      await tx.$executeRaw\`
+        UPDATE users SET password_hash = ${passwordHash}, status = 'ACTIVE',
+          email_verified_at = NOW(), updated_at = NOW()
+        WHERE id = ${invitation.user_id}::uuid AND status = 'INVITED'
+      \`;
+      await tx.$executeRaw\`
+        UPDATE user_invitations SET consumed_at = NOW()
+        WHERE id = ${invitation.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
+      \`;
+      await this.audit.record(tx, {
+        actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.invitation-acceptance',
+        action: 'IDENTITY_INVITATION_ACCEPTED', entityType: 'USER', entityId: invitation.user_id,
+        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        metadata: { invitationId: invitation.id },
+      });
+      return { accepted: true };
+    });
+  }
+
+  async requestPasswordReset(emailInput: string, context: AuditRequestContext): Promise<{ accepted: true }> {
+    const normalizedEmail = emailInput.trim().toLowerCase();
+    const scopeDigest = createHmac('sha256', this.rateLimitKey()).update(normalizedEmail).digest('hex');
+    const candidateToken = randomBytes(32).toString('base64url');
+    const candidateHash = tokenDigest(candidateToken);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.prisma.$transaction(async (tx) => {
+      const users = await tx.$queryRaw<IdentityUserRow[]>\`
+        SELECT id, email, normalized_email, display_name, status
+        FROM users WHERE normalized_email = ${normalizedEmail}
+          AND status = 'ACTIVE' AND email_verified_at IS NOT NULL
+        FOR UPDATE
+      \`;
+      const user = users[0];
+      if (user) {
+        await tx.$executeRaw\`
+          UPDATE password_reset_tokens SET revoked_at = NOW()
+          WHERE user_id = ${user.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
+        \`;
+        await tx.$executeRaw\`
+          INSERT INTO password_reset_tokens (user_id, email_normalized, token_hash, expires_at)
+          VALUES (${user.id}::uuid, ${normalizedEmail}, ${candidateHash}, ${expiresAt})
+        \`;
+        await this.enqueueIdentityEmail(tx, user.id, user.email, 'PASSWORD_RESET', candidateToken, expiresAt);
+      }
+      await this.audit.record(tx, {
+        actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.password-reset-request',
+        action: 'PASSWORD_RESET_REQUESTED', entityType: 'AUTHENTICATION_ATTEMPT', entityId: randomUUID(),
+        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        metadata: { subjectScopeDigest: scopeDigest },
+      });
+    });
+    return { accepted: true };
+  }
+
+  async confirmPasswordReset(token: string, newPassword: string, context: AuditRequestContext): Promise<{ reset: true }> {
+    passwordPolicy(newPassword);
+    const passwordHash = await this.passwordHasher.hash(newPassword);
+    const hash = tokenDigest(token);
+    return this.prisma.$transaction(async (tx) => {
+      const tokens = await tx.$queryRaw<IdentityTokenRow[]>\`
+        SELECT p.id, p.user_id, p.email_normalized, p.expires_at, p.consumed_at, p.revoked_at, u.status
+        FROM password_reset_tokens p INNER JOIN users u ON u.id = p.user_id
+        WHERE p.token_hash = ${hash} FOR UPDATE OF p, u
+      \`;
+      const reset = tokens[0];
+      if (!reset || reset.status !== 'ACTIVE' || reset.consumed_at || reset.revoked_at || reset.expires_at <= new Date()) {
+        throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
+      }
+      await tx.$executeRaw\`
+        UPDATE users SET password_hash = ${passwordHash}, updated_at = NOW()
+        WHERE id = ${reset.user_id}::uuid AND status = 'ACTIVE' AND email_verified_at IS NOT NULL
+      \`;
+      await tx.$executeRaw\`
+        UPDATE password_reset_tokens SET consumed_at = NOW()
+        WHERE id = ${reset.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
+      \`;
+      await tx.$executeRaw\`
+        UPDATE password_reset_tokens SET revoked_at = NOW()
+        WHERE user_id = ${reset.user_id}::uuid AND id <> ${reset.id}::uuid
+          AND consumed_at IS NULL AND revoked_at IS NULL
+      \`;
+      await tx.$executeRaw\`
+        UPDATE sessions SET revoked_at = NOW()
+        WHERE user_id = ${reset.user_id}::uuid AND revoked_at IS NULL
+      \`;
+      await this.audit.record(tx, {
+        actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.password-reset-confirmation',
+        action: 'PASSWORD_RESET_COMPLETED', entityType: 'USER', entityId: reset.user_id,
+        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        metadata: { resetTokenId: reset.id, sessionsRevoked: true },
+      });
+      return { reset: true };
+    });
+  }
+
+  private async issueInvitation(tx: any, user: IdentityUserRow, actorId: string) {
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
+    const rows = await tx.$queryRaw\`
+      INSERT INTO user_invitations (user_id, email_normalized, token_hash, expires_at, created_by_user_id)
+      VALUES (${user.id}::uuid, ${user.normalized_email}, ${tokenDigest(token)}, ${expiresAt}, ${actorId}::uuid)
+      RETURNING id
+    \`;
+    const invitationId = rows[0]?.id as string | undefined;
+    if (!invitationId) throw new ConflictException({ code: 'INVITATION_CREATE_FAILED' });
+    await this.enqueueIdentityEmail(tx, user.id, user.email, 'IDENTITY_INVITATION', token, expiresAt);
+    return { id: invitationId, expiresAt };
+  }
+
+  private async enqueueIdentityEmail(tx: any, userId: string, email: string, template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET', token: string, expiresAt: Date) {
+    const envelope = sealIdentityDeliveryPayload({ recipient: email, template, token, expiresAt: expiresAt.toISOString() });
+    const outboxId = randomUUID();
+    const eventType = template === 'IDENTITY_INVITATION' ? 'IDENTITY_INVITATION_EMAIL' : 'IDENTITY_PASSWORD_RESET_EMAIL';
+    await tx.$executeRaw\`
+      INSERT INTO outbox_messages (
+        id, deduplication_key, event_type, event_version, aggregate_type, aggregate_id,
+        payload, status, available_at, created_at
+      ) VALUES (
+        ${outboxId}::uuid, ${`identity-delivery:${outboxId}`}, ${eventType}, 1, 'USER', ${userId}::uuid,
+        ${JSON.stringify(envelope)}::jsonb, 'PENDING', NOW(), NOW()
+      )
+    \`;
+    await tx.$executeRaw\`
+      INSERT INTO notification_deliveries (
+        outbox_message_id, recipient, recipient_normalized, channel, status, created_at, updated_at
+      ) VALUES (
+        ${outboxId}::uuid, ${email}, ${email.toLowerCase()}, 'EMAIL', 'PENDING', NOW(), NOW()
+      )
+    \`;
+  }
+
+  private requireIdempotencyKey(key: string | undefined): string {
+    const value = key?.trim();
+    if (!value || value.length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    return value;
+  }
+  private rateLimitKey(): Buffer {
+    const encoded = process.env.RATE_LIMIT_HMAC_KEY;
+    if (!encoded) throw new Error('RATE_LIMIT_HMAC_KEY must be configured');
+    const key = Buffer.from(encoded, 'base64');
+    if (key.length !== 32) throw new Error('RATE_LIMIT_HMAC_KEY must be a base64-encoded 32-byte key');
+    return key;
+  }
+  private async lockIdempotency(tx: any, scope: string, key: string): Promise<void> {
+    await tx.$queryRaw\`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))\`;
+  }
+  private async findIdempotency(tx: any, scope: string, key: string, requestHash: string): Promise<IdempotencyRow | null> {
+    const rows = await tx.$queryRaw<IdempotencyRow[]>\`
+      SELECT request_hash, response_reference FROM idempotency_records
+      WHERE scope = ${scope} AND idempotency_key = ${key} AND (expires_at IS NULL OR expires_at > NOW())
+      FOR UPDATE
+    \`;
+    if (!rows[0]) return null;
+    if (rows[0].request_hash !== requestHash) {
+      throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+    }
+    return rows[0];
+  }
+  private async saveIdempotency(tx: any, scope: string, key: string, requestHash: string, reference: string): Promise<void> {
+    await tx.$executeRaw\`
+      INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference)
+      VALUES (${scope}, ${key}, ${requestHash}, ${reference}::uuid)
+    \`;
+  }
+  private async readUser(tx: any, id: string) {
+    const rows = await tx.$queryRaw<IdentityUserRow[]>\`
+      SELECT id, email, normalized_email, display_name, status FROM users WHERE id = ${id}::uuid
+    \`;
+    const user = rows[0];
+    if (!user) throw new ConflictException({ code: 'IDEMPOTENCY_REFERENCE_MISSING' });
+    return { id: user.id, email: user.email, displayName: user.display_name, status: user.status };
+  }
+}
