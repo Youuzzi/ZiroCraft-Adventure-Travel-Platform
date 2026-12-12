@@ -11,8 +11,8 @@ const row = {
   storage_object_version: 'display-version-001',
 };
 
-function setup(rows: typeof row[] = [row]) {
-  const query = vi.fn(async () => rows);
+function setup(rows: Array<typeof row> = [row]) {
+  const query = vi.fn(async (strings: TemplateStringsArray) => { void strings; return rows; });
   const client = { $queryRaw: query };
   const database = {
     connect: vi.fn(async () => undefined),
