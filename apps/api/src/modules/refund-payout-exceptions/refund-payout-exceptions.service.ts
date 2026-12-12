@@ -122,8 +122,9 @@ export class RefundPayoutExceptionsService {
         'SELECT id, amount::text AS amount, currency FROM refund_payouts WHERE refund_id = $1::uuid FOR UPDATE',
         refundId,
       );
-      if (payouts.length !== 1 || payouts[0]?.currency !== refund.currency
-        || (refund.approved_amount !== null && amountToCents(payouts[0].amount) !== amountToCents(refund.approved_amount))) {
+      const canonicalPayout = payouts[0];
+      if (payouts.length !== 1 || !canonicalPayout || canonicalPayout.currency !== refund.currency
+        || (refund.approved_amount !== null && amountToCents(canonicalPayout.amount) !== amountToCents(refund.approved_amount))) {
         throw new ConflictException({ code: 'CANONICAL_REFUND_PAYOUT_INVALID' });
       }
 
@@ -363,16 +364,17 @@ export class RefundPayoutExceptionsService {
     const reason = normalizeReason(reasonInput);
     const source = await this.prisma.$transaction(async tx => {
       await this.lockRefundAndException(tx, refundId, exceptionId);
-      const rows = await tx.$queryRawUnsafe<Array<{ id: string; status: string; proof_media_asset_id: string | null; storage_key: string | null }>>(
-        `SELECT e.id, e.status, e.proof_media_asset_id, m.storage_key
+      const rows = await tx.$queryRawUnsafe<Array<{ id: string; status: string; proof_media_asset_id: string | null; storage_key: string | null; purpose: string; visibility: string; scan_status: string }>>(
+        `SELECT e.id, e.status, e.proof_media_asset_id, m.storage_key, m.purpose, m.visibility, m.scan_status
          FROM refund_payout_exceptions e
-         LEFT JOIN media_assets m ON m.id = e.proof_media_asset_id
+         JOIN media_assets m ON m.id = e.proof_media_asset_id
          WHERE e.id = $1::uuid AND e.refund_id = $2::uuid FOR UPDATE OF e, m`,
         exceptionId, refundId,
       );
       const row = rows[0];
       if (!row) throw new NotFoundException({ code: 'REFUND_PAYOUT_EXCEPTION_NOT_FOUND' });
-      if (!['VERIFIED','REJECTED'].includes(row.status) || !row.proof_media_asset_id || !row.storage_key) {
+      if (!['VERIFIED','REJECTED'].includes(row.status) || !row.proof_media_asset_id || !row.storage_key
+        || row.purpose !== 'REFUND_PROOF' || row.visibility !== 'RESTRICTED' || row.scan_status !== 'CLEAN') {
         throw new ConflictException({ code: 'REFUND_PAYOUT_EXCEPTION_PROOF_UNAVAILABLE' });
       }
       await this.audit.record(tx, {
