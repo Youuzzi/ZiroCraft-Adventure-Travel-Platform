@@ -53,7 +53,7 @@ BEGIN
   SELECT * INTO policy
   FROM data_retention_policies
   WHERE id = NEW.retention_policy_id;
-  IF NOT FOUND OR policy.status <> 'APPROVED'
+  IF NOT FOUND OR policy.status <> 'ACTIVE'
      OR policy.approved_by_user_id IS NULL
      OR policy.data_category <> 'MEDIA_ASSET'
      OR policy.retention_action <> 'DELETE'
