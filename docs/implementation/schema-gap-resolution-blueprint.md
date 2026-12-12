@@ -3,7 +3,7 @@
 > **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 12 Desember 2026: PR #128 telah merged ke `main` pada commit `63139ce0a7529a1be945a15730ef9a77070b140b`; CI pasca-merge #48969493535 SUCCESS. `main` memuat 110 Prisma models/tables dan 14 migrations, termasuk M1A–M1D, M2G, M2A, M2D, M2E, M3A, M3B, M3E, dan M3F. PR #129 menambahkan private-contact, Departure History snapshot, audit provenance, serta multi-connection tests; M2E menggunakan installation scope + exact Departure binding, sedangkan M3F kini memakai allowlist source-context dari FIN-ADJUSTMENT-003 dan validasi existence source pada service/DB trigger. Populated DB/provider preflight tetap wajib sebelum deployment.
+> Status per 12 Desember 2026: PR #129 telah merged ke `main` pada commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. `main` memuat 110 Prisma models/tables dan 17 migrations. M2E, M3E, dan M3F 100% selesai dalam scope backend masing-masing, termasuk private-contact, Departure History snapshot, installation scope, void provenance, source allowlist, full reversal, idempotency, audit request context, dan multi-connection tests. Populated DB/provider preflight tetap wajib sebelum deployment.
 
 ## 1. Ringkasan kesenjangan schema
 
@@ -133,7 +133,7 @@ SG-003 tidak lagi membuat subsystem checklist/readiness PRE_TRIP internal. NUN m
 
 ## 4. SG-004 — roster kru Departure sederhana
 
-SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #128 telah mengimplementasikan migration dan backend CRUD M2E pada `main`. Completion audit PR #129 menambahkan private-contact endpoint dan privacy-safe Departure History roster snapshot; resource-scope authorization per Departure tetap belum tersedia. UI/frontend dan integrasi operasional tetap terpisah.
+SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #129 telah melengkapi backend CRUD, private-contact endpoint, privacy-safe Departure History roster snapshot, installation-scoped permissions, dan exact Departure/entry binding. UI/frontend dan integrasi operasional tetap terpisah.
 
 ## 5. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
@@ -251,7 +251,7 @@ Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masi
 
 ### 11.1 Baseline and rules
 
-This is a target dependency graph, not a list of migrations already present. `main` setelah PR #128 memiliki 14 migrations / 110 models. No migration ID/timestamp is assigned here. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
+This is a target dependency graph, not a list of migrations already present. `main` setelah PR #129 memiliki 17 migrations / 110 models. No migration ID/timestamp is assigned here. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
 
 All work packages require M0 read-only inventory, clean-deploy and populated-upgrade tests, catalog assertions, and feature flags OFF until application compatibility is proven. Independent branches may proceed in parallel after M0, but hard FK/trigger dependencies below must be respected.
 
@@ -393,6 +393,6 @@ Paket berikut tidak lagi berstatus sekadar target desain pada branch integrasi `
 - M3E: Expense void lifecycle, provenance, immutable terminal state, serta AuditEvent HUMAN atomik.
 - M3F: FinanceAdjustment reversal penuh satu kali, append-only, actor/reason, dan IdempotencyRecord.
 
-`main` memuat 14 migrations dan 110 Prisma models setelah PR #128 merged. CI pasca-merge #48969493535 SUCCESS pada merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`. CI clean migration/catalog/behavior tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval. PR #129 memuat completion-audit fixes yang masih menjalani validasi.
+`main` memuat 17 migrations dan 110 Prisma models setelah PR #129 merged. CI exact-head #48974477328 SUCCESS pada merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`. CI clean migration/catalog/behavior tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval.
 
 Dependensi lanjutan tetap dipisahkan: M3C reconciliation, M3D export, adapter Midtrans, runtime Booking/Payment/Finance yang belum dibangun, serta deployment/storage workers. Jangan menandai paket tersebut selesai berdasarkan keberhasilan batch ini.

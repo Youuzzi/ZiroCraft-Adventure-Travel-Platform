@@ -1,6 +1,6 @@
 # SG-004 — Spesifikasi Roster Kru Departure Sederhana V1
 
-> Status per 12 Desember 2026: persistence dan API CrewProfile Admin/Departure Crew Roster tersedia pada `main` melalui PR #128. PR #129 menambahkan private-contact endpoint dan trigger snapshot roster privacy-safe pada Departure History. Authorization M2E V1 bersifat installation-scoped karena setiap client memakai database terisolasi; tidak ada per-user Departure ACL. API tetap mengikat semua operasi pada exact `departureId` dan entry yang berada di Departure tersebut. Admin UI tetap terpisah. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
+> Status per 12 Desember 2026: backend CrewProfile Admin/Departure Crew Roster 100% selesai dan tersedia pada `main` melalui PR #129. Termasuk private-contact endpoint dan trigger snapshot roster privacy-safe pada Departure History. Authorization M2E V1 bersifat installation-scoped karena setiap client memakai database terisolasi; tidak ada per-user Departure ACL. API mengikat semua operasi pada exact `departureId` dan entry yang berada di Departure tersebut. Admin UI tetap terpisah. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
 
 ## 1. Tujuan
 
