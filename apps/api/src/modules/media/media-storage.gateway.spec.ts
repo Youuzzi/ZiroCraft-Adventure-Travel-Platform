@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MediaStorageGateway } from './media-storage.gateway.js';
+
+const version = 'provider-version-0007';
+const expiresAt = new Date(Date.now() + 60_000).toISOString();
+
+function mockGatewayResponse(body: unknown) {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), {
+    status: 200, headers: { 'content-type': 'application/json' },
+  }));
+  vi.stubGlobal('fetch', fetchMock);
+  process.env.NODE_ENV = 'test';
+  process.env.MEDIA_STORAGE_GATEWAY_URL = 'http://127.0.0.1:9090';
+  process.env.MEDIA_STORAGE_GATEWAY_API_KEY = 'test-only-gateway-key';
+  return fetchMock;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete process.env.MEDIA_STORAGE_GATEWAY_URL;
+  delete process.env.MEDIA_STORAGE_GATEWAY_API_KEY;
+});
+
+describe('MediaStorageGateway immutable object operations', () => {
+  it('pins only an object version whose server-verified metadata matches the intent', async () => {
+    const fetchMock = mockGatewayResponse({
+      objectVersion: version, sizeBytes: 128, mimeType: 'image/png', checksumSha256: 'a'.repeat(64),
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.verifyUploadedObject({
+      storageKey: 'private/quarantine/asset-1', expectedSizeBytes: 128,
+      expectedMimeType: 'image/png', expectedChecksumSha256: 'a'.repeat(64),
+    })).resolves.toEqual({
+      objectVersion: version, sizeBytes: 128, mimeType: 'image/png', checksumSha256: 'a'.repeat(64),
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/objects/verify-upload');
+  });
+
+  it('fails closed when verified object metadata differs from the authorized upload', async () => {
+    mockGatewayResponse({
+      objectVersion: version, sizeBytes: 127, mimeType: 'image/png', checksumSha256: 'a'.repeat(64),
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.verifyUploadedObject({
+      storageKey: 'private/quarantine/asset-1', expectedSizeBytes: 128,
+      expectedMimeType: 'image/png', expectedChecksumSha256: 'a'.repeat(64),
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' } });
+  });
+
+  it('creates a read capability for the exact pinned version only', async () => {
+    const fetchMock = mockGatewayResponse({ url: 'https://storage.example.invalid/read/one', expiresAt, objectVersion: version });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.createReadTarget({
+      storageKey: 'private/quarantine/asset-1', objectVersion: version, expiresAt,
+    })).resolves.toEqual({ url: 'https://storage.example.invalid/read/one', expiresAt, objectVersion: version });
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(requestBody.objectVersion).toBe(version);
+  });
+
+  it('does not treat an unconfirmed exact-version deletion as success', async () => {
+    mockGatewayResponse({ objectVersion: version, deleted: false, alreadyAbsent: false });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.deleteObjectVersion({
+      storageKey: 'private/quarantine/asset-1', objectVersion: version,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_DELETE_UNCONFIRMED' } });
+  });
+
+  it('accepts an idempotent confirmation that the exact version is already absent', async () => {
+    const fetchMock = mockGatewayResponse({ objectVersion: version, deleted: false, alreadyAbsent: true });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.deleteObjectVersion({
+      storageKey: 'private/quarantine/asset-1', objectVersion: version,
+    })).resolves.toBeUndefined();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/object-versions/delete');
+  });
+});
