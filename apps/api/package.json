@@ -10,7 +10,8 @@
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "finance:reconciliation:import": "node dist/commands/finance-reconciliation-import.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
