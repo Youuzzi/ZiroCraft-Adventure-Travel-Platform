@@ -112,7 +112,7 @@ $scanner_latch$;
 RESET SESSION AUTHORIZATION;
 
 -- A separate asset proves the CLEAN transition requires complete provenance and is terminal.
-SELECT gen_random_uuid() AS clean_asset_id \\gset
+SELECT gen_random_uuid() AS clean_asset_id \gset
 INSERT INTO media_assets (
   id, storage_key, original_filename, mime_type, size_bytes, checksum,
   purpose, visibility, scan_status
@@ -121,6 +121,7 @@ INSERT INTO media_assets (
   'clean-test.png', 'image/png', 128, repeat('c',64),
   'CMS_CONTENT', 'PRIVATE', 'PENDING_SCAN'
 );
+SELECT set_config('sg008.clean_asset_id', :'clean_asset_id', false);
 SET SESSION AUTHORIZATION media_runtime_app_test;
 UPDATE media_assets SET storage_object_version = 'provider-generation-clean-0001'
 WHERE id = :'clean_asset_id'::uuid;
