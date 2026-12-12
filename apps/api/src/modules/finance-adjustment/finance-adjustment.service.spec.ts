@@ -13,7 +13,7 @@ const body = {
 };
 
 function setup(handler: (sql: string) => unknown[]) {
-  const query = vi.fn(async (sql: string) => handler(sql));
+  const query = vi.fn(async (sql: string) => sql.includes('set_config') ? [] : handler(sql));
   const execute = vi.fn(async () => 1);
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
   const prisma = { $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) } as unknown as PrismaService;
