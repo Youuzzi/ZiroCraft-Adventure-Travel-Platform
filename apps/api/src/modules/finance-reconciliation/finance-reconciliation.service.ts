@@ -96,8 +96,8 @@ export class FinanceReconciliationService {
     const recordId = randomUUID();
 
     return this.prisma.$transaction(async tx => {
-      const replay = await this.claimIdempotency(tx, scope, key.trim(), requestHash, recordId);
-      if (replay) return this.getById(tx, replay);
+      const idem = await this.claimIdempotency(tx, scope, key.trim(), requestHash, recordId);
+      if (idem.replayReference) return this.getById(tx, idem.replayReference);
       await tx.$queryRawUnsafe(
         `SELECT set_config('app.request_id', $1, true),
                 set_config('app.source_ip', $2, true),
@@ -116,7 +116,7 @@ export class FinanceReconciliationService {
          )`,
         recordId, input.sourceType, input.sourceId, statementProvider,
         settlementAccountReference, statementLineReference, amountText(amount),
-        currency, reconciledAt, referenceNote, actor, replay.id,
+        currency, reconciledAt, referenceNote, actor, idem.id,
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_RECONCILIATION_CREATED',
@@ -160,13 +160,12 @@ export class FinanceReconciliationService {
         'SELECT id, reconciled_amount::text FROM reconciliation_records WHERE id = $1::uuid FOR UPDATE', id,
       );
       if (!originals[0]) throw new NotFoundException({ code: 'RECONCILIATION_NOT_FOUND' });
+      const idem = await this.claimIdempotency(tx, scope, key.trim(), requestHash, reversalId);
+      if (idem.replayReference) return this.getReversal(tx, idem.replayReference);
       const existing = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id FROM reconciliation_reversals WHERE reconciliation_record_id = $1::uuid', id,
       );
       if (existing[0]) throw new ConflictException({ code: 'RECONCILIATION_ALREADY_REVERSED' });
-
-      const replay = await this.claimIdempotency(tx, scope, key.trim(), requestHash, reversalId);
-      if (replay) return this.getReversal(tx, replay);
       await tx.$queryRawUnsafe(
         `SELECT set_config('app.request_id', $1, true),
                 set_config('app.source_ip', $2, true),
@@ -178,7 +177,7 @@ export class FinanceReconciliationService {
           (id, reconciliation_record_id, reversed_amount, reason, evidence_reference,
            reversed_by_user_id, idempotency_record_id)
          VALUES ($1::uuid, $2::uuid, $3::numeric, $4, $5, $6::uuid, $7::uuid)`,
-        reversalId, id, originals[0].reconciled_amount, reason, evidenceReference, actor, replay.id,
+        reversalId, id, originals[0].reconciled_amount, reason, evidenceReference, actor, idem.id,
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_RECONCILIATION_REVERSED',
