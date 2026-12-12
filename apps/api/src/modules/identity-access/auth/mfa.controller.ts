@@ -19,6 +19,7 @@ import { MfaCodeDto, MfaEnrollmentVerifyDto, MfaRecoveryCodeDto } from './mfa.dt
 import { readSessionToken } from './session-cookie.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
 import { RateLimitService } from '../security/rate-limit.service.js';
+import { CsrfGuard } from '../security/csrf.guard.js';
 import { StepUpGuard } from '../authorization/step-up.guard.js';
 import { RequireStepUp } from '../authorization/step-up.decorator.js';
 
@@ -29,7 +30,7 @@ export class MfaController {
   @Post('mfa/enroll')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard)
   async startEnrollment(
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
@@ -43,7 +44,7 @@ export class MfaController {
   @Post('mfa/enroll/verify')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard)
   async confirmEnrollment(
     @Body() body: MfaEnrollmentVerifyDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -61,6 +62,7 @@ export class MfaController {
   }
 
   @Post('mfa/verify')
+  @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async verifyLoginChallenge(
@@ -80,6 +82,7 @@ export class MfaController {
   }
 
   @Post('mfa/recovery')
+  @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
   async verifyRecoveryCode(
@@ -101,7 +104,7 @@ export class MfaController {
   @Post('mfa/step-up')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard)
   async verifyStepUp(
     @Body() body: MfaCodeDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -116,7 +119,7 @@ export class MfaController {
   @Post('mfa/recovery/rotate')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionAuthGuard, StepUpGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard, StepUpGuard)
   @RequireStepUp(300)
   async rotateRecoveryCodes(
     @CurrentUser() user: AuthenticatedUser,
