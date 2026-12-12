@@ -362,7 +362,7 @@ This confirms the dependency graph's existing-object assumptions and corrects th
 
 - Reconciled the Retention and Finance archive target definitions against Logical Schema, Data Dictionary, DDL Design, and Transaction Specifications. M4A typed Retention/Legal Hold and M4B MediaAsset lifecycle precede M4C archive/source map; M3B/M3B2 provide the typed Finance source tables; M4D Outbox workers remain last.
 - Retention duration remains policy-owned and no-action without trusted lifecycle start/legal basis. Finance proof binaries remain no-action until approved source eligibility, exact provider version, verified archive, complete source map, Legal Hold, and restore gates pass.
-- Main baseline remains eight migrations / 100 models / 876 columns. These target packages remain absent and no migration is authorized by this cross-audit.
+- PR #128 sudah membawa M1/M2/M3A/M3B/M3E/M3F schema ke `main`; paket lain pada DAG tetap mengikuti status implementasi masing-masing. Bagian ini adalah peta dependensi historis, bukan pernyataan bahwa seluruh target belum dimigrasikan.
 
 
 ### 11.7 Target column gaps not yet assigned to a migration package — 12 Desember 2026
