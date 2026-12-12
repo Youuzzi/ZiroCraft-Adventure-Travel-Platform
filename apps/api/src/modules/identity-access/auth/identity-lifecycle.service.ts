@@ -33,6 +33,8 @@ interface IdentityTokenRow {
   consumed_at: Date | null;
   revoked_at: Date | null;
   status: string;
+  email_verified?: boolean;
+  email_matches?: boolean;
 }
 
 function digest(value: unknown): string {
@@ -146,7 +148,7 @@ export class IdentityLifecycleService {
         metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, issued.id);
-      return { id: user.id, email: user.email, status: user.status, invitationExpiresAt: issued.expiresAt };
+      return { id: user.id, email: user.email, displayName: user.display_name, status: user.status, invitationExpiresAt: issued.expiresAt };
     });
   }
 
@@ -185,24 +187,41 @@ export class IdentityLifecycleService {
     const passwordHash = await this.passwordHasher.hash(password);
     const hash = tokenDigest(token);
     return this.prisma.$transaction(async (tx) => {
-      const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
-        SELECT i.id, i.user_id, i.email_normalized, i.expires_at, i.consumed_at, i.revoked_at, u.status
-        FROM user_invitations i INNER JOIN users u ON u.id = i.user_id
-        WHERE i.token_hash = ${hash} FOR UPDATE OF i, u
+      const references = await tx.$queryRaw<Array<{ user_id: string }>>`
+        SELECT user_id FROM user_invitations WHERE token_hash = ${hash} LIMIT 1
       `;
-      const invitation = tokens[0];
-      if (!invitation || invitation.status !== 'INVITED' || invitation.consumed_at || invitation.revoked_at || invitation.expires_at <= new Date()) {
+      const userId = references[0]?.user_id;
+      if (!userId) throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
+      const accounts = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+        SELECT id, status FROM users WHERE id = ${userId}::uuid FOR UPDATE
+      `;
+      if (!accounts[0] || accounts[0].status !== 'INVITED') {
         throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
       }
-      await tx.$executeRaw`
+      const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
+        SELECT i.id, i.user_id, i.email_normalized, i.expires_at, i.consumed_at, i.revoked_at,
+          u.status, (u.email_verified_at IS NOT NULL) AS email_verified,
+          (u.normalized_email = i.email_normalized) AS email_matches
+        FROM user_invitations i INNER JOIN users u ON u.id = i.user_id
+        WHERE i.token_hash = ${hash} AND i.user_id = ${userId}::uuid
+        FOR UPDATE OF i
+      `;
+      const invitation = tokens[0];
+      if (!invitation || invitation.status !== 'INVITED' || invitation.email_matches !== true ||
+          invitation.consumed_at || invitation.revoked_at || invitation.expires_at <= new Date()) {
+        throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
+      }
+      const updatedUsers = await tx.$executeRaw`
         UPDATE users SET password_hash = ${passwordHash}, status = 'ACTIVE',
           email_verified_at = NOW(), updated_at = NOW()
         WHERE id = ${invitation.user_id}::uuid AND status = 'INVITED'
       `;
-      await tx.$executeRaw`
+      if (updatedUsers !== 1) throw new ConflictException({ code: 'INVITATION_ACCEPTANCE_CONFLICT' });
+      const consumedTokens = await tx.$executeRaw`
         UPDATE user_invitations SET consumed_at = NOW()
         WHERE id = ${invitation.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
       `;
+      if (consumedTokens !== 1) throw new ConflictException({ code: 'INVITATION_ACCEPTANCE_CONFLICT' });
       await this.audit.record(tx, {
         actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.invitation-acceptance',
         action: 'IDENTITY_INVITATION_ACCEPTED', entityType: 'USER', entityId: invitation.user_id,
@@ -254,23 +273,40 @@ export class IdentityLifecycleService {
     const passwordHash = await this.passwordHasher.hash(newPassword);
     const hash = tokenDigest(token);
     return this.prisma.$transaction(async (tx) => {
-      const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
-        SELECT p.id, p.user_id, p.email_normalized, p.expires_at, p.consumed_at, p.revoked_at, u.status
-        FROM password_reset_tokens p INNER JOIN users u ON u.id = p.user_id
-        WHERE p.token_hash = ${hash} FOR UPDATE OF p, u
+      const references = await tx.$queryRaw<Array<{ user_id: string }>>`
+        SELECT user_id FROM password_reset_tokens WHERE token_hash = ${hash} LIMIT 1
       `;
-      const reset = tokens[0];
-      if (!reset || reset.status !== 'ACTIVE' || reset.consumed_at || reset.revoked_at || reset.expires_at <= new Date()) {
+      const userId = references[0]?.user_id;
+      if (!userId) throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
+      const accounts = await tx.$queryRaw<Array<{ id: string; status: string; email_verified_at: Date | null }>>`
+        SELECT id, status, email_verified_at FROM users WHERE id = ${userId}::uuid FOR UPDATE
+      `;
+      if (!accounts[0] || accounts[0].status !== 'ACTIVE' || !accounts[0].email_verified_at) {
         throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
       }
-      await tx.$executeRaw`
+      const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
+        SELECT p.id, p.user_id, p.email_normalized, p.expires_at, p.consumed_at, p.revoked_at,
+          u.status, (u.email_verified_at IS NOT NULL) AS email_verified,
+          (u.normalized_email = p.email_normalized) AS email_matches
+        FROM password_reset_tokens p INNER JOIN users u ON u.id = p.user_id
+        WHERE p.token_hash = ${hash} AND p.user_id = ${userId}::uuid
+        FOR UPDATE OF p
+      `;
+      const reset = tokens[0];
+      if (!reset || reset.status !== 'ACTIVE' || reset.email_verified !== true ||
+          reset.email_matches !== true || reset.consumed_at || reset.revoked_at || reset.expires_at <= new Date()) {
+        throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
+      }
+      const updatedUsers = await tx.$executeRaw`
         UPDATE users SET password_hash = ${passwordHash}, updated_at = NOW()
         WHERE id = ${reset.user_id}::uuid AND status = 'ACTIVE' AND email_verified_at IS NOT NULL
       `;
-      await tx.$executeRaw`
+      if (updatedUsers !== 1) throw new ConflictException({ code: 'PASSWORD_RESET_CONFLICT' });
+      const consumedTokens = await tx.$executeRaw`
         UPDATE password_reset_tokens SET consumed_at = NOW()
         WHERE id = ${reset.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
       `;
+      if (consumedTokens !== 1) throw new ConflictException({ code: 'PASSWORD_RESET_CONFLICT' });
       await tx.$executeRaw`
         UPDATE password_reset_tokens SET revoked_at = NOW()
         WHERE user_id = ${reset.user_id}::uuid AND id <> ${reset.id}::uuid
