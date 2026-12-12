@@ -55,7 +55,7 @@ describe('MediaStorageGateway immutable object operations', () => {
     const fetchMock = mockGatewayResponse({ url: 'https://storage.example.invalid/read/one', expiresAt, objectVersion: version });
     const gateway = new MediaStorageGateway();
 
-    await expect(gateway.createReadTarget({
+    await expect(gateway.createVersionedReadTarget({
       storageKey: 'private/quarantine/asset-1', objectVersion: version, expiresAt,
     })).resolves.toEqual({ url: 'https://storage.example.invalid/read/one', expiresAt, objectVersion: version });
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
