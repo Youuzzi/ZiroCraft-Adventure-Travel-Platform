@@ -29,6 +29,21 @@ export class CrewProfilesController {
     return this.crewProfiles.list(status, search, Number(limit ?? 50), Number(offset ?? 0));
   }
 
+
+  @Get(':crewProfileId/private-contact')
+  @RequirePermissions('crew.pii.read')
+  privateContact(
+    @Param('crewProfileId', ParseUUIDPipe) id: string,
+    @Query('departureId', ParseUUIDPipe) departureId: string,
+    @Query('reason') reason: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.crewProfiles.readPrivateContact(
+      id, departureId, reason, user.userId, auditRequestContext(request),
+    );
+  }
+
   @Post()
   @RequirePermissions('crew.manage')
   create(
