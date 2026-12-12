@@ -21,7 +21,7 @@ function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: st
     storage_delete_reserved_at: deletionReserved ? new Date() : null, storage_delete_started_at: null, storage_deleted_at: null,
   };
   const query = vi.fn(async (sql: string) => sql.includes('media_asset_upload_intents') ? [intent] : [asset]);
-  const execute = vi.fn(async (_sql: string, ..._values: unknown[]) => 1);
+  const execute = vi.fn(async (sql: string, ...values: unknown[]) => { void sql; void values; return 1; });
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute, $executeRaw: vi.fn(async () => 1) };
   const prisma = {
     $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
