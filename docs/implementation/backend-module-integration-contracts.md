@@ -311,6 +311,7 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
 | `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
 | `media.asset.upload_authorized.v1` | Media | CMS/Catalog server-authorized private upload intent, MediaAsset, IdempotencyRecord, AuditEvent, and Outbox commit atomically before a create-only upload capability is issued |
+| `media.asset.cleanup_candidate.requested.v1` | Media | Upload target issuance fails after intent commit; consumer reloads revoked intent and performs no-reference/no-hold preflight before reserving cleanup; it is not yet an orphan-delete reservation |
 | `media.asset.scan_requested.v1` | Media | Verified upload completion pins exact object version, transitions UploadIntent AUTHORIZED→UPLOADED, and inserts Outbox atomically; consumer reloads authoritative asset metadata and scans only the pinned version |
 | `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
 | `media.asset.public_delivery_approved.v1` | Media | Authorized MakeMediaPublic command commits PRIVATE→PUBLIC or clears `public_delivery_blocked_at` after purpose/CLEAN/owner-association checks, with AuditEvent and Outbox atomically |
