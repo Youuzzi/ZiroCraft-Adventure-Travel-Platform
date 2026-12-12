@@ -911,11 +911,11 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - **FIN-ADJUSTMENT-001 — signed non-zero amount:** accept positive/negative non-zero amount with explicit currency; reject zero and unsupported precision/range.
 - **FIN-ADJUSTMENT-002 — actor and reason:** require authorized actor and non-empty reason; record immutable created_at and AuditEvent.
 - **FIN-ADJUSTMENT-003 — reporting-only isolation:** adjustment never creates or changes PaymentTransaction, RefundPayout, Refund, Expense, Booking, PaymentException, or ReconciliationRecord and never affects recognized cash/expense totals.
-- **FIN-ADJUSTMENT-004 — source pointer scope:** reference_type/reference_id is validated against allowed operational context and caller scope; it is not a write-through FK or source mutation capability.
+- **FIN-ADJUSTMENT-004 — source pointer scope:** allowlist `BOOKING`, `PAYMENT_TRANSACTION`, `REFUND`, `REFUND_PAYOUT`, `EXPENSE`, `PAYMENT_EXCEPTION`, `RECONCILIATION_RECORD`; reference_id must exist in its mapped source table in the same isolated client database. `finance.adjustment.create` is installation-scoped in NUN V1; no per-user source ACL. Service and DB trigger reject unsupported/missing sources. This remains a reporting-only pointer, never a write-through FK or source mutation capability.
 - **FIN-ADJUSTMENT-005 — exact reversal:** reversal links original, has exact opposite amount, same currency/reference, and new reason/actor; original row remains immutable.
 - **FIN-ADJUSTMENT-006 — one reversal only:** partial-index/transaction guard rejects second or concurrent reversal for same original.
 - **FIN-ADJUSTMENT-007 — idempotency:** exact replay returns first adjustment; same key with changed payload conflicts.
-- **FIN-ADJUSTMENT-008 — authorization and audit:** reject unauthorized, cross-scope, missing step-up, and missing reason; audit creation and reversal.
+- **FIN-ADJUSTMENT-008 — authorization and audit:** reject missing installation permission, missing step-up, and missing reason; each create/reversal writes one atomic AuditEvent with actor, reason, amount/currency, reference, idempotency record, request ID, source IP, and user-agent.
 - **FIN-ADJUSTMENT-009 — concurrent reversal serialization:** lock original FinanceAdjustment before eligibility check; two concurrent reversals yield exactly one immutable opposite row and one AuditEvent; second request returns the existing result only for an exact idempotent replay, otherwise conflicts; no source row is mutated.
 - **FIN-ADJUSTMENT-010 — mandatory idempotency:** reject create/reversal without Idempotency-Key; same key+payload returns the first row, changed payload conflicts; no system-import exemption exists in V1.
 
