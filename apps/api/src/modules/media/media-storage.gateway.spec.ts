@@ -39,6 +39,22 @@ describe('MediaStorageGateway immutable object operations', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/objects/verify-upload');
   });
 
+  it('requests a create-only upload capability to prevent overwriting the quarantine object', async () => {
+    const fetchMock = mockGatewayResponse({
+      url: 'https://storage.example.invalid/upload/one',
+      headers: { 'content-type': 'image/png' },
+      expiresAt,
+    });
+    const gateway = new MediaStorageGateway();
+
+    await gateway.createUploadTarget({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
+      checksumSha256: 'a'.repeat(64), expiresAt,
+    });
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(requestBody.createOnly).toBe(true);
+  });
+
   it('rejects upload capability URLs containing credentials or fragments', async () => {
     mockGatewayResponse({
       url: 'https://user:secret@storage.example.invalid/upload#fragment',
