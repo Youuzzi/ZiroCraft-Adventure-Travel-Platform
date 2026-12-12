@@ -4,6 +4,7 @@ import type { PrismaService } from '@zirocraft/database';
 import { FinanceAdjustmentService } from './finance-adjustment.service.js';
 
 const actorId = '22222222-2222-4222-8222-222222222222';
+const context = { requestId: '55555555-5555-4555-8555-555555555555', sourceIp: '127.0.0.1', userAgent: 'vitest' };
 const sourceId = '11111111-1111-4111-8111-111111111111';
 const referenceId = '33333333-3333-4333-8333-333333333333';
 const body = {
@@ -32,7 +33,7 @@ describe('FinanceAdjustmentService', () => {
       if (sql.includes('FROM finance_adjustments')) return [created];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
-    await expect(service.create(body, 'adjustment-key', actorId)).resolves.toEqual(created);
+    await expect(service.create(body, 'adjustment-key', actorId, context)).resolves.toEqual(created);
     expect(execute).toHaveBeenCalledOnce();
   });
 
@@ -55,7 +56,7 @@ describe('FinanceAdjustmentService', () => {
     const result = await service.create({
       reason: 'Reverse incorrect reporting adjustment',
       reversalOfAdjustmentId: sourceId,
-    }, 'reversal-key', actorId);
+    }, 'reversal-key', actorId, context);
     expect(result.amount).toBe('-125000.00');
     expect(result.reversal_of_adjustment_id).toBe(sourceId);
     expect(execute).toHaveBeenCalledOnce();
@@ -76,7 +77,7 @@ describe('FinanceAdjustmentService', () => {
       reason: 'Reverse incorrect reporting adjustment',
       reversalOfAdjustmentId: sourceId,
       amount: '-100.00',
-    }, 'partial-key', actorId)).rejects.toBeInstanceOf(BadRequestException);
+    }, 'partial-key', actorId, context)).rejects.toBeInstanceOf(BadRequestException);
     expect(execute).not.toHaveBeenCalled();
   });
 
@@ -93,7 +94,7 @@ describe('FinanceAdjustmentService', () => {
     await expect(service.create({
       reason: 'Reverse an already reversed adjustment',
       reversalOfAdjustmentId: sourceId,
-    }, 'second-reversal', actorId)).rejects.toBeInstanceOf(ConflictException);
+    }, 'second-reversal', actorId, context)).rejects.toBeInstanceOf(ConflictException);
 
     const missing = setup(sql => {
       if (sql.includes('FROM idempotency_records')) return [];
@@ -104,7 +105,7 @@ describe('FinanceAdjustmentService', () => {
     await expect(missing.service.create({
       reason: 'Reverse a missing adjustment source',
       reversalOfAdjustmentId: sourceId,
-    }, 'missing-source', actorId)).rejects.toBeInstanceOf(NotFoundException);
+    }, 'missing-source', actorId, context)).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('replays the first adjustment for an exact idempotent request', async () => {
@@ -127,7 +128,7 @@ describe('FinanceAdjustmentService', () => {
       if (sql.includes('FROM finance_adjustments')) return [original];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
-    await expect(service.create(body, 'same-key', actorId)).resolves.toEqual(original);
+    await expect(service.create(body, 'same-key', actorId, context)).resolves.toEqual(original);
     expect(execute).not.toHaveBeenCalled();
   });
 
@@ -135,7 +136,7 @@ describe('FinanceAdjustmentService', () => {
     const { service } = setup(sql => sql.includes('FROM idempotency_records')
       ? [{ request_hash: 'different', response_reference: sourceId }]
       : []);
-    await expect(service.create(body, 'reused-key', actorId)).rejects.toBeInstanceOf(ConflictException);
-    await expect(service.create(body, undefined, actorId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(body, 'reused-key', actorId, context)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create(body, undefined, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
   });
 });
