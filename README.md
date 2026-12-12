@@ -55,7 +55,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-`main` masih berada pada baseline 100 model/876 scalar fields dan delapan migration. Branch PR #128 memiliki 110 model dan 14 migration; angka katalog branch mengikuti pemeriksaan CI #48966882470. Belum ada production deployment. Jangan deploy sebelum populated DB preflight, provider-side object inventory, seed, backup, dan release plan disetujui.
+`main` berada pada baseline pasca-PR #128: 110 Prisma models dan 14 migrations. Belum ada production deployment. Jangan deploy sebelum populated DB preflight, provider-side object inventory, seed, backup, dan release plan disetujui.
 
 
 
