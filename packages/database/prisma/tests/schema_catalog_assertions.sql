@@ -156,6 +156,18 @@ BEGIN
     RAISE EXCEPTION 'M2B one-time token state and account-binding triggers are missing';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'outbox_messages_status_ck'
+      AND pg_get_constraintdef(oid) ILIKE '%CANCELLED%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'notification_delivery_attempts_status_ck'
+      AND pg_get_constraintdef(oid) ILIKE '%CANCELLED%'
+  ) THEN
+    RAISE EXCEPTION 'M2B delivery cancellation terminal states are not supported';
+  END IF;
+
   IF table_count < 112 THEN
     RAISE EXCEPTION 'expected at least 112 application tables after M2B/M2E/M3F, found %', table_count;
   END IF;
