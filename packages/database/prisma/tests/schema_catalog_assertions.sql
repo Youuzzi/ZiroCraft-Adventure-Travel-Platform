@@ -84,10 +84,47 @@ BEGIN
     WHERE conname = 'payment_obligations_deposit_amount_ck'
       AND contype = 'c'
       AND pg_get_constraintdef(oid) ILIKE '%deposit_amount IS NOT NULL%'
-      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount >=%'
-      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount < amount_due%'
+      AND pg_get_constraintdef(oid) ILIKE '%deposit_amount = round%' AND pg_get_constraintdef(oid) ILIKE '%0.50%'
+      AND pg_get_constraintdef(oid) NOT ILIKE '%deposit_amount >=%'
   ) THEN
     RAISE EXCEPTION 'DP CHECK must require a non-null deposit of at least fifty percent and below the full amount';
+  END IF;
+
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'bookers_full_name_nonblank_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%full_name%'
+      AND pg_get_constraintdef(oid) ILIKE '%length%' AND pg_get_constraintdef(oid) ILIKE '%> 0%'
+  ) THEN
+    RAISE EXCEPTION 'Booker nonblank contact CHECK is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'registered_address_ciphertext' AND data_type = 'bytea'
+  ) OR EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'ktp_address_ciphertext'
+  ) THEN
+    RAISE EXCEPTION 'registered address ciphertext rename is missing or legacy column remains';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'capacity_allocations_booking_departure_fkey'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.capacity_allocations'::regclass
+      AND conname = 'capacity_allocations_booking_id_fkey' AND contype = 'f'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.capacity_allocations'::regclass
+      AND conname = 'capacity_allocations_departure_id_fkey' AND contype = 'f'
+  ) THEN
+    RAISE EXCEPTION 'CapacityAllocation independent FK topology is incorrect';
   END IF;
 
   IF NOT EXISTS (
@@ -101,38 +138,37 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 100 THEN
-    RAISE EXCEPTION 'expected 100 application tables, found %', table_count;
+  IF table_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 application tables after M1A, found %', table_count;
   END IF;
-  IF primary_key_count <> 100 THEN
-    RAISE EXCEPTION 'expected 100 primary keys, found %', primary_key_count;
+  IF primary_key_count <> 99 THEN
+    RAISE EXCEPTION 'expected 99 primary keys after M1A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 187 THEN
-    RAISE EXCEPTION 'expected 187 foreign keys, found %', foreign_key_count;
+  IF foreign_key_count <> 183 THEN
+    RAISE EXCEPTION 'expected 183 foreign keys after M1A/M1C, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 33 THEN
-    RAISE EXCEPTION 'expected 33 composite foreign keys, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 31 THEN
+    RAISE EXCEPTION 'expected 31 composite foreign keys after M1A/M1C, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 122 THEN
-    RAISE EXCEPTION 'expected 122 non-primary unique indexes, found %', unique_index_count;
+  IF unique_index_count <> 117 THEN
+    RAISE EXCEPTION 'expected 117 non-primary unique indexes after M1A/M1C/M1D, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 25 THEN
-    RAISE EXCEPTION 'expected 25 partial/expression unique indexes, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 22 THEN
+    RAISE EXCEPTION 'expected 22 partial/expression unique indexes after M1A, found %', partial_or_expression_unique_count;
   END IF;
   IF operational_index_count <> 48 THEN
-    RAISE EXCEPTION 'expected 48 operational indexes, found %', operational_index_count;
+    RAISE EXCEPTION 'expected 48 operational indexes after M1A and M2G, found %', operational_index_count;
   END IF;
-  IF check_count <> 198 THEN
-    RAISE EXCEPTION 'expected 198 CHECK constraints, found %', check_count;
+  IF check_count <> 190 THEN
+    RAISE EXCEPTION 'expected 190 CHECK constraints after M1A/M1B/M2G, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_checkout_context_id_upload_status_expires_at_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_participant_slot_id_evidence_type_upload_status_idx') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_one_active_slot_evidence_uq') IS NULL
-     OR to_regclass('public.temporary_restricted_uploads_one_claimed_slot_evidence_uq') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
-     OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NULL THEN
-    RAISE EXCEPTION 'SG-001 checkout indexes are missing';
+     OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NOT NULL
+     OR to_regclass('public.temporary_restricted_uploads') IS NOT NULL
+     OR to_regclass('public.bookings_id_departure_id_key') IS NOT NULL
+     OR to_regclass('public.refund_payouts_one_success_per_refund_uq') IS NULL THEN
+    RAISE EXCEPTION 'M1A/M1C/M1D schema objects are missing or obsolete objects remain';
   END IF;
 
   IF NOT EXISTS (
@@ -148,18 +184,23 @@ BEGIN
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'checkout_participant_slots'
   ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'checkout_participant_slot_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'registered_address_ciphertext' AND data_type = 'bytea'
+  ) OR EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'booking_participants' AND column_name = 'checkout_participant_slot_id'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads' AND column_name = 'scanner_engine'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'temporary_restricted_uploads_scan_provenance_ck' AND contype = 'c'
   ) THEN
-    RAISE EXCEPTION 'SG-001 checkout schema objects are missing';
+    RAISE EXCEPTION 'SG-001 context/slot schema is missing or obsolete upload schema remains';
+  END IF;
+
+  IF to_regclass('public.audit_events_actor_type_created_idx') IS NULL
+     OR to_regclass('public.audit_events_actor_reference_created_idx') IS NULL THEN
+    RAISE EXCEPTION 'M2G AuditEvent actor provenance indexes are missing';
   END IF;
 
   IF to_regclass('public.rate_limit_buckets_expires_at_idx') IS NULL THEN
@@ -181,8 +222,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 53 THEN
-    RAISE EXCEPTION 'expected 53 user triggers, found %', trigger_count;
+  IF trigger_count <> 52 THEN
+    RAISE EXCEPTION 'expected 52 user triggers after M1A/M2G, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -235,9 +276,6 @@ BEGIN
     WHERE tgname = 'booking_participants_v1_checkout_complete_at_commit' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
-    WHERE tgname = 'restricted_evidence_v1_checkout_complete_at_commit' AND NOT tgisinternal
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_trigger
     WHERE tgname = 'public_checkout_contexts_identity_immutable' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
@@ -248,9 +286,6 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'booking_participants_intake_schema_version_monotonic' AND NOT tgisinternal
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgname = 'temporary_restricted_uploads_claimed_immutable' AND NOT tgisinternal
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'audit_events_append_only' AND NOT tgisinternal
@@ -341,15 +376,20 @@ $dp_probe_setup$;
 
 INSERT INTO sg001_deposit_constraint_probe VALUES
   ('DEPOSIT_AND_BALANCE', 100.00, 50.00),
-  ('DEPOSIT_AND_BALANCE', 100.00, 50.01),
-  ('DEPOSIT_AND_BALANCE', 100.00, 99.99),
   ('FULL', 100.00, NULL);
 
 DO $dp_boundary$
 BEGIN
   BEGIN
     INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 49.99);
-    RAISE EXCEPTION 'DP below minimum was incorrectly accepted';
+    RAISE EXCEPTION 'DP below exactly fifty percent was incorrectly accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO sg001_deposit_constraint_probe VALUES ('DEPOSIT_AND_BALANCE', 100.00, 50.01);
+    RAISE EXCEPTION 'DP above exactly fifty percent was incorrectly accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
   END;
