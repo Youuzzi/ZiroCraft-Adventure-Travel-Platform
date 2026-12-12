@@ -379,6 +379,15 @@ model MediaAsset {
   scan_status String @db.VarChar(24)
   uploaded_by_user_id String? @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz(6)
+  storage_object_version String? @db.VarChar(500)
+  scanned_at DateTime? @db.Timestamptz(6)
+  scan_engine String? @db.VarChar(120)
+  scan_engine_version String? @db.VarChar(120)
+  scan_result_code String? @db.VarChar(80)
+  public_delivery_blocked_at DateTime? @db.Timestamptz(6)
+  storage_delete_reserved_at DateTime? @db.Timestamptz(6)
+  storage_delete_started_at DateTime? @db.Timestamptz(6)
+  storage_deleted_at DateTime? @db.Timestamptz(6)
 
   rel_uploaded_by_user_id User? @relation("R_media_assets_uploaded_by_user_id", fields: [uploaded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   rel_gallery_items_media_asset_id GalleryItem[] @relation("R_gallery_items_media_asset_id")
