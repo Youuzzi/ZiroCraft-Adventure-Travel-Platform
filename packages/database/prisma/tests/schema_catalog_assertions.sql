@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 105 THEN
-    RAISE EXCEPTION 'expected 105 application tables after M3A, found %', table_count;
+  IF table_count <> 109 THEN
+    RAISE EXCEPTION 'expected 109 application tables after M3B, found %', table_count;
   END IF;
-  IF primary_key_count <> 105 THEN
-    RAISE EXCEPTION 'expected 105 primary keys after M3A, found %', primary_key_count;
+  IF primary_key_count <> 109 THEN
+    RAISE EXCEPTION 'expected 109 primary keys after M3B, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 203 THEN
-    RAISE EXCEPTION 'expected 203 foreign keys after M3A, found %', foreign_key_count;
+  IF foreign_key_count <> 218 THEN
+    RAISE EXCEPTION 'expected 218 foreign keys after M3B, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 43 THEN
-    RAISE EXCEPTION 'expected 43 composite foreign keys after M3A, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 48 THEN
+    RAISE EXCEPTION 'expected 48 composite foreign keys after M3B, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 132 THEN
-    RAISE EXCEPTION 'expected 132 non-primary unique indexes after M3A, found %', unique_index_count;
+  IF unique_index_count <> 144 THEN
+    RAISE EXCEPTION 'expected 144 non-primary unique indexes after M3B, found %', unique_index_count;
   END IF;
   IF partial_or_expression_unique_count <> 25 THEN
     RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M3A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 58 THEN
-    RAISE EXCEPTION 'expected 58 operational indexes after M3A, found %', operational_index_count;
+  IF operational_index_count <> 61 THEN
+    RAISE EXCEPTION 'expected 61 operational indexes after M3B, found %', operational_index_count;
   END IF;
-  IF check_count <> 212 THEN
-    RAISE EXCEPTION 'expected 212 CHECK constraints after M3A, found %', check_count;
+  IF check_count <> 224 THEN
+    RAISE EXCEPTION 'expected 224 CHECK constraints after M3B, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 69 THEN
-    RAISE EXCEPTION 'expected 69 user triggers after M3A, found %', trigger_count;
+  IF trigger_count <> 78 THEN
+    RAISE EXCEPTION 'expected 78 user triggers after M3B, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -435,6 +435,20 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'expenses_attachment_intent_claim' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_claimed_source_guard' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'SG-008 purpose/claim enforcement triggers are missing';
+  END IF;
+
+
+  IF to_regclass('public.payment_exceptions') IS NULL
+     OR to_regclass('public.payment_exception_applications') IS NULL
+     OR to_regclass('public.payment_exception_return_payout_attempts') IS NULL
+     OR to_regclass('public.payment_exception_resolutions') IS NULL
+     OR to_regclass('public.payment_exceptions_provider_event_uq') IS NULL
+     OR to_regclass('public.payment_exception_return_payout_attempts_exception_attempt_uq') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exceptions_immutable_facts' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_return_payout_attempts_state_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_applications_amount_ceiling_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_resolutions_amount_ceiling_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'M3B PaymentException schema objects or integrity guards are missing';
   END IF;
 
   RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
