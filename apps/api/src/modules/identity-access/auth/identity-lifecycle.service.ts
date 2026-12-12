@@ -380,7 +380,7 @@ export class IdentityLifecycleService {
     eventType: 'IDENTITY_INVITATION_EMAIL' | 'IDENTITY_PASSWORD_RESET_EMAIL',
   ): Promise<void> {
     const rows = await tx.$queryRaw<Array<{ id: string }>>`
-      UPDATE outbox_messages SET status = 'CANCELLED', payload = '{"redacted":true,"reason":"SUPERSEDED"}'::jsonb,
+      UPDATE outbox_messages SET status = 'CANCELLED',
         lease_owner = NULL, lease_until = NULL, processed_at = NOW()
       WHERE aggregate_id = ${userId}::uuid AND event_type = ${eventType}
         AND status IN ('PENDING', 'RETRY_WAIT')
