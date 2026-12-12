@@ -253,7 +253,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       `;
       expect(deliveryRows[0]?.status).toBe('DELIVERED');
       expect(deliveryRows[0]?.provider_reference).toBe('m2b-test-provider-reference');
-      expect(deliveryRows[0]?.attempt_status).toBe('DELIVERED');
+      expect(deliveryRows[0]?.attempt_status).toBe('SUCCEEDED');
     } finally {
       worker?.onModuleDestroy();
       await new Promise<void>((resolve) => server.close(() => resolve()));
