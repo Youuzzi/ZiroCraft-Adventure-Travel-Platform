@@ -107,6 +107,30 @@ describe('FinanceAdjustmentService', () => {
     }, 'missing-source', actorId)).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('replays the first adjustment for an exact idempotent request', async () => {
+    const { createHash } = await import('node:crypto');
+    const canonical = {
+      referenceType: body.referenceType, referenceId: body.referenceId,
+      amount: body.amount, currency: body.currency, reason: body.reason,
+      reversalOfAdjustmentId: null,
+    };
+    const requestHash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+    const original = {
+      id: sourceId, reference_type: 'BOOKING', reference_id: referenceId,
+      amount: '125000.00', currency: 'IDR', reason: body.reason,
+      reversal_of_adjustment_id: null, idempotency_record_id: 'idempotency-id', created_at: new Date(),
+    };
+    const { service, execute } = setup(sql => {
+      if (sql.includes('FROM idempotency_records')) return [{
+        request_hash: requestHash, response_reference: sourceId,
+      }];
+      if (sql.includes('FROM finance_adjustments')) return [original];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+    await expect(service.create(body, 'same-key', actorId)).resolves.toEqual(original);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('rejects idempotency-key payload mismatch and missing keys', async () => {
     const { service } = setup(sql => sql.includes('FROM idempotency_records')
       ? [{ request_hash: 'different', response_reference: sourceId }]
