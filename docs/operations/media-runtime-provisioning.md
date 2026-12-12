@@ -34,6 +34,19 @@ GRANT media_delivery_manager TO media_delivery_manager_worker;
 
 Set `MEDIA_DELIVERY_DATABASE_URL` ke login tersebut. Haknya dibatasi untuk mengunci/membaca MediaAsset, mengubah hanya visibility dan delivery-revocation latch, memvalidasi asosiasi CMS/Catalog, menulis IdempotencyRecord, AuditEvent, dan Outbox. Role aplikasi umum tidak dapat mengubah visibility atau membuka latch. Setiap perintah MakeMediaPublic tetap memvalidasi permission user, fresh TOTP step-up, reason, expectedUpdatedAt, owner association, CLEAN, object version, dan deletion latch sebelum commit.
 
+## Identitas cache invalidation worker
+
+Migration membuat role grup `media_cache_invalidation` sebagai NOLOGIN. Provision login worker khusus:
+
+~~~sql
+CREATE ROLE media_cache_invalidation_worker LOGIN;
+GRANT media_cache_invalidation TO media_cache_invalidation_worker;
+~~~
+
+Set `MEDIA_CACHE_INVALIDATION_DATABASE_URL` ke login tersebut. Role hanya dapat membaca event Outbox, asosiasi/revision CMS, dan versi turunan; mengubah status/lease/retry Outbox; serta menulis AuditEvent. Role tidak dapat mengubah visibility atau scan state.
+
+Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, dan `cms.content.published.v1`/`cms.content.unpublished.v1` untuk aggregate type PAGE atau SITE_CONFIGURATION. Event CMS di-resolve ke seluruh media asset yang pernah terasosiasi pada revision owner tersebut, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter. Event owner selain PAGE/SITE_CONFIGURATION belum diproses oleh worker ini dan harus ditambahkan bersama kontrak runtime domain terkait.
+
 ## Public delivery/CDN adapter
 
 Konfigurasikan pasangan secret berikut hanya setelah provider CDN/origin dipilih dan diverifikasi pada staging:
@@ -104,6 +117,6 @@ Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapa
 
 ## Operasional fail-closed
 
-Jika salah satu dari database URL atau pasangan scanner gateway URL/API key tidak tersedia, worker tidak berjalan atau startup gagal untuk konfigurasi parsial. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
+Jika pasangan database URL/gateway URL/API key scanner, variant, atau cache invalidation tidak tersedia, worker terkait tidak berjalan atau startup gagal untuk konfigurasi parsial. Public read gagal tertutup jika read database atau public delivery adapter tidak tersedia. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
 
 Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk approval/delivery dan cleanup. Public delivery gagal tertutup jika adapter belum dikonfigurasi. Jangan memberikan role tersebut kepada scanner atau variant worker.
