@@ -22,11 +22,13 @@ export class RefundProofStorageGateway {
   }): Promise<UploadTarget> {
     const result = await this.request<UploadTarget>('/v1/upload-targets', input);
     this.assertTargetUrl(result.url);
+    this.assertExpiry(result.expiresAt, input.expiresAt);
     if (!result.headers || typeof result.headers !== 'object' || Array.isArray(result.headers)) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
     }
     for (const [name, value] of Object.entries(result.headers)) {
-      if (!/^[A-Za-z0-9-]{1,80}$/.test(name) || typeof value !== 'string' || value.length > 2000) {
+      if (!/^(content-type|content-md5|x-amz-[a-z0-9-]+|x-goog-[a-z0-9-]+|x-storage-[a-z0-9-]+)$/i.test(name)
+        || typeof value !== 'string' || value.length > 2000) {
         throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
       }
     }
@@ -36,7 +38,17 @@ export class RefundProofStorageGateway {
   async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<ReadTarget> {
     const result = await this.request<ReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
+    this.assertExpiry(result.expiresAt, input.expiresAt);
     return result;
+  }
+
+  private assertExpiry(actualValue: string, requestedValue: string): void {
+    const actual = new Date(actualValue).getTime();
+    const requested = new Date(requestedValue).getTime();
+    if (!Number.isFinite(actual) || !Number.isFinite(requested)
+      || actual <= Date.now() || actual > requested + 5_000) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_EXPIRY' });
+    }
   }
 
   private async request<T>(path: string, body: unknown): Promise<T> {
