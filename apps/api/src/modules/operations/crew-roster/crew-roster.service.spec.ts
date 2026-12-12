@@ -20,6 +20,7 @@ function makeService(handler: QueryHandler) {
   const executeRaw = vi.fn(async () => 1);
   const tx = { $queryRaw: queryRaw, $executeRaw: executeRaw };
   const prisma = {
+    $queryRaw: queryRaw,
     $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
   } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
