@@ -4,6 +4,7 @@ import { MediaDeliveryDatabase } from './media-delivery.database.js';
 import { MediaDeliveryService } from './media-delivery.service.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
+import { MediaPublicReadDatabase } from './media-public-read.database.js';
 import { MediaRuntimeService } from './media-runtime.service.js';
 import { MediaScanWorker } from './media-scan.worker.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
@@ -26,6 +27,7 @@ import { MediaVisibilityService } from './media-visibility.service.js';
     MediaVariantDatabase,
     MediaVariantWorker,
     MediaDeliveryDatabase,
+    MediaPublicReadDatabase,
     MediaDeliveryService,
     MediaVisibilityService,
   ],
