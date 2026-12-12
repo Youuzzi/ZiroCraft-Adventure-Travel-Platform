@@ -1,0 +1,51 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/rush/v5/command-line.schema.json",
+  "commands": [
+    {
+      "commandKind": "bulk",
+      "name": "lint",
+      "summary": "Lint every Rush project",
+      "description": "Run each project's ESLint script in Rush dependency graph order.",
+      "enableParallelism": true,
+      "ignoreMissingScript": true,
+      "ignoreDependencyOrder": true,
+      "allowWarningsInSuccessfulBuild": false
+    },
+    {
+      "commandKind": "bulk",
+      "name": "typecheck",
+      "summary": "Typecheck every Rush project",
+      "description": "Run each project's TypeScript typecheck script after the build graph has been compiled.",
+      "enableParallelism": true,
+      "ignoreMissingScript": true,
+      "ignoreDependencyOrder": false,
+      "allowWarningsInSuccessfulBuild": false
+    },
+    {
+      "commandKind": "bulk",
+      "name": "test",
+      "summary": "Test every Rush project",
+      "description": "Run each project's Vitest test suite.",
+      "enableParallelism": true,
+      "ignoreMissingScript": true,
+      "ignoreDependencyOrder": true,
+      "allowWarningsInSuccessfulBuild": false
+    },
+    {
+      "commandKind": "global",
+      "name": "format:check",
+      "summary": "Check repository formatting",
+      "description": "Run Prettier in check mode across the repository.",
+      "shellCommand": "node apps/api/node_modules/prettier/bin/prettier.cjs --check .",
+      "safeForSimultaneousRushProcesses": false
+    },
+    {
+      "commandKind": "global",
+      "name": "format:write",
+      "summary": "Format repository files",
+      "description": "Run Prettier in write mode across the repository.",
+      "shellCommand": "node apps/api/node_modules/prettier/bin/prettier.cjs --write .",
+      "safeForSimultaneousRushProcesses": false
+    }
+  ]
+}
