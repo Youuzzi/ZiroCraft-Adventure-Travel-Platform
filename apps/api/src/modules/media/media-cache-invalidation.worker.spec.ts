@@ -6,7 +6,8 @@ import type { MediaPublicDeliveryGateway } from './media-public-delivery.gateway
 
 const assetId = '11111111-1111-4111-8111-111111111111';
 const assetId2 = '22222222-2222-4222-8222-222222222222';
-const approvedMessage = {
+interface TestMessage { id: string; aggregate_type: string; aggregate_id: string; event_type: string; payload: unknown; attempt_count: number; }
+const approvedMessage: TestMessage = {
   id: '33333333-3333-4333-8333-333333333333',
   aggregate_type: 'MEDIA_ASSET',
   aggregate_id: assetId,
@@ -20,7 +21,7 @@ const versions = [
 ];
 
 function setup(options: {
-  messages?: Array<typeof approvedMessage>;
+  messages?: TestMessage[];
   pageAssets?: Array<{ media_asset_id: string }>;
   siteAssets?: Array<{ media_asset_id: string }>;
   variantVersions?: typeof versions;
@@ -89,7 +90,7 @@ describe('MediaCacheInvalidationWorker', () => {
       ...approvedMessage, aggregate_type: 'PAGE', aggregate_id: '44444444-4444-4444-8444-444444444444',
       event_type: 'cms.content.unpublished.v1', payload: { revisionId: '55555555-5555-4555-8555-555555555555' },
     };
-    const { worker, gateway } = setup({ messages: [message] as Array<typeof approvedMessage> });
+    const { worker, gateway } = setup({ messages: [message] });
 
     await worker.onModuleInit();
 
