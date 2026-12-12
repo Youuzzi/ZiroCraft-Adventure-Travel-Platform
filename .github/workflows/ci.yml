@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -104,3 +104,18 @@ jobs:
 
       - name: Test all Rush projects
         run: rush test
+
+      - name: Commit Rush-generated bootstrap and lockfile
+        if: github.event_name == 'pull_request' && github.head_ref == 'chore/rush-pnpm-monorepo'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add common/scripts common/config/rush/pnpm-lock.yaml
+          if git diff --cached --quiet; then
+            echo "Rush-generated files are already current."
+            exit 0
+          fi
+          git commit -m "chore(tooling): commit Rush-generated scripts and lockfile"
+          git push origin "HEAD:${HEAD_REF}"
