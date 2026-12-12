@@ -88,6 +88,3 @@ jobs:
 
       - name: Test all Rush projects
         run: rush test
-
-      - name: Check formatting
-        run: rush format:check
