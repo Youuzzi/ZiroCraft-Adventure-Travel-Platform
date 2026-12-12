@@ -1,7 +1,7 @@
 # Data Dictionary PostgreSQL V1
 
 
- > Status: kontrak tipe data dan nullability pada `main` setelah PR #128 merged per 12 Desember 2026: **110 Prisma models/tables, 14 migrations**. Merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`; CI pasca-merge #48969493535 SUCCESS. M2E/M3E/M3F schema sudah berada pada `main`; PR #129 memuat completion-audit fixes dan penguatan test evidence. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap direkonsiliasi sebagai artefak terpisah.
+ > Status: kontrak tipe data dan nullability pada `main` setelah PR #129 merged per 12 Desember 2026: **110 Prisma models/tables, 17 migrations**. Merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. M2E/M3E/M3F schema, audit provenance, source context guards, dan Departure History snapshot sudah berada pada `main`. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap direkonsiliasi sebagai artefak terpisah.
 
 **Policy/schema terkini:** pilihan pelanggan hanya FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dari total Booking, diikuti satu pelunasan seluruh sisa. Client hanya mengirim `paymentPlan`; backend menghitung `deposit_amount` otomatis. Migration M1B `20261212110000_m1b_payment_plan_booker_integrity` pada `main` menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE setelah preflight historis; jika ditemukan nominal DP bukan 50%, migration berhenti dan meminta rekonsiliasi eksplisit tanpa mengubah riwayat uang.
 
