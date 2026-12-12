@@ -30,6 +30,12 @@ CREATE TABLE departure_crew_roster_entries (
     CHECK (version > 0)
 );
 
+INSERT INTO permissions (code, description)
+VALUES
+  ('operations.crew.roster.read', 'Read the administrative crew roster for an authorized Departure'),
+  ('operations.crew.roster.manage', 'Create, update, and remove crew roster entries for an authorized Departure')
+ON CONFLICT (code) DO NOTHING;
+
 -- SQL expression uniqueness is intentionally not represented as Prisma @@unique.
 CREATE UNIQUE INDEX departure_crew_roster_entries_normalized_role_uq
   ON departure_crew_roster_entries (
