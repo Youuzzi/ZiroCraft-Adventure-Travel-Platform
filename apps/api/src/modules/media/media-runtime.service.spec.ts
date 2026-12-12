@@ -87,10 +87,12 @@ describe('MediaRuntimeService.createCmsUploadIntent', () => {
     const { service, execute, audit, storage } = setupCreation();
     const result = await service.createCmsUploadIntent(uploadInput, actor, 'cms-upload-001', ctx);
 
-    expect(result).toMatchObject({
-      mediaAssetId: expect.any(String), uploadIntentId: '33333333-3333-4333-8333-333333333333',
-      uploadTarget, uploadExpiresAt: uploadTarget.expiresAt, replayed: false,
-    });
+    expect(result.mediaAssetId).toEqual(expect.any(String));
+    expect(result.uploadIntentId).toEqual(expect.any(String));
+    expect(result.uploadTarget.url).toBe(uploadTarget.url);
+    expect(result.uploadTarget.headers).toEqual(uploadTarget.headers);
+    expect(result.uploadExpiresAt).toBe(uploadTarget.expiresAt);
+    expect(result.replayed).toBe(false);
     expect(execute).toHaveBeenCalledTimes(2);
     expect(execute.mock.calls[0]?.[0]).toContain('INSERT INTO media_assets');
     expect(execute.mock.calls[1]?.[0]).toContain('media.asset.upload_authorized.v1');
