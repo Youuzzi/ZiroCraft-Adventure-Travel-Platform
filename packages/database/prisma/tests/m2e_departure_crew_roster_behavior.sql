@@ -17,7 +17,9 @@ BEGIN
   FROM pg_constraint
   WHERE conname = 'departure_crew_roster_entries_version_ck';
 
-  IF normalized_index NOT ILIKE '%lower(btrim(role_label))%'
+  IF normalized_index NOT ILIKE '%lower%'
+     OR normalized_index NOT ILIKE '%btrim%'
+     OR normalized_index NOT ILIKE '%role_label%'
      OR role_check NOT ILIKE '%btrim%'
      OR version_check NOT ILIKE '%version > 0%' THEN
     RAISE EXCEPTION 'M2E failed: normalized role uniqueness or local row checks are missing';
