@@ -17,6 +17,11 @@ BEGIN
   FROM pg_constraint
   WHERE conname = 'departure_crew_roster_entries_version_ck';
 
+  IF NOT EXISTS (SELECT 1 FROM permissions WHERE code = 'operations.crew.roster.read')
+     OR NOT EXISTS (SELECT 1 FROM permissions WHERE code = 'operations.crew.roster.manage') THEN
+    RAISE EXCEPTION 'M2E failed: crew roster permissions are not registered';
+  END IF;
+
   IF normalized_index NOT ILIKE '%lower%'
      OR normalized_index NOT ILIKE '%btrim%'
      OR normalized_index NOT ILIKE '%role_label%'
