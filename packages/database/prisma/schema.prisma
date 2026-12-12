@@ -1616,15 +1616,48 @@ model FinanceAdjustment {
 
 model ReconciliationRecord {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  payment_transaction_id String @db.Uuid
+  source_type String @db.VarChar(40)
+  payment_transaction_id String? @db.Uuid
+  refund_payout_id String? @db.Uuid
+  refund_payout_exception_id String? @db.Uuid
+  payment_exception_resolution_id String? @db.Uuid
+  statement_provider String @db.VarChar(80)
+  settlement_account_reference String @db.VarChar(180)
+  statement_line_reference String @db.VarChar(180)
   reconciled_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
   reconciled_at DateTime @db.Timestamptz(6)
   reference_note String? @db.Text
+  creation_channel String @default("ADMIN") @db.VarChar(24)
+  import_batch_reference String? @db.VarChar(180)
+  import_row_reference String? @db.VarChar(180)
+  import_payload_hash String? @db.VarChar(128)
+  created_by_workload_id String? @db.VarChar(180)
   reconciled_by_user_id String? @db.Uuid
+  idempotency_record_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
 
-  rel_payment_transaction_id PaymentTransaction @relation("R_reconciliation_records_payment_transaction_id", fields: [payment_transaction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_transaction_id PaymentTransaction? @relation("R_reconciliation_records_payment_transaction_id", fields: [payment_transaction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_reconciled_by_user_id User? @relation("R_reconciliation_records_reconciled_by_user_id", fields: [reconciled_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_reconciliation_reversals_reconciliation_record_id ReconciliationReversal[] @relation("R_reconciliation_reversals_reconciliation_record_id")
+  @@unique([statement_provider, settlement_account_reference, statement_line_reference], map: "reconciliation_records_statement_line_uq")
+  @@index([source_type, reconciled_at], map: "reconciliation_records_source_created_idx")
   @@map("reconciliation_records")
+}
+
+model ReconciliationReversal {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reconciliation_record_id String @db.Uuid
+  reversed_amount Decimal @db.Decimal(14, 2)
+  reason String @db.Text
+  evidence_reference String @db.VarChar(500)
+  reversed_by_user_id String @db.Uuid
+  idempotency_record_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_reconciliation_record_id ReconciliationRecord @relation("R_reconciliation_reversals_reconciliation_record_id", fields: [reconciliation_record_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([reconciliation_record_id], map: "reconciliation_reversals_one_per_record_uq")
+  @@map("reconciliation_reversals")
 }
 
 model DepartureCrewRosterEntry {
