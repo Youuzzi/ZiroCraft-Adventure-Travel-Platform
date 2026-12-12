@@ -45,7 +45,7 @@ GRANT media_cache_invalidation TO media_cache_invalidation_worker;
 
 Set `MEDIA_CACHE_INVALIDATION_DATABASE_URL` ke login tersebut. Role hanya dapat membaca event Outbox, asosiasi/revision CMS, dan versi turunan; mengubah status/lease/retry Outbox; serta menulis AuditEvent. Role tidak dapat mengubah visibility atau scan state.
 
-Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, dan `cms.content.published.v1`/`cms.content.unpublished.v1` untuk aggregate type PAGE atau SITE_CONFIGURATION. Event CMS di-resolve ke seluruh media asset yang pernah terasosiasi pada revision owner tersebut, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter. Event owner selain PAGE/SITE_CONFIGURATION belum diproses oleh worker ini dan harus ditambahkan bersama kontrak runtime domain terkait.
+Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, dan `cms.content.published.v1`/`cms.content.unpublished.v1` untuk aggregate type PAGE atau SITE_CONFIGURATION, serta `catalog.travel_product.published.v1`/`catalog.travel_product.unpublished.v1` untuk aggregate type TRAVEL_PRODUCT. Event CMS di-resolve ke seluruh media asset yang pernah terasosiasi pada revision owner tersebut, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter. Event TeamMemberProfile belum diproses karena model/runtime Team Directory belum tersedia pada baseline ini.
 
 ## Public delivery/CDN adapter
 
