@@ -52,7 +52,7 @@ export interface UpdateCrewRosterInput {
 }
 
 function requestHash(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 }
 
 function normalizeRoleLabel(value: string): string {
