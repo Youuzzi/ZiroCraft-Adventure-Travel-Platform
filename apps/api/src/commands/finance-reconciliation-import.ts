@@ -116,7 +116,6 @@ async function importRow(
       SELECT id, request_hash, response_reference
       FROM idempotency_records
       WHERE scope = ${scope} AND idempotency_key = ${row.idempotencyKey}
-      FOR UPDATE
     `;
     if (existing[0]) {
       if (existing[0].request_hash !== row.importPayloadHash) {
@@ -144,7 +143,6 @@ async function importRow(
         SELECT id, request_hash, response_reference
         FROM idempotency_records
         WHERE scope = ${scope} AND idempotency_key = ${row.idempotencyKey}
-        FOR UPDATE
       `;
       if (!raced[0] || raced[0].request_hash !== row.importPayloadHash) {
         throw new Error(`IDEMPOTENCY_CONFLICT for row ${row.rowReference}`);
