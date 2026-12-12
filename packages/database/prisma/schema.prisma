@@ -1233,26 +1233,27 @@ model PaymentExceptionReturnPayoutAttempt {
   external_reference String? @db.VarChar(180)
   failure_code String? @db.VarChar(80)
   failure_reason String? @db.Text
-  successful_resolution_id String? @unique @db.Uuid
+  successful_resolution_id String? @db.Uuid
   attempted_at DateTime @default(now()) @db.Timestamptz(6)
   initiated_by_user_id String @db.Uuid
 
   rel_payment_exception_id PaymentException @relation("R_payment_exception_return_payout_attempts_payment_exception_id", fields: [payment_exception_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict)
   rel_initiated_by_user_id User @relation("R_payment_exception_return_payout_attempts_initiated_by_user_id", fields: [initiated_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_successful_resolution_id PaymentExceptionResolution? @relation("R_payment_exception_attempt_success_resolution_id", fields: [successful_resolution_id, payment_exception_id], references: [id, payment_exception_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_successful_resolution_id PaymentExceptionResolution? @relation("R_payment_exception_attempt_success_resolution_id", fields: [successful_resolution_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_return_funds_resolution PaymentExceptionResolution? @relation("R_payment_exception_resolution_attempt_id")
   rel_upload_intents MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_payment_exception_return_payout_attempt_id")
 
   @@unique([payment_exception_id, attempt_number])
-  @@unique([id, payment_exception_id])
-  @@unique([id, payment_exception_id, currency])
+  @@unique([id, payment_exception_id], map: "payment_exception_return_payout_attempts_id_exception_uq")
+  @@unique([id, payment_exception_id, currency], map: "payment_exception_return_payout_attempts_id_exception_currency_uq")
+  @@unique([successful_resolution_id], map: "payment_exception_return_payout_attempts_success_resolution_uq")
   @@map("payment_exception_return_payout_attempts")
 }
 
 model PaymentExceptionResolution {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   payment_exception_id String @db.Uuid
-  payout_attempt_id String? @unique @db.Uuid
+  payout_attempt_id String? @db.Uuid
   resolution_code String @db.VarChar(32)
   resolved_amount Decimal @db.Decimal(14, 2)
   payout_reference String? @db.VarChar(180)
@@ -1260,7 +1261,7 @@ model PaymentExceptionResolution {
   reason String @db.Text
   resolved_by_user_id String @db.Uuid
   resolved_at DateTime @default(now()) @db.Timestamptz(6)
-  idempotency_record_id String @unique @db.Uuid
+  idempotency_record_id String @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_payment_exception_id PaymentException @relation("R_payment_exception_resolutions_payment_exception_id", fields: [payment_exception_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1271,7 +1272,9 @@ model PaymentExceptionResolution {
   rel_idempotency_record_id IdempotencyRecord @relation("R_payment_exception_resolutions_idempotency_record_id", fields: [idempotency_record_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([id, payment_exception_id])
-  @@unique([payout_attempt_id, payment_exception_id])
+  @@unique([payout_attempt_id], map: "payment_exception_resolutions_payout_attempt_uq")
+  @@unique([idempotency_record_id], map: "payment_exception_resolutions_idempotency_key")
+  @@unique([payout_attempt_id, payment_exception_id], map: "payment_exception_resolutions_attempt_identity_uq")
   @@map("payment_exception_resolutions")
 }
 
