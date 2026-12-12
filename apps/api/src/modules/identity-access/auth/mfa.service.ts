@@ -232,10 +232,9 @@ export class MfaService {
           AND id <> ${user.sessionId}::uuid
           AND revoked_at IS NULL
       `;
-      const rotated = await tx.$executeRaw`
+      await tx.$executeRaw`
         UPDATE sessions
-        SET token_hash = ${hashSessionToken(rotatedToken)},
-            challenge_expires_at = NULL,
+        SET challenge_expires_at = NULL,
             device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
@@ -471,9 +470,10 @@ export class MfaService {
           AND id <> ${session.session_id}::uuid
           AND revoked_at IS NULL
       `;
-      await tx.$executeRaw`
+      const rotated = await tx.$executeRaw`
         UPDATE sessions
-        SET challenge_expires_at = NULL,
+        SET token_hash = ${hashSessionToken(rotatedToken)},
+            challenge_expires_at = NULL,
             device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
