@@ -71,6 +71,27 @@ describe('MediaRuntimeService.completeCmsCatalogUpload', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it('rejects assets reserved for deletion before provider verification', async () => {
+    const { service, storage, execute, query } = setup();
+    const assetQuery = query.mockImplementation(async (sql: string) => {
+      if (sql.includes('media_asset_upload_intents')) {
+        return [{ id: '33333333-3333-4333-8333-333333333333', status: 'AUTHORIZED', expires_at: new Date(Date.now() + 60_000), is_expired: false }];
+      }
+      return [{
+        id: mediaAssetId, storage_key: 'private/quarantine/asset-1', original_filename: 'photo.png',
+        mime_type: 'image/png', size_bytes: 128n, checksum: 'a'.repeat(64),
+        purpose: 'CMS_CONTENT', visibility: 'PRIVATE', scan_status: 'PENDING_SCAN',
+        storage_object_version: null, storage_delete_reserved_at: new Date(),
+        storage_delete_started_at: null, storage_deleted_at: null,
+      }];
+    });
+    void assetQuery;
+    await expect(service.completeCmsCatalogUpload(mediaAssetId, actor, ctx))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_ASSET_STORAGE_DELETION_RESERVED' } });
+    expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('does not persist completion if storage verification fails', async () => {
     const { service, storage, execute } = setup();
     vi.mocked(storage.verifyUploadedObject).mockRejectedValueOnce(new Error('storage unavailable'));
