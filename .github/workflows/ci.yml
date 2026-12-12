@@ -112,6 +112,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --binary -- common/scripts common/config/rush/pnpm-lock.yaml > /tmp/rush-generated.patch
+          git fetch origin "${HEAD_REF}"
+          git checkout -B "${HEAD_REF}" "origin/${HEAD_REF}"
+          git apply /tmp/rush-generated.patch
           git add common/scripts common/config/rush/pnpm-lock.yaml
           if git diff --cached --quiet; then
             echo "Rush-generated files are already current."
