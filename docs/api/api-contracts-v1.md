@@ -286,7 +286,8 @@ Penerimaan Private Trip mengonversi Offer menjadi Departure, Booking, PaymentObl
 | `GET /admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason; akses baca REFUND_PROOF berumur pendek dan diaudit | — |
 | `POST /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Attempt, external reference, amount/currency/time, reason; create PENDING_REVIEW | Wajib |
 | `POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Metadata file; REFUND_PROOF + RESTRICTED terikat pada exception | — |
-| `POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/verify` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Proof intent, verification reference, reason, Idempotency-Key; finalizes VERIFIED + EXTERNAL_DUPLICATE | Wajib |
+| `POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/verify` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Proof intent CLEAN/RESTRICTED, verification reference, reason, Idempotency-Key; finalizes VERIFIED + EXTERNAL_DUPLICATE | Wajib |
+| `POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/reject` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Proof intent CLEAN/RESTRICTED, reason, Idempotency-Key; finalizes REJECTED and attempt FAILED; not a cash-out source | Wajib |
 | `GET /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Status/pagination | — |
 | `GET /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` + fresh MFA step-up | Purpose/reason; binary berumur pendek dan diaudit | — |
 
