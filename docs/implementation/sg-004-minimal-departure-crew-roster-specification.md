@@ -1,6 +1,6 @@
 # SG-004 — Spesifikasi Roster Kru Departure Sederhana V1
 
-> Status: kontrak logis/API SG-004 telah ditetapkan; migration persistence, API runtime, dan Admin UI masih belum tersedia pada `main`. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
+> Status per 12 Desember 2026: persistence M2E dan API CrewProfile Admin/Departure Crew Roster sudah tersedia pada `main` melalui PR #128. Completion audit PR #129 menambahkan endpoint private-contact yang sebelumnya tertinggal. Resource-scope authorization dan snapshot roster ke Departure History belum terbukti/tersedia; Admin UI tetap terpisah. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
 
 ## 1. Tujuan
 
