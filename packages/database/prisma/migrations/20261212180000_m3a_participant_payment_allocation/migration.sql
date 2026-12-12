@@ -221,6 +221,9 @@ RETURNS trigger LANGUAGE plpgsql AS $function$
 DECLARE
   actual_departure_at TIMESTAMPTZ(6);
   expected_days INTEGER;
+  accepted_policy_id UUID;
+  accepted_policy_version INTEGER;
+  participant_paid_share NUMERIC(14,2);
 BEGIN
   SELECT d.starts_at INTO actual_departure_at
   FROM bookings b
@@ -230,6 +233,33 @@ BEGIN
   IF actual_departure_at IS NULL OR actual_departure_at <> NEW.departure_at THEN
     RAISE EXCEPTION USING ERRCODE = '23514',
       MESSAGE = 'Refund policy snapshot departure timestamp does not match Booking departure';
+  END IF;
+
+  SELECT refund_policy_id, policy_version_snapshot
+    INTO accepted_policy_id, accepted_policy_version
+  FROM booking_refund_policy_snapshots
+  WHERE booking_id = NEW.booking_id;
+
+  IF NOT FOUND OR accepted_policy_id IS DISTINCT FROM NEW.refund_policy_id
+     OR accepted_policy_version IS DISTINCT FROM NEW.refund_policy_version THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'Refund policy calculation must use the policy version accepted on the Booking';
+  END IF;
+
+  SELECT COALESCE(SUM(a.allocated_amount + COALESCE(adjustments.net_delta, 0)), 0)
+    INTO participant_paid_share
+  FROM payment_transaction_participant_allocations a
+  LEFT JOIN LATERAL (
+    SELECT SUM(pa.amount_delta) AS net_delta
+    FROM payment_allocation_adjustments pa
+    WHERE pa.allocation_id = a.id
+  ) adjustments ON TRUE
+  WHERE a.booking_id = NEW.booking_id
+    AND a.booking_participant_id = NEW.booking_participant_id;
+
+  IF participant_paid_share <> NEW.paid_share_amount THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'Refund policy snapshot paid-share must match the immutable net participant allocation ledger';
   END IF;
 
   expected_days :=
@@ -354,7 +384,8 @@ BEGIN
   END IF;
 
   SELECT scope INTO idempotency_scope
-  FROM idempotency_records WHERE id = NEW.adjustment_batch_id;
+  FROM idempotency_records WHERE id = NEW.adjustment_batch_id
+    AND response_reference = NEW.adjustment_batch_id;
   IF idempotency_scope IS DISTINCT FROM 'payment.allocation.adjustment' THEN
     RAISE EXCEPTION USING ERRCODE = '23514',
       MESSAGE = 'Payment allocation adjustment batch requires its scoped IdempotencyRecord';
