@@ -1,0 +1,107 @@
+-- SG-008 lifecycle metadata, pinned-version immutability and worker identity boundaries.
+\set ON_ERROR_STOP on
+
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_runtime_app_test') THEN
+    CREATE ROLE media_runtime_app_test NOLOGIN;
+  END IF;
+END;
+$roles$;
+
+GRANT SELECT ON media_assets TO media_runtime_app_test, media_scanner, media_delivery_manager, media_cleanup_worker;
+GRANT UPDATE (storage_object_version) ON media_assets TO media_runtime_app_test;
+GRANT UPDATE (scan_status, scanned_at, scan_engine, scan_engine_version, scan_result_code, public_delivery_blocked_at)
+  ON media_assets TO media_scanner;
+GRANT UPDATE (public_delivery_blocked_at) ON media_assets TO media_delivery_manager;
+GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
+  ON media_assets TO media_cleanup_worker;
+
+SELECT gen_random_uuid() AS asset_id \gset
+INSERT INTO media_assets (
+  id, storage_key, original_filename, mime_type, size_bytes, checksum,
+  purpose, visibility, scan_status
+) VALUES (
+  :'asset_id'::uuid, 'private/quarantine/sg008-runtime-test-' || :'asset_id',
+  'runtime-test.png', 'image/png', 128, repeat('a',64),
+  'CMS_CONTENT', 'PUBLIC', 'PENDING_SCAN'
+);
+
+-- The ordinary application identity may pin a server-verified version once.
+SET SESSION AUTHORIZATION media_runtime_app_test;
+UPDATE media_assets SET storage_object_version = 'provider-generation-0001' WHERE id = :'asset_id'::uuid;
+DO $app_guard$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_assets SET storage_object_version = 'provider-generation-0002'
+    WHERE id = current_setting('sg008.test_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Pinned MediaAsset object version was mutable'; END IF;
+
+  caught := false;
+  BEGIN
+    UPDATE media_assets SET scan_status = 'CLEAN' WHERE id = current_setting('sg008.test_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Ordinary application identity changed scanner state'; END IF;
+END;
+$app_guard$;
+RESET SESSION AUTHORIZATION;
+
+-- Store the fixture ID in a transaction-local setting for role-switched assertions.
+SELECT set_config('sg008.test_asset_id', :'asset_id', false);
+
+SET SESSION AUTHORIZATION media_scanner;
+UPDATE media_assets
+SET scan_status = 'CLEAN', scanned_at = clock_timestamp(),
+    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.0', scan_result_code = 'NO_THREATS'
+WHERE id = :'asset_id'::uuid;
+UPDATE media_assets
+SET scan_status = 'REJECTED', scanned_at = clock_timestamp(),
+    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.1', scan_result_code = 'MALWARE_DETECTED'
+WHERE id = :'asset_id'::uuid;
+DO $scanner_latch$
+DECLARE blocked_at TIMESTAMPTZ; caught BOOLEAN := false;
+BEGIN
+  SELECT public_delivery_blocked_at INTO blocked_at
+  FROM media_assets WHERE id = current_setting('sg008.test_asset_id')::uuid;
+  IF blocked_at IS NULL THEN RAISE EXCEPTION 'Scanner downgrade did not latch public delivery'; END IF;
+
+  BEGIN
+    UPDATE media_assets SET public_delivery_blocked_at = NULL
+    WHERE id = current_setting('sg008.test_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Scanner identity reopened public delivery'; END IF;
+END;
+$scanner_latch$;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_delivery_manager;
+UPDATE media_assets SET public_delivery_blocked_at = NULL WHERE id = :'asset_id'::uuid;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_cleanup_worker;
+UPDATE media_assets SET storage_delete_reserved_at = clock_timestamp() WHERE id = :'asset_id'::uuid;
+UPDATE media_assets SET storage_delete_started_at = clock_timestamp() WHERE id = :'asset_id'::uuid;
+UPDATE media_assets SET storage_deleted_at = clock_timestamp() WHERE id = :'asset_id'::uuid;
+DO $cleanup_guard$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_assets SET storage_delete_started_at = NULL
+    WHERE id = current_setting('sg008.test_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Storage deletion start marker was mutable'; END IF;
+END;
+$cleanup_guard$;
+RESET SESSION AUTHORIZATION;
+
+DELETE FROM media_assets WHERE id = :'asset_id'::uuid;
