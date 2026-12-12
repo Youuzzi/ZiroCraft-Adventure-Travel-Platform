@@ -303,7 +303,7 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 
 Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #129 merged. Pernyataan lama yang menyebut paket berikut belum memiliki migration/API/runtime adalah status historis sebelum merge dan tidak lagi menggambarkan `main`.
 
-| Paket | Status pada `main` setelah PR #128 | Batas yang masih berlaku |
+| Paket | Status pada `main` setelah PR #129 | Batas yang masih berlaku |
 |---|---|---|
 | M1A–M1D | Empat migration integritas telah diterapkan pada branch: cleanup upload KTP, DP tepat 50% + Booker name, koreksi riwayat CapacityAllocation, dan satu payout sukses per Refund. | Preflight populated database dan inventory object provider tetap wajib sebelum deployment. |
 | M2G | AuditEvent actor provenance telah dimigrasikan dan diuji. | Tidak mengarang provenance historis yang tidak dapat dibuktikan. |
