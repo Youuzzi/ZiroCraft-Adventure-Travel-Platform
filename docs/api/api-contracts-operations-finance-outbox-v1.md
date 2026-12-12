@@ -268,6 +268,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE saat ditambahkan atau diganti pada roster Departure |
 | `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` | 409 | CrewProfile tidak dapat dinonaktifkan selama masih direferensikan roster aktif; Admin harus menghapus entri roster terkait terlebih dahulu |
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Entri roster Departure/CrewProfile/role label yang sama sudah ada |
+| `CREW_ROSTER_VERSION_CONFLICT` | 409 | `expectedVersion` tidak sama dengan versi roster terkini |
 | `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
 | `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
 | `HISTORY_REVISION_IMMUTABLE` | 409 | Percobaan mengubah/menghapus revision historis; koreksi harus membuat revision baru melalui endpoint finalize |
