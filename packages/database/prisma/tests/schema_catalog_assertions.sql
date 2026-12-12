@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 101 THEN
-    RAISE EXCEPTION 'expected 101 application tables after M1/M2G/M2A, found %', table_count;
+  IF table_count <> 105 THEN
+    RAISE EXCEPTION 'expected 105 application tables after M3A, found %', table_count;
   END IF;
-  IF primary_key_count <> 101 THEN
-    RAISE EXCEPTION 'expected 101 primary keys after M2A, found %', primary_key_count;
+  IF primary_key_count <> 105 THEN
+    RAISE EXCEPTION 'expected 105 primary keys after M3A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 186 THEN
-    RAISE EXCEPTION 'expected 186 foreign keys after M2D, found %', foreign_key_count;
+  IF foreign_key_count <> 202 THEN
+    RAISE EXCEPTION 'expected 202 foreign keys after M3A, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 32 THEN
-    RAISE EXCEPTION 'expected 32 composite foreign keys after M2D, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 41 THEN
+    RAISE EXCEPTION 'expected 41 composite foreign keys after M3A, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 122 THEN
-    RAISE EXCEPTION 'expected 122 non-primary unique indexes after M2D, found %', unique_index_count;
+  IF unique_index_count <> 131 THEN
+    RAISE EXCEPTION 'expected 131 non-primary unique indexes after M3A, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 24 THEN
-    RAISE EXCEPTION 'expected 24 partial/expression unique indexes after M2D, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 25 THEN
+    RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M3A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 50 THEN
-    RAISE EXCEPTION 'expected 50 operational indexes after M2A, found %', operational_index_count;
+  IF operational_index_count <> 57 THEN
+    RAISE EXCEPTION 'expected 57 operational indexes after M3A, found %', operational_index_count;
   END IF;
-  IF check_count <> 196 THEN
-    RAISE EXCEPTION 'expected 196 CHECK constraints after M2D, found %', check_count;
+  IF check_count <> 211 THEN
+    RAISE EXCEPTION 'expected 211 CHECK constraints after M3A, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 56 THEN
-    RAISE EXCEPTION 'expected 56 user triggers after M2D, found %', trigger_count;
+  IF trigger_count <> 67 THEN
+    RAISE EXCEPTION 'expected 67 user triggers after M3A, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -251,6 +251,33 @@ BEGIN
     SELECT 1 FROM pg_constraint WHERE conname = 'media_asset_upload_intents_status_ck' AND contype = 'c'
   ) THEN
     RAISE EXCEPTION 'SG-008 purpose schema objects or CHECK constraints are missing';
+  END IF;
+
+  IF to_regclass('public.payment_transaction_participant_allocations') IS NULL
+    OR to_regclass('public.payment_allocation_adjustments') IS NULL
+    OR to_regclass('public.refund_policy_calculation_snapshots') IS NULL
+    OR to_regclass('public.refund_payment_transaction_sources') IS NULL
+    OR to_regclass('public.payment_transaction_participant_allocations_tx_participant_key') IS NULL
+    OR to_regclass('public.payment_allocation_adjustments_batch_allocation_key') IS NULL
+    OR to_regclass('public.refund_policy_calculation_snapshots_identity_key') IS NULL
+    OR to_regclass('public.refund_payment_transaction_sources_refund_transaction_key') IS NULL
+    OR to_regclass('public.refunds_refund_policy_snapshot_uq') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'refunds'
+        AND column_name = 'payment_transaction_id' AND is_nullable = 'YES'
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'refunds'
+        AND column_name = 'booking_participant_id'
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'refunds'
+        AND column_name = 'refund_policy_snapshot_id'
+    ) THEN
+    RAISE EXCEPTION 'M3A participant allocation/refund schema objects are missing';
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
