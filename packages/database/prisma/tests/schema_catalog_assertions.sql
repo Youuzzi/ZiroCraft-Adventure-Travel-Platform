@@ -147,8 +147,8 @@ BEGIN
   IF foreign_key_count <> 202 THEN
     RAISE EXCEPTION 'expected 202 foreign keys after M3A, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 41 THEN
-    RAISE EXCEPTION 'expected 41 composite foreign keys after M3A, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 42 THEN
+    RAISE EXCEPTION 'expected 42 composite foreign keys after M3A, found %', composite_foreign_key_count;
   END IF;
   IF unique_index_count <> 131 THEN
     RAISE EXCEPTION 'expected 131 non-primary unique indexes after M3A, found %', unique_index_count;
@@ -262,6 +262,12 @@ BEGIN
     OR to_regclass('public.refund_policy_calculation_snapshots_identity_key') IS NULL
     OR to_regclass('public.refund_payment_transaction_sources_refund_transaction_key') IS NULL
     OR to_regclass('public.refunds_refund_policy_snapshot_uq') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'public.refunds'::regclass
+        AND conname = 'refunds_obligation_booking_currency_fkey'
+        AND contype = 'f' AND cardinality(conkey) = 3
+    )
     OR NOT EXISTS (
       SELECT 1 FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'refunds'
