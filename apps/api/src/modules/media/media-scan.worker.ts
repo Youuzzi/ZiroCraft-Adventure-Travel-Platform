@@ -90,7 +90,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
     if (!this.enabled || this.running) return;
     this.running = true;
     try {
-      const claimed = await this.database.client.$queryRaw<ClaimedMediaScan[]>\`
+      const claimed = await this.database.client.$queryRaw<ClaimedMediaScan[]>`
         WITH candidates AS (
           SELECT id FROM outbox_messages
           WHERE event_type = 'media.asset.scan_requested.v1'
@@ -108,7 +108,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         FROM candidates
         WHERE message.id = candidates.id
         RETURNING message.id, message.aggregate_id, message.payload, message.attempt_count
-      \`;
+      `;
       for (const message of claimed) await this.processMessage(message);
     } finally {
       this.running = false;
@@ -118,14 +118,14 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
   private async processMessage(message: ClaimedMediaScan): Promise<void> {
     try {
       const mediaAssetId = scanEventAssetId(message.payload, message.aggregate_id);
-      const assets = await this.database.client.$queryRaw<MediaAssetScanRow[]>\`
+      const assets = await this.database.client.$queryRaw<MediaAssetScanRow[]>`
         SELECT id, storage_key, storage_object_version, mime_type, size_bytes, checksum,
                purpose, visibility, scan_status, storage_delete_reserved_at,
                storage_delete_started_at, storage_deleted_at
         FROM media_assets
         WHERE id = ${mediaAssetId}::uuid
         LIMIT 1
-      \`;
+      `;
       const asset = assets[0];
       if (!asset) throw new Error('MEDIA_SCAN_ASSET_NOT_FOUND');
 
@@ -163,53 +163,53 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     const db = this.database.client;
     await db.$transaction(async tx => {
-      const messages = await tx.$queryRaw<Array<{ id: string }>>\`
+      const messages = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM outbox_messages
         WHERE id = ${message.id}::uuid AND status = 'PROCESSING' AND lease_owner = ${this.workerId}
         FOR UPDATE
-      \`;
+      `;
       if (!messages[0]) return;
 
-      const assets = await tx.$queryRaw<MediaAssetScanRow[]>\`
+      const assets = await tx.$queryRaw<MediaAssetScanRow[]>`
         SELECT id, storage_key, storage_object_version, mime_type, size_bytes, checksum,
                purpose, visibility, scan_status, storage_delete_reserved_at,
                storage_delete_started_at, storage_deleted_at
         FROM media_assets
         WHERE id = ${snapshot.id}::uuid
         FOR UPDATE
-      \`;
+      `;
       const current = assets[0];
       if (!current) throw new Error('MEDIA_SCAN_ASSET_NOT_FOUND');
       if (current.storage_object_version !== snapshot.storage_object_version) {
         throw new Error('MEDIA_SCAN_OBJECT_VERSION_CHANGED');
       }
       if (terminalStatuses.includes(current.scan_status as MediaScanStatus)) {
-        await tx.$executeRaw\`
+        await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
             lease_owner = NULL, lease_until = NULL, last_error = NULL
           WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
-        \`;
+        `;
         return;
       }
       if (current.scan_status !== 'PENDING_SCAN') throw new Error('MEDIA_SCAN_STATE_CHANGED');
       if (current.storage_delete_reserved_at || current.storage_delete_started_at || current.storage_deleted_at) {
-        await tx.$executeRaw\`
+        await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'CANCELLED',
             lease_owner = NULL, lease_until = NULL, last_error = NULL
           WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
-        \`;
+        `;
         return;
       }
 
-      await tx.$executeRaw\`
+      await tx.$executeRaw`
         UPDATE media_assets
         SET scan_status = ${result.status}, scanned_at = clock_timestamp(),
             scan_engine = ${result.engine}, scan_engine_version = ${result.engineVersion},
             scan_result_code = ${result.resultCode}
         WHERE id = ${current.id}::uuid AND storage_object_version = ${current.storage_object_version}
           AND scan_status = 'PENDING_SCAN'
-      \`;
-      await tx.$executeRaw\`
+      `;
+      await tx.$executeRaw`
         INSERT INTO outbox_messages (
           deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
         ) VALUES (
@@ -219,7 +219,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
           'PENDING'
         )
         ON CONFLICT (deduplication_key) DO NOTHING
-      \`;
+      `;
       await this.audit.record(tx, {
         actorType: 'SYSTEM_WORKER',
         actorReference: this.workerId,
@@ -236,28 +236,28 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
           objectVersionPinned: true,
         },
       });
-      await tx.$executeRaw\`
+      await tx.$executeRaw`
         UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
           lease_owner = NULL, lease_until = NULL, last_error = NULL
         WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
-      \`;
+      `;
     });
   }
 
   private async markProcessed(messageId: string): Promise<void> {
-    await this.database.client.$executeRaw\`
+    await this.database.client.$executeRaw`
       UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
         lease_owner = NULL, lease_until = NULL, last_error = NULL
       WHERE id = ${messageId}::uuid AND lease_owner = ${this.workerId}
-    \`;
+    `;
   }
 
   private async markCancelled(messageId: string): Promise<void> {
-    await this.database.client.$executeRaw\`
+    await this.database.client.$executeRaw`
       UPDATE outbox_messages SET status = 'CANCELLED',
         lease_owner = NULL, lease_until = NULL, last_error = NULL
       WHERE id = ${messageId}::uuid AND lease_owner = ${this.workerId}
-    \`;
+    `;
   }
 
   private async retryOrDeadLetter(message: ClaimedMediaScan, error: unknown): Promise<void> {
@@ -265,13 +265,13 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
     const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
     const code = errorCode(error);
     await this.database.client.$transaction(async tx => {
-      await tx.$executeRaw\`
+      await tx.$executeRaw`
         UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
           available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),
           lease_owner = NULL, lease_until = NULL, last_error = ${code},
           dead_lettered_at = CASE WHEN ${deadLetter} THEN NOW() ELSE NULL END
         WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
-      \`;
+      `;
       if (deadLetter) {
         await this.audit.record(tx, {
           actorType: 'SYSTEM_WORKER',
