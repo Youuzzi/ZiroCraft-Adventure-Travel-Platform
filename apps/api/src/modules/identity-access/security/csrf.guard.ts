@@ -12,8 +12,8 @@ export class CsrfGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<ApiRequest>();
     const sessionToken = readSessionToken(request.headers.cookie);
     const suppliedToken = request.headers['x-csrf-token'];
+    if (!sessionToken) return true;
     if (
-      !sessionToken ||
       typeof suppliedToken !== 'string' ||
       !this.csrf.verify(sessionToken, suppliedToken)
     ) {
