@@ -95,6 +95,9 @@ jobs:
       - name: Assert M3A participant payment allocation behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_behavior.sql
 
+      - name: Assert M3B PaymentException lifecycle behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3b_payment_exception_behavior.sql
+
       - name: Lint all Rush projects
         run: rush lint
 
