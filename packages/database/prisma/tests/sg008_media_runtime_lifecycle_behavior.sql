@@ -81,10 +81,6 @@ RESET SESSION AUTHORIZATION;
 
 SET SESSION AUTHORIZATION media_scanner;
 UPDATE media_assets
-SET scan_status = 'CLEAN', scanned_at = clock_timestamp(),
-    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.0', scan_result_code = 'NO_THREATS'
-WHERE id = :'asset_id'::uuid;
-UPDATE media_assets
 SET scan_status = 'REJECTED', scanned_at = clock_timestamp(),
     scan_engine = 'ci-test-engine', scan_engine_version = '1.0.1', scan_result_code = 'MALWARE_DETECTED'
 WHERE id = :'asset_id'::uuid;
@@ -93,8 +89,17 @@ DECLARE blocked_at TIMESTAMPTZ; caught BOOLEAN := false;
 BEGIN
   SELECT public_delivery_blocked_at INTO blocked_at
   FROM media_assets WHERE id = current_setting('sg008.test_asset_id')::uuid;
-  IF blocked_at IS NULL THEN RAISE EXCEPTION 'Scanner downgrade did not latch public delivery'; END IF;
+  IF blocked_at IS NULL THEN RAISE EXCEPTION 'Rejected public media did not latch public delivery'; END IF;
 
+  BEGIN
+    UPDATE media_assets SET scan_status = 'CLEAN', scan_result_code = 'NO_THREATS'
+    WHERE id = current_setting('sg008.test_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Terminal scanner result was mutable'; END IF;
+
+  caught := false;
   BEGIN
     UPDATE media_assets SET public_delivery_blocked_at = NULL
     WHERE id = current_setting('sg008.test_asset_id')::uuid;
