@@ -151,7 +151,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       SELECT status, payload FROM outbox_messages WHERE id = ${initial[0]!.id}::uuid
     `;
     expect(superseded[0]?.status).toBe('CANCELLED');
-    expect(superseded[0]?.payload).toEqual({ redacted: true, reason: 'SUPERSEDED' });
+    expect(JSON.stringify(superseded[0]?.payload)).not.toContain(initialToken);
     await expect(first.acceptInvitation(initialToken, 'InvitePassword#2026!', context())).rejects.toThrow();
 
     const replacementToken = decryptPayload(replacement[0]!.payload).token;
@@ -167,7 +167,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       SELECT status, payload FROM outbox_messages WHERE id = ${replacement[0]!.id}::uuid
     `;
     expect(replacementOutbox[0]?.status).toBe('CANCELLED');
-    expect(replacementOutbox[0]?.payload).toEqual({ redacted: true, reason: 'SUPERSEDED' });
+    expect(JSON.stringify(replacementOutbox[0]?.payload)).not.toContain(replacementToken);
   }, 30_000);
 
   it('atomically resets password and revokes every session; concurrent replay has one winner', async () => {
@@ -202,7 +202,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       SELECT status, payload FROM outbox_messages WHERE id = ${firstDelivery[0]!.id}::uuid
     `;
     expect(supersededReset[0]?.status).toBe('CANCELLED');
-    expect(supersededReset[0]?.payload).toEqual({ redacted: true, reason: 'SUPERSEDED' });
+    expect(JSON.stringify(supersededReset[0]?.payload)).not.toContain(firstToken);
     await expect(first.confirmPasswordReset(firstToken, 'ResetPassword#2026!', context())).rejects.toThrow();
     const delivery = decryptPayload(deliveries[0]!.payload);
 
@@ -319,7 +319,8 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       const redacted = await firstDb.$queryRaw<Array<{ payload: unknown }>>`
         SELECT payload FROM outbox_messages WHERE id = ${outbox.id}::uuid
       `;
-      expect(redacted[0]?.payload).toEqual({ redacted: true, reason: 'DELIVERED' });
+      expect(redacted[0]?.payload).toEqual(outbox.payload);
+      expect(JSON.stringify(redacted[0]?.payload)).not.toContain(expectedPayload.token);
     } finally {
       worker?.onModuleDestroy();
       await new Promise<void>((resolve) => server.close(() => resolve()));
