@@ -159,8 +159,8 @@ BEGIN
   IF operational_index_count <> 48 THEN
     RAISE EXCEPTION 'expected 48 operational indexes after M1A and M2G, found %', operational_index_count;
   END IF;
-  IF check_count <> 189 THEN
-    RAISE EXCEPTION 'expected 189 CHECK constraints after M1A/M1B, found %', check_count;
+  IF check_count <> 190 THEN
+    RAISE EXCEPTION 'expected 190 CHECK constraints after M1A/M1B/M2G, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
