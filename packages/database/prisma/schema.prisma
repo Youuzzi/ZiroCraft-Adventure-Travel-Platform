@@ -379,6 +379,7 @@ model MediaAsset {
   scan_status String @db.VarChar(24)
   uploaded_by_user_id String? @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
   storage_object_version String? @db.VarChar(500)
   scanned_at DateTime? @db.Timestamptz(6)
   scan_engine String? @db.VarChar(120)
