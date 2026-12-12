@@ -27,8 +27,8 @@ interface AssetRow { id: string; storage_key: string; purpose: string; visibilit
 function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 }
-function normalizeReason(value: string): string {
-  const reason = value.trim();
+function normalizeReason(value: string | undefined): string {
+  const reason = value?.trim() ?? '';
   if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'INVALID_REASON' });
   return reason;
 }
