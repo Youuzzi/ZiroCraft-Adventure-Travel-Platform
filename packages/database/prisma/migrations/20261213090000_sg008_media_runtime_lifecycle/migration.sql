@@ -59,8 +59,12 @@ GRANT UPDATE (status, available_at, lease_owner, lease_until, attempt_count, las
 GRANT INSERT ON audit_events TO media_scanner;
 GRANT UPDATE (scan_status, scanned_at, scan_engine, scan_engine_version, scan_result_code, public_delivery_blocked_at)
   ON media_assets TO media_scanner;
-GRANT UPDATE (public_delivery_blocked_at)
+GRANT UPDATE (visibility, public_delivery_blocked_at)
   ON media_assets TO media_delivery_manager;
+GRANT SELECT ON page_revision_media, site_configuration_revision_media, gallery_items,
+  travel_product_revision_media, product_media TO media_delivery_manager;
+GRANT SELECT, INSERT ON idempotency_records TO media_delivery_manager;
+GRANT INSERT ON outbox_messages, audit_events TO media_delivery_manager;
 GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
   ON media_assets TO media_cleanup_worker;
 
@@ -100,6 +104,7 @@ BEGIN
      OR NEW.scan_engine IS DISTINCT FROM OLD.scan_engine
      OR NEW.scan_engine_version IS DISTINCT FROM OLD.scan_engine_version
      OR NEW.scan_result_code IS DISTINCT FROM OLD.scan_result_code
+     OR NEW.visibility IS DISTINCT FROM OLD.visibility
      OR NEW.public_delivery_blocked_at IS DISTINCT FROM OLD.public_delivery_blocked_at
      OR NEW.storage_delete_reserved_at IS DISTINCT FROM OLD.storage_delete_reserved_at
      OR NEW.storage_delete_started_at IS DISTINCT FROM OLD.storage_delete_started_at
@@ -134,6 +139,20 @@ BEGIN
     IF NEW.scan_status IN ('REJECTED', 'QUARANTINED')
        AND NEW.visibility = 'PUBLIC' THEN
       NEW.public_delivery_blocked_at := COALESCE(OLD.public_delivery_blocked_at, clock_timestamp());
+    END IF;
+  END IF;
+
+  IF NEW.visibility IS DISTINCT FROM OLD.visibility THEN
+    IF NOT delivery_actor THEN
+      RAISE EXCEPTION 'MediaAsset visibility requires the dedicated delivery manager identity';
+    END IF;
+    IF NEW.visibility = 'PUBLIC' AND (
+      NEW.purpose NOT IN ('CMS_CONTENT', 'CATALOG_CONTENT')
+      OR NEW.scan_status <> 'CLEAN' OR NEW.storage_object_version IS NULL
+      OR NEW.storage_delete_reserved_at IS NOT NULL
+      OR NEW.storage_delete_started_at IS NOT NULL OR NEW.storage_deleted_at IS NOT NULL
+    ) THEN
+      RAISE EXCEPTION 'Only CLEAN, pinned, non-deleting CMS/Catalog media may become PUBLIC';
     END IF;
   END IF;
 
