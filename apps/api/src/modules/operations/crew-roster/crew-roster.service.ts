@@ -136,7 +136,7 @@ export class CrewRosterService {
       }
 
       await this.lockDeparture(tx, departureId);
-      const profile = await this.lockActiveCrewProfile(tx, input.crewProfileId);
+      const profile = await this.lockCrewProfile(tx, input.crewProfileId, true);
       const duplicate = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id
         FROM departure_crew_roster_entries
@@ -237,7 +237,14 @@ export class CrewRosterService {
       const profileIds = [...new Set([beforeLock.crew_profile_id, targetProfileId])].sort();
       const profiles = new Map<string, CrewProfileRow>();
       for (const profileId of profileIds) {
-        profiles.set(profileId, await this.lockActiveCrewProfile(tx, profileId));
+        profiles.set(
+          profileId,
+          await this.lockCrewProfile(
+            tx,
+            profileId,
+            profileId === targetProfileId && targetProfileId !== beforeLock.crew_profile_id,
+          ),
+        );
       }
 
       const current = await this.findEntry(tx, departureId, entryId, true);
@@ -333,7 +340,7 @@ export class CrewRosterService {
         throw new NotFoundException({ code: 'CREW_ROSTER_ENTRY_NOT_FOUND' });
       }
 
-      await this.lockActiveCrewProfile(tx, beforeLock.crew_profile_id);
+      await this.lockCrewProfile(tx, beforeLock.crew_profile_id, false);
       const current = await this.findEntry(tx, departureId, entryId, true);
       if (!current) {
         throw new NotFoundException({ code: 'CREW_ROSTER_ENTRY_NOT_FOUND' });
@@ -379,9 +386,10 @@ export class CrewRosterService {
     }
   }
 
-  private async lockActiveCrewProfile(
+  private async lockCrewProfile(
     tx: Executor,
     crewProfileId: string,
+    requireActive: boolean,
   ): Promise<CrewProfileRow> {
     const rows = await tx.$queryRaw<CrewProfileRow[]>`
       SELECT id, full_name, status
@@ -393,7 +401,7 @@ export class CrewRosterService {
     if (!profile) {
       throw new NotFoundException({ code: 'CREW_PROFILE_NOT_FOUND' });
     }
-    if (profile.status !== 'ACTIVE') {
+    if (requireActive && profile.status !== 'ACTIVE') {
       throw new ConflictException({
         code: 'CREW_PROFILE_NOT_ACTIVE',
         message: 'Only active CrewProfile records can be rostered',
