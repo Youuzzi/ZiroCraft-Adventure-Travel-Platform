@@ -59,6 +59,24 @@ GRANT UPDATE (public_delivery_blocked_at)
 GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
   ON media_assets TO media_cleanup_worker;
 
+
+CREATE OR REPLACE FUNCTION guard_media_asset_identity_immutable()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  IF NEW.purpose IS DISTINCT FROM OLD.purpose
+     OR NEW.storage_key IS DISTINCT FROM OLD.storage_key
+     OR NEW.original_filename IS DISTINCT FROM OLD.original_filename
+     OR NEW.mime_type IS DISTINCT FROM OLD.mime_type
+     OR NEW.size_bytes IS DISTINCT FROM OLD.size_bytes
+     OR NEW.checksum IS DISTINCT FROM OLD.checksum THEN
+    RAISE EXCEPTION 'MediaAsset identity and authorized content metadata are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
 CREATE OR REPLACE FUNCTION guard_media_asset_runtime_lifecycle()
 RETURNS trigger
 LANGUAGE plpgsql
