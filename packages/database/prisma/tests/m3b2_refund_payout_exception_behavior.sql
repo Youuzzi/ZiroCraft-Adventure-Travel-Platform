@@ -15,6 +15,15 @@ BEGIN
     RAISE EXCEPTION 'M3B2 required unique source and external transfer identities are missing';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'refund_payout_attempts'::regclass
+      AND tgname = 'refund_payout_attempt_finalize_once'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'M3B2 legacy PENDING-only finalizer must be replaced';
+  END IF;
+
   SELECT pg_get_functiondef('guard_refund_payout_attempt_state()'::regprocedure) INTO attempt_guard;
   SELECT pg_get_functiondef('guard_refund_payout_exception()'::regprocedure) INTO exception_guard;
   SELECT pg_get_functiondef('guard_media_asset_upload_intent_lifecycle()'::regprocedure) INTO upload_guard;
