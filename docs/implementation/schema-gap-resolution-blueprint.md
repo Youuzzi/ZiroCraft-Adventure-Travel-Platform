@@ -393,6 +393,6 @@ Paket berikut tidak lagi berstatus sekadar target desain pada branch integrasi `
 - M3E: Expense void lifecycle, provenance, immutable terminal state, serta AuditEvent HUMAN atomik.
 - M3F: FinanceAdjustment reversal penuh satu kali, append-only, actor/reason, dan IdempotencyRecord.
 
-`main` memuat 14 migrations dan 110 Prisma models setelah PR #128 merged. CI pasca-merge #48969493535 SUCCESS pada merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`. CI clean migration/catalog/behavior tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval. PR #129 memuat completion-audit fixes yang masih menjalani validasi.
+`main` memuat 17 migrations dan 110 Prisma models setelah PR #129 merged. CI exact-head #48974477328 SUCCESS pada merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`. CI clean migration/catalog/behavior tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval.
 
 Dependensi lanjutan tetap dipisahkan: M3C reconciliation, M3D export, adapter Midtrans, runtime Booking/Payment/Finance yang belum dibangun, serta deployment/storage workers. Jangan menandai paket tersebut selesai berdasarkan keberhasilan batch ini.
