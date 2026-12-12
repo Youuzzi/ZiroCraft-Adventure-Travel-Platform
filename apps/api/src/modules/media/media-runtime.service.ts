@@ -16,6 +16,7 @@ export interface MediaUploadIntentInput {
   sizeBytes: number;
   checksumSha256: string;
 }
+interface NormalizedMediaUploadInput extends MediaUploadIntentInput {}
 
 interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; }
 interface MediaAssetRow {
@@ -111,9 +112,7 @@ export class MediaRuntimeService {
     };
   }
 
-  private normalizeUploadInput(input: MediaUploadIntentInput): Omit<MediaUploadIntentInput, 'sizeBytes'> & {
-    sizeBytes: number;
-  } {
+  private normalizeUploadInput(input: MediaUploadIntentInput): NormalizedMediaUploadInput {
     const originalFilename = input.originalFilename?.trim() ?? '';
     const mimeType = input.mimeType?.trim().toLowerCase() ?? '';
     const checksumSha256 = input.checksumSha256?.trim().toLowerCase() ?? '';
@@ -137,7 +136,7 @@ export class MediaRuntimeService {
   private async reserveUploadIntent(
     tx: Executor,
     purpose: 'CMS_CONTENT' | 'CATALOG_CONTENT',
-    input: ReturnType<MediaRuntimeService['normalizeUploadInput']>,
+    input: NormalizedMediaUploadInput,
     actor: string,
     idempotencyKey: string,
     requestHash: string,
