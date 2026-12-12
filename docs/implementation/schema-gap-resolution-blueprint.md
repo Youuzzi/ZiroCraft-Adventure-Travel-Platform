@@ -133,7 +133,7 @@ SG-003 tidak lagi membuat subsystem checklist/readiness PRE_TRIP internal. NUN m
 
 ## 4. SG-004 — roster kru Departure sederhana
 
-SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #128 telah mengimplementasikan migration dan backend CRUD M2E pada `main`. Completion audit PR #129 menambahkan private-contact endpoint; resource-scope authorization dan Departure History roster snapshot tetap belum selesai. UI/frontend dan integrasi operasional tetap terpisah.
+SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #128 telah mengimplementasikan migration dan backend CRUD M2E pada `main`. Completion audit PR #129 menambahkan private-contact endpoint dan privacy-safe Departure History roster snapshot; resource-scope authorization per Departure tetap belum tersedia. UI/frontend dan integrasi operasional tetap terpisah.
 
 ## 5. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
