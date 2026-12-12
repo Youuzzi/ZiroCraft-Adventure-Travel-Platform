@@ -1,8 +1,19 @@
-import { IsOptional, IsString, IsUUID, Length, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, MinLength } from 'class-validator';
+
+export const FINANCE_ADJUSTMENT_REFERENCE_TYPES = [
+  'BOOKING',
+  'PAYMENT_TRANSACTION',
+  'REFUND',
+  'REFUND_PAYOUT',
+  'EXPENSE',
+  'PAYMENT_EXCEPTION',
+  'RECONCILIATION_RECORD',
+] as const;
 
 export class CreateFinanceAdjustmentDto {
   @IsOptional()
   @IsString()
+  @IsIn([...FINANCE_ADJUSTMENT_REFERENCE_TYPES])
   @MaxLength(40)
   referenceType?: string;
 

@@ -3,7 +3,7 @@
 > **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./sg-004-minimal-departure-crew-roster-specification.md).
 
 
-> Status per 12 Desember 2026: source `main` tetap memiliki 100 Prisma models/tables, 876 scalar columns, dan delapan migrations; Main CI #2250 SUCCESS pada exact commit `10d92eec1d6a1637a4472699954ba8a3064ea97c`. PR #112 mengimplementasikan M1A–M1D pada branch terpisah; target branch memiliki 99 models/tables, 852 scalar fields, dan 12 migrations, dengan CI #2276 SUCCESS pada exact head `822b7bfc34fa00aa6369b6ba1d7d64d0c56199a1`. PR #112 masih Draft/Open/Unmerged; populated DB/provider preflight belum selesai dan main belum berubah. SG-001 dan SG-008 baseline persistence sudah merged ke main; SG-003 scope CHECK sudah merged. Blueprint membedakan main baseline, implementation branch, dan kontrak schema target yang belum dimigrasikan. Setiap perubahan harus direview terhadap PostgreSQL DDL, foreign keys, indexes, constraints, lifecycle, dan integration tests.
+> Status per 12 Desember 2026: PR #128 telah merged ke `main` pada commit `63139ce0a7529a1be945a15730ef9a77070b140b`; CI pasca-merge #48969493535 SUCCESS. `main` memuat 110 Prisma models/tables dan 14 migrations, termasuk M1A–M1D, M2G, M2A, M2D, M2E, M3A, M3B, M3E, dan M3F. PR #129 menambahkan private-contact, Departure History snapshot, audit provenance, serta multi-connection tests; M2E menggunakan installation scope + exact Departure binding, sedangkan M3F kini memakai allowlist source-context dari FIN-ADJUSTMENT-003 dan validasi existence source pada service/DB trigger. Populated DB/provider preflight tetap wajib sebelum deployment.
 
 ## 1. Ringkasan kesenjangan schema
 
@@ -19,7 +19,7 @@
 | PAYMENT-PLAN-001 | Payment | Main baseline masih mengizinkan DP >=50% dan <100%; target branch PR #112 telah menggantinya dengan equality 50% | Pilihan pelanggan hanya FULL 100% atau DP tepat 50%; backend menghitung nominal; M1B menolak historical obligation nonconforming tanpa mengubah fakta uang dan menerapkan CHECK `deposit_amount = ROUND(amount_due * 0.50, 2)` | Migration + PostgreSQL behavior/catalog probes CI SUCCESS pada exact head PR #112; populated-database preflight tetap wajib sebelum deployment |
 | REFUND-PAYOUT-001 | Refund | Main baseline hanya memiliki UNIQUE (`refund_id`, `payout_sequence`); PR #112 menambahkan unique `refund_id` pada target branch | Satu RefundPayout sukses per Refund; retry/kegagalan tetap dicatat pada `refund_payout_attempts` | Migration M1D dan catalog probe CI SUCCESS pada exact head PR #112; duplicate legacy payout preflight tetap wajib sebelum deployment |
 | SG-003 | Operations | Tidak ada kebutuhan persistence PRE_TRIP; panduan peserta merupakan konten editorial CMS | Gunakan konten CMS yang sudah ada | Tidak |
-| SG-004 | Crew | Kontrak roster sederhana sudah ditetapkan; persistence belum tersedia | Implementasikan DepartureCrewRosterEntry sederhana sesuai spesifikasi roster | Ya, sebelum Admin crew roster runtime |
+| SG-004 | Crew | Kontrak roster sederhana dan backend M2E tersedia pada `main` melalui PR #128; PR #129 menambahkan private-contact, Departure History snapshot, dan concurrency tests | DepartureCrewRosterEntry, CrewProfile version safeguards, private-contact audit, snapshot trigger, dan API CRUD roster/profile | Installation-scoped permission + exact Departure/entry binding sesuai isolated client DB; tidak ada per-user Departure ACL V1. UI tetap terpisah |
 | SG-005 | Identity | Durable multi-instance rate limiter | `rate_limit_buckets` + HMAC account/IP scopes, atomic UPSERT and cleanup | Selesai melalui PR #29; pengujian PostgreSQL multi-client lulus |
 | SG-006 | MFA | Index challenge expiry tidak dipakai query aktif | Index dihapus; expiry challenge tetap diverifikasi melalui pencarian unique session token | Selesai melalui PR #29; catalog assertion lulus |
 | SG-008 | CMS/Media | Purpose/domain classification dan association guards sudah tersedia di main | Five-purpose immutable classification, typed upload intents, lima purpose-association triggers pada baseline `main`, satu target purpose-association trigger tambahan untuk Team Directory, serta typed financial-claim target PaymentException yang terpisah; RestrictedEvidence tetap terpisah | Database diimplementasikan melalui PR #46; gerbang runtime dan lingkungan target masih harus dipenuhi |
@@ -133,7 +133,7 @@ SG-003 tidak lagi membuat subsystem checklist/readiness PRE_TRIP internal. NUN m
 
 ## 4. SG-004 — roster kru Departure sederhana
 
-SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. Pada baseline `main`, persistence/API roster belum tersedia; branch PR #128 telah mengimplementasikan migration dan backend CRUD M2E. UI/frontend dan integrasi operasional tetap terpisah.
+SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #128 telah mengimplementasikan migration dan backend CRUD M2E pada `main`. Completion audit PR #129 menambahkan private-contact endpoint dan privacy-safe Departure History roster snapshot; resource-scope authorization per Departure tetap belum tersedia. UI/frontend dan integrasi operasional tetap terpisah.
 
 ## 5. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
@@ -251,7 +251,7 @@ Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masi
 
 ### 11.1 Baseline and rules
 
-This is a target dependency graph, not a list of migrations already present. Main remains eight migrations / 100 models / 876 scalar columns. No migration ID/timestamp is assigned here. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
+This is a target dependency graph, not a list of migrations already present. `main` setelah PR #128 memiliki 14 migrations / 110 models. No migration ID/timestamp is assigned here. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
 
 All work packages require M0 read-only inventory, clean-deploy and populated-upgrade tests, catalog assertions, and feature flags OFF until application compatibility is proven. Independent branches may proceed in parallel after M0, but hard FK/trigger dependencies below must be respected.
 
@@ -362,7 +362,7 @@ This confirms the dependency graph's existing-object assumptions and corrects th
 
 - Reconciled the Retention and Finance archive target definitions against Logical Schema, Data Dictionary, DDL Design, and Transaction Specifications. M4A typed Retention/Legal Hold and M4B MediaAsset lifecycle precede M4C archive/source map; M3B/M3B2 provide the typed Finance source tables; M4D Outbox workers remain last.
 - Retention duration remains policy-owned and no-action without trusted lifecycle start/legal basis. Finance proof binaries remain no-action until approved source eligibility, exact provider version, verified archive, complete source map, Legal Hold, and restore gates pass.
-- Main baseline remains eight migrations / 100 models / 876 columns. These target packages remain absent and no migration is authorized by this cross-audit.
+- PR #128 sudah membawa M1/M2/M3A/M3B/M3E/M3F schema ke `main`; paket lain pada DAG tetap mengikuti status implementasi masing-masing. Bagian ini adalah peta dependensi historis, bukan pernyataan bahwa seluruh target belum dimigrasikan.
 
 
 ### 11.7 Target column gaps not yet assigned to a migration package — 12 Desember 2026
@@ -393,6 +393,6 @@ Paket berikut tidak lagi berstatus sekadar target desain pada branch integrasi `
 - M3E: Expense void lifecycle, provenance, immutable terminal state, serta AuditEvent HUMAN atomik.
 - M3F: FinanceAdjustment reversal penuh satu kali, append-only, actor/reason, dan IdempotencyRecord.
 
-Migrasi pada branch berjumlah 14 direktori sampai M3F. CI #48966882470 lulus pada exact head PR #128 `c2cc1a0c978fcce5e17966440c5c099a9a43d465`, termasuk seluruh migrasi PostgreSQL dari database kosong, schema catalog, behavior probes, Prisma validate/generate, dan Rush lint/build/typecheck/test. Ini tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval. PR #128 masih Draft/Open/Unmerged; `main` tetap pada baseline 8 migration / 100 model.
+`main` memuat 14 migrations dan 110 Prisma models setelah PR #128 merged. CI pasca-merge #48969493535 SUCCESS pada merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`. CI clean migration/catalog/behavior tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval. PR #129 memuat completion-audit fixes yang masih menjalani validasi.
 
 Dependensi lanjutan tetap dipisahkan: M3C reconciliation, M3D export, adapter Midtrans, runtime Booking/Payment/Finance yang belum dibangun, serta deployment/storage workers. Jangan menandai paket tersebut selesai berdasarkan keberhasilan batch ini.

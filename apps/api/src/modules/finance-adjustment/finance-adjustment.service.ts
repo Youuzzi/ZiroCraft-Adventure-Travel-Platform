@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
-import type { CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
+import type { AuditRequestContext } from '../../common/request-context.js';
+import { FINANCE_ADJUSTMENT_REFERENCE_TYPES, type CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
 
 export interface AdjustmentRow {
   id: string;
@@ -14,7 +15,18 @@ export interface AdjustmentRow {
   idempotency_record_id: string | null;
   created_at: Date;
 }
+
 interface IdempotencyRow { request_hash: string; response_reference: string; }
+type QueryExecutor = Pick<PrismaService, '$queryRawUnsafe'>;
+const referenceTables: Record<(typeof FINANCE_ADJUSTMENT_REFERENCE_TYPES)[number], string> = {
+  BOOKING: 'bookings',
+  PAYMENT_TRANSACTION: 'payment_transactions',
+  REFUND: 'refunds',
+  REFUND_PAYOUT: 'refund_payouts',
+  EXPENSE: 'expenses',
+  PAYMENT_EXCEPTION: 'payment_exceptions',
+  RECONCILIATION_RECORD: 'reconciliation_records',
+};
 
 function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
@@ -35,12 +47,12 @@ function money(value: bigint): string {
 export class FinanceAdjustmentService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(body: CreateFinanceAdjustmentDto, key: string | undefined, actor: string) {
+  async create(body: CreateFinanceAdjustmentDto, key: string | undefined, actor: string, ctx: AuditRequestContext) {
     const reason = body.reason.trim();
     if (reason.length < 8 || reason.length > 500) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_REASON' });
     if (!key?.trim() || key.trim().length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     const request = {
-      referenceType: body.referenceType?.trim() ?? null,
+      referenceType: body.referenceType?.trim().toUpperCase() ?? null,
       referenceId: body.referenceId ?? null,
       amount: body.amount?.trim() ?? null,
       currency: body.currency?.trim().toUpperCase() ?? null,
@@ -105,6 +117,7 @@ export class FinanceAdjustmentService {
         if (source[0].reversal_of_adjustment_id) throw new ConflictException({ code: 'FINANCE_ADJUSTMENT_REVERSAL_NOT_ALLOWED' });
         referenceType = source[0].reference_type;
         referenceId = source[0].reference_id;
+        await this.assertReferenceContext(tx, referenceType, referenceId);
         amount = money(-cents(source[0].amount));
         currency = source[0].currency;
         reversalOf = source[0].id;
@@ -120,11 +133,18 @@ export class FinanceAdjustmentService {
         }
         referenceType = request.referenceType;
         referenceId = request.referenceId;
+        await this.assertReferenceContext(tx, referenceType, referenceId);
         amount = money(cents(request.amount));
         currency = request.currency;
         if (cents(amount) === 0n) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
       }
 
+      await tx.$queryRawUnsafe(
+        `SELECT set_config('app.request_id', $1, true),
+                set_config('app.source_ip', $2, true),
+                set_config('app.user_agent', $3, true)`,
+        ctx.requestId, ctx.sourceIp ?? '', ctx.userAgent ?? '',
+      );
       await tx.$executeRawUnsafe(
         `INSERT INTO finance_adjustments
           (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
@@ -140,4 +160,22 @@ export class FinanceAdjustmentService {
       return result[0];
     });
   }
+  private async assertReferenceContext(
+    tx: QueryExecutor,
+    referenceType: string,
+    referenceId: string,
+  ): Promise<void> {
+    if (!FINANCE_ADJUSTMENT_REFERENCE_TYPES.includes(referenceType as (typeof FINANCE_ADJUSTMENT_REFERENCE_TYPES)[number])) {
+      throw new BadRequestException({ code: 'UNSUPPORTED_ADJUSTMENT_REFERENCE_TYPE' });
+    }
+    const table = referenceTables[referenceType as keyof typeof referenceTables];
+    const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT id FROM ${table} WHERE id = $1::uuid LIMIT 1`,
+      referenceId,
+    );
+    if (!rows[0]) {
+      throw new NotFoundException({ code: 'FINANCE_ADJUSTMENT_REFERENCE_NOT_FOUND' });
+    }
+  }
+
 }

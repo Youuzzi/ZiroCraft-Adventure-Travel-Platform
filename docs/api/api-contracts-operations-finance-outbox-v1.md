@@ -2,7 +2,7 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
+> Status per 12 Desember 2026: dokumen ini tetap menjadi kontrak API canonical. Sebagian backend M2E, M3E, dan M3F sudah tersedia pada `main` setelah PR #128; PR #129 menambah private-contact, Departure History snapshot, audit provenance, dan concurrency tests. M2E memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding; tidak ada per-user Departure ACL V1. Completion audit M3E/M3F tetap memeriksa source-context validation dan acceptance lain. Endpoint lain dalam dokumen tetap berstatus rancangan sampai implementasi dan pengujiannya tersedia.
 
 ## 1. Prinsip
 
@@ -76,7 +76,7 @@ OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan
 | Metode & path | Permission | Permintaan | Respons / invariant |
 |---|---|---|---|
 | GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
-| GET `/admin/crew/{crewProfileId}/private-contact` | `crew.pii.read` | `departureId`, `reason` | Private phone hanya jika CrewProfile terhubung ke roster aktif pada Departure dalam scope; AuditEvent wajib; tidak ada akses kontak massal |
+| GET `/admin/crew/{crewProfileId}/private-contact` | `crew.pii.read` | `departureId`, `reason` | Private phone hanya jika CrewProfile terhubung ke roster aktif pada exact Departure ID dalam installation; AuditEvent wajib; permission installation-scoped; tidak ada akses kontak massal |
 | POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; tidak membuat User |
 | PUT `/admin/crew/{crewProfileId}` | `crew.manage` | `Idempotency-Key`, mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
 | POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED hanya jika tidak ada DepartureCrewRosterEntry aktif yang masih mereferensikan profil; tidak ada cascade atau mutasi CrewAssignment |
@@ -140,7 +140,7 @@ Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan v
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filters/pagination | Adjustment list |
-| POST `/admin/finance/adjustments` | `finance.adjustment.create` + fresh step-up per policy | `referenceType`, `referenceId`, signed non-zero `amount`, `currency`, `reason`, optional `reversalOfAdjustmentId`, `Idempotency-Key` (mandatory for create and reversal) | Append-only reporting-only FinanceAdjustment; if reversal target is supplied, server derives and enforces exact negative amount, same currency/reference; caller cannot choose a different reversal amount/target |
+| POST `/admin/finance/adjustments` | `finance.adjustment.create` + fresh step-up 300s | `referenceType` allowlisted to `BOOKING`, `PAYMENT_TRANSACTION`, `REFUND`, `REFUND_PAYOUT`, `EXPENSE`, `PAYMENT_EXCEPTION`, `RECONCILIATION_RECORD`; `referenceId` must exist in the mapped source table in the same isolated client DB; signed non-zero `amount`, `currency`, `reason`, optional `reversalOfAdjustmentId`, mandatory `Idempotency-Key` | Append-only reporting-only FinanceAdjustment; installation-scoped permission; actor-bound idempotency; AuditEvent includes request ID/source IP/user-agent; reversal derives exact negative amount and same source/currency; no source mutation |
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Source type/ID, statement provider/account/date filters, pagination | Reconciliation list + discrepancy status |
 | POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `sourceType` + exactly one typed source ID, statement provider/account/line identity, amount/date/currency, required `referenceNote`, `Idempotency-Key` | Immutable Admin-created ReconciliationRecord; duplicate key/payload returns first result |
 | POST `/admin/finance/reconciliations/{reconciliationId}/reverse` | `finance.reconciliation.reverse` + fresh MFA step-up | `reason`, `evidenceReference`, `Idempotency-Key` | Append one full `ReconciliationReversal`; no partial reversal; original row/statement identity remains immutable and reserved |
@@ -287,7 +287,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi migration persistence roster belum tersedia. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
+SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Migration dan backend CRUD roster SG-004 sudah tersedia pada `main` melalui PR #128. Private-contact endpoint dan Departure History roster snapshot ditambahkan pada PR #129; M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
 
 ## 12. Finance attachment binary read and archive resolution

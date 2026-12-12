@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
+import type { AuditRequestContext } from '../../common/request-context.js';
 
 export interface ExpenseRow {
   id: string;
@@ -23,7 +24,7 @@ function digest(value: unknown): string {
 export class ExpenseVoidService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async voidExpense(expenseId: string, reason: string, key: string | undefined, actor: string) {
+  async voidExpense(expenseId: string, reason: string, key: string | undefined, actor: string, ctx: AuditRequestContext) {
     const normalizedReason = reason.trim();
     if (normalizedReason.length < 8 || normalizedReason.length > 240) {
       throw new BadRequestException({ code: 'INVALID_VOID_REASON' });
@@ -82,6 +83,12 @@ export class ExpenseVoidService {
       if (!locked[0]) throw new NotFoundException({ code: 'EXPENSE_NOT_FOUND' });
       if (locked[0].status !== 'RECORDED') throw new ConflictException({ code: 'EXPENSE_NOT_VOIDABLE' });
 
+      await tx.$queryRawUnsafe(
+        `SELECT set_config('app.request_id', $1, true),
+                set_config('app.source_ip', $2, true),
+                set_config('app.user_agent', $3, true)`,
+        ctx.requestId, ctx.sourceIp ?? '', ctx.userAgent ?? '',
+      );
       await tx.$executeRawUnsafe(
         `UPDATE expenses
          SET status = 'VOIDED', void_reason = $2, voided_at = NOW(),
