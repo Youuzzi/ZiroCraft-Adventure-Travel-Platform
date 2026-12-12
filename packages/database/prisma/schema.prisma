@@ -963,6 +963,7 @@ model Booking {
   rel_departure_cancellation_resolutions_booking_id DepartureCancellationResolution[] @relation("R_departure_cancellation_resolutions_booking_id")
   rel_capacity_allocations_booking_id CapacityAllocation[] @relation("R_capacity_allocations_booking_id")
   rel_booking_participants_booking_id BookingParticipant[] @relation("R_booking_participants_booking_id")
+  rel_booking_price_snapshot_lines_participant_booking_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_participant_booking_id")
   rel_payment_transaction_participant_allocations_booking_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_booking_id")
   rel_refund_policy_calculation_snapshots_booking_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_booking_id")
   rel_payment_allocation_adjustments_booking_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_booking_id")
@@ -1090,14 +1091,18 @@ model BookingPriceSnapshot {
 
   rel_booking_id Booking @relation("R_booking_price_snapshots_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  rel_booking_price_snapshot_lines_price_snapshot_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_price_snapshot_id")
+  rel_booking_price_snapshot_lines_snapshot_booking_id BookingPriceSnapshotLine[] @relation("R_booking_price_snapshot_lines_price_snapshot_id")
   @@unique([booking_id])
+  @@unique([id, booking_id])
   @@map("booking_price_snapshots")
 }
 
 model BookingPriceSnapshotLine {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   price_snapshot_id String @db.Uuid
+  booking_id String @db.Uuid
+  participant_id String? @db.Uuid
+  allocation_scope String? @db.VarChar(24)
   line_type String @db.VarChar(32)
   source_reference_id String? @db.Uuid
   description String @db.VarChar(500)
@@ -1105,7 +1110,8 @@ model BookingPriceSnapshotLine {
   unit_amount Decimal @db.Decimal(14, 2)
   line_total Decimal @db.Decimal(14, 2)
 
-  rel_price_snapshot_id BookingPriceSnapshot @relation("R_booking_price_snapshot_lines_price_snapshot_id", fields: [price_snapshot_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_price_snapshot_id BookingPriceSnapshot @relation("R_booking_price_snapshot_lines_snapshot_booking_id", fields: [price_snapshot_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_participant_id BookingParticipant? @relation("R_booking_price_snapshot_lines_participant_booking_id", fields: [participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   @@map("booking_price_snapshot_lines")
 }
 
