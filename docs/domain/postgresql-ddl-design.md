@@ -215,6 +215,8 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 
 ### 4.6 Payment, refund, dan finance
 
+> **M3A implementation branch:** PR #117 adds four tables (payment_transaction_participant_allocations, payment_allocation_adjustments, refund_policy_calculation_snapshots, refund_payment_transaction_sources), nullable legacy Refund transaction pointer + participant/snapshot FKs, and deferred integrity/immutability guards. It also adds composite candidate keys to Booking, RefundPolicy, and PaymentTransaction. Historical participant/source attribution is not backfilled or inferred; read-only preflight reports unresolved legacy rows. Runtime allocation/refund services remain pending.
+
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
 | `payment_exceptions` | `booking_id → bookings` nullable, `payment_obligation_id → payment_obligations` nullable, `payment_instruction_id → payment_instructions` nullable | UNIQUE (`provider_code`, `provider_event_reference`); unique provider reference bila tersedia; CHECK `received_amount > 0`; hanya receipt dari provider tepercaya/rekonsiliasi Admin; tidak membuat PaymentTransaction otomatis |
