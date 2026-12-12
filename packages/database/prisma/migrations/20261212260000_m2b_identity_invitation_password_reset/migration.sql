@@ -1,4 +1,11 @@
 -- M2B: secure, single-use invitation and self-service password-reset persistence.
+-- The delivery worker needs explicit terminal cancellation for superseded one-time messages.
+ALTER TABLE outbox_messages DROP CONSTRAINT outbox_messages_status_ck;
+ALTER TABLE outbox_messages ADD CONSTRAINT outbox_messages_status_ck
+  CHECK (status IN ('PENDING', 'PROCESSING', 'RETRY_WAIT', 'PROCESSED', 'DEAD_LETTER', 'CANCELLED'));
+ALTER TABLE notification_delivery_attempts DROP CONSTRAINT notification_delivery_attempts_status_ck;
+ALTER TABLE notification_delivery_attempts ADD CONSTRAINT notification_delivery_attempts_status_ck
+  CHECK (status IN ('STARTED', 'SUCCEEDED', 'FAILED', 'CANCELLED'));
 CREATE TABLE user_invitations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
