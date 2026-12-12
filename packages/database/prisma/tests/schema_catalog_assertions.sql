@@ -455,7 +455,8 @@ BEGIN
      OR to_regclass('public.departure_crew_roster_entries_normalized_role_uq') IS NULL
      OR to_regclass('public.departure_crew_roster_entries_crew_profile_idx') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'crew_profiles_version_ck' AND contype = 'c')
-     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'departure_crew_roster_entries_version_guard' AND NOT tgisinternal) THEN
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'departure_crew_roster_entries_version_ck' AND contype = 'c')
+     OR (SELECT count(*) FROM pg_constraint WHERE conrelid = 'public.departure_crew_roster_entries'::regclass AND contype = 'f') <> 4 THEN
     RAISE EXCEPTION 'M2E Departure crew roster/CrewProfile schema objects are missing';
   END IF;
 
