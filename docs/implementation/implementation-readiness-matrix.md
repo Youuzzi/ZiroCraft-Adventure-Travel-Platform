@@ -313,4 +313,4 @@ Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #128 merge
 | M3E | Expense void lifecycle tersedia: RECORDED → VOIDED, provenance actor/reason/time, terminal immutability, dan AuditEvent HUMAN atomik. | Attachment/storage/scanner adapter bukan bagian dari lifecycle void ini. |
 | M3F | FinanceAdjustment append-only, reversal penuh satu kali, opposite amount, same reference/currency, actor/reason, dan idempotency tersedia. | Tidak mencakup reconciliation M3C atau Finance export M3D. |
 
-PR #128 merged dengan merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`; CI pasca-merge #48969493535 SUCCESS. `main` memuat 110 Prisma models dan 14 migrations. PR #129 menjalankan completion audit untuk menutup gap M2E/M3E/M3F. CI membuktikan clean migration/catalog/behavior path, bukan populated production upgrade atau deployment readiness.
+PR #129 merged dengan merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. `main` memuat 110 Prisma models dan 17 migrations. CI membuktikan clean migration/catalog/behavior path, bukan populated production upgrade atau deployment readiness.
