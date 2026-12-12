@@ -31,9 +31,8 @@ function decryptEnvelope(value: unknown): DecryptedDelivery {
     typeof envelope.expiresAt !== 'string'
   ) throw new Error('INVALID_ENVELOPE');
 
-  const configuredKeyId = process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_ID?.trim();
-  if (!configuredKeyId || configuredKeyId !== envelope.keyId) throw new Error('DELIVERY_KEY_ID_MISMATCH');
-  const encodedKey = process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY;
+  if (envelope.keyId !== 'v1' && envelope.keyId !== 'v2') throw new Error('DELIVERY_KEY_ID_MISMATCH');
+  const encodedKey = process.env[`IDENTITY_DELIVERY_ENCRYPTION_KEY_${envelope.keyId.toUpperCase()}`];
   if (!encodedKey) throw new Error('DELIVERY_KEY_MISSING');
   const key = Buffer.from(encodedKey, 'base64');
   const nonce = Buffer.from(envelope.nonce, 'base64url');
@@ -63,8 +62,11 @@ function deliveryConfiguration(): { url: URL; apiKey: string } | null {
   if (!rawUrl && !apiKey) return null;
   if (!rawUrl || !apiKey) throw new Error('Identity email delivery URL and API key must be configured together');
   const url = new URL(rawUrl);
-  if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
-    throw new Error('Identity email delivery endpoint must use HTTPS in production');
+  if (
+    (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') ||
+    url.username || url.password || url.hash
+  ) {
+    throw new Error('Identity email delivery endpoint must be a credential-free HTTPS URL in production');
   }
   return { url, apiKey };
 }
@@ -131,6 +133,10 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     let deliveryId: string | undefined;
     try {
       const payload = decryptEnvelope(message.payload);
+      const expectedTemplate = message.event_type === 'IDENTITY_INVITATION_EMAIL'
+        ? 'IDENTITY_INVITATION'
+        : 'PASSWORD_RESET';
+      if (payload.template !== expectedTemplate) throw new Error('DELIVERY_EVENT_MISMATCH');
       const deliveryRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM notification_deliveries
         WHERE outbox_message_id = ${message.id}::uuid AND channel = 'EMAIL'
@@ -141,6 +147,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
 
       const response = await fetch(endpoint, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           authorization: `Bearer ${apiKey}`,
           'content-type': 'application/json',
