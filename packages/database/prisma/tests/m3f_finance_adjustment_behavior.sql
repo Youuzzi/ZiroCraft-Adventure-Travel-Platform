@@ -28,12 +28,12 @@ BEGIN
 
   INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference)
   VALUES
-    (v_idem1, 'm3f:test', v_idem1::text, repeat('1',64), v_source),
-    (v_idem2, 'm3f:test', v_idem2::text, repeat('2',64), v_reversal),
-    (v_idem3, 'm3f:test', v_idem3::text, repeat('3',64), v_bad_source),
-    (v_idem4, 'm3f:test', v_idem4::text, repeat('4',64), v_bad_reversal),
-    (v_idem5, 'm3f:test', v_idem5::text, repeat('5',64), v_duplicate_reversal),
-    (v_idem6, 'm3f:test', v_idem6::text, repeat('6',64), v_reverse_of_reversal);
+    (v_idem1, 'finance.adjustment.create:' || v_user::text, v_idem1::text, repeat('1',64), v_source),
+    (v_idem2, 'finance.adjustment.create:' || v_user::text, v_idem2::text, repeat('2',64), v_reversal),
+    (v_idem3, 'finance.adjustment.create:' || v_user::text, v_idem3::text, repeat('3',64), v_bad_source),
+    (v_idem4, 'finance.adjustment.create:' || v_user::text, v_idem4::text, repeat('4',64), v_bad_reversal),
+    (v_idem5, 'finance.adjustment.create:' || v_user::text, v_idem5::text, repeat('5',64), v_duplicate_reversal),
+    (v_idem6, 'finance.adjustment.create:' || v_user::text, v_idem6::text, repeat('6',64), v_reverse_of_reversal);
 
   INSERT INTO finance_adjustments
     (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
