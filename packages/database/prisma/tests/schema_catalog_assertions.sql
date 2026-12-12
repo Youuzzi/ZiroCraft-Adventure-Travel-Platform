@@ -253,9 +253,13 @@ BEGIN
     RAISE EXCEPTION 'SG-008 purpose schema objects or CHECK constraints are missing';
   END IF;
 
-  IF to_regclass('public.booking_price_snapshot_lines_snapshot_booking_fkey') IS NULL
-    OR to_regclass('public.booking_price_snapshot_lines_participant_booking_fkey') IS NULL
-    OR to_regclass('public.booking_price_snapshot_lines_participant_idx') IS NULL
+  IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conname = 'booking_price_snapshot_lines_snapshot_booking_fkey' AND contype = 'f'
+    ) OR NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conname = 'booking_price_snapshot_lines_participant_booking_fkey' AND contype = 'f'
+    ) OR to_regclass('public.booking_price_snapshot_lines_participant_idx') IS NULL
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'booking_price_snapshot_lines_allocation_scope_guard' AND NOT tgisinternal)
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'booking_price_snapshot_lines_immutable' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'M3A participant price snapshot line allocation scope objects are missing';
