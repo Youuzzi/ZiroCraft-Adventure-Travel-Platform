@@ -159,7 +159,7 @@ BEGIN
   IF operational_index_count <> 51 THEN
     RAISE EXCEPTION 'expected 51 operational indexes after M2E, found %', operational_index_count;
   END IF;
-  IF check_count <> 198 THEN
+  IF check_count <> 199 THEN
     RAISE EXCEPTION 'expected 198 CHECK constraints after M2E, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
@@ -311,6 +311,18 @@ BEGIN
       WHERE tgname = 'private_trip_requests_revoke_public_access_grant' AND NOT tgisinternal
     ) THEN
     RAISE EXCEPTION 'M2A public capability grant schema objects are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.crew_profiles'::regclass
+      AND conname = 'crew_profiles_version_ck' AND contype = 'c'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'crew_profiles'
+      AND column_name = 'version' AND is_nullable = 'NO'
+  ) THEN
+    RAISE EXCEPTION 'M2E CrewProfile version safeguard is missing';
   END IF;
 
   IF to_regclass('public.departure_crew_roster_entries') IS NULL
