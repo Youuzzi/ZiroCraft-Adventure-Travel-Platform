@@ -13,7 +13,7 @@ export const FINANCE_ADJUSTMENT_REFERENCE_TYPES = [
 export class CreateFinanceAdjustmentDto {
   @IsOptional()
   @IsString()
-  @IsIn(FINANCE_ADJUSTMENT_REFERENCE_TYPES)
+  @IsIn([...FINANCE_ADJUSTMENT_REFERENCE_TYPES])
   @MaxLength(40)
   referenceType?: string;
 
