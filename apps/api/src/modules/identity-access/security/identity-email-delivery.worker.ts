@@ -100,7 +100,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     if (!configuration) return;
     this.running = true;
     try {
-      const claimed = await this.prisma.$queryRaw<ClaimedDelivery[]>\`
+      const claimed = await this.prisma.$queryRaw<ClaimedDelivery[]>`
         WITH candidates AS (
           SELECT id FROM outbox_messages
           WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
@@ -118,7 +118,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         FROM candidates
         WHERE message.id = candidates.id
         RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
-      \`;
+      `;
       for (const message of claimed) {
         await this.deliver(message, configuration.url, configuration.apiKey);
       }
@@ -131,11 +131,11 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     let deliveryId: string | undefined;
     try {
       const payload = decryptEnvelope(message.payload);
-      const deliveryRows = await this.prisma.$queryRaw<Array<{ id: string }>>\`
+      const deliveryRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM notification_deliveries
         WHERE outbox_message_id = ${message.id}::uuid AND channel = 'EMAIL'
         LIMIT 1
-      \`;
+      `;
       deliveryId = deliveryRows[0]?.id;
       if (!deliveryId) throw new Error('DELIVERY_RECORD_MISSING');
 
@@ -163,21 +163,21 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
           : null;
 
       await this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw\`
+        await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
             lease_owner = NULL, lease_until = NULL, last_error = NULL
           WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
-        \`;
-        await tx.$executeRaw\`
+        `;
+        await tx.$executeRaw`
           UPDATE notification_deliveries SET status = 'DELIVERED',
             provider_reference = ${providerReference}, delivered_at = NOW(), updated_at = NOW()
           WHERE id = ${deliveryId}::uuid
-        \`;
-        await tx.$executeRaw\`
+        `;
+        await tx.$executeRaw`
           INSERT INTO notification_delivery_attempts (
             notification_delivery_id, attempt_number, status, provider_reference, attempted_at
           ) VALUES (${deliveryId}::uuid, ${message.attempt_count}, 'DELIVERED', ${providerReference}, NOW())
-        \`;
+        `;
       });
     } catch (error) {
       const errorCode = error instanceof Error && /^[A-Z0-9_]{1,120}$/.test(error.message)
@@ -186,19 +186,19 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       await this.prisma.$transaction(async (tx) => {
         const deadLetter = message.attempt_count >= 8;
         const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
-        await tx.$executeRaw\`
+        await tx.$executeRaw`
           UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY'},
             available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),
             lease_owner = NULL, lease_until = NULL, last_error = ${errorCode},
             dead_lettered_at = CASE WHEN ${deadLetter} THEN NOW() ELSE NULL END
           WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
-        \`;
+        `;
         if (deliveryId) {
-          await tx.$executeRaw\`
+          await tx.$executeRaw`
             UPDATE notification_deliveries SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY'}, updated_at = NOW()
             WHERE id = ${deliveryId}::uuid
-          \`;
-          await tx.$executeRaw\`
+          `;
+          await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
               notification_delivery_id, attempt_number, status, error_code, attempted_at, next_attempt_at
             ) VALUES (
@@ -206,7 +206,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
               ${deadLetter ? 'DEAD_LETTER' : 'RETRY'}, ${errorCode}, NOW(),
               CASE WHEN ${deadLetter} THEN NULL ELSE NOW() + (${delaySeconds} * INTERVAL '1 second') END
             )
-          \`;
+          `;
         }
       });
       this.logger.warn(`Identity email delivery attempt failed; message=${message.id}; code=${errorCode}`);
