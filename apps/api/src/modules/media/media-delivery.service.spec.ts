@@ -32,7 +32,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('MediaDeliveryService', () => {
   it('resolves CMS Page media only through a currently published revision and safe variant', async () => {
-    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
     const { service, database, gateway, query } = setup();
 
     await expect(service.resolveCmsPageMedia({
@@ -53,7 +53,7 @@ describe('MediaDeliveryService', () => {
   });
 
   it('resolves SiteConfiguration and Catalog through their own published revision associations', async () => {
-    vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
     const { service, query } = setup();
     await service.resolveCmsSiteConfigurationMedia({
       revisionId: '22222222-2222-4222-8222-222222222222',
@@ -70,7 +70,7 @@ describe('MediaDeliveryService', () => {
   });
 
   it('does not return a public URL when the published association gate yields no row', async () => {
-    vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
     const { service, gateway } = setup([]);
 
     await expect(service.resolveCmsPageMedia({
