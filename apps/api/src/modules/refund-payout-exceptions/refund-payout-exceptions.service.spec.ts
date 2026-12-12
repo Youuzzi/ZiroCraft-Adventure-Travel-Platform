@@ -53,7 +53,7 @@ describe('RefundPayoutExceptionsService', () => {
       if (sql.includes('FROM refunds') && sql.includes('FOR UPDATE')) {
         return [{ id: refundId, status: 'PAID', currency: 'IDR', approved_amount: '100.00' }];
       }
-      if (sql.includes('FROM refund_payouts')) return [{ id: 'payout-id', amount: '100.00', currency: 'IDR' }];
+      if (sql.includes('FROM refund_payouts')) return [{ id: 'payout-id', amount: '100.00', currency: 'IDR', paid_at: new Date('2026-12-12T09:00:00.000Z') }];
       if (sql.includes('FROM refund_payout_attempts')) {
         return [{ id: attemptId, refund_id: refundId, intended_amount: '100.00', currency: 'IDR',
           status: 'UNKNOWN', payout_id: null, external_reference: 'attempt-ref' }];
