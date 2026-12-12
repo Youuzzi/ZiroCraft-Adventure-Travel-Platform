@@ -1,10 +1,21 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException,
+} from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';
+import type { MediaUploadTarget } from './media-storage.gateway.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
+
+export interface MediaUploadIntentInput {
+  originalFilename: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksumSha256: string;
+}
 
 interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; }
 interface MediaAssetRow {
@@ -14,6 +25,17 @@ interface MediaAssetRow {
   storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
 }
 interface LockedUpload { intent: UploadIntentRow; asset: MediaAssetRow; }
+interface IdempotencyRow { request_hash: string; response_reference: string; is_expired: boolean; }
+interface UploadIntentCreation {
+  mediaAssetId: string;
+  uploadIntentId: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksumSha256: string;
+  expiresAt: Date;
+  created: boolean;
+}
 
 @Injectable()
 export class MediaRuntimeService {
@@ -23,10 +45,230 @@ export class MediaRuntimeService {
     private readonly storage: MediaStorageGateway,
   ) {}
 
-  /**
-   * Domain services call this only after authorizing the resource and purpose.
-   * No generic upload route or client-controlled purpose is exposed.
-   */
+  createCmsUploadIntent(
+    input: MediaUploadIntentInput, actor: string, idempotencyKey: string, ctx: AuditRequestContext,
+  ) {
+    return this.createDomainUploadIntent('CMS_CONTENT', input, actor, idempotencyKey, ctx);
+  }
+
+  createCatalogUploadIntent(
+    input: MediaUploadIntentInput, actor: string, idempotencyKey: string, ctx: AuditRequestContext,
+  ) {
+    return this.createDomainUploadIntent('CATALOG_CONTENT', input, actor, idempotencyKey, ctx);
+  }
+
+  private async createDomainUploadIntent(
+    purpose: 'CMS_CONTENT' | 'CATALOG_CONTENT',
+    input: MediaUploadIntentInput,
+    actor: string,
+    rawIdempotencyKey: string,
+    ctx: AuditRequestContext,
+  ): Promise<{
+    mediaAssetId: string;
+    uploadIntentId: string;
+    uploadTarget: MediaUploadTarget;
+    uploadExpiresAt: string;
+    replayed: boolean;
+  }> {
+    const normalized = this.normalizeUploadInput(input);
+    const idempotencyKey = rawIdempotencyKey.trim();
+    if (!idempotencyKey || idempotencyKey.length > 200 || /[\u0000-\u001f\u007f]/.test(idempotencyKey)) {
+      throw new BadRequestException({ code: 'INVALID_IDEMPOTENCY_KEY' });
+    }
+
+    const requestHash = createHash('sha256').update(JSON.stringify({
+      actor, purpose, visibility: 'PRIVATE', ...normalized,
+    })).digest('hex');
+    const creation = await this.prisma.$transaction(tx =>
+      this.reserveUploadIntent(tx, purpose, normalized, actor, idempotencyKey, requestHash, ctx));
+
+    let uploadTarget: MediaUploadTarget;
+    try {
+      uploadTarget = await this.storage.createUploadTarget({
+        storageKey: creation.storageKey,
+        mimeType: creation.mimeType,
+        sizeBytes: creation.sizeBytes,
+        checksumSha256: creation.checksumSha256,
+        expiresAt: creation.expiresAt.toISOString(),
+      });
+    } catch (error) {
+      if (creation.created) {
+        try {
+          await this.revokeFailedUploadTarget(creation, actor, ctx);
+        } catch {
+          throw new ServiceUnavailableException({ code: 'MEDIA_UPLOAD_TARGET_AND_REVOCATION_FAILED' });
+        }
+      }
+      throw error;
+    }
+
+    return {
+      mediaAssetId: creation.mediaAssetId,
+      uploadIntentId: creation.uploadIntentId,
+      uploadTarget,
+      uploadExpiresAt: uploadTarget.expiresAt,
+      replayed: !creation.created,
+    };
+  }
+
+  private normalizeUploadInput(input: MediaUploadIntentInput): Omit<MediaUploadIntentInput, 'sizeBytes'> & {
+    sizeBytes: number;
+  } {
+    const originalFilename = input.originalFilename?.trim() ?? '';
+    const mimeType = input.mimeType?.trim().toLowerCase() ?? '';
+    const checksumSha256 = input.checksumSha256?.trim().toLowerCase() ?? '';
+    if (!originalFilename || originalFilename.length > 255
+      || /[\u0000-\u001f\u007f/\\]/.test(originalFilename)
+      || originalFilename === '.' || originalFilename === '..') {
+      throw new BadRequestException({ code: 'INVALID_MEDIA_FILENAME' });
+    }
+    if (!['image/jpeg', 'image/png'].includes(mimeType)) {
+      throw new BadRequestException({ code: 'MEDIA_MIME_TYPE_NOT_ALLOWED' });
+    }
+    if (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > 10 * 1024 * 1024) {
+      throw new BadRequestException({ code: 'MEDIA_SIZE_NOT_ALLOWED' });
+    }
+    if (!/^[a-f0-9]{64}$/.test(checksumSha256)) {
+      throw new BadRequestException({ code: 'MEDIA_CHECKSUM_INVALID' });
+    }
+    return { originalFilename, mimeType, sizeBytes: input.sizeBytes, checksumSha256 };
+  }
+
+  private async reserveUploadIntent(
+    tx: Executor,
+    purpose: 'CMS_CONTENT' | 'CATALOG_CONTENT',
+    input: ReturnType<MediaRuntimeService['normalizeUploadInput']>,
+    actor: string,
+    idempotencyKey: string,
+    requestHash: string,
+    ctx: AuditRequestContext,
+  ): Promise<UploadIntentCreation> {
+    const scope = 'media.upload-intent:' + purpose + ':' + actor;
+    const mediaAssetId = randomUUID();
+    const uploadIntentId = randomUUID();
+    const storageKey = 'private/quarantine/' + purpose.toLowerCase() + '/' + mediaAssetId;
+
+    const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      `INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
+       VALUES ($1, $2, $3, $4::uuid, clock_timestamp() + INTERVAL '24 hours')
+       ON CONFLICT (scope, idempotency_key) DO NOTHING
+       RETURNING id`,
+      scope, idempotencyKey, requestHash, mediaAssetId,
+    );
+
+    if (inserted[0]) {
+      await tx.$executeRawUnsafe(
+        `INSERT INTO media_assets (
+           id, storage_key, original_filename, mime_type, size_bytes, checksum,
+           purpose, visibility, scan_status, uploaded_by_user_id
+         ) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, 'PRIVATE', 'PENDING_SCAN', $8::uuid)`,
+        mediaAssetId, storageKey, input.originalFilename, input.mimeType, input.sizeBytes,
+        input.checksumSha256, purpose, actor,
+      );
+      const intentRows = await tx.$queryRawUnsafe<UploadIntentRow[]>(
+        `INSERT INTO media_asset_upload_intents (
+           id, media_asset_id, purpose, status, expires_at, created_by_user_id
+         ) VALUES (
+           $1::uuid, $2::uuid, $3, 'AUTHORIZED', clock_timestamp() + INTERVAL '15 minutes', $4::uuid
+         )
+         RETURNING id, status, expires_at, expires_at <= clock_timestamp() AS is_expired`,
+        uploadIntentId, mediaAssetId, purpose, actor,
+      );
+      if (!intentRows[0]) throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_CREATE_FAILED' });
+
+      await tx.$executeRawUnsafe(
+        `INSERT INTO outbox_messages (
+           deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
+         ) VALUES (
+           $1, 'media.asset.upload_authorized.v1', 1, 'MEDIA_ASSET', $2::uuid,
+           jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
+         )
+         ON CONFLICT (deduplication_key) DO NOTHING`,
+        'media.asset.upload_authorized:' + uploadIntentId, mediaAssetId, uploadIntentId,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'MEDIA_ASSET_UPLOAD_AUTHORIZED',
+        entityType: 'MEDIA_ASSET', entityId: mediaAssetId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Authorized private quarantine upload intent',
+        metadata: { purpose, mimeType: input.mimeType, sizeBytes: input.sizeBytes },
+      });
+      return {
+        mediaAssetId, uploadIntentId, storageKey, mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes, checksumSha256: input.checksumSha256,
+        expiresAt: intentRows[0].expires_at, created: true,
+      };
+    }
+
+    const existingKeys = await tx.$queryRawUnsafe<IdempotencyRow[]>(
+      `SELECT request_hash, response_reference, expires_at <= clock_timestamp() AS is_expired
+       FROM idempotency_records
+       WHERE scope = $1 AND idempotency_key = $2
+       FOR UPDATE`,
+      scope, idempotencyKey,
+    );
+    const existingKey = existingKeys[0];
+    if (!existingKey) throw new ConflictException({ code: 'IDEMPOTENCY_RECORD_UNAVAILABLE' });
+    if (existingKey.is_expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
+    if (existingKey.request_hash !== requestHash) {
+      throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+    }
+
+    const existing = await this.loadLockedUpload(tx, existingKey.response_reference);
+    if (existing.intent.status !== 'AUTHORIZED' || existing.intent.is_expired
+      || existing.asset.storage_object_version !== null
+      || existing.asset.storage_delete_reserved_at !== null
+      || existing.asset.storage_delete_started_at !== null
+      || existing.asset.storage_deleted_at !== null) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_NOT_REPLAYABLE' });
+    }
+    if (existing.asset.purpose !== purpose || existing.asset.visibility !== 'PRIVATE'
+      || existing.asset.original_filename !== input.originalFilename
+      || existing.asset.mime_type !== input.mimeType
+      || Number(existing.asset.size_bytes) !== input.sizeBytes
+      || existing.asset.checksum !== input.checksumSha256) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_METADATA_CONFLICT' });
+    }
+
+    return {
+      mediaAssetId: existing.asset.id, uploadIntentId: existing.intent.id,
+      storageKey: existing.asset.storage_key, mimeType: existing.asset.mime_type,
+      sizeBytes: input.sizeBytes, checksumSha256: existing.asset.checksum,
+      expiresAt: existing.intent.expires_at, created: false,
+    };
+  }
+
+  private async revokeFailedUploadTarget(
+    creation: UploadIntentCreation, actor: string, ctx: AuditRequestContext,
+  ): Promise<void> {
+    await this.prisma.$transaction(async tx => {
+      const current = await this.loadLockedUpload(tx, creation.mediaAssetId);
+      if (current.intent.status !== 'AUTHORIZED') return;
+      await tx.$executeRawUnsafe(
+        `UPDATE media_asset_upload_intents SET status = 'REVOKED', updated_at = clock_timestamp()
+         WHERE id = $1::uuid AND status = 'AUTHORIZED'`,
+        current.intent.id,
+      );
+      await tx.$executeRawUnsafe(
+        `INSERT INTO outbox_messages (
+           deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
+         ) VALUES (
+           $1, 'media.asset.orphan_cleanup.requested.v1', 1, 'MEDIA_ASSET', $2::uuid,
+           jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
+         )
+         ON CONFLICT (deduplication_key) DO NOTHING`,
+        'media.asset.orphan_cleanup:' + creation.mediaAssetId, creation.mediaAssetId, creation.uploadIntentId,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'MEDIA_ASSET_UPLOAD_TARGET_FAILED',
+        entityType: 'MEDIA_ASSET', entityId: creation.mediaAssetId, outcome: 'FAILED',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Storage upload target could not be issued; intent revoked and cleanup queued',
+        metadata: { purpose: current.asset.purpose },
+      });
+    });
+  }
+
   async completeCmsCatalogUpload(
     mediaAssetId: string,
     actor: string,
@@ -189,3 +431,4 @@ export class MediaRuntimeService {
     }
   }
 }
+
