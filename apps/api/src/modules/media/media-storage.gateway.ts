@@ -9,6 +9,10 @@ export interface MediaUploadTarget {
 export interface MediaReadTarget {
   url: string;
   expiresAt: string;
+  objectVersion?: string;
+}
+
+export interface VersionedMediaReadTarget extends MediaReadTarget {
   objectVersion: string;
 }
 
@@ -70,11 +74,18 @@ export class MediaStorageGateway {
     return result;
   }
 
-  async createReadTarget(input: {
-    storageKey: string; objectVersion: string; expiresAt: string;
-  }): Promise<MediaReadTarget> {
-    this.assertObjectVersion(input.objectVersion);
+  async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<MediaReadTarget> {
     const result = await this.request<MediaReadTarget>('/v1/read-targets', input);
+    this.assertTargetUrl(result.url);
+    this.assertExpiry(result.expiresAt, input.expiresAt);
+    return result;
+  }
+
+  async createVersionedReadTarget(input: {
+    storageKey: string; objectVersion: string; expiresAt: string;
+  }): Promise<VersionedMediaReadTarget> {
+    this.assertObjectVersion(input.objectVersion);
+    const result = await this.request<VersionedMediaReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
     this.assertExpiry(result.expiresAt, input.expiresAt);
     if (result.objectVersion !== input.objectVersion) {
