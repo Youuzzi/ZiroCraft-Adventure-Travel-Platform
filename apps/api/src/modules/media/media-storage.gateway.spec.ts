@@ -5,7 +5,7 @@ const version = 'provider-version-0007';
 const expiresAt = new Date(Date.now() + 60_000).toISOString();
 
 function mockGatewayResponse(body: unknown) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), {
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify(body), {
     status: 200, headers: { 'content-type': 'application/json' },
   }));
   vi.stubGlobal('fetch', fetchMock);
