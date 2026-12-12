@@ -1,0 +1,52 @@
+# Provisioning Media Runtime
+
+## Status
+
+Panduan ini menjelaskan identitas dan kontrak deployment untuk SG-008. Vendor object storage, malware scanner, CDN, dan KMS belum dipilih. Jangan mengisi endpoint produksi dengan layanan yang belum melalui keputusan deployment.
+
+## Identitas database scanner
+
+Migration SG-008 membuat role grup media_scanner sebagai NOLOGIN. Worker tidak boleh memakai DATABASE_URL milik API. Buat login deployment khusus dan jadikan anggota role grup:
+
+~~~sql
+CREATE ROLE media_scanner_worker LOGIN;
+GRANT media_scanner TO media_scanner_worker;
+~~~
+
+Password/credential login hanya dibuat dan disimpan melalui secret manager deployment. Jangan menaruh credential di repository, file konfigurasi contoh, atau log.
+
+Set MEDIA_SCANNER_DATABASE_URL ke koneksi PostgreSQL khusus media_scanner_worker. Role grup hanya diberi:
+- SELECT media_assets untuk membaca storage key dan metadata authoritative.
+- UPDATE kolom scan state/provenance dan delivery latch yang diperlukan.
+- SELECT/INSERT Outbox serta UPDATE kolom lease, retry, dan terminal status.
+- INSERT AuditEvent.
+
+Jangan berikan membership media_scanner kepada role aplikasi/API umum. guard_media_asset_runtime_lifecycle memeriksa membership database aktif sebelum menerima perubahan scan state.
+
+## Scanner gateway
+
+Konfigurasikan kedua secret berikut bersama-sama:
+- MEDIA_SCANNER_GATEWAY_URL: root HTTPS endpoint milik adapter scanner deployment.
+- MEDIA_SCANNER_GATEWAY_API_KEY: credential bearer yang disimpan di secret manager.
+
+Worker memanggil POST /v1/scans dengan storageKey, objectVersion, MIME, ukuran, dan SHA-256. Adapter wajib membaca objek privat berdasarkan exact objectVersion, bukan key terbaru. Response wajib mengembalikan object version yang sama, status CLEAN, REJECTED, atau QUARANTINED, nama engine, versi engine, dan result code. Worker menolak mismatch versi atau response yang tidak valid.
+
+Scanner gateway tidak boleh membuat objek publik, mengembalikan URL baca publik, atau mengubah object version. Semua perubahan status dan provenance ditulis worker melalui role database khusus.
+
+## Pemrosesan Outbox
+
+Worker mengklaim media.asset.scan_requested.v1 memakai FOR UPDATE SKIP LOCKED, lease 45 detik, dan batch maksimal 10. Setelah hasil scanner diterima, satu transaksi:
+1. Mengunci Outbox message lalu MediaAsset.
+2. Memastikan object version masih sama dan status masih PENDING_SCAN.
+3. Menyimpan terminal scan status dan provenance.
+4. Menulis MEDIA_ASSET_SCAN_COMPLETED AuditEvent.
+5. Menulis media.asset.scan_state_changed.v1.
+6. Menandai scan request sebagai PROCESSED.
+
+Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapan attempt, message masuk DEAD_LETTER dan AuditEvent kegagalan dibuat. Jangan mengubah asset menjadi CLEAN secara manual untuk melewati scanner.
+
+## Operasional fail-closed
+
+Jika salah satu dari database URL atau pasangan scanner gateway URL/API key tidak tersedia, worker tidak berjalan atau startup gagal untuk konfigurasi parsial. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
+
+Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk tahap public delivery dan cleanup. Jangan memberikan role tersebut kepada scanner worker.
