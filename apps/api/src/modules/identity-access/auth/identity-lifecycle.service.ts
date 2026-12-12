@@ -329,7 +329,7 @@ export class IdentityLifecycleService {
   private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
-    const rows = await tx.$queryRaw`
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
       INSERT INTO user_invitations (user_id, email_normalized, token_hash, expires_at, created_by_user_id)
       VALUES (${user.id}::uuid, ${user.normalized_email}, ${tokenDigest(token)}, ${expiresAt}, ${actorId}::uuid)
       RETURNING id
