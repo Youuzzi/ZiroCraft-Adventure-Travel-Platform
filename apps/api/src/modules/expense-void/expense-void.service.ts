@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 
-interface ExpenseRow {
+export interface ExpenseRow {
   id: string;
   status: string;
   amount: string;
