@@ -10,6 +10,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_public_delivery') THEN
     CREATE ROLE media_public_delivery NOLOGIN;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_cache_invalidation') THEN
+    CREATE ROLE media_cache_invalidation NOLOGIN;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_cleanup_worker') THEN
     CREATE ROLE media_cleanup_worker NOLOGIN;
   END IF;
@@ -72,6 +75,12 @@ GRANT SELECT ON media_assets, page_revision_media, page_revisions, pages,
   site_configuration_revision_media, site_configuration_revisions, site_configurations,
   travel_product_revision_media, travel_product_revisions, travel_products
   TO media_public_delivery;
+GRANT SELECT ON page_revision_media, page_revisions,
+  site_configuration_revision_media, site_configuration_revisions TO media_cache_invalidation;
+GRANT SELECT ON outbox_messages TO media_cache_invalidation;
+GRANT UPDATE (status, available_at, lease_owner, lease_until, attempt_count, last_error, processed_at, dead_lettered_at)
+  ON outbox_messages TO media_cache_invalidation;
+GRANT INSERT ON audit_events TO media_cache_invalidation;
 GRANT SELECT, INSERT ON idempotency_records TO media_delivery_manager;
 GRANT INSERT ON outbox_messages, audit_events TO media_delivery_manager;
 GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
