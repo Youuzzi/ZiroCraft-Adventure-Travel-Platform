@@ -17,7 +17,7 @@ interface ExceptionRow {
 interface AttemptRow {
   id: string; payment_exception_id: string; attempt_number: number;
   intended_amount: string; currency: string; status: string;
-  external_reference: string | null; successful_resolution_id: string | null;
+  external_reference: string | null; successful_resolution_id: string | null; attempted_at?: Date | undefined;
 }
 interface UploadIntentRow {
   id: string; media_asset_id: string; purpose: string; status: string; expires_at: Date;
@@ -266,11 +266,12 @@ export class PaymentExceptionsService {
       if (idem.replayReference) return { id: idem.replayReference, status: 'FAILED' };
       await this.lockException(tx, exceptionId);
       const attempts = await tx.$queryRawUnsafe<AttemptRow[]>(
-        'SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, successful_resolution_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
+        'SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, successful_resolution_id, attempted_at FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
         attemptId,
       );
       const attempt = attempts[0];
       if (!attempt) throw new NotFoundException({ code: 'RETURN_PAYOUT_ATTEMPT_NOT_FOUND' });
+      if (!['OPEN', 'UNDER_REVIEW'].includes(exception.status)) throw new ConflictException({ code: 'PAYMENT_EXCEPTION_NOT_RESOLVABLE' });
       if (!['PENDING', 'UNKNOWN'].includes(attempt.status)) {
         throw new ConflictException({ code: 'RETURN_PAYOUT_ATTEMPT_STATE_CONFLICT' });
       }
@@ -341,16 +342,20 @@ export class PaymentExceptionsService {
         - numericCents(totals[0]?.returned ?? '0');
       const intended = numericCents(attempt.intended_amount);
       if (intended > available) throw new ConflictException({ code: 'PAYMENT_EXCEPTION_RETURN_AMOUNT_EXCEEDED' });
+      if (attempt.attempted_at && paidAt.getTime() < attempt.attempted_at.getTime()) {
+        throw new BadRequestException({ code: 'RETURN_PAYOUT_PAID_AT_BEFORE_ATTEMPT' });
+      }
 
       const intents = await tx.$queryRawUnsafe<UploadIntentRow[]>(
         `SELECT id, media_asset_id, purpose, status, expires_at
          FROM media_asset_upload_intents
          WHERE id = $1::uuid AND payment_exception_return_payout_attempt_id = $2::uuid
+           AND expires_at > NOW()
          FOR UPDATE`,
         input.uploadIntentId, attemptId,
       );
       const intent = intents[0];
-      if (!intent || intent.purpose !== 'REFUND_PROOF' || intent.status !== 'UPLOADED' || intent.expires_at.getTime() <= Date.now()) {
+      if (!intent || intent.purpose !== 'REFUND_PROOF' || intent.status !== 'UPLOADED') {
         throw new ConflictException({ code: 'RETURN_PAYOUT_PROOF_INTENT_INVALID' });
       }
       const assets = await tx.$queryRawUnsafe<MediaAssetRow[]>(
