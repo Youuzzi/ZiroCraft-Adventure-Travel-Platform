@@ -252,8 +252,8 @@ BEGIN
     SELECT id INTO v_canonical_payout FROM refund_payouts WHERE refund_id = NEW.refund_id;
     SELECT status, payout_id INTO v_attempt_status, v_attempt_payout
       FROM refund_payout_attempts WHERE id = NEW.payout_attempt_id AND refund_id = NEW.refund_id FOR UPDATE;
-    IF v_refund_status <> 'PAID' OR v_canonical_payout IS NULL
-       OR v_attempt_status <> 'UNKNOWN' OR v_attempt_payout IS NOT NULL THEN
+    IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
+       OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL THEN
       RAISE EXCEPTION 'Exception requires PAID Refund, canonical RefundPayout, and UNKNOWN duplicate attempt';
     END IF;
     RETURN NEW;
@@ -294,8 +294,8 @@ BEGIN
     FROM refund_payout_attempts WHERE id = NEW.payout_attempt_id AND refund_id = NEW.refund_id FOR UPDATE;
   SELECT id INTO v_canonical_payout FROM refund_payouts WHERE refund_id = NEW.refund_id;
 
-  IF v_refund_status <> 'PAID' OR v_canonical_payout IS NULL
-     OR v_attempt_status <> 'UNKNOWN' OR v_attempt_payout IS NOT NULL THEN
+  IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
+     OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL THEN
     RAISE EXCEPTION 'Refund or duplicate attempt changed before exception decision';
   END IF;
   RETURN NEW;
@@ -344,7 +344,7 @@ BEGIN
   IF NEW.status = 'EXTERNAL_DUPLICATE' THEN
     SELECT status, external_transfer_reference INTO v_exception_status, v_exception_reference
     FROM refund_payout_exceptions WHERE payout_attempt_id = NEW.id;
-    IF v_exception_status <> 'VERIFIED' OR NEW.payout_id IS NOT NULL
+    IF v_exception_status IS DISTINCT FROM 'VERIFIED' OR NEW.payout_id IS NOT NULL
        OR NEW.external_reference IS DISTINCT FROM v_exception_reference
        OR NEW.failure_code IS NOT NULL OR NEW.failure_reason IS NOT NULL THEN
       RAISE EXCEPTION 'EXTERNAL_DUPLICATE requires a VERIFIED RefundPayoutException and no canonical payout';
