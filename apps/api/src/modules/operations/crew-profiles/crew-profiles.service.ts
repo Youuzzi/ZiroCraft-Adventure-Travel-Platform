@@ -7,7 +7,7 @@ import type { AuditRequestContext } from '../../../common/request-context.js';
 import { AuditService } from '../../identity-access/audit/audit.service.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
-interface ProfileRow { id: string; full_name: string; public_bio: string | null; status: string; version: number; }
+interface ProfileRow { id: string; full_name: string; public_bio: string | null; phone_private: string | null; status: string; version: number; }
 export interface CrewProfileView {
   id: string; fullName: string; publicBio: string | null; status: string;
   version: number; createdAt: Date; updatedAt: Date;
@@ -90,7 +90,7 @@ export class CrewProfilesService {
       const replay = await this.claim(tx, `crew.profile.update:${id}`, key, hash(canonical), id);
       if (replay) return { id: replay, version: input.expectedVersion + 1 };
       const rows = await tx.$queryRawUnsafe<ProfileRow[]>(
-        'SELECT id, full_name, public_bio, status, version FROM crew_profiles WHERE id = $1::uuid FOR UPDATE', id,
+        'SELECT id, full_name, public_bio, phone_private, status, version FROM crew_profiles WHERE id = $1::uuid FOR UPDATE', id,
       );
       const current = rows[0];
       if (!current) throw new NotFoundException({ code: 'CREW_PROFILE_NOT_FOUND' });
@@ -101,7 +101,7 @@ export class CrewProfilesService {
           version = version + 1, updated_at = NOW()
          WHERE id = $1::uuid AND version = $5`,
         id, fullName ?? current.full_name, bio === undefined ? current.public_bio : bio,
-        phone === undefined ? null : phone, input.expectedVersion,
+        phone === undefined ? current.phone_private : phone, input.expectedVersion,
       );
       if (changed !== 1) throw new ConflictException({ code: 'CREW_PROFILE_VERSION_CONFLICT' });
       await this.audit.record(tx, {
