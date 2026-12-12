@@ -1,6 +1,8 @@
 -- SG-008 safe image derivative constraints and dedicated processor boundary.
 \set ON_ERROR_STOP on
 
+BEGIN;
+
 DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_variant_worker_test') THEN
@@ -138,5 +140,4 @@ BEGIN
 END;
 $immutability$;
 
-DELETE FROM media_asset_variants WHERE media_asset_id = :'asset_id'::uuid;
-DELETE FROM media_assets WHERE id = :'asset_id'::uuid;
+ROLLBACK;
