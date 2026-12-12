@@ -2,7 +2,7 @@
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-> Status: penilaian ulang 12 Desember 2026 setelah PR #128 merged ke `main` pada commit `63139ce0a7529a1be945a15730ef9a77070b140b`; CI pasca-merge #48969493535 SUCCESS. `main` sekarang memuat 110 Prisma models/tables dan 14 migrations. Final completion audit M2E/M3E/M3F berjalan pada PR #129; PR ini menutup source-context allowlist, audit provenance, dan PostgreSQL multi-connection acceptance. Status 100% ditetapkan setelah CI exact-head dan merge terverifikasi. Global documentation sign-off dan production-readiness tetap merupakan gerbang terpisah.
+> Status: penilaian ulang 12 Desember 2026 setelah PR #129 merged ke `main` pada commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. `main` memuat 110 Prisma models/tables dan 17 migrations. M2E, M3E, dan M3F telah 100% selesai dalam scope backend masing-masing. Global documentation sign-off dan production-readiness tetap merupakan gerbang terpisah.
 
 ## 1. Baseline repository
 
