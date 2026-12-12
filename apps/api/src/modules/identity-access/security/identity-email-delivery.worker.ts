@@ -176,6 +176,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       await this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
+            payload = '{"redacted":true,"reason":"DELIVERED"}'::jsonb,
             lease_owner = NULL, lease_until = NULL, last_error = NULL
           WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
         `;
@@ -199,6 +200,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
         await tx.$executeRaw`
           UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
+            payload = CASE WHEN ${deadLetter} THEN '{"redacted":true,"reason":"DEAD_LETTER"}'::jsonb ELSE payload END,
             available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),
             lease_owner = NULL, lease_until = NULL, last_error = ${errorCode},
             dead_lettered_at = CASE WHEN ${deadLetter} THEN NOW() ELSE NULL END
