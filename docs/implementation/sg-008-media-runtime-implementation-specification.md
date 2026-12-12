@@ -280,6 +280,14 @@ Worker wajib memeriksa association owner sebelum menghapus asset: published/draf
 
 Asset bukti keuangan mengikuti masa retensi sumber keuangan yang disetujui, bukan masa retensi identitas peserta. Jika sumber keuangan masih wajib disimpan, bukti tetap tersedia pada private storage dengan permission terbatas walaupun Participant telah dianonimkan. Retention duration dan dasar hukum tidak ditentukan engineering.
 
+### Fondasi RetentionSubject dan RetentionAssignment
+
+Migration `20261213110000_sg008_media_retention_assignments` menambahkan subject bertipe `MEDIA_ASSET` dan assignment append-only yang menunjuk `DataRetentionPolicy` yang sudah berstatus APPROVED, kategori `MEDIA_ASSET`, tindakan `DELETE`, serta memiliki approver dan approval reference. Pembuatan subject/assignment hanya dapat dilakukan oleh identitas database `media_retention_manager`; cleanup worker hanya mendapat SELECT.
+
+`retained_until` wajib diisi eksplisit oleh proses yang berwenang. Engineering tidak menghitungnya dari TTL global, tidak mengasumsikan nilai dari `retention_days`, dan tidak mengaktifkan penghapusan hanya karena waktu telah lewat. Tidak adanya subject, assignment, policy yang aktif, atau approval reference berarti asset belum eligible dan cleanup harus fail-closed. Assignment dan subject tidak dapat diubah/dihapus; koreksi dilakukan melalui keputusan/policy baru yang teraudit, bukan mutasi historis.
+
+Fondasi tabel ini belum berarti cleanup worker sudah tersedia. Sebelum worker boleh melakukan reservation atau provider delete, masih wajib ada: pemetaan semua association ke eligibility, pemeriksaan Legal Hold pada transaksi reservation dan tepat sebelum delete-start, pemeriksaan seluruh CMS/Catalog revision references, larangan menghapus Finance evidence melalui worker ini, penghapusan exact pinned source dan derivative versions, serta tombstone/outbox finalization yang idempoten. Migration ini hanya menyiapkan bukti retensi yang diperlukan; belum memberi izin penghapusan apa pun.
+
 ### Finance evidence retention boundary
 
 The SG-008 cleanup worker MUST NOT process CLAIMED Finance evidence, including REFUND_PROOF and EXPENSE_ATTACHMENT. A separate Finance-owned retention workflow is gated by approved source policy and trusted lifecycle event, then must create and verify the private archive plus complete typed source-FK map before deleting only the original pinned binary. The Finance source rows and their MediaAsset FKs remain intact; MediaAsset metadata is retained as a non-deliverable tombstone. Legal Hold and unresolved legacy mapping fail closed. No source policy, duration, or eligibility may be inferred by this worker. Acceptance: RETENTION-MEDIA-003..004.
