@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MediaScannerGateway } from './media-scanner.gateway.js';
+
+const input = {
+  storageKey: 'private/quarantine/cms_content/asset-1',
+  objectVersion: 'provider-generation-001',
+  mimeType: 'image/png',
+  sizeBytes: 128,
+  checksumSha256: 'a'.repeat(64),
+};
+const cleanResult = {
+  objectVersion: input.objectVersion,
+  status: 'CLEAN',
+  engine: 'scanner-adapter',
+  engineVersion: '1.2.3',
+  resultCode: 'NO_THREATS',
+};
+
+function configureScanner() {
+  vi.stubEnv('NODE_ENV', 'test');
+  vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
+  vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'ci-scanner-key');
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe('MediaScannerGateway', () => {
+  it('submits the exact pinned object version to the authenticated scanner adapter', async () => {
+    configureScanner();
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(cleanResult), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const gateway = new MediaScannerGateway();
+
+    await expect(gateway.scanObject(input)).resolves.toEqual({
+      status: 'CLEAN', engine: 'scanner-adapter', engineVersion: '1.2.3', resultCode: 'NO_THREATS',
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, request] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(String(url)).toBe('https://scanner.example.invalid/v1/scans');
+    expect((request.headers as Record<string, string>).authorization).toBe('Bearer ci-scanner-key');
+    expect(JSON.parse(String(request.body))).toMatchObject({
+      storageKey: input.storageKey, objectVersion: input.objectVersion,
+    });
+    expect(request.redirect).toBe('error');
+  });
+
+  it('fails closed when scanner reports a different object version', async () => {
+    configureScanner();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      ...cleanResult, objectVersion: 'different-version',
+    }), { status: 200 })));
+    const gateway = new MediaScannerGateway();
+
+    await expect(gateway.scanObject(input)).rejects.toMatchObject({
+      response: { code: 'MEDIA_SCANNER_RESULT_MISMATCH' },
+    });
+  });
+
+  it('rejects invalid metadata before contacting the scanner', async () => {
+    configureScanner();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const gateway = new MediaScannerGateway();
+
+    await expect(gateway.scanObject({ ...input, checksumSha256: 'not-a-sha256' }))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_SCANNER_INVALID_REQUEST' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when scanner transport is unavailable', async () => {
+    configureScanner();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down'); }));
+    const gateway = new MediaScannerGateway();
+
+    await expect(gateway.scanObject(input)).rejects.toMatchObject({
+      response: { code: 'MEDIA_SCANNER_UNAVAILABLE' },
+    });
+  });
+});
