@@ -116,7 +116,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         WHERE message.id = candidates.id
         RETURNING message.id, message.aggregate_id, message.payload, message.attempt_count
       `;
-      for (const message of claimed) await this.processMessage(message);
+      await Promise.allSettled(claimed.map(message => this.processMessage(message)));
     } finally {
       this.running = false;
     }
@@ -283,7 +283,10 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_SCANNER_RESULT_MISMATCH',
       'MEDIA_SCANNER_NOT_CONFIGURED',
     ]);
-    const deadLetter = permanentFailures.has(code) || code.startsWith('MEDIA_SCANNER_HTTP_4') || message.attempt_count >= 8;
+    const scannerHttpStatus = /^MEDIA_SCANNER_HTTP_(\\d{3})$/.exec(code)?.[1];
+    const permanentScannerHttpFailure = scannerHttpStatus !== undefined
+      && ['400', '401', '403', '404', '410', '413', '415', '422'].includes(scannerHttpStatus);
+    const deadLetter = permanentFailures.has(code) || permanentScannerHttpFailure || message.attempt_count >= 8;
     const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
     await this.database.client.$transaction(async tx => {
       await tx.$executeRaw`
