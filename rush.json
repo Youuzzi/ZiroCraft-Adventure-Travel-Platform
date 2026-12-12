@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/rush/v5/rush.schema.json",
+  "rushVersion": "5.182.1",
+  "pnpmVersion": "12.17.0",
+  "nodeSupportedVersionRange": ">=26.0.0 <27.0.0",
+  "projectFolderMinDepth": 2,
+  "projectFolderMaxDepth": 2,
+  "allowMostlyStandardPackageNames": false,
+  "allowedProjectTags": [
+    "backend",
+    "api",
+    "database"
+  ],
+  "repository": {
+    "url": "https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform",
+    "defaultBranch": "main",
+    "defaultRemote": "origin"
+  },
+  "telemetryEnabled": false,
+  "projects": [
+    {
+      "packageName": "@zirocraft/travel-api",
+      "projectFolder": "apps/api",
+      "tags": [
+        "backend",
+        "api"
+      ]
+    },
+    {
+      "packageName": "@zirocraft/database",
+      "projectFolder": "packages/database",
+      "tags": [
+        "backend",
+        "database"
+      ]
+    }
+  ]
+}
