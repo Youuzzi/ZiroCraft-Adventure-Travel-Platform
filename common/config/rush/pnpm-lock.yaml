@@ -166,7 +166,7 @@ importers:
 
   .: {}
 
-  apps/api:
+  ../../apps/api:
     dependencies:
       '@nestjs/common':
         specifier: 12.6.3
@@ -230,7 +230,7 @@ importers:
         specifier: 8.48.0
         version: 8.48.0(eslint@9.39.2(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
 
-  packages/database:
+  ../../packages/database:
     dependencies:
       '@nestjs/common':
         specifier: 12.6.3
