@@ -116,7 +116,13 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         WHERE message.id = candidates.id
         RETURNING message.id, message.aggregate_id, message.payload, message.attempt_count
       `;
-      await Promise.allSettled(claimed.map(message => this.processMessage(message)));
+      await Promise.all(claimed.map(async message => {
+        try {
+          await this.processMessage(message);
+        } catch {
+          this.logger.error('Media scan message could not be finalized; message=' + message.id);
+        }
+      }));
     } finally {
       this.running = false;
     }
