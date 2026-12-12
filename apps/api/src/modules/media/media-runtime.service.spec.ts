@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
@@ -30,6 +31,107 @@ function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: st
   const storage = { verifyUploadedObject: vi.fn(async () => verified) } as unknown as MediaStorageGateway;
   return { service: new MediaRuntimeService(prisma, audit, storage), prisma, query, execute, audit, storage };
 }
+
+const uploadInput = {
+  originalFilename: 'photo.png', mimeType: 'image/png', sizeBytes: 128, checksumSha256: 'a'.repeat(64),
+};
+const uploadTarget = {
+  url: 'https://storage.example.invalid/upload/one',
+  headers: { 'content-type': 'image/png' },
+  expiresAt: new Date(Date.now() + 60_000).toISOString(),
+};
+
+function setupCreation(replay = false, storedHash?: string) {
+  const expiresAt = new Date(Date.now() + 15 * 60_000);
+  const requestHash = createHash('sha256').update(JSON.stringify({
+    actor, purpose: 'CMS_CONTENT', visibility: 'PRIVATE', ...uploadInput,
+  })).digest('hex');
+  const intent = {
+    id: '33333333-3333-4333-8333-333333333333', status: 'AUTHORIZED',
+    expires_at: expiresAt, is_expired: false,
+  };
+  const asset = {
+    id: mediaAssetId, storage_key: 'private/quarantine/cms_content/' + mediaAssetId,
+    original_filename: 'photo.png', mime_type: 'image/png', size_bytes: 128n,
+    checksum: 'a'.repeat(64), purpose: 'CMS_CONTENT', visibility: 'PRIVATE',
+    scan_status: 'PENDING_SCAN', storage_object_version: null,
+    storage_delete_reserved_at: null, storage_delete_started_at: null, storage_deleted_at: null,
+  };
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes('INSERT INTO idempotency_records')) return replay ? [] : [{ id: 'idempotency-row' }];
+    if (sql.includes('SELECT request_hash')) return [{
+      request_hash: storedHash ?? requestHash, response_reference: mediaAssetId, is_expired: false,
+    }];
+    if (sql.includes('INSERT INTO media_asset_upload_intents')) return [intent];
+    if (sql.includes('FROM media_asset_upload_intents')) return [intent];
+    if (sql.includes('FROM media_assets')) return [asset];
+    return [];
+  });
+  const execute = vi.fn(async (sql: string, ...values: unknown[]) => { void sql; void values; return 1; });
+  const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute, $executeRaw: vi.fn(async () => 1) };
+  const prisma = {
+    $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
+  } as unknown as PrismaService;
+  const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
+  const storage = {
+    createUploadTarget: vi.fn(async () => uploadTarget),
+    verifyUploadedObject: vi.fn(async () => verified),
+  } as unknown as MediaStorageGateway;
+  return { service: new MediaRuntimeService(prisma, audit, storage), query, execute, audit, storage, requestHash };
+}
+
+describe('MediaRuntimeService.createCmsUploadIntent', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('creates a private CMS asset, intent, audit and Outbox before issuing a create-only target', async () => {
+    const { service, execute, audit, storage } = setupCreation();
+    const result = await service.createCmsUploadIntent(uploadInput, actor, 'cms-upload-001', ctx);
+
+    expect(result).toMatchObject({
+      mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
+      uploadTarget, uploadExpiresAt: uploadTarget.expiresAt, replayed: false,
+    });
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(execute.mock.calls[0]?.[0]).toContain('INSERT INTO media_assets');
+    expect(execute.mock.calls[1]?.[0]).toContain('media.asset.upload_authorized.v1');
+    expect(storage.createUploadTarget).toHaveBeenCalledWith({
+      storageKey: 'private/quarantine/cms_content/' + mediaAssetId,
+      mimeType: 'image/png', sizeBytes: 128, checksumSha256: 'a'.repeat(64),
+      expiresAt: expect.any(String),
+    });
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'MEDIA_ASSET_UPLOAD_AUTHORIZED', entityId: mediaAssetId,
+    }));
+  });
+
+  it('returns the same logical intent for a same-payload idempotency replay', async () => {
+    const { service, execute, audit, storage } = setupCreation(true);
+    const result = await service.createCmsUploadIntent(uploadInput, actor, 'cms-upload-001', ctx);
+
+    expect(result).toMatchObject({ mediaAssetId, replayed: true, uploadTarget });
+    expect(execute).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(storage.createUploadTarget).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a different payload under the same idempotency key', async () => {
+    const { service, storage } = setupCreation(true, 'f'.repeat(64));
+    await expect(service.createCmsUploadIntent(uploadInput, actor, 'cms-upload-001', ctx))
+      .rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_CONFLICT' } });
+    expect(storage.createUploadTarget).not.toHaveBeenCalled();
+  });
+
+  it('does not accept unsupported MIME types or caller-controlled visibility', async () => {
+    const { service, prisma, storage } = setupCreation();
+    await expect(service.createCmsUploadIntent({
+      ...uploadInput, mimeType: 'application/pdf',
+    }, actor, 'cms-upload-002', ctx)).rejects.toMatchObject({
+      response: { code: 'MEDIA_MIME_TYPE_NOT_ALLOWED' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(storage.createUploadTarget).not.toHaveBeenCalled();
+  });
+});
 
 describe('MediaRuntimeService.completeCmsCatalogUpload', () => {
   beforeEach(() => vi.clearAllMocks());
