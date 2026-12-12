@@ -165,7 +165,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         await this.prisma.$transaction(async (tx) => {
           await tx.$executeRaw`
             UPDATE outbox_messages SET status = 'CANCELLED',
-              processed_at = NOW(), lease_owner = NULL, lease_until = NULL
+              lease_owner = NULL, lease_until = NULL
             WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
           `;
           await tx.$executeRaw`
