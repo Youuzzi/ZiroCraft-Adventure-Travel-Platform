@@ -42,7 +42,7 @@ CREATE ROLE media_variant_worker LOGIN;
 GRANT media_variant_processor TO media_variant_worker;
 ~~~
 
-Simpan credential hanya di secret manager dan set `MEDIA_VARIANT_DATABASE_URL` ke koneksi khusus login tersebut. Hak role grup dibatasi untuk membaca metadata MediaAsset, mengklaim/menyelesaikan Outbox, membaca/menulis MediaAssetVariant, dan menulis AuditEvent. Role ini tidak boleh mengubah scan state, object version, visibility, atau deletion latch.
+Simpan credential hanya di secret manager dan set `MEDIA_VARIANT_DATABASE_URL` ke koneksi khusus login tersebut. Hak role grup dibatasi untuk membaca metadata MediaAsset, mengambil row lock dengan privilege UPDATE hanya pada kolom identity yang tidak dapat diubah, mengklaim/menyelesaikan Outbox, membaca/menulis MediaAssetVariant, dan menulis AuditEvent. Role ini tidak mendapat UPDATE pada scan state, object version, visibility, atau deletion latch.
 
 ## Byte inspection dan safe image variants
 
