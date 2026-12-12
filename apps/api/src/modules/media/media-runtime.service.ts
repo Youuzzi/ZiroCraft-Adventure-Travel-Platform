@@ -6,7 +6,7 @@ import { MediaStorageGateway } from './media-storage.gateway.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 
-interface UploadIntentRow { id: string; status: string; expires_at: Date; }
+interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; }
 interface MediaAssetRow {
   id: string; storage_key: string; original_filename: string; mime_type: string;
   size_bytes: bigint; checksum: string; purpose: string; visibility: string;
@@ -129,7 +129,7 @@ export class MediaRuntimeService {
   private async loadLockedUpload(tx: Executor, mediaAssetId: string): Promise<LockedUpload> {
     // Canonical lock order: UploadIntent, then MediaAsset. No network I/O occurs while locked.
     const intents = await tx.$queryRawUnsafe<UploadIntentRow[]>(
-      `SELECT id, status, expires_at
+      `SELECT id, status, expires_at, expires_at <= clock_timestamp() AS is_expired
        FROM media_asset_upload_intents
        WHERE media_asset_id = $1::uuid
        FOR UPDATE`,
@@ -154,7 +154,7 @@ export class MediaRuntimeService {
       || !['PUBLIC', 'PRIVATE'].includes(upload.asset.visibility)) {
       throw new ConflictException({ code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' });
     }
-    if (upload.intent.status === 'AUTHORIZED' && upload.intent.expires_at.getTime() <= Date.now()) {
+    if (upload.intent.status === 'AUTHORIZED' && upload.intent.is_expired) {
       throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_EXPIRED' });
     }
     if (upload.intent.status !== 'AUTHORIZED' && upload.intent.status !== 'UPLOADED') {
