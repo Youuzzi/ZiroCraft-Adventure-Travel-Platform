@@ -1247,7 +1247,7 @@ model PaymentExceptionReturnPayoutAttempt {
 
   @@unique([payment_exception_id, attempt_number], map: "payment_exception_return_payout_attempts_exception_attempt_uq")
   @@unique([id, payment_exception_id], map: "payment_exception_return_payout_attempts_id_exception_uq")
-  @@unique([id, payment_exception_id, currency], map: "payment_exception_return_payout_attempts_id_exception_currency_uq")
+  @@unique([id, payment_exception_id, currency], map: "pay_exc_return_attempts_id_exc_currency_uq")
   @@unique([successful_resolution_id], map: "payment_exception_return_payout_attempts_success_resolution_uq")
   @@map("payment_exception_return_payout_attempts")
 }
