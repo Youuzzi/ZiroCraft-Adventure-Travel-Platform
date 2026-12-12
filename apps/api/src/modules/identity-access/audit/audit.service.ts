@@ -4,8 +4,19 @@ import type { PrismaService } from '@zirocraft/database';
 
 type AuditExecutor = Pick<PrismaService, '$executeRaw'>;
 
-export interface AuditEventInput {
-  actorUserId?: string | null;
+type AuditActor =
+  | {
+      actorType: 'HUMAN';
+      actorUserId: string;
+      actorReference?: null;
+    }
+  | {
+      actorType: 'SYSTEM_WORKER' | 'PROVIDER' | 'BOOTSTRAP';
+      actorUserId?: null;
+      actorReference: string;
+    };
+
+export type AuditEventInput = AuditActor & {
   action: string;
   entityType: string;
   entityId: string;
@@ -16,7 +27,7 @@ export interface AuditEventInput {
   reason?: string;
   legalBasisReference?: string;
   metadata?: Record<string, unknown>;
-}
+};
 
 const sensitiveKey = /(password|token|secret|recovery|evidence|identity|nik|email|phone|address|credential|authorization|cookie)/i;
 
@@ -58,9 +69,22 @@ export class AuditService {
       throw new Error('Audit metadata exceeds the allowed size');
     }
 
+    const actorUserId =
+      event.actorType === 'HUMAN' ? event.actorUserId : null;
+    const actorReference =
+      event.actorType === 'HUMAN' ? null : event.actorReference;
+    if (
+      actorReference !== null &&
+      (actorReference.trim().length === 0 || actorReference.length > 160)
+    ) {
+      throw new Error('Audit actor reference is invalid');
+    }
+
     await executor.$executeRaw`
       INSERT INTO audit_events (
+        actor_type,
         actor_user_id,
+        actor_reference,
         action,
         entity_type,
         entity_id,
@@ -74,7 +98,9 @@ export class AuditService {
         created_at
       )
       VALUES (
-        ${event.actorUserId ?? null}::uuid,
+        ${event.actorType},
+        ${actorUserId}::uuid,
+        ${actorReference},
         ${event.action.slice(0, 120)},
         ${event.entityType.slice(0, 80)},
         ${event.entityId}::uuid,
