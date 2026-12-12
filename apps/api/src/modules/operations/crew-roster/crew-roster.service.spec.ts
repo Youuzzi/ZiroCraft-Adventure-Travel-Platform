@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../identity-access/audit/audit.service.js';
@@ -111,7 +111,7 @@ describe('CrewRosterService', () => {
 
     await expect(
       service.create(departureId, { crewProfileId, roleLabel: 'Guide' }, 'inactive-key', actorUserId, requestContext),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });
