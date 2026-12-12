@@ -195,6 +195,13 @@ ALTER TABLE media_asset_upload_intents
 CREATE INDEX media_asset_upload_intents_payment_exception_return_attempt_idx
   ON media_asset_upload_intents(payment_exception_return_payout_attempt_id);
 
+INSERT INTO permissions (code, description)
+VALUES
+  ('payment.exception.read', 'Read PaymentException receipt queue and safe details'),
+  ('payment.exception.resolve', 'Apply, close, or return PaymentException receipts'),
+  ('payment.exception.proof.read', 'Read source-scoped PaymentException RETURN_FUNDS proof')
+ON CONFLICT (code) DO NOTHING;
+
 -- Append-only application and resolution ledgers.
 CREATE FUNCTION prevent_payment_exception_ledger_mutation() RETURNS trigger
 LANGUAGE plpgsql AS $$
