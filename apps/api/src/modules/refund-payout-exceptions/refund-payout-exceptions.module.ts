@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { RefundPayoutExceptionsController } from './refund-payout-exceptions.controller.js';
 import { RefundPayoutExceptionsService } from './refund-payout-exceptions.service.js';
-import { RefundProofStorageGateway } from './refund-proof-storage.gateway.js';
+import { MediaModule } from '../media/media.module.js';
 
 @Module({
-  imports: [IdentityAccessModule],
+  imports: [IdentityAccessModule, MediaModule],
   controllers: [RefundPayoutExceptionsController],
-  providers: [RefundPayoutExceptionsService, RefundProofStorageGateway],
+  providers: [RefundPayoutExceptionsService],
 })
 export class RefundPayoutExceptionsModule {}
