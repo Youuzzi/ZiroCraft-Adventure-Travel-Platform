@@ -376,3 +376,23 @@ Direct comparison of Data Dictionary target fields with `packages/database/prism
 | `audit_events` | `actor_type`, `actor_reference` | Assign an Identity/Audit foundation package for HUMAN vs SYSTEM_WORKER/PROVIDER/BOOTSTRAP actor semantics, nullability/CHECK and migration/backfill; no field is present in current Prisma/main. |
 
 These are documented target contracts, not current persistence. Do not silently bundle them into M3C/M4 or claim they are covered by the Retention/Finance archive work. Before a migration is proposed, record an explicit package ID, hard predecessors, legacy-row disposition, API/runtime consumers, catalog assertions, and executable tests. Existing `booking_cancellation_requests.scope_type/participant_id` belong to M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` and legacy `payment_transaction_id` nullability belong to M3A and are already represented in the dependency DAG.
+
+
+
+## Status realisasi batch M1/M2/M3 pada PR #128 — 12 Desember 2026
+
+Paket berikut tidak lagi berstatus sekadar target desain pada branch integrasi `integration/m2e-m3e-m3f-complete`:
+
+- M1A–M1D: cleanup artefak upload KTP, exact 50% DP + Booker name, koreksi FK CapacityAllocation agar alokasi RELEASED dapat menyimpan Departure historis, dan unique satu RefundPayout sukses per Refund.
+- M2G: AuditEvent actor provenance.
+- M2A: PublicBookingAccessGrant dan PublicPrivateTripRequestAccessGrant berbasis hash.
+- M2D: participant CANCELLED/FORFEITED dan scope cancellation BOOKING/PARTICIPANT.
+- M2E: CrewProfile Admin serta DepartureCrewRosterEntry per Departure; CrewProfile.version dan roster version safeguards.
+- M3A: participant payment allocation ledger.
+- M3B: PaymentException dan state guards.
+- M3E: Expense void lifecycle, provenance, immutable terminal state, serta AuditEvent HUMAN atomik.
+- M3F: FinanceAdjustment reversal penuh satu kali, append-only, actor/reason, dan IdempotencyRecord.
+
+Migrasi pada branch berjumlah 14 direktori sampai M3F. CI #48966882470 lulus pada exact head PR #128 `c2cc1a0c978fcce5e17966440c5c099a9a43d465`, termasuk seluruh migrasi PostgreSQL dari database kosong, schema catalog, behavior probes, Prisma validate/generate, dan Rush lint/build/typecheck/test. Ini tidak menggantikan populated-database preflight, provider object inventory, atau deployment approval. PR #128 masih Draft/Open/Unmerged; `main` tetap pada baseline 8 migration / 100 model.
+
+Dependensi lanjutan tetap dipisahkan: M3C reconciliation, M3D export, adapter Midtrans, runtime Booking/Payment/Finance yang belum dibangun, serta deployment/storage workers. Jangan menandai paket tersebut selesai berdasarkan keberhasilan batch ini.
