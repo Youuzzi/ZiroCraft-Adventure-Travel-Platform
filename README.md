@@ -25,7 +25,7 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 | Onboarding / deployment | Pending sampai konfigurasi provider, storage, operasional, backup, dan release gates diselesaikan. |
 | Implementation Master Checklist | Belum dibuat; dibuat satu kali setelah seluruh dokumen matang dan Docs-First disetujui. |
 
-**Baseline `main` setelah PR #128:** 110 Prisma models/tables dan 14 migrations pada merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`; CI pasca-merge #48969493535 SUCCESS. PR #129 menjalankan final completion audit M2E/M3E/M3F; hasil audit tidak boleh disamakan dengan status seluruh frontend/Finance/Operations runtime.
+**Baseline `main` setelah PR #129:** 110 Prisma models/tables dan 17 migrations pada merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI PR exact-head #48974477328 SUCCESS. M2E, M3E, dan M3F telah menyelesaikan seluruh acceptance criteria backend yang disepakati. Ini tidak berarti seluruh frontend/Finance/Operations runtime atau deployment selesai.
 
 **Gate saat ini:** Docs-First belum mendapat sign-off global, tetapi owner telah mengotorisasi perbaikan gap dan implementasi. PR #112 tetap Draft/Open/Unmerged; CI hijau hanya membuktikan clean migration/test path, bukan kesiapan populated production DB atau runtime. README ini hanya dashboard status; sumber aturan tetap dokumen spesifikasi dan register keputusan.
 
