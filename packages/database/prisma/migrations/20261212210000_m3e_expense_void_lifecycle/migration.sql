@@ -30,6 +30,14 @@ CREATE INDEX expenses_voided_by_user_idx ON expenses(voided_by_user_id) WHERE vo
 CREATE FUNCTION guard_expense_void_lifecycle() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'RECORDED' OR NEW.void_provenance_status <> 'NOT_VOIDED'
+       OR NEW.void_reason IS NOT NULL OR NEW.voided_at IS NOT NULL OR NEW.voided_by_user_id IS NOT NULL THEN
+      RAISE EXCEPTION 'New Expense must start RECORDED without void provenance';
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Expense records cannot be deleted';
   END IF;
@@ -74,5 +82,5 @@ END;
 $$;
 
 CREATE TRIGGER expenses_void_lifecycle_guard
-  BEFORE UPDATE OR DELETE ON expenses
+  BEFORE INSERT OR UPDATE OR DELETE ON expenses
   FOR EACH ROW EXECUTE FUNCTION guard_expense_void_lifecycle();
