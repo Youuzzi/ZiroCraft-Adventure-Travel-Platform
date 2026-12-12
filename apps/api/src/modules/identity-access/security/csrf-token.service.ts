@@ -1,9 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import type { OnModuleInit } from '@nestjs/common';
 import { sessionCookieName } from '../auth/session-cookie.js';
 
 @Injectable()
-export class CsrfTokenService {
+export class CsrfTokenService implements OnModuleInit {
+  onModuleInit(): void {
+    if (process.env.NODE_ENV === 'production') this.assertConfigured();
+  }
+
   assertConfigured(): void {
     this.key();
   }
