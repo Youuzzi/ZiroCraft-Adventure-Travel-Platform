@@ -1,6 +1,6 @@
 # Evaluasi dan Keputusan Teknologi
 
-> Status: Keputusan fondasi teknologi diperbarui pada 12 Desember 2026. Repository menggunakan Microsoft Rush 5.182.1 sebagai monorepo orchestrator dengan PNPM 12.17.0 sebagai package manager, Node.js 26, TypeScript, NestJS 12, PostgreSQL 18.7, dan Prisma ORM 7. Rush configuration dan CI sedang divalidasi pada PR #120; keputusan tooling ini menggantikan rekomendasi PNPM Workspace tanpa Rush pada evaluasi awal.
+> Status: Keputusan fondasi teknologi diperbarui pada 12 Desember 2026. Repository menggunakan Microsoft Rush 5.182.1 sebagai monorepo orchestrator dengan PNPM 10.27.0 sebagai package manager, Node.js 26, TypeScript, NestJS 12, PostgreSQL 18.7, dan Prisma ORM 7. Rush configuration dan CI sedang divalidasi pada PR #120; keputusan tooling ini menggantikan rekomendasi PNPM Workspace tanpa Rush pada evaluasi awal.
 > Tanggal evaluasi: 4 Desember 2026.
 
 ## Tujuan
@@ -59,7 +59,7 @@ PNPM Workspace menyediakan workspace monorepo melalui `pnpm-workspace.yaml`, wor
 
 Evaluasi awal 4 Desember 2026 memilih PNPM Workspace karena repository masih memiliki satu aplikasi API dan satu package database. Setelah Docs-First dan pemetaan dependency selesai, pengguna mengonfirmasi bahwa repository akan menggunakan Rush agar project graph, dependency policy, task execution, dan build ordering dikelola secara eksplisit sejak fase implementasi.
 
-**Keputusan terkini (12 Desember 2026):** gunakan Microsoft Rush 5.182.1 bersama PNPM 12.17.0. Rush menjadi orchestrator tunggal untuk install, project graph, lint, typecheck, test, formatting, dan build. PNPM tetap menjadi package manager; Rush mem-pin dan mengelola instalasinya. Aktifkan PNPM workspaces melalui `common/config/rush/pnpm-config.json` (`useWorkspaces: true`), simpan lockfile di `common/config/rush/pnpm-lock.yaml`, dan gunakan `rush install`, `rush build`, serta custom bulk commands. Untuk command package-specific gunakan `rushx` dari folder project; untuk operasi PNPM yang memang diperlukan gunakan `rush-pnpm`, bukan `pnpm` langsung. Node.js dibatasi `>=26.0.0 <27.0.0`. PR #120 menjadi perubahan fondasi tooling dan CI wajib membuktikan konfigurasi ini sebelum dipakai sebagai baseline `main`.
+**Keputusan terkini (12 Desember 2026):** gunakan Microsoft Rush 5.182.1 bersama PNPM 10.27.0. Rush menjadi orchestrator tunggal untuk install, project graph, lint, typecheck, test, formatting, dan build. PNPM tetap menjadi package manager; Rush mem-pin dan mengelola instalasinya. Aktifkan PNPM workspaces melalui `common/config/rush/pnpm-config.json` (`useWorkspaces: true`), simpan lockfile di `common/config/rush/pnpm-lock.yaml`, dan gunakan `rush install`, `rush build`, serta custom bulk commands. Untuk command package-specific gunakan `rushx` dari folder project; untuk operasi PNPM yang memang diperlukan gunakan `rush-pnpm`, bukan `pnpm` langsung. Node.js dibatasi `>=26.0.0 <27.0.0`. PR #120 menjadi perubahan fondasi tooling dan CI wajib membuktikan konfigurasi ini sebelum dipakai sebagai baseline `main`.
 
 ## ORM dan akses data
 
@@ -122,7 +122,7 @@ Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa b
 
 ## Strategi build, kualitas, dan pengujian
 
-- PNPM 12.17.0 menjadi package manager tunggal, dikelola oleh Rush 5.182.1; versi Rush, PNPM, dan Node.js dipin dalam konfigurasi repository.
+- PNPM 10.27.0 menjadi package manager tunggal, dikelola oleh Rush 5.182.1; versi Rush, PNPM, dan Node.js dipin dalam konfigurasi repository.
 - Rush menjadi satu-satunya orchestrator untuk install, dependency graph, lint, typecheck, test, format, dan build. Gunakan `rushx` untuk script package-specific dan `rush-pnpm` untuk operasi PNPM yang didukung.
 - Gunakan Vitest untuk unit test dan integration test awal.
 - Integration test menggunakan PostgreSQL sungguhan dengan versi yang sama seperti target deployment, bukan SQLite sebagai pengganti.
