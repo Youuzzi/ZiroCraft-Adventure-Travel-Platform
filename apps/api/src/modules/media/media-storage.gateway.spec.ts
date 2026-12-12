@@ -56,7 +56,7 @@ describe('MediaStorageGateway immutable object operations', () => {
   it('rejects control characters in provider capability headers', async () => {
     mockGatewayResponse({
       url: 'https://storage.example.invalid/upload/one',
-      headers: { 'x-storage-capability': 'token\\r\\nInjected: true' },
+      headers: { 'x-storage-capability': 'token\r\nInjected: true' },
       expiresAt,
     });
     const gateway = new MediaStorageGateway();
@@ -73,7 +73,7 @@ describe('MediaStorageGateway immutable object operations', () => {
 
     await expect(gateway.verifyUploadedObject({
       storageKey: 'private/quarantine/asset-1', expectedSizeBytes: 128,
-      expectedMimeType: 'image/png\\r\\ncontent-type:text/html', expectedChecksumSha256: 'a'.repeat(64),
+      expectedMimeType: 'image/png\r\ncontent-type:text/html', expectedChecksumSha256: 'a'.repeat(64),
     })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_INVALID_VERIFICATION_REQUEST' } });
     expect(fetchMock).not.toHaveBeenCalled();
   });
