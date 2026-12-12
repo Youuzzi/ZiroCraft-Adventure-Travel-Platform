@@ -33,7 +33,7 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 
 - Runtime: Node.js 26 LTS.
 - Bahasa dan framework: TypeScript, NestJS 12, dan ESM.
-- Monorepo/workspace: Microsoft Rush 5.182.1 + PNPM 12.17.0. Rush mengelola project graph, instalasi terisolasi, dependency ordering, dan task execution.
+- Monorepo/workspace: Microsoft Rush 5.182.1 + PNPM 10.27.0. Rush mengelola project graph, instalasi terisolasi, dependency ordering, dan task execution.
 - Database: PostgreSQL 18.7.
 - ORM: Prisma ORM 7 dengan driver adapter PostgreSQL (`@prisma/adapter-pg`).
 - Pengujian: Vitest dan integration test menggunakan PostgreSQL.
@@ -48,7 +48,7 @@ Prisma Schema `main` memuat 100 model/tabel dan 876 kolom skalar dengan delapan 
 
 Rush commands dijalankan dari root repository (`rush build`, `rush lint`, `rush typecheck`, `rush test`). Perintah package-specific dijalankan dari folder project dengan `rushx`.
 
-1. Install Node.js 26 dan Microsoft Rush 5.182.1 (`npm install --global @microsoft/rush@5.182.1`). PNPM 12.17.0 dikelola dan dipin oleh Rush; jangan menjalankan `pnpm install` langsung.
+1. Install Node.js 26 dan Microsoft Rush 5.182.1 (`npm install --global @microsoft/rush@5.182.1`). PNPM 10.27.0 dikelola dan dipin oleh Rush; jangan menjalankan `pnpm install` langsung.
 2. Salin `.env.example` menjadi `.env`, lalu ubah password lokal.
 3. Jalankan PostgreSQL: `docker compose up -d postgres`.
 4. Install dependencies: `rush install`.
