@@ -18,7 +18,7 @@ CREATE TABLE user_invitations (
 CREATE UNIQUE INDEX user_invitations_one_outstanding_per_user
   ON user_invitations(user_id)
   WHERE consumed_at IS NULL AND revoked_at IS NULL;
-CREATE INDEX user_invitations_user_created_idx ON user_invitations(user_id, created_at DESC);
+CREATE INDEX user_invitations_user_created_idx ON user_invitations(user_id, created_at);
 CREATE INDEX user_invitations_expiry_idx ON user_invitations(expires_at);
 
 CREATE TABLE password_reset_tokens (
@@ -38,7 +38,7 @@ CREATE TABLE password_reset_tokens (
 CREATE UNIQUE INDEX password_reset_tokens_one_outstanding_per_user
   ON password_reset_tokens(user_id)
   WHERE consumed_at IS NULL AND revoked_at IS NULL;
-CREATE INDEX password_reset_tokens_user_created_idx ON password_reset_tokens(user_id, created_at DESC);
+CREATE INDEX password_reset_tokens_user_created_idx ON password_reset_tokens(user_id, created_at);
 CREATE INDEX password_reset_tokens_expiry_idx ON password_reset_tokens(expires_at);
 
 CREATE OR REPLACE FUNCTION guard_identity_one_time_token() RETURNS trigger
