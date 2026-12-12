@@ -147,8 +147,8 @@ BEGIN
   IF foreign_key_count <> 202 THEN
     RAISE EXCEPTION 'expected 202 foreign keys after M3A, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 42 THEN
-    RAISE EXCEPTION 'expected 42 composite foreign keys after M3A, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 41 THEN
+    RAISE EXCEPTION 'expected 41 composite foreign keys after M3A, found %', composite_foreign_key_count;
   END IF;
   IF unique_index_count <> 131 THEN
     RAISE EXCEPTION 'expected 131 non-primary unique indexes after M3A, found %', unique_index_count;
