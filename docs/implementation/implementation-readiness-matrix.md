@@ -301,7 +301,7 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 
 ## Pembaruan implementasi pada `main` — PR #129 merged, 12 Desember 2026
 
-Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #128 merged. Pernyataan lama yang menyebut paket berikut belum memiliki migration/API/runtime adalah status historis sebelum merge dan tidak lagi menggambarkan `main`.
+Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #129 merged. Pernyataan lama yang menyebut paket berikut belum memiliki migration/API/runtime adalah status historis sebelum merge dan tidak lagi menggambarkan `main`.
 
 | Paket | Status pada `main` setelah PR #128 | Batas yang masih berlaku |
 |---|---|---|
