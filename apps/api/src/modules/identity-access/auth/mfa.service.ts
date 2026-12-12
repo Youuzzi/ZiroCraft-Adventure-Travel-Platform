@@ -22,6 +22,7 @@ interface PendingCredentialRow {
 interface ChallengeSessionRow {
   session_id: string;
   user_id: string;
+  expires_at: Date;
 }
 
 interface ActiveCredentialRow {
@@ -231,9 +232,10 @@ export class MfaService {
           AND id <> ${user.sessionId}::uuid
           AND revoked_at IS NULL
       `;
-      await tx.$executeRaw`
+      const rotated = await tx.$executeRaw`
         UPDATE sessions
-        SET challenge_expires_at = NULL,
+        SET token_hash = ${hashSessionToken(rotatedToken)},
+            challenge_expires_at = NULL,
             device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
@@ -283,15 +285,16 @@ export class MfaService {
     token: string | undefined,
     code: string,
     context: AuditRequestContext,
-  ): Promise<void> {
+  ): Promise<{ token: string; expiresAt: Date }> {
     if (!token) {
       throw new UnauthorizedException('Authentication challenge required');
     }
 
     const tokenHash = hashSessionToken(token);
+    const rotatedToken = randomBytes(32).toString('base64url');
     const result = await this.prisma.$transaction(async (tx) => {
       const sessions = await tx.$queryRaw<ChallengeSessionRow[]>`
-        SELECT s.id AS session_id, s.user_id
+        SELECT s.id AS session_id, s.user_id, s.expires_at
         FROM sessions s
         INNER JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ${tokenHash}
@@ -363,17 +366,19 @@ export class MfaService {
         return false;
       }
 
-      await tx.$executeRaw`
+      const rotated = await tx.$executeRaw`
         UPDATE sessions
-        SET challenge_expires_at = NULL,
+        SET token_hash = ${hashSessionToken(rotatedToken)},
+            challenge_expires_at = NULL,
             device_metadata = COALESCE(device_metadata, '{}'::jsonb)
           || jsonb_build_object(
             'auth_level', 'MFA_VERIFIED',
             'mfa_verified_at', NOW(),
             'mfa_method', 'TOTP'
           )
-        WHERE id = ${session.session_id}::uuid
+        WHERE id = ${session.session_id}::uuid AND token_hash = ${tokenHash} AND revoked_at IS NULL
       `;
+      if (rotated !== 1) throw new ConflictException('MFA session rotation conflict');
       await this.audit.record(tx, {
         actorType: 'HUMAN',
         actorUserId: session.user_id,
@@ -386,28 +391,30 @@ export class MfaService {
         userAgent: context.userAgent,
         metadata: { method: 'TOTP' },
       });
-      return true;
+      return { token: rotatedToken, expiresAt: session.expires_at };
     });
 
     if (!result) {
       throw new UnauthorizedException('Invalid or expired MFA challenge');
     }
+    return result;
   }
 
   async verifyRecoveryCode(
     token: string | undefined,
     code: string,
     context: AuditRequestContext,
-  ): Promise<void> {
+  ): Promise<{ token: string; expiresAt: Date }> {
     if (!token) {
       throw new UnauthorizedException('Authentication challenge required');
     }
 
     const tokenHash = hashSessionToken(token);
+    const rotatedToken = randomBytes(32).toString('base64url');
     const codeHash = hashRecoveryCode(code);
     const result = await this.prisma.$transaction(async (tx) => {
       const sessions = await tx.$queryRaw<ChallengeSessionRow[]>`
-        SELECT s.id AS session_id, s.user_id
+        SELECT s.id AS session_id, s.user_id, s.expires_at
         FROM sessions s
         INNER JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ${tokenHash}
@@ -473,8 +480,9 @@ export class MfaService {
             'mfa_verified_at', NOW(),
             'mfa_method', 'RECOVERY_CODE'
           )
-        WHERE id = ${session.session_id}::uuid
+        WHERE id = ${session.session_id}::uuid AND token_hash = ${tokenHash} AND revoked_at IS NULL
       `;
+      if (rotated !== 1) throw new ConflictException('MFA session rotation conflict');
       await this.audit.record(tx, {
         actorType: 'HUMAN',
         actorUserId: session.user_id,
@@ -487,12 +495,13 @@ export class MfaService {
         userAgent: context.userAgent,
         reason: 'RECOVERY_CODE_USED',
       });
-      return true;
+      return { token: rotatedToken, expiresAt: session.expires_at };
     });
 
     if (!result) {
       throw new UnauthorizedException('Invalid or expired MFA challenge');
     }
+    return result;
   }
 
   async rotateRecoveryCodes(
