@@ -111,6 +111,40 @@ END;
 $scanner_latch$;
 RESET SESSION AUTHORIZATION;
 
+-- A separate asset proves the CLEAN transition requires complete provenance and is terminal.
+SELECT gen_random_uuid() AS clean_asset_id \\gset
+INSERT INTO media_assets (
+  id, storage_key, original_filename, mime_type, size_bytes, checksum,
+  purpose, visibility, scan_status
+) VALUES (
+  :'clean_asset_id'::uuid, 'private/quarantine/sg008-clean-test-' || :'clean_asset_id',
+  'clean-test.png', 'image/png', 128, repeat('c',64),
+  'CMS_CONTENT', 'PRIVATE', 'PENDING_SCAN'
+);
+SET SESSION AUTHORIZATION media_runtime_app_test;
+UPDATE media_assets SET storage_object_version = 'provider-generation-clean-0001'
+WHERE id = :'clean_asset_id'::uuid;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_scanner;
+UPDATE media_assets
+SET scan_status = 'CLEAN', scanned_at = clock_timestamp(),
+    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.0', scan_result_code = 'NO_THREATS'
+WHERE id = :'clean_asset_id'::uuid;
+DO $clean_guard$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_assets SET scan_result_code = 'ALTERED_AFTER_SCAN'
+    WHERE id = current_setting('sg008.clean_asset_id', true)::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'CLEAN scanner provenance was mutable'; END IF;
+END;
+$clean_guard$;
+RESET SESSION AUTHORIZATION;
+
 SET SESSION AUTHORIZATION media_delivery_manager;
 UPDATE media_assets SET public_delivery_blocked_at = NULL WHERE id = :'asset_id'::uuid;
 RESET SESSION AUTHORIZATION;
@@ -133,4 +167,4 @@ END;
 $cleanup_guard$;
 RESET SESSION AUTHORIZATION;
 
-DELETE FROM media_assets WHERE id = :'asset_id'::uuid;
+DELETE FROM media_assets WHERE id IN (:'asset_id'::uuid, :'clean_asset_id'::uuid);
