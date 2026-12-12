@@ -19,6 +19,8 @@ CREATE UNIQUE INDEX finance_adjustments_idempotency_record_uq
   ON finance_adjustments(idempotency_record_id)
   WHERE idempotency_record_id IS NOT NULL;
 
+DROP TRIGGER finance_adjustments_append_only ON finance_adjustments;
+
 CREATE FUNCTION guard_finance_adjustment_append_only() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
