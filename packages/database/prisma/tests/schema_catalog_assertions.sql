@@ -144,20 +144,20 @@ BEGIN
   IF primary_key_count <> 109 THEN
     RAISE EXCEPTION 'expected 109 primary keys after M3B, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 218 THEN
-    RAISE EXCEPTION 'expected 218 foreign keys after M3B, found %', foreign_key_count;
+  IF foreign_key_count <> 219 THEN
+    RAISE EXCEPTION 'expected 219 foreign keys after M3B, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 48 THEN
-    RAISE EXCEPTION 'expected 48 composite foreign keys after M3B, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 47 THEN
+    RAISE EXCEPTION 'expected 47 composite foreign keys after M3B, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 144 THEN
-    RAISE EXCEPTION 'expected 144 non-primary unique indexes after M3B, found %', unique_index_count;
+  IF unique_index_count <> 143 THEN
+    RAISE EXCEPTION 'expected 143 non-primary unique indexes after M3B, found %', unique_index_count;
   END IF;
   IF partial_or_expression_unique_count <> 26 THEN
     RAISE EXCEPTION 'expected 26 partial/expression unique indexes after M3B, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 61 THEN
-    RAISE EXCEPTION 'expected 61 operational indexes after M3B, found %', operational_index_count;
+  IF operational_index_count <> 60 THEN
+    RAISE EXCEPTION 'expected 60 operational indexes after M3B, found %', operational_index_count;
   END IF;
   IF check_count <> 223 THEN
     RAISE EXCEPTION 'expected 223 CHECK constraints after M3B, found %', check_count;
@@ -166,7 +166,7 @@ BEGIN
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
      OR to_regclass('public.restricted_evidence_records_one_ktp_front_per_participant_uq') IS NOT NULL
      OR to_regclass('public.temporary_restricted_uploads') IS NOT NULL
-     OR to_regclass('public.bookings_id_departure_id_key') IS NULL
+     OR to_regclass('public.bookings_id_departure_id_key') IS NOT NULL
      OR to_regclass('public.refund_payouts_one_success_per_refund_uq') IS NULL THEN
     RAISE EXCEPTION 'M1A/M1C/M1D schema objects are missing or obsolete objects remain';
   END IF;
