@@ -343,6 +343,8 @@ export class IdentityLifecycleService {
       }
       throw error;
     }
+  }
+
   private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
