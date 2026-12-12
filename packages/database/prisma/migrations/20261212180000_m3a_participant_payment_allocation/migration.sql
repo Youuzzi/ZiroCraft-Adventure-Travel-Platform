@@ -368,11 +368,9 @@ BEGIN
   SELECT COUNT(*), COUNT(DISTINCT booking_participant_id),
          COUNT(DISTINCT payment_transaction_id), COUNT(DISTINCT booking_id),
          COUNT(DISTINCT source_reference), COUNT(DISTINCT reason),
-         COUNT(DISTINCT created_by_user_id), COALESCE(SUM(amount_delta), 0),
-         MIN(payment_transaction_id)
+         COUNT(DISTINCT created_by_user_id), COALESCE(SUM(amount_delta), 0)
     INTO batch_rows, participant_count, transaction_count, booking_count,
-         source_reference_count, reason_count, actor_count, delta_total,
-         batch_transaction_id
+         source_reference_count, reason_count, actor_count, delta_total
   FROM payment_allocation_adjustments
   WHERE adjustment_batch_id = NEW.adjustment_batch_id;
 
@@ -382,6 +380,11 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = '23514',
       MESSAGE = 'Payment allocation adjustment batch must be one-transaction, multi-participant, zero-sum and share source/reason/actor';
   END IF;
+
+  SELECT payment_transaction_id INTO batch_transaction_id
+  FROM payment_allocation_adjustments
+  WHERE adjustment_batch_id = NEW.adjustment_batch_id
+  LIMIT 1;
 
   SELECT scope INTO idempotency_scope
   FROM idempotency_records WHERE id = NEW.adjustment_batch_id
