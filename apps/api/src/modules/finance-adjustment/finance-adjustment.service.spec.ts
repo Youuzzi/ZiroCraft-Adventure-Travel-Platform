@@ -152,6 +152,7 @@ describe('FinanceAdjustmentService', () => {
     const missing = setup(sql => {
       if (sql.includes('FROM idempotency_records')) return [];
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-id' }];
+      if (sql.includes('FROM bookings')) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     }, false);
     await expect(missing.service.create(body, 'missing-source-key', actorId, context))
