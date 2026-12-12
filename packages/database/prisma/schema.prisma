@@ -45,6 +45,8 @@ model User {
   rel_refunds_decided_by_user_id Refund[] @relation("R_refunds_decided_by_user_id")
   rel_refund_payouts_recorded_by_user_id RefundPayout[] @relation("R_refund_payouts_recorded_by_user_id")
   rel_refund_payout_attempts_initiated_by_user_id RefundPayoutAttempt[] @relation("R_refund_payout_attempts_initiated_by_user_id")
+  rel_refund_payout_exceptions_recorded_by_user_id RefundPayoutException[] @relation("R_refund_payout_exceptions_recorded_by_user_id")
+  rel_refund_payout_exceptions_verified_by_user_id RefundPayoutException[] @relation("R_refund_payout_exceptions_verified_by_user_id")
   rel_expenses_created_by_user_id Expense[] @relation("R_expenses_created_by_user_id")
   rel_finance_adjustments_created_by_user_id FinanceAdjustment[] @relation("R_finance_adjustments_created_by_user_id")
   rel_reconciliation_records_reconciled_by_user_id ReconciliationRecord[] @relation("R_reconciliation_records_reconciled_by_user_id")
@@ -393,6 +395,7 @@ model MediaAsset {
   @@index([purpose, scan_status, visibility], map: "media_assets_purpose_scan_visibility_idx")
   @@map("media_assets")
   rel_payment_exception_resolutions_proof_media_asset_id PaymentExceptionResolution[] @relation("R_payment_exception_resolutions_proof_media_asset_id")
+  rel_refund_payout_exceptions_proof_media_asset_id RefundPayoutException[] @relation("R_refund_payout_exceptions_proof_media_asset_id")
 }
 
 model GalleryAlbum {
@@ -1342,6 +1345,7 @@ model Refund {
 
   rel_refund_payouts_refund_id RefundPayout[] @relation("R_refund_payouts_refund_id")
   rel_refund_payout_attempts_refund_id RefundPayoutAttempt[] @relation("R_refund_payout_attempts_refund_id")
+  rel_refund_payout_exceptions_refund_id RefundPayoutException[] @relation("R_refund_payout_exceptions_refund_id")
   rel_refund_payment_transaction_sources_refund_id RefundPaymentTransactionSource[] @relation("R_refund_payment_transaction_sources_refund_id")
   @@unique([id, currency])
   @@map("refunds")
@@ -1482,9 +1486,43 @@ model RefundPayoutAttempt {
   rel_payout_id RefundPayout? @relation("R_refund_payout_attempts_payout_id", fields: [payout_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_initiated_by_user_id User? @relation("R_refund_payout_attempts_initiated_by_user_id", fields: [initiated_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   rel_media_asset_upload_intents_refund_payout_attempt_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_refund_payout_attempt_id")
+  rel_refund_payout_exception RefundPayoutException? @relation("R_refund_payout_exceptions_payout_attempt_id")
   @@unique([refund_id, attempt_number])
+  @@unique([id, refund_id, currency], map: "refund_payout_attempts_id_refund_currency_uq")
   @@unique([payout_id])
   @@map("refund_payout_attempts")
+}
+
+model RefundPayoutException {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refund_id String @db.Uuid
+  payout_attempt_id String @unique(map: "refund_payout_exceptions_payout_attempt_uq") @db.Uuid
+  external_provider String @db.VarChar(80)
+  settlement_account_reference String @db.VarChar(180)
+  external_transfer_reference String @db.VarChar(180)
+  amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  transferred_at DateTime @db.Timestamptz(6)
+  proof_media_asset_id String? @db.Uuid
+  status String @default("PENDING_REVIEW") @db.VarChar(24)
+  reason String @db.Text
+  recorded_by_user_id String @db.Uuid
+  verified_by_user_id String? @db.Uuid
+  verified_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_refund_id Refund @relation("R_refund_payout_exceptions_refund_id", fields: [refund_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict)
+  rel_payout_attempt_id RefundPayoutAttempt @relation("R_refund_payout_exceptions_payout_attempt_id", fields: [payout_attempt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_proof_media_asset_id MediaAsset? @relation("R_refund_payout_exceptions_proof_media_asset_id", fields: [proof_media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_recorded_by_user_id User @relation("R_refund_payout_exceptions_recorded_by_user_id", fields: [recorded_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_verified_by_user_id User? @relation("R_refund_payout_exceptions_verified_by_user_id", fields: [verified_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_upload_intents_refund_payout_exception_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_refund_payout_exception_id")
+
+  @@unique([id, refund_id, currency], map: "refund_payout_exceptions_id_refund_currency_uq")
+  @@unique([external_provider, settlement_account_reference, external_transfer_reference], map: "refund_payout_exceptions_external_transfer_uq")
+  @@index([refund_id, created_at], map: "refund_payout_exceptions_refund_created_idx")
+  @@index([status, created_at], map: "refund_payout_exceptions_status_created_idx")
+  @@map("refund_payout_exceptions")
 }
 
 model RefundPolicy {
@@ -1985,6 +2023,9 @@ model MediaAssetUploadIntent {
   @@map("media_asset_upload_intents")
   payment_exception_return_payout_attempt_id String? @db.Uuid
   rel_payment_exception_return_payout_attempt_id PaymentExceptionReturnPayoutAttempt? @relation("R_media_asset_upload_intents_payment_exception_return_payout_attempt_id", fields: [payment_exception_return_payout_attempt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  refund_payout_exception_id String? @db.Uuid
+  rel_refund_payout_exception_id RefundPayoutException? @relation("R_media_asset_upload_intents_refund_payout_exception_id", fields: [refund_payout_exception_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([refund_payout_exception_id], map: "media_asset_upload_intents_refund_payout_exception_idx")
   @@index([payment_exception_return_payout_attempt_id], map: "media_asset_upload_intents_payment_exception_return_attempt_idx")
 }
 
