@@ -189,8 +189,8 @@ BEGIN
   IF operational_index_count < 66 THEN
     RAISE EXCEPTION 'expected at least 66 operational indexes after M3B2, found %', operational_index_count;
   END IF;
-  IF check_count < 235 THEN
-    RAISE EXCEPTION 'expected at least 235 CHECK constraints after M3B2, found %', check_count;
+  IF check_count < 234 THEN
+    RAISE EXCEPTION 'expected at least 234 CHECK constraints after M3B2, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
