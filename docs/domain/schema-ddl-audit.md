@@ -208,6 +208,10 @@ Migration additive yang direncanakan harus melakukan preflight referential integ
 Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure_id_key`; Prisma model `Booking` mendeklarasikan `@@unique([id, departure_id])`. Integrity migration berikutnya memakai pasangan tersebut sebagai target composite FK CapacityAllocation. Karena target model menggunakan FK independen dan allocation RELEASED harus menyimpan Departure historis, migration forward-only harus melepas `capacity_allocations_booking_departure_fkey` terlebih dahulu, lalu menghapus `bookings_id_departure_id_key` dan deklarasi Prisma `@@unique([id, departure_id])`. Preflight harus memastikan tidak ada FK lain yang bergantung pada index tersebut.
 
 
+
+
+**Subsequent implementation branch update:** PR #112 now applies M1A–M1D as four additive migrations. On that branch only, the SG-001 upload table/KTP-only guards are removed, `ktp_address_ciphertext` is renamed to `registered_address_ciphertext`, the exact 50% DP and Booker full_name checks are enforced, the invalid CapacityAllocation composite FK/supporting index are removed, and one successful RefundPayout per Refund is enforced. Main remains the eight-migration/100-table baseline until PR #112 is merged.
+
 ## 9. MediaAsset lifecycle schema / Data Dictionary / DDL cross-audit — 11 Desember 2026
 
 ### Temuan dan alignment
@@ -300,7 +304,7 @@ These are design-complete but implementation-pending. No target constraint/index
 
 ## 14. Current main source and catalog verification — 12 Desember 2026
 
-- Direct source inspection of `packages/database/prisma/schema.prisma` confirms 100 Prisma models; the repository tree contains exactly eight migration directories. Main CI #2201 SUCCESS on exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` confirms clean PostgreSQL 18.7 migration/catalog, Prisma validation/generation, SG-008 preflight/behavior, lint, typecheck, tests, and build.
+- Direct source inspection of `packages/database/prisma/schema.prisma` confirms 100 Prisma models; the repository tree contains exactly eight migration directories. Main CI #2250 SUCCESS on exact commit `10d92eec1d6a1637a4472699954ba8a3064ea97c` confirms clean PostgreSQL 18.7 migration/catalog, Prisma validation/generation, SG-008 preflight/behavior, lint, typecheck, tests, and build.
 - Catalog assertions enforce 100 tables and PK, 187 FK (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, and 53 user triggers. The 876 scalar-column count is an inventory result, not an explicit scalar-column count assertion in `schema_catalog_assertions.sql`.
 - The eight source migration files and Prisma schema were inspected directly. CapacityAllocation composite FK/supporting unique index, SG-001 KTP-only objects/functions/triggers, five SG-008 purpose-association triggers, 13 total SG-008 enforcement triggers, existing Finance/Retention/Outbox/CMS/Crew tables, and target-table absences described in §12 were confirmed. Nine baseline MediaAsset association/reference paths must not be mislabeled as nine purpose-association triggers.
 - The prior §12 wording that treated RefundPayoutException ownership/API as unresolved is corrected: §13 establishes Payment ownership, separate from PAY-EXCEPTION-001; persistence remains a target migration gap.
@@ -313,3 +317,12 @@ These are design-complete but implementation-pending. No target constraint/index
 ### 14.1 Exact baseline DataRetentionPolicy constraint vs target policy gate
 
 Direct inspection of Prisma and the first two migration SQL files confirms that current `main` has nullable `retention_days`, `data_retention_policies_days_ck` allowing NULL or values >= 0, and `data_retention_policies_active_approval_ck` requiring `retention_days IS NOT NULL`, nonblank basis, and approver for ACTIVE. The target canonical duration migration must preserve this legacy behavior during expand, backfill only positive legacy days to value + DAY, quarantine NULL/0/invalid ACTIVE rows, add the composite policy identity, and replace the ACTIVE gate to require positive `retention_duration_value` + allowlisted `retention_duration_unit` + basis + approver. This is a target migration requirement, not a claim that canonical duration columns or checks exist on main.
+## 15. M1A–M1D implementation branch verification — 12 Desember 2026
+
+PR #112 (`feat/m1-schema-integrity-foundation`) exact head `6f7639444d986bf68ad7c3cc4503aca195ade359` passed CI run #2269 / `48892320412` with SUCCESS. Validation covered Prisma validate/generate, all 12 migration directories applied to clean PostgreSQL 18.7, catalog assertions, SG-008 preflight/behavior, M1A–M1D behavior probes, lint, typecheck, tests, and build.
+
+The target branch schema has **99 Prisma models/tables and 852 scalar fields**. Catalog counts after M1A–M1D are **99 tables, 99 PK, 183 FK (31 composite), 117 non-primary unique indexes (22 partial/expression), 46 operational indexes, 189 CHECK constraints, and 51 user triggers**. These counts are asserted by `schema_catalog_assertions.sql`; the 852 scalar fields are an inventory result, not yet a dedicated catalog assertion.
+
+M1A is fail-closed on any remaining TemporaryRestrictedUpload or KTP_FRONT RestrictedEvidence rows. M1B is fail-closed on any non-50% PaymentObligation or blank Booker full_name. M1C checks ACTIVE allocation consistency and all FK dependencies on the supporting Booking unique index. M1D is fail-closed on duplicate successful RefundPayout facts. No historical financial/evidence rows are silently rewritten or deleted.
+
+This proves a clean-database migration path only. Populated-database preflight and provider-side object inventory remain deployment gates; no production database has been migrated. PR #112 remains Draft/Open/Unmerged. Main baseline remains eight migrations, 100 models/tables, 876 scalar fields, and its prior catalog counts until merge.
