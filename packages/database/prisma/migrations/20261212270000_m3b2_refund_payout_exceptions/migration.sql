@@ -255,7 +255,7 @@ BEGIN
       FROM refund_payout_attempts WHERE id = NEW.payout_attempt_id AND refund_id = NEW.refund_id FOR UPDATE;
     IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
        OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL
-       OR NEW.transferred_at < v_canonical_paid_at THEN
+       OR NEW.transferred_at <= v_canonical_paid_at THEN
       RAISE EXCEPTION 'Exception requires PAID Refund, canonical RefundPayout, later transfer time, and UNKNOWN duplicate attempt';
     END IF;
     RETURN NEW;
@@ -298,7 +298,7 @@ BEGIN
 
   IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
      OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL
-     OR NEW.transferred_at < v_canonical_paid_at THEN
+     OR NEW.transferred_at <= v_canonical_paid_at THEN
     RAISE EXCEPTION 'Refund or duplicate attempt changed before exception decision';
   END IF;
   RETURN NEW;
@@ -374,16 +374,16 @@ ALTER TABLE refund_payout_attempts
   CHECK (status <> 'EXTERNAL_DUPLICATE'
     OR (payout_id IS NULL AND length(btrim(external_reference)) > 0));
 
-CREATE FUNCTION prevent_direct_external_duplicate_attempt_insert()
+CREATE FUNCTION prevent_non_pending_refund_payout_attempt_insert()
 RETURNS trigger LANGUAGE plpgsql AS $func$
 BEGIN
-  IF NEW.status = 'EXTERNAL_DUPLICATE' THEN
-    RAISE EXCEPTION 'EXTERNAL_DUPLICATE can only be reached from UNKNOWN after exception verification';
+  IF NEW.status <> 'PENDING' THEN
+    RAISE EXCEPTION 'RefundPayoutAttempt must start in PENDING';
   END IF;
   RETURN NEW;
 END;
 $func$;
-CREATE TRIGGER refund_payout_attempt_external_duplicate_insert_guard
+CREATE TRIGGER refund_payout_attempt_initial_state_guard
   BEFORE INSERT ON refund_payout_attempts
   FOR EACH ROW EXECUTE FUNCTION prevent_direct_external_duplicate_attempt_insert();
 
