@@ -17,7 +17,7 @@
 | Departure/Scheduling/Capacity runtime | Belum tersedia |
 | Booking/Private Trip runtime | Belum tersedia |
 | Payment/Refund runtime | Belum tersedia |
-| Operations/Crew runtime | Tersedia sebagian: CrewProfile Admin dan Departure Crew Roster backend sudah tersedia; completion audit M2E masih berjalan |
+| Operations/Crew runtime | Backend M2E CrewProfile Admin, private-contact, Departure Crew Roster, dan Departure History roster snapshot 100% selesai dalam scope modul; Admin UI dan Operations runtime lain tetap terpisah |
 | Finance runtime | Tersedia sebagian: Expense Void dan FinanceAdjustment create/reversal backend tersedia; Finance runtime keseluruhan belum tersedia |
 | Outbox/Notification worker | Belum tersedia |
 | Deployment production | Belum tersedia |
