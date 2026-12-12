@@ -41,7 +41,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-          cache: npm
 
       - name: Install pinned Rush
         run: npm install --global @microsoft/rush@5.182.1
