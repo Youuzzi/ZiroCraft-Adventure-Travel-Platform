@@ -712,3 +712,11 @@ This section defines dependency order and safe rollout gates for the MediaAsset 
 - Retention schema targets, legacy-policy backfill, typed Legal Hold mapping, lease fencing, and calendar-duration constraints align with Logical Schema, Data Dictionary, Transaction Specifications, and Schema Gap dependency DAG.
 - Finance archive DDL preserves the four typed source relations and same-MediaAsset composite identity; source-map completeness is checked under MediaAsset serialization before VERIFIED. Archive copy and original delete remain separate Outbox commands; original deletion is last and gated by exact-version proof and fresh Legal Hold/dependency checks.
 - Migration ordering remains M3B/M3B2 → M3C → M3D and M4A/M4B + four Finance source relations → M4C → M4D. No migration or runtime is created by this audit. Full DDL/table review and populated-target preflight remain open.
+
+
+
+## DDL yang telah direalisasikan pada PR #128 — 12 Desember 2026
+
+Pada branch integrasi PR #128, DDL M2E menambahkan `departure_crew_roster_entries`, version safeguards pada CrewProfile/roster, FK ke Departure/CrewProfile/User, normalized-role uniqueness, dan CHECK role/version. DDL M3E menambahkan metadata void pada `expenses`, provenance checks/guard, transisi satu arah RECORDED → VOIDED, terminal immutability, dan trigger audit HUMAN atomik. DDL M3F menambahkan relasi self-reference reversal dan IdempotencyRecord pada `finance_adjustments`, unique satu reversal per sumber, serta guard append-only dan validasi reversal penuh.
+
+Seluruh migration diterapkan pada clean PostgreSQL oleh CI #48966882470 di exact head PR #128. DDL ini adalah kondisi branch integrasi, bukan `main`; populated-database preflight dan deployment belum dilakukan. Nama constraint/index/trigger final harus mengikuti migration SQL pada branch, bukan proposal historis di bagian dokumen lain.
