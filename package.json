@@ -8,16 +8,11 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "build": "pnpm --recursive --if-present build",
-    "lint": "pnpm --recursive --if-present lint",
-    "typecheck": "pnpm --recursive --if-present build && pnpm --recursive --if-present typecheck",
-    "test": "pnpm --recursive --if-present test",
-    "format:check": "prettier --check .",
-    "format:write": "prettier --write ."
-  },
-  "devDependencies": {
-    "eslint": "9.39.2",
-    "prettier": "3.7.4",
-    "typescript-eslint": "8.48.0"
+    "build": "rush build",
+    "lint": "rush lint",
+    "typecheck": "rush build && rush typecheck",
+    "test": "rush test",
+    "format:check": "rush format:check",
+    "format:write": "rush format:write"
   }
 }
