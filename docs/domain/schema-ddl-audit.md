@@ -51,7 +51,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 - `operational_checklists.scope` hanya ON_TRIP atau POST_TRIP; tidak ada model persiapan/readiness PRE_TRIP.
 - ChecklistRecord tetap terikat pada TripExecution.
 - CrewProfile dan CrewAssignment merupakan model yang sudah ada; CrewAssignment tetap terikat pada eksekusi.
-- Roster kru Departure sederhana merupakan kontrak record terpisah, bukan perluasan CrewAssignment. Migration persistence-nya belum diimplementasikan. Target tabel/constraint dan perilaku snapshot history telah ditetapkan pada desain rekonsiliasi schema.
+- Roster kru Departure sederhana merupakan kontrak record terpisah, bukan perluasan CrewAssignment. Pada baseline `main`, migration roster belum tersedia; branch PR #128 kini menambahkan `departure_crew_roster_entries`, FK, normalized-role uniqueness, dan version safeguards melalui migration M2E. Tidak ada attendance atau snapshot history otomatis.
 
 ## 4. Batas verifikasi CI
 
@@ -61,7 +61,8 @@ Belum diverifikasi:
 - preflight database target yang sudah berisi data dan inventaris object storage;
 - kemampuan staging provider/scanner/CDN/KMS;
 - perilaku runtime API/controller/frontend;
-- migration roster kru Departure;
+- populated-database preflight dan inventaris object storage untuk seluruh perubahan schema;
+- migrasi roster kru Departure telah diterapkan pada branch PR #128 dan lulus clean PostgreSQL CI, tetapi belum berada di `main`.
 - migration policy dokumen identitas generik dan kompatibilitas KTP NUN;
 - migration CHECK nama Booker tidak kosong dan preflight data yang sudah terisi;
 - pengujian concurrency/keamanan/E2E untuk runtime domain;
