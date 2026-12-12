@@ -144,23 +144,23 @@ BEGIN
   IF primary_key_count <> 105 THEN
     RAISE EXCEPTION 'expected 105 primary keys after M3A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 202 THEN
-    RAISE EXCEPTION 'expected 202 foreign keys after M3A, found %', foreign_key_count;
+  IF foreign_key_count <> 203 THEN
+    RAISE EXCEPTION 'expected 203 foreign keys after M3A, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 41 THEN
-    RAISE EXCEPTION 'expected 41 composite foreign keys after M3A, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 43 THEN
+    RAISE EXCEPTION 'expected 43 composite foreign keys after M3A, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 131 THEN
-    RAISE EXCEPTION 'expected 131 non-primary unique indexes after M3A, found %', unique_index_count;
+  IF unique_index_count <> 132 THEN
+    RAISE EXCEPTION 'expected 132 non-primary unique indexes after M3A, found %', unique_index_count;
   END IF;
   IF partial_or_expression_unique_count <> 25 THEN
     RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M3A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 57 THEN
-    RAISE EXCEPTION 'expected 57 operational indexes after M3A, found %', operational_index_count;
+  IF operational_index_count <> 58 THEN
+    RAISE EXCEPTION 'expected 58 operational indexes after M3A, found %', operational_index_count;
   END IF;
-  IF check_count <> 211 THEN
-    RAISE EXCEPTION 'expected 211 CHECK constraints after M3A, found %', check_count;
+  IF check_count <> 212 THEN
+    RAISE EXCEPTION 'expected 212 CHECK constraints after M3A, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 67 THEN
-    RAISE EXCEPTION 'expected 67 user triggers after M3A, found %', trigger_count;
+  IF trigger_count <> 69 THEN
+    RAISE EXCEPTION 'expected 69 user triggers after M3A, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -251,6 +251,14 @@ BEGIN
     SELECT 1 FROM pg_constraint WHERE conname = 'media_asset_upload_intents_status_ck' AND contype = 'c'
   ) THEN
     RAISE EXCEPTION 'SG-008 purpose schema objects or CHECK constraints are missing';
+  END IF;
+
+  IF to_regclass('public.booking_price_snapshot_lines_snapshot_booking_fkey') IS NULL
+    OR to_regclass('public.booking_price_snapshot_lines_participant_booking_fkey') IS NULL
+    OR to_regclass('public.booking_price_snapshot_lines_participant_idx') IS NULL
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'booking_price_snapshot_lines_allocation_scope_guard' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'booking_price_snapshot_lines_immutable' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'M3A participant price snapshot line allocation scope objects are missing';
   END IF;
 
   IF to_regclass('public.payment_transaction_participant_allocations') IS NULL
