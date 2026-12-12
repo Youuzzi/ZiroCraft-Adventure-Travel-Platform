@@ -11,7 +11,7 @@
 | Fondasi API NestJS | Tersedia |
 | Health | Runtime tersedia |
 | Identity & Access | Fondasi runtime tersedia sebagian, termasuk autentikasi sesi, MFA/TOTP, permission guard, step-up, audit, dan kontrol keamanan terkait; belum boleh dianggap seluruh alur identitas produksi selesai |
-| Prisma/PostgreSQL | 110 Prisma models/tables dan 14 migration directories pada `main` setelah PR #128; angka constraint/index harus mengikuti hasil audit katalog terbaru |
+| Prisma/PostgreSQL | 110 Prisma models/tables dan 17 migration directories pada `main` setelah PR #129; angka constraint/index harus mengikuti hasil audit katalog terbaru |
 | CMS runtime | Belum tersedia |
 | Catalog/Product/Pricing runtime | Belum tersedia |
 | Departure/Scheduling/Capacity runtime | Belum tersedia |
