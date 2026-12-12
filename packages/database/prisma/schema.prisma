@@ -56,6 +56,7 @@ model User {
   rel_checklist_records_completed_by_user_id ChecklistRecord[] @relation("R_checklist_records_completed_by_user_id")
   rel_operational_notes_created_by_user_id OperationalNote[] @relation("R_operational_notes_created_by_user_id")
   rel_audit_events_actor_user_id AuditEvent[] @relation("R_audit_events_actor_user_id")
+  rel_payment_allocation_adjustments_created_by_user_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_created_by_user_id")
   rel_app_settings_updated_by_user_id AppSetting[] @relation("R_app_settings_updated_by_user_id")
   @@unique([normalized_email])
   @@map("users")
@@ -493,6 +494,7 @@ model TravelProductRevision {
   rel_travel_product_revision_media_travel_product_revision_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_travel_product_revision_id")
   @@unique([travel_product_id, revision_number])
   @@unique([id, travel_product_id])
+  @@unique([id, departure_id])
   @@map("travel_product_revisions")
 }
 
@@ -962,6 +964,8 @@ model Booking {
   rel_departure_cancellation_resolutions_booking_id DepartureCancellationResolution[] @relation("R_departure_cancellation_resolutions_booking_id")
   rel_capacity_allocations_booking_id CapacityAllocation[] @relation("R_capacity_allocations_booking_id")
   rel_booking_participants_booking_id BookingParticipant[] @relation("R_booking_participants_booking_id")
+  rel_payment_transaction_participant_allocations_booking_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_booking_id")
+  rel_refund_policy_calculation_snapshots_booking_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_booking_id")
   rel_booking_add_ons_booking_id BookingAddOn[] @relation("R_booking_add_ons_booking_id")
   rel_booking_price_snapshots_booking_id BookingPriceSnapshot? @relation("R_booking_price_snapshots_booking_id")
   rel_booking_refund_policy_snapshots_booking_id BookingRefundPolicySnapshot? @relation("R_booking_refund_policy_snapshots_booking_id")
@@ -1007,6 +1011,9 @@ model BookingParticipant {
   rel_departure_history_participants_participant_id DepartureHistoryParticipant[] @relation("R_departure_history_participants_participant_id")
   rel_restricted_evidence_records_participant_id RestrictedEvidenceRecord[] @relation("R_restricted_evidence_records_participant_id")
   rel_booking_cancellation_requests_participant_id BookingCancellationRequest[] @relation("R_booking_cancellation_requests_participant_id")
+  rel_payment_transaction_participant_allocations_booking_participant_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_booking_participant_id")
+  rel_refunds_booking_participant_id Refund[] @relation("R_refunds_booking_participant_id")
+  rel_refund_policy_calculation_snapshots_booking_participant_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_booking_participant_id")
   @@unique([participant_reference])
   @@unique([id, booking_id])
   @@map("booking_participants")
@@ -1166,6 +1173,7 @@ model IdempotencyRecord {
   expires_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   @@unique([scope, idempotency_key])
+  rel_payment_allocation_adjustments_adjustment_batch_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_adjustment_batch_id")
   @@map("idempotency_records")
 }
 
@@ -1264,9 +1272,12 @@ model PaymentTransaction {
   rel_recorded_by_user_id User? @relation("R_payment_transactions_recorded_by_user_id", fields: [recorded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   rel_refunds_payment_transaction_id Refund[] @relation("R_refunds_payment_transaction_id")
+  rel_payment_transaction_participant_allocations_payment_transaction_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_payment_transaction_id")
+  rel_refund_payment_transaction_sources_payment_transaction_id RefundPaymentTransactionSource[] @relation("R_refund_payment_transaction_sources_payment_transaction_id")
   rel_reconciliation_records_payment_transaction_id ReconciliationRecord[] @relation("R_reconciliation_records_payment_transaction_id")
   @@unique([payment_obligation_id, payment_stage])
   @@unique([id, payment_obligation_id, currency])
+  @@unique([id, currency])
   @@unique([transaction_reference])
   @@unique([payment_submission_id])
   @@map("payment_transactions")
@@ -1275,8 +1286,10 @@ model PaymentTransaction {
 model Refund {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   booking_id String @db.Uuid
+  booking_participant_id String? @db.Uuid
   payment_obligation_id String @db.Uuid
-  payment_transaction_id String @db.Uuid
+  payment_transaction_id String? @db.Uuid
+  refund_policy_snapshot_id String? @db.Uuid
   booking_cancellation_request_id String? @db.Uuid
   departure_cancellation_resolution_id String? @db.Uuid
   requested_by_type String @db.VarChar(24)
@@ -1294,6 +1307,8 @@ model Refund {
   rel_booking_id Booking @relation("R_refunds_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_obligation_id PaymentObligation @relation("R_refunds_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_transaction_id PaymentTransaction @relation("R_refunds_payment_transaction_id", fields: [payment_transaction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant? @relation("R_refunds_booking_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_refund_policy_snapshot_id RefundPolicyCalculationSnapshot? @relation("R_refunds_refund_policy_snapshot_id", fields: [refund_policy_snapshot_id, booking_participant_id, booking_id, currency], references: [id, booking_participant_id, booking_id, currency], onDelete: Restrict, onUpdate: Restrict)
   rel_booking_cancellation_request_id BookingCancellationRequest? @relation("R_refunds_booking_cancellation_request_id", fields: [booking_cancellation_request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_departure_cancellation_resolution_id DepartureCancellationResolution? @relation("R_refunds_departure_cancellation_resolution_id", fields: [departure_cancellation_resolution_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_requested_by_user_id User? @relation("R_refunds_requested_by_user_id", fields: [requested_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
@@ -1301,8 +1316,101 @@ model Refund {
 
   rel_refund_payouts_refund_id RefundPayout[] @relation("R_refund_payouts_refund_id")
   rel_refund_payout_attempts_refund_id RefundPayoutAttempt[] @relation("R_refund_payout_attempts_refund_id")
+  rel_refund_payment_transaction_sources_refund_id RefundPaymentTransactionSource[] @relation("R_refund_payment_transaction_sources_refund_id")
   @@unique([id, currency])
   @@map("refunds")
+}
+
+ 
+model PaymentTransactionParticipantAllocation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_transaction_id String @db.Uuid
+  booking_id String @db.Uuid
+  booking_participant_id String @db.Uuid
+  payment_stage String @db.VarChar(16)
+  allocated_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  allocation_algorithm String @db.VarChar(64)
+  allocation_version Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_payment_transaction_id PaymentTransaction @relation("R_payment_transaction_participant_allocations_payment_transaction_id", fields: [payment_transaction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_id Booking @relation("R_payment_transaction_participant_allocations_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant @relation("R_payment_transaction_participant_allocations_booking_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_allocation_adjustments_allocation PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_allocation")
+  @@unique([payment_transaction_id, booking_participant_id])
+  @@unique([id, payment_transaction_id, booking_id, booking_participant_id, currency])
+  @@index([booking_id])
+  @@index([booking_participant_id])
+  @@map("payment_transaction_participant_allocations")
+}
+
+model PaymentAllocationAdjustment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adjustment_batch_id String @db.Uuid
+  booking_id String @db.Uuid
+  booking_participant_id String @db.Uuid
+  payment_transaction_id String @db.Uuid
+  allocation_id String @db.Uuid
+  amount_delta Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  source_reference String @db.VarChar(180)
+  reason String @db.Text
+  created_by_user_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_adjustment_batch_id IdempotencyRecord @relation("R_payment_allocation_adjustments_adjustment_batch_id", fields: [adjustment_batch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_id Booking @relation("R_payment_allocation_adjustments_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant @relation("R_payment_allocation_adjustments_booking_participant_id", fields: [booking_participant_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_transaction_id PaymentTransaction @relation("R_payment_allocation_adjustments_payment_transaction_id", fields: [payment_transaction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_allocation PaymentTransactionParticipantAllocation @relation("R_payment_allocation_adjustments_allocation", fields: [allocation_id, payment_transaction_id, booking_id, booking_participant_id, currency], references: [id, payment_transaction_id, booking_id, booking_participant_id, currency], onDelete: Restrict, onUpdate: Restrict)
+  rel_created_by_user_id User @relation("R_payment_allocation_adjustments_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([adjustment_batch_id, allocation_id])
+  @@index([adjustment_batch_id])
+  @@index([source_reference])
+  @@index([booking_id, booking_participant_id, created_at])
+  @@map("payment_allocation_adjustments")
+}
+
+model RefundPolicyCalculationSnapshot {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refund_policy_id String @db.Uuid
+  refund_policy_version Int
+  booking_id String @db.Uuid
+  booking_participant_id String @db.Uuid
+  departure_id String @db.Uuid
+  departure_at DateTime @db.Timestamptz(6)
+  cancellation_effective_at DateTime @db.Timestamptz(6)
+  policy_timezone String @db.VarChar(64)
+  days_before_departure Int
+  refund_percentage Decimal @db.Decimal(7, 4)
+  paid_share_amount Decimal @db.Decimal(14, 2)
+  eligible_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  calculated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_refund_policy_id RefundPolicy @relation("R_refund_policy_calculation_snapshots_refund_policy_id", fields: [refund_policy_id, refund_policy_version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_id Booking @relation("R_refund_policy_calculation_snapshots_booking_id", fields: [booking_id, departure_id], references: [id, departure_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant @relation("R_refund_policy_calculation_snapshots_booking_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_refunds_refund_policy_snapshot_id Refund[] @relation("R_refunds_refund_policy_snapshot_id")
+  @@unique([id, booking_participant_id, booking_id, currency])
+  @@index([booking_id, booking_participant_id])
+  @@map("refund_policy_calculation_snapshots")
+}
+
+model RefundPaymentTransactionSource {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refund_id String @db.Uuid
+  payment_transaction_id String @db.Uuid
+  source_amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_refund_id Refund @relation("R_refund_payment_transaction_sources_refund_id", fields: [refund_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_transaction_id PaymentTransaction @relation("R_refund_payment_transaction_sources_payment_transaction_id", fields: [payment_transaction_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([refund_id, payment_transaction_id])
+  @@index([payment_transaction_id])
+  @@map("refund_payment_transaction_sources")
 }
 
 model RefundPayout {
@@ -1365,7 +1473,9 @@ model RefundPolicy {
 
   rel_booking_refund_policy_snapshots_refund_policy_id BookingRefundPolicySnapshot[] @relation("R_booking_refund_policy_snapshots_refund_policy_id")
   rel_refund_policy_rules_refund_policy_id RefundPolicyRule[] @relation("R_refund_policy_rules_refund_policy_id")
+  rel_refund_policy_calculation_snapshots_refund_policy_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_refund_policy_id")
   @@unique([code, version])
+  @@unique([id, version])
   @@map("refund_policies")
 }
 
