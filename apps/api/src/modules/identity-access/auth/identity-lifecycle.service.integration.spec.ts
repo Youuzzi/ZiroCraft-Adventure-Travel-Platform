@@ -126,6 +126,49 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     expect(afterAccept[0]?.email_verified_at).not.toBeNull();
   }, 30_000);
 
+  it('resend and revoke invalidate old invitations and cancel queued encrypted messages', async () => {
+    const email = `m2b-resend-${randomUUID()}@example.invalid`;
+    const created = await first.createInvitation(
+      { email, displayName: 'M2B Resend User', reason: 'Initial staff invitation' },
+      `m2b-create-${randomUUID()}`,
+      actorId,
+      context(),
+    );
+    const initial = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+      SELECT o.id, o.payload FROM outbox_messages o
+      WHERE o.aggregate_id = ${created.id}::uuid AND o.event_type = 'IDENTITY_INVITATION_EMAIL'
+      ORDER BY o.created_at DESC LIMIT 1
+    `;
+    const initialToken = decryptPayload(initial[0]!.payload).token;
+
+    await first.resendInvitation(created.id, 'Replacement invitation requested', `m2b-resend-${randomUUID()}`, actorId, context());
+    const replacement = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope; status: string }>>`
+      SELECT id, payload, status FROM outbox_messages
+      WHERE aggregate_id = ${created.id}::uuid AND event_type = 'IDENTITY_INVITATION_EMAIL'
+      ORDER BY created_at DESC LIMIT 1
+    `;
+    const superseded = await firstDb.$queryRaw<Array<{ status: string; payload: unknown }>>`
+      SELECT status, payload FROM outbox_messages WHERE id = ${initial[0]!.id}::uuid
+    `;
+    expect(superseded[0]?.status).toBe('CANCELLED');
+    expect(superseded[0]?.payload).toEqual({ redacted: true, reason: 'SUPERSEDED' });
+    await expect(first.acceptInvitation(initialToken, 'InvitePassword#2026!', context())).rejects.toThrow();
+
+    const replacementToken = decryptPayload(replacement[0]!.payload).token;
+    await first.revokeInvitation(created.id, 'Invitation withdrawn by administrator', `m2b-revoke-${randomUUID()}`, actorId, context());
+    const revoked = await firstDb.$queryRaw<Array<{ revoked_at: Date | null }>>`
+      SELECT revoked_at FROM user_invitations
+      WHERE user_id = ${created.id}::uuid AND token_hash = encode(digest(${replacementToken}, 'sha256'), 'hex')
+    `;
+    expect(revoked[0]?.revoked_at).not.toBeNull();
+    await expect(first.acceptInvitation(replacementToken, 'InvitePassword#2026!', context())).rejects.toThrow();
+    const replacementOutbox = await firstDb.$queryRaw<Array<{ status: string; payload: unknown }>>`
+      SELECT status, payload FROM outbox_messages WHERE id = ${replacement[0]!.id}::uuid
+    `;
+    expect(replacementOutbox[0]?.status).toBe('CANCELLED');
+    expect(replacementOutbox[0]?.payload).toEqual({ redacted: true, reason: 'SUPERSEDED' });
+  }, 30_000);
+
   it('atomically resets password and revokes every session; concurrent replay has one winner', async () => {
     const email = `m2b-reset-${randomUUID()}@example.invalid`;
     const users = await firstDb.$queryRaw<Array<{ id: string }>>`
@@ -142,11 +185,24 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     `;
 
     await first.requestPasswordReset(email, context());
-    const deliveries = await firstDb.$queryRaw<Array<{ payload: IdentityDeliveryEnvelope }>>`
-      SELECT payload FROM outbox_messages
+    const firstDelivery = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+      SELECT id, payload FROM outbox_messages
       WHERE aggregate_id = ${userId}::uuid AND event_type = 'IDENTITY_PASSWORD_RESET_EMAIL'
       ORDER BY created_at DESC LIMIT 1
     `;
+    const firstToken = decryptPayload(firstDelivery[0]!.payload).token;
+    await first.requestPasswordReset(email, context());
+    const deliveries = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+      SELECT id, payload FROM outbox_messages
+      WHERE aggregate_id = ${userId}::uuid AND event_type = 'IDENTITY_PASSWORD_RESET_EMAIL'
+      ORDER BY created_at DESC LIMIT 1
+    `;
+    const supersededReset = await firstDb.$queryRaw<Array<{ status: string; payload: unknown }>>`
+      SELECT status, payload FROM outbox_messages WHERE id = ${firstDelivery[0]!.id}::uuid
+    `;
+    expect(supersededReset[0]?.status).toBe('CANCELLED');
+    expect(supersededReset[0]?.payload).toEqual({ redacted: true, reason: 'SUPERSEDED' });
+    await expect(first.confirmPasswordReset(firstToken, 'ResetPassword#2026!', context())).rejects.toThrow();
     const delivery = decryptPayload(deliveries[0]!.payload);
 
     await expect(first.confirmPasswordReset(delivery.token, 'ResetPassword#2026!', context('not-an-ip'))).rejects.toThrow();
@@ -259,6 +315,10 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       expect(deliveryRows[0]?.status).toBe('DELIVERED');
       expect(deliveryRows[0]?.provider_reference).toBe('m2b-test-provider-reference');
       expect(deliveryRows[0]?.attempt_status).toBe('SUCCEEDED');
+      const redacted = await firstDb.$queryRaw<Array<{ payload: unknown }>>`
+        SELECT payload FROM outbox_messages WHERE id = ${outbox.id}::uuid
+      `;
+      expect(redacted[0]?.payload).toEqual({ redacted: true, reason: 'DELIVERED' });
     } finally {
       worker?.onModuleDestroy();
       await new Promise<void>((resolve) => server.close(() => resolve()));
