@@ -47,6 +47,20 @@ export class MediaDeliveryService implements OnModuleDestroy {
         AND asset.storage_delete_reserved_at IS NULL
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
         AND asset.storage_object_version IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants required_thumbnail
+          WHERE required_thumbnail.media_asset_id = asset.id
+            AND required_thumbnail.profile = 'PUBLIC_THUMBNAIL'
+            AND required_thumbnail.source_object_version = asset.storage_object_version
+            AND required_thumbnail.source_checksum = asset.checksum
+        )
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants required_display
+          WHERE required_display.media_asset_id = asset.id
+            AND required_display.profile = 'PUBLIC_DISPLAY'
+            AND required_display.source_object_version = asset.storage_object_version
+            AND required_display.source_checksum = asset.checksum
+        )
       LIMIT 1
     `;
     return this.toPublicReference(rows[0], profile);
@@ -79,6 +93,20 @@ export class MediaDeliveryService implements OnModuleDestroy {
         AND asset.storage_delete_reserved_at IS NULL
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
         AND asset.storage_object_version IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants required_thumbnail
+          WHERE required_thumbnail.media_asset_id = asset.id
+            AND required_thumbnail.profile = 'PUBLIC_THUMBNAIL'
+            AND required_thumbnail.source_object_version = asset.storage_object_version
+            AND required_thumbnail.source_checksum = asset.checksum
+        )
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants required_display
+          WHERE required_display.media_asset_id = asset.id
+            AND required_display.profile = 'PUBLIC_DISPLAY'
+            AND required_display.source_object_version = asset.storage_object_version
+            AND required_display.source_checksum = asset.checksum
+        )
       LIMIT 1
     `;
     return this.toPublicReference(rows[0], profile);
@@ -110,6 +138,20 @@ export class MediaDeliveryService implements OnModuleDestroy {
         AND asset.storage_delete_reserved_at IS NULL
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
         AND asset.storage_object_version IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants required_thumbnail
+          WHERE required_thumbnail.media_asset_id = asset.id
+            AND required_thumbnail.profile = 'PUBLIC_THUMBNAIL'
+            AND required_thumbnail.source_object_version = asset.storage_object_version
+            AND required_thumbnail.source_checksum = asset.checksum
+        )
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants required_display
+          WHERE required_display.media_asset_id = asset.id
+            AND required_display.profile = 'PUBLIC_DISPLAY'
+            AND required_display.source_object_version = asset.storage_object_version
+            AND required_display.source_checksum = asset.checksum
+        )
       LIMIT 1
     `;
     return this.toPublicReference(rows[0], profile);
