@@ -7,6 +7,11 @@ DECLARE
   v_reversal uuid := gen_random_uuid();
   v_bad_source uuid := gen_random_uuid();
   v_bad_reversal uuid := gen_random_uuid();
+  v_duplicate_reversal uuid := gen_random_uuid();
+  v_reverse_of_reversal uuid := gen_random_uuid();
+  v_missing_idem uuid := gen_random_uuid();
+  v_idem5 uuid := gen_random_uuid();
+  v_idem6 uuid := gen_random_uuid();
   v_idem1 uuid := gen_random_uuid();
   v_idem2 uuid := gen_random_uuid();
   v_idem3 uuid := gen_random_uuid();
@@ -23,7 +28,9 @@ BEGIN
     (v_idem1, 'm3f:test', v_idem1::text, repeat('1',64), v_source),
     (v_idem2, 'm3f:test', v_idem2::text, repeat('2',64), v_reversal),
     (v_idem3, 'm3f:test', v_idem3::text, repeat('3',64), v_bad_source),
-    (v_idem4, 'm3f:test', v_idem4::text, repeat('4',64), v_bad_reversal);
+    (v_idem4, 'm3f:test', v_idem4::text, repeat('4',64), v_bad_reversal),
+    (v_idem5, 'm3f:test', v_idem5::text, repeat('5',64), v_duplicate_reversal),
+    (v_idem6, 'm3f:test', v_idem6::text, repeat('6',64), v_reverse_of_reversal);
 
   INSERT INTO finance_adjustments
     (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
@@ -54,6 +61,52 @@ BEGIN
     AND actor_type = 'HUMAN' AND actor_user_id = v_user;
   IF v_audits <> 2 THEN
     RAISE EXCEPTION 'M3F did not append exactly two HUMAN audit events';
+  END IF;
+
+  -- A source may be reversed only once, even with a different idempotency key.
+  BEGIN
+    INSERT INTO finance_adjustments
+      (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
+       reversal_of_adjustment_id, idempotency_record_id)
+    SELECT v_duplicate_reversal, reference_type, reference_id, -amount, currency,
+           'Duplicate full reversal fixture', v_user, id, v_idem5
+    FROM finance_adjustments WHERE id = v_source;
+    v_rejected := false;
+  EXCEPTION WHEN unique_violation THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'M3F accepted a second reversal for the same source';
+  END IF;
+
+  -- A reversal cannot itself be used as a new reversal source.
+  v_rejected := false;
+  BEGIN
+    INSERT INTO finance_adjustments
+      (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
+       reversal_of_adjustment_id, idempotency_record_id)
+    SELECT v_reverse_of_reversal, reference_type, reference_id, -amount, currency,
+           'Reverse a reversal fixture', v_user, id, v_idem6
+    FROM finance_adjustments WHERE id = v_reversal;
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'M3F accepted reversal of a reversal';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    INSERT INTO finance_adjustments
+      (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
+       reversal_of_adjustment_id, idempotency_record_id)
+    VALUES (v_missing_idem, 'BOOKING', gen_random_uuid(), 25.00, 'IDR',
+            'Missing idempotency fixture', v_user, NULL, NULL);
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'M3F accepted a new adjustment without idempotency provenance';
   END IF;
 
   INSERT INTO finance_adjustments
