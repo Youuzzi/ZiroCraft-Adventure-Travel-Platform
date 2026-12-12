@@ -16,7 +16,7 @@ export interface MediaUploadIntentInput {
   sizeBytes: number;
   checksumSha256: string;
 }
-interface NormalizedMediaUploadInput extends MediaUploadIntentInput {}
+type NormalizedMediaUploadInput = MediaUploadIntentInput;
 
 interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; }
 interface MediaAssetRow {
