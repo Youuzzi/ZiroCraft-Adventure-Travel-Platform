@@ -25,7 +25,8 @@ interface MediaVariantSource {
   storage_delete_started_at: Date | null;
   storage_deleted_at: Date | null;
 }
-interface ExistingVariant extends SafeImageVariant {
+interface ExistingVariant {
+  profile: SafeImageVariant['profile'];
   source_object_version: string;
   source_checksum: string;
   storage_key: string;
@@ -33,6 +34,8 @@ interface ExistingVariant extends SafeImageVariant {
   mime_type: SafeImageVariant['mimeType'];
   size_bytes: bigint;
   checksum: string;
+  width: number;
+  height: number;
 }
 
 function parseEvent(payload: unknown, aggregateId: string): string {
