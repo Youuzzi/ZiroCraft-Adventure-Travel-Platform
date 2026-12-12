@@ -23,6 +23,29 @@ BEGIN
     RAISE EXCEPTION 'FinanceAdjustment requires an actor- and result-bound idempotency record';
   END IF;
 
+  CASE NEW.reference_type
+    WHEN 'BOOKING' THEN
+      PERFORM 1 FROM bookings WHERE id = NEW.reference_id;
+    WHEN 'PAYMENT_TRANSACTION' THEN
+      PERFORM 1 FROM payment_transactions WHERE id = NEW.reference_id;
+    WHEN 'REFUND' THEN
+      PERFORM 1 FROM refunds WHERE id = NEW.reference_id;
+    WHEN 'REFUND_PAYOUT' THEN
+      PERFORM 1 FROM refund_payouts WHERE id = NEW.reference_id;
+    WHEN 'EXPENSE' THEN
+      PERFORM 1 FROM expenses WHERE id = NEW.reference_id;
+    WHEN 'PAYMENT_EXCEPTION' THEN
+      PERFORM 1 FROM payment_exceptions WHERE id = NEW.reference_id;
+    WHEN 'RECONCILIATION_RECORD' THEN
+      PERFORM 1 FROM reconciliation_records WHERE id = NEW.reference_id;
+    ELSE
+      RAISE EXCEPTION 'Unsupported FinanceAdjustment reference_type';
+  END CASE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'FinanceAdjustment reference does not exist in the current installation';
+  END IF;
+
   IF NEW.reversal_of_adjustment_id IS NOT NULL THEN
     SELECT * INTO source_row
     FROM finance_adjustments
