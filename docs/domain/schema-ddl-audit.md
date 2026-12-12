@@ -14,7 +14,7 @@
 | CHECK constraint | 198 (197 baseline main + 1 constraint scope eksekusi SG-003) |
 | Trigger buatan pengguna | 53 |
 | Scope template PRE_TRIP SG-003 | Ditolak oleh CHECK; hanya ON_TRIP/POST_TRIP |
-| Tabel roster Departure SG-004 | Belum dimigrasikan; kontrak roster sederhana sudah ditetapkan, migration persistence masih menunggu implementasi |
+| Tabel roster Departure SG-004 | Migration M2E tersedia pada PR #116 branch; belum merged ke main; API runtime belum dibuat |
 
 Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain merupakan kumpulan sumber untuk audit ini. [Rekonsiliasi Desain Schema](../implementation/schema-design-reconciliation-identity-and-roster.md) mencatat discrepancy yang diketahui dan migration target; dokumen tersebut tidak mengubah schema fisik saat ini. CI migration/catalog membuktikan database PostgreSQL 18.7 yang kosong dapat dimigrasikan dan constraint/index/trigger yang diperiksa tersedia. CI tidak membuktikan keamanan data production yang sudah terisi atau perilaku runtime.
 
@@ -23,7 +23,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 - Persistence checkout SG-001 telah digabung melalui PR #40: perluasan field peserta, Booker attestation, checkout context, participant slot, dan artefak unggahan sementara Restricted Evidence dari rancangan lama. Keputusan Owner 9 Desember menghapus upload KTP; artefak lama tidak boleh digunakan dan harus dibersihkan melalui migration additive sebelum runtime checkout.
 - Isolasi purpose media SG-008 telah digabung melalui PR #46: purpose MediaAsset, MediaAssetUploadIntent, allowlist lima purpose, target finansial bertipe, association-purpose guard, publication guard, dan financial claim satu kali.
 - Migration penutupan scope SG-003 `20261208100000_sg003_execution_checklist_scopes` menambahkan `operational_checklists_scope_v1_ck`. Migration gagal secara tertutup jika terdapat nilai scope legacy/tidak dikenal; migration tidak menghapus atau mengklasifikasikan ulang row secara diam-diam.
-- DepartureCrewRosterEntry SG-004 tetap menjadi kemampuan schema yang didefinisikan secara terpisah, tetapi migration persistence belum dibuat. Manifest peserta V1 diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat.
+- DepartureCrewRosterEntry SG-004 schema/migration is implemented on PR #116 branch: four RESTRICT FKs, nonblank role/version CHECKs, normalized expression uniqueness, and CrewProfile lookup index. It is not merged to main and API runtime remains pending. Manifest peserta V1 diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat.
 
 ## 3. Batas schema utama
 
@@ -341,3 +341,8 @@ PR #115 adds no new table, but changes the target branch inventory to **101 Pris
 M2D deterministically backfills all pre-existing BookingCancellationRequest rows to scope BOOKING because the prior schema had only Booking-level requests. It adds optional participant_id with composite participant_id+booking_id FK, one active Booking-scope request per Booking, one active Participant-scope request per participant, and a Booking-row lock guard preventing both scopes from being active together. BookingParticipant supports ACTIVE/CANCELLED/FORFEITED; new rows must start ACTIVE and terminal states cannot be reactivated or changed to the other terminal state.
 
 This PR is schema/constraint only. Cancellation review/refund execution and the H-3 forfeiture worker depend on M3A participant payment allocation ledger; no partial refund or forfeiture calculation is implemented ahead of that ledger. CI is pending on PR #115 exact head. Main remains unchanged and no production DB was migrated.
+
+
+## 18. M2E Departure crew roster schema branch — 12 Desember 2026
+
+PR #116 adds `departure_crew_roster_entries` as one additive table. Expected target catalog after M2E: 102 application tables/PK, 190 FK (32 composite), 123 non-primary unique indexes (25 partial/expression), 51 operational indexes, 198 CHECK constraints, and 56 user triggers. The normalized role index uses `(departure_id, crew_profile_id, lower(btrim(role_label)))`; CrewProfile is indexed for lifecycle locking. All four FKs are RESTRICT. CrewProfile ACTIVE validation and deactivation serialization remain application transaction responsibilities per SG-004 contract. No CrewAssignment handoff, confirmation state, overlap/buffer automation, or attendance workflow is introduced. PR #116 is Draft/Open/Unmerged and CI is pending.
