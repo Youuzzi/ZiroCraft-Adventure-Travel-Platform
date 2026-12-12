@@ -61,8 +61,10 @@ GRANT UPDATE (scan_status, scanned_at, scan_engine, scan_engine_version, scan_re
   ON media_assets TO media_scanner;
 GRANT UPDATE (visibility, public_delivery_blocked_at)
   ON media_assets TO media_delivery_manager;
-GRANT SELECT ON page_revision_media, site_configuration_revision_media, gallery_items,
-  travel_product_revision_media, product_media TO media_delivery_manager;
+GRANT SELECT ON page_revision_media, page_revisions, pages,
+  site_configuration_revision_media, site_configuration_revisions, site_configurations,
+  travel_product_revision_media, travel_product_revisions, travel_products,
+  gallery_items, product_media TO media_delivery_manager;
 GRANT SELECT, INSERT ON idempotency_records TO media_delivery_manager;
 GRANT INSERT ON outbox_messages, audit_events TO media_delivery_manager;
 GRANT UPDATE (storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at)
