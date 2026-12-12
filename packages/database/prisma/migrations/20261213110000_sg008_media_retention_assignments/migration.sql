@@ -68,6 +68,26 @@ BEGIN
 END;
 $func$;
 
+CREATE OR REPLACE FUNCTION guard_media_retention_subject_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  IF NOT (current_user = 'media_retention_manager'
+      OR pg_has_role(current_user, 'media_retention_manager', 'member')) THEN
+    RAISE EXCEPTION 'Retention subject creation requires the dedicated retention manager identity';
+  END IF;
+  IF NEW.subject_type IS DISTINCT FROM 'MEDIA_ASSET' THEN
+    RAISE EXCEPTION 'Only media asset retention subjects are supported by this lifecycle';
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER retention_subjects_insert_guard
+  BEFORE INSERT ON retention_subjects
+  FOR EACH ROW EXECUTE FUNCTION guard_media_retention_subject_insert();
+
 CREATE OR REPLACE FUNCTION guard_media_retention_assignment_immutable()
 RETURNS trigger
 LANGUAGE plpgsql
