@@ -11,6 +11,7 @@ interface MediaAssetRow {
   id: string; storage_key: string; original_filename: string; mime_type: string;
   size_bytes: bigint; checksum: string; purpose: string; visibility: string;
   scan_status: string; storage_object_version: string | null;
+  storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
 }
 interface LockedUpload { intent: UploadIntentRow; asset: MediaAssetRow; }
 
@@ -76,18 +77,23 @@ export class MediaRuntimeService {
         throw new ConflictException({ code: 'MEDIA_ASSET_OBJECT_VERSION_ALREADY_PINNED' });
       }
 
-      await tx.$executeRawUnsafe(
+      const pinned = await tx.$executeRawUnsafe(
         `UPDATE media_assets
          SET storage_object_version = $2
-         WHERE id = $1::uuid AND storage_object_version IS NULL`,
+         WHERE id = $1::uuid AND storage_object_version IS NULL
+           AND storage_delete_reserved_at IS NULL AND storage_delete_started_at IS NULL
+           AND storage_deleted_at IS NULL`,
         mediaAssetId, verified.objectVersion,
       );
-      await tx.$executeRawUnsafe(
+      if (pinned !== 1) throw new ConflictException({ code: 'MEDIA_ASSET_NOT_AVAILABLE_FOR_UPLOAD' });
+
+      const completed = await tx.$executeRawUnsafe(
         `UPDATE media_asset_upload_intents
          SET status = 'UPLOADED', uploaded_at = clock_timestamp(), updated_at = clock_timestamp()
          WHERE id = $1::uuid AND status = 'AUTHORIZED'`,
         current.intent.id,
       );
+      if (completed !== 1) throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_NOT_COMPLETABLE' });
       const deduplicationKey = 'media.asset.scan_requested:' + mediaAssetId + ':' + verified.objectVersion;
       await tx.$executeRawUnsafe(
         `INSERT INTO outbox_messages (
@@ -139,7 +145,8 @@ export class MediaRuntimeService {
 
     const assets = await tx.$queryRawUnsafe<MediaAssetRow[]>(
       `SELECT id, storage_key, original_filename, mime_type, size_bytes, checksum,
-              purpose, visibility, scan_status, storage_object_version
+              purpose, visibility, scan_status, storage_object_version,
+              storage_delete_reserved_at, storage_delete_started_at, storage_deleted_at
        FROM media_assets
        WHERE id = $1::uuid
        FOR UPDATE`,
@@ -162,6 +169,20 @@ export class MediaRuntimeService {
     }
     if (upload.intent.status === 'AUTHORIZED' && upload.asset.storage_object_version !== null) {
       throw new ConflictException({ code: 'MEDIA_ASSET_OBJECT_VERSION_ALREADY_PINNED' });
+    }
+    if (upload.asset.storage_delete_reserved_at !== null
+      || upload.asset.storage_delete_started_at !== null
+      || upload.asset.storage_deleted_at !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_STORAGE_DELETION_RESERVED' });
+    }
+    const sizeBytes = Number(upload.asset.size_bytes);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024
+      || !['image/jpeg', 'image/png'].includes(upload.asset.mime_type)
+      || !/^[a-f0-9]{64}$/i.test(upload.asset.checksum)) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_METADATA_INVALID' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.scan_status !== 'PENDING_SCAN') {
+      throw new ConflictException({ code: 'MEDIA_ASSET_SCAN_STATE_INVALID' });
     }
     if (upload.intent.status === 'UPLOADED' && upload.asset.storage_object_version === null) {
       throw new ConflictException({ code: 'MEDIA_ASSET_PINNED_VERSION_MISSING' });
