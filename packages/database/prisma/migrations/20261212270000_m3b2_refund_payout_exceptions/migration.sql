@@ -366,6 +366,34 @@ CREATE TRIGGER refund_payout_attempt_state_guard
   BEFORE UPDATE ON refund_payout_attempts
   FOR EACH ROW EXECUTE FUNCTION guard_refund_payout_attempt_state();
 
+ALTER TABLE refund_payout_attempts
+  ADD CONSTRAINT refund_payout_attempts_external_duplicate_shape_ck
+  CHECK (status <> 'EXTERNAL_DUPLICATE'
+    OR (payout_id IS NULL AND length(btrim(external_reference)) > 0));
+
+CREATE FUNCTION prevent_direct_external_duplicate_attempt_insert()
+RETURNS trigger LANGUAGE plpgsql AS $func$
+BEGIN
+  IF NEW.status = 'EXTERNAL_DUPLICATE' THEN
+    RAISE EXCEPTION 'EXTERNAL_DUPLICATE can only be reached from UNKNOWN after exception verification';
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+CREATE TRIGGER refund_payout_attempt_external_duplicate_insert_guard
+  BEFORE INSERT ON refund_payout_attempts
+  FOR EACH ROW EXECUTE FUNCTION prevent_direct_external_duplicate_attempt_insert();
+
+CREATE FUNCTION prevent_refund_payout_attempt_delete()
+RETURNS trigger LANGUAGE plpgsql AS $func$
+BEGIN
+  RAISE EXCEPTION 'RefundPayoutAttempt is append-only';
+END;
+$func$;
+CREATE TRIGGER refund_payout_attempts_no_delete
+  BEFORE DELETE ON refund_payout_attempts
+  FOR EACH ROW EXECUTE FUNCTION prevent_refund_payout_attempt_delete();
+
 INSERT INTO permissions(code, description)
 VALUES
   ('payment.refund.payout.exception.manage', 'Create and verify exceptional external refund transfers'),
