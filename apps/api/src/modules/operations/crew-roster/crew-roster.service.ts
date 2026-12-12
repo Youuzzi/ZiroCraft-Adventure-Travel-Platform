@@ -473,13 +473,13 @@ export class CrewRosterService {
     const record = existing[0];
     if (!record) {
       throw new ConflictException({
-        code: 'IDEMPOTENCY_RECORD_UNAVAILABLE',
+        code: 'IDEMPOTENCY_CONFLICT',
         message: 'The idempotency record could not be resolved; retry with the same key',
       });
     }
     if (record.request_hash !== hash) {
       throw new ConflictException({
-        code: 'IDEMPOTENCY_KEY_REUSED',
+        code: 'IDEMPOTENCY_CONFLICT',
         message: 'This Idempotency-Key was already used with a different request',
       });
     }
