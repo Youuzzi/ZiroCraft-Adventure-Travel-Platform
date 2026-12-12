@@ -15,6 +15,10 @@ DECLARE
   v_duplicate_reversal uuid := gen_random_uuid();
   v_reverse_of_reversal uuid := gen_random_uuid();
   v_missing_idem uuid := gen_random_uuid();
+  v_unsupported_type uuid := gen_random_uuid();
+  v_missing_reference uuid := gen_random_uuid();
+  v_idem7 uuid := gen_random_uuid();
+  v_idem8 uuid := gen_random_uuid();
   v_idem5 uuid := gen_random_uuid();
   v_idem6 uuid := gen_random_uuid();
   v_idem1 uuid := gen_random_uuid();
@@ -43,7 +47,9 @@ BEGIN
     (v_idem3, 'finance.adjustment.create:' || v_user::text, v_idem3::text, repeat('3',64), v_bad_source),
     (v_idem4, 'finance.adjustment.create:' || v_user::text, v_idem4::text, repeat('4',64), v_bad_reversal),
     (v_idem5, 'finance.adjustment.create:' || v_user::text, v_idem5::text, repeat('5',64), v_duplicate_reversal),
-    (v_idem6, 'finance.adjustment.create:' || v_user::text, v_idem6::text, repeat('6',64), v_reverse_of_reversal);
+    (v_idem6, 'finance.adjustment.create:' || v_user::text, v_idem6::text, repeat('6',64), v_reverse_of_reversal),
+    (v_idem7, 'finance.adjustment.create:' || v_user::text, v_idem7::text, repeat('7',64), v_unsupported_type),
+    (v_idem8, 'finance.adjustment.create:' || v_user::text, v_idem8::text, repeat('8',64), v_missing_reference);
 
   INSERT INTO finance_adjustments
     (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
@@ -123,6 +129,32 @@ BEGIN
   END;
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'M3F accepted a new adjustment without idempotency provenance';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    INSERT INTO finance_adjustments
+      (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
+    VALUES (v_unsupported_type, 'UNSUPPORTED_SOURCE', v_reference, 10.00, 'IDR',
+            'Unsupported reference type fixture', v_user, v_idem7);
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'M3F accepted an unsupported reference_type';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    INSERT INTO finance_adjustments
+      (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
+    VALUES (v_missing_reference, 'BOOKING', gen_random_uuid(), 10.00, 'IDR',
+            'Missing source reference fixture', v_user, v_idem8);
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'M3F accepted a reference_id absent from the allowed source table';
   END IF;
 
   INSERT INTO finance_adjustments
