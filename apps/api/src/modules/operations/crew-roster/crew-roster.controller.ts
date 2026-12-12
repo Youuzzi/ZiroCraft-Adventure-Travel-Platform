@@ -13,11 +13,11 @@ import {
 } from '@nestjs/common';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { auditRequestContext } from '../../../common/request-context.js';
-import { CurrentUser } from '../../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../../identity-access/auth/auth.types.js';
-import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
-import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
-import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
+import { CurrentUser } from '../../../identity-access/auth/current-user.decorator.js';
+import type { AuthenticatedUser } from '../../../identity-access/auth/auth.types.js';
+import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.js';
+import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
 import { CreateCrewRosterEntryDto } from './dto/create-crew-roster-entry.dto.js';
 import { UpdateCrewRosterEntryDto } from './dto/update-crew-roster-entry.dto.js';
 import { CrewRosterService } from './crew-roster.service.js';
