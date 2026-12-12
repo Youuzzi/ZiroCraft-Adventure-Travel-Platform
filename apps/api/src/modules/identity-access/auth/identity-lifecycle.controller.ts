@@ -23,6 +23,7 @@ import { RequirePermissions } from '../authorization/permissions.decorator.js';
 import { StepUpGuard } from '../authorization/step-up.guard.js';
 import { RequireStepUp } from '../authorization/step-up.decorator.js';
 import { RateLimitService } from '../security/rate-limit.service.js';
+import { CsrfGuard } from '../security/csrf.guard.js';
 import { IdentityLifecycleService } from './identity-lifecycle.service.js';
 import {
   AcceptIdentityInvitationDto,
@@ -42,7 +43,7 @@ export class IdentityLifecycleController {
   @Post('admin/users/invitations')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
   @RequirePermissions('identity.user.invite')
   @RequireStepUp(300)
   async createInvitation(
@@ -60,7 +61,7 @@ export class IdentityLifecycleController {
   @Post('admin/users/:userId/invitations/resend')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
   @RequirePermissions('identity.user.invite')
   @RequireStepUp(300)
   async resendInvitation(
@@ -79,7 +80,7 @@ export class IdentityLifecycleController {
   @Post('admin/users/:userId/invitations/revoke')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
   @RequirePermissions('identity.user.invite')
   @RequireStepUp(300)
   async revokeInvitation(
