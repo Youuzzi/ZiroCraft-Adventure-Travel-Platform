@@ -13,7 +13,7 @@ const verified = {
 };
 
 function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: string | null = null) {
-  const intent = { id: '33333333-3333-4333-8333-333333333333', status, expires_at: new Date(Date.now() + 60_000) };
+  const intent = { id: '33333333-3333-4333-8333-333333333333', status, expires_at: new Date(Date.now() + 60_000), is_expired: false };
   const asset = {
     id: mediaAssetId, storage_key: 'private/quarantine/asset-1', original_filename: 'photo.png',
     mime_type: 'image/png', size_bytes: 128n, checksum: 'a'.repeat(64),
