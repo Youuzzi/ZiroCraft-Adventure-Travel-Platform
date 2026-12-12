@@ -381,7 +381,7 @@ export class IdentityLifecycleService {
   ): Promise<void> {
     const rows = await tx.$queryRaw<Array<{ id: string }>>`
       UPDATE outbox_messages SET status = 'CANCELLED',
-        lease_owner = NULL, lease_until = NULL, processed_at = NOW()
+        lease_owner = NULL, lease_until = NULL
       WHERE aggregate_id = ${userId}::uuid AND event_type = ${eventType}
         AND status IN ('PENDING', 'RETRY_WAIT')
       RETURNING id
