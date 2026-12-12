@@ -18,6 +18,7 @@ function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: st
     id: mediaAssetId, storage_key: 'private/quarantine/asset-1', original_filename: 'photo.png',
     mime_type: 'image/png', size_bytes: 128n, checksum: 'a'.repeat(64),
     purpose, visibility: 'PRIVATE', scan_status: 'PENDING_SCAN', storage_object_version: objectVersion,
+    storage_delete_reserved_at: null, storage_delete_started_at: null, storage_deleted_at: null,
   };
   const query = vi.fn(async (sql: string) => sql.includes('media_asset_upload_intents') ? [intent] : [asset]);
   const execute = vi.fn(async () => 1);
