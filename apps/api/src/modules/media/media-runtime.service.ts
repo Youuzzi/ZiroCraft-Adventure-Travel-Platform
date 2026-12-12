@@ -252,11 +252,11 @@ export class MediaRuntimeService {
         `INSERT INTO outbox_messages (
            deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
          ) VALUES (
-           $1, 'media.asset.orphan_cleanup.requested.v1', 1, 'MEDIA_ASSET', $2::uuid,
+           $1, 'media.asset.cleanup_candidate.requested.v1', 1, 'MEDIA_ASSET', $2::uuid,
            jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
          )
          ON CONFLICT (deduplication_key) DO NOTHING`,
-        'media.asset.orphan_cleanup:' + creation.mediaAssetId, creation.mediaAssetId, creation.uploadIntentId,
+        'media.asset.cleanup_candidate:' + creation.mediaAssetId, creation.mediaAssetId, creation.uploadIntentId,
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'MEDIA_ASSET_UPLOAD_TARGET_FAILED',
