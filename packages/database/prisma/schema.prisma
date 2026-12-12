@@ -1462,7 +1462,7 @@ model DepartureCrewRosterEntry {
   rel_created_by_user_id User @relation("R_departure_crew_roster_entries_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_updated_by_user_id User @relation("R_departure_crew_roster_entries_updated_by_user_id", fields: [updated_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([crew_profile_id])
+  @@index([crew_profile_id], map: "departure_crew_roster_entries_crew_profile_idx")
   @@map("departure_crew_roster_entries")
 }
 
