@@ -1006,6 +1006,7 @@ model BookingParticipant {
 
   rel_departure_history_participants_participant_id DepartureHistoryParticipant[] @relation("R_departure_history_participants_participant_id")
   rel_restricted_evidence_records_participant_id RestrictedEvidenceRecord[] @relation("R_restricted_evidence_records_participant_id")
+  rel_booking_cancellation_requests_participant_id BookingCancellationRequest[] @relation("R_booking_cancellation_requests_participant_id")
   @@unique([participant_reference])
   @@unique([id, booking_id])
   @@map("booking_participants")
@@ -1131,6 +1132,8 @@ model BookingStatusHistory {
 model BookingCancellationRequest {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   booking_id String @db.Uuid
+  scope_type String @db.VarChar(24)
+  participant_id String? @db.Uuid
   requested_by_type String @db.VarChar(24)
   requested_by_user_id String? @db.Uuid
   reason_category String? @db.VarChar(40)
@@ -1145,6 +1148,7 @@ model BookingCancellationRequest {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_booking_id Booking @relation("R_booking_cancellation_requests_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_participant_id BookingParticipant? @relation("R_booking_cancellation_requests_participant_id", fields: [participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   rel_requested_by_user_id User? @relation("R_booking_cancellation_requests_requested_by_user_id", fields: [requested_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   rel_reviewed_by_user_id User? @relation("R_booking_cancellation_requests_reviewed_by_user_id", fields: [reviewed_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 

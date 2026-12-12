@@ -144,23 +144,23 @@ BEGIN
   IF primary_key_count <> 101 THEN
     RAISE EXCEPTION 'expected 101 primary keys after M2A, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 185 THEN
-    RAISE EXCEPTION 'expected 185 foreign keys after M2A, found %', foreign_key_count;
+  IF foreign_key_count <> 186 THEN
+    RAISE EXCEPTION 'expected 186 foreign keys after M2D, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 31 THEN
-    RAISE EXCEPTION 'expected 31 composite foreign keys after M1A/M1C, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count <> 32 THEN
+    RAISE EXCEPTION 'expected 32 composite foreign keys after M2D, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 121 THEN
-    RAISE EXCEPTION 'expected 121 non-primary unique indexes after M2A, found %', unique_index_count;
+  IF unique_index_count <> 122 THEN
+    RAISE EXCEPTION 'expected 122 non-primary unique indexes after M2D, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 23 THEN
-    RAISE EXCEPTION 'expected 23 partial/expression unique indexes after M2A, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 24 THEN
+    RAISE EXCEPTION 'expected 24 partial/expression unique indexes after M2D, found %', partial_or_expression_unique_count;
   END IF;
   IF operational_index_count <> 50 THEN
     RAISE EXCEPTION 'expected 50 operational indexes after M2A, found %', operational_index_count;
   END IF;
-  IF check_count <> 195 THEN
-    RAISE EXCEPTION 'expected 195 CHECK constraints after M2A, found %', check_count;
+  IF check_count <> 196 THEN
+    RAISE EXCEPTION 'expected 196 CHECK constraints after M2D, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 54 THEN
-    RAISE EXCEPTION 'expected 54 user triggers after M2A, found %', trigger_count;
+  IF trigger_count <> 56 THEN
+    RAISE EXCEPTION 'expected 56 user triggers after M2D, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -254,7 +254,8 @@ BEGIN
   END IF;
 
   IF to_regclass('public.capacity_allocations_one_active_per_booking_uq') IS NULL
-     OR to_regclass('public.booking_cancellation_requests_one_active_per_booking_uq') IS NULL
+     OR to_regclass('public.booking_cancellation_requests_active_booking_uq') IS NULL
+     OR to_regclass('public.booking_cancellation_requests_active_participant_uq') IS NULL
      OR to_regclass('public.page_revisions_one_draft_per_page_uq') IS NULL
      OR to_regclass('public.private_trip_offers_one_accepted_per_request_uq') IS NULL THEN
     RAISE EXCEPTION 'one or more critical partial unique indexes are missing';
@@ -310,6 +311,35 @@ BEGIN
       WHERE tgname = 'private_trip_requests_revoke_public_access_grant' AND NOT tgisinternal
     ) THEN
     RAISE EXCEPTION 'M2A public capability grant schema objects are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.booking_participants'::regclass
+      AND conname = 'booking_participants_status_ck'
+      AND pg_get_constraintdef(oid) ILIKE '%ACTIVE%'
+      AND pg_get_constraintdef(oid) ILIKE '%CANCELLED%'
+      AND pg_get_constraintdef(oid) ILIKE '%FORFEITED%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.booking_cancellation_requests'::regclass
+      AND conname = 'booking_cancellation_requests_scope_ck' AND contype = 'c'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.booking_cancellation_requests'::regclass
+      AND conname = 'booking_cancellation_requests_participant_booking_fkey'
+      AND contype = 'f' AND cardinality(conkey) = 2
+  ) OR to_regclass('public.booking_cancellation_requests_active_booking_uq') IS NULL
+    OR to_regclass('public.booking_cancellation_requests_active_participant_uq') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgname = 'booking_participants_lifecycle_guard' AND NOT tgisinternal
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgname = 'booking_cancellation_requests_scope_conflict_guard' AND NOT tgisinternal
+    ) THEN
+    RAISE EXCEPTION 'M2D participant lifecycle/cancellation scope schema objects are missing';
   END IF;
 
   IF NOT EXISTS (
