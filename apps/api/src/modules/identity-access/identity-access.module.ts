@@ -26,6 +26,6 @@ import { TotpService } from './security/totp.service.js';
     PermissionsGuard,
     StepUpGuard,
   ],
-  exports: [AuthService, SessionAuthGuard, PermissionsGuard],
+  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard],
 })
 export class IdentityAccessModule {}
