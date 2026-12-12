@@ -13,6 +13,16 @@ BEGIN
     RAISE EXCEPTION 'New FinanceAdjustment requires non-zero amount, reason, actor, and idempotency record';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM idempotency_records
+    WHERE id = NEW.idempotency_record_id
+      AND scope = 'finance.adjustment.create:' || NEW.created_by_user_id::text
+      AND response_reference = NEW.id
+  ) THEN
+    RAISE EXCEPTION 'FinanceAdjustment requires an actor- and result-bound idempotency record';
+  END IF;
+
   IF NEW.reversal_of_adjustment_id IS NOT NULL THEN
     SELECT * INTO source_row
     FROM finance_adjustments
