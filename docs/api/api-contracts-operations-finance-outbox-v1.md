@@ -2,7 +2,7 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
+> Status per 12 Desember 2026: dokumen ini tetap menjadi kontrak API canonical. Sebagian backend M2E, M3E, dan M3F sudah tersedia pada `main` setelah PR #128; keberadaan controller saja tidak membuktikan seluruh kontrak, resource scope, OpenAPI, Admin UI, atau concurrency acceptance sudah terpenuhi. Completion audit M2E/M3E/M3F dicatat pada PR #129. Endpoint lain dalam dokumen tetap berstatus rancangan sampai implementasi dan pengujiannya tersedia.
 
 ## 1. Prinsip
 
