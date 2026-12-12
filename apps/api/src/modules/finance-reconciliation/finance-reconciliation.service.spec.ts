@@ -48,7 +48,7 @@ describe('FinanceReconciliationService', () => {
 
     expect(result).toEqual(record);
     expect(execute).toHaveBeenCalledOnce();
-    expect(query.mock.calls.some(([sql]) => sql.includes('payment_transaction_id'))).toBe(true);
+    expect(execute.mock.calls.some(([sql]) => sql.includes('payment_transaction_id'))).toBe(true);
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
       expect.objectContaining({ action: 'FINANCE_RECONCILIATION_CREATED' }));
   });
