@@ -49,7 +49,7 @@ export class MediaStorageGateway {
     }
     for (const [name, value] of Object.entries(result.headers)) {
       if (!/^(content-type|content-md5|x-amz-[a-z0-9-]+|x-goog-[a-z0-9-]+|x-storage-[a-z0-9-]+)$/i.test(name)
-        || typeof value !== 'string' || value.length > 2000) {
+        || typeof value !== 'string' || value.length > 2000 || hasControlCharacters(value)) {
         throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
       }
     }
@@ -60,6 +60,8 @@ export class MediaStorageGateway {
     storageKey: string; expectedSizeBytes: number; expectedMimeType: string; expectedChecksumSha256: string;
   }): Promise<VerifiedMediaObject> {
     if (!Number.isInteger(input.expectedSizeBytes) || input.expectedSizeBytes < 1
+      || typeof input.expectedMimeType !== 'string' || input.expectedMimeType.length > 160
+      || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(input.expectedMimeType)
       || !/^[a-f0-9]{64}$/i.test(input.expectedChecksumSha256)) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_VERIFICATION_REQUEST' });
     }
@@ -67,7 +69,9 @@ export class MediaStorageGateway {
     if (typeof result.objectVersion !== 'string' || !result.objectVersion.trim() || result.objectVersion.length > 500
       || hasControlCharacters(result.objectVersion)
       || result.sizeBytes !== input.expectedSizeBytes
-      || result.mimeType?.toLowerCase() !== input.expectedMimeType.toLowerCase()
+      || typeof result.mimeType !== 'string' || result.mimeType.length > 160
+      || hasControlCharacters(result.mimeType)
+      || result.mimeType.toLowerCase() !== input.expectedMimeType.toLowerCase()
       || result.checksumSha256?.toLowerCase() !== input.expectedChecksumSha256.toLowerCase()) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' });
     }
@@ -162,8 +166,9 @@ export class MediaStorageGateway {
     }
     try {
       const url = new URL(value);
-      if (url.protocol !== 'https:' && !(process.env.NODE_ENV === 'test' && url.hostname === '127.0.0.1')) {
-        throw new Error('invalid protocol');
+      if ((url.protocol !== 'https:' && !(process.env.NODE_ENV === 'test' && url.hostname === '127.0.0.1'))
+        || url.username || url.password || url.hash) {
+        throw new Error('invalid target URL');
       }
     } catch {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
