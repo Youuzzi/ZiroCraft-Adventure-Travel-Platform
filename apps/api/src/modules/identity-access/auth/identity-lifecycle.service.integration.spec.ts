@@ -47,9 +47,10 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     firstDb = new PrismaService();
     secondDb = new PrismaService();
     await Promise.all([firstDb.$connect(), secondDb.$connect()]);
+    const actorEmail = `m2b-actor-${randomUUID()}@example.invalid`;
     const users = await firstDb.$queryRaw<Array<{ id: string }>>`
       INSERT INTO users (email, normalized_email, display_name, password_hash, status, email_verified_at)
-      VALUES (${`m2b-actor-${randomUUID()}@example.invalid`},
+      VALUES (${actorEmail},
               ${`m2b-actor-${randomUUID()}@example.invalid`},
               'M2B Integration Actor', '!', 'ACTIVE', NOW())
       RETURNING id
