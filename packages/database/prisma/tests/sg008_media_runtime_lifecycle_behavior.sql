@@ -27,6 +27,9 @@ INSERT INTO media_assets (
   'CMS_CONTENT', 'PUBLIC', 'PENDING_SCAN'
 );
 
+-- Store the fixture ID for role-switched PL/pgSQL assertions.
+SELECT set_config('sg008.test_asset_id', :'asset_id', false);
+
 -- The ordinary application identity may pin a server-verified version once.
 SET SESSION AUTHORIZATION media_runtime_app_test;
 UPDATE media_assets SET storage_object_version = 'provider-generation-0001' WHERE id = :'asset_id'::uuid;
@@ -51,9 +54,6 @@ BEGIN
 END;
 $app_guard$;
 RESET SESSION AUTHORIZATION;
-
--- Store the fixture ID in a transaction-local setting for role-switched assertions.
-SELECT set_config('sg008.test_asset_id', :'asset_id', false);
 
 SET SESSION AUTHORIZATION media_scanner;
 UPDATE media_assets
