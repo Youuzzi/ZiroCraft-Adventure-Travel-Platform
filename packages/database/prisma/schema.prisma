@@ -395,6 +395,7 @@ model MediaAsset {
   @@index([purpose, scan_status, visibility], map: "media_assets_purpose_scan_visibility_idx")
   @@map("media_assets")
   rel_payment_exception_resolutions_proof_media_asset_id PaymentExceptionResolution[] @relation("R_payment_exception_resolutions_proof_media_asset_id")
+  rel_refund_payout_exceptions_proof_media_asset_id RefundPayoutException[] @relation("R_refund_payout_exceptions_proof_media_asset_id")
 }
 
 model GalleryAlbum {
@@ -1460,7 +1461,6 @@ model RefundPayout {
   rel_recorded_by_user_id User? @relation("R_refund_payouts_recorded_by_user_id", fields: [recorded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   rel_refund_payout_attempts_payout_id RefundPayoutAttempt? @relation("R_refund_payout_attempts_payout_id")
-  rel_refund_payout_exceptions_proof_media_asset_id RefundPayoutException[] @relation("R_refund_payout_exceptions_proof_media_asset_id")
   @@unique([refund_id, payout_sequence])
   @@unique([refund_id], map: "refund_payouts_one_success_per_refund_uq")
   @@unique([id, refund_id, currency])
