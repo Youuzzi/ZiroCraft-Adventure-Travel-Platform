@@ -77,7 +77,7 @@ function setupCreation(replay = false, storedHash?: string) {
     createUploadTarget: vi.fn(async () => uploadTarget),
     verifyUploadedObject: vi.fn(async () => verified),
   } as unknown as MediaStorageGateway;
-  return { service: new MediaRuntimeService(prisma, audit, storage), query, execute, audit, storage, requestHash };
+  return { service: new MediaRuntimeService(prisma, audit, storage), prisma, query, execute, audit, storage, requestHash };
 }
 
 describe('MediaRuntimeService.createCmsUploadIntent', () => {
