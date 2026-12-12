@@ -6,11 +6,16 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_runtime_app_test') THEN
     CREATE ROLE media_runtime_app_test NOLOGIN;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_runtime_visibility_probe') THEN
+    CREATE ROLE media_runtime_visibility_probe NOLOGIN;
+  END IF;
 END;
 $roles$;
 
 GRANT SELECT ON media_assets TO media_runtime_app_test, media_scanner, media_delivery_manager, media_cleanup_worker;
 GRANT UPDATE (storage_object_version) ON media_assets TO media_runtime_app_test;
+GRANT SELECT ON media_assets TO media_runtime_visibility_probe;
+GRANT UPDATE (visibility) ON media_assets TO media_runtime_visibility_probe;
 GRANT UPDATE (scan_status, scanned_at, scan_engine, scan_engine_version, scan_result_code, public_delivery_blocked_at)
   ON media_assets TO media_scanner;
 GRANT UPDATE (visibility, public_delivery_blocked_at) ON media_assets TO media_delivery_manager;
@@ -166,6 +171,21 @@ RESET SESSION AUTHORIZATION;
 
 SET SESSION AUTHORIZATION media_delivery_manager;
 UPDATE media_assets SET public_delivery_blocked_at = NULL WHERE id = :'asset_id'::uuid;
+RESET SESSION AUTHORIZATION;
+
+-- Even a role with the column privilege cannot bypass the database identity guard.
+SET SESSION AUTHORIZATION media_runtime_visibility_probe;
+DO $visibility_trigger_guard$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_assets SET visibility = 'PUBLIC'
+    WHERE id = current_setting('sg008.clean_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Visibility trigger accepted a non-delivery identity'; END IF;
+END;
+$visibility_trigger_guard$;
 RESET SESSION AUTHORIZATION;
 
 -- Only the delivery-manager database identity can promote a CLEAN, pinned asset.
