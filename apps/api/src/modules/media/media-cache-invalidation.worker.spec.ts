@@ -24,6 +24,7 @@ function setup(options: {
   messages?: TestMessage[];
   pageAssets?: Array<{ media_asset_id: string }>;
   siteAssets?: Array<{ media_asset_id: string }>;
+  catalogAssets?: Array<{ media_asset_id: string }>;
   variantVersions?: typeof versions;
 } = {}) {
   const messages = options.messages ?? [approvedMessage];
@@ -33,6 +34,7 @@ function setup(options: {
     if (sql.includes('FROM media_asset_variants')) return options.variantVersions ?? versions;
     if (sql.includes('FROM page_revision_media')) return options.pageAssets ?? [{ media_asset_id: assetId }, { media_asset_id: assetId2 }];
     if (sql.includes('FROM site_configuration_revision_media')) return options.siteAssets ?? [];
+    if (sql.includes('FROM travel_product_revision_media')) return options.catalogAssets ?? [{ media_asset_id: assetId }];
     if (sql.includes('FROM outbox_messages')) return [{ id: approvedMessage.id }];
     return [];
   });
@@ -97,6 +99,23 @@ describe('MediaCacheInvalidationWorker', () => {
     expect(gateway.invalidateMediaAsset).toHaveBeenCalledTimes(2);
     expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId }));
     expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId2 }));
+    await worker.onModuleDestroy();
+  });
+
+  it('resolves all revision-associated assets for Catalog TravelProduct publication lifecycle events', async () => {
+    configure();
+    const message: TestMessage = {
+      ...approvedMessage, aggregate_type: 'TRAVEL_PRODUCT',
+      aggregate_id: '44444444-4444-4444-8444-444444444444',
+      event_type: 'catalog.travel_product.unpublished.v1',
+      payload: { revisionId: '55555555-5555-4555-8555-555555555555' },
+    };
+    const { worker, gateway, query } = setup({ messages: [message] });
+
+    await worker.onModuleInit();
+
+    expect(query.mock.calls.some(call => call[0].join(' ').includes('travel_product_revision_media'))).toBe(true);
+    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId }));
     await worker.onModuleDestroy();
   });
 
