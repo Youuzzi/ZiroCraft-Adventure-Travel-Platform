@@ -42,7 +42,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-Baseline `main` tetap 100 Prisma models/tables dan delapan migration. Branch integrasi PR #128 memuat 110 Prisma models/tables dan 14 migration: M1A–M1D, M2G, M2A, M2D, M2E (roster + Crew Profile Admin), M3A, M3B + state guards, M3E, dan M3F. PR #128 exact head `c2cc1a0c978fcce5e17966440c5c099a9a43d465` lulus CI #48966882470; validasi mencakup Rush install, Prisma validate/generate, seluruh migrasi PostgreSQL, catalog/behavior checks, lint, build, typecheck, dan test. PR #128 masih Draft/Open/Unmerged; `main` belum berubah. Ini membuktikan clean migration/test path, bukan populated production DB, provider integration, atau kesiapan deployment. Core hanya memodelkan kebutuhan bisnis yang memerlukan dukungan sistem. Konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN; manifest dibaca dari Booking CONFIRMED dan CapacityAllocation. Keputusan bisnis yang belum final tetap berupa policy/configuration.
+`main` setelah PR #128 memuat 110 Prisma models/tables dan 14 migrations. M1A–M1D, M2G, M2A, M2D, M2E, M3A, M3B, M3E, dan M3F sudah terintegrasi. CI pasca-merge #48969493535 SUCCESS pada merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`. PR #129 berisi perbaikan hasil completion audit M2E/M3E/M3F. CI clean migration/catalog/behavior tidak membuktikan populated production DB, provider integration, atau kesiapan deployment. Core hanya memodelkan kebutuhan bisnis yang memerlukan dukungan sistem. Konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN; manifest dibaca dari Booking CONFIRMED dan CapacityAllocation. Keputusan bisnis yang belum final tetap berupa policy/configuration.
 
 ## Local development
 
