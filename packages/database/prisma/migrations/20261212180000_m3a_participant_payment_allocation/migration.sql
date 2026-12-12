@@ -1,9 +1,6 @@
 -- M3A: immutable participant payment allocations and participant-scoped refund sources.
 -- No historical allocation or participant attribution is inferred by this migration.
 
-ALTER TABLE bookings
-  ADD CONSTRAINT bookings_id_departure_id_key UNIQUE (id, departure_id);
-
 ALTER TABLE refund_policies
   ADD CONSTRAINT refund_policies_id_version_key UNIQUE (id, version);
 
@@ -175,9 +172,11 @@ CREATE TABLE refund_policy_calculation_snapshots (
     FOREIGN KEY (refund_policy_id, refund_policy_version)
     REFERENCES refund_policies(id, version)
     ON UPDATE RESTRICT ON DELETE RESTRICT,
-  CONSTRAINT refund_policy_calculation_snapshots_booking_departure_fkey
-    FOREIGN KEY (booking_id, departure_id)
-    REFERENCES bookings(id, departure_id)
+  CONSTRAINT refund_policy_calculation_snapshots_booking_fkey
+    FOREIGN KEY (booking_id) REFERENCES bookings(id)
+    ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CONSTRAINT refund_policy_calculation_snapshots_departure_fkey
+    FOREIGN KEY (departure_id) REFERENCES departures(id)
     ON UPDATE RESTRICT ON DELETE RESTRICT,
   CONSTRAINT refund_policy_calculation_snapshots_participant_booking_fkey
     FOREIGN KEY (booking_participant_id, booking_id)
