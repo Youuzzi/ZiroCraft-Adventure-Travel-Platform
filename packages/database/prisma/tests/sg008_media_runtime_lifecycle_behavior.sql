@@ -59,6 +59,7 @@ BEGIN
      OR NOT has_table_privilege('media_cache_invalidation', 'media_asset_variants', 'SELECT')
      OR NOT has_table_privilege('media_cache_invalidation', 'page_revision_media', 'SELECT')
      OR NOT has_table_privilege('media_cache_invalidation', 'site_configuration_revision_media', 'SELECT')
+     OR NOT has_table_privilege('media_cache_invalidation', 'travel_product_revision_media', 'SELECT')
      OR NOT has_table_privilege('media_cache_invalidation', 'audit_events', 'INSERT')
      OR has_table_privilege('media_cache_invalidation', 'media_assets', 'UPDATE')
      OR has_table_privilege('media_cache_invalidation', 'outbox_messages', 'INSERT') THEN
