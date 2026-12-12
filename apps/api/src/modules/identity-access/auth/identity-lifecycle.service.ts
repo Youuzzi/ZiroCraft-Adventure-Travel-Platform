@@ -122,7 +122,7 @@ export class IdentityLifecycleService {
     return this.prisma.$transaction(async (tx) => {
       await this.lockIdempotency(tx, scope, idempotencyKey);
       const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
-      if (replay) return this.readUser(tx, replay.response_reference);
+      if (replay) return this.readInvitation(tx, replay.response_reference);
       const users = await tx.$queryRaw<IdentityUserRow[]>\`
         SELECT id, email, normalized_email, display_name, status
         FROM users WHERE id = ${userId}::uuid FOR UPDATE
@@ -302,7 +302,7 @@ export class IdentityLifecycleService {
     return { id: invitationId, expiresAt };
   }
 
-  private async enqueueIdentityEmail(tx: any, userId: string, email: string, template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET', token: string, expiresAt: Date) {
+  private async enqueueIdentityEmail(tx: IdentityTransaction, userId: string, email: string, template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET', token: string, expiresAt: Date) {
     const envelope = sealIdentityDeliveryPayload({ recipient: email, template, token, expiresAt: expiresAt.toISOString() });
     const outboxId = randomUUID();
     const eventType = template === 'IDENTITY_INVITATION' ? 'IDENTITY_INVITATION_EMAIL' : 'IDENTITY_PASSWORD_RESET_EMAIL';
@@ -336,10 +336,10 @@ export class IdentityLifecycleService {
     if (key.length !== 32) throw new Error('RATE_LIMIT_HMAC_KEY must be a base64-encoded 32-byte key');
     return key;
   }
-  private async lockIdempotency(tx: any, scope: string, key: string): Promise<void> {
+  private async lockIdempotency(tx: IdentityTransaction, scope: string, key: string): Promise<void> {
     await tx.$queryRaw\`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))\`;
   }
-  private async findIdempotency(tx: any, scope: string, key: string, requestHash: string): Promise<IdempotencyRow | null> {
+  private async findIdempotency(tx: IdentityTransaction, scope: string, key: string, requestHash: string): Promise<IdempotencyRow | null> {
     const rows = await tx.$queryRaw<IdempotencyRow[]>\`
       SELECT request_hash, response_reference FROM idempotency_records
       WHERE scope = ${scope} AND idempotency_key = ${key} AND (expires_at IS NULL OR expires_at > NOW())
@@ -351,13 +351,13 @@ export class IdentityLifecycleService {
     }
     return rows[0];
   }
-  private async saveIdempotency(tx: any, scope: string, key: string, requestHash: string, reference: string): Promise<void> {
+  private async saveIdempotency(tx: IdentityTransaction, scope: string, key: string, requestHash: string, reference: string): Promise<void> {
     await tx.$executeRaw\`
       INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference)
       VALUES (${scope}, ${key}, ${requestHash}, ${reference}::uuid)
     \`;
   }
-  private async readUser(tx: any, id: string) {
+  private async readUser(tx: IdentityTransaction, id: string) {
     const rows = await tx.$queryRaw<IdentityUserRow[]>\`
       SELECT id, email, normalized_email, display_name, status FROM users WHERE id = ${id}::uuid
     \`;
