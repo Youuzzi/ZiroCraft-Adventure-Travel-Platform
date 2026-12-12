@@ -26,12 +26,14 @@ const asset = {
   storage_deleted_at: null,
 };
 
-function setup(scannerResult = {
-  status: 'CLEAN' as const, engine: 'scanner-adapter', engineVersion: '1.2.3', resultCode: 'NO_THREATS',
-}) {
+function setup(
+  scannerResult = { status: 'CLEAN' as const, engine: 'scanner-adapter', engineVersion: '1.2.3', resultCode: 'NO_THREATS' },
+  eventPayload: unknown = message.payload,
+  attemptCount = 1,
+) {
   const query = vi.fn(async (strings: TemplateStringsArray) => {
     const sql = strings.join(' ');
-    if (sql.includes('WITH candidates')) return [message];
+    if (sql.includes('WITH candidates')) return [{ ...message, payload: eventPayload, attempt_count: attemptCount }];
     if (sql.includes('FROM media_assets')) return [asset];
     if (sql.includes('FROM outbox_messages')) return [{ id: message.id }];
     return [];
@@ -94,6 +96,23 @@ describe('MediaScanWorker', () => {
 
     expect(execute).toHaveBeenCalledOnce();
     expect(execute.mock.calls[0]?.[0]).toBeDefined();
+    await worker.onModuleDestroy();
+  });
+
+  it('dead-letters malformed scan events without calling the scanner', async () => {
+    vi.stubEnv('MEDIA_SCANNER_DATABASE_URL', 'postgresql://media_scanner:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
+    vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'ci-scanner-key');
+    const { worker, scanner, audit, execute } = setup(undefined, { mediaAssetId, unexpected: true });
+
+    await worker.onModuleInit();
+
+    expect(scanner.scanObject).not.toHaveBeenCalled();
+    expect(execute).toHaveBeenCalledOnce();
+    expect(execute.mock.calls[0]).toContain('DEAD_LETTER');
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'MEDIA_ASSET_SCAN_DEAD_LETTERED', outcome: 'FAILED',
+    }));
     await worker.onModuleDestroy();
   });
 
