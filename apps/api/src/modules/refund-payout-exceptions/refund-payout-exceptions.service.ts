@@ -49,27 +49,37 @@ export class RefundPayoutExceptionsService {
     private readonly storage: RefundProofStorageGateway,
   ) {}
 
-  async list(refundId: string, limit = 50, offset = 0) {
-    const refunds = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
-      'SELECT id FROM refunds WHERE id = $1::uuid', refundId,
-    );
-    if (!refunds[0]) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
+  async list(refundId: string, limit = 50, offset = 0, actor: string, ctx: AuditRequestContext) {
     const safeLimit = Math.min(Math.max(Number.isInteger(limit) ? limit : 50, 1), 100);
     const safeOffset = Math.max(Number.isInteger(offset) ? offset : 0, 0);
-    return this.prisma.$queryRawUnsafe(
-      `SELECT id, refund_id AS "refundId", payout_attempt_id AS "payoutAttemptId",
-              external_provider AS "externalProvider",
-              settlement_account_reference AS "settlementAccountReference",
-              external_transfer_reference AS "externalTransferReference",
-              amount::text AS amount, currency, transferred_at AS "transferredAt",
-              proof_media_asset_id AS "proofMediaAssetId", status, reason,
-              recorded_by_user_id AS "recordedByUserId",
-              verified_by_user_id AS "verifiedByUserId", verified_at AS "verifiedAt",
-              created_at AS "createdAt"
-       FROM refund_payout_exceptions WHERE refund_id = $1::uuid
-       ORDER BY created_at DESC, id LIMIT $2 OFFSET $3`,
-      refundId, safeLimit, safeOffset,
-    );
+    return this.prisma.$transaction(async tx => {
+      const refunds = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT id FROM refunds WHERE id = $1::uuid', refundId,
+      );
+      if (!refunds[0]) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
+      const rows = await tx.$queryRawUnsafe(
+        `SELECT id, refund_id AS "refundId", payout_attempt_id AS "payoutAttemptId",
+                external_provider AS "externalProvider",
+                ('****' || RIGHT(settlement_account_reference, 4)) AS "settlementAccountReference",
+                ('****' || RIGHT(external_transfer_reference, 4)) AS "externalTransferReference",
+                amount::text AS amount, currency, transferred_at AS "transferredAt",
+                proof_media_asset_id AS "proofMediaAssetId", status, reason,
+                recorded_by_user_id AS "recordedByUserId",
+                verified_by_user_id AS "verifiedByUserId", verified_at AS "verifiedAt",
+                created_at AS "createdAt"
+         FROM refund_payout_exceptions WHERE refund_id = $1::uuid
+         ORDER BY created_at DESC, id LIMIT $2 OFFSET $3`,
+        refundId, safeLimit, safeOffset,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'REFUND_PAYOUT_EXCEPTION_LIST_READ',
+        entityType: 'REFUND', entityId: refundId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Read masked refund payout exception metadata',
+        metadata: { limit: safeLimit, offset: safeOffset, returnedCount: Array.isArray(rows) ? rows.length : 0, masked: true },
+      });
+      return rows;
+    });
   }
 
   async create(
