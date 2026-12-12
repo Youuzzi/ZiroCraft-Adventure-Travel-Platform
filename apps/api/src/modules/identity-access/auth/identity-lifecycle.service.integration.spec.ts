@@ -221,6 +221,11 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       `;
       const outbox = outboxRows[0]!;
       const expectedPayload = decryptPayload(outbox.payload);
+      await firstDb.$executeRaw`
+        UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW()
+        WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
+          AND id <> ${outbox.id}::uuid AND status IN ('PENDING', 'RETRY')
+      `;
 
       worker = new IdentityEmailDeliveryWorker(firstDb);
       worker.onModuleInit();
