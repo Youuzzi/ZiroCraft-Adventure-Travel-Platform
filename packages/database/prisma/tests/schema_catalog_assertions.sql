@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 109 THEN
-    RAISE EXCEPTION 'expected 109 application tables after M3B, found %', table_count;
+  IF table_count <> 110 THEN
+    RAISE EXCEPTION 'expected 110 application tables after M2E/M3F, found %', table_count;
   END IF;
-  IF primary_key_count <> 109 THEN
-    RAISE EXCEPTION 'expected 109 primary keys after M3B, found %', primary_key_count;
+  IF primary_key_count <> 110 THEN
+    RAISE EXCEPTION 'expected 110 primary keys after M2E/M3F, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 219 THEN
-    RAISE EXCEPTION 'expected 219 foreign keys after M3B, found %', foreign_key_count;
+  IF foreign_key_count <> 226 THEN
+    RAISE EXCEPTION 'expected 226 foreign keys after M2E/M3F, found %', foreign_key_count;
   END IF;
   IF composite_foreign_key_count <> 47 THEN
     RAISE EXCEPTION 'expected 47 composite foreign keys after M3B, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 143 THEN
-    RAISE EXCEPTION 'expected 143 non-primary unique indexes after M3B, found %', unique_index_count;
+  IF unique_index_count <> 146 THEN
+    RAISE EXCEPTION 'expected 146 non-primary unique indexes after M2E/M3F, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 26 THEN
-    RAISE EXCEPTION 'expected 26 partial/expression unique indexes after M3B, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 28 THEN
+    RAISE EXCEPTION 'expected 28 partial/expression unique indexes after M2E/M3F, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 61 THEN
-    RAISE EXCEPTION 'expected 61 operational indexes after M3B, found %', operational_index_count;
+  IF operational_index_count <> 63 THEN
+    RAISE EXCEPTION 'expected 63 operational indexes after M2E/M3F, found %', operational_index_count;
   END IF;
-  IF check_count <> 223 THEN
-    RAISE EXCEPTION 'expected 223 CHECK constraints after M3B, found %', check_count;
+  IF check_count <> 228 THEN
+    RAISE EXCEPTION 'expected 228 CHECK constraints after M2E/M3F, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 78 THEN
-    RAISE EXCEPTION 'expected 78 user triggers after M3B, found %', trigger_count;
+  IF trigger_count <> 79 THEN
+    RAISE EXCEPTION 'expected 79 user triggers after M2E/M3F, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -449,6 +449,33 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_applications_amount_ceiling_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_resolutions_amount_ceiling_guard' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'M3B PaymentException schema objects or integrity guards are missing';
+  END IF;
+
+  IF to_regclass('public.departure_crew_roster_entries') IS NULL
+     OR to_regclass('public.departure_crew_roster_entries_normalized_role_uq') IS NULL
+     OR to_regclass('public.departure_crew_roster_entries_crew_profile_idx') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'crew_profiles_version_ck' AND contype = 'c')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'departure_crew_roster_entries_version_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'M2E Departure crew roster/CrewProfile schema objects are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'expenses' AND column_name = 'void_provenance_status'
+  ) OR to_regclass('public.expenses_voided_by_user_idx') IS NULL
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'expenses_void_lifecycle_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'M3E Expense void provenance schema or lifecycle trigger is missing';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'finance_adjustments_append_only' AND NOT tgisinternal)
+     OR to_regclass('public.finance_adjustments_one_reversal_per_adjustment_uq') IS NULL
+     OR to_regclass('public.finance_adjustments_idempotency_record_uq') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'finance_adjustments'
+         AND column_name = 'reversal_of_adjustment_id'
+     ) THEN
+    RAISE EXCEPTION 'M3F FinanceAdjustment reversal/idempotency objects are missing';
   END IF;
 
   RAISE NOTICE 'Schema catalog assertions passed: tables %, PK %, FK %, composite FK %, unique indexes %, partial/expression unique %, operational indexes %, CHECK %, triggers %',
