@@ -44,7 +44,7 @@ describe('FinanceAdjustmentService', () => {
     const { service, execute } = setup(sql => {
       if (sql.includes('FROM idempotency_records')) return [];
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-id' }];
-      if (sql.includes('FROM finance_adjustments')) return [source];
+      if (sql.includes('FROM finance_adjustments') && sql.includes('FOR UPDATE')) return [source];
       return [{
         id: '44444444-4444-4444-8444-444444444444',
         reference_type: 'BOOKING', reference_id: referenceId,
