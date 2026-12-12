@@ -76,7 +76,8 @@ GRANT SELECT ON media_assets, page_revision_media, page_revisions, pages,
   travel_product_revision_media, travel_product_revisions, travel_products
   TO media_public_delivery;
 GRANT SELECT ON page_revision_media, page_revisions,
-  site_configuration_revision_media, site_configuration_revisions TO media_cache_invalidation;
+  site_configuration_revision_media, site_configuration_revisions,
+  travel_product_revision_media, travel_product_revisions, travel_products TO media_cache_invalidation;
 GRANT SELECT ON outbox_messages TO media_cache_invalidation;
 GRANT UPDATE (status, available_at, lease_owner, lease_until, attempt_count, last_error, processed_at, dead_lettered_at)
   ON outbox_messages TO media_cache_invalidation;
