@@ -41,14 +41,18 @@ LANGUAGE plpgsql
 AS $func$
 DECLARE
   policy data_retention_policies%ROWTYPE;
+  subject_type_value retention_subjects.subject_type%TYPE;
   manager_actor BOOLEAN := current_user = 'media_retention_manager'
     OR pg_has_role(current_user, 'media_retention_manager', 'member');
 BEGIN
   IF NOT manager_actor THEN
     RAISE EXCEPTION 'Retention assignment requires the dedicated retention manager identity';
   END IF;
-  IF NEW.subject_type IS DISTINCT FROM 'MEDIA_ASSET' THEN
-    RAISE EXCEPTION 'Only media asset retention subjects are supported by this lifecycle';
+  SELECT subject_type INTO subject_type_value
+  FROM retention_subjects
+  WHERE id = NEW.retention_subject_id;
+  IF NOT FOUND OR subject_type_value IS DISTINCT FROM 'MEDIA_ASSET' THEN
+    RAISE EXCEPTION 'Retention assignment requires an existing MEDIA_ASSET subject';
   END IF;
   SELECT * INTO policy
   FROM data_retention_policies
