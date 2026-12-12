@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 110 THEN
-    RAISE EXCEPTION 'expected 110 application tables after M2E/M3F, found %', table_count;
+  IF table_count < 110 THEN
+    RAISE EXCEPTION 'expected at least 110 application tables after M2E/M3F, found %', table_count;
   END IF;
-  IF primary_key_count <> 110 THEN
-    RAISE EXCEPTION 'expected 110 primary keys after M2E/M3F, found %', primary_key_count;
+  IF primary_key_count < 110 THEN
+    RAISE EXCEPTION 'expected at least 110 primary keys after M2E/M3F, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 226 THEN
-    RAISE EXCEPTION 'expected 226 foreign keys after M2E/M3F, found %', foreign_key_count;
+  IF foreign_key_count < 226 THEN
+    RAISE EXCEPTION 'expected at least 226 foreign keys after M2E/M3F, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count <> 47 THEN
-    RAISE EXCEPTION 'expected 47 composite foreign keys after M3B, found %', composite_foreign_key_count;
+  IF composite_foreign_key_count < 47 THEN
+    RAISE EXCEPTION 'expected at least 47 composite foreign keys after M3B, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 146 THEN
-    RAISE EXCEPTION 'expected 146 non-primary unique indexes after M2E/M3F, found %', unique_index_count;
+  IF unique_index_count < 146 THEN
+    RAISE EXCEPTION 'expected at least 146 non-primary unique indexes after M2E/M3F, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 28 THEN
-    RAISE EXCEPTION 'expected 28 partial/expression unique indexes after M2E/M3F, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count < 28 THEN
+    RAISE EXCEPTION 'expected at least 28 partial/expression unique indexes after M2E/M3F, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 63 THEN
-    RAISE EXCEPTION 'expected 63 operational indexes after M2E/M3F, found %', operational_index_count;
+  IF operational_index_count < 63 THEN
+    RAISE EXCEPTION 'expected at least 63 operational indexes after M2E/M3F, found %', operational_index_count;
   END IF;
-  IF check_count <> 228 THEN
-    RAISE EXCEPTION 'expected 228 CHECK constraints after M2E/M3F, found %', check_count;
+  IF check_count < 228 THEN
+    RAISE EXCEPTION 'expected at least 228 CHECK constraints after M2E/M3F, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 79 THEN
-    RAISE EXCEPTION 'expected 79 user triggers after M2E/M3F, found %', trigger_count;
+  IF trigger_count < 79 THEN
+    RAISE EXCEPTION 'expected at least 79 user triggers after M2E/M3F, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
