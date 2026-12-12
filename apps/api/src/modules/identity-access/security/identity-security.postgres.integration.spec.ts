@@ -104,6 +104,10 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const successfulVerification = results.find((result) => result.status === 'fulfilled');
+    if (!successfulVerification || successfulVerification.status !== 'fulfilled') {
+      throw new Error('Expected one successful MFA challenge');
+    }
     const rows = await dbA.$queryRaw<Array<{ last_accepted_counter: bigint; verified_sessions: number }>>`
       SELECT mc.last_accepted_counter,
         (SELECT count(*)::int FROM sessions s
@@ -118,9 +122,13 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     `;
     verifiedSessionId = verified[0]?.id;
     const verifiedIndex = sessionIds.findIndex((id) => id === verifiedSessionId);
-    verifiedToken = verifiedIndex >= 0 ? tokens[verifiedIndex] : undefined;
-    pendingToken = tokens.find((token) => token !== verifiedToken);
+    const previousVerifiedToken = verifiedIndex >= 0 ? tokens[verifiedIndex] : undefined;
+    verifiedToken = successfulVerification.value.token;
+    pendingToken = tokens.find((token) => token !== previousVerifiedToken);
     const auth = new AuthService(dbA, new PasswordHasher(), audit);
+    const authenticated = await auth.authenticateSession(verifiedToken);
+    expect(authenticated.sessionId).toBe(verifiedSessionId);
+    await expect(auth.authenticateSession(previousVerifiedToken!)).rejects.toThrow(HttpException);
     const pendingError = await auth.authenticateSession(pendingToken!).catch((error: unknown) => error);
     expect(pendingError).toBeInstanceOf(HttpException);
     expect((pendingError as HttpException).getStatus()).toBe(401);
@@ -189,6 +197,14 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     ]);
     expect(recoveryAttempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(recoveryAttempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const successfulRecovery = recoveryAttempts.find((result) => result.status === 'fulfilled');
+    if (!successfulRecovery || successfulRecovery.status !== 'fulfilled') {
+      throw new Error('Expected one successful recovery-code challenge');
+    }
+    const auth = new AuthService(dbA, new PasswordHasher(), audit);
+    await expect(auth.authenticateSession(pendingToken!)).rejects.toThrow(HttpException);
+    const recoveredSession = await auth.authenticateSession(successfulRecovery.value.token);
+    expect(recoveredSession.userId).toBe(userId);
 
     const used = await dbA.$queryRaw<Array<{ used_at: Date | null }>>`
       SELECT used_at FROM recovery_codes

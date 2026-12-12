@@ -138,11 +138,41 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count < 110 THEN
-    RAISE EXCEPTION 'expected at least 110 application tables after M2E/M3F, found %', table_count;
+  IF to_regclass('public.user_invitations') IS NULL
+     OR to_regclass('public.password_reset_tokens') IS NULL
+     OR to_regclass('public.user_invitations_one_outstanding_per_user') IS NULL
+     OR to_regclass('public.password_reset_tokens_one_outstanding_per_user') IS NULL
+     OR to_regclass('public.user_invitations_token_hash_unique') IS NULL
+     OR to_regclass('public.password_reset_tokens_token_hash_unique') IS NULL THEN
+    RAISE EXCEPTION 'M2B identity token tables and uniqueness guards are missing';
   END IF;
-  IF primary_key_count < 110 THEN
-    RAISE EXCEPTION 'expected at least 110 primary keys after M2E/M3F, found %', primary_key_count;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'user_invitations_guard' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'password_reset_tokens_guard' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'M2B one-time token state and account-binding triggers are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'outbox_messages_status_ck'
+      AND pg_get_constraintdef(oid) ILIKE '%CANCELLED%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'notification_delivery_attempts_status_ck'
+      AND pg_get_constraintdef(oid) ILIKE '%CANCELLED%'
+  ) THEN
+    RAISE EXCEPTION 'M2B delivery cancellation terminal states are not supported';
+  END IF;
+
+  IF table_count < 112 THEN
+    RAISE EXCEPTION 'expected at least 112 application tables after M2B/M2E/M3F, found %', table_count;
+  END IF;
+  IF primary_key_count < 112 THEN
+    RAISE EXCEPTION 'expected at least 112 primary keys after M2B/M2E/M3F, found %', primary_key_count;
   END IF;
   IF foreign_key_count < 226 THEN
     RAISE EXCEPTION 'expected at least 226 foreign keys after M2E/M3F, found %', foreign_key_count;
