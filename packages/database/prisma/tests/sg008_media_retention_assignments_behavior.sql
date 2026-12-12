@@ -60,21 +60,25 @@ INSERT INTO retention_assignments (
   :'approver_id'::uuid, 'LEGAL-APPROVAL-CI-001'
 );
 RESET SESSION AUTHORIZATION;
+SELECT set_config('sg008.retention_subject_id', :'subject_id', false);
 
 DO $guards$
 DECLARE caught BOOLEAN := false;
 BEGIN
-  IF (SELECT count(*) FROM retention_assignments
-      WHERE retention_subject_id = current_setting('sg008.retention_subject_id', true)::uuid) > 0 THEN
-    RAISE EXCEPTION 'Unexpected test session setting';
-  END IF;
-
   BEGIN
-    INSERT INTO retention_subjects (subject_type, subject_id)
-    VALUES ('UNKNOWN', gen_random_uuid());
+    UPDATE retention_assignments SET approval_reference = 'tampered'
+    WHERE retention_subject_id = current_setting('sg008.retention_subject_id')::uuid;
   EXCEPTION WHEN OTHERS THEN caught := true;
   END;
-  IF NOT caught THEN RAISE EXCEPTION 'Unsupported retention subject type must be rejected'; END IF;
+  IF NOT caught THEN RAISE EXCEPTION 'Retention assignments must be append-only'; END IF;
+
+  caught := false;
+  BEGIN
+    DELETE FROM retention_subjects
+    WHERE id = current_setting('sg008.retention_subject_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Retention subjects must be append-only'; END IF;
 END;
 $guards$;
 
