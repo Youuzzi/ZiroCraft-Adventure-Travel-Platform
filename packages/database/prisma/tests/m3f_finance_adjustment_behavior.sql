@@ -61,7 +61,10 @@ BEGIN
   FROM audit_events
   WHERE entity_type = 'FINANCE_ADJUSTMENT'
     AND entity_id IN (v_source, v_reversal)
-    AND actor_type = 'HUMAN' AND actor_user_id = v_user;
+    AND actor_type = 'HUMAN' AND actor_user_id = v_user
+    AND request_id = current_setting('app.request_id')
+    AND source_ip = '127.0.0.1'::inet
+    AND user_agent = 'm3f-postgres-test';
   IF v_audits <> 2 THEN
     RAISE EXCEPTION 'M3F did not append exactly two HUMAN audit events';
   END IF;
