@@ -494,7 +494,6 @@ model TravelProductRevision {
   rel_travel_product_revision_media_travel_product_revision_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_travel_product_revision_id")
   @@unique([travel_product_id, revision_number])
   @@unique([id, travel_product_id])
-  @@unique([id, departure_id])
   @@map("travel_product_revisions")
 }
 
