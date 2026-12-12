@@ -55,7 +55,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
-`main` berada pada baseline pasca-PR #128: 110 Prisma models dan 14 migrations. Belum ada production deployment. Jangan deploy sebelum populated DB preflight, provider-side object inventory, seed, backup, dan release plan disetujui.
+`main` berada pada baseline pasca-PR #129: 110 Prisma models dan 17 migrations. Belum ada production deployment. Jangan deploy sebelum populated DB preflight, provider-side object inventory, seed, backup, dan release plan disetujui.
 
 
 
