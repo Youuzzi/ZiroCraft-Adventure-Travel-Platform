@@ -37,13 +37,13 @@ function requireFreshTotp(user: AuthenticatedUser, permission: string): void {
 }
 
 @Injectable()
-export class MediaVisibilityService {
+export class MediaVisibilityService implements OnModuleDestroy {
   constructor(
     private readonly database: MediaDeliveryDatabase,
     private readonly audit: AuditService,
   ) {}
 
-  async makeCmsMediaPublic(
+  async onModuleDestroy(): Promise<void> {\n    await this.database.disconnect();\n  }\n\n  async makeCmsMediaPublic(
     mediaAssetId: string,
     user: AuthenticatedUser,
     input: { reason: string; expectedUpdatedAt: string; idempotencyKey: string },
@@ -82,7 +82,7 @@ export class MediaVisibilityService {
     if (!Number.isFinite(expectedUpdatedAt.getTime())) {
       throw new ConflictException({ code: 'MEDIA_EXPECTED_UPDATED_AT_INVALID' });
     }
-    if (!/^[0-9a-f-]{36}$/i.test(mediaAssetId)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mediaAssetId)) {
       throw new ConflictException({ code: 'MEDIA_ASSET_ID_INVALID' });
     }
 
