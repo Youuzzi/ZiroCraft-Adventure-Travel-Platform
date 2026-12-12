@@ -10,6 +10,61 @@ ALTER TABLE refund_policies
 ALTER TABLE payment_transactions
   ADD CONSTRAINT payment_transactions_id_currency_key UNIQUE (id, currency);
 
+ALTER TABLE booking_price_snapshots
+  ADD CONSTRAINT booking_price_snapshots_id_booking_key UNIQUE (id, booking_id);
+
+ALTER TABLE booking_price_snapshot_lines
+  ADD COLUMN booking_id UUID,
+  ADD COLUMN participant_id UUID,
+  ADD COLUMN allocation_scope VARCHAR(24);
+
+-- Booking ownership is derivable from the existing immutable parent snapshot.
+UPDATE booking_price_snapshot_lines line
+SET booking_id = snapshot.booking_id
+FROM booking_price_snapshots snapshot
+WHERE snapshot.id = line.price_snapshot_id;
+
+ALTER TABLE booking_price_snapshot_lines
+  ALTER COLUMN booking_id SET NOT NULL,
+  DROP CONSTRAINT booking_price_snapshot_lines_price_snapshot_id_fkey,
+  ADD CONSTRAINT booking_price_snapshot_lines_snapshot_booking_fkey
+    FOREIGN KEY (price_snapshot_id, booking_id)
+    REFERENCES booking_price_snapshots(id, booking_id)
+    ON UPDATE RESTRICT ON DELETE RESTRICT,
+  ADD CONSTRAINT booking_price_snapshot_lines_participant_booking_fkey
+    FOREIGN KEY (participant_id, booking_id)
+    REFERENCES booking_participants(id, booking_id)
+    ON UPDATE RESTRICT ON DELETE RESTRICT,
+  ADD CONSTRAINT booking_price_snapshot_lines_allocation_scope_ck CHECK (
+    (allocation_scope IS NULL AND participant_id IS NULL)
+    OR (allocation_scope = 'PARTICIPANT' AND participant_id IS NOT NULL)
+    OR (allocation_scope = 'BOOKING_SHARED' AND participant_id IS NULL)
+  );
+
+CREATE INDEX booking_price_snapshot_lines_participant_idx
+  ON booking_price_snapshot_lines (participant_id)
+  WHERE participant_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION enforce_new_price_snapshot_line_allocation_scope()
+RETURNS trigger LANGUAGE plpgsql AS $function$
+BEGIN
+  IF NEW.allocation_scope IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'New BookingPriceSnapshotLine must declare PARTICIPANT or BOOKING_SHARED allocation scope';
+  END IF;
+  IF NEW.allocation_scope NOT IN ('PARTICIPANT', 'BOOKING_SHARED') THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'Unsupported BookingPriceSnapshotLine allocation scope';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER booking_price_snapshot_lines_allocation_scope_guard
+BEFORE INSERT ON booking_price_snapshot_lines
+FOR EACH ROW EXECUTE FUNCTION enforce_new_price_snapshot_line_allocation_scope();
+
+
 CREATE TABLE payment_transaction_participant_allocations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   payment_transaction_id UUID NOT NULL,
@@ -570,4 +625,8 @@ FOR EACH ROW EXECUTE FUNCTION reject_participant_financial_ledger_mutation();
 
 CREATE TRIGGER refund_payment_transaction_sources_immutable
 BEFORE UPDATE OR DELETE ON refund_payment_transaction_sources
+FOR EACH ROW EXECUTE FUNCTION reject_participant_financial_ledger_mutation();
+
+CREATE TRIGGER booking_price_snapshot_lines_immutable
+BEFORE UPDATE OR DELETE ON booking_price_snapshot_lines
 FOR EACH ROW EXECUTE FUNCTION reject_participant_financial_ledger_mutation();
