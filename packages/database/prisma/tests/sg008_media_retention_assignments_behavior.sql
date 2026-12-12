@@ -36,7 +36,7 @@ INSERT INTO data_retention_policies (
   effective_from, status, approved_by_user_id
 ) VALUES (
   :'policy_id'::uuid, 'MEDIA_ASSET', 1, 'CI approved retention fixture', 30, 'DELETE',
-  clock_timestamp() - INTERVAL '1 day', 'APPROVED', :'approver_id'::uuid
+  clock_timestamp() - INTERVAL '1 day', 'ACTIVE', :'approver_id'::uuid
 );
 
 SELECT gen_random_uuid() AS asset_id \gset
