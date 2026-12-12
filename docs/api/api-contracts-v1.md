@@ -96,6 +96,8 @@ Admin Dashboard menggunakan session cookie first-party yang aman. Bearer token s
 | `POST /admin/users/{userId}/invitations/resend` | Admin | `identity.user.invite` + fresh TOTP step-up | `reason`, `Idempotency-Key` | Invitation lama direvoke; token baru dikirim melalui secure delivery | Wajib |
 | `POST /admin/users/{userId}/invitations/revoke` | Admin | `identity.user.invite` + fresh TOTP step-up | `reason`, `Idempotency-Key` | Outstanding invitation direvoke | Wajib |
 | `POST /auth/invitations/accept` | Public | Invitation token-bound context; rate limit; no RBAC | `token`, `password` | Token dikonsumsi; password diset; email diverifikasi; INVITED→ACTIVE | Hash-only, expiry-bound, single-use, atomic |
+| `POST /auth/password/reset/request` | Public | Exact Origin/Referer + durable rate limit | `email` | Generic accepted response; only ACTIVE + verified account receives encrypted delivery | No enumeration; no-store | 
+| `POST /auth/password/reset/confirm` | Public | Exact Origin/Referer + durable rate limit | `token`, `newPassword` | Password changed, token consumed, all sessions revoked atomically; MFA retained | Hash-only, expiry-bound, single-use |
 | `POST /admin/users/{userId}/suspend` | Admin | `identity.user.manage` + fresh TOTP step-up | `reason`, `Idempotency-Key` | ACTIVE→SUSPENDED + revoke semua session termasuk MFA_PENDING | Wajib |
 | `POST /admin/users/{userId}/reactivate` | Admin | `identity.user.manage` + fresh TOTP step-up | `reason`, `Idempotency-Key` | SUSPENDED→ACTIVE; session lama tidak dipulihkan | Wajib |
 | `POST /admin/users/{userId}/disable` | Admin | `identity.user.manage` + fresh TOTP step-up | `reason`, `Idempotency-Key` | ACTIVE/SUSPENDED→DISABLED terminal + revoke semua session | Wajib |
