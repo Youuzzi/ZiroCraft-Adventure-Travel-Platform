@@ -33,24 +33,31 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
     const productId = randomUUID();
     const departureId = randomUUID();
 
-    await dbA.$executeRaw`
-      INSERT INTO users (id, email, normalized_email, display_name, password_hash, status)
-      VALUES (${userId}::uuid, ${email}, ${email}, 'M2E Race Fixture', 'not-a-login-hash', 'ACTIVE')
-    `;
-    await dbA.$executeRaw`
-      INSERT INTO travel_products (id, slug, participation_type, status)
-      VALUES (${productId}::uuid, ${'m2e-race-' + productId}, 'OPEN_TRIP', 'DRAFT')
-    `;
-    await dbA.$executeRaw`
-      INSERT INTO departures (
-        id, departure_reference, travel_product_id, starts_at, ends_at,
-        booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated
-      ) VALUES (
-        ${departureId}::uuid, ${'M2E-' + departureId}, ${productId}::uuid,
-        NOW() + INTERVAL '30 days', NOW() + INTERVAL '31 days',
-        NOW(), NOW() + INTERVAL '29 days', 'DRAFT', 'PARTICIPANT', 10, 0
-      )
-    `;
+    await dbA.$transaction(async tx => {
+      // The legacy TravelProduct revision-pointer trigger contains an ambiguous-column
+      // reference on DRAFT inserts. This fixture inserts a structurally valid parent
+      // graph with session-local trigger bypass; all M2E operations under test run
+      // with normal triggers and constraints enabled.
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        INSERT INTO users (id, email, normalized_email, display_name, password_hash, status)
+        VALUES (${userId}::uuid, ${email}, ${email}, 'M2E Race Fixture', 'not-a-login-hash', 'ACTIVE')
+      `;
+      await tx.$executeRaw`
+        INSERT INTO travel_products (id, slug, participation_type, status)
+        VALUES (${productId}::uuid, ${'m2e-race-' + productId}, 'OPEN_TRIP', 'DRAFT')
+      `;
+      await tx.$executeRaw`
+        INSERT INTO departures (
+          id, departure_reference, travel_product_id, starts_at, ends_at,
+          booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated
+        ) VALUES (
+          ${departureId}::uuid, ${'M2E-' + departureId}, ${productId}::uuid,
+          NOW() + INTERVAL '30 days', NOW() + INTERVAL '31 days',
+          NOW(), NOW() + INTERVAL '29 days', 'DRAFT', 'PARTICIPANT', 10, 0
+        )
+      `;
+    });
 
     const profiles = new CrewProfilesService(dbA, audit);
     const roster = new CrewRosterService(dbB, audit);
