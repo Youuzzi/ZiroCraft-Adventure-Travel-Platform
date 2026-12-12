@@ -336,6 +336,10 @@ CREATE TRIGGER refund_payout_exceptions_no_delete
   BEFORE DELETE ON refund_payout_exceptions
   FOR EACH ROW EXECUTE FUNCTION prevent_refund_payout_exception_delete();
 
+-- Replace M1's PENDING-only finalizer; M3B2's state guard below owns the expanded lifecycle.
+-- Keeping both triggers would reject UNKNOWN -> EXTERNAL_DUPLICATE before the new guard runs.
+DROP TRIGGER IF EXISTS refund_payout_attempt_finalize_once ON refund_payout_attempts;
+
 CREATE FUNCTION guard_refund_payout_attempt_state()
 RETURNS trigger LANGUAGE plpgsql AS $func$
 DECLARE v_exception_status text; v_exception_reference text;
