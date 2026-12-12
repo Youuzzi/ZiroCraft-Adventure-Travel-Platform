@@ -144,17 +144,31 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
   it('allows only one concurrent full FinanceAdjustment reversal', async () => {
     const userId = randomUUID();
     const email = `m3f-race-${userId}@example.test`;
-    const referenceId = randomUUID();
+    const categoryId = randomUUID();
+    const expenseId = randomUUID();
     await dbA.$executeRaw`
       INSERT INTO users (id, email, normalized_email, display_name, password_hash, status)
       VALUES (${userId}::uuid, ${email}, ${email}, 'M3F Race Fixture', 'not-a-login-hash', 'ACTIVE')
     `;
 
+    await dbA.$executeRaw`
+      INSERT INTO expense_categories (id, code, name, is_active)
+      VALUES (${categoryId}::uuid, ${'M3F_' + categoryId.replaceAll('-', '')}, 'M3F source fixture', TRUE)
+    `;
+    await dbA.$executeRaw`
+      INSERT INTO expenses (
+        id, expense_category_id, amount, currency, occurred_at, description, status, created_by_user_id
+      ) VALUES (
+        ${expenseId}::uuid, ${categoryId}::uuid, 10000.00, 'IDR', NOW(),
+        'M3F source context fixture', 'RECORDED', ${userId}::uuid
+      )
+    `;
+
     const serviceA = new FinanceAdjustmentService(dbA);
     const serviceB = new FinanceAdjustmentService(dbB);
     const source = await serviceA.create({
-      referenceType: 'BOOKING',
-      referenceId,
+      referenceType: 'EXPENSE',
+      referenceId: expenseId,
       amount: '25000.00',
       currency: 'IDR',
       reason: 'Create concurrency reversal source',
