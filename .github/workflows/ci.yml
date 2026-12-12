@@ -37,45 +37,58 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.17.0
-          run_install: false
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+          cache: npm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install pinned Rush
+        run: npm install --global @microsoft/rush@5.182.1
+
+      - name: Cache Rush PNPM store
+        uses: actions/cache@v4
+        with:
+          path: common/temp/pnpm-store
+          key: ${{ runner.os }}-rush-pnpm-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-rush-pnpm-
+
+      - name: Install dependencies through Rush
+        run: rush install
 
       - name: Validate Prisma schema
-        run: pnpm --filter @zirocraft/database prisma:validate
+        working-directory: packages/database
+        run: rushx prisma:validate
 
       - name: Generate Prisma client
-        run: pnpm --filter @zirocraft/database prisma:generate
+        working-directory: packages/database
+        run: rushx prisma:generate
 
       - name: Apply migrations to PostgreSQL 18.7
-        run: pnpm --filter @zirocraft/database prisma:migrate:deploy
+        working-directory: packages/database
+        run: rushx prisma:migrate:deploy
 
       - name: Assert PostgreSQL schema catalog
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_catalog_assertions.sql
+
       - name: Run SG-008 read-only media data preflight
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql
 
       - name: Assert SG-008 media purpose behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg008_media_purpose_behavior.sql
 
-      - name: Lint
-        run: pnpm lint
+      - name: Lint all Rush projects
+        run: rush lint
 
-      - name: Typecheck
-        run: pnpm typecheck
+      - name: Build dependency graph
+        run: rush build
 
-      - name: Test
-        run: pnpm test
+      - name: Typecheck all Rush projects
+        run: rush typecheck
 
-      - name: Build
-        run: pnpm build
+      - name: Test all Rush projects
+        run: rush test
+
+      - name: Check formatting
+        run: rush format:check
