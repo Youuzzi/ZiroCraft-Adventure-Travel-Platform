@@ -33,6 +33,7 @@ export class AuthController {
 
   @Post('login')
   @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Cookie, Origin')
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: LoginDto,
@@ -56,6 +57,7 @@ export class AuthController {
   @Post('logout')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Cookie, Origin')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Req() request: ApiRequest,
@@ -68,6 +70,7 @@ export class AuthController {
 
   @Get('me')
   @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Cookie, Origin')
   @UseGuards(SessionAuthGuard)
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
