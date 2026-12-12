@@ -42,7 +42,7 @@ Rincian evaluasi, keputusan, dan referensi tersedia pada [dokumen pemilihan tekn
 
 ## Rencana rekayasa
 
-`main` setelah PR #128 memuat 110 Prisma models/tables dan 14 migrations. M1A–M1D, M2G, M2A, M2D, M2E, M3A, M3B, M3E, dan M3F sudah terintegrasi. CI pasca-merge #48969493535 SUCCESS pada merge commit `63139ce0a7529a1be945a15730ef9a77070b140b`. PR #129 berisi perbaikan hasil completion audit M2E/M3E/M3F. CI clean migration/catalog/behavior tidak membuktikan populated production DB, provider integration, atau kesiapan deployment. Core hanya memodelkan kebutuhan bisnis yang memerlukan dukungan sistem. Konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN; manifest dibaca dari Booking CONFIRMED dan CapacityAllocation. Keputusan bisnis yang belum final tetap berupa policy/configuration.
+`main` setelah PR #129 memuat 110 Prisma models/tables dan 17 migrations. M1A–M1D, M2G, M2A, M2D, M2E, M3A, M3B, M3E, dan M3F sudah terintegrasi. PR #129 merged pada `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. CI clean migration/catalog/behavior tidak membuktikan populated production DB, provider integration, atau kesiapan deployment. Core hanya memodelkan kebutuhan bisnis yang memerlukan dukungan sistem. Konfirmasi kehadiran dan koordinasi peserta tetap SOP NUN; manifest dibaca dari Booking CONFIRMED dan CapacityAllocation. Keputusan bisnis yang belum final tetap berupa policy/configuration.
 
 ## Local development
 
