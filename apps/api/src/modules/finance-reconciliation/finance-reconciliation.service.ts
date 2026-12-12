@@ -40,7 +40,7 @@ export class FinanceReconciliationService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   async list(
-    filters: { limit?: number; offset?: number; sourceType?: string; sourceId?: string; statementProvider?: string; settlementAccountReference?: string; reconciledFrom?: string; reconciledTo?: string; },
+    filters: { limit?: number | undefined; offset?: number | undefined; sourceType?: string | undefined; sourceId?: string | undefined; statementProvider?: string | undefined; settlementAccountReference?: string | undefined; reconciledFrom?: string | undefined; reconciledTo?: string | undefined; },
     actor: string, ctx: AuditRequestContext,
   ) {
     const safeLimit = Math.min(Math.max(Number.isInteger(filters.limit) ? filters.limit! : 50, 1), 100);
