@@ -156,8 +156,8 @@ BEGIN
   IF partial_or_expression_unique_count <> 22 THEN
     RAISE EXCEPTION 'expected 22 partial/expression unique indexes after M1A, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 46 THEN
-    RAISE EXCEPTION 'expected 46 operational indexes after M1A, found %', operational_index_count;
+  IF operational_index_count <> 48 THEN
+    RAISE EXCEPTION 'expected 48 operational indexes after M1A and M2G, found %', operational_index_count;
   END IF;
   IF check_count <> 189 THEN
     RAISE EXCEPTION 'expected 189 CHECK constraints after M1A/M1B, found %', check_count;
@@ -196,6 +196,11 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'temporary_restricted_uploads'
   ) THEN
     RAISE EXCEPTION 'SG-001 context/slot schema is missing or obsolete upload schema remains';
+  END IF;
+
+  IF to_regclass('public.audit_events_actor_type_created_idx') IS NULL
+     OR to_regclass('public.audit_events_actor_reference_created_idx') IS NULL THEN
+    RAISE EXCEPTION 'M2G AuditEvent actor provenance indexes are missing';
   END IF;
 
   IF to_regclass('public.rate_limit_buckets_expires_at_idx') IS NULL THEN
