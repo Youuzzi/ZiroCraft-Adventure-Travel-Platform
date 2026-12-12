@@ -31,7 +31,7 @@ function amountToCents(value: string): bigint {
   const normalized = value.trim();
   const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(normalized);
   if (!match) throw new BadRequestException({ code: 'INVALID_MONEY_AMOUNT' });
-  return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
+  return BigInt(match[1] ?? '0') * 100n + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
 }
 function centsToAmount(cents: bigint): string {
   return `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`;
@@ -53,8 +53,8 @@ export class PaymentExceptionsService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   async list(filters: {
-    status?: string; providerCode?: string; bookingId?: string;
-    from?: string; to?: string; limit?: number; offset?: number;
+    status?: string | undefined; providerCode?: string | undefined; bookingId?: string | undefined;
+    from?: string | undefined; to?: string | undefined; limit?: number | undefined; offset?: number | undefined;
   }) {
     const status = filters.status?.trim() || null;
     const provider = filters.providerCode?.trim() || null;
