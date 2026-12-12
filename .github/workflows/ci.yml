@@ -80,6 +80,12 @@ jobs:
       - name: Assert M2D participant lifecycle behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2d_participant_lifecycle_behavior.sql
 
+      - name: Run M3A read-only participant allocation preflight
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_preflight.sql
+
+      - name: Assert M3A participant payment allocation behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_behavior.sql
+
       - name: Lint
         run: pnpm lint
 
