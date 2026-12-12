@@ -71,12 +71,15 @@ function normalizeRow(
   const statementLineReference = requireText(input.statementLineReference, 'statementLineReference', 180);
   const reconciledAmount = requireText(input.reconciledAmount, 'reconciledAmount', 32);
   const currency = requireText(input.currency, 'currency', 3).toUpperCase();
+  const [wholeAmount, fractionalAmount = ''] = reconciledAmount.split('.');
+  const canonicalAmount = `${wholeAmount}.${fractionalAmount.padEnd(2, '0')}`;
+  const amountMinor = BigInt(wholeAmount ?? '0') * 100n + BigInt(fractionalAmount.padEnd(2, '0') || '0');
   const reconciledAtDate = new Date(input.reconciledAt);
   const rowReference = requireText(input.rowReference, 'rowReference', 180);
 
   if (!/^[A-Z0-9._-]{2,80}$/.test(statementProvider)
     || settlementAccountReference.length < 2 || statementLineReference.length < 2
-    || !amountPattern.test(reconciledAmount) || Number(reconciledAmount) <= 0
+    || !amountPattern.test(reconciledAmount) || amountMinor <= 0n
     || !/^[A-Z]{3}$/.test(currency) || !Number.isFinite(reconciledAtDate.getTime())
     || reconciledAtDate.getTime() > Date.now()) {
     throw new Error(`Invalid canonical fields for row ${rowReference}`);
@@ -85,7 +88,7 @@ function normalizeRow(
   const canonical = {
     workloadId, batchReference, rowReference, sourceType: input.sourceType, sourceId,
     statementProvider, settlementAccountReference, statementLineReference,
-    reconciledAmount: Number(reconciledAmount).toFixed(2), currency,
+    reconciledAmount: canonicalAmount, currency,
     reconciledAt: reconciledAtDate.toISOString(),
   };
   const importPayloadHash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
