@@ -256,7 +256,7 @@ BEGIN
     IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
        OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL
        OR NEW.transferred_at < v_canonical_paid_at THEN
-      RAISE EXCEPTION 'Exception requires PAID Refund, canonical RefundPayout, and UNKNOWN duplicate attempt';
+      RAISE EXCEPTION 'Exception requires PAID Refund, canonical RefundPayout, later transfer time, and UNKNOWN duplicate attempt';
     END IF;
     RETURN NEW;
   END IF;
@@ -294,7 +294,7 @@ BEGIN
   SELECT status INTO v_refund_status FROM refunds WHERE id = NEW.refund_id FOR UPDATE;
   SELECT status, payout_id INTO v_attempt_status, v_attempt_payout
     FROM refund_payout_attempts WHERE id = NEW.payout_attempt_id AND refund_id = NEW.refund_id FOR UPDATE;
-  SELECT id INTO v_canonical_payout FROM refund_payouts WHERE refund_id = NEW.refund_id;
+  SELECT id, paid_at INTO v_canonical_payout, v_canonical_paid_at FROM refund_payouts WHERE refund_id = NEW.refund_id;
 
   IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
      OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL
