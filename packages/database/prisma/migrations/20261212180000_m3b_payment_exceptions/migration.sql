@@ -148,6 +148,10 @@ CREATE TABLE payment_exception_resolutions (
     )
 );
 
+ALTER TABLE payment_exception_resolutions
+  ADD CONSTRAINT payment_exception_resolutions_idempotency_key
+  UNIQUE (idempotency_record_id);
+
 ALTER TABLE payment_exception_return_payout_attempts
   ADD CONSTRAINT payment_exception_return_payout_attempts_success_resolution_fkey
   FOREIGN KEY (successful_resolution_id, payment_exception_id)
