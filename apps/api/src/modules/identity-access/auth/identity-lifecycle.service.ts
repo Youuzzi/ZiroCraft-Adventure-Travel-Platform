@@ -272,7 +272,7 @@ export class IdentityLifecycleService {
     passwordPolicy(newPassword);
     const passwordHash = await this.passwordHasher.hash(newPassword);
     const hash = tokenDigest(token);
-    return this.prisma.$transaction(async (tx) => {
+    try {\n      return await this.prisma.$transaction(async (tx) => {
       const references = await tx.$queryRaw<Array<{ user_id: string }>>`
         SELECT user_id FROM password_reset_tokens WHERE token_hash = ${hash} LIMIT 1
       `;
@@ -323,9 +323,7 @@ export class IdentityLifecycleService {
         metadata: { resetTokenId: reset.id, sessionsRevoked: true },
       });
       return { reset: true };
-    });
-  }
-
+      });\n    } catch (error) {\n      if (error instanceof UnauthorizedException) {\n        await this.audit.record(this.prisma, {\n          actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.password-reset-confirmation',\n          action: 'PASSWORD_RESET_DENIED', entityType: 'AUTHENTICATION_ATTEMPT', entityId: randomUUID(),\n          outcome: 'DENIED', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,\n          reason: 'INVALID_OR_EXPIRED_RESET_TOKEN',\n        });\n      }\n      throw error;\n    }
   private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
