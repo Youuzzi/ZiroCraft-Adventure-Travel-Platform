@@ -6,6 +6,8 @@ SELECT set_config('app.user_agent', 'm3f-postgres-test', true);
 DO $m3f$
 DECLARE
   v_user uuid := gen_random_uuid();
+  v_category uuid := gen_random_uuid();
+  v_reference uuid := gen_random_uuid();
   v_source uuid := gen_random_uuid();
   v_reversal uuid := gen_random_uuid();
   v_bad_source uuid := gen_random_uuid();
@@ -26,6 +28,14 @@ BEGIN
   VALUES (v_user, v_user::text || '@m3f.invalid', v_user::text || '@m3f.invalid',
           'M3F CI Fixture', 'not-a-real-password-hash', 'ACTIVE');
 
+  INSERT INTO expense_categories (id, code, name, is_active)
+  VALUES (v_category, 'M3F_' || replace(v_category::text, '-', ''), 'M3F source fixture', TRUE);
+  INSERT INTO expenses (
+    id, expense_category_id, amount, currency, occurred_at, description, status, created_by_user_id
+  ) VALUES (
+    v_reference, v_category, 100.00, 'IDR', now(), 'M3F source context fixture', 'RECORDED', v_user
+  );
+
   INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference)
   VALUES
     (v_idem1, 'finance.adjustment.create:' || v_user::text, v_idem1::text, repeat('1',64), v_source),
@@ -37,7 +47,7 @@ BEGIN
 
   INSERT INTO finance_adjustments
     (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
-  VALUES (v_source, 'BOOKING', gen_random_uuid(), 100.00, 'IDR',
+  VALUES (v_source, 'EXPENSE', v_reference, 100.00, 'IDR',
           'Original finance adjustment fixture', v_user, v_idem1);
 
   INSERT INTO finance_adjustments
@@ -106,7 +116,7 @@ BEGIN
     INSERT INTO finance_adjustments
       (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
        reversal_of_adjustment_id, idempotency_record_id)
-    VALUES (v_missing_idem, 'BOOKING', gen_random_uuid(), 25.00, 'IDR',
+    VALUES (v_missing_idem, 'EXPENSE', v_reference, 25.00, 'IDR',
             'Missing idempotency fixture', v_user, NULL, NULL);
   EXCEPTION WHEN OTHERS THEN
     v_rejected := true;
@@ -117,7 +127,7 @@ BEGIN
 
   INSERT INTO finance_adjustments
     (id, reference_type, reference_id, amount, currency, reason, created_by_user_id, idempotency_record_id)
-  VALUES (v_bad_source, 'BOOKING', gen_random_uuid(), 50.00, 'IDR',
+  VALUES (v_bad_source, 'EXPENSE', v_reference, 50.00, 'IDR',
           'Second source finance adjustment fixture', v_user, v_idem3);
 
   BEGIN
