@@ -1,4 +1,4 @@
-import { createDecipheriv, randomUUID } from 'node:crypto';
+import { createDecipheriv, createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -156,9 +156,10 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
 
     const replacementToken = decryptPayload(replacement[0]!.payload).token;
     await first.revokeInvitation(created.id, 'Invitation withdrawn by administrator', `m2b-revoke-${randomUUID()}`, actorId, context());
+    const replacementHash = createHash('sha256').update(replacementToken, 'utf8').digest('hex');
     const revoked = await firstDb.$queryRaw<Array<{ revoked_at: Date | null }>>`
       SELECT revoked_at FROM user_invitations
-      WHERE user_id = ${created.id}::uuid AND token_hash = encode(digest(${replacementToken}, 'sha256'), 'hex')
+      WHERE user_id = ${created.id}::uuid AND token_hash = ${replacementHash}
     `;
     expect(revoked[0]?.revoked_at).not.toBeNull();
     await expect(first.acceptInvitation(replacementToken, 'InvitePassword#2026!', context())).rejects.toThrow();
