@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
+import type { AuditRequestContext } from '../../common/request-context.js';
 import type { CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
 
 export interface AdjustmentRow {
@@ -35,7 +36,7 @@ function money(value: bigint): string {
 export class FinanceAdjustmentService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(body: CreateFinanceAdjustmentDto, key: string | undefined, actor: string) {
+  async create(body: CreateFinanceAdjustmentDto, key: string | undefined, actor: string, ctx: AuditRequestContext) {
     const reason = body.reason.trim();
     if (reason.length < 8 || reason.length > 500) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_REASON' });
     if (!key?.trim() || key.trim().length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
@@ -125,6 +126,12 @@ export class FinanceAdjustmentService {
         if (cents(amount) === 0n) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
       }
 
+      await tx.$queryRawUnsafe(
+        `SELECT set_config('app.request_id', $1, true),
+                set_config('app.source_ip', $2, true),
+                set_config('app.user_agent', $3, true)`,
+        ctx.requestId, ctx.sourceIp ?? '', ctx.userAgent ?? '',
+      );
       await tx.$executeRawUnsafe(
         `INSERT INTO finance_adjustments
           (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
