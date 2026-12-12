@@ -44,7 +44,11 @@ export class MediaVisibilityService implements OnModuleDestroy {
     private readonly audit: AuditService,
   ) {}
 
-  async onModuleDestroy(): Promise<void> {\n    await this.database.disconnect();\n  }\n\n  async makeCmsMediaPublic(
+  async onModuleDestroy(): Promise<void> {
+    await this.database.disconnect();
+  }
+
+  async makeCmsMediaPublic(
     mediaAssetId: string,
     user: AuthenticatedUser,
     input: { reason: string; expectedUpdatedAt: string; idempotencyKey: string },
