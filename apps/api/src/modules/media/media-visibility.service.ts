@@ -151,6 +151,19 @@ export class MediaVisibilityService implements OnModuleDestroy {
       if (asset.scan_status !== 'CLEAN' || !asset.storage_object_version) {
         throw new ConflictException({ code: 'MEDIA_ASSET_NOT_CLEAN' });
       }
+      const safeVariants = await tx.$queryRaw<Array<{ ready_count: number }>>`
+        SELECT COUNT(DISTINCT profile)::int AS ready_count
+        FROM media_asset_variants
+        WHERE media_asset_id = ${mediaAssetId}::uuid
+          AND profile IN ('PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY')
+          AND source_object_version = ${asset.storage_object_version}
+          AND source_checksum = (
+            SELECT checksum FROM media_assets WHERE id = ${mediaAssetId}::uuid
+          )
+      `;
+      if (safeVariants[0]?.ready_count !== 2) {
+        throw new ConflictException({ code: 'MEDIA_SAFE_VARIANTS_NOT_READY' });
+      }
       if (asset.storage_delete_reserved_at || asset.storage_delete_started_at || asset.storage_deleted_at) {
         throw new ConflictException({ code: 'MEDIA_ASSET_DELETION_RESERVED' });
       }
