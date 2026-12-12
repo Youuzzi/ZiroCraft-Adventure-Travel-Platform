@@ -202,7 +202,7 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
       throw new Error('Expected one successful recovery-code challenge');
     }
     const auth = new AuthService(dbA, new PasswordHasher(), audit);
-    await expect(auth.authenticateSession(pendingToken)).rejects.toThrow(HttpException);
+    await expect(auth.authenticateSession(pendingToken!)).rejects.toThrow(HttpException);
     const recoveredSession = await auth.authenticateSession(successfulRecovery.value.token);
     expect(recoveredSession.userId).toBe(userId);
 
