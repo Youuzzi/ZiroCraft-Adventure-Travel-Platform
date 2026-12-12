@@ -12,7 +12,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
 import { sealIdentityDeliveryPayload } from '../security/identity-delivery-envelope.js';
 
-interface IdentityUserRow {
+type IdentityTransaction = Pick<PrismaService, '$queryRaw' | '$executeRaw'>;\n\ninterface IdentityUserRow {
   id: string;
   email: string;
   normalized_email: string;
@@ -287,7 +287,7 @@ export class IdentityLifecycleService {
     });
   }
 
-  private async issueInvitation(tx: any, user: IdentityUserRow, actorId: string) {
+  private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
     const rows = await tx.$queryRaw\`
