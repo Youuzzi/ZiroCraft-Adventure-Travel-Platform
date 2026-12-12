@@ -56,6 +56,8 @@ model User {
   rel_checklist_records_completed_by_user_id ChecklistRecord[] @relation("R_checklist_records_completed_by_user_id")
   rel_operational_notes_created_by_user_id OperationalNote[] @relation("R_operational_notes_created_by_user_id")
   rel_audit_events_actor_user_id AuditEvent[] @relation("R_audit_events_actor_user_id")
+  rel_departure_crew_roster_entries_created_by_user_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_created_by_user_id")
+  rel_departure_crew_roster_entries_updated_by_user_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_updated_by_user_id")
   rel_app_settings_updated_by_user_id AppSetting[] @relation("R_app_settings_updated_by_user_id")
   @@unique([normalized_email])
   @@map("users")
@@ -755,6 +757,7 @@ model Departure {
   rel_public_checkout_contexts_departure_id PublicCheckoutContext[] @relation("R_public_checkout_contexts_departure_id")
   rel_departure_history_records_departure_id DepartureHistoryRecord[] @relation("R_departure_history_records_departure_id")
   rel_trip_executions_departure_id TripExecution? @relation("R_trip_executions_departure_id")
+  rel_departure_crew_roster_entries_departure_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_departure_id")
   @@unique([id, travel_product_id, price_package_id])
   @@unique([departure_reference])
   @@unique([id, travel_product_id])
@@ -1442,6 +1445,28 @@ model ReconciliationRecord {
   @@map("reconciliation_records")
 }
 
+model DepartureCrewRosterEntry {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_id String @db.Uuid
+  crew_profile_id String @db.Uuid
+  role_label String @db.VarChar(80)
+  notes String? @db.Text
+  created_by_user_id String @db.Uuid
+  updated_by_user_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  version Int @default(1)
+
+  rel_departure_id Departure @relation("R_departure_crew_roster_entries_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_crew_profile_id CrewProfile @relation("R_departure_crew_roster_entries_crew_profile_id", fields: [crew_profile_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_created_by_user_id User @relation("R_departure_crew_roster_entries_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_updated_by_user_id User @relation("R_departure_crew_roster_entries_updated_by_user_id", fields: [updated_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([crew_profile_id], map: "departure_crew_roster_entries_crew_profile_idx")
+  @@map("departure_crew_roster_entries")
+}
+
+
 model DepartureHistoryRecord {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   departure_id String @db.Uuid
@@ -1626,8 +1651,10 @@ model CrewProfile {
   status String @db.VarChar(24)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  version Int @default(1)
 
   rel_crew_assignments_crew_profile_id CrewAssignment[] @relation("R_crew_assignments_crew_profile_id")
+  rel_departure_crew_roster_entries_crew_profile_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_crew_profile_id")
   @@map("crew_profiles")
 }
 

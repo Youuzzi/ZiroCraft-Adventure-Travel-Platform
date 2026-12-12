@@ -138,29 +138,29 @@ BEGIN
     RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
   END IF;
 
-  IF table_count <> 101 THEN
-    RAISE EXCEPTION 'expected 101 application tables after M1/M2G/M2A, found %', table_count;
+  IF table_count <> 102 THEN
+    RAISE EXCEPTION 'expected 102 application tables after M2E, found %', table_count;
   END IF;
-  IF primary_key_count <> 101 THEN
-    RAISE EXCEPTION 'expected 101 primary keys after M2A, found %', primary_key_count;
+  IF primary_key_count <> 102 THEN
+    RAISE EXCEPTION 'expected 102 primary keys after M2E, found %', primary_key_count;
   END IF;
-  IF foreign_key_count <> 186 THEN
-    RAISE EXCEPTION 'expected 186 foreign keys after M2D, found %', foreign_key_count;
+  IF foreign_key_count <> 190 THEN
+    RAISE EXCEPTION 'expected 190 foreign keys after M2E, found %', foreign_key_count;
   END IF;
   IF composite_foreign_key_count <> 32 THEN
     RAISE EXCEPTION 'expected 32 composite foreign keys after M2D, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count <> 122 THEN
-    RAISE EXCEPTION 'expected 122 non-primary unique indexes after M2D, found %', unique_index_count;
+  IF unique_index_count <> 123 THEN
+    RAISE EXCEPTION 'expected 123 non-primary unique indexes after M2E, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 24 THEN
-    RAISE EXCEPTION 'expected 24 partial/expression unique indexes after M2D, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 25 THEN
+    RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M2E, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 50 THEN
-    RAISE EXCEPTION 'expected 50 operational indexes after M2A, found %', operational_index_count;
+  IF operational_index_count <> 51 THEN
+    RAISE EXCEPTION 'expected 51 operational indexes after M2E, found %', operational_index_count;
   END IF;
-  IF check_count <> 196 THEN
-    RAISE EXCEPTION 'expected 196 CHECK constraints after M2D, found %', check_count;
+  IF check_count <> 199 THEN
+    RAISE EXCEPTION 'expected 198 CHECK constraints after M2E, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -311,6 +311,36 @@ BEGIN
       WHERE tgname = 'private_trip_requests_revoke_public_access_grant' AND NOT tgisinternal
     ) THEN
     RAISE EXCEPTION 'M2A public capability grant schema objects are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.crew_profiles'::regclass
+      AND conname = 'crew_profiles_version_ck' AND contype = 'c'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'crew_profiles'
+      AND column_name = 'version' AND is_nullable = 'NO'
+  ) THEN
+    RAISE EXCEPTION 'M2E CrewProfile version safeguard is missing';
+  END IF;
+
+  IF to_regclass('public.departure_crew_roster_entries') IS NULL
+    OR to_regclass('public.departure_crew_roster_entries_normalized_role_uq') IS NULL
+    OR to_regclass('public.departure_crew_roster_entries_crew_profile_idx') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'public.departure_crew_roster_entries'::regclass
+        AND conname = 'departure_crew_roster_entries_role_label_ck' AND contype = 'c'
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'public.departure_crew_roster_entries'::regclass
+        AND conname = 'departure_crew_roster_entries_version_ck' AND contype = 'c'
+    )
+    OR (SELECT count(*) FROM pg_constraint
+        WHERE conrelid = 'public.departure_crew_roster_entries'::regclass AND contype = 'f') <> 4 THEN
+    RAISE EXCEPTION 'M2E Departure crew roster schema objects are missing';
   END IF;
 
   IF NOT EXISTS (
