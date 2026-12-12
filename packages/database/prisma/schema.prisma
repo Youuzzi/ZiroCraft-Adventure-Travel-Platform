@@ -1309,7 +1309,7 @@ model Refund {
   decision_reason String? @db.Text
 
   rel_booking_id Booking @relation("R_refunds_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_payment_obligation_id PaymentObligation @relation("R_refunds_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_obligation_id PaymentObligation @relation("R_refunds_payment_obligation_id", fields: [payment_obligation_id, booking_id, currency], references: [id, booking_id, currency], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_transaction_id PaymentTransaction? @relation("R_refunds_payment_transaction_id", fields: [payment_transaction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_booking_participant_id BookingParticipant? @relation("R_refunds_booking_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   rel_refund_policy_snapshot_id RefundPolicyCalculationSnapshot? @relation("R_refunds_refund_policy_snapshot_id", fields: [refund_policy_snapshot_id, booking_participant_id, booking_id, currency], references: [id, booking_participant_id, booking_id, currency], onDelete: Restrict, onUpdate: Restrict)
