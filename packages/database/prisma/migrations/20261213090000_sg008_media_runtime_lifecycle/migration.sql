@@ -50,6 +50,7 @@ CREATE INDEX media_assets_storage_cleanup_idx
   ON media_assets(storage_delete_reserved_at, storage_delete_started_at)
   WHERE storage_delete_reserved_at IS NOT NULL;
 
+GRANT SELECT ON media_assets TO media_scanner, media_delivery_manager, media_cleanup_worker;
 GRANT UPDATE (scan_status, scanned_at, scan_engine, scan_engine_version, scan_result_code, public_delivery_blocked_at)
   ON media_assets TO media_scanner;
 GRANT UPDATE (public_delivery_blocked_at)
