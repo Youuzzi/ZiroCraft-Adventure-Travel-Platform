@@ -120,10 +120,10 @@ Baseline upload capability:
 ### 8.1 Membuat intent
 
 Domain-specific application use case mengotorisasi actor/resource/purpose dan memvalidasi metadata file/policy, lalu melakukan satu transaksi:
-- Membuat MediaAsset berstatus PENDING_SCAN dengan storage key opaque dari server, purpose, visibility, owner/target binding, dan metadata envelope immutable.
-- Membuat MediaAssetUploadIntent berstatus AUTHORIZED.
-- Menambahkan AuditEvent dan OutboxMessage.
-- Commit sebelum meminta upload target ke storage provider.
+- Membuat MediaAsset berstatus PENDING_SCAN dengan storage key opaque dari server, purpose yang ditetapkan domain service, visibility awal PRIVATE, owner/target binding, dan metadata envelope immutable.
+- Membuat MediaAssetUploadIntent berstatus AUTHORIZED serta actor-bound IdempotencyRecord.
+- Menambahkan AuditEvent dan OutboxMessage `media.asset.upload_authorized.v1` dengan payload ID opaque saja.
+- Commit sebelum meminta upload target create-only ke storage provider; capability tidak boleh overwrite objek yang sama.
 
 Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine. Jika pembuatan target gagal, revoke intent dan antrekan cleanup; retry dengan idempotency key sama mengembalikan intent logis yang sama atau conflict deterministik.
 
