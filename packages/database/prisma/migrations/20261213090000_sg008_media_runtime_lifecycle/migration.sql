@@ -1,7 +1,17 @@
 -- SG-008 runtime lifecycle metadata. Provider credentials and adapters remain deployment-owned.
-CREATE ROLE media_scanner NOLOGIN;
-CREATE ROLE media_delivery_manager NOLOGIN;
-CREATE ROLE media_cleanup_worker NOLOGIN;
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_scanner') THEN
+    CREATE ROLE media_scanner NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_delivery_manager') THEN
+    CREATE ROLE media_delivery_manager NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_cleanup_worker') THEN
+    CREATE ROLE media_cleanup_worker NOLOGIN;
+  END IF;
+END;
+$roles$;
 
 ALTER TABLE media_assets
   ADD COLUMN storage_object_version VARCHAR(500),
