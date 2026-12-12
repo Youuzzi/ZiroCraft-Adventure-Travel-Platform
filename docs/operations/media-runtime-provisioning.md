@@ -2,7 +2,7 @@
 
 ## Status
 
-Panduan ini menjelaskan identitas dan kontrak deployment untuk SG-008. Vendor object storage, malware scanner, CDN, dan KMS belum dipilih. Jangan mengisi endpoint produksi dengan layanan yang belum melalui keputusan deployment.
+Panduan ini menjelaskan identitas dan kontrak deployment untuk SG-008. Vendor object storage, malware scanner, pemroses byte/gambar, CDN, dan KMS belum dipilih. Jangan mengisi endpoint produksi dengan layanan yang belum melalui keputusan deployment.
 
 ## Identitas database scanner
 
@@ -32,6 +32,16 @@ Konfigurasikan kedua secret berikut bersama-sama:
 Worker memanggil POST /v1/scans dengan storageKey, objectVersion, MIME, ukuran, dan SHA-256. Adapter wajib membaca objek privat berdasarkan exact objectVersion, bukan key terbaru. Response wajib mengembalikan object version yang sama, status CLEAN, REJECTED, atau QUARANTINED, nama engine, versi engine, dan result code. Worker menolak mismatch versi atau response yang tidak valid.
 
 Scanner gateway tidak boleh membuat objek publik, mengembalikan URL baca publik, atau mengubah object version. Semua perubahan status dan provenance ditulis worker melalui role database khusus.
+
+## Byte inspection dan safe image variants
+
+Konfigurasikan pasangan secret berikut hanya pada runtime yang mengaktifkan pemrosesan media:
+- MEDIA_IMAGE_PROCESSING_GATEWAY_URL: root HTTPS endpoint adapter pemrosesan byte/gambar.
+- MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY: bearer credential dari secret manager.
+
+Kontrak adapter adalah POST /v1/image-inspections. Input menunjuk storageKey privat dan objectVersion yang sudah dipin, beserta metadata ekspektasi dari MediaAsset. Adapter wajib membaca byte versi tersebut (bukan key terbaru), mendeteksi format dari byte aktual, memverifikasi checksum/ukuran, menolak file rusak dan decompression bomb, membatasi dimensi maksimal 12.000 px per sisi dan total 40 MP, menghapus EXIF/lokasi, menormalisasi orientasi, lalu menghasilkan dua turunan immutable: PUBLIC_THUMBNAIL dan PUBLIC_DISPLAY.
+
+Turunan tetap ditulis ke prefix privat `private/derived/`; nama profil tidak memberi izin publik. Response harus mengikat source object version dan checksum yang sama, mengonfirmasi EXIF removal/orientation normalization, menyertakan dimensi aktual, serta metadata exact-version dan SHA-256 untuk kedua varian. Runtime menolak response yang tidak lengkap, versi sumber berbeda, dimensi di luar batas, profil ganda/hilang, atau key varian di luar prefix privat. Gateway ini belum menjadi jalur delivery dan tidak dengan sendirinya mengubah visibility MediaAsset.
 
 ## Pemrosesan Outbox
 
