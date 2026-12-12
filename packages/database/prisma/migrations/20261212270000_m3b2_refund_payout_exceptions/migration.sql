@@ -27,6 +27,10 @@ END;
 $m3b2_preflight$;
 
 ALTER TABLE refund_payout_attempts
+  DROP CONSTRAINT refund_payout_attempts_status_ck;
+
+-- Extend the existing M1D attempt status allowlist with the verified duplicate outcome.
+ALTER TABLE refund_payout_attempts
   ADD CONSTRAINT refund_payout_attempts_status_ck
   CHECK (status IN ('PENDING','UNKNOWN','SUCCEEDED','FAILED','EXTERNAL_DUPLICATE'));
 
