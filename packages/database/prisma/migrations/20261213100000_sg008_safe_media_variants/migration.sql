@@ -35,7 +35,7 @@ CREATE TABLE media_asset_variants (
 CREATE INDEX media_asset_variants_source_idx
   ON media_asset_variants(media_asset_id, source_object_version);
 
-GRANT SELECT ON media_asset_variants TO media_delivery_manager, media_cleanup_worker;
+GRANT SELECT ON media_asset_variants TO media_delivery_manager, media_public_delivery, media_cleanup_worker;
 GRANT SELECT, INSERT ON media_asset_variants TO media_variant_processor;
 GRANT SELECT ON media_assets TO media_variant_processor;
 -- Minimal UPDATE privilege is required by PostgreSQL row-locking clauses; no mutable asset columns are granted.
