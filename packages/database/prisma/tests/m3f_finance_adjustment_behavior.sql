@@ -85,6 +85,10 @@ BEGIN
     RAISE EXCEPTION 'M3F did not append exactly two HUMAN audit events';
   END IF;
 
+  IF (SELECT amount FROM expenses WHERE id = v_reference) <> 100.00 THEN
+    RAISE EXCEPTION 'M3F changed the operational source record instead of remaining reporting-only';
+  END IF;
+
   -- A source may be reversed only once, even with a different idempotency key.
   BEGIN
     INSERT INTO finance_adjustments
