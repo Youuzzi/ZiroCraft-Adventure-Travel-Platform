@@ -12,7 +12,9 @@ import { AuditService } from '../audit/audit.service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
 import { sealIdentityDeliveryPayload } from '../security/identity-delivery-envelope.js';
 
-type IdentityTransaction = Pick<PrismaService, '$queryRaw' | '$executeRaw'>;\n\ninterface IdentityUserRow {
+type IdentityTransaction = Pick<PrismaService, '$queryRaw' | '$executeRaw'>;
+
+interface IdentityUserRow {
   id: string;
   email: string;
   normalized_email: string;
@@ -356,13 +358,5 @@ export class IdentityLifecycleService {
       INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference)
       VALUES (${scope}, ${key}, ${requestHash}, ${reference}::uuid)
     `;
-  }
-  private async readUser(tx: IdentityTransaction, id: string) {
-    const rows = await tx.$queryRaw<IdentityUserRow[]>`
-      SELECT id, email, normalized_email, display_name, status FROM users WHERE id = ${id}::uuid
-    `;
-    const user = rows[0];
-    if (!user) throw new ConflictException({ code: 'IDEMPOTENCY_REFERENCE_MISSING' });
-    return { id: user.id, email: user.email, displayName: user.display_name, status: user.status };
   }
 }
