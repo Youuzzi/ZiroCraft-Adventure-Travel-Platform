@@ -107,8 +107,14 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'capacity_allocations_booking_departure_fkey'
-  ) OR to_regclass('public.bookings_id_departure_id_key') IS NOT NULL THEN
-    RAISE EXCEPTION 'M1C failed: invalid composite Booking/Departure FK or supporting index remains';
+  ) OR (
+    (to_regclass('public.refund_policy_calculation_snapshots') IS NULL
+      AND to_regclass('public.bookings_id_departure_id_key') IS NOT NULL)
+    OR
+    (to_regclass('public.refund_policy_calculation_snapshots') IS NOT NULL
+      AND to_regclass('public.bookings_id_departure_id_key') IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'M1C/M3A failed: CapacityAllocation FK must stay independent; Booking departure candidate key exists only for refund snapshot ownership';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
