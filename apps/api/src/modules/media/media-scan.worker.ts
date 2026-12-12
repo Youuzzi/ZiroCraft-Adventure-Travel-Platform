@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../identity-access/audit/audit.service.js';
@@ -41,6 +41,13 @@ function scanEventAssetId(payload: unknown, aggregateId: string): string {
 }
 
 function errorCode(error: unknown): string {
+  if (error instanceof HttpException) {
+    const response = error.getResponse();
+    if (response && typeof response === 'object' && 'code' in response
+      && typeof response.code === 'string' && /^[A-Z0-9_]{1,120}$/.test(response.code)) {
+      return response.code;
+    }
+  }
   return error instanceof Error && /^[A-Z0-9_]{1,120}$/.test(error.message)
     ? error.message
     : 'MEDIA_SCAN_ATTEMPT_FAILED';
@@ -262,9 +269,22 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async retryOrDeadLetter(message: ClaimedMediaScan, error: unknown): Promise<void> {
-    const deadLetter = message.attempt_count >= 8;
-    const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
     const code = errorCode(error);
+    const permanentFailures = new Set([
+      'MEDIA_SCAN_EVENT_INVALID',
+      'MEDIA_SCAN_ASSET_NOT_FOUND',
+      'MEDIA_SCAN_STATE_INVALID',
+      'MEDIA_SCAN_OBJECT_VERSION_MISSING',
+      'MEDIA_SCAN_ASSET_METADATA_INVALID',
+      'MEDIA_SCAN_OBJECT_VERSION_CHANGED',
+      'MEDIA_SCAN_STATE_CHANGED',
+      'MEDIA_SCANNER_INVALID_REQUEST',
+      'MEDIA_SCANNER_INVALID_RESPONSE',
+      'MEDIA_SCANNER_RESULT_MISMATCH',
+      'MEDIA_SCANNER_NOT_CONFIGURED',
+    ]);
+    const deadLetter = permanentFailures.has(code) || code.startsWith('MEDIA_SCANNER_HTTP_4') || message.attempt_count >= 8;
+    const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
     await this.database.client.$transaction(async tx => {
       await tx.$executeRaw`
         UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
