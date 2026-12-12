@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
 
-interface AdjustmentRow {
+export interface AdjustmentRow {
   id: string;
   reference_type: string;
   reference_id: string;
