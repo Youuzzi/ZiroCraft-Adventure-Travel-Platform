@@ -217,8 +217,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 59 THEN
-    RAISE EXCEPTION 'expected 59 user triggers after M3B, found %', trigger_count;
+  IF trigger_count <> 63 THEN
+    RAISE EXCEPTION 'expected 63 user triggers after M3B runtime guards, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -330,7 +330,11 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'media_asset_upload_intents_payment_exc_return_attempt_fkey' AND contype = 'f')
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_applications_immutable' AND NOT tgisinternal)
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_resolutions_immutable' AND NOT tgisinternal)
-    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_return_resolution_guard' AND NOT tgisinternal) THEN
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_return_resolution_guard' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exceptions_immutable_facts' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_return_payout_attempts_state_guard' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_applications_amount_ceiling_guard' AND NOT tgisinternal)
+    OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'payment_exception_resolutions_amount_ceiling_guard' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'M3B PaymentException schema, typed proof binding, or ledger guards are missing';
   END IF;
 
