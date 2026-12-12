@@ -14,24 +14,6 @@ export interface AdjustmentRow {
   reversal_of_adjustment_id: string | null;
   idempotency_record_id: string | null;
   created_at: Date;
-  private async assertReferenceContext(
-    tx: QueryExecutor,
-    referenceType: string,
-    referenceId: string,
-  ): Promise<void> {
-    if (!FINANCE_ADJUSTMENT_REFERENCE_TYPES.includes(referenceType as (typeof FINANCE_ADJUSTMENT_REFERENCE_TYPES)[number])) {
-      throw new BadRequestException({ code: 'UNSUPPORTED_ADJUSTMENT_REFERENCE_TYPE' });
-    }
-    const table = referenceTables[referenceType as keyof typeof referenceTables];
-    const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-      `SELECT id FROM ${table} WHERE id = $1::uuid LIMIT 1`,
-      referenceId,
-    );
-    if (!rows[0]) {
-      throw new NotFoundException({ code: 'FINANCE_ADJUSTMENT_REFERENCE_NOT_FOUND' });
-    }
-  }
-
 }
 
 interface IdempotencyRow { request_hash: string; response_reference: string; }
@@ -178,4 +160,22 @@ export class FinanceAdjustmentService {
       return result[0];
     });
   }
+  private async assertReferenceContext(
+    tx: QueryExecutor,
+    referenceType: string,
+    referenceId: string,
+  ): Promise<void> {
+    if (!FINANCE_ADJUSTMENT_REFERENCE_TYPES.includes(referenceType as (typeof FINANCE_ADJUSTMENT_REFERENCE_TYPES)[number])) {
+      throw new BadRequestException({ code: 'UNSUPPORTED_ADJUSTMENT_REFERENCE_TYPE' });
+    }
+    const table = referenceTables[referenceType as keyof typeof referenceTables];
+    const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT id FROM ${table} WHERE id = $1::uuid LIMIT 1`,
+      referenceId,
+    );
+    if (!rows[0]) {
+      throw new NotFoundException({ code: 'FINANCE_ADJUSTMENT_REFERENCE_NOT_FOUND' });
+    }
+  }
+
 }
