@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
-import type { RefundProofStorageGateway } from './refund-proof-storage.gateway.js';
+import type { MediaStorageGateway } from '../media/media-storage.gateway.js';
 import { RefundPayoutExceptionsService } from './refund-payout-exceptions.service.js';
 
 const refundId = '11111111-1111-4111-8111-111111111111';
@@ -40,7 +40,7 @@ function setup(queryHandler: (sql: string) => unknown[] = () => []) {
     createReadTarget: vi.fn(async () => ({
       url: 'https://private-read.example/opaque', expiresAt: '2026-12-12T10:02:00.000Z',
     })),
-  } as unknown as RefundProofStorageGateway;
+  } as unknown as MediaStorageGateway;
   return { service: new RefundPayoutExceptionsService(prisma, audit, storage), prisma, audit, storage, query, execute };
 }
 
