@@ -21,7 +21,7 @@ export class MediaDeliveryService {
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
-    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>\`
+    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>`
       SELECT asset.id AS media_asset_id, association.usage_role, association.alt_text, association.caption,
              variant.storage_key, variant.storage_object_version
       FROM page_revision_media association
@@ -43,7 +43,7 @@ export class MediaDeliveryService {
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
         AND asset.storage_object_version IS NOT NULL
       LIMIT 1
-    \`;
+    `;
     return this.toPublicReference(rows[0], profile);
   }
 
@@ -52,7 +52,7 @@ export class MediaDeliveryService {
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
-    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>\`
+    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>`
       SELECT asset.id AS media_asset_id, association.usage_role, association.alt_text, association.caption,
              variant.storage_key, variant.storage_object_version
       FROM site_configuration_revision_media association
@@ -75,7 +75,7 @@ export class MediaDeliveryService {
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
         AND asset.storage_object_version IS NOT NULL
       LIMIT 1
-    \`;
+    `;
     return this.toPublicReference(rows[0], profile);
   }
 
@@ -84,7 +84,7 @@ export class MediaDeliveryService {
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
-    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>\`
+    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>`
       SELECT asset.id AS media_asset_id, association.usage_role, association.alt_text, association.caption,
              variant.storage_key, variant.storage_object_version
       FROM travel_product_revision_media association
@@ -106,7 +106,7 @@ export class MediaDeliveryService {
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
         AND asset.storage_object_version IS NOT NULL
       LIMIT 1
-    \`;
+    `;
     return this.toPublicReference(rows[0], profile);
   }
 
