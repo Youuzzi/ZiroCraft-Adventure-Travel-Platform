@@ -18,7 +18,7 @@ const record = {
 };
 
 function setup(handler: (sql: string) => unknown[] = () => []) {
-  const query = vi.fn(async (sql: string) => handler(sql));
+  const query = vi.fn(async (sql: string, ...params: unknown[]) => { void params; return handler(sql); });
   const execute = vi.fn<(...args: [string, ...unknown[]]) => Promise<number>>(async () => 1);
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
   const prisma = {
@@ -31,6 +31,37 @@ function setup(handler: (sql: string) => unknown[] = () => []) {
 
 describe('FinanceReconciliationService', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('applies typed source, provider, account and date filters with bound SQL parameters', async () => {
+    const { service, query, audit } = setup(sql => sql.includes('FROM reconciliation_records rr') ? [record] : []);
+    const rows = await service.list({
+      limit: 10, offset: 5, sourceType: 'PAYMENT_TRANSACTION', sourceId,
+      statementProvider: 'bank_x', settlementAccountReference: 'SETTLEMENT-1',
+      reconciledFrom: '2026-12-12T00:00:00.000Z', reconciledTo: '2026-12-12T23:59:59.000Z',
+    }, actor, context);
+    expect(rows).toEqual([record]);
+    const call = query.mock.calls.find(([sql]) => sql.includes('FROM reconciliation_records rr'));
+    expect(call?.[0]).toContain('rr.source_type = $1');
+    expect(call?.[0]).toContain('rr.payment_transaction_id = $2::uuid');
+    expect(call?.[0]).toContain('rr.statement_provider = $3');
+    expect(call?.[1]).toEqual('PAYMENT_TRANSACTION');
+    expect(call?.[2]).toEqual(sourceId);
+    expect(call?.[3]).toEqual('BANK_X');
+    expect(call?.[4]).toEqual('SETTLEMENT-1');
+    expect(call?.[5]).toEqual('2026-12-12T00:00:00.000Z');
+    expect(call?.[6]).toEqual('2026-12-12T23:59:59.000Z');
+    expect(call?.[7]).toEqual(10);
+    expect(call?.[8]).toEqual(5);
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ action: 'FINANCE_RECONCILIATION_LIST_READ' }));
+  });
+
+  it('rejects unknown source type filters before querying the database', async () => {
+    const { service, query } = setup();
+    await expect(service.list({ sourceType: 'UNSUPPORTED' }, actor, context))
+      .rejects.toMatchObject({ response: { code: 'INVALID_RECONCILIATION_FILTER' } });
+    expect(query).not.toHaveBeenCalled();
+  });
 
   it('creates a typed Admin match with actor-bound idempotency and audit', async () => {
     const { service, execute, audit } = setup(sql => {
@@ -95,6 +126,54 @@ describe('FinanceReconciliationService', () => {
     expect(execute).toHaveBeenCalledOnce();
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
       expect.objectContaining({ action: 'FINANCE_RECONCILIATION_REVERSED' }));
+  });
+
+  it('replays a completed reversal for the same idempotency key and payload', async () => {
+    const reason = 'Correct bank statement match';
+    const evidenceReference = 'CASE-2026-001';
+    const reversal = { id: '33333333-3333-4333-8333-333333333333', reconciliation_record_id: recordId, reversed_amount: '100.00' };
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify({ reconciliationId: recordId, reason, evidenceReference })).digest('hex');
+    const { service, execute, audit } = setup(sql => {
+      if (sql.includes('SELECT source_type, payment_transaction_id')) return [{
+        source_type: 'PAYMENT_TRANSACTION', payment_transaction_id: sourceId,
+        refund_payout_id: null, refund_payout_exception_id: null, payment_exception_resolution_id: null,
+      }];
+      if (sql.includes('SELECT id FROM payment_transactions') && sql.includes('FOR UPDATE')) return [{ id: sourceId }];
+      if (sql.includes('SELECT id, reconciled_amount::text FROM reconciliation_records')) return [{ id: recordId, reconciled_amount: '100.00' }];
+      if (sql.includes('SELECT id, request_hash, response_reference')) return [{
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', request_hash: requestHash, response_reference: reversal.id,
+      }];
+      if (sql.includes('SELECT * FROM reconciliation_reversals')) return [reversal];
+      return [];
+    });
+    await expect(service.reverse(recordId, reason, evidenceReference, 'm3c-reverse-replay', actor, context))
+      .resolves.toEqual(reversal);
+    expect(execute).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('rejects reversal idempotency-key reuse with a different payload', async () => {
+    const reason = 'Correct bank statement match';
+    const evidenceReference = 'CASE-2026-001';
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify({ reconciliationId: recordId, reason, evidenceReference })).digest('hex');
+    const { service, execute } = setup(sql => {
+      if (sql.includes('SELECT source_type, payment_transaction_id')) return [{
+        source_type: 'PAYMENT_TRANSACTION', payment_transaction_id: sourceId,
+        refund_payout_id: null, refund_payout_exception_id: null, payment_exception_resolution_id: null,
+      }];
+      if (sql.includes('SELECT id FROM payment_transactions') && sql.includes('FOR UPDATE')) return [{ id: sourceId }];
+      if (sql.includes('SELECT id, reconciled_amount::text FROM reconciliation_records')) return [{ id: recordId, reconciled_amount: '100.00' }];
+      if (sql.includes('SELECT id, request_hash, response_reference')) return [{
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', request_hash: requestHash, response_reference: '33333333-3333-4333-8333-333333333333',
+      }];
+      return [];
+    });
+    await expect(service.reverse(recordId, 'Changed reversal reason', evidenceReference,
+      'm3c-reverse-conflict', actor, context))
+      .rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_CONFLICT' } });
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it('rejects non-positive reconciliation amounts before persistence', async () => {
