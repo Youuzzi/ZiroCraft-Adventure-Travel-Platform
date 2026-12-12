@@ -311,6 +311,6 @@ Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #128 merge
 | M2E | CrewProfile Admin, private-contact audit, DepartureCrewRosterEntry, exact Departure binding, dan privacy-safe Departure History snapshot 100% selesai pada PR #129. | Tidak menambah attendance/check-in; koordinasi kru tetap SOP NUN. |
 | M3A / M3B | Ledger alokasi pembayaran peserta dan PaymentException beserta state guards tersedia pada branch. | Provider Midtrans, workflow Payment/Refund penuh, dan paket M3C/M3D tetap pekerjaan terpisah. |
 | M3E | Expense void lifecycle 100% selesai: RECORDED → VOIDED, actor/reason/request provenance, actor-bound idempotency, terminal immutability, atomic AuditEvent, dan concurrent void guard. | Attachment/storage/scanner adapter bukan bagian dari lifecycle void ini. |
-| M3F | FinanceAdjustment append-only, reversal penuh satu kali, opposite amount, same reference/currency, actor/reason, dan idempotency tersedia. | Tidak mencakup reconciliation M3C atau Finance export M3D. |
+| M3F | FinanceAdjustment 100% selesai: append-only, full reversal satu kali, allowlisted source context/existence guard, actor-bound idempotency, request provenance, dan concurrent reversal guard. | Tidak mencakup reconciliation M3C atau Finance export M3D. |
 
 PR #129 merged dengan merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. `main` memuat 110 Prisma models dan 17 migrations. CI membuktikan clean migration/catalog/behavior path, bukan populated production upgrade atau deployment readiness.
