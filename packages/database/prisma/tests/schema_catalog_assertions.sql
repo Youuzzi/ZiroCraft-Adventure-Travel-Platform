@@ -156,8 +156,8 @@ BEGIN
   IF partial_or_expression_unique_count <> 26 THEN
     RAISE EXCEPTION 'expected 26 partial/expression unique indexes after M3B, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count <> 60 THEN
-    RAISE EXCEPTION 'expected 60 operational indexes after M3B, found %', operational_index_count;
+  IF operational_index_count <> 61 THEN
+    RAISE EXCEPTION 'expected 61 operational indexes after M3B, found %', operational_index_count;
   END IF;
   IF check_count <> 223 THEN
     RAISE EXCEPTION 'expected 223 CHECK constraints after M3B, found %', check_count;
