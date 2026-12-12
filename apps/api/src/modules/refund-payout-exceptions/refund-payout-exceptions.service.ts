@@ -7,7 +7,7 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { RefundProofStorageGateway } from './refund-proof-storage.gateway.js';
 
-type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
+type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 interface IdempotencyRow { id: string; request_hash: string; response_reference: string; }
 interface RefundRow { id: string; status: string; currency: string; approved_amount: string | null; }
 interface AttemptRow {
