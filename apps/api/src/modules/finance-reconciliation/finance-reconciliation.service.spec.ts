@@ -32,7 +32,7 @@ describe('FinanceReconciliationService', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('creates a typed Admin match with actor-bound idempotency and audit', async () => {
-    const { service, query, execute, audit } = setup(sql => {
+    const { service, execute, audit } = setup(sql => {
       if (sql.includes('SELECT id, request_hash, response_reference')) return [];
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }];
       if (sql.includes('SELECT * FROM reconciliation_records')) return [record];
