@@ -7,7 +7,7 @@ import type { CreateReconciliationDto } from './dto/create-reconciliation.dto.js
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 interface IdempotencyRow { id: string; request_hash: string; response_reference: string; }
-interface ReconciliationRow {
+export interface ReconciliationRow {
   id: string; source_type: string; payment_transaction_id: string | null;
   refund_payout_id: string | null; refund_payout_exception_id: string | null;
   payment_exception_resolution_id: string | null; statement_provider: string;
@@ -57,7 +57,7 @@ export class FinanceReconciliationService {
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_RECONCILIATION_LIST_READ',
-        entityType: 'FINANCE', entityId: null, outcome: 'SUCCESS',
+        entityType: 'FINANCE_RECONCILIATION_QUERY', entityId: ctx.requestId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         reason: 'Read masked reconciliation metadata',
         metadata: { limit: safeLimit, offset: safeOffset, returnedCount: rows.length, masked: true },
