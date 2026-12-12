@@ -39,6 +39,45 @@ describe('MediaStorageGateway immutable object operations', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/objects/verify-upload');
   });
 
+  it('rejects upload capability URLs containing credentials or fragments', async () => {
+    mockGatewayResponse({
+      url: 'https://user:secret@storage.example.invalid/upload#fragment',
+      headers: { 'content-type': 'image/png' },
+      expiresAt,
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.createUploadTarget({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
+      checksumSha256: 'a'.repeat(64), expiresAt,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' } });
+  });
+
+  it('rejects control characters in provider capability headers', async () => {
+    mockGatewayResponse({
+      url: 'https://storage.example.invalid/upload/one',
+      headers: { 'x-storage-capability': 'token\\r\\nInjected: true' },
+      expiresAt,
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.createUploadTarget({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
+      checksumSha256: 'a'.repeat(64), expiresAt,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' } });
+  });
+
+  it('rejects malformed expected MIME types before contacting storage', async () => {
+    const fetchMock = mockGatewayResponse({});
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.verifyUploadedObject({
+      storageKey: 'private/quarantine/asset-1', expectedSizeBytes: 128,
+      expectedMimeType: 'image/png\\r\\ncontent-type:text/html', expectedChecksumSha256: 'a'.repeat(64),
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_INVALID_VERIFICATION_REQUEST' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('fails closed when verified object metadata differs from the authorized upload', async () => {
     mockGatewayResponse({
       objectVersion: version, sizeBytes: 127, mimeType: 'image/png', checksumSha256: 'a'.repeat(64),
