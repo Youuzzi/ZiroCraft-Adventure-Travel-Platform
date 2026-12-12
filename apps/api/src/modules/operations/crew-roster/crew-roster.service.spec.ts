@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../identity-access/audit/audit.service.js';
@@ -218,6 +218,44 @@ describe('CrewRosterService', () => {
     expect(queryRaw).toHaveBeenCalledTimes(2);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
+  });
+
+
+  it('binds roster update and delete to the exact requested Departure', async () => {
+    const otherDepartureId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const update = makeService(sql => {
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-record' }];
+      if (sql.includes('FROM departures')) return [{ id: otherDepartureId }];
+      if (sql.includes('FROM departure_crew_roster_entries')) return [];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+    await expect(update.service.update(
+      otherDepartureId, entryId, { roleLabel: 'Guide', expectedVersion: 1 },
+      'cross-departure-update', actorUserId, requestContext,
+    )).rejects.toBeInstanceOf(NotFoundException);
+    expect(update.executeRaw).not.toHaveBeenCalled();
+    expect(update.audit.record).not.toHaveBeenCalled();
+
+    const remove = makeService(sql => {
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-record' }];
+      if (sql.includes('FROM departures')) return [{ id: otherDepartureId }];
+      if (sql.includes('FROM departure_crew_roster_entries')) return [];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+    await expect(remove.service.remove(
+      otherDepartureId, entryId, 'cross-departure-delete', actorUserId, requestContext,
+    )).rejects.toBeInstanceOf(NotFoundException);
+    expect(remove.executeRaw).not.toHaveBeenCalled();
+    expect(remove.audit.record).not.toHaveBeenCalled();
+  });
+
+  it('does not return roster rows for an unknown Departure', async () => {
+    const { service, queryRaw } = makeService(sql => {
+      if (sql.includes('FROM departures')) return [];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+    await expect(service.list(departureId)).rejects.toBeInstanceOf(NotFoundException);
+    expect(queryRaw).toHaveBeenCalledOnce();
   });
 
 });
