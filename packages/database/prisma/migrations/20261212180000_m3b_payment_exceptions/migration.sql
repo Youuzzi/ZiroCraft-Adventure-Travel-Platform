@@ -85,11 +85,11 @@ CREATE TABLE payment_exception_return_payout_attempts (
     UNIQUE (payment_exception_id, attempt_number),
   CONSTRAINT payment_exception_return_payout_attempts_id_exception_uq
     UNIQUE (id, payment_exception_id),
-  CONSTRAINT payment_exception_return_payout_attempts_id_exception_currency_uq
+  CONSTRAINT pay_exc_return_attempts_id_exc_currency_uq
     UNIQUE (id, payment_exception_id, currency),
   CONSTRAINT payment_exception_return_payout_attempts_success_resolution_uq
     UNIQUE (successful_resolution_id),
-  CONSTRAINT payment_exception_return_payout_attempts_exception_currency_fkey
+  CONSTRAINT pay_exc_return_attempts_exception_currency_fkey
     FOREIGN KEY (payment_exception_id, currency)
     REFERENCES payment_exceptions(id, currency) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT payment_exception_return_payout_attempts_actor_fkey
@@ -153,7 +153,7 @@ ALTER TABLE payment_exception_resolutions
   UNIQUE (idempotency_record_id);
 
 ALTER TABLE payment_exception_return_payout_attempts
-  ADD CONSTRAINT payment_exception_return_payout_attempts_success_resolution_fkey
+  ADD CONSTRAINT pay_exc_return_attempts_success_resolution_fkey
   FOREIGN KEY (successful_resolution_id, payment_exception_id)
   REFERENCES payment_exception_resolutions(id, payment_exception_id)
   ON DELETE RESTRICT ON UPDATE RESTRICT DEFERRABLE INITIALLY DEFERRED;
@@ -166,7 +166,7 @@ ALTER TABLE media_asset_upload_intents
   ADD COLUMN payment_exception_return_payout_attempt_id UUID;
 
 ALTER TABLE media_asset_upload_intents
-  ADD CONSTRAINT media_asset_upload_intents_payment_exception_return_attempt_fkey
+  ADD CONSTRAINT media_asset_upload_intents_payment_exc_return_attempt_fkey
   FOREIGN KEY (payment_exception_return_payout_attempt_id)
   REFERENCES payment_exception_return_payout_attempts(id)
   ON DELETE RESTRICT ON UPDATE RESTRICT;
