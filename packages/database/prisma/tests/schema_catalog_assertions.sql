@@ -153,14 +153,14 @@ BEGIN
   IF unique_index_count <> 144 THEN
     RAISE EXCEPTION 'expected 144 non-primary unique indexes after M3B, found %', unique_index_count;
   END IF;
-  IF partial_or_expression_unique_count <> 25 THEN
-    RAISE EXCEPTION 'expected 25 partial/expression unique indexes after M3A, found %', partial_or_expression_unique_count;
+  IF partial_or_expression_unique_count <> 26 THEN
+    RAISE EXCEPTION 'expected 26 partial/expression unique indexes after M3B, found %', partial_or_expression_unique_count;
   END IF;
   IF operational_index_count <> 61 THEN
     RAISE EXCEPTION 'expected 61 operational indexes after M3B, found %', operational_index_count;
   END IF;
-  IF check_count <> 224 THEN
-    RAISE EXCEPTION 'expected 224 CHECK constraints after M3B, found %', check_count;
+  IF check_count <> 223 THEN
+    RAISE EXCEPTION 'expected 223 CHECK constraints after M3B, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
