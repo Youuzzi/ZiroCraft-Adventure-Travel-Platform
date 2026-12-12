@@ -5,9 +5,10 @@ const version = 'provider-version-0007';
 const expiresAt = new Date(Date.now() + 60_000).toISOString();
 
 function mockGatewayResponse(body: unknown) {
-  const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify(body), {
-    status: 200, headers: { 'content-type': 'application/json' },
-  }));
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    void input; void init;
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  });
   vi.stubGlobal('fetch', fetchMock);
   process.env.NODE_ENV = 'test';
   process.env.MEDIA_STORAGE_GATEWAY_URL = 'http://127.0.0.1:9090';
