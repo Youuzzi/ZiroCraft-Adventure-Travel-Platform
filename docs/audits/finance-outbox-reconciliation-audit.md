@@ -217,3 +217,24 @@ Finance outstanding adalah ukuran collectible, bukan gross cash-coverage gap: SU
 - The original typed-source CHECK (exactly one nullable source FK) did not prove that the typed source row's own MediaAsset FK matched the archive's MediaAsset. Target design now requires composite identity plus deferred validation against each source row and complete live FK consumer set.
 - An unlocked completeness query was race-prone: a concurrent Finance evidence association could appear after the snapshot. All source association writers now serialize on MediaAsset FOR UPDATE; they reject an existing deletion reservation/tombstone. The archive worker takes that row lock without locking source aggregates, snapshots all committed source references, persists complete map + reservation atomically, then releases locks before external I/O. Existing aggregate locks precede MediaAsset for writers, avoiding reverse lock-order deadlocks.
 - Added RETENTION-MEDIA-006..007 for generation/source identity and association race. These are schema/runtime acceptance targets only; no trigger, constraint, migration, database, or concurrency test was implemented/executed. Source policy/trusted lifecycle event/legal basis/duration remain unapproved and destructive work remains no-action. Audit inventory unchanged; Docs-First sign-off not granted.
+
+
+## 14. Status implementasi M3C — PR #136
+
+PR #136 mengimplementasikan backend Finance Reconciliation pada branch `feat/m3c-finance-reconciliation-rush-main` (belum merged pada saat dokumen ini diperbarui).
+
+Cakupan yang telah dibangun:
+- Endpoint Admin list, create, dan full reversal dengan permission, step-up, CSRF, request audit context, dan idempotency.
+- Typed source/FK pair untuk PaymentTransaction, RefundPayout, RefundPayoutException VERIFIED, serta PaymentExceptionResolution RETURN_FUNDS setelah payout attempt SUCCEEDED.
+- Filter list berdasarkan source type/ID, provider, settlement account, rentang tanggal, limit, dan offset; referensi rekening/statement ditampilkan secara masked. Status record yang tersimpan ditampilkan sebagai MATCHED atau REVERSED.
+- Source row locking, statement-line uniqueness, cumulative source ceiling, full reversal, dan append-only guard pada PostgreSQL.
+- Import JSON ternormalisasi melalui command internal dengan login PostgreSQL `finance_reconciliation_importer`, provenance workload/batch/row/hash, idempotency per row, dan AuditEvent SYSTEM_WORKER. Importer tidak diekspos sebagai endpoint HTTP.
+- Runbook provisioning role importer dan environment command tersedia di `docs/operations/finance-reconciliation-importer.md`.
+
+Pengujian mencakup empat typed source, penolakan RefundPayoutException PENDING_REVIEW, source ceiling setelah reversal, replay/conflict idempotency Admin, dua sesi PostgreSQL yang bersaing atas satu source, serta integrasi command importer untuk import/replay/conflict dan AuditEvent.
+
+Batas yang tetap terpisah:
+- M3D Finance export/report archive bukan bagian M3C.
+- Parser statement spesifik bank/provider belum dipilih; command menerima format JSON ternormalisasi.
+- Provisioning credential/role importer pada setiap deployment tetap mengikuti runbook; CI membuktikan role boundary dengan role sementara.
+- Finance frontend/dashboard dan production deployment bukan bagian backend M3C.
