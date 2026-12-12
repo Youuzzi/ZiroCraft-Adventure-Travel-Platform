@@ -147,7 +147,7 @@ export class CrewRosterService {
       `;
       if (duplicate[0]) {
         throw new ConflictException({
-          code: 'CREW_ROSTER_ROLE_ALREADY_EXISTS',
+          code: 'CREW_ROSTER_ENTRY_ALREADY_EXISTS',
           message: 'This crew profile already has the same role on this Departure',
         });
       }
@@ -403,7 +403,7 @@ export class CrewRosterService {
     }
     if (requireActive && profile.status !== 'ACTIVE') {
       throw new ConflictException({
-        code: 'CREW_PROFILE_NOT_ACTIVE',
+        code: 'CREW_NOT_ASSIGNABLE',
         message: 'Only active CrewProfile records can be rostered',
       });
     }
