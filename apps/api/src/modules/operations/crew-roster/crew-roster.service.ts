@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
-import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/audit.service.js';
+import type { AuditRequestContext } from '../../../common/request-context.js';
+import { AuditService } from '../../identity-access/audit/audit.service.js';
 
 type Executor = Pick<PrismaService, '$queryRaw' | '$executeRaw'>;
 
