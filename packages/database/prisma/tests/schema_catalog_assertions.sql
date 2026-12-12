@@ -222,8 +222,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count <> 51 THEN
-    RAISE EXCEPTION 'expected 51 user triggers after M1A, found %', trigger_count;
+  IF trigger_count <> 52 THEN
+    RAISE EXCEPTION 'expected 52 user triggers after M1A/M2G, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
