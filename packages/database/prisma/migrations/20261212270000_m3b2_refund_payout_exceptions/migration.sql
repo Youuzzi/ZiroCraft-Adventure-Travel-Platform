@@ -240,6 +240,7 @@ RETURNS trigger LANGUAGE plpgsql AS $func$
 DECLARE
   v_refund_status text;
   v_canonical_payout uuid;
+  v_canonical_paid_at timestamptz;
   v_attempt_status text;
   v_attempt_payout uuid;
 BEGIN
@@ -249,11 +250,12 @@ BEGIN
       RAISE EXCEPTION 'RefundPayoutException must start PENDING_REVIEW without proof or verifier';
     END IF;
     SELECT status INTO v_refund_status FROM refunds WHERE id = NEW.refund_id FOR UPDATE;
-    SELECT id INTO v_canonical_payout FROM refund_payouts WHERE refund_id = NEW.refund_id;
+    SELECT id, paid_at INTO v_canonical_payout, v_canonical_paid_at FROM refund_payouts WHERE refund_id = NEW.refund_id;
     SELECT status, payout_id INTO v_attempt_status, v_attempt_payout
       FROM refund_payout_attempts WHERE id = NEW.payout_attempt_id AND refund_id = NEW.refund_id FOR UPDATE;
     IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
-       OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL THEN
+       OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL
+       OR NEW.transferred_at < v_canonical_paid_at THEN
       RAISE EXCEPTION 'Exception requires PAID Refund, canonical RefundPayout, and UNKNOWN duplicate attempt';
     END IF;
     RETURN NEW;
@@ -295,7 +297,8 @@ BEGIN
   SELECT id INTO v_canonical_payout FROM refund_payouts WHERE refund_id = NEW.refund_id;
 
   IF v_refund_status IS DISTINCT FROM 'PAID' OR v_canonical_payout IS NULL
-     OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL THEN
+     OR v_attempt_status IS DISTINCT FROM 'UNKNOWN' OR v_attempt_payout IS NOT NULL
+     OR NEW.transferred_at < v_canonical_paid_at THEN
     RAISE EXCEPTION 'Refund or duplicate attempt changed before exception decision';
   END IF;
   RETURN NEW;
