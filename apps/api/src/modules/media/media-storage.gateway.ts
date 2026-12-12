@@ -41,7 +41,7 @@ export class MediaStorageGateway {
     checksumSha256: string;
     expiresAt: string;
   }): Promise<MediaUploadTarget> {
-    const result = await this.request<MediaUploadTarget>('/v1/upload-targets', input);
+    const result = await this.request<MediaUploadTarget>('/v1/upload-targets', { ...input, createOnly: true });
     this.assertTargetUrl(result.url);
     this.assertExpiry(result.expiresAt, input.expiresAt);
     if (!result.headers || typeof result.headers !== 'object' || Array.isArray(result.headers)) {
