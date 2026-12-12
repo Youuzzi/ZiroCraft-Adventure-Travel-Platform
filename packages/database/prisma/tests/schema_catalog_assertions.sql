@@ -189,8 +189,8 @@ BEGIN
   IF operational_index_count < 66 THEN
     RAISE EXCEPTION 'expected at least 66 operational indexes after M3B2, found %', operational_index_count;
   END IF;
-  IF check_count < 234 THEN
-    RAISE EXCEPTION 'expected at least 234 CHECK constraints after M3B2, found %', check_count;
+  IF check_count < 235 THEN
+    RAISE EXCEPTION 'expected at least 235 CHECK constraints after M3B2, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
      OR to_regclass('public.booking_participants_checkout_participant_slot_id_key') IS NULL
@@ -247,8 +247,8 @@ BEGIN
     RAISE EXCEPTION 'MFA replay/challenge/recovery lifecycle columns are missing';
   END IF;
 
-  IF trigger_count < 82 THEN
-    RAISE EXCEPTION 'expected at least 82 user triggers after M3B2, found %', trigger_count;
+  IF trigger_count < 84 THEN
+    RAISE EXCEPTION 'expected at least 84 user triggers after M3B2, found %', trigger_count;
   END IF;
 
   IF to_regclass('public.media_assets_purpose_scan_visibility_idx') IS NULL
@@ -506,6 +506,8 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'refund_payout_attempts_status_ck' AND pg_get_constraintdef(oid) ILIKE '%EXTERNAL_DUPLICATE%')
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_exceptions_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempt_state_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempt_external_duplicate_insert_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempts_no_delete' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_exceptions_no_delete' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'media_asset_upload_intents' AND column_name = 'refund_payout_exception_id') THEN
     RAISE EXCEPTION 'M3B2 RefundPayoutException schema, attempt state, or proof binding objects are missing';
