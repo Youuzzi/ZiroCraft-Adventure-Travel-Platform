@@ -66,7 +66,8 @@ export class FinanceReconciliationService {
       'EXISTS (SELECT 1 FROM reconciliation_reversals rev WHERE rev.reconciliation_record_id = rr.id) AS is_reversed',
       'FROM reconciliation_records rr', where,
       'ORDER BY rr.reconciled_at DESC, rr.id LIMIT $' + (values.length - 1) + ' OFFSET $' + values.length,
-    ].filter(Boolean).join('\\n');    return this.prisma.$transaction(async tx => {
+    ].filter(Boolean).join(' ');
+    return this.prisma.$transaction(async tx => {
       const rows = await tx.$queryRawUnsafe<Array<ReconciliationRow & { is_reversed: boolean }>>(sql, ...values);
       await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_RECONCILIATION_LIST_READ', entityType: 'FINANCE_RECONCILIATION_QUERY', entityId: ctx.requestId, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, reason: 'Read masked reconciliation metadata', metadata: { limit: safeLimit, offset: safeOffset, returnedCount: rows.length, masked: true, filtered: clauses.length > 0, hasSourceIdFilter: filters.sourceId !== undefined, hasAccountFilter: filters.settlementAccountReference !== undefined } });
       return rows;
