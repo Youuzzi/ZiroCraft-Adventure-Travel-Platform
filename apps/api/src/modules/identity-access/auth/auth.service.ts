@@ -69,7 +69,9 @@ export class AuthService {
 
     if (!user || !passwordMatches || user.status !== 'ACTIVE') {
       await this.audit.record(this.prisma, {
-        actorUserId: user?.id ?? null,
+        actorType: 'SYSTEM_WORKER',
+        actorUserId: null,
+        actorReference: 'identity.auth-service',
         action: 'AUTH_LOGIN',
         entityType: user ? 'USER' : 'AUTHENTICATION_ATTEMPT',
         entityId: user?.id ?? randomUUID(),
@@ -118,6 +120,7 @@ export class AuthService {
         WHERE id = ${user.id}::uuid
       `;
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: user.id,
         action: mfaRequired ? 'AUTH_PASSWORD_VERIFIED' : 'AUTH_LOGIN',
         entityType: 'USER',
@@ -229,6 +232,7 @@ export class AuthService {
           AND revoked_at IS NULL
       `;
       await this.audit.record(tx, {
+        actorType: 'HUMAN',
         actorUserId: session.user_id,
         action: 'AUTH_LOGOUT',
         entityType: 'SESSION',

@@ -1,0 +1,68 @@
+import {
+  Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
+} from '@nestjs/common';
+import type { ApiRequest } from '../../../common/request-context.js';
+import { auditRequestContext } from '../../../common/request-context.js';
+import { CurrentUser } from '../../identity-access/auth/current-user.decorator.js';
+import type { AuthenticatedUser } from '../../identity-access/auth/auth.types.js';
+import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.js';
+import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
+import { CreateCrewProfileDto } from './dto/create-crew-profile.dto.js';
+import { DeactivateCrewProfileDto } from './dto/deactivate-crew-profile.dto.js';
+import { UpdateCrewProfileDto } from './dto/update-crew-profile.dto.js';
+import { CrewProfilesService } from './crew-profiles.service.js';
+
+@Controller('admin/crew')
+@UseGuards(SessionAuthGuard, PermissionsGuard)
+export class CrewProfilesController {
+  constructor(private readonly crewProfiles: CrewProfilesService) {}
+
+  @Get()
+  @RequirePermissions('crew.read')
+  list(
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    return this.crewProfiles.list(status, search, Number(limit ?? 50), Number(offset ?? 0));
+  }
+
+  @Post()
+  @RequirePermissions('crew.manage')
+  create(
+    @Body() body: CreateCrewProfileDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.crewProfiles.create(body, key, user.userId, auditRequestContext(request));
+  }
+
+  @Put(':crewProfileId')
+  @RequirePermissions('crew.manage')
+  update(
+    @Param('crewProfileId', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCrewProfileDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.crewProfiles.update(id, body, key, user.userId, auditRequestContext(request));
+  }
+
+  @Post(':crewProfileId/deactivate')
+  @RequirePermissions('crew.manage')
+  deactivate(
+    @Param('crewProfileId', ParseUUIDPipe) id: string,
+    @Body() body: DeactivateCrewProfileDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.crewProfiles.deactivate(
+      id, body.reason, key, user.userId, auditRequestContext(request),
+    );
+  }
+}

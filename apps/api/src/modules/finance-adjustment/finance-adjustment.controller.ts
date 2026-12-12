@@ -1,0 +1,27 @@
+import { Body, Controller, Headers, Post, UseGuards } from '@nestjs/common';
+import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
+import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
+import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
+import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
+import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
+import { FinanceAdjustmentService } from './finance-adjustment.service.js';
+
+@Controller('admin/finance/adjustments')
+@UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
+export class FinanceAdjustmentController {
+  constructor(private readonly adjustments: FinanceAdjustmentService) {}
+
+  @Post()
+  @RequirePermissions('finance.adjustment.create')
+  @RequireStepUp(300)
+  create(
+    @Body() body: CreateFinanceAdjustmentDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.adjustments.create(body, key, user.userId);
+  }
+}

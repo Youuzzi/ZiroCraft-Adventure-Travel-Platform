@@ -71,11 +71,42 @@ jobs:
       - name: Assert PostgreSQL schema catalog
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_catalog_assertions.sql
 
+      - name: Run M3A read-only legacy allocation preflight
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_preflight.sql
+
       - name: Run SG-008 read-only media data preflight
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql
 
       - name: Assert SG-008 media purpose behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg008_media_purpose_behavior.sql
+
+      - name: Assert M1 schema integrity behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m1_schema_integrity_behavior.sql
+
+      - name: Assert M2G AuditEvent actor provenance behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2g_audit_actor_provenance_behavior.sql
+
+      - name: Assert M2A public access grant behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2a_public_access_grants_behavior.sql
+
+      - name: Assert M2D participant lifecycle behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2d_participant_lifecycle_behavior.sql
+
+      - name: Assert M3A participant payment allocation behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_behavior.sql
+
+      - name: Assert M3B PaymentException lifecycle behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3b_payment_exception_behavior.sql
+
+
+      - name: Assert M2E Departure crew roster behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2e_departure_crew_roster_behavior.sql
+
+      - name: Assert M3E Expense void lifecycle behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3e_expense_void_behavior.sql
+
+      - name: Assert M3F FinanceAdjustment reversal behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3f_finance_adjustment_behavior.sql
 
       - name: Lint all Rush projects
         run: rush lint

@@ -79,7 +79,9 @@ export class RateLimitService {
         const retryAfter = Math.max(1, Math.ceil((bucket.blocked_until.getTime() - Date.now()) / 1000));
         response.setHeader('Retry-After', String(retryAfter));
         await this.audit.record(this.prisma, {
+          actorType: 'SYSTEM_WORKER',
           actorUserId: null,
+          actorReference: 'identity.rate-limit-service',
           action: 'RATE_LIMIT_TRIGGERED',
           entityType: 'AUTHENTICATION_ATTEMPT',
           entityId: randomUUID(),
