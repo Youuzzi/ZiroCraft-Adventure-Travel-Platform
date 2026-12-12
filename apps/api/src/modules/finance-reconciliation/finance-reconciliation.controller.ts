@@ -24,12 +24,16 @@ export class FinanceReconciliationController {
   list(
     @Query('limit') limit: string | undefined,
     @Query('offset') offset: string | undefined,
+    @Query('sourceType') sourceType: string | undefined,
+    @Query('sourceId') sourceId: string | undefined,
+    @Query('statementProvider') statementProvider: string | undefined,
+    @Query('settlementAccountReference') settlementAccountReference: string | undefined,
+    @Query('reconciledFrom') reconciledFrom: string | undefined,
+    @Query('reconciledTo') reconciledTo: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.reconciliations.list(
-      Number(limit ?? 50), Number(offset ?? 0), user.userId, auditRequestContext(request),
-    );
+    return this.reconciliations.list({ limit: Number(limit ?? 50), offset: Number(offset ?? 0), sourceType, sourceId, statementProvider, settlementAccountReference, reconciledFrom, reconciledTo }, user.userId, auditRequestContext(request));
   }
 
   @Post()
