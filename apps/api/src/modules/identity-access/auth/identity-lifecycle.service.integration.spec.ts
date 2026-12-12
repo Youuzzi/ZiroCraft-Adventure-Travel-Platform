@@ -182,7 +182,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     const originalNodeEnv = process.env.NODE_ENV;
     const originalDeliveryUrl = process.env.IDENTITY_EMAIL_DELIVERY_URL;
     const originalDeliveryApiKey = process.env.IDENTITY_EMAIL_DELIVERY_API_KEY;
-    const received: Array<{ authorization: string | undefined; idempotencyKey: string | undefined; body: DeliveryPayload }> = [];
+    const received: Array<{ authorization: string | undefined; idempotencyKey: string | undefined; body: { to: string; template: DeliveryPayload['template']; token: string; expiresAt: string } }> = [];
     const server = createServer((request, response) => {
       let body = '';
       request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
@@ -190,7 +190,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
         received.push({
           authorization: typeof request.headers.authorization === 'string' ? request.headers.authorization : undefined,
           idempotencyKey: typeof request.headers['x-idempotency-key'] === 'string' ? request.headers['x-idempotency-key'] : undefined,
-          body: JSON.parse(body) as DeliveryPayload,
+          body: JSON.parse(body) as { to: string; template: DeliveryPayload['template']; token: string; expiresAt: string },
         });
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(JSON.stringify({ id: 'm2b-test-provider-reference' }));
@@ -244,7 +244,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       expect(received).toHaveLength(1);
       expect(received[0]?.authorization).toBe('Bearer m2b-test-provider-key');
       expect(received[0]?.idempotencyKey).toBe(outbox.id);
-      expect(received[0]?.body).toEqual(expectedPayload);
+      expect(received[0]?.body).toEqual({\n        to: expectedPayload.recipient,\n        template: expectedPayload.template,\n        token: expectedPayload.token,\n        expiresAt: expectedPayload.expiresAt,\n      });
       const deliveryRows = await firstDb.$queryRaw<Array<{ status: string; provider_reference: string; attempt_status: string }>>`
         SELECT d.status, d.provider_reference, a.status AS attempt_status
         FROM notification_deliveries d
