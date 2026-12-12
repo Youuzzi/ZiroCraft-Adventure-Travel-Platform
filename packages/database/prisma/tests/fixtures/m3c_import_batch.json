@@ -1,0 +1,16 @@
+{
+  "batchReference": "bank-statement-ci-2026-12-12",
+  "rows": [
+    {
+      "rowReference": "bank-line-ci-0001",
+      "sourceType": "PAYMENT_TRANSACTION",
+      "sourceId": "99999999-9999-4999-8999-999999999999",
+      "statementProvider": "BANK_X",
+      "settlementAccountReference": "SETTLEMENT-CI-001",
+      "statementLineReference": "BANK-LINE-CI-0001",
+      "reconciledAmount": "50.00",
+      "currency": "IDR",
+      "reconciledAt": "2026-12-12T10:00:00.000Z"
+    }
+  ]
+}

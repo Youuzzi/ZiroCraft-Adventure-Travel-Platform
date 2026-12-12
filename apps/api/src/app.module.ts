@@ -9,6 +9,7 @@ import { CrewRosterModule } from './modules/operations/crew-roster/crew-roster.m
 import { CrewProfilesModule } from './modules/operations/crew-profiles/crew-profiles.module.js';
 import { ExpenseVoidModule } from './modules/expense-void/expense-void.module.js';
 import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-adjustment.module.js';
+import { FinanceReconciliationModule } from './modules/finance-reconciliation/finance-reconciliation.module.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-ad
     CrewProfilesModule,
     ExpenseVoidModule,
     FinanceAdjustmentModule,
+    FinanceReconciliationModule,
   ],
 })
 export class AppModule {}
