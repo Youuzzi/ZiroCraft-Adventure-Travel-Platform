@@ -136,7 +136,7 @@ Endpoint complete khusus domain meminta server memverifikasi unggahan; endpoint 
 - Tolak overwrite/version ambiguity atau mismatch.
 - Pastikan versi objek yang sama akan dipindai.
 
-Kemudian dalam satu transaksi, lock intent lalu asset, ubah `AUTHORIZED -> UPLOADED`, pertahankan `PENDING_SCAN`, lalu antrekan scanner job dan audit. Completion berulang dengan objek terverifikasi yang sama bersifat idempoten; byte/versi/checksum berbeda ditolak.
+Kemudian dalam satu transaksi, lock intent lalu asset, ubah `AUTHORIZED -> UPLOADED`, pertahankan `PENDING_SCAN`, lalu tulis AuditEvent dan OutboxMessage `media.asset.scan_requested.v1` dalam transaksi yang sama. Payload Outbox hanya membawa `mediaAssetId`; consumer memuat ulang storage key, object version, MIME, ukuran, dan checksum dari MediaAsset sebelum memanggil scanner. Completion berulang dengan objek terverifikasi yang sama bersifat idempoten; byte/versi/checksum berbeda ditolak.
 
 ### 8.3 Pemindaian
 
