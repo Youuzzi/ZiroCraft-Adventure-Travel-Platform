@@ -120,12 +120,16 @@ BEGIN
     IF NOT scanner_actor THEN
       RAISE EXCEPTION 'MediaAsset scan state requires the dedicated scanner identity';
     END IF;
+    IF OLD.scan_status <> 'PENDING_SCAN'
+       OR NEW.scan_status NOT IN ('CLEAN', 'REJECTED', 'QUARANTINED') THEN
+      RAISE EXCEPTION 'MediaAsset scanner result is terminal and immutable';
+    END IF;
     IF NEW.scan_status = 'CLEAN'
        AND (NEW.storage_object_version IS NULL OR NEW.scanned_at IS NULL
          OR NEW.scan_engine IS NULL OR NEW.scan_engine_version IS NULL OR NEW.scan_result_code IS NULL) THEN
       RAISE EXCEPTION 'CLEAN media requires a pinned object version and complete scanner provenance';
     END IF;
-    IF OLD.scan_status = 'CLEAN' AND NEW.scan_status IN ('REJECTED', 'QUARANTINED')
+    IF NEW.scan_status IN ('REJECTED', 'QUARANTINED')
        AND NEW.visibility = 'PUBLIC' THEN
       NEW.public_delivery_blocked_at := COALESCE(OLD.public_delivery_blocked_at, clock_timestamp());
     END IF;
