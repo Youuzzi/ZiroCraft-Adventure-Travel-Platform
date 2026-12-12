@@ -44,6 +44,7 @@ describe('FinanceReconciliationService', () => {
     expect(call?.[0]).toContain('rr.source_type = $1');
     expect(call?.[0]).toContain('rr.payment_transaction_id = $2::uuid');
     expect(call?.[0]).toContain('rr.statement_provider = $3');
+    expect(call?.[0]).toContain("AS discrepancy_status");
     expect(call?.[1]).toEqual('PAYMENT_TRANSACTION');
     expect(call?.[2]).toEqual(sourceId);
     expect(call?.[3]).toEqual('BANK_X');
