@@ -99,6 +99,34 @@ describe('MediaScanWorker', () => {
     await worker.onModuleDestroy();
   });
 
+  it('retries scanner throttling instead of dead-lettering the request', async () => {
+    vi.stubEnv('MEDIA_SCANNER_DATABASE_URL', 'postgresql://media_scanner:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
+    vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'ci-scanner-key');
+    const { worker, scanner, execute } = setup();
+    vi.mocked(scanner.scanObject).mockRejectedValueOnce(new Error('MEDIA_SCANNER_HTTP_429'));
+
+    await worker.onModuleInit();
+
+    expect(execute).toHaveBeenCalledOnce();
+    expect(execute.mock.calls[0]).toContain('RETRY_WAIT');
+    await worker.onModuleDestroy();
+  });
+
+  it('dead-letters permanent scanner authorization failures', async () => {
+    vi.stubEnv('MEDIA_SCANNER_DATABASE_URL', 'postgresql://media_scanner:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
+    vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'ci-scanner-key');
+    const { worker, scanner, execute } = setup();
+    vi.mocked(scanner.scanObject).mockRejectedValueOnce(new Error('MEDIA_SCANNER_HTTP_401'));
+
+    await worker.onModuleInit();
+
+    expect(execute).toHaveBeenCalledOnce();
+    expect(execute.mock.calls[0]).toContain('DEAD_LETTER');
+    await worker.onModuleDestroy();
+  });
+
   it('dead-letters malformed scan events without calling the scanner', async () => {
     vi.stubEnv('MEDIA_SCANNER_DATABASE_URL', 'postgresql://media_scanner:ci@localhost:5432/zirocraft_travel');
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
