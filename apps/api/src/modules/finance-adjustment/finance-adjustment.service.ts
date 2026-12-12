@@ -1,0 +1,143 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
+import { PrismaService } from '@zirocraft/database';
+import type { CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
+
+export interface AdjustmentRow {
+  id: string;
+  reference_type: string;
+  reference_id: string;
+  amount: string;
+  currency: string;
+  reason: string;
+  reversal_of_adjustment_id: string | null;
+  idempotency_record_id: string | null;
+  created_at: Date;
+}
+interface IdempotencyRow { request_hash: string; response_reference: string; }
+
+function digest(value: unknown): string {
+  return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
+}
+function cents(value: string): bigint {
+  const m = /^(-?)(\d{1,12})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  if (!m) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
+  const n = BigInt(m[2] ?? '0') * 100n + BigInt((m[3] ?? '').padEnd(2, '0') || '0');
+  return m[1] === '-' ? -n : n;
+}
+function money(value: bigint): string {
+  const sign = value < 0n ? '-' : '';
+  const n = value < 0n ? -value : value;
+  return `${sign}${n / 100n}.${(n % 100n).toString().padStart(2, '0')}`;
+}
+
+@Injectable()
+export class FinanceAdjustmentService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(body: CreateFinanceAdjustmentDto, key: string | undefined, actor: string) {
+    const reason = body.reason.trim();
+    if (reason.length < 8 || reason.length > 500) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_REASON' });
+    if (!key?.trim() || key.trim().length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    const request = {
+      referenceType: body.referenceType?.trim() ?? null,
+      referenceId: body.referenceId ?? null,
+      amount: body.amount?.trim() ?? null,
+      currency: body.currency?.trim().toUpperCase() ?? null,
+      reason,
+      reversalOfAdjustmentId: body.reversalOfAdjustmentId ?? null,
+    };
+    const requestHash = digest(request);
+    const scope = `finance.adjustment.create:${actor}`;
+
+    return this.prisma.$transaction(async tx => {
+      const existing = await tx.$queryRawUnsafe<IdempotencyRow[]>(
+        'SELECT request_hash, response_reference FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        scope, key.trim(),
+      );
+      if (existing[0]) {
+        if (existing[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+        const replay = await tx.$queryRawUnsafe<AdjustmentRow[]>(
+          'SELECT id, reference_type, reference_id, amount::text, currency, reason, reversal_of_adjustment_id, idempotency_record_id, created_at FROM finance_adjustments WHERE id = $1::uuid',
+          existing[0].response_reference,
+        );
+        if (!replay[0]) throw new ConflictException({ code: 'IDEMPOTENCY_REFERENCE_MISSING' });
+        return replay[0];
+      }
+
+      const adjustmentId = randomUUID();
+      const idempotencyId = randomUUID();
+      const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference)
+         VALUES ($1::uuid, $2, $3, $4, $5::uuid)
+         ON CONFLICT (scope, idempotency_key) DO NOTHING
+         RETURNING id`,
+        idempotencyId, scope, key.trim(), requestHash, adjustmentId,
+      );
+      if (!inserted[0]) {
+        const raced = await tx.$queryRawUnsafe<IdempotencyRow[]>(
+          'SELECT request_hash, response_reference FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+          scope, key.trim(),
+        );
+        if (!raced[0] || raced[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+        const replay = await tx.$queryRawUnsafe<AdjustmentRow[]>(
+          'SELECT id, reference_type, reference_id, amount::text, currency, reason, reversal_of_adjustment_id, idempotency_record_id, created_at FROM finance_adjustments WHERE id = $1::uuid',
+          raced[0].response_reference,
+        );
+        if (!replay[0]) throw new ConflictException({ code: 'IDEMPOTENCY_REFERENCE_MISSING' });
+        return replay[0];
+      }
+
+      let referenceType: string;
+      let referenceId: string;
+      let amount: string;
+      let currency: string;
+      let reversalOf: string | null = null;
+
+      if (request.reversalOfAdjustmentId) {
+        const source = await tx.$queryRawUnsafe<Array<{
+          id: string; reference_type: string; reference_id: string; amount: string; currency: string; reversal_of_adjustment_id: string | null;
+        }>>(
+          'SELECT id, reference_type, reference_id, amount::text, currency, reversal_of_adjustment_id FROM finance_adjustments WHERE id = $1::uuid FOR UPDATE',
+          request.reversalOfAdjustmentId,
+        );
+        if (!source[0]) throw new NotFoundException({ code: 'FINANCE_ADJUSTMENT_NOT_FOUND' });
+        if (source[0].reversal_of_adjustment_id) throw new ConflictException({ code: 'FINANCE_ADJUSTMENT_REVERSAL_NOT_ALLOWED' });
+        referenceType = source[0].reference_type;
+        referenceId = source[0].reference_id;
+        amount = money(-cents(source[0].amount));
+        currency = source[0].currency;
+        reversalOf = source[0].id;
+        if ((request.referenceType && request.referenceType !== referenceType)
+          || (request.referenceId && request.referenceId !== referenceId)
+          || (request.amount && cents(request.amount) !== cents(amount))
+          || (request.currency && request.currency !== currency)) {
+          throw new BadRequestException({ code: 'REVERSAL_FIELDS_MUST_MATCH_SOURCE' });
+        }
+      } else {
+        if (!request.referenceType || !request.referenceId || !request.amount || !request.currency) {
+          throw new BadRequestException({ code: 'ADJUSTMENT_FIELDS_REQUIRED' });
+        }
+        referenceType = request.referenceType;
+        referenceId = request.referenceId;
+        amount = money(cents(request.amount));
+        currency = request.currency;
+        if (cents(amount) === 0n) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
+      }
+
+      await tx.$executeRawUnsafe(
+        `INSERT INTO finance_adjustments
+          (id, reference_type, reference_id, amount, currency, reason, created_by_user_id,
+           reversal_of_adjustment_id, idempotency_record_id)
+         VALUES ($1::uuid, $2, $3::uuid, $4::numeric, $5, $6, $7::uuid, $8::uuid, $9::uuid)`,
+        adjustmentId, referenceType, referenceId, amount, currency, reason, actor, reversalOf, idempotencyId,
+      );
+      const result = await tx.$queryRawUnsafe<AdjustmentRow[]>(
+        'SELECT id, reference_type, reference_id, amount::text, currency, reason, reversal_of_adjustment_id, idempotency_record_id, created_at FROM finance_adjustments WHERE id = $1::uuid',
+        adjustmentId,
+      );
+      if (!result[0]) throw new ConflictException({ code: 'FINANCE_ADJUSTMENT_RESULT_MISSING' });
+      return result[0];
+    });
+  }
+}
