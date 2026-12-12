@@ -223,6 +223,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       await this.audit.record(tx, {
         actorType: 'SYSTEM_WORKER',
         actorReference: this.workerId,
+        requestId: 'media-scan:' + message.id,
         action: 'MEDIA_ASSET_SCAN_COMPLETED',
         entityType: 'MEDIA_ASSET',
         entityId: current.id,
@@ -276,10 +277,11 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         await this.audit.record(tx, {
           actorType: 'SYSTEM_WORKER',
           actorReference: this.workerId,
+          requestId: 'media-scan:' + message.id,
           action: 'MEDIA_ASSET_SCAN_DEAD_LETTERED',
           entityType: 'MEDIA_ASSET',
           entityId: message.aggregate_id,
-          outcome: 'FAILURE',
+          outcome: 'FAILED',
           reason: 'Media scan exhausted its bounded retry policy',
           metadata: { errorCode: code, attemptCount: message.attempt_count },
         });
