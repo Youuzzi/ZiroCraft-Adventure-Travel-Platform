@@ -9,6 +9,14 @@ export interface MediaUploadTarget {
 export interface MediaReadTarget {
   url: string;
   expiresAt: string;
+  objectVersion: string;
+}
+
+export interface VerifiedMediaObject {
+  objectVersion: string;
+  sizeBytes: number;
+  mimeType: string;
+  checksumSha256: string;
 }
 
 /**
@@ -40,11 +48,52 @@ export class MediaStorageGateway {
     return result;
   }
 
-  async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<MediaReadTarget> {
+  async verifyUploadedObject(input: {
+    storageKey: string; expectedSizeBytes: number; expectedMimeType: string; expectedChecksumSha256: string;
+  }): Promise<VerifiedMediaObject> {
+    if (!Number.isInteger(input.expectedSizeBytes) || input.expectedSizeBytes < 1
+      || !/^[a-f0-9]{64}$/i.test(input.expectedChecksumSha256)) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_VERIFICATION_REQUEST' });
+    }
+    const result = await this.request<VerifiedMediaObject>('/v1/objects/verify-upload', input);
+    if (typeof result.objectVersion !== 'string' || !result.objectVersion.trim() || result.objectVersion.length > 500
+      || /[\\u0000-\\u001f]/.test(result.objectVersion)
+      || result.sizeBytes !== input.expectedSizeBytes
+      || result.mimeType?.toLowerCase() !== input.expectedMimeType.toLowerCase()
+      || result.checksumSha256?.toLowerCase() !== input.expectedChecksumSha256.toLowerCase()) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' });
+    }
+    return result;
+  }
+
+  async createReadTarget(input: {
+    storageKey: string; objectVersion: string; expiresAt: string;
+  }): Promise<MediaReadTarget> {
+    this.assertObjectVersion(input.objectVersion);
     const result = await this.request<MediaReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
     this.assertExpiry(result.expiresAt, input.expiresAt);
+    if (result.objectVersion !== input.objectVersion) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH' });
+    }
     return result;
+  }
+
+  async deleteObjectVersion(input: { storageKey: string; objectVersion: string }): Promise<void> {
+    this.assertObjectVersion(input.objectVersion);
+    const result = await this.request<{ objectVersion: string; deleted: boolean; alreadyAbsent: boolean }>(
+      '/v1/object-versions/delete', input,
+    );
+    if (result.objectVersion !== input.objectVersion
+      || (result.deleted !== true && result.alreadyAbsent !== true)) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_DELETE_UNCONFIRMED' });
+    }
+  }
+
+  private assertObjectVersion(value: unknown): asserts value is string {
+    if (typeof value !== 'string' || !value.trim() || value.length > 500 || /[\\u0000-\\u001f]/.test(value)) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_REQUIRED' });
+    }
   }
 
   private assertExpiry(actualValue: string, requestedValue: string): void {
