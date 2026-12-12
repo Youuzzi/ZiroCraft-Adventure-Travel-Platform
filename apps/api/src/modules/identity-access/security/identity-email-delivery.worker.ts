@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { createDecipheriv, randomUUID } from 'node:crypto';
+import { createDecipheriv, createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { IdentityDeliveryEnvelope } from './identity-delivery-envelope.js';
 
@@ -148,6 +148,41 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       `;
       deliveryId = deliveryRows[0]?.id;
       if (!deliveryId) throw new Error('DELIVERY_RECORD_MISSING');
+
+      const tokenHash = createHash('sha256').update(payload.token, 'utf8').digest('hex');
+      const activeTokens = message.event_type === 'IDENTITY_INVITATION_EMAIL'
+        ? await this.prisma.$queryRaw<Array<{ id: string }>>`
+            SELECT id FROM user_invitations
+            WHERE token_hash = ${tokenHash} AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+            LIMIT 1
+          `
+        : await this.prisma.$queryRaw<Array<{ id: string }>>`
+            SELECT id FROM password_reset_tokens
+            WHERE token_hash = ${tokenHash} AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+            LIMIT 1
+          `;
+      if (!activeTokens[0]) {
+        await this.prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`
+            UPDATE outbox_messages SET status = 'CANCELLED',
+              payload = '{"redacted":true,"reason":"TOKEN_INACTIVE"}'::jsonb,
+              processed_at = NOW(), lease_owner = NULL, lease_until = NULL
+            WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+          `;
+          await tx.$executeRaw`
+            UPDATE notification_deliveries SET status = 'CANCELLED', updated_at = NOW()
+            WHERE id = ${deliveryId}::uuid
+          `;
+          await tx.$executeRaw`
+            INSERT INTO notification_delivery_attempts (
+              notification_delivery_id, attempt_number, status, error_code, attempted_at
+            ) VALUES (
+              ${deliveryId}::uuid, ${message.attempt_count}, 'CANCELLED', 'TOKEN_INACTIVE', NOW()
+            )
+          `;
+        });
+        return;
+      }
 
       const response = await fetch(endpoint, {
         method: 'POST',
