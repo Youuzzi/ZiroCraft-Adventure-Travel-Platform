@@ -90,6 +90,14 @@ CREATE TRIGGER payment_exception_return_payout_attempts_state_guard
   BEFORE UPDATE ON payment_exception_return_payout_attempts
   FOR EACH ROW EXECUTE FUNCTION guard_payment_exception_return_attempt_update();
 
+CREATE TRIGGER payment_exceptions_no_delete
+  BEFORE DELETE ON payment_exceptions
+  FOR EACH ROW EXECUTE FUNCTION prevent_payment_exception_ledger_mutation();
+
+CREATE TRIGGER payment_exception_return_payout_attempts_no_delete
+  BEFORE DELETE ON payment_exception_return_payout_attempts
+  FOR EACH ROW EXECUTE FUNCTION prevent_payment_exception_ledger_mutation();
+
 CREATE FUNCTION guard_payment_exception_disposition_ceiling() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
