@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -53,22 +53,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-rush-pnpm-
 
-      - name: Generate Rush standard files and reconcile lockfile
-        run: rush update
-
-      - name: Capture Rush-generated files for bootstrap review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rush-generated-bootstrap
-          if-no-files-found: warn
-          path: |
-            common/scripts/install-run.js
-            common/scripts/install-run-rush.js
-            common/scripts/install-run-rush-pnpm.js
-            common/scripts/install-run-rushx.js
-            common/config/rush/pnpm-lock.yaml
-
       - name: Install dependencies through Rush
         run: rush install
 
@@ -105,27 +89,3 @@ jobs:
       - name: Test all Rush projects
         run: rush test
 
-      - name: Commit Rush-generated bootstrap and lockfile
-        if: github.event_name == 'pull_request' && github.head_ref == 'chore/rush-pnpm-monorepo'
-        env:
-          HEAD_REF: ${{ github.head_ref }}
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "${HEAD_REF}"
-          git fetch origin main
-          BRANCH_SHA=$(git rev-parse "origin/${HEAD_REF}")
-          MAIN_SHA=$(git rev-parse origin/main)
-          if [ "${BRANCH_SHA}" != "${EXPECTED_HEAD}" ]; then
-            echo "PR branch moved during CI; refusing to update generated files."
-            exit 1
-          fi
-          git add common/scripts common/config/rush/pnpm-lock.yaml
-          if git diff --cached --quiet; then
-            echo "Rush-generated files are already current."
-            exit 0
-          fi
-          TREE_SHA=$(git write-tree)
-          COMMIT_SHA=$(printf '%s\n' "chore(tooling): commit Rush-generated scripts and lockfile" | git commit-tree "${TREE_SHA}" -p "${BRANCH_SHA}" -p "${MAIN_SHA}")
-          git push origin "${COMMIT_SHA}:refs/heads/${HEAD_REF}"
