@@ -221,7 +221,7 @@ Finance outstanding adalah ukuran collectible, bukan gross cash-coverage gap: SU
 
 ## 14. Status implementasi M3C — PR #136
 
-PR #136 mengimplementasikan backend Finance Reconciliation pada branch `feat/m3c-finance-reconciliation-rush-main` (belum merged pada saat dokumen ini diperbarui).
+PR #136 telah di-merge ke `main` melalui squash commit `430fcbf2dd978dcee890fa11dc56c3ac9a8e8729`. CI PR #2648 pada exact HEAD `862d7a61103aaf9a85a0d1e65b9a7bd7581c296d` dan CI main #2654 setelah merge sama-sama SUCCESS.
 
 Cakupan yang telah dibangun:
 - Endpoint Admin list, create, dan full reversal dengan permission, step-up, CSRF, request audit context, dan idempotency.
