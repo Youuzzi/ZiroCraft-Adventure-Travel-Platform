@@ -1496,7 +1496,7 @@ model RefundPayoutAttempt {
 model RefundPayoutException {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   refund_id String @db.Uuid
-  payout_attempt_id String @unique @db.Uuid
+  payout_attempt_id String @unique(map: "refund_payout_exceptions_payout_attempt_uq") @db.Uuid
   external_provider String @db.VarChar(80)
   settlement_account_reference String @db.VarChar(180)
   external_transfer_reference String @db.VarChar(180)
