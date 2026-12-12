@@ -91,10 +91,10 @@ BEGIN
 
   INSERT INTO bookings(
     id, booking_reference, booker_id, travel_product_id, departure_id, meeting_point_id,
-    status, participation_type_snapshot, participant_count, currency, grand_total
+    status, participation_type_snapshot, participant_count, currency, grand_total, confirmed_at
   ) VALUES (
     v_booking, 'M3B2-' || left(v_booking::text, 12), gen_random_uuid(), gen_random_uuid(),
-    gen_random_uuid(), gen_random_uuid(), 'CONFIRMED', 'OPEN_TRIP', 1, 'IDR', 100.00
+    gen_random_uuid(), gen_random_uuid(), 'CONFIRMED', 'OPEN_TRIP', 1, 'IDR', 100.00, NOW()
   );
 
   INSERT INTO payment_obligations(
@@ -103,11 +103,12 @@ BEGIN
 
   INSERT INTO refunds(
     id, booking_id, payment_obligation_id, requested_by_type, requested_by_user_id,
-    requested_amount, approved_amount, currency, reason, status, requested_at
+    requested_amount, approved_amount, currency, reason, status, requested_at,
+    decided_by_user_id, decided_at, decision_reason
   ) VALUES
-    (v_refund1, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR', 'M3B2 fixture refund one', 'PAID', NOW()),
-    (v_refund2, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR', 'M3B2 fixture refund two', 'PAID', NOW()),
-    (v_refund3, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR', 'M3B2 fixture refund three', 'PAID', NOW());
+    (v_refund1, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR', 'M3B2 fixture refund one', 'PAID', NOW(), v_actor, NOW(), 'Approved fixture refund'),
+    (v_refund2, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR', 'M3B2 fixture refund two', 'PAID', NOW(), v_actor, NOW(), 'Approved fixture refund'),
+    (v_refund3, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR', 'M3B2 fixture refund three', 'PAID', NOW(), v_actor, NOW(), 'Approved fixture refund');
 
   INSERT INTO media_assets(
     id, storage_key, original_filename, mime_type, size_bytes, checksum,
