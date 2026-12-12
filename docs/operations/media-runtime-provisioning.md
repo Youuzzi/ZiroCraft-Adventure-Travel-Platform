@@ -23,6 +23,17 @@ Set MEDIA_SCANNER_DATABASE_URL ke koneksi PostgreSQL khusus media_scanner_worker
 
 Jangan berikan membership media_scanner kepada role aplikasi/API umum. guard_media_asset_runtime_lifecycle memeriksa membership database aktif sebelum menerima perubahan scan state.
 
+## Identitas database approval/delivery
+
+Migration membuat role grup `media_delivery_manager` sebagai NOLOGIN. Runtime API tidak memakai DATABASE_URL umum untuk perubahan visibility; provision login khusus:
+
+~~~sql
+CREATE ROLE media_delivery_manager_worker LOGIN;
+GRANT media_delivery_manager TO media_delivery_manager_worker;
+~~~
+
+Set `MEDIA_DELIVERY_DATABASE_URL` ke login tersebut. Haknya dibatasi untuk mengunci/membaca MediaAsset, mengubah hanya visibility dan delivery-revocation latch, memvalidasi asosiasi CMS/Catalog, menulis IdempotencyRecord, AuditEvent, dan Outbox. Role aplikasi umum tidak dapat mengubah visibility atau membuka latch. Setiap perintah MakeMediaPublic tetap memvalidasi permission user, fresh TOTP step-up, reason, expectedUpdatedAt, owner association, CLEAN, object version, dan deletion latch sebelum commit.
+
 ## Scanner gateway
 
 Konfigurasikan kedua secret berikut bersama-sama:
@@ -72,4 +83,4 @@ Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapa
 
 Jika salah satu dari database URL atau pasangan scanner gateway URL/API key tidak tersedia, worker tidak berjalan atau startup gagal untuk konfigurasi parsial. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
 
-Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk tahap public delivery dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
+Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk approval/delivery dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
