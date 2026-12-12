@@ -353,6 +353,29 @@ BEGIN
   END;
   IF NOT v_caught THEN RAISE EXCEPTION 'M3C accepted a PENDING_REVIEW RefundPayoutException source'; END IF;
 
+  -- Spoofing transaction-local provenance from the ordinary application DB identity is insufficient.
+  PERFORM set_config('app.finance_import_workload_id', 'm3c-spoofed-worker', true);
+  PERFORM set_config('app.finance_import_batch_reference', 'M3C-SPOOFED-BATCH', true);
+  PERFORM set_config('app.finance_import_row_reference', 'M3C-SPOOFED-ROW', true);
+  PERFORM set_config('app.finance_import_payload_hash', repeat('c',64), true);
+  v_caught := false;
+  BEGIN
+    INSERT INTO reconciliation_records(
+      source_type, payment_transaction_id, statement_provider, settlement_account_reference,
+      statement_line_reference, reconciled_amount, currency, reconciled_at, reference_note,
+      creation_channel, reconciled_by_user_id, import_batch_reference, import_row_reference,
+      import_payload_hash, created_by_workload_id, idempotency_record_id
+    ) VALUES (
+      'PAYMENT_TRANSACTION', v_source, 'BANK_TEST', 'M3C-SETTLEMENT',
+      'M3C-SPOOFED-IMPORT-LINE', 1.00, 'IDR', NOW(), NULL,
+      'SYSTEM_IMPORT', NULL, 'M3C-SPOOFED-BATCH', 'M3C-SPOOFED-ROW',
+      repeat('c',64), 'm3c-spoofed-worker', v_idem11
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_caught := true;
+  END;
+  IF NOT v_caught THEN RAISE EXCEPTION 'M3C accepted SYSTEM_IMPORT from the ordinary application database identity'; END IF;
+
   -- Both canonical match and reversal facts are immutable.
   v_caught := false;
   BEGIN
