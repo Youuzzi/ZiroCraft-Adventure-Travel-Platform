@@ -27,6 +27,19 @@ INSERT INTO media_assets (
   'CMS_CONTENT', 'PUBLIC', 'PENDING_SCAN'
 );
 
+DO $metadata_immutable$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_assets SET checksum = repeat('b',64)
+    WHERE id = :'asset_id'::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'MediaAsset authorized checksum metadata was mutable'; END IF;
+END;
+$metadata_immutable$;
+
 -- Store the fixture ID for role-switched PL/pgSQL assertions.
 SELECT set_config('sg008.test_asset_id', :'asset_id', false);
 
