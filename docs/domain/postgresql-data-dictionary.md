@@ -421,7 +421,7 @@ For integrity, add UNIQUE (id, media_asset_id) on archive rows and a composite F
 
 - Existing-table target columns are now explicitly labeled for `booking_cancellation_requests` (`scope_type`, `participant_id`), `refunds` (`booking_participant_id`, `refund_policy_snapshot_id`, and legacy-nullable `payment_transaction_id`), `booking_participants.registered_address_ciphertext`, `expenses` void metadata, `finance_adjustments` reversal/idempotency, and `audit_events` system-actor identity.
 - Direct Prisma inspection confirms these target columns are not present in current `main`; they must not be interpreted as implemented merely because the containing baseline table exists.
-- Expense void metadata, FinanceAdjustment reversal/idempotency, and AuditEvent actor_type/actor_reference are not yet assigned to a named package in the migration dependency graph. They are recorded as unassigned engineering schema gaps below and must be classified before any related runtime/migration work.
+- Pada baseline `main`, kolom tersebut memang belum tersedia. Pada branch PR #128, Expense void metadata telah dialokasikan ke M3E, FinanceAdjustment reversal/idempotency ke M3F, dan AuditEvent actor provenance ke M2G; seluruh migration terkait sudah diterapkan dan diuji pada clean PostgreSQL. Jadi ketiganya bukan lagi unassigned gap pada branch integrasi. Detail schema final dirangkum pada bagian implementasi PR #128 di bawah.
 
 
 
