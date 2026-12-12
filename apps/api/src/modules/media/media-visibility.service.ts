@@ -1,6 +1,7 @@
 import {
   ConflictException, ForbiddenException, Injectable, ServiceUnavailableException,
 } from '@nestjs/common';
+import type { OnModuleDestroy } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
@@ -120,7 +121,10 @@ export class MediaVisibilityService implements OnModuleDestroy {
           FROM media_assets WHERE id = ${mediaAssetId}::uuid
         `;
         const current = currentRows[0];
-        if (!current || current.purpose !== purpose || current.visibility !== 'PUBLIC') {
+        if (!current || current.purpose !== purpose || current.visibility !== 'PUBLIC'
+          || current.scan_status !== 'CLEAN' || current.public_delivery_blocked_at !== null
+          || current.storage_delete_reserved_at !== null || current.storage_delete_started_at !== null
+          || current.storage_deleted_at !== null) {
           throw new ConflictException({ code: 'MEDIA_IDEMPOTENT_RESULT_UNAVAILABLE' });
         }
         return {
