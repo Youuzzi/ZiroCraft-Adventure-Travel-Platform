@@ -50,6 +50,13 @@ function invitationTtlHours(): number {
   }
   return value;
 }
+function passwordResetTtlMinutes(): number {
+  const value = Number(process.env.IDENTITY_PASSWORD_RESET_TTL_MINUTES ?? 15);
+  if (!Number.isSafeInteger(value) || value < 5 || value > 60) {
+    throw new Error('IDENTITY_PASSWORD_RESET_TTL_MINUTES must be between 5 and 60');
+  }
+  return value;
+}
 function passwordPolicy(password: string): void {
   if (password.length < 12 || password.length > 128) {
     throw new BadRequestException({ code: 'PASSWORD_POLICY_VIOLATION' });
@@ -237,7 +244,7 @@ export class IdentityLifecycleService {
     const scopeDigest = createHmac('sha256', this.rateLimitKey()).update(normalizedEmail).digest('hex');
     const candidateToken = randomBytes(32).toString('base64url');
     const candidateHash = tokenDigest(candidateToken);
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + passwordResetTtlMinutes() * 60 * 1000);
 
     await this.prisma.$transaction(async (tx) => {
       const users = await tx.$queryRaw<IdentityUserRow[]>`
