@@ -2,7 +2,7 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status: kontrak endpoint rancangan. Endpoint/permission di sini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests dan OpenAPI ada pada main. Dokumen ini juga menandai schema gap yang harus diselesaikan sebelum Operations/Crew runtime dibangun.
+> Status: kontrak endpoint tetap belum tersedia pada `main`. PR #116 branch sekarang mengimplementasikan controller, DTO, permission guard, idempotency, CrewProfile locking, AuditEvent, dan unit tests untuk empat endpoint roster SG-004; exact-head CI masih pending. Admin UI, CrewProfile CRUD/deactivation runtime, PostgreSQL integration tests, dan OpenAPI belum tersedia pada `main`.
 
 ## 1. Prinsip
 
@@ -92,7 +92,7 @@ Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi,
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key`, `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key` | Menghapus entri roster aktif; AuditEvent wajib dibuat |
 
-Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Implementasi branch PR #116 mengembalikan `{ id }` untuk mutasi agar idempotency replay selalu mengembalikan hasil pertama yang stabil; GET mengembalikan nama tampilan, role, notes, version, dan timestamps, tanpa phone_private. Permission codes di-seed ke catalog tetapi tidak otomatis diberikan ke role; provisioning harus memberikan grant sesuai kebijakan instalasi. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
 
 ### 4.3 Kru aktual selama eksekusi — di luar NUN V1
 
@@ -287,7 +287,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi migration persistence roster belum tersedia. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
+SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Kontrak roster Departure sederhana SG-004 sudah didokumentasikan, tetapi schema/migration dan Admin API CRUD roster kini ada pada PR #116 branch; Admin UI dan CrewProfile management endpoints masih belum tersedia. Lihat [Blueprint Resolusi Kesenjangan Schema](../implementation/schema-gap-resolution-blueprint.md).
 
 
 ## 12. Finance attachment binary read and archive resolution
