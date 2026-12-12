@@ -1,4 +1,6 @@
-import { Body, Controller, Headers, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Headers, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import type { ApiRequest } from '../../common/request-context.js';
+import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
@@ -22,7 +24,8 @@ export class ExpenseVoidController {
     @Body() body: VoidExpenseDto,
     @Headers('idempotency-key') key: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
   ) {
-    return this.expenses.voidExpense(expenseId, body.reason, key, user.userId);
+    return this.expenses.voidExpense(expenseId, body.reason, key, user.userId, auditRequestContext(request));
   }
 }
