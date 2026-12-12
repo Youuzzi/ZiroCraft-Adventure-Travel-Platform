@@ -104,6 +104,7 @@ describe('FinanceAdjustmentService', () => {
       if (sql.includes('FROM idempotency_records')) return [];
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-id' }];
       if (sql.includes('FROM bookings')) return [];
+      if (sql.includes('FROM bookings')) return [];
       if (sql.includes('FROM finance_adjustments')) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
