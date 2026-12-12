@@ -36,6 +36,22 @@ BEGIN
 END;
 $delivery_privileges$;
 
+DO $public_read_privileges$
+BEGIN
+  IF NOT has_table_privilege('media_public_delivery', 'media_assets', 'SELECT')
+     OR NOT has_table_privilege('media_public_delivery', 'media_asset_variants', 'SELECT')
+     OR NOT has_table_privilege('media_public_delivery', 'page_revision_media', 'SELECT')
+     OR NOT has_table_privilege('media_public_delivery', 'travel_product_revision_media', 'SELECT')
+     OR NOT has_table_privilege('media_public_delivery', 'pages', 'SELECT')
+     OR NOT has_table_privilege('media_public_delivery', 'travel_products', 'SELECT')
+     OR has_table_privilege('media_public_delivery', 'media_assets', 'UPDATE')
+     OR has_table_privilege('media_public_delivery', 'outbox_messages', 'INSERT')
+     OR has_table_privilege('media_public_delivery', 'audit_events', 'INSERT') THEN
+    RAISE EXCEPTION 'Public media read identity must remain read-only and domain-scoped';
+  END IF;
+END;
+$public_read_privileges$;
+
 DO $scanner_privileges$
 BEGIN
   IF NOT has_table_privilege('media_scanner', 'outbox_messages', 'SELECT')
