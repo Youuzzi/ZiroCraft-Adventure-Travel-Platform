@@ -126,6 +126,27 @@ jobs:
       - name: Build dependency graph
         run: rush build
 
+      - name: Prepare trusted Finance reconciliation importer fixture
+        run: |
+          IMPORT_PASSWORD="$(openssl rand -hex 24)"
+          echo "M3C_IMPORTER_PASSWORD=$IMPORT_PASSWORD" >> "$GITHUB_ENV"
+          psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -v importer_password="$IMPORT_PASSWORD" -f packages/database/prisma/tests/m3c_importer_integration_setup.sql
+
+      - name: Exercise trusted Finance reconciliation import command
+        run: |
+          export FINANCE_RECONCILIATION_IMPORT_DATABASE_URL="postgresql://finance_reconciliation_importer:${M3C_IMPORTER_PASSWORD}@localhost:5432/zirocraft_travel"
+          export FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID="ci-finance-reconciliation-importer"
+          cd apps/api
+          rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/m3c_import_batch.json
+          rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/m3c_import_batch.json
+          sed 's/"reconciledAmount": "50.00"/"reconciledAmount": "51.00"/' ../../packages/database/prisma/tests/fixtures/m3c_import_batch.json > "$RUNNER_TEMP/m3c-import-conflict.json"
+          if rushx finance:reconciliation:import "$RUNNER_TEMP/m3c-import-conflict.json"; then
+            echo "Expected an idempotency conflict, but the changed payload was imported." >&2
+            exit 1
+          fi
+          cd ../..
+          psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3c_importer_integration_assert.sql
+
       - name: Typecheck all Rush projects
         run: rush typecheck
 
