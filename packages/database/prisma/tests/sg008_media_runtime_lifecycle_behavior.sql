@@ -81,6 +81,10 @@ RESET SESSION AUTHORIZATION;
 
 SET SESSION AUTHORIZATION media_scanner;
 UPDATE media_assets
+SET scan_status = 'CLEAN', scanned_at = clock_timestamp(),
+    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.0', scan_result_code = 'NO_THREATS'
+WHERE id = :'asset_id'::uuid;
+UPDATE media_assets
 SET scan_status = 'REJECTED', scanned_at = clock_timestamp(),
     scan_engine = 'ci-test-engine', scan_engine_version = '1.0.1', scan_result_code = 'MALWARE_DETECTED'
 WHERE id = :'asset_id'::uuid;
