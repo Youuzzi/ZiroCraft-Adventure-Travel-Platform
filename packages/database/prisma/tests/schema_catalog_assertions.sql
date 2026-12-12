@@ -506,7 +506,7 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'refund_payout_attempts_status_ck' AND pg_get_constraintdef(oid) ILIKE '%EXTERNAL_DUPLICATE%')
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_exceptions_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempt_state_guard' AND NOT tgisinternal)
-     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempt_external_duplicate_insert_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempt_initial_state_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_attempts_no_delete' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'refund_payout_exceptions_no_delete' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'media_asset_upload_intents' AND column_name = 'refund_payout_exception_id') THEN
