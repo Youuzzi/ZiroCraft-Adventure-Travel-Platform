@@ -52,6 +52,21 @@ BEGIN
 END;
 $public_read_privileges$;
 
+DO $cache_worker_privileges$
+BEGIN
+  IF NOT has_table_privilege('media_cache_invalidation', 'outbox_messages', 'SELECT')
+     OR NOT has_column_privilege('media_cache_invalidation', 'outbox_messages', 'lease_owner', 'UPDATE')
+     OR NOT has_table_privilege('media_cache_invalidation', 'media_asset_variants', 'SELECT')
+     OR NOT has_table_privilege('media_cache_invalidation', 'page_revision_media', 'SELECT')
+     OR NOT has_table_privilege('media_cache_invalidation', 'site_configuration_revision_media', 'SELECT')
+     OR NOT has_table_privilege('media_cache_invalidation', 'audit_events', 'INSERT')
+     OR has_table_privilege('media_cache_invalidation', 'media_assets', 'UPDATE')
+     OR has_table_privilege('media_cache_invalidation', 'outbox_messages', 'INSERT') THEN
+    RAISE EXCEPTION 'Media cache invalidation role must remain narrowly scoped';
+  END IF;
+END;
+$cache_worker_privileges$;
+
 DO $scanner_privileges$
 BEGIN
   IF NOT has_table_privilege('media_scanner', 'outbox_messages', 'SELECT')
