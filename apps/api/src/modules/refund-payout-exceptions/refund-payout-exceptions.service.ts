@@ -125,7 +125,7 @@ export class RefundPayoutExceptionsService {
       const canonicalPayout = payouts[0];
       if (payouts.length !== 1 || !canonicalPayout || canonicalPayout.currency !== refund.currency
         || (refund.approved_amount !== null && amountToCents(canonicalPayout.amount) !== amountToCents(refund.approved_amount))
-        || transferredAt.getTime() < canonicalPayout.paid_at.getTime()) {
+        || transferredAt.getTime() <= canonicalPayout.paid_at.getTime()) {
         throw new ConflictException({ code: 'CANONICAL_REFUND_PAYOUT_INVALID' });
       }
 
