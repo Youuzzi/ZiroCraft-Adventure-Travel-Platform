@@ -25,9 +25,10 @@ const asset = {
   storage_deleted_at: null, updated_at: updatedAt,
 };
 
-function setup(options: { hasOwner?: boolean; deleted?: boolean; existingIdempotency?: boolean } = {}) {
+function setup(options: { hasOwner?: boolean; deleted?: boolean; existingIdempotency?: boolean; safeVariants?: boolean } = {}) {
   const query = vi.fn(async (strings: TemplateStringsArray) => {
     const sql = strings.join(' ');
+    if (sql.includes('FROM media_asset_variants')) return [{ ready_count: options.safeVariants === false ? 1 : 2 }];
     if (sql.includes('INSERT INTO idempotency_records')) {
       return options.existingIdempotency ? [] : [{ id: 'idempotency-row' }];
     }
@@ -106,6 +107,16 @@ describe('MediaVisibilityService', () => {
 
     await expect(service.makeCmsMediaPublic(assetId, user, input, { requestId: 'visibility-test' }))
       .rejects.toMatchObject({ response: { code: 'MEDIA_OWNER_ASSOCIATION_REQUIRED' } });
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('rejects public approval until both exact-source safe variants are ready', async () => {
+    vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    const { service, audit, execute } = setup({ safeVariants: false });
+
+    await expect(service.makeCmsMediaPublic(assetId, user, input, { requestId: 'visibility-test' }))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_SAFE_VARIANTS_NOT_READY' } });
     expect(audit.record).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
   });
