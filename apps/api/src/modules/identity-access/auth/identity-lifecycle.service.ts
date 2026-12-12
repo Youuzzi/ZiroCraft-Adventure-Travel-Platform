@@ -414,4 +414,22 @@ export class IdentityLifecycleService {
       VALUES (${scope}, ${key}, ${requestHash}, ${reference}::uuid)
     `;
   }
+
+  private async readInvitation(tx: IdentityTransaction, invitationId: string) {
+    const rows = await tx.$queryRaw<Array<IdentityUserRow & { expires_at: Date }>>`
+      SELECT u.id, u.email, u.normalized_email, u.display_name, u.status, i.expires_at
+      FROM user_invitations i INNER JOIN users u ON u.id = i.user_id
+      WHERE i.id = ${invitationId}::uuid
+    `;
+    const invitation = rows[0];
+    if (!invitation) throw new ConflictException({ code: 'IDEMPOTENCY_REFERENCE_MISSING' });
+    return {
+      id: invitation.id,
+      email: invitation.email,
+      displayName: invitation.display_name,
+      status: invitation.status,
+      invitationExpiresAt: invitation.expires_at,
+    };
+  }
+
 }
