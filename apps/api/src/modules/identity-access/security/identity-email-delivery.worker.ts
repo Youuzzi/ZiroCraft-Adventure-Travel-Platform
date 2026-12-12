@@ -152,13 +152,19 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       const tokenHash = createHash('sha256').update(payload.token, 'utf8').digest('hex');
       const activeTokens = message.event_type === 'IDENTITY_INVITATION_EMAIL'
         ? await this.prisma.$queryRaw<Array<{ id: string }>>`
-            SELECT id FROM user_invitations
-            WHERE token_hash = ${tokenHash} AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+            SELECT i.id FROM user_invitations i
+            INNER JOIN users u ON u.id = i.user_id
+            WHERE i.token_hash = ${tokenHash} AND i.consumed_at IS NULL AND i.revoked_at IS NULL
+              AND i.expires_at > NOW() AND u.status = 'INVITED'
+              AND u.normalized_email = i.email_normalized
             LIMIT 1
           `
         : await this.prisma.$queryRaw<Array<{ id: string }>>`
-            SELECT id FROM password_reset_tokens
-            WHERE token_hash = ${tokenHash} AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+            SELECT p.id FROM password_reset_tokens p
+            INNER JOIN users u ON u.id = p.user_id
+            WHERE p.token_hash = ${tokenHash} AND p.consumed_at IS NULL AND p.revoked_at IS NULL
+              AND p.expires_at > NOW() AND u.status = 'ACTIVE'
+              AND u.email_verified_at IS NOT NULL AND u.normalized_email = p.email_normalized
             LIMIT 1
           `;
       if (!activeTokens[0]) {
