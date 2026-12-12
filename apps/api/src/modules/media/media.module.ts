@@ -6,6 +6,8 @@ import { MediaScanWorker } from './media-scan.worker.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
 import { MediaScannerGateway } from './media-scanner.gateway.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaVariantDatabase } from './media-variant.database.js';
+import { MediaVariantWorker } from './media-variant.worker.js';
 
 @Module({
   imports: [IdentityAccessModule],
@@ -16,6 +18,8 @@ import { MediaStorageGateway } from './media-storage.gateway.js';
     MediaScannerDatabase,
     MediaScannerGateway,
     MediaScanWorker,
+    MediaVariantDatabase,
+    MediaVariantWorker,
   ],
   exports: [MediaStorageGateway, MediaImageProcessingGateway, MediaRuntimeService],
 })
