@@ -46,6 +46,8 @@ describe('MediaDeliveryService', () => {
     expect(query.mock.calls[0]?.[0].join(' ')).toContain("owner.status = 'PUBLISHED'");
     expect(query.mock.calls[0]?.[0].join(' ')).toContain("asset.scan_status = 'CLEAN'");
     expect(query.mock.calls[0]?.[0].join(' ')).toContain('asset.public_delivery_blocked_at IS NULL');
+    expect(query.mock.calls[0]?.[0].join(' ')).toContain("required_thumbnail.profile = 'PUBLIC_THUMBNAIL'");
+    expect(query.mock.calls[0]?.[0].join(' ')).toContain("required_display.profile = 'PUBLIC_DISPLAY'");
     expect(gateway.createPublicReference).toHaveBeenCalledWith(expect.objectContaining({
       mediaAssetId: row.media_asset_id, storageKey: row.storage_key,
       objectVersion: row.storage_object_version, profile: 'PUBLIC_DISPLAY',
