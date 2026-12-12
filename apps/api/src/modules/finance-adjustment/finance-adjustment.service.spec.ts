@@ -12,8 +12,12 @@ const body = {
   currency: 'IDR', reason: 'Correct an operational reporting discrepancy',
 };
 
-function setup(handler: (sql: string) => unknown[]) {
-  const query = vi.fn(async (sql: string) => sql.includes('set_config') ? [] : handler(sql));
+function setup(handler: (sql: string) => unknown[], sourceExists = true) {
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes('set_config')) return [];
+    if (sql.includes('FROM bookings') && sourceExists) return [{ id: referenceId }];
+    return handler(sql);
+  });
   const execute = vi.fn(async () => 1);
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
   const prisma = { $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) } as unknown as PrismaService;
@@ -130,6 +134,26 @@ describe('FinanceAdjustmentService', () => {
     });
     await expect(service.create(body, 'same-key', actorId, context)).resolves.toEqual(original);
     expect(execute).not.toHaveBeenCalled();
+  });
+
+
+  it('rejects unsupported or missing FinanceAdjustment source contexts', async () => {
+    const unsupported = setup(sql => {
+      if (sql.includes('FROM idempotency_records')) return [];
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-id' }];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+    await expect(unsupported.service.create({
+      ...body, referenceType: 'UNSUPPORTED_SOURCE',
+    }, 'unsupported-source-key', actorId, context)).rejects.toBeInstanceOf(BadRequestException);
+
+    const missing = setup(sql => {
+      if (sql.includes('FROM idempotency_records')) return [];
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-id' }];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    }, false);
+    await expect(missing.service.create(body, 'missing-source-key', actorId, context))
+      .rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('rejects idempotency-key payload mismatch and missing keys', async () => {
