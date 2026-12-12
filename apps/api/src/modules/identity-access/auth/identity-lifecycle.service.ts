@@ -245,6 +245,13 @@ export class IdentityLifecycleService {
     const candidateToken = randomBytes(32).toString('base64url');
     const candidateHash = tokenDigest(candidateToken);
     const expiresAt = new Date(Date.now() + passwordResetTtlMinutes() * 60 * 1000);
+    // Validate delivery encryption before account lookup so missing secrets cannot reveal account existence.
+    sealIdentityDeliveryPayload({
+      recipient: normalizedEmail,
+      template: 'PASSWORD_RESET',
+      token: candidateToken,
+      expiresAt: expiresAt.toISOString(),
+    });
 
     await this.prisma.$transaction(async (tx) => {
       const users = await tx.$queryRaw<IdentityUserRow[]>`
