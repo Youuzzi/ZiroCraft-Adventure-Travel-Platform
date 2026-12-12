@@ -508,3 +508,13 @@ MediaAsset mengikuti assignment terpisah berbasis purpose/lifecycle; exact objec
 - Logical entities `RetentionSubject`/`RetentionAssignment` konsisten dengan Data Dictionary dan DDL: typed Booking/Participant/target MediaAsset pointer, non-PII tombstone, immutable policy/category/version/basis/action/duration snapshot, trusted start/due, calendar MONTH/YEAR arithmetic, and monotonic `attempt_count` lease fencing. Semua masih target additive, bukan persistence `main`.
 - Finance archive dan source map konsisten lintas dokumen: empat typed Finance source consumers, composite `(archive_id, media_asset_id)` identity, deferred same-asset proof, complete live-source mapping sebelum VERIFIED, immutable generations, exact source object version, serta Finance source FK tetap menunjuk MediaAsset tombstone.
 - Lock/Legal Hold/Outbox sequencing diturunkan pada Transaction Specifications dan DDL Design; tidak ada conflict yang ditemukan pada scope Retention/Finance yang diperiksa. Audit seluruh relasi/domain tetap parsial; lihat Data Dictionary/DDL untuk field/constraint canonical.
+
+
+
+## Logical schema M2E, M3E, dan M3F pada PR #128 — 12 Desember 2026
+
+- **M2E Crew:** CrewProfile adalah identitas operasional kru, terpisah dari User/Admin dan Team Directory CMS. DepartureCrewRosterEntry menghubungkan satu Departure dengan CrewProfile dan actor pencatat/perubah. Roster bersifat sederhana per Departure; tidak memperkenalkan attendance, check-in, atau konfirmasi kehadiran.
+- **M3E Expense:** Expense yang telah dicatat dapat di-void satu kali melalui transisi RECORDED → VOIDED. Void menyimpan alasan, actor, waktu, dan provenance; status VOIDED tidak dapat dibuka kembali atau diubah. Audit HUMAN dibuat dalam transaksi yang sama.
+- **M3F FinanceAdjustment:** Adjustment baru wajib memiliki actor, reason, dan idempotency. Koreksi dilakukan melalui reversal baru yang penuh dan berlawanan nominal, dengan reference/currency yang sama; adjustment asli tidak diedit. Satu adjustment hanya dapat direverse satu kali.
+
+Ketiga kontrak tersebut telah dimigrasikan dan diuji pada branch PR #128, bukan pada `main`. PR #128 masih Draft/Open/Unmerged.
