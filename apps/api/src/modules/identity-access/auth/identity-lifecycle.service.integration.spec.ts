@@ -34,11 +34,11 @@ function decryptPayload(envelope: IdentityDeliveryEnvelope): DeliveryPayload {
 }
 
 integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
-  let firstDb: PrismaService;
-  let secondDb: PrismaService;
-  let first: IdentityLifecycleService;
-  let second: IdentityLifecycleService;
-  let actorId: string;
+  let firstDb!: PrismaService;
+  let secondDb!: PrismaService;
+  let first!: IdentityLifecycleService;
+  let second!: IdentityLifecycleService;
+  let actorId!: string;
 
   beforeAll(async () => {
     process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1 = Buffer.alloc(32, 23).toString('base64');
