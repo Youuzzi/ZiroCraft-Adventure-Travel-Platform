@@ -45,13 +45,9 @@ export class FinanceReconciliationService {
   ) {
     const safeLimit = Math.min(Math.max(Number.isInteger(filters.limit) ? filters.limit! : 50, 1), 100);
     const safeOffset = Math.max(Number.isInteger(filters.offset) ? filters.offset! : 0, 0);
-    const clauses: string[] = [];
-    const values: unknown[] = [];
+    const clauses: string[] = []; const values: unknown[] = [];
     const add = (column: string, value: unknown, cast = '') => { values.push(value); clauses.push(column + ' = $' + values.length + cast); };
-    if (filters.sourceType !== undefined) {
-      if (!Object.prototype.hasOwnProperty.call(sourceColumns, filters.sourceType)) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' });
-      add('rr.source_type', filters.sourceType);
-    }
+    if (filters.sourceType !== undefined) { if (!Object.prototype.hasOwnProperty.call(sourceColumns, filters.sourceType)) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); add('rr.source_type', filters.sourceType); }
     if (filters.sourceId !== undefined) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(filters.sourceId)) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' });
       const source = filters.sourceType ? sourceColumns[filters.sourceType as keyof typeof sourceColumns] : undefined;
@@ -62,13 +58,12 @@ export class FinanceReconciliationService {
     if (filters.settlementAccountReference !== undefined) { const v = filters.settlementAccountReference.trim(); if (v.length < 2 || v.length > 180) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); add('rr.settlement_account_reference', v); }
     if (filters.reconciledFrom !== undefined) { const v = new Date(filters.reconciledFrom); if (!Number.isFinite(v.getTime())) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); values.push(v.toISOString()); clauses.push('rr.reconciled_at >= $' + values.length + '::timestamptz'); }
     if (filters.reconciledTo !== undefined) { const v = new Date(filters.reconciledTo); if (!Number.isFinite(v.getTime()) || (filters.reconciledFrom && v.getTime() < new Date(filters.reconciledFrom).getTime())) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); values.push(v.toISOString()); clauses.push('rr.reconciled_at <= $' + values.length + '::timestamptz'); }
-    const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
-    values.push(safeLimit, safeOffset);
+    const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : ''; values.push(safeLimit, safeOffset);
     const sql = [
-      'SELECT rr.id, rr.source_type, rr.payment_transaction_id, rr.refund_payout_id, rr.refund_payout_exception_id, rr.payment_exception_resolution_id, rr.statement_provider,',
-      "('****' || RIGHT(rr.settlement_account_reference, 4)) AS settlement_account_reference, ('****' || RIGHT(rr.statement_line_reference, 4)) AS statement_line_reference,",
-      'rr.reconciled_amount::text, rr.currency, rr.reconciled_at, rr.reference_note, rr.creation_channel, rr.reconciled_by_user_id, rr.created_at,',
-      'EXISTS (SELECT 1 FROM reconciliation_reversals rev WHERE rev.reconciliation_record_id = rr.id) AS is_reversed',
+      'SELECT rr.id, rr.source_type, rr.payment_transaction_id, rr.refund_payout_id, rr.refund_payout_exception_id, rr.payment_exception_resolution_id, rr.statement_provider,
+      "('****' || RIGHT(rr.settlement_account_reference, 4)) AS settlement_account_reference, ('****' || RIGHT(rr.statement_line_reference, 4)) AS statement_line_reference,
+      'rr.reconciled_amount::text, rr.currency, rr.reconciled_at, rr.reference_note, rr.creation_channel, rr.reconciled_by_user_id, rr.created_at,
+      'EXISTS (SELECT 1 FROM reconciliation_reversals rev WHERE rev.reconciliation_record_id = rr.id) AS is_reversed
       'FROM reconciliation_records rr', where,
       'ORDER BY rr.reconciled_at DESC, rr.id LIMIT $' + (values.length - 1) + ' OFFSET $' + values.length,
     ].filter(Boolean).join('\n');
@@ -243,33 +238,3 @@ export class FinanceReconciliationService {
     return rows[0];
   }
 }
- + values.length)); };
-    if (filters.sourceType !== undefined) {
-      if (!Object.prototype.hasOwnProperty.call(sourceColumns, filters.sourceType)) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' });
-      add(p => `source_type = ${p}`, filters.sourceType);
-    }
-    if (filters.sourceId !== undefined) {
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(filters.sourceId)) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' });
-      const source = filters.sourceType ? sourceColumns[filters.sourceType as keyof typeof sourceColumns] : undefined;
-      if (filters.sourceType && source) add(p => `${source.column} = ${p}::uuid`, filters.sourceId);
-      else add(p => `(payment_transaction_id = ${p}::uuid OR refund_payout_id = ${p}::uuid OR refund_payout_exception_id = ${p}::uuid OR payment_exception_resolution_id = ${p}::uuid)`, filters.sourceId);
-    }
-    if (filters.statementProvider !== undefined) { const v = filters.statementProvider.trim().toUpperCase(); if (!/^[A-Z0-9._-]{2,80}$/.test(v)) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); add(p => `statement_provider = ${p}`, v); }
-    if (filters.settlementAccountReference !== undefined) { const v = filters.settlementAccountReference.trim(); if (v.length < 2 || v.length > 180) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); add(p => `settlement_account_reference = ${p}`, v); }
-    if (filters.reconciledFrom !== undefined) { const v = new Date(filters.reconciledFrom); if (!Number.isFinite(v.getTime())) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); add(p => `reconciled_at >= ${p}::timestamptz`, v.toISOString()); }
-    if (filters.reconciledTo !== undefined) { const v = new Date(filters.reconciledTo); if (!Number.isFinite(v.getTime()) || (filters.reconciledFrom && v.getTime() < new Date(filters.reconciledFrom).getTime())) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FILTER' }); add(p => `reconciled_at <= ${p}::timestamptz`, v.toISOString()); }
-    values.push(safeLimit, safeOffset); const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    return this.prisma.$transaction(async tx => {
-      const rows = await tx.$queryRawUnsafe<Array<ReconciliationRow & { is_reversed: boolean }>>(
-        `SELECT rr.id, rr.source_type, rr.payment_transaction_id, rr.refund_payout_id, rr.refund_payout_exception_id, rr.payment_exception_resolution_id, rr.statement_provider,
-                ('****' || RIGHT(rr.settlement_account_reference, 4)) AS settlement_account_reference,
-                ('****' || RIGHT(rr.statement_line_reference, 4)) AS statement_line_reference,
-                rr.reconciled_amount::text, rr.currency, rr.reconciled_at, rr.reference_note, rr.creation_channel, rr.reconciled_by_user_id, rr.created_at,
-                EXISTS (SELECT 1 FROM reconciliation_reversals rev WHERE rev.reconciliation_record_id = rr.id) AS is_reversed
-         FROM reconciliation_records rr ${where} ORDER BY rr.reconciled_at DESC, rr.id LIMIT ${values.length - 1} OFFSET ${values.length}`,
-        ...values,
-      );
-      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_RECONCILIATION_LIST_READ', entityType: 'FINANCE_RECONCILIATION_QUERY', entityId: ctx.requestId, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, reason: 'Read masked reconciliation metadata', metadata: { limit: safeLimit, offset: safeOffset, returnedCount: rows.length, masked: true, filtered: clauses.length > 0, hasSourceIdFilter: filters.sourceId !== undefined, hasAccountFilter: filters.settlementAccountReference !== undefined } });
-      return rows;
-    });
-  }
