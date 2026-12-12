@@ -347,7 +347,7 @@ export class CrewRosterService {
       }
       if (current.crew_profile_id !== beforeLock.crew_profile_id) {
         throw new ConflictException({
-          code: 'CREW_ROSTER_ENTRY_CHANGED',
+          code: 'CREW_ROSTER_VERSION_CONFLICT',
           message: 'The roster entry changed; reload it before removing',
         });
       }
