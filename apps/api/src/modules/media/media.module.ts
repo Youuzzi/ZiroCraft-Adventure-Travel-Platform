@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { MediaDeliveryDatabase } from './media-delivery.database.js';
+import { MediaDeliveryService } from './media-delivery.service.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
+import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import { MediaRuntimeService } from './media-runtime.service.js';
 import { MediaScanWorker } from './media-scan.worker.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
@@ -16,6 +18,7 @@ import { MediaVisibilityService } from './media-visibility.service.js';
   providers: [
     MediaStorageGateway,
     MediaImageProcessingGateway,
+    MediaPublicDeliveryGateway,
     MediaRuntimeService,
     MediaScannerDatabase,
     MediaScannerGateway,
@@ -23,10 +26,12 @@ import { MediaVisibilityService } from './media-visibility.service.js';
     MediaVariantDatabase,
     MediaVariantWorker,
     MediaDeliveryDatabase,
+    MediaDeliveryService,
     MediaVisibilityService,
   ],
   exports: [
-    MediaStorageGateway, MediaImageProcessingGateway, MediaRuntimeService, MediaVisibilityService,
+    MediaStorageGateway, MediaImageProcessingGateway, MediaRuntimeService,
+    MediaDeliveryService, MediaVisibilityService,
   ],
 })
 export class MediaModule {}
