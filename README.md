@@ -64,4 +64,4 @@ Keputusan bisnis NUN yang sudah dikonfirmasi dan yang masih menunggu NUN dipisah
 
 ## Status implementasi branch integrasi
 
-PR #128 sudah merged ke `main`. M2E menyediakan CrewProfile Admin dan Departure Crew Roster; M3E menyediakan Expense `RECORDED → VOIDED`; M3F menyediakan FinanceAdjustment append-only dengan reversal penuh satu kali. PR #129 menjalankan completion audit untuk menutup gap authorization, audit provenance, dan pengujian yang ditemukan; status 100% belum ditetapkan.
+PR #128 sudah merged ke `main`. M2E menyediakan CrewProfile Admin dan Departure Crew Roster; M3E menyediakan Expense `RECORDED → VOIDED`; M3F menyediakan FinanceAdjustment append-only dengan reversal penuh satu kali. PR #129 menambahkan private-contact access, privacy-safe Departure History roster snapshot, penguatan audit provenance, dan PostgreSQL multi-connection tests. Resource-scope authorization M2E dan source-context validation M3F masih belum tuntas; status 100% belum ditetapkan.
