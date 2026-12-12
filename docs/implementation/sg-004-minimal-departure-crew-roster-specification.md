@@ -1,6 +1,6 @@
 # SG-004 — Spesifikasi Roster Kru Departure Sederhana V1
 
-> Status: schema/Prisma model dan migration tersedia pada PR #116 branch (Draft/Open/Unmerged); API runtime dan Admin UI masih belum tersedia pada `main`. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
+> Status: schema/Prisma model, migration, permission catalog, dan Admin API CRUD tersedia pada PR #116 branch (Draft/Open/Unmerged); Admin UI dan CrewProfile management endpoints masih pending, dan belum ada perubahan pada `main`. Desain tabel/constraint kanonis direkonsiliasi pada [Rekonsiliasi Desain Schema](./schema-design-reconciliation-identity-and-roster.md).
 
 ## 1. Tujuan
 
