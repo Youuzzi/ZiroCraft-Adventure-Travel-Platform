@@ -153,6 +153,50 @@ export class CrewProfilesService {
     });
   }
 
+
+  async readPrivateContact(
+    id: string,
+    departureId: string,
+    reason: string | undefined,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<{ phonePrivate: string | null }> {
+    const why = reason?.trim() ?? '';
+    if (why.length < 8 || why.length > 240) {
+      throw new BadRequestException({ code: 'PRIVATE_CONTACT_REASON_REQUIRED' });
+    }
+
+    return this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRawUnsafe<Array<{ phone_private: string | null }>>(
+        `SELECT profile.phone_private
+         FROM crew_profiles profile
+         INNER JOIN departure_crew_roster_entries roster
+           ON roster.crew_profile_id = profile.id
+         WHERE profile.id = $1::uuid
+           AND roster.departure_id = $2::uuid
+           AND profile.status = 'ACTIVE'
+         FOR SHARE OF profile, roster`,
+        id, departureId,
+      );
+      if (!rows[0]) throw new NotFoundException({ code: 'CREW_PRIVATE_CONTACT_NOT_AVAILABLE' });
+
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'CREW_PRIVATE_CONTACT_READ',
+        entityType: 'CREW_PROFILE',
+        entityId: id,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
+        reason: why,
+        metadata: { departureId },
+      });
+      return { phonePrivate: rows[0].phone_private };
+    });
+  }
+
   private async claim(tx: Executor, scope: string, rawKey: string | undefined,
     requestHash: string, responseReference: string): Promise<string | null> {
     const key = rawKey?.trim();
