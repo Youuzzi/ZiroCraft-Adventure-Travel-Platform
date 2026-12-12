@@ -129,6 +129,7 @@ jobs:
       - name: Prepare trusted Finance reconciliation importer fixture
         run: |
           IMPORT_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$IMPORT_PASSWORD"
           echo "M3C_IMPORTER_PASSWORD=$IMPORT_PASSWORD" >> "$GITHUB_ENV"
           psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -v importer_password="$IMPORT_PASSWORD" -f packages/database/prisma/tests/m3c_importer_integration_setup.sql
 
