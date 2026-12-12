@@ -52,7 +52,7 @@ Status dokumentasi pada tabel ini membedakan kontrak yang sudah diaudit dari kes
 
 ## 3. Batas desain dan urutan kerja
 
-Dokumentasi dan fondasi schema SG-001 serta SG-008 tersedia pada `main`, tetapi runtime keduanya belum diimplementasikan. PR #128 sudah merged dan membawa M1/M2/M3A/M3B/M2E/M3E/M3F schema serta backend awal ke `main`. Ketersediaan schema atau CI tidak berarti seluruh acceptance criteria modul sudah selesai; completion audit tiga modul ini berjalan terpisah.
+Dokumentasi dan fondasi schema SG-001 serta SG-008 tersedia pada `main`, tetapi runtime keduanya belum diimplementasikan. PR #128 membawa fondasi M1/M2/M3 awal; PR #129 menuntaskan acceptance backend M2E/M3E/M3F. Ketersediaan schema atau CI tidak berarti seluruh frontend, Finance runtime, atau deployment selesai.
 
 Urutan dependensi pada [Rencana Kerja Implementasi V1](./v1-implementation-workplan.md) tetap menjadi referensi historis. Batch M1/M2/M3 yang dinyatakan tersedia pada bagian pembaruan PR #128 sudah melewati tahap implementasi awal dan CI; pekerjaan lanjutan hanya dimulai setelah batch berjalan ditutup dan scope berikutnya disetujui:
 
