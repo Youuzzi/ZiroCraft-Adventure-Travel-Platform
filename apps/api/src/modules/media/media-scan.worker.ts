@@ -289,7 +289,8 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_SCANNER_RESULT_MISMATCH',
       'MEDIA_SCANNER_NOT_CONFIGURED',
     ]);
-    const scannerHttpStatus = /^MEDIA_SCANNER_HTTP_(\\d{3})$/.exec(code)?.[1];
+    const scannerHttpStatus = code.startsWith('MEDIA_SCANNER_HTTP_')
+      ? code.slice('MEDIA_SCANNER_HTTP_'.length) : undefined;
     const permanentScannerHttpFailure = scannerHttpStatus !== undefined
       && ['400', '401', '403', '404', '410', '413', '415', '422'].includes(scannerHttpStatus);
     const deadLetter = permanentFailures.has(code) || permanentScannerHttpFailure || message.attempt_count >= 8;
