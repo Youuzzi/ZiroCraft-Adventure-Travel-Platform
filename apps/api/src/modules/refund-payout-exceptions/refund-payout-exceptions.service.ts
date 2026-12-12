@@ -118,13 +118,14 @@ export class RefundPayoutExceptionsService {
       if (!refund) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
       if (refund.status !== 'PAID') throw new ConflictException({ code: 'REFUND_NOT_PAID' });
 
-      const payouts = await tx.$queryRawUnsafe<Array<{ id: string; amount: string; currency: string }>>(
-        'SELECT id, amount::text AS amount, currency FROM refund_payouts WHERE refund_id = $1::uuid FOR UPDATE',
+      const payouts = await tx.$queryRawUnsafe<Array<{ id: string; amount: string; currency: string; paid_at: Date }>>(
+        'SELECT id, amount::text AS amount, currency, paid_at FROM refund_payouts WHERE refund_id = $1::uuid FOR UPDATE',
         refundId,
       );
       const canonicalPayout = payouts[0];
       if (payouts.length !== 1 || !canonicalPayout || canonicalPayout.currency !== refund.currency
-        || (refund.approved_amount !== null && amountToCents(canonicalPayout.amount) !== amountToCents(refund.approved_amount))) {
+        || (refund.approved_amount !== null && amountToCents(canonicalPayout.amount) !== amountToCents(refund.approved_amount))
+        || transferredAt.getTime() < canonicalPayout.paid_at.getTime()) {
         throw new ConflictException({ code: 'CANONICAL_REFUND_PAYOUT_INVALID' });
       }
 
