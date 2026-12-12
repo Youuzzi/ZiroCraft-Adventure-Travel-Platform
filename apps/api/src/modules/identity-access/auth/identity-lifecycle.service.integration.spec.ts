@@ -1,9 +1,12 @@
 import { createDecipheriv, randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../audit/audit.service.js';
 import { IdentityLifecycleService } from './identity-lifecycle.service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
+import { IdentityEmailDeliveryWorker } from '../security/identity-email-delivery.worker.js';
 import type { IdentityDeliveryEnvelope } from '../security/identity-delivery-envelope.js';
 
 interface DeliveryPayload {
@@ -174,4 +177,88 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     expect(finalState[0]?.consumed_at).not.toBeNull();
     expect(finalState[0]?.revoked_at).not.toBeNull();
   }, 30_000);
+
+  it('delivers the encrypted outbox token through the configured HTTPS adapter contract', async () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    const originalDeliveryUrl = process.env.IDENTITY_EMAIL_DELIVERY_URL;
+    const originalDeliveryApiKey = process.env.IDENTITY_EMAIL_DELIVERY_API_KEY;
+    const received: Array<{ authorization: string | undefined; idempotencyKey: string | undefined; body: DeliveryPayload }> = [];
+    const server = createServer((request, response) => {
+      let body = '';
+      request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
+      request.on('end', () => {
+        received.push({
+          authorization: request.headers.authorization,
+          idempotencyKey: request.headers['x-idempotency-key'],
+          body: JSON.parse(body) as DeliveryPayload,
+        });
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ id: 'm2b-test-provider-reference' }));
+      });
+    });
+    let worker: IdentityEmailDeliveryWorker | undefined;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      const address = server.address() as AddressInfo;
+      process.env.NODE_ENV = 'test';
+      process.env.IDENTITY_EMAIL_DELIVERY_URL = `http://127.0.0.1:${address.port}/send`;
+      process.env.IDENTITY_EMAIL_DELIVERY_API_KEY = 'm2b-test-provider-key';
+
+      const email = `m2b-delivery-${randomUUID()}@example.invalid`;
+      const created = await first.createInvitation(
+        { email, displayName: 'M2B Delivery User', reason: 'Delivery adapter integration' },
+        `m2b-delivery-${randomUUID()}`,
+        actorId,
+        context(),
+      );
+      const outboxRows = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+        SELECT id, payload FROM outbox_messages
+        WHERE aggregate_id = ${created.id}::uuid AND event_type = 'IDENTITY_INVITATION_EMAIL'
+        ORDER BY created_at DESC LIMIT 1
+      `;
+      const outbox = outboxRows[0]!;
+      const expectedPayload = decryptPayload(outbox.payload);
+
+      worker = new IdentityEmailDeliveryWorker(firstDb);
+      worker.onModuleInit();
+      const startedAt = Date.now();
+      let status = 'PENDING';
+      while (Date.now() - startedAt < 8_000) {
+        const rows = await firstDb.$queryRaw<Array<{ status: string }>>`
+          SELECT status FROM outbox_messages WHERE id = ${outbox.id}::uuid
+        `;
+        status = rows[0]?.status ?? 'MISSING';
+        if (status === 'PROCESSED' || status === 'DEAD_LETTER') break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+
+      expect(status).toBe('PROCESSED');
+      expect(received).toHaveLength(1);
+      expect(received[0]?.authorization).toBe('Bearer m2b-test-provider-key');
+      expect(received[0]?.idempotencyKey).toBe(outbox.id);
+      expect(received[0]?.body).toEqual(expectedPayload);
+      const deliveryRows = await firstDb.$queryRaw<Array<{ status: string; provider_reference: string; attempt_status: string }>>`
+        SELECT d.status, d.provider_reference, a.status AS attempt_status
+        FROM notification_deliveries d
+        INNER JOIN notification_delivery_attempts a ON a.notification_delivery_id = d.id
+        WHERE d.outbox_message_id = ${outbox.id}::uuid
+      `;
+      expect(deliveryRows[0]?.status).toBe('DELIVERED');
+      expect(deliveryRows[0]?.provider_reference).toBe('m2b-test-provider-reference');
+      expect(deliveryRows[0]?.attempt_status).toBe('DELIVERED');
+    } finally {
+      worker?.onModuleDestroy();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalNodeEnv;
+      if (originalDeliveryUrl === undefined) delete process.env.IDENTITY_EMAIL_DELIVERY_URL;
+      else process.env.IDENTITY_EMAIL_DELIVERY_URL = originalDeliveryUrl;
+      if (originalDeliveryApiKey === undefined) delete process.env.IDENTITY_EMAIL_DELIVERY_API_KEY;
+      else process.env.IDENTITY_EMAIL_DELIVERY_API_KEY = originalDeliveryApiKey;
+    }
+  }, 30_000);
+
 });
