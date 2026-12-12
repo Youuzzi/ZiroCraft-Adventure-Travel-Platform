@@ -1,4 +1,4 @@
-import { IsString, Matches, MaxLength, Min, IsInt, IsUUID } from 'class-validator';
+import { IsString, Matches, MaxLength, Min, IsInt } from 'class-validator';
 
 export class CreateRefundPayoutExceptionProofIntentDto {
   @IsString()
