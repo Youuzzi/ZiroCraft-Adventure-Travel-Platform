@@ -9,6 +9,13 @@ DECLARE
   snapshot_guard TEXT;
   deferred_trigger_count INTEGER;
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'booking_price_snapshot_lines_allocation_scope_ck')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'booking_price_snapshot_lines_allocation_scope_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'booking_price_snapshot_lines_immutable' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'booking_price_snapshot_lines_participant_booking_fkey' AND cardinality(conkey) = 2) THEN
+    RAISE EXCEPTION 'M3A failed: typed participant/shared price snapshot allocation scope is incomplete';
+  END IF;
+
   SELECT pg_get_functiondef('assert_payment_transaction_participant_allocations()'::regprocedure)
     INTO allocation_guard;
   SELECT pg_get_functiondef('validate_payment_allocation_adjustment_batch()'::regprocedure)
