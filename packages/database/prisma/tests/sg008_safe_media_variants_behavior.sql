@@ -59,15 +59,6 @@ INSERT INTO media_asset_variants (
    'private/derived/' || :'asset_id' || '/display', 'display-generation-0001',
    'image/jpeg', 90000, repeat('c', 64), 1600, 1067);
 
-DO $two_variants$
-BEGIN
-  IF (SELECT count(*) FROM media_asset_variants
-      WHERE media_asset_id = current_setting('sg008.variant_asset_id', true)::uuid) <> 2 THEN
-    -- The psql variable is copied below after role switch; this branch is not used.
-    NULL;
-  END IF;
-END;
-$two_variants$;
 RESET SESSION AUTHORIZATION;
 
 SELECT set_config('sg008.variant_asset_id', :'asset_id', false);
