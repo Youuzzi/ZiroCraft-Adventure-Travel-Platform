@@ -58,7 +58,12 @@ export class MediaStorageGateway {
         throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
       }
     }
-    return result;
+    return {
+      method: result.method,
+      url: result.url,
+      headers: { ...result.headers },
+      expiresAt: result.expiresAt,
+    };
   }
 
   async verifyUploadedObject(input: {
