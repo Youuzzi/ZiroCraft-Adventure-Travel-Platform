@@ -17,10 +17,10 @@ interface MediaLibraryRow {
 }
 
 export interface MediaLibraryQuery {
-  page?: string;
-  pageSize?: string;
-  scanStatus?: string;
-  visibility?: string;
+  page?: string | undefined;
+  pageSize?: string | undefined;
+  scanStatus?: string | undefined;
+  visibility?: string | undefined;
 }
 
 @Injectable()
