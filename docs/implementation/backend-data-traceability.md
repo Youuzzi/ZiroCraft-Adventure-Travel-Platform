@@ -1,6 +1,6 @@
 # Traceability Data Backend V1
 
- > **Otoritas Operasional V1:** baris traceability mengikuti [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
+ > **Otoritas Operasional V1:** baris traceability mengikuti [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
 
 
 > Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
@@ -25,10 +25,10 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 ## 3. Traceability setiap domain
 
 Design package references:
-- [SG-001 — Booking and Public Checkout](./sg-001-booking-public-checkout-design.md)
-- [SG-008 — CMS Media Purpose Isolation](./sg-008-cms-media-purpose-isolation-design.md)
+- [SG-001 — Booking and Public Checkout](./booking-public-checkout-design.md)
+- [SG-008 — CMS Media Purpose Isolation](./cms-media-purpose-isolation-design.md)
 - [Operational Model V1](./operational-model-v1.md)
-- [SG-004 — Minimal Departure Crew Roster](./sg-004-minimal-departure-crew-roster-specification.md)
+- [SG-004 — Minimal Departure Crew Roster](./departure-crew-roster-specification.md)
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
 |---|---|---|---|---|---|---|
@@ -144,7 +144,7 @@ Jangan mengarang endpoint hanya untuk mengisi matriks; tetapkan bentuk kontrak d
 | SG-006 | Penggunaan/penghapusan index expiry MFA challenge | Selesai: index yang tidak digunakan dihapus; expiry challenge ditegakkan melalui pencarian row dan TTL challenge yang dibatasi |
 | SG-008 | Klasifikasi purpose MediaAsset dan association guard; RestrictedEvidence tetap terpisah | Migration purpose Prisma + MediaAssetUploadIntent dan 13 trigger SG-008 baseline (lima purpose-association, tiga asset/upload-intent lifecycle/immutability/visibility, tiga financial-claim, dua deferred integrity/claimed-source) sudah digabung melalui PR #46; target additive storage_object_version/storage_deleted_at dan intent DELETING/DELETED kini memiliki kontrak cleanup exact-version + tombstone dengan acceptance MEDIA-CLEANUP-001..002; preflight read-only DB/storage target serta runtime provider/scanner masih wajib sebelum aktivasi CMS/Media |
 
-> Desain kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./sg-008-cms-media-purpose-isolation-design.md). CMS_CONTENT dan CATALOG_CONTENT merupakan purpose terpisah; purpose bukti keuangan diisolasi dan RestrictedEvidence tetap berada pada subsistem tersendiri.
+> Desain kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./cms-media-purpose-isolation-design.md). CMS_CONTENT dan CATALOG_CONTENT merupakan purpose terpisah; purpose bukti keuangan diisolasi dan RestrictedEvidence tetap berada pada subsistem tersendiri.
 
 Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi Schema Gaps](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](./restricted-evidence-and-checkout-upload-contract.md).
 
