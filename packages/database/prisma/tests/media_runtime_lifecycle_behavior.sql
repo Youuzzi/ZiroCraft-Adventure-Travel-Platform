@@ -281,8 +281,8 @@ BEGIN
 END;
 $cleanup_worker_privileges$;
 
-SELECT gen_random_uuid() AS cleanup_asset_id \\gset
-SELECT gen_random_uuid() AS cleanup_intent_id \\gset
+SELECT gen_random_uuid() AS cleanup_asset_id \gset
+SELECT gen_random_uuid() AS cleanup_intent_id \gset
 INSERT INTO media_assets (
   id, storage_key, original_filename, mime_type, size_bytes, checksum,
   purpose, visibility, scan_status, storage_object_version
@@ -332,3 +332,6 @@ BEGIN
 END;
 $cleanup_intent_tombstone$;
 RESET SESSION AUTHORIZATION;
+
+DELETE FROM media_asset_upload_intents WHERE id = :'cleanup_intent_id'::uuid;
+DELETE FROM media_assets WHERE id = :'cleanup_asset_id'::uuid;
