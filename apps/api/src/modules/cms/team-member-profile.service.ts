@@ -126,6 +126,24 @@ export class TeamMemberProfileService {
       WHERE team_member_profile_id = ${profileId}::uuid
       ORDER BY revision_number DESC
     `;
+    const associations = revisions.length
+      ? await this.prisma.$queryRawUnsafe<Array<MediaAssociationRow & { team_member_profile_revision_id: string }>>(
+        `SELECT team_member_profile_revision_id, media_asset_id, usage_role, sort_order, alt_text, caption
+         FROM team_member_profile_revision_media
+         WHERE team_member_profile_revision_id = ANY($1::uuid[])
+         ORDER BY team_member_profile_revision_id, usage_role, sort_order, media_asset_id`,
+        revisions.map(revision => revision.id),
+      )
+      : [];
+    const mediaByRevision = new Map<string, MediaAssociationRow[]>();
+    for (const association of associations) {
+      const current = mediaByRevision.get(association.team_member_profile_revision_id) ?? [];
+      current.push({
+        media_asset_id: association.media_asset_id, usage_role: association.usage_role,
+        sort_order: association.sort_order, alt_text: association.alt_text, caption: association.caption,
+      });
+      mediaByRevision.set(association.team_member_profile_revision_id, current);
+    }
     return {
       teamMemberProfileId: profile.id, slug: profile.slug, categoryCode: profile.category_code,
       status: profile.status, sortOrder: profile.sort_order, version: profile.version,
@@ -134,6 +152,10 @@ export class TeamMemberProfileService {
       revisions: revisions.map(revision => ({
         revisionId: revision.id, revisionNumber: revision.revision_number,
         status: revision.status, content: revision.content_snapshot,
+        mediaAssociations: (mediaByRevision.get(revision.id) ?? []).map(item => ({
+          mediaAssetId: item.media_asset_id, usageRole: item.usage_role, sortOrder: item.sort_order,
+          altText: item.alt_text, caption: item.caption,
+        })),
         publishedAt: revision.published_at?.toISOString() ?? null,
       })),
     };
