@@ -99,7 +99,7 @@ describe.skipIf(!enabled)('CMS Page revision media PostgreSQL integration', () =
     }, userId, idempotencyKey, context());
     pageId = initial.pageId;
 
-    const attached = await pages.updateDraft(pageId, initial.revisionId, snapshot(true), [{
+    const attached = await pages.updateDraft(pageId, initial.revisionId!, snapshot(true), [{
       mediaAssetId, usageRole: 'HERO', sortOrder: 0, altText: 'Pemandangan petualangan NUN',
       caption: 'Perjalanan bersama NUN ADVENTURE',
     }], userId, context());

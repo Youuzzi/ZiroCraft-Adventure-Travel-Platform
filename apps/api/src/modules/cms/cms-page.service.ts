@@ -340,7 +340,7 @@ export class CmsPageService {
     if (normalized.some(item => !Number.isSafeInteger(item.sortOrder) || item.sortOrder < 0)) {
       throw new BadRequestException({ code: 'CMS_PAGE_MEDIA_SORT_ORDER_INVALID' });
     }
-    for (const role of ['HERO', 'OG_IMAGE']) {
+    for (const role of ['HERO', 'SECTION_IMAGE', 'OG_IMAGE']) {
       if (normalized.filter(item => item.usageRole === role).length > 1) {
         throw new BadRequestException({ code: 'CMS_PAGE_MEDIA_ROLE_CARDINALITY_INVALID' });
       }
