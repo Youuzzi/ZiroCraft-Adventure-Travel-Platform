@@ -93,15 +93,12 @@ export class MediaVariantWorker implements OnModuleInit, OnModuleDestroy {
   async onModuleInit(): Promise<void> {
     const databaseUrl = process.env.MEDIA_VARIANT_DATABASE_URL?.trim();
     const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
-    const gatewayUrl = process.env.MEDIA_IMAGE_PROCESSING_GATEWAY_URL?.trim();
-    const gatewayKey = process.env.MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY?.trim();
-    if (!databaseUrl && !gatewayUrl && !gatewayKey) {
-      this.logger.warn('Media variant worker is paused; configure its dedicated database identity');
+    if (!databaseUrl && !localStorage) {
+      this.logger.warn('Media variant worker is paused; configure local storage and its dedicated database identity');
       return;
     }
-    if (!databaseUrl || (!localStorage && (!gatewayUrl || !gatewayKey))) {
-      throw new Error('MEDIA_VARIANT_DATABASE_URL is required; non-local storage mode also requires image processor gateway credentials');
-    }
+    if (!databaseUrl) throw new Error('MEDIA_VARIANT_DATABASE_URL is required when local image processing is enabled');
+    if (!localStorage) throw new Error('MEDIA_STORAGE_ADAPTER=local is required for the V1 image processing worker');
     await this.database.connect(databaseUrl);
     this.enabled = true;
     this.timer = setInterval(() => {
