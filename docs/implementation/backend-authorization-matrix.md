@@ -208,7 +208,7 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 - Migration hanya membuat katalog permission, role sistem, dan relasi `role_permissions`. Migration tidak membuat akun Owner/Admin dan tidak menambahkan baris `user_roles`; provisioning akun tetap dilakukan melalui jalur bootstrap yang terotorisasi.
 - Role grants dapat diperluas secara eksplisit oleh migration domain berikutnya. Tidak ada pewarisan permission lintas domain hanya berdasarkan nama role.
 
-### 3.1 Kontrak delegation dan role lifecycle
+### 3.2 Kontrak delegation dan role lifecycle
 
 - `identity.role.read` hanya membaca katalog role/permission yang aman dan current grants; tidak menampilkan secret atau data internal.
 - `identity.role.manage` hanya mengelola assignment `user_roles` untuk role yang sudah ada. Role/permission catalog dan `role_permissions` dikelola ZiroCraft melalui deployment seed/migration, bukan Admin runtime.
