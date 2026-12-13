@@ -10,6 +10,7 @@ import { RequireStepUp } from '../identity-access/authorization/step-up.decorato
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateCmsPageDto, PreviewCmsPageDto, PublishCmsPageDto, UnpublishCmsPageDto, UpdateCmsPageDraftDto } from './dto/cms-page.dto.js';
+import { RenameCmsPageSlugDto } from './dto/rename-cms-page-slug.dto.js';
 import { CmsPageService } from './cms-page.service.js';
 
 @Controller('admin/cms/pages')
@@ -55,6 +56,16 @@ export class CmsPageAdminController {
   async updateDraft(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: UpdateCmsPageDraftDto,
     @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
     const data = await this.pages.updateDraft(pageId, body.expectedRevisionId, body.contentSnapshot, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':pageId/rename-slug')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(CsrfGuard)
+  @RequirePermissions('cms.page.update')
+  async renameSlug(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: RenameCmsPageSlugDto,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.pages.renameSlug(pageId, body.newSlug, body.expectedRevisionId, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
