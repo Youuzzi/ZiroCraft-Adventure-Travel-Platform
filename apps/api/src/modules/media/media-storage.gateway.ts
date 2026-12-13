@@ -102,6 +102,11 @@ export class MediaStorageGateway {
     return result;
   }
 
+  async writeDerivedObject(input: { storageKey: string; body: Buffer }): Promise<VerifiedMediaObject> {
+    if (this.useLocalAdapter()) return this.localAdapter().writeDerivedObject(input);
+    throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_LOCAL_DERIVED_WRITE_REQUIRED' });
+  }
+
   async verifyObjectAbsent(input: { storageKey: string }): Promise<void> {
     if (this.useLocalAdapter()) return this.localAdapter().verifyObjectAbsent(input);
     if (!input.storageKey.startsWith('private/quarantine/')

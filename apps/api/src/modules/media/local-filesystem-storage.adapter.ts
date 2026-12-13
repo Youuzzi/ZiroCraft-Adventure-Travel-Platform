@@ -1,7 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { link, lstat, mkdir, unlink } from 'node:fs/promises';
+import { link, lstat, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, resolve, sep } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -152,6 +152,35 @@ export class LocalFilesystemStorageAdapter {
     } finally {
       await unlink(temporary).catch(() => undefined);
     }
+  }
+
+  async writeDerivedObject(input: { storageKey: string; body: Buffer }): Promise<InspectedObject> {
+    const config = this.configuration();
+    this.assertStorageKey(input.storageKey, 'derived');
+    if (!Buffer.isBuffer(input.body) || input.body.length < 1 || input.body.length > 10 * 1024 * 1024
+      || detectMime(input.body.subarray(0, 8)) !== 'image/png') {
+      fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_INVALID');
+    }
+    const destination = this.objectPath(config.root, input.storageKey, 'derived');
+    const directory = resolve(destination, '..');
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const temporary = resolve(directory, '.derived-' + randomBytes(16).toString('hex') + '.tmp');
+    const checksumSha256 = createHash('sha256').update(input.body).digest('hex');
+    try {
+      await writeFile(temporary, input.body, { flag: 'wx', mode: 0o600 });
+      await link(temporary, destination);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'EEXIST') fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_ALREADY_EXISTS');
+      fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_WRITE_FAILED');
+    } finally {
+      await unlink(temporary).catch(() => undefined);
+    }
+    const inspected = await this.inspect(config.root, input.storageKey, 10 * 1024 * 1024);
+    if (inspected.checksumSha256 !== checksumSha256 || inspected.mimeType !== 'image/png'
+      || inspected.sizeBytes !== input.body.length) {
+      fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_VERIFICATION_FAILED');
+    }
+    return inspected;
   }
 
   async verifyUploadedObject(input: {

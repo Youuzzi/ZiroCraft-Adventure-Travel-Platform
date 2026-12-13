@@ -1,106 +1,83 @@
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { jpeg } from 'jpeg-js';
+import { PNG } from 'pngjs';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
+import { MediaStorageGateway } from './media-storage.gateway.js';
 
-const input = {
-  storageKey: 'private/quarantine/cms_content/asset-1',
-  objectVersion: 'source-generation-001',
-  expectedMimeType: 'image/jpeg',
-  expectedSizeBytes: 2048,
-  expectedChecksumSha256: 'a'.repeat(64),
-};
-const validResult = {
-  sourceObjectVersion: input.objectVersion,
-  sourceChecksumSha256: input.expectedChecksumSha256,
-  detectedMimeType: 'image/jpeg',
-  width: 2400,
-  height: 1600,
-  totalPixels: 3_840_000,
-  exifStripped: true,
-  orientationNormalized: true,
-  variants: [
-    { profile: 'PUBLIC_THUMBNAIL', storageKey: 'private/derived/asset-1/thumb', objectVersion: 'thumb-v1',
-      mimeType: 'image/jpeg', sizeBytes: 12000, checksumSha256: 'b'.repeat(64), width: 480, height: 320 },
-    { profile: 'PUBLIC_DISPLAY', storageKey: 'private/derived/asset-1/display', objectVersion: 'display-v1',
-      mimeType: 'image/jpeg', sizeBytes: 90000, checksumSha256: 'c'.repeat(64), width: 1600, height: 1067 },
-  ],
-};
-
-function configure() {
-  vi.stubEnv('NODE_ENV', 'test');
-  vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_URL', 'https://image-processor.example.invalid/');
-  vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY', 'ci-image-key');
+function fixture(mime: 'image/jpeg' | 'image/png') {
+  const pixels = { width: 2, height: 1, data: Buffer.from([255, 0, 0, 255, 0, 255, 0, 255]) };
+  return mime === 'image/jpeg'
+    ? Buffer.from(jpeg.encode(pixels, 90).data)
+    : PNG.sync.write({ ...pixels, data: pixels.data }, { colorType: 6 });
 }
+afterEach(() => vi.unstubAllEnvs());
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
-
-describe('MediaImageProcessingGateway', () => {
-  it('requests byte inspection and safe variants for the exact pinned source version', async () => {
-    configure();
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(validResult), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    const gateway = new MediaImageProcessingGateway();
-
-    await expect(gateway.inspectAndCreateSafeVariants(input)).resolves.toMatchObject({
-      sourceObjectVersion: input.objectVersion,
-      exifStripped: true,
-      orientationNormalized: true,
-      variants: [{ profile: 'PUBLIC_THUMBNAIL' }, { profile: 'PUBLIC_DISPLAY' }],
+describe('MediaImageProcessingGateway local decoder', () => {
+  it.each(['image/jpeg', 'image/png'] as const)('decodes %s and writes two verified PNG variants', async mime => {
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    const bytes = fixture(mime);
+    const checksum = createHash('sha256').update(bytes).digest('hex');
+    const storage = {
+      streamQuarantinedObject: vi.fn(async () => ({
+        body: (await import('node:stream')).Readable.from([bytes]), mimeType: mime,
+        sizeBytes: bytes.length, checksumSha256: checksum,
+      })),
+      writeDerivedObject: vi.fn(async ({ storageKey, body }: { storageKey: string; body: Buffer }) => ({
+        objectVersion: createHash('sha256').update(body).digest('hex'),
+        checksumSha256: createHash('sha256').update(body).digest('hex'),
+        sizeBytes: body.length, mimeType: 'image/png', storageKey,
+      })),
+    } as unknown as MediaStorageGateway;
+    const gateway = new MediaImageProcessingGateway(storage);
+    const result = await gateway.inspectAndCreateSafeVariants({
+      storageKey: 'private/quarantine/cms_content/asset-1', objectVersion: 'source-v1',
+      expectedMimeType: mime, expectedSizeBytes: bytes.length, expectedChecksumSha256: checksum,
     });
-    const [url, request] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
-    expect(String(url)).toBe('https://image-processor.example.invalid/v1/image-inspections');
-    expect((request.headers as Record<string, string>).authorization).toBe('Bearer ci-image-key');
-    expect(JSON.parse(String(request.body))).toMatchObject({
-      storageKey: input.storageKey, objectVersion: input.objectVersion,
+    expect(result).toMatchObject({
+      sourceObjectVersion: 'source-v1', exifStripped: true, orientationNormalized: true,
+      width: 2, height: 1, totalPixels: 2,
     });
-    expect(request.redirect).toBe('manual');
+    expect(result.variants).toHaveLength(2);
+    expect(result.variants.every(item => item.mimeType === 'image/png')).toBe(true);
+    expect(storage.writeDerivedObject).toHaveBeenCalledTimes(2);
+    for (const call of vi.mocked(storage.writeDerivedObject).mock.calls) {
+      expect((call[0] as { body: Buffer }).body.subarray(0, 8)).toEqual(Buffer.from([137,80,78,71,13,10,26,10]));
+    }
   });
 
-  it('rejects a processor response for a different source version', async () => {
-    configure();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      ...validResult, sourceObjectVersion: 'different-generation',
-    }), { status: 200 })));
-    await expect(new MediaImageProcessingGateway().inspectAndCreateSafeVariants(input))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_INVALID_RESPONSE' } });
+  it('rejects a decompression bomb from declared dimensions before decoding', async () => {
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    const bytes = Buffer.alloc(24);
+    Buffer.from([137,80,78,71,13,10,26,10]).copy(bytes);
+    bytes.write('IHDR', 12, 'ascii'); bytes.writeUInt32BE(12000, 16); bytes.writeUInt32BE(12000, 20);
+    const checksum = createHash('sha256').update(bytes).digest('hex');
+    const storage = {
+      streamQuarantinedObject: vi.fn(async () => ({
+        body: (await import('node:stream')).Readable.from([bytes]), mimeType: 'image/png',
+        sizeBytes: bytes.length, checksumSha256: checksum,
+      })),
+      writeDerivedObject: vi.fn(),
+    } as unknown as MediaStorageGateway;
+    await expect(new MediaImageProcessingGateway(storage).inspectAndCreateSafeVariants({
+      storageKey: 'private/quarantine/cms_content/asset-2', objectVersion: 'source-v1',
+      expectedMimeType: 'image/png', expectedSizeBytes: bytes.length, expectedChecksumSha256: checksum,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_PIXEL_LIMIT_EXCEEDED' } });
+    expect(storage.writeDerivedObject).not.toHaveBeenCalled();
   });
 
-  it('rejects dimensions that exceed the documented 40 MP ceiling', async () => {
-    configure();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      ...validResult, width: 12_000, height: 12_000, totalPixels: 144_000_000,
-    }), { status: 200 })));
-    await expect(new MediaImageProcessingGateway().inspectAndCreateSafeVariants(input))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_INVALID_RESPONSE' } });
-  });
-
-  it('fails closed when metadata stripping is not confirmed', async () => {
-    configure();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      ...validResult, exifStripped: false,
-    }), { status: 200 })));
-    await expect(new MediaImageProcessingGateway().inspectAndCreateSafeVariants(input))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_INVALID_RESPONSE' } });
-  });
-
-  it('rejects unsafe variant keys and incomplete variant profiles', async () => {
-    configure();
-    const invalid = {
-      ...validResult,
-      variants: validResult.variants.map((variant, index) => index === 0
-        ? { ...variant, storageKey: 'public/asset-1/thumb' } : variant),
-    };
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(invalid), { status: 200 })));
-    await expect(new MediaImageProcessingGateway().inspectAndCreateSafeVariants(input))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_INVALID_RESPONSE' } });
-  });
-
-  it('fails closed when the processor is unavailable', async () => {
-    configure();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down'); }));
-    await expect(new MediaImageProcessingGateway().inspectAndCreateSafeVariants(input))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_UNAVAILABLE' } });
+  it('rejects a stream whose pinned checksum does not match', async () => {
+    const storage = {
+      streamQuarantinedObject: vi.fn(async () => ({
+        body: (await import('node:stream')).Readable.from([Buffer.from('wrong')]),
+        mimeType: 'image/png', sizeBytes: 5, checksumSha256: 'a'.repeat(64),
+      })),
+      writeDerivedObject: vi.fn(),
+    } as unknown as MediaStorageGateway;
+    await expect(new MediaImageProcessingGateway(storage).inspectAndCreateSafeVariants({
+      storageKey: 'private/quarantine/cms_content/asset-3', objectVersion: 'source-v1',
+      expectedMimeType: 'image/png', expectedSizeBytes: 5, expectedChecksumSha256: 'a'.repeat(64),
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_SOURCE_MISMATCH' } });
+    expect(storage.writeDerivedObject).not.toHaveBeenCalled();
   });
 });
