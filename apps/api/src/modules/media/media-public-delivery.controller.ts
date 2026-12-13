@@ -30,7 +30,8 @@ export class MediaPublicDeliveryController {
       storageKey: object.storageKey, objectVersion: object.objectVersion, maxSizeBytes: 10 * 1024 * 1024,
     });
     return new StreamableFile(result.body, {
-      type: result.mimeType, length: result.sizeBytes ?? undefined, disposition: 'inline',
+      type: result.mimeType, disposition: 'inline',
+      ...(result.sizeBytes === null ? {} : { length: result.sizeBytes }),
     });
   }
 }
