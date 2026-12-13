@@ -1,57 +1,80 @@
 import { describe, expect, it } from 'vitest';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
 
-const valid = {
-  schemaVersion: 1,
-  templateVersion: 1,
-  content: {
-    title: 'Tim NUN ADVENTURE',
-    intro: 'Kenali tim yang menemani perjalanan Anda.',
-    teamSummary: { totalMembers: 8, totalTrips: 42, averageRating: 4.8 },
-  },
-  mediaSlots: {},
-  seo: { title: 'Our Team', canonicalPath: '/our-team', robots: 'index,follow' },
-};
+const envelope = (content: Record<string, unknown>) => ({
+  schemaVersion: 1, templateVersion: 1, content, mediaSlots: {},
+});
 
 describe('CmsTemplateRegistry', () => {
   const registry = new CmsTemplateRegistry();
 
-  it('validates the fixed TEAM_DIRECTORY snapshot envelope', () => {
-    expect(registry.validate('TEAM_DIRECTORY', valid)).toEqual(valid);
+  it('validates the fixed HOME template schema', () => {
+    const snapshot = envelope({
+      hero: { title: 'Jelajahi Indonesia', subtitle: 'Petualangan bersama NUN ADVENTURE.' },
+      highlights: [{ title: 'Pemandu berpengalaman', description: 'Tim menemani perjalanan.' }],
+    });
+    expect(registry.validate('HOME', snapshot)).toEqual(snapshot);
   });
 
-  it('rejects unknown templates and unsupported runtime templates', () => {
-    expect(() => registry.validate('CUSTOM', valid)).toThrow('CMS_TEMPLATE_UNSUPPORTED');
-    expect(() => registry.validate('HOME', valid)).toThrow('CMS_TEMPLATE_RUNTIME_NOT_IMPLEMENTED');
+  it('validates the fixed ABOUT template schema', () => {
+    const snapshot = envelope({
+      hero: { title: 'Tentang NUN ADVENTURE' },
+      story: { heading: 'Cerita Kami', body: 'Kami mengajak Anda menjelajah.' },
+    });
+    expect(registry.validate('ABOUT', snapshot)).toEqual(snapshot);
   });
 
-  it('rejects arbitrary content fields and executable markup', () => {
-    expect(() => registry.validate('TEAM_DIRECTORY', {
-      ...valid, content: { ...valid.content, script: 'x' },
-    })).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
-    expect(() => registry.validate('TEAM_DIRECTORY', {
-      ...valid, content: { ...valid.content, title: '<script>alert(1)</script>' },
-    })).toThrow('CMS_PAGE_TITLE_INVALID');
+  it('validates CONTACT without duplicating official channels owned by SiteConfiguration', () => {
+    const snapshot = envelope({ title: 'Hubungi Kami', intro: 'Tim kami siap membantu.' });
+    expect(registry.validate('CONTACT', snapshot)).toEqual(snapshot);
+    expect(() => registry.validate('CONTACT', envelope({
+      title: 'Hubungi Kami', whatsappNumber: '+6281234567890',
+    }))).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
   });
 
-  it('rejects invalid editorial statistics and arbitrary profile references', () => {
-    expect(() => registry.validate('TEAM_DIRECTORY', {
-      ...valid, content: { ...valid.content, teamSummary: { totalMembers: -1 } },
-    })).toThrow('CMS_PAGE_TEAM_SUMMARY_INVALID');
-    expect(() => registry.validate('TEAM_DIRECTORY', {
-      ...valid, content: { ...valid.content, profileIds: ['id'] },
-    })).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
+  it('validates ordered fixed POLICY sections', () => {
+    const snapshot = envelope({
+      title: 'Kebijakan Privasi',
+      sections: [{ heading: 'Data yang Dikumpulkan', body: 'Informasi digunakan untuk operasional.' }],
+    });
+    expect(registry.validate('POLICY', snapshot)).toEqual(snapshot);
   });
 
-  it('rejects media slots not declared by the fixed template', () => {
-    expect(() => registry.validate('TEAM_DIRECTORY', {
-      ...valid, mediaSlots: { hero: 'HERO' },
+  it('validates TEAM_DIRECTORY while keeping profile cards outside the page snapshot', () => {
+    const snapshot = envelope({
+      title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.',
+      teamSummary: { totalMembers: 8, totalTrips: 42, averageRating: 4.8 },
+    });
+    expect(registry.validate('TEAM_DIRECTORY', snapshot)).toEqual(snapshot);
+  });
+
+  it('rejects unknown templates and unknown fields', () => {
+    expect(() => registry.validate('CUSTOM', envelope({ title: 'x' }))).toThrow('CMS_TEMPLATE_UNSUPPORTED');
+    expect(() => registry.validate('HOME', envelope({ hero: { title: 'Home' }, arbitraryBlock: {} })))
+      .toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
+  });
+
+  it('rejects malformed nested content, executable markup, and invalid list bounds', () => {
+    expect(() => registry.validate('ABOUT', envelope({
+      hero: { title: '<script>x</script>' }, story: { heading: 'Cerita', body: 'Isi' },
+    }))).toThrow('CMS_PAGE_ABOUT_HERO_INVALID');
+    expect(() => registry.validate('POLICY', envelope({ title: 'Policy', sections: [] })))
+      .toThrow('CMS_PAGE_POLICY_SECTIONS_INVALID');
+    expect(() => registry.validate('HOME', envelope({
+      hero: { title: 'Home' }, highlights: [{ title: 'x', description: '<b>unsafe</b>' }],
+    }))).toThrow('CMS_PAGE_HIGHLIGHT_INVALID');
+  });
+
+  it('rejects media slots until revision-scoped Page media associations are implemented', () => {
+    expect(() => registry.validate('HOME', {
+      ...envelope({ hero: { title: 'Home' } }), mediaSlots: { heroImage: 'HERO' },
     })).toThrow('CMS_PAGE_MEDIA_SLOT_UNSUPPORTED');
   });
 
-  it('rejects external and malformed canonical paths', () => {
-    expect(() => registry.validate('TEAM_DIRECTORY', {
-      ...valid, seo: { canonicalPath: 'https://example.com' },
+  it('rejects invalid SEO paths', () => {
+    expect(() => registry.validate('ABOUT', {
+      ...envelope({ hero: { title: 'About' }, story: { heading: 'Story', body: 'Body' } }),
+      seo: { canonicalPath: 'https://example.com' },
     })).toThrow('CMS_PAGE_SEO_INVALID');
   });
 });

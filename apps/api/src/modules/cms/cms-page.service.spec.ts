@@ -12,19 +12,19 @@ describe('CmsPageService public projection', () => {
     service = new CmsPageService(prisma as never, new CmsTemplateRegistry(), { record: vi.fn() } as never);
   });
 
-  it('returns only the published TEAM_DIRECTORY revision projection', async () => {
+  it('returns the published projection for a fixed template', async () => {
     prisma.$queryRaw.mockResolvedValue([{
-      slug: 'our-team',
-      template_key: 'TEAM_DIRECTORY',
+      slug: 'tentang-kami',
+      template_key: 'ABOUT',
       revision_id: 'revision-1',
       content_snapshot: {
         schemaVersion: 1, templateVersion: 1,
-        content: { title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.' },
+        content: { hero: { title: 'Tentang NUN ADVENTURE' }, story: { heading: 'Cerita Kami', body: 'Kenali tim kami.' } },
         mediaSlots: {},
       },
     }]);
     await expect(service.getPublicPage('our-team')).resolves.toEqual({
-      slug: 'our-team', templateKey: 'TEAM_DIRECTORY', templateVersion: 1,
+      slug: 'tentang-kami', templateKey: 'ABOUT', templateVersion: 1,
       schemaVersion: 1, revisionId: 'revision-1',
       content: { title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.' }, seo: null,
     });
@@ -43,7 +43,7 @@ describe('CmsPageService public projection', () => {
   it('fails closed if a published snapshot no longer matches its fixed template', async () => {
     prisma.$queryRaw.mockResolvedValue([{
       slug: 'our-team', template_key: 'TEAM_DIRECTORY', revision_id: 'revision-1',
-      content_snapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Team', injected: true }, mediaSlots: {} },
+      content_snapshot: { schemaVersion: 1, templateVersion: 1, content: { hero: { title: 'About' }, injected: true }, mediaSlots: {} },
     }]);
     await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(InternalServerErrorException);
   });

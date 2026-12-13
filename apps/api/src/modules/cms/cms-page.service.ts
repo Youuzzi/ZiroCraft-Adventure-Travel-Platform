@@ -17,7 +17,7 @@ export class CmsPageService {
       SELECT page.slug, page.template_key, revision.id AS revision_id, revision.content_snapshot
       FROM pages page INNER JOIN page_revisions revision
         ON revision.id = page.published_revision_id AND revision.page_id = page.id
-      WHERE page.slug = ${slug} AND page.template_key = 'TEAM_DIRECTORY' AND page.status = 'PUBLISHED' AND revision.publication_state = 'PUBLISHED' LIMIT 1
+      WHERE page.slug = ${slug} AND page.status = 'PUBLISHED' AND revision.publication_state = 'PUBLISHED' LIMIT 1
     `;
     const page = rows[0];
     if (!page) {
@@ -45,7 +45,7 @@ export class CmsPageService {
       SELECT id, slug, template_key AS "templateKey", status,
         current_draft_revision_id AS "currentDraftRevisionId",
         published_revision_id AS "publishedRevisionId", updated_at AS "updatedAt"
-      FROM pages WHERE template_key = 'TEAM_DIRECTORY' ORDER BY slug
+      FROM pages ORDER BY slug
     `;
   }
 
@@ -64,7 +64,7 @@ export class CmsPageService {
         ON draft.id=page.current_draft_revision_id AND draft.page_id=page.id
       LEFT JOIN page_revisions published
         ON published.id=page.published_revision_id AND published.page_id=page.id
-      WHERE page.id=${pageId}::uuid AND page.template_key='TEAM_DIRECTORY'
+      WHERE page.id=${pageId}::uuid
     `;
     const page = rows[0];
     if (!page) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
@@ -124,7 +124,7 @@ export class CmsPageService {
     return this.prisma.$transaction(async tx => {
       const pages = await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
       const page = pages[0];
-      if (!page || page.template_key !== 'TEAM_DIRECTORY') throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+      if (!page || !this.templates.supports(page.template_key)) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
       const snapshot = this.templates.validate(page.template_key, contentSnapshot);
       let nextNumber = 1;
       if (page.current_draft_revision_id) {
@@ -164,7 +164,7 @@ export class CmsPageService {
     return this.prisma.$transaction(async tx => {
       const pages = await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
       const page = pages[0];
-      if (!page || page.template_key !== 'TEAM_DIRECTORY') throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+      if (!page || !this.templates.supports(page.template_key)) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
       const currentRevisionId = page.current_draft_revision_id ?? page.published_revision_id;
       if (!currentRevisionId || currentRevisionId !== expectedRevisionId) {
         throw new ConflictException({ code: 'CMS_PAGE_REVISION_STALE' });
@@ -205,7 +205,7 @@ export class CmsPageService {
     const rows=await this.prisma.$queryRaw<Array<{template_key:string;slug:string;content_snapshot:unknown}>>`
       SELECT page.template_key,page.slug,revision.content_snapshot FROM pages page
       INNER JOIN page_revisions revision ON revision.page_id=page.id
-      WHERE page.id=${pageId}::uuid AND page.template_key='TEAM_DIRECTORY' AND revision.id=${revisionId}::uuid AND revision.publication_state='DRAFT'
+      WHERE page.id=${pageId}::uuid AND revision.id=${revisionId}::uuid AND revision.publication_state='DRAFT'
     `;
     if(!rows[0]) throw new NotFoundException({code:'CMS_PAGE_REVISION_NOT_FOUND'});
     const snapshot=this.templates.validate(rows[0].template_key,rows[0].content_snapshot);
@@ -218,7 +218,7 @@ export class CmsPageService {
   async publish(pageId:string,expectedRevisionId:string,actor:string,ctx:AuditRequestContext) {
     return this.prisma.$transaction(async tx=>{
       const pages=await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
-      const page=pages[0]; if(!page || page.template_key !== 'TEAM_DIRECTORY') throw new NotFoundException({code:'CMS_PAGE_NOT_FOUND'});
+      const page=pages[0]; if(!page || !this.templates.supports(page.template_key)) throw new NotFoundException({code:'CMS_PAGE_NOT_FOUND'});
       if(page.current_draft_revision_id!==expectedRevisionId) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_STALE'});
       const revisions=await tx.$queryRaw<Array<{content_snapshot:unknown}>>`
         SELECT content_snapshot FROM page_revisions WHERE id=${expectedRevisionId}::uuid AND page_id=${pageId}::uuid AND publication_state='DRAFT' FOR UPDATE
