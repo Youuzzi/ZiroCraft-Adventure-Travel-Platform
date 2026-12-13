@@ -1,4 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Readable, Transform } from 'node:stream';
 
 export interface MediaUploadTarget {
   url: string;
@@ -88,6 +89,71 @@ export class MediaStorageGateway {
       || result.objectVersions.length !== 0) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED' });
     }
+  }
+
+  async streamVersionedObject(input: {
+    storageKey: string; objectVersion: string; maxSizeBytes: number;
+  }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number | null }> {
+    this.assertObjectVersion(input.objectVersion);
+    if (!input.storageKey || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)
+      || !Number.isSafeInteger(input.maxSizeBytes) || input.maxSizeBytes < 1
+      || input.maxSizeBytes > 10 * 1024 * 1024) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_READ_REQUEST' });
+    }
+
+    const base = process.env.MEDIA_STORAGE_GATEWAY_URL;
+    const key = process.env.MEDIA_STORAGE_GATEWAY_API_KEY;
+    if (!base || !key) throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
+    let endpoint: URL;
+    try {
+      endpoint = new URL('/v1/object-versions/read', base);
+    } catch {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
+    }
+    if (endpoint.protocol !== 'https:' && !(process.env.NODE_ENV === 'test' && endpoint.hostname === '127.0.0.1')) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REQUIRES_HTTPS' });
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15_000),
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ storageKey: input.storageKey, objectVersion: input.objectVersion }),
+      });
+    } catch {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_UNAVAILABLE' });
+    }
+    if (response.status >= 300 && response.status < 400) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REDIRECT_REJECTED' });
+    }
+    if (!response.ok || !response.body) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_READ_FAILED' });
+    }
+
+    const rawMimeType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+    if (rawMimeType !== 'image/jpeg' && rawMimeType !== 'image/png') {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_UNSAFE_READ_TYPE' });
+    }
+    const lengthHeader = response.headers.get('content-length');
+    const sizeBytes = lengthHeader === null ? null : Number(lengthHeader);
+    if (sizeBytes !== null && (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > input.maxSizeBytes)) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_READ_SIZE_INVALID' });
+    }
+
+    let streamedBytes = 0;
+    const limiter = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        streamedBytes += chunk.length;
+        if (streamedBytes > input.maxSizeBytes) {
+          callback(new Error('MEDIA_STORAGE_GATEWAY_READ_SIZE_EXCEEDED'));
+          return;
+        }
+        callback(null, chunk);
+      },
+    });
+    const body = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream<Uint8Array>).pipe(limiter);
+    return { body, mimeType: rawMimeType, sizeBytes };
   }
 
   async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<MediaReadTarget> {
