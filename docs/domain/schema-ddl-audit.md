@@ -22,7 +22,7 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 - Persistence checkout SG-001 telah digabung melalui PR #40: perluasan field peserta, Booker attestation, checkout context, participant slot, dan artefak unggahan sementara Restricted Evidence dari rancangan lama. Keputusan Owner 9 Desember menghapus upload KTP; artefak lama tidak boleh digunakan dan harus dibersihkan melalui migration additive sebelum runtime checkout.
 - Isolasi purpose media SG-008 telah digabung melalui PR #46: purpose MediaAsset, MediaAssetUploadIntent, allowlist lima purpose, target finansial bertipe, association-purpose guard, publication guard, dan financial claim satu kali.
-- Migration penutupan scope SG-003 `20261208100000_sg003_execution_checklist_scopes` menambahkan `operational_checklists_scope_v1_ck`. Migration gagal secara tertutup jika terdapat nilai scope legacy/tidak dikenal; migration tidak menghapus atau mengklasifikasikan ulang row secara diam-diam.
+- Migration penutupan scope SG-003 `20261208100000_execution_checklist_scopes` menambahkan `operational_checklists_scope_v1_ck`. Migration gagal secara tertutup jika terdapat nilai scope legacy/tidak dikenal; migration tidak menghapus atau mengklasifikasikan ulang row secara diam-diam.
 - DepartureCrewRosterEntry SG-004 tetap menjadi kemampuan schema yang didefinisikan secara terpisah, tetapi migration persistence belum dibuat. Manifest peserta V1 diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat.
 
 ## 3. Batas schema utama
@@ -84,9 +84,9 @@ Pemeriksaan terhadap `main` pada 10 Desember 2026 mengonfirmasi 100 model Prisma
 | 1 | `20261205080000_initial_schema` | Membuat baseline 100 tabel beserta PK/index/FK awal. |
 | 2 | `20261205090000_integrity_constraints` | Menambahkan FK komposit, unique/partial/expression index, CHECK, fungsi dan trigger integritas termasuk deferred pointer checks untuk Page, TravelProduct, dan SiteConfiguration. |
 | 3–5 | MFA, rate-limit, recovery-code | Perubahan keamanan identitas yang berurutan; tidak menambahkan tabel Team Directory. |
-| 6 | `20261207100000_sg001_booking_public_checkout` | Menambahkan checkout context/slot dan field peserta; juga masih membuat `temporary_restricted_uploads` serta guard KTP_FRONT warisan desain lama. |
-| 7 | `20261207150000_sg008_media_asset_purpose_isolation` | Menambahkan purpose MediaAsset, upload intent, backfill purpose/intent finansial, unique proof binding, lima purpose-association triggers dalam sembilan association/reference paths baseline, serta keluarga trigger financial-claim, lifecycle/immutability/visibility, dan deferred integrity/claimed-source (13 trigger total). |
-| 8 | `20261208100000_sg003_execution_checklist_scopes` | Menutup scope checklist PRE_TRIP; migration berhenti bila menemukan scope legacy/unknown yang belum ditangani. |
+| 6 | `20261207100000_booking_public_checkout` | Menambahkan checkout context/slot dan field peserta; juga masih membuat `temporary_restricted_uploads` serta guard KTP_FRONT warisan desain lama. |
+| 7 | `20261207150000_media_asset_purpose_isolation` | Menambahkan purpose MediaAsset, upload intent, backfill purpose/intent finansial, unique proof binding, lima purpose-association triggers dalam sembilan association/reference paths baseline, serta keluarga trigger financial-claim, lifecycle/immutability/visibility, dan deferred integrity/claimed-source (13 trigger total). |
+| 8 | `20261208100000_execution_checklist_scopes` | Menutup scope checklist PRE_TRIP; migration berhenti bila menemukan scope legacy/unknown yang belum ditangani. |
 
 SG-008 bergantung pada relasi ke Booking, RefundPayoutAttempt, Expense, User, serta association tables yang dibuat sebelum migration tersebut. Urutan saat ini memenuhi dependensi itu. Team Directory harus dipasang setelah MediaAsset purpose dan guard SG-008 tersedia agar asosiasi media kesepuluh dapat langsung ditegakkan; tidak boleh ada periode runtime yang menerima asosiasi Team tanpa purpose guard.
 
@@ -98,7 +98,7 @@ Angka catalog tersebut adalah baseline `main`, bukan target final setelah migrat
 
 ### 6.3 Batas preflight dan deployment
 
-- SG-008 memiliki dua lapisan preflight: blok `DO` di dalam migration yang fail-closed sebelum perubahan purpose, dan script read-only terpisah `preflight/sg008_media_asset_purpose_preflight.sql` untuk inventaris sebelum deploy.
+- SG-008 memiliki dua lapisan preflight: blok `DO` di dalam migration yang fail-closed sebelum perubahan purpose, dan script read-only terpisah `preflight/media_asset_purpose_preflight.sql` untuk inventaris sebelum deploy.
 - Script read-only hanya membuktikan konsistensi referensi/metadata database. Ia tidak memeriksa object storage, object version, byte aktual, atau checksum terhadap object. Verifikasi storage harus menjadi hasil terpisah dari adapter/manifest; metadata checksum yang terisi tidak cukup.
 - Migration SG-008 sendiri melakukan update purpose MediaAsset, backfill MediaAssetUploadIntent untuk bukti finansial legacy, dan menulis AuditEvent. Ini bukan migration DDL-only dan tidak boleh diperlakukan seperti perubahan tanpa data.
 - Delapan file migration `main` tidak memiliki wrapper transaksi eksplisit. Atomicity/partial-apply behavior harus dibuktikan terhadap versi Prisma Migrate yang dipakai, termasuk uji kegagalan di tengah file dan prosedur recovery; jangan menyimpulkannya hanya dari PostgreSQL DDL yang umumnya transaksional.
