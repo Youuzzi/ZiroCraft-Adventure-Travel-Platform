@@ -3,7 +3,7 @@
 
  > Status: kontrak tipe data dan nullability pada `main` setelah PR #129 merged per 12 Desember 2026: **110 Prisma models/tables, 17 migrations**. Merge commit `e5c54cb7d47b97282095d742d95d73d23635a704`; CI exact-head #48974477328 SUCCESS. M2E/M3E/M3F schema, audit provenance, source context guards, dan Departure History snapshot sudah berada pada `main`. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap direkonsiliasi sebagai artefak terpisah.
 
-**Policy/schema terkini:** pilihan pelanggan hanya FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dari total Booking, diikuti satu pelunasan seluruh sisa. Client hanya mengirim `paymentPlan`; backend menghitung `deposit_amount` otomatis. Migration M1B `20261212110000_m1b_payment_plan_booker_integrity` pada `main` menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE setelah preflight historis; jika ditemukan nominal DP bukan 50%, migration berhenti dan meminta rekonsiliasi eksplisit tanpa mengubah riwayat uang.
+**Policy/schema terkini:** pilihan pelanggan hanya FULL 100% atau DEPOSIT_AND_BALANCE dengan DP tepat 50% dari total Booking, diikuti satu pelunasan seluruh sisa. Client hanya mengirim `paymentPlan`; backend menghitung `deposit_amount` otomatis. Migration M1B `20261212110000_payment_plan_booker_integrity` pada `main` menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE setelah preflight historis; jika ditemukan nominal DP bukan 50%, migration berhenti dan meminta rekonsiliasi eksplisit tanpa mengubah riwayat uang.
 
 ## 1. Konvensi umum
 
@@ -257,7 +257,7 @@ The SG-001 migration also adds conditional V1 completeness CHECKs, deferred Book
 
 ## 11. Baseline purpose MediaAsset SG-008 yang sudah diimplementasikan — digabung ke main
 
-Model Prisma dan penegakan SQL SG-008 telah diimplementasikan pada `main` melalui migration `20261207150000_sg008_media_asset_purpose_isolation` (PR #46). Ini merupakan implementasi database, bukan runtime media atau aktivasi production.
+Model Prisma dan penegakan SQL SG-008 telah diimplementasikan pada `main` melalui migration `20261207150000_media_asset_purpose_isolation` (PR #46). Ini merupakan implementasi database, bukan runtime media atau aktivasi production.
 
 | Association owner | Implemented MediaAsset purpose |
 |---|---|
