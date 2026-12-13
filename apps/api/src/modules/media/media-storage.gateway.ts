@@ -95,7 +95,7 @@ export class MediaStorageGateway {
     storageKey: string; objectVersion: string; maxSizeBytes: number;
   }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number | null }> {
     this.assertObjectVersion(input.objectVersion);
-    if (!input.storageKey || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)
+    if (!input.storageKey.startsWith('private/derived/') || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)
       || !Number.isSafeInteger(input.maxSizeBytes) || input.maxSizeBytes < 1
       || input.maxSizeBytes > 10 * 1024 * 1024) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_READ_REQUEST' });
@@ -134,6 +134,10 @@ export class MediaStorageGateway {
     const rawMimeType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
     if (rawMimeType !== 'image/jpeg' && rawMimeType !== 'image/png') {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_UNSAFE_READ_TYPE' });
+    }
+    const contentEncoding = response.headers.get('content-encoding');
+    if (contentEncoding && contentEncoding.toLowerCase() !== 'identity') {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_READ_ENCODING_UNSUPPORTED' });
     }
     const lengthHeader = response.headers.get('content-length');
     const sizeBytes = lengthHeader === null ? null : Number(lengthHeader);
