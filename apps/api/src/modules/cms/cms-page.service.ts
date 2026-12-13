@@ -1,49 +1,161 @@
-import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
+import type { AuditRequestContext } from '../../common/request-context.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
+
+type PageRow = { id: string; slug: string; template_key: string; status: string; current_draft_revision_id: string | null; published_revision_id: string | null; };
 
 @Injectable()
 export class CmsPageService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly templates: CmsTemplateRegistry,
-  ) {}
+  constructor(private readonly prisma: PrismaService, private readonly templates: CmsTemplateRegistry, private readonly audit: AuditService) {}
 
   async getPublicPage(slug: string) {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180) {
-      throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
-    }
-    const rows = await this.prisma.$queryRaw<Array<{
-      slug: string;
-      template_key: string;
-      revision_id: string;
-      content_snapshot: unknown;
-    }>>`
+    this.validateSlug(slug);
+    const rows = await this.prisma.$queryRaw<Array<{ slug: string; template_key: string; revision_id: string; content_snapshot: unknown }>>`
       SELECT page.slug, page.template_key, revision.id AS revision_id, revision.content_snapshot
-      FROM pages page
-      INNER JOIN page_revisions revision
+      FROM pages page INNER JOIN page_revisions revision
         ON revision.id = page.published_revision_id AND revision.page_id = page.id
-      WHERE page.slug = ${slug}
-        AND page.status = 'PUBLISHED'
-        AND revision.publication_state = 'PUBLISHED'
-      LIMIT 1
+      WHERE page.slug = ${slug} AND page.status = 'PUBLISHED' AND revision.publication_state = 'PUBLISHED' LIMIT 1
     `;
     const page = rows[0];
     if (!page) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
-
     try {
       const snapshot = this.templates.validate(page.template_key, page.content_snapshot);
-      return {
-        slug: page.slug,
-        templateKey: page.template_key,
-        templateVersion: snapshot.templateVersion,
-        schemaVersion: snapshot.schemaVersion,
-        revisionId: page.revision_id,
-        content: snapshot.content,
-        seo: snapshot.seo ?? null,
-      };
-    } catch {
-      throw new InternalServerErrorException({ code: 'CMS_PAGE_PUBLISHED_SNAPSHOT_INVALID' });
-    }
+      return { slug: page.slug, templateKey: page.template_key, templateVersion: snapshot.templateVersion,
+        schemaVersion: snapshot.schemaVersion, revisionId: page.revision_id, content: snapshot.content, seo: snapshot.seo ?? null };
+    } catch { throw new ConflictException({ code: 'CMS_PAGE_PUBLISHED_SNAPSHOT_INVALID' }); }
+  }
+
+  async listAdmin() {
+    return this.prisma.$queryRaw<Array<Record<string, unknown>>>`
+      SELECT id, slug, template_key AS "templateKey", status,
+        current_draft_revision_id AS "currentDraftRevisionId",
+        published_revision_id AS "publishedRevisionId", updated_at AS "updatedAt"
+      FROM pages WHERE template_key = 'TEAM_DIRECTORY' ORDER BY slug
+    `;
+  }
+
+  async create(input: { slug: string; templateKey: string; contentSnapshot: unknown }, actor: string, key: string, ctx: AuditRequestContext) {
+    this.validateSlug(input.slug);
+    const snapshot = this.templates.validate(input.templateKey, input.contentSnapshot);
+    if (!key || key.length > 200) throw new BadRequestException({ code: 'CMS_PAGE_IDEMPOTENCY_KEY_REQUIRED' });
+    const scope = `cms.page.create:${actor}`, hash = JSON.stringify({ ...input, contentSnapshot: snapshot });
+    const pageId = randomUUID(), revisionId = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))`;
+      const inserted = await tx.$queryRaw<Array<{ id: string }>>`
+        INSERT INTO idempotency_records (scope,idempotency_key,request_hash,response_reference,expires_at)
+        VALUES (${scope},${key},${hash},${pageId}::uuid,clock_timestamp()+INTERVAL '24 hours')
+        ON CONFLICT (scope,idempotency_key) DO NOTHING RETURNING id
+      `;
+      if (!inserted[0]) {
+        const existing = await tx.$queryRaw<Array<{ request_hash: string; response_reference: string; expired: boolean }>>`
+          SELECT request_hash,response_reference,expires_at<=clock_timestamp() AS expired
+          FROM idempotency_records WHERE scope=${scope} AND idempotency_key=${key}
+        `;
+        if (!existing[0] || existing[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
+        if (existing[0].request_hash !== hash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+        return { pageId: existing[0].response_reference, replayed: true };
+      }
+      const created = await tx.$queryRaw<Array<{ id: string }>>`
+        INSERT INTO pages (id,slug,template_key,status) VALUES (${pageId}::uuid,${input.slug},${input.templateKey},'DRAFT')
+        ON CONFLICT DO NOTHING RETURNING id
+      `;
+      if (!created[0]) throw new ConflictException({ code: 'CMS_PAGE_SLUG_ALREADY_EXISTS' });
+      await tx.$executeRaw`
+        INSERT INTO page_revisions (id,page_id,revision_number,content_snapshot,publication_state,edited_by_user_id)
+        VALUES (${revisionId}::uuid,${pageId}::uuid,1,${JSON.stringify(snapshot)}::jsonb,'DRAFT',${actor}::uuid)
+      `;
+      await tx.$executeRaw`UPDATE pages SET current_draft_revision_id=${revisionId}::uuid,updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
+      await this.audit.record(tx,{ actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_CREATED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
+        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{slug:input.slug,templateKey:input.templateKey,revisionId} });
+      return { pageId,revisionId,slug:input.slug,status:'DRAFT',replayed:false };
+    });
+  }
+
+  async updateDraft(pageId: string, expectedRevisionId: string, contentSnapshot: unknown, actor: string, ctx: AuditRequestContext) {
+    return this.prisma.$transaction(async tx => {
+      const pages = await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
+      const page=pages[0]; if(!page) throw new NotFoundException({code:'CMS_PAGE_NOT_FOUND'});
+      if(page.current_draft_revision_id!==expectedRevisionId) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_STALE'});
+      const snapshot=this.templates.validate(page.template_key,contentSnapshot);
+      const old=await tx.$queryRaw<Array<{revision_number:number}>>`
+        SELECT revision_number FROM page_revisions WHERE id=${expectedRevisionId}::uuid AND page_id=${pageId}::uuid AND publication_state='DRAFT' FOR UPDATE
+      `;
+      if(!old[0]) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_INVALID'});
+      await tx.$executeRaw`UPDATE page_revisions SET publication_state='DISCARDED' WHERE id=${expectedRevisionId}::uuid`;
+      const revisionId=randomUUID(), revisionNumber=old[0].revision_number+1;
+      await tx.$executeRaw`
+        INSERT INTO page_revisions(id,page_id,revision_number,content_snapshot,publication_state,edited_by_user_id)
+        VALUES(${revisionId}::uuid,${pageId}::uuid,${revisionNumber},${JSON.stringify(snapshot)}::jsonb,'DRAFT',${actor}::uuid)
+      `;
+      await tx.$executeRaw`UPDATE pages SET current_draft_revision_id=${revisionId}::uuid,updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
+      await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_DRAFT_SAVED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
+        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId,revisionNumber}});
+      return {pageId,revisionId,revisionNumber};
+    });
+  }
+
+  async preview(pageId: string, revisionId: string) {
+    const rows=await this.prisma.$queryRaw<Array<{template_key:string;slug:string;content_snapshot:unknown}>>`
+      SELECT page.template_key,page.slug,revision.content_snapshot FROM pages page
+      INNER JOIN page_revisions revision ON revision.page_id=page.id
+      WHERE page.id=${pageId}::uuid AND revision.id=${revisionId}::uuid AND revision.publication_state='DRAFT'
+    `;
+    if(!rows[0]) throw new NotFoundException({code:'CMS_PAGE_REVISION_NOT_FOUND'});
+    const snapshot=this.templates.validate(rows[0].template_key,rows[0].content_snapshot);
+    return {slug:rows[0].slug,templateKey:rows[0].template_key,revisionId,
+      templateVersion:snapshot.templateVersion,schemaVersion:snapshot.schemaVersion,content:snapshot.content,seo:snapshot.seo??null};
+  }
+
+  async publish(pageId:string,expectedRevisionId:string,actor:string,ctx:AuditRequestContext) {
+    return this.prisma.$transaction(async tx=>{
+      const pages=await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
+      const page=pages[0]; if(!page) throw new NotFoundException({code:'CMS_PAGE_NOT_FOUND'});
+      if(page.current_draft_revision_id!==expectedRevisionId) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_STALE'});
+      const revisions=await tx.$queryRaw<Array<{content_snapshot:unknown}>>`
+        SELECT content_snapshot FROM page_revisions WHERE id=${expectedRevisionId}::uuid AND page_id=${pageId}::uuid AND publication_state='DRAFT' FOR UPDATE
+      `;
+      if(!revisions[0]) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_INVALID'});
+      this.templates.validate(page.template_key,revisions[0].content_snapshot);
+      if(page.published_revision_id) await tx.$executeRaw`
+        UPDATE page_revisions SET publication_state='SUPERSEDED' WHERE id=${page.published_revision_id}::uuid AND publication_state='PUBLISHED'
+      `;
+      await tx.$executeRaw`UPDATE page_revisions SET publication_state='PUBLISHED',published_at=clock_timestamp() WHERE id=${expectedRevisionId}::uuid`;
+      await tx.$executeRaw`
+        UPDATE pages SET status='PUBLISHED',published_revision_id=${expectedRevisionId}::uuid,current_draft_revision_id=NULL,updated_at=clock_timestamp()
+        WHERE id=${pageId}::uuid
+      `;
+      await this.enqueue(tx,'cms.content.published.v1',pageId,expectedRevisionId,page.slug);
+      await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_PUBLISHED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
+        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId:expectedRevisionId,templateKey:page.template_key}});
+      return {pageId,revisionId:expectedRevisionId,slug:page.slug,status:'PUBLISHED'};
+    });
+  }
+
+  async unpublish(pageId:string,expectedPublishedRevisionId:string,actor:string,ctx:AuditRequestContext) {
+    return this.prisma.$transaction(async tx=>{
+      const pages=await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
+      const page=pages[0]; if(!page) throw new NotFoundException({code:'CMS_PAGE_NOT_FOUND'});
+      if(page.status!=='PUBLISHED'||page.published_revision_id!==expectedPublishedRevisionId) throw new ConflictException({code:'CMS_PAGE_PUBLISHED_REVISION_STALE'});
+      await tx.$executeRaw`UPDATE pages SET status='UNPUBLISHED',updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
+      await this.enqueue(tx,'cms.content.unpublished.v1',pageId,expectedPublishedRevisionId,page.slug);
+      await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_UNPUBLISHED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
+        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId:expectedPublishedRevisionId}});
+      return {pageId,revisionId:expectedPublishedRevisionId,status:'UNPUBLISHED'};
+    });
+  }
+
+  private async enqueue(tx:Parameters<Parameters<PrismaService['$transaction']>[0]>[0],eventType:string,pageId:string,revisionId:string,slug:string) {
+    await tx.$executeRaw`
+      INSERT INTO outbox_messages(deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status)
+      VALUES(${eventType+':'+pageId+':'+revisionId},${eventType},1,'PAGE',${pageId}::uuid,${JSON.stringify({pageId,revisionId,slug})}::jsonb,'PENDING')
+      ON CONFLICT(deduplication_key) DO NOTHING
+    `;
+  }
+  private validateSlug(slug:string) {
+    if(!slug||slug.length>180||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new BadRequestException({code:'CMS_PAGE_SLUG_INVALID'});
   }
 }
