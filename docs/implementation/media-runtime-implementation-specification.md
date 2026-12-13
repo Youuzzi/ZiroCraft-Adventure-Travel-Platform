@@ -85,7 +85,7 @@ Berikut baseline engineering ZiroCraft yang telah diterima. Vendor aktual belum 
 
 Sebelum runtime diaktifkan:
 
-1. Jalankan `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang sudah berisi data. Eksekusi CI terhadap database kosong hanya memvalidasi sintaks/perilaku SQL; bukan preflight data target.
+1. Jalankan `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang sudah berisi data. Eksekusi CI terhadap database kosong hanya memvalidasi sintaks/perilaku SQL; bukan preflight data target.
 2. Inventarisasi object storage aktual: object, key, version/generation, metadata, MIME, ukuran, checksum, referensi, penggunaan duplikat/lintas purpose, dan orphan object.
 3. Pilih/provision private quarantine storage provider yang mendukung read/delete versi/generation immutable tepat, capability upload write-only satu objek, akses private-by-default, dan lifecycle control.
 4. Pilih/provision malware scanner yang mendukung scan versi objek tepat, hasil terautentikasi, provenance engine/version/result, timeout handling, dan fail-closed.
@@ -282,7 +282,7 @@ Asset bukti keuangan mengikuti masa retensi sumber keuangan yang disetujui, buka
 
 ### Fondasi RetentionSubject dan RetentionAssignment
 
-Migration `20261213110000_sg008_media_retention_assignments` menambahkan subject bertipe `MEDIA_ASSET` dan assignment append-only yang menunjuk `DataRetentionPolicy` yang sudah berstatus APPROVED, kategori `MEDIA_ASSET`, tindakan `DELETE`, serta memiliki approver dan approval reference. Pembuatan subject/assignment hanya dapat dilakukan oleh identitas database `media_retention_manager`; cleanup worker hanya mendapat SELECT.
+Migration `20261213110000_media_retention_assignments` menambahkan subject bertipe `MEDIA_ASSET` dan assignment append-only yang menunjuk `DataRetentionPolicy` yang sudah berstatus APPROVED, kategori `MEDIA_ASSET`, tindakan `DELETE`, serta memiliki approver dan approval reference. Pembuatan subject/assignment hanya dapat dilakukan oleh identitas database `media_retention_manager`; cleanup worker hanya mendapat SELECT.
 
 `retained_until` wajib diisi eksplisit oleh proses yang berwenang. Engineering tidak menghitungnya dari TTL global, tidak mengasumsikan nilai dari `retention_days`, dan tidak mengaktifkan penghapusan hanya karena waktu telah lewat. Tidak adanya subject, assignment, policy yang aktif, atau approval reference berarti asset belum eligible dan cleanup harus fail-closed. Assignment dan subject tidak dapat diubah/dihapus; koreksi dilakukan melalui keputusan/policy baru yang teraudit, bukan mutasi historis.
 
