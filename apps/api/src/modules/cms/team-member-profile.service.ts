@@ -184,7 +184,6 @@ export class TeamMemberProfileService {
       sortOrder: association.sort_order, altText: association.alt_text,
       caption: association.caption,
       safeVariantReady: association.safe_thumbnail_ready && association.safe_display_ready,
-      previewMediaUrl: null,
     }));
     return {
       teamMemberProfileId: profileId, revisionId, slug: revision.slug,
