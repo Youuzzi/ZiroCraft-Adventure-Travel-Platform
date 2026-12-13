@@ -28,6 +28,7 @@ model User {
   rel_mfa_credentials_user_id MFACredential[] @relation("R_mfa_credentials_user_id")
   rel_recovery_codes_user_id RecoveryCode[] @relation("R_recovery_codes_user_id")
   rel_page_revisions_edited_by_user_id PageRevision[] @relation("R_page_revisions_edited_by_user_id")
+  rel_team_member_profile_revisions_edited_by_user_id TeamMemberProfileRevision[] @relation("R_team_member_profile_revisions_edited_by_user_id")
   rel_articles_author_user_id Article[] @relation("R_articles_author_user_id")
   rel_media_assets_uploaded_by_user_id MediaAsset[] @relation("R_media_assets_uploaded_by_user_id")
   rel_media_asset_upload_intents_created_by_user_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_created_by_user_id")
@@ -286,6 +287,62 @@ model SiteConfigurationRevisionMedia {
   @@map("site_configuration_revision_media")
 }
 
+model TeamMemberProfile {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @db.VarChar(180)
+  category_code String @db.VarChar(24)
+  status String @default("INACTIVE") @db.VarChar(24)
+  sort_order Int @default(0)
+  current_draft_revision_id String? @db.Uuid
+  published_revision_id String? @db.Uuid
+  version Int @default(1)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  rel_current_draft_revision_id TeamMemberProfileRevision? @relation("R_team_member_profiles_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, team_member_profile_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_published_revision_id TeamMemberProfileRevision? @relation("R_team_member_profiles_published_revision_id", fields: [published_revision_id, id], references: [id, team_member_profile_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_team_member_profile_revisions_team_member_profile_id TeamMemberProfileRevision[] @relation("R_team_member_profile_revisions_team_member_profile_id")
+  @@unique([slug])
+  @@map("team_member_profiles")
+}
+
+model TeamMemberProfileRevision {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  team_member_profile_id String @db.Uuid
+  revision_number Int
+  content_snapshot Json
+  status String @default("DRAFT") @db.VarChar(24)
+  edited_by_user_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  published_at DateTime? @db.Timestamptz(6)
+
+  rel_team_member_profile_id TeamMemberProfile @relation("R_team_member_profile_revisions_team_member_profile_id", fields: [team_member_profile_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_edited_by_user_id User? @relation("R_team_member_profile_revisions_edited_by_user_id", fields: [edited_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_team_member_profiles_current_draft_revision_id TeamMemberProfile[] @relation("R_team_member_profiles_current_draft_revision_id")
+  rel_team_member_profiles_published_revision_id TeamMemberProfile[] @relation("R_team_member_profiles_published_revision_id")
+  rel_team_member_profile_revision_media_team_member_profile_revision_id TeamMemberProfileRevisionMedia[] @relation("R_team_member_profile_revision_media_team_member_profile_revision_id")
+  @@unique([team_member_profile_id, revision_number])
+  @@unique([id, team_member_profile_id])
+  @@map("team_member_profile_revisions")
+}
+
+model TeamMemberProfileRevisionMedia {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  team_member_profile_id String @db.Uuid
+  team_member_profile_revision_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  usage_role String @db.VarChar(24)
+  sort_order Int @default(0)
+  alt_text String? @db.VarChar(500)
+  caption String? @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_team_member_profile_revision_id TeamMemberProfileRevision @relation("R_team_member_profile_revision_media_team_member_profile_revision_id", fields: [team_member_profile_revision_id, team_member_profile_id], references: [id, team_member_profile_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_id MediaAsset @relation("R_team_member_profile_revision_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([team_member_profile_revision_id, media_asset_id, usage_role])
+  @@map("team_member_profile_revision_media")
+}
+
 model Article {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug String @db.VarChar(180)
@@ -395,6 +452,7 @@ model MediaAsset {
   rel_gallery_items_media_asset_id GalleryItem[] @relation("R_gallery_items_media_asset_id")
   rel_product_media_media_asset_id ProductMedia[] @relation("R_product_media_media_asset_id")
   rel_page_revision_media_media_asset_id PageRevisionMedia[] @relation("R_page_revision_media_media_asset_id")
+  rel_team_member_profile_revision_media_media_asset_id TeamMemberProfileRevisionMedia[] @relation("R_team_member_profile_revision_media_media_asset_id")
   rel_travel_product_revision_media_media_asset_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_media_asset_id")
   rel_site_configuration_revision_media_media_asset_id SiteConfigurationRevisionMedia[] @relation("R_site_configuration_revision_media_media_asset_id")
   rel_payment_submissions_proof_media_asset_id PaymentSubmission[] @relation("R_payment_submissions_proof_media_asset_id")
