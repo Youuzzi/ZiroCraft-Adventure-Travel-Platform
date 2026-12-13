@@ -691,7 +691,7 @@ export class TeamMemberProfileService {
         ON revision.id = configuration.published_revision_id
       WHERE configuration.code = 'PRIMARY'
         AND configuration.status IN ('PUBLISHED', 'ACTIVE')
-        AND revision.status = 'PUBLISHED'
+        AND revision.publication_state = 'PUBLISHED'
       LIMIT 1
     `;
     const value = rows[0]?.whatsapp_number?.trim() ?? '';
