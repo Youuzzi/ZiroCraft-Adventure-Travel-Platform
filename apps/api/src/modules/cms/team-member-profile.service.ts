@@ -198,7 +198,7 @@ export class TeamMemberProfileService {
   ) {
     this.validateSlug(input.slug);
     if (!this.isCategory(input.categoryCode)) throw new BadRequestException({ code: 'TEAM_MEMBER_CATEGORY_INVALID' });
-    const content = this.toSnapshot(input.content);
+    const content = this.toSnapshot(input.contentSnapshot);
     this.assertIdempotencyKey(idempotencyKey);
     const scope = `cms.team_member.create:${actor}`;
     const requestHash = this.hash({ slug: input.slug, categoryCode: input.categoryCode, content });
