@@ -9,7 +9,7 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateCmsPageDto, PublishCmsPageDto, UnpublishCmsPageDto, UpdateCmsPageDraftDto } from './dto/cms-page.dto.js';
+import { CreateCmsPageDto, PreviewCmsPageDto, PublishCmsPageDto, UnpublishCmsPageDto, UpdateCmsPageDraftDto } from './dto/cms-page.dto.js';
 import { CmsPageService } from './cms-page.service.js';
 
 @Controller('admin/cms/pages')
@@ -34,8 +34,8 @@ export class CmsPageAdminController {
 
   @Post(':pageId/preview')
   @RequirePermissions('cms.page.preview')
-  async preview(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PublishCmsPageDto, @Req() request: ApiRequest) {
-    return { data: await this.pages.preview(pageId, body.expectedRevisionId), meta: { requestId: request.requestId } };
+  async preview(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PreviewCmsPageDto, @Req() request: ApiRequest) {
+    return { data: await this.pages.preview(pageId, body.revisionId), meta: { requestId: request.requestId } };
   }
 
   @Post(':pageId/draft')
