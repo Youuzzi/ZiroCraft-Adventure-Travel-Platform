@@ -10,7 +10,7 @@ export class UpdateTeamMemberProfileDraftDto {
 
   @ValidateNested()
   @Type(() => TeamMemberContentDto)
-  content!: TeamMemberContentDto;
+  contentSnapshot!: TeamMemberContentDto;
 
   @IsArray()
   @ArrayMaxSize(21)
