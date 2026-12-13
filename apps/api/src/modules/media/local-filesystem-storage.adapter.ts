@@ -298,7 +298,9 @@ export class LocalFilesystemStorageAdapter {
     if (typeof token !== 'string' || token.length > 4096 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
       fail('MEDIA_STORAGE_CAPABILITY_INVALID');
     }
-    const [payload, signature] = token.split('.');
+    const separator = token.indexOf('.');
+    const payload = token.slice(0, separator);
+    const signature = token.slice(separator + 1);
     const expected = createHmac('sha256', key).update(payload).digest();
     let supplied: Buffer;
     try { supplied = Buffer.from(signature, 'base64url'); }
