@@ -88,6 +88,8 @@ SELECT set_config('sg008.later_policy_id', :'policy_id', false);
 SELECT set_config('sg008.approver_id', :'approver_id', false);
 
 SELECT gen_random_uuid() AS hold_case_id \gset
+SELECT set_config('sg008.hold_case_id', :'hold_case_id', false);
+SELECT set_config('sg008.asset_id', :'asset_id', false);
 INSERT INTO legal_hold_cases (
   id, case_reference, reason, status, opened_at, opened_by_user_id
 ) VALUES (
@@ -126,7 +128,7 @@ DECLARE caught BOOLEAN := false;
 BEGIN
   BEGIN
     INSERT INTO legal_hold_subjects (legal_hold_case_id, subject_type, subject_id)
-    VALUES (:'hold_case_id'::uuid, 'MEDIA_ASSET', :'asset_id'::uuid);
+    VALUES (current_setting('sg008.hold_case_id')::uuid, 'MEDIA_ASSET', current_setting('sg008.asset_id')::uuid);
   EXCEPTION WHEN OTHERS THEN caught := true;
   END;
   IF NOT caught THEN RAISE EXCEPTION 'Legal Hold was attached after cleanup reservation'; END IF;
