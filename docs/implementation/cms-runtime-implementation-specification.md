@@ -123,7 +123,7 @@ TravelProduct detail menggunakan Catalog-owned travel-product template registry.
 
 ### 2.5 Profil Tim dan Pemandu
 
-CMS juga memiliki aggregate terstruktur TeamMemberProfile untuk direktori publik tim/pemandu. Aggregate ini memiliki TeamMemberProfileRevision dan TeamMemberProfileRevisionMedia tersendiri; bukan Page generic, bukan CrewProfile operasional, dan bukan User/Role Identity. Field snapshot, kategori, filter, urutan, publikasi, media, CTA WhatsApp, batas privasi, dan acceptance mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md). Schema targetnya kini ditambahkan secara additive pada branch PR #137, tetapi belum di-merge ke `main`; API/runtime TeamMemberProfile masih belum tersedia. Kontak WhatsApp diambil dari SiteConfiguration kontak resmi. CTA hanya membuka WhatsApp dan tidak memulai Booking/PrivateTripRequest.
+CMS juga memiliki aggregate terstruktur TeamMemberProfile untuk direktori publik tim/pemandu. Aggregate ini memiliki TeamMemberProfileRevision dan TeamMemberProfileRevisionMedia tersendiri; bukan Page generic, bukan CrewProfile operasional, dan bukan User/Role Identity. Schema, service, serta endpoint Admin/Public TeamMemberProfile telah tersedia secara additive pada branch PR #137, tetapi belum di-merge ke `main`. Runtime CMS Page untuk template `TEAM_DIRECTORY` belum tersedia; heading/intro/teamSummary tetap menjadi tanggung jawab PageRevision dan tidak boleh dipindahkan ke TeamMemberProfile. UI, role mapping deployment, dan E2E/provider staging masih menjadi acceptance lanjutan. Kontak WhatsApp diambil dari SiteConfiguration kontak resmi. CTA hanya membuka WhatsApp dan tidak memulai Booking/PrivateTripRequest.
 
 ## 3. Revision lifecycle dan transaction boundaries
 
