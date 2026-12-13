@@ -283,6 +283,7 @@ $cleanup_worker_privileges$;
 
 SELECT gen_random_uuid() AS cleanup_asset_id \gset
 SELECT gen_random_uuid() AS cleanup_intent_id \gset
+SELECT set_config('sg008.cleanup_intent_id', :'cleanup_intent_id', false);
 INSERT INTO media_assets (
   id, storage_key, original_filename, mime_type, size_bytes, checksum,
   purpose, visibility, scan_status, storage_object_version
