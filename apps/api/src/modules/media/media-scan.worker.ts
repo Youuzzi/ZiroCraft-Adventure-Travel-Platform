@@ -232,7 +232,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         ) VALUES (
           ${'media.asset.scan_state_changed:' + current.id + ':' + current.storage_object_version + ':' + result.status},
           'media.asset.scan_state_changed.v1', 1, 'MEDIA_ASSET', ${current.id}::uuid,
-          jsonb_build_object('mediaAssetId', ${current.id}::text, 'fromStatus', 'PENDING_SCAN', 'toStatus', ${result.status}),
+          jsonb_build_object('mediaAssetId', ${current.id}::text, 'fromStatus', 'PENDING_SCAN', 'toStatus', ${result.status}::text),
           'PENDING'
         )
         ON CONFLICT (deduplication_key) DO NOTHING
