@@ -203,6 +203,27 @@ Perlombaan claim dan cleanup harus memiliki satu pemenang yang dimediasi DB. Jik
 
 Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan menghapus versi objek yang lebih baru atau objek yang sudah di-claim oleh sumber keuangan/revision publikasi. Orphan cleanup hanya boleh berupa laporan sampai keselamatannya terbukti.
 
+
+### 11.1 Implementasi cleanup runtime saat ini
+
+Fondasi cleanup runtime pada branch ini telah mencakup:
+
+- MediaCleanupWorker berjalan dengan MEDIA_CLEANUP_DATABASE_URL dan database identity khusus; provider I/O tetap menggunakan gateway storage dan public-delivery yang dikonfigurasi terpisah.
+- Worker hanya mengambil Outbox media.asset.cleanup_candidate.requested.v1, memvalidasi payload, dan memakai FOR UPDATE SKIP LOCKED dengan lease serta retry/dead-letter terbatas.
+- Urutan lock adalah RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAssetUploadIntent → MediaAsset. Pemeriksaan Legal Hold diulang setelah MediaAsset terkunci untuk menutup perlombaan penyisipan hold.
+- Penghapusan hanya dapat dimulai untuk intent EXPIRED/REVOKED yang belum diklaim, memiliki RetentionAssignment MEDIA_ASSET dengan tindakan DELETE yang telah melewati retained_until, tidak memiliki asosiasi CMS/Catalog/Finance, dan tidak memiliki Legal Hold aktif atau mapping hold yang ambigu.
+- Reservation intent dan asset bersifat durable. Sebelum destructive provider call, worker mengulang pemeriksaan dan mengisi storage_delete_started_at. Claim/association/delivery harus tetap menolak asset setelah reservation.
+- Cache invalidation dilakukan sebelum penghapusan. Safe variants dan source dihapus berdasarkan storage key serta object version tepat; hasil provider yang ambigu tidak dianggap sukses. Tombstone intent dan asset ditulis hanya setelah seluruh penghapusan terkonfirmasi.
+- Untuk intent REVOKED yang belum pernah mencapai UPLOADED dan tidak memiliki pinned version, gateway harus membuktikan bahwa quarantine key benar-benar tidak memiliki versi objek. Jika provider menemukan versi atau tidak dapat memastikan ketiadaan objek, cleanup berhenti tanpa menghapus apa pun.
+- Migration menambahkan state intent DELETING/DELETED, reservation/tombstone timestamp, least-privilege grants, guard immutable, serta guard agar Legal Hold atau RetentionAssignment baru tidak dapat disisipkan setelah reservation.
+
+Batas yang masih harus diselesaikan sebelum SG-008 dapat dinyatakan selesai:
+
+1. Jalur operasional untuk membuat RetentionSubject/RetentionAssignment dari keputusan policy legal yang telah disetujui, termasuk audit approval; worker tidak boleh mengarang durasi atau dasar hukum.
+2. Lifecycle revoke untuk upload yang sudah UPLOADED, grace period berbasis uploaded_at, dan integrasi semua owner/domain yang dapat menghasilkan cleanup candidate.
+3. Provider capability manifest dan E2E staging untuk membuktikan inspect-absence, exact-version delete, cache purge, retry setelah partial delete, serta restore/rekonsiliasi.
+4. Audit race/concurrency terhadap claim, association, Legal Hold, dan assignment retensi menggunakan PostgreSQL integration tests, bukan hanya unit test.
+
 ## 12. Persyaratan keamanan dan privasi
 
 - Purpose dan owner ditentukan server; purpose immutable.
