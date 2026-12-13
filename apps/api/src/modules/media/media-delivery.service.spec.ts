@@ -91,10 +91,11 @@ describe('MediaDeliveryService', () => {
 
   it('authorizes each local public read against the current published owner and exact safe variant version', async () => {
     vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
-    const { service, query } = setup();
+    const expectedVersion = 'a'.repeat(64);
+    const { service, query } = setup([{ ...row, storage_object_version: expectedVersion }]);
     await expect(service.resolvePublishedMediaObject({
-      mediaAssetId: row.media_asset_id, profile: 'PUBLIC_DISPLAY', objectVersion: 'a'.repeat(64),
-    })).resolves.toEqual({ storageKey: row.storage_key, objectVersion: row.storage_object_version });
+      mediaAssetId: row.media_asset_id, profile: 'PUBLIC_DISPLAY', objectVersion: expectedVersion,
+    })).resolves.toEqual({ storageKey: row.storage_key, objectVersion: expectedVersion });
     const sql = query.mock.calls[0]?.[0].join(' ');
     expect(sql).toContain("asset.visibility = 'PUBLIC'");
     expect(sql).toContain("asset.scan_status = 'CLEAN'");
