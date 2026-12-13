@@ -1,10 +1,13 @@
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
 import type { MediaDeliveryService } from '../media/media-delivery.service.js';
 import type { MediaStorageGateway } from '../media/media-storage.gateway.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
+import { UpdateTeamMemberProfileDraftDto } from './dto/update-team-member-profile-draft.dto.js';
 import { TeamMemberProfileService } from './team-member-profile.service.js';
 
 function createService(
@@ -148,6 +151,15 @@ describe('TeamMemberProfileService', () => {
     }])).toThrowError(expect.objectContaining({
       response: { code: 'TEAM_MEMBER_MEDIA_TEXT_MUST_BE_PLAIN_TEXT' },
     }));
+  });
+
+  it('requires an explicit media association list when replacing a Team Directory draft', () => {
+    const dto = plainToInstance(UpdateTeamMemberProfileDraftDto, {
+      expectedRevisionId: null,
+      contentSnapshot: { displayName: 'NUN Guide', specialties: [], credentials: [] },
+    });
+
+    expect(validateSync(dto).map(error => error.property)).toContain('mediaAssociations');
   });
 
 });
