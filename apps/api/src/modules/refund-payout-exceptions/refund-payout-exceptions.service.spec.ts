@@ -32,6 +32,9 @@ function setup(queryHandler: (sql: string) => unknown[] = () => []) {
     $executeRawUnsafe: execute,
   } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
+  const mediaRuntime = { completeRefundPayoutExceptionProofUpload: vi.fn(async (mediaAssetId: string) => ({
+    mediaAssetId, uploadStatus: 'UPLOADED' as const, scanStatus: 'PENDING_SCAN', replayed: false,
+  })) };
   const storage = {
     createUploadTarget: vi.fn(async () => ({
       url: 'https://private-upload.example/opaque', headers: { 'content-type': 'image/png' },
@@ -41,7 +44,7 @@ function setup(queryHandler: (sql: string) => unknown[] = () => []) {
       url: 'https://private-read.example/opaque', expiresAt: '2026-12-12T10:02:00.000Z',
     })),
   } as unknown as MediaStorageGateway;
-  return { service: new RefundPayoutExceptionsService(prisma, audit, storage), prisma, audit, storage, query, execute };
+  return { service: new RefundPayoutExceptionsService(prisma, audit, storage, mediaRuntime as never), prisma, audit, storage, mediaRuntime, query, execute };
 }
 
 describe('RefundPayoutExceptionsService', () => {
@@ -148,9 +151,27 @@ describe('RefundPayoutExceptionsService', () => {
     expect(storage.createUploadTarget).toHaveBeenCalledWith(expect.objectContaining({
       mimeType: 'image/png', sizeBytes: 1024, checksumSha256: 'a'.repeat(64),
     }));
-    expect(execute).toHaveBeenCalledTimes(2);
+    expect(execute).toHaveBeenCalledTimes(3);
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
       expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_PROOF_INTENT_CREATED' }));
+    expect(query.mock.calls.some(([sql]) => sql.includes('refund_payout_exception_id'))).toBe(true);
+  });
+
+  it('completes only the proof intent bound to the pending exception through shared MediaRuntimeService', async () => {
+    const { service, query, mediaRuntime } = setup(sql => {
+      if (sql.includes('SELECT id FROM refunds')) return [{ id: refundId }];
+      if (sql.includes('SELECT id FROM refund_payout_exceptions') && !sql.includes('FOR UPDATE')) return [{ id: exceptionId }];
+      if (sql.includes('SELECT id, status, proof_media_asset_id')) {
+        return [{ id: exceptionId, status: 'PENDING_REVIEW', proof_media_asset_id: null }];
+      }
+      if (sql.includes('SELECT media_asset_id FROM media_asset_upload_intents')) return [{ media_asset_id: assetId }];
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const result = await service.completeProofUpload(refundId, exceptionId, intentId, actorId, context);
+    expect(result).toMatchObject({ mediaAssetId: assetId, uploadStatus: 'UPLOADED' });
+    expect(mediaRuntime.completeRefundPayoutExceptionProofUpload).toHaveBeenCalledWith(
+      assetId, exceptionId, actorId, context,
+    );
     expect(query.mock.calls.some(([sql]) => sql.includes('refund_payout_exception_id'))).toBe(true);
   });
 
