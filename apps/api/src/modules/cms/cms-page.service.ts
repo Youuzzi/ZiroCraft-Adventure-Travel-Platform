@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
@@ -25,7 +25,7 @@ export class CmsPageService {
       const snapshot = this.templates.validate(page.template_key, page.content_snapshot);
       return { slug: page.slug, templateKey: page.template_key, templateVersion: snapshot.templateVersion,
         schemaVersion: snapshot.schemaVersion, revisionId: page.revision_id, content: snapshot.content, seo: snapshot.seo ?? null };
-    } catch { throw new ConflictException({ code: 'CMS_PAGE_PUBLISHED_SNAPSHOT_INVALID' }); }
+    } catch { throw new InternalServerErrorException({ code: 'CMS_PAGE_PUBLISHED_SNAPSHOT_INVALID' }); }
   }
 
   async listAdmin() {
