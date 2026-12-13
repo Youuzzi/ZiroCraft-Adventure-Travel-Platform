@@ -232,6 +232,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         OR EXISTS (SELECT 1 FROM page_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM site_configuration_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM travel_product_revision_media WHERE media_asset_id = ${assetId}::uuid)
+        OR EXISTS (SELECT 1 FROM team_member_profile_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM payment_submissions WHERE proof_media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM refund_payouts WHERE proof_media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM expenses WHERE attachment_media_asset_id = ${assetId}::uuid)
