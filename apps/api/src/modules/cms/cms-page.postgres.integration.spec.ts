@@ -25,6 +25,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
   const pages = new CmsPageService(db, new CmsTemplateRegistry(), new AuditService());
   let pageId: string | undefined;
+  const createdPages: Array<{ id: string; slug: string; idempotencyKey: string }> = [];
   let firstRevisionId: string | undefined;
   let publishedRevisionId: string | undefined;
 
@@ -40,14 +41,14 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
     try {
       await db.$transaction(async tx => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
-        if (pageId) {
-          await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='PAGE' AND entity_id=${pageId}::uuid`;
-          await tx.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type='PAGE' AND aggregate_id=${pageId}::uuid`;
-          await tx.$executeRaw`UPDATE pages SET status='DRAFT',current_draft_revision_id=NULL,published_revision_id=NULL WHERE id=${pageId}::uuid`;
-          await tx.$executeRaw`DELETE FROM page_revisions WHERE page_id=${pageId}::uuid`;
-          await tx.$executeRaw`DELETE FROM pages WHERE id=${pageId}::uuid`;
-          await tx.$executeRaw`DELETE FROM slug_redirects WHERE entity_type='PAGE' AND old_slug IN (${originalSlug},${renamedSlug})`;
-          await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'cms.page.create:' + userId} AND idempotency_key=${key}`;
+        for (const created of createdPages) {
+          await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='PAGE' AND entity_id=${created.id}::uuid`;
+          await tx.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type='PAGE' AND aggregate_id=${created.id}::uuid`;
+          await tx.$executeRaw`UPDATE pages SET status='DRAFT',current_draft_revision_id=NULL,published_revision_id=NULL WHERE id=${created.id}::uuid`;
+          await tx.$executeRaw`DELETE FROM page_revisions WHERE page_id=${created.id}::uuid`;
+          await tx.$executeRaw`DELETE FROM pages WHERE id=${created.id}::uuid`;
+          await tx.$executeRaw`DELETE FROM slug_redirects WHERE entity_type='PAGE' AND old_slug IN (${created.slug},${renamedSlug})`;
+          await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'cms.page.create:' + userId} AND idempotency_key=${created.idempotencyKey}`;
         }
         await tx.$executeRaw`DELETE FROM users WHERE id=${userId}::uuid`;
       });
@@ -63,6 +64,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
       contentSnapshot: snapshot('Tim NUN ADVENTURE'),
     }, userId, key, context());
     pageId = initial.pageId;
+    createdPages.push({ id: initial.pageId, slug: originalSlug, idempotencyKey: key });
     if (!('revisionId' in initial)) throw new Error('Initial Page creation did not return its first revision');
     firstRevisionId = initial.revisionId;
 
@@ -115,5 +117,47 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
     expect(events.get('cms.content.published.v1')).toBe(1);
     expect(events.get('cms.content.slug_renamed.v1')).toBe(2);
     expect(events.get('cms.content.unpublished.v1')).toBe(1);
+  });
+
+  it.each([
+    {
+      templateKey: 'HOME' as const,
+      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { hero: { title: 'Beranda NUN' } }, mediaSlots: {} },
+    },
+    {
+      templateKey: 'ABOUT' as const,
+      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: {
+        hero: { title: 'Tentang NUN' }, story: { heading: 'Cerita Kami', body: 'Petualangan bersama.' },
+      }, mediaSlots: {} },
+    },
+    {
+      templateKey: 'CONTACT' as const,
+      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Hubungi Kami', intro: 'Tim siap membantu.' }, mediaSlots: {} },
+    },
+    {
+      templateKey: 'POLICY' as const,
+      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: {
+        title: 'Kebijakan Privasi', sections: [{ heading: 'Data', body: 'Data digunakan untuk operasional.' }],
+      }, mediaSlots: {} },
+    },
+    {
+      templateKey: 'TEAM_DIRECTORY' as const,
+      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Tim NUN ADVENTURE' }, mediaSlots: {} },
+    },
+  ])('creates, publishes, reads publicly, and unpublishes the $templateKey template', async ({ templateKey, contentSnapshot }) => {
+    const templateSlug = `cms-${templateKey.toLowerCase()}-${userId}`;
+    const templateKeyIdempotency = `cms-page-${templateKey.toLowerCase()}-${userId}`;
+    const created = await pages.create({
+      slug: templateSlug, templateKey, contentSnapshot,
+    }, userId, templateKeyIdempotency, context());
+    if (!('revisionId' in created)) throw new Error(`Initial ${templateKey} page did not return its first revision`);
+    createdPages.push({ id: created.pageId, slug: templateSlug, idempotencyKey: templateKeyIdempotency });
+
+    const published = await pages.publish(created.pageId, created.revisionId, userId, context());
+    await expect(pages.getPublicPage(templateSlug)).resolves.toMatchObject({
+      slug: templateSlug, templateKey, revisionId: published.revisionId,
+    });
+    await pages.unpublish(created.pageId, published.revisionId, userId, context());
+    await expect(pages.getPublicPage(templateSlug)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
