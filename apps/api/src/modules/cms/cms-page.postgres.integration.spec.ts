@@ -57,6 +57,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
       contentSnapshot: snapshot('Tim NUN ADVENTURE'),
     }, userId, key, context());
     pageId = initial.pageId;
+    if (!('revisionId' in initial)) throw new Error('Initial Page creation did not return its first revision');
     firstRevisionId = initial.revisionId;
 
     const replay = await pages.create({
