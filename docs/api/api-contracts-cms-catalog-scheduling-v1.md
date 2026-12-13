@@ -408,7 +408,7 @@ Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PA
 
 ## 8. Penambahan katalog permission
 
-Kode berikut memperluas katalog permission dasar. Kode harus didaftarkan pada permission catalog sebelum endpoint diimplementasikan:
+Kode berikut memperluas katalog permission dasar. Migration additive PR #137 telah mendaftarkan `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*`; permission lain pada daftar berikut tetap harus didaftarkan sebelum endpoint terkait diimplementasikan:
 
 - CMS: `cms.team_member.read`, `cms.team_member.preview`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
 - Catalog: `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`.
