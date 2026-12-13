@@ -14,5 +14,5 @@ export class CreateTeamMemberProfileDto {
 
   @ValidateNested()
   @Type(() => TeamMemberContentDto)
-  content!: TeamMemberContentDto;
+  contentSnapshot!: TeamMemberContentDto;
 }
