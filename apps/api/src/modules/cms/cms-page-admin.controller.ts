@@ -24,6 +24,13 @@ export class CmsPageAdminController {
     return { data: await this.pages.listAdmin(), meta: { requestId: request.requestId } };
   }
 
+  @Get(':pageId')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('cms.page.read')
+  async get(@Param('pageId', ParseUUIDPipe) pageId: string, @Req() request: ApiRequest) {
+    return { data: await this.pages.getAdmin(pageId), meta: { requestId: request.requestId } };
+  }
+
   @Post()
   @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
