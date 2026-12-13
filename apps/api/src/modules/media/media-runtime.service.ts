@@ -58,6 +58,53 @@ export class MediaRuntimeService {
     return this.createDomainUploadIntent('CATALOG_CONTENT', input, actor, idempotencyKey, ctx);
   }
 
+  async issueRefundPayoutExceptionProofUploadTarget(
+    input: {
+      mediaAssetId: string; uploadIntentId: string; exceptionId: string; storageKey: string;
+      mimeType: string; sizeBytes: number; checksumSha256: string; expiresAt: Date;
+    },
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<MediaUploadTarget> {
+    const creation = await this.prisma.$transaction(async tx => {
+      const current = await this.loadLockedUpload(tx, input.mediaAssetId);
+      if (current.intent.id !== input.uploadIntentId
+        || current.intent.refund_payout_exception_id !== input.exceptionId
+        || current.intent.status !== 'AUTHORIZED' || current.intent.is_expired
+        || current.asset.purpose !== 'REFUND_PROOF' || current.asset.visibility !== 'RESTRICTED'
+        || current.asset.storage_key !== input.storageKey
+        || current.asset.mime_type !== input.mimeType
+        || Number(current.asset.size_bytes) !== input.sizeBytes
+        || current.asset.checksum !== input.checksumSha256.toLowerCase()
+        || current.asset.storage_object_version !== null
+        || current.asset.storage_delete_reserved_at !== null
+        || current.asset.storage_delete_started_at !== null
+        || current.asset.storage_deleted_at !== null) {
+        throw new ConflictException({ code: 'REFUND_PROOF_UPLOAD_INTENT_NOT_ISSUABLE' });
+      }
+      return {
+        mediaAssetId: input.mediaAssetId, uploadIntentId: input.uploadIntentId,
+        storageKey: input.storageKey, mimeType: input.mimeType, sizeBytes: input.sizeBytes,
+        checksumSha256: input.checksumSha256.toLowerCase(), expiresAt: input.expiresAt, created: true,
+      };
+    });
+
+    try {
+      return await this.storage.createUploadTarget({
+        storageKey: creation.storageKey, mimeType: creation.mimeType,
+        sizeBytes: creation.sizeBytes, checksumSha256: creation.checksumSha256,
+        expiresAt: creation.expiresAt.toISOString(),
+      });
+    } catch (error) {
+      try {
+        await this.revokeFailedUploadTarget(creation, actor, ctx);
+      } catch {
+        throw new ServiceUnavailableException({ code: 'MEDIA_UPLOAD_TARGET_AND_REVOCATION_FAILED' });
+      }
+      throw error;
+    }
+  }
+
   private async createDomainUploadIntent(
     purpose: 'CMS_CONTENT' | 'CATALOG_CONTENT',
     input: MediaUploadIntentInput,
