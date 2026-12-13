@@ -300,17 +300,19 @@ CREATE OR REPLACE FUNCTION validate_team_member_profile_revision_pointer_change(
 RETURNS trigger
 LANGUAGE plpgsql
 AS $func$
-DECLARE profile_row team_member_profiles%ROWTYPE;
+DECLARE profile_row team_member_profiles%ROWTYPE; current_revision_status VARCHAR(24);
 BEGIN
   SELECT * INTO profile_row FROM team_member_profiles WHERE id = NEW.team_member_profile_id;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  IF profile_row.current_draft_revision_id = NEW.id AND NEW.status <> 'DRAFT' THEN
+  SELECT status INTO current_revision_status FROM team_member_profile_revisions WHERE id = NEW.id;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF profile_row.current_draft_revision_id = NEW.id AND current_revision_status <> 'DRAFT' THEN
     RAISE EXCEPTION 'Current team member draft pointer must reference a DRAFT revision';
   END IF;
-  IF profile_row.published_revision_id = NEW.id AND NEW.status <> 'PUBLISHED' THEN
+  IF profile_row.published_revision_id = NEW.id AND current_revision_status <> 'PUBLISHED' THEN
     RAISE EXCEPTION 'Current team member published pointer must reference a PUBLISHED revision';
   END IF;
-  IF NEW.status = 'PUBLISHED' AND profile_row.published_revision_id IS DISTINCT FROM NEW.id THEN
+  IF current_revision_status = 'PUBLISHED' AND profile_row.published_revision_id IS DISTINCT FROM NEW.id THEN
     RAISE EXCEPTION 'A PUBLISHED team member revision must be selected by its owner pointer';
   END IF;
   RETURN NULL;
