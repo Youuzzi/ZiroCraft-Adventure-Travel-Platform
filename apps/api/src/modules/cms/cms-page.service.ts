@@ -20,7 +20,14 @@ export class CmsPageService {
       WHERE page.slug = ${slug} AND page.template_key = 'TEAM_DIRECTORY' AND page.status = 'PUBLISHED' AND revision.publication_state = 'PUBLISHED' LIMIT 1
     `;
     const page = rows[0];
-    if (!page) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+    if (!page) {
+      const redirects = await this.prisma.$queryRaw<Array<{ target_path: string }>>`
+        SELECT target_path FROM slug_redirects
+        WHERE entity_type='PAGE' AND lower(old_slug)=lower(${slug}) LIMIT 1
+      `;
+      if (redirects[0]) return { redirectTo: redirects[0].target_path };
+      throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+    }
     try {
       const snapshot = this.templates.validate(page.template_key, page.content_snapshot);
       return { slug: page.slug, templateKey: page.template_key, templateVersion: snapshot.templateVersion,
@@ -140,6 +147,43 @@ export class CmsPageService {
       await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_DRAFT_SAVED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
         requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId,revisionNumber:nextNumber}});
       return {pageId,revisionId,revisionNumber:nextNumber};
+    });
+  }
+
+  async renameSlug(pageId: string, newSlug: string, expectedRevisionId: string, actor: string, ctx: AuditRequestContext) {
+    this.validateSlug(newSlug);
+    return this.prisma.$transaction(async tx => {
+      const pages = await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
+      const page = pages[0];
+      if (!page || page.template_key !== 'TEAM_DIRECTORY') throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+      const currentRevisionId = page.current_draft_revision_id ?? page.published_revision_id;
+      if (!currentRevisionId || currentRevisionId !== expectedRevisionId) {
+        throw new ConflictException({ code: 'CMS_PAGE_REVISION_STALE' });
+      }
+      if (page.slug === newSlug) return { pageId, slug: page.slug, unchanged: true };
+      const collisions = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM pages WHERE lower(slug)=lower(${newSlug}) AND id<>${pageId}::uuid LIMIT 1
+      `;
+      if (collisions[0]) throw new ConflictException({ code: 'CMS_PAGE_SLUG_ALREADY_EXISTS' });
+      const redirectCollisions = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM slug_redirects WHERE entity_type='PAGE' AND lower(old_slug)=lower(${newSlug}) LIMIT 1
+      `;
+      if (redirectCollisions[0]) throw new ConflictException({ code: 'CMS_PAGE_SLUG_REDIRECT_COLLISION' });
+      const oldSlug = page.slug;
+      const targetPath = `/public/pages/${newSlug}`;
+      await tx.$executeRaw`
+        UPDATE slug_redirects SET target_path=${targetPath}
+        WHERE entity_type='PAGE' AND target_path=${`/public/pages/${oldSlug}`}
+      `;
+      await tx.$executeRaw`
+        INSERT INTO slug_redirects(entity_type,old_slug,target_path)
+        VALUES('PAGE',${oldSlug},${targetPath})
+      `;
+      await tx.$executeRaw`UPDATE pages SET slug=${newSlug},updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
+      await this.enqueue(tx,'cms.content.slug_renamed.v1',pageId,currentRevisionId,newSlug);
+      await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_SLUG_RENAMED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
+        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{oldSlug,newSlug,revisionId:currentRevisionId}});
+      return {pageId,oldSlug,slug:newSlug,redirectTo:targetPath};
     });
   }
 
