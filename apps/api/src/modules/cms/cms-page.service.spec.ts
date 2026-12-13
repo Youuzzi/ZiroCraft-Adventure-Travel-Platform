@@ -23,10 +23,10 @@ describe('CmsPageService public projection', () => {
         mediaSlots: {},
       },
     }]);
-    await expect(service.getPublicPage('our-team')).resolves.toEqual({
+    await expect(service.getPublicPage('tentang-kami')).resolves.toEqual({
       slug: 'tentang-kami', templateKey: 'ABOUT', templateVersion: 1,
       schemaVersion: 1, revisionId: 'revision-1',
-      content: { title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.' }, seo: null,
+      content: { hero: { title: 'Tentang NUN ADVENTURE' }, story: { heading: 'Cerita Kami', body: 'Kenali tim kami.' } }, seo: null,
     });
   });
 
