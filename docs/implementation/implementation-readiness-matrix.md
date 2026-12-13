@@ -2,7 +2,7 @@
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-> Status: penilaian ulang 12 Desember 2026 setelah PR #131 merged ke `main` pada commit `1b1eae5d6ad0b97d53106c0ce98eee5159ed441a`; CI post-merge #48993046908 SUCCESS. `main` memuat 112 Prisma models/tables dan 18 migrations. M2E, M3E, M3F, dan M2B telah 100% selesai dalam scope backend masing-masing. Global documentation sign-off dan production-readiness tetap merupakan gerbang terpisah.
+> Status: penilaian ulang 13 Desember 2026 setelah PR #138 merged ke `main` pada commit `0845c0e`; CI post-merge #2659 SUCCESS. `main` memuat 112 Prisma models/tables dan 18 migrations. M2E, M3E, M3F, M2B, dan M3C telah selesai dalam scope backend masing-masing. PR #137 masih berjalan pada branch terpisah dan belum di-merge. Global documentation sign-off dan production-readiness tetap merupakan gerbang terpisah.
 
 ## 1. Baseline repository
 
@@ -11,7 +11,7 @@
 | Fondasi API NestJS | Tersedia |
 | Health | Runtime tersedia |
 | Identity & Access | Fondasi runtime tersedia sebagian, termasuk autentikasi sesi, MFA/TOTP, permission guard, step-up, audit, dan kontrol keamanan terkait; belum boleh dianggap seluruh alur identitas produksi selesai |
-| Prisma/PostgreSQL | 110 Prisma models/tables dan 17 migration directories pada `main` setelah PR #129; angka constraint/index harus mengikuti hasil audit katalog terbaru |
+| Prisma/PostgreSQL | 112 Prisma models/tables dan 18 migration directories pada `main` setelah PR #138; angka constraint/index harus mengikuti hasil audit katalog terbaru |
 | CMS runtime | Belum tersedia pada `main`; backend Page `TEAM_DIRECTORY`, TeamMemberProfile, CMS/Catalog media API, dan lifecycle Media tersedia pada PR #137 (belum merge) |
 | Catalog/Product/Pricing runtime | Belum tersedia |
 | Departure/Scheduling/Capacity runtime | Belum tersedia |
@@ -52,7 +52,7 @@ Status dokumentasi pada tabel ini membedakan kontrak yang sudah diaudit dari kes
 
 ## 3. Batas desain dan urutan kerja
 
-Dokumentasi dan fondasi schema SG-001 serta SG-008 tersedia pada `main`. Runtime SG-001 belum diimplementasikan. Untuk SG-008, `main` masih belum memiliki runtime Media; PR #137 menambahkan backend Media lifecycle/cleanup, TeamMemberProfile, serta CMS Page `TEAM_DIRECTORY` secara additive dan belum di-merge. PR #128 membawa fondasi M1/M2/M3 awal; PR #129 menuntaskan acceptance backend M2E/M3E/M3F. Ketersediaan schema atau CI tidak berarti seluruh frontend, provider staging, Finance runtime, atau deployment selesai.
+Dokumentasi dan fondasi schema SG-001 serta SG-008 tersedia pada `main`. Runtime SG-001 belum diimplementasikan. Untuk SG-008, `main` masih belum memiliki runtime Media; PR #137 menambahkan backend Media lifecycle/cleanup, TeamMemberProfile, serta CMS Page `TEAM_DIRECTORY` secara additive dan belum di-merge. PR #128 membawa fondasi M1/M2/M3 awal; PR #129 menuntaskan acceptance backend M2E/M3E/M3F; PR #136 menuntaskan M3C; PR #138 merekonsiliasi dokumentasi M3C. Ketersediaan schema atau CI tidak berarti seluruh frontend, provider staging, Finance runtime, atau deployment selesai.
 
 Urutan dependensi pada [Rencana Kerja Implementasi V1](./v1-implementation-workplan.md) tetap menjadi referensi historis. Batch M1/M2/M3 yang dinyatakan tersedia pada bagian pembaruan PR #128 sudah melewati tahap implementasi awal dan CI; pekerjaan lanjutan hanya dimulai setelah batch berjalan ditutup dan scope berikutnya disetujui:
 
