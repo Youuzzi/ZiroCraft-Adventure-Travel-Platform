@@ -258,3 +258,77 @@ $cleanup_guard$;
 RESET SESSION AUTHORIZATION;
 
 DELETE FROM media_assets WHERE id IN (:'asset_id'::uuid, :'clean_asset_id'::uuid);
+
+
+-- The dedicated cleanup identity receives only the tables needed for hold,
+-- retention, association, exact-version and durable outbox checks.
+DO $cleanup_worker_privileges$
+BEGIN
+  IF NOT has_table_privilege('media_cleanup_worker', 'media_asset_upload_intents', 'SELECT')
+     OR NOT has_column_privilege('media_cleanup_worker', 'media_asset_upload_intents', 'status', 'UPDATE')
+     OR NOT has_column_privilege('media_cleanup_worker', 'media_asset_upload_intents', 'delete_reserved_at', 'UPDATE')
+     OR NOT has_table_privilege('media_cleanup_worker', 'retention_subjects', 'SELECT')
+     OR NOT has_table_privilege('media_cleanup_worker', 'retention_assignments', 'SELECT')
+     OR NOT has_table_privilege('media_cleanup_worker', 'legal_hold_subjects', 'SELECT')
+     OR NOT has_table_privilege('media_cleanup_worker', 'legal_hold_cases', 'SELECT')
+     OR NOT has_table_privilege('media_cleanup_worker', 'outbox_messages', 'SELECT')
+     OR NOT has_column_privilege('media_cleanup_worker', 'outbox_messages', 'lease_owner', 'UPDATE')
+     OR NOT has_table_privilege('media_cleanup_worker', 'audit_events', 'INSERT')
+     OR has_table_privilege('media_cleanup_worker', 'outbox_messages', 'INSERT')
+     OR has_table_privilege('media_cleanup_worker', 'restricted_evidence_records', 'SELECT') THEN
+    RAISE EXCEPTION 'Media cleanup worker grants do not match the least-privilege contract';
+  END IF;
+END;
+$cleanup_worker_privileges$;
+
+SELECT gen_random_uuid() AS cleanup_asset_id \\gset
+SELECT gen_random_uuid() AS cleanup_intent_id \\gset
+INSERT INTO media_assets (
+  id, storage_key, original_filename, mime_type, size_bytes, checksum,
+  purpose, visibility, scan_status, storage_object_version
+) VALUES (
+  :'cleanup_asset_id'::uuid, 'private/quarantine/cleanup-test-' || :'cleanup_asset_id',
+  'cleanup-test.png', 'image/png', 128, repeat('d',64),
+  'CMS_CONTENT', 'PRIVATE', 'PENDING_SCAN', 'cleanup-provider-version-0001'
+);
+INSERT INTO media_asset_upload_intents (
+  id, media_asset_id, purpose, status, expires_at
+) VALUES (
+  :'cleanup_intent_id'::uuid, :'cleanup_asset_id'::uuid, 'CMS_CONTENT', 'REVOKED',
+  clock_timestamp() - INTERVAL '1 hour'
+);
+
+SET SESSION AUTHORIZATION media_runtime_app_test;
+DO $cleanup_app_guard$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_asset_upload_intents
+    SET status = 'DELETING', delete_reserved_at = clock_timestamp()
+    WHERE id = current_setting('sg008.cleanup_intent_id', true)::uuid;
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Ordinary application identity changed media cleanup lifecycle'; END IF;
+END;
+$cleanup_app_guard$;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_cleanup_worker;
+UPDATE media_asset_upload_intents
+SET status = 'DELETING', delete_reserved_at = clock_timestamp(), updated_at = clock_timestamp()
+WHERE id = :'cleanup_intent_id'::uuid;
+UPDATE media_asset_upload_intents
+SET status = 'DELETED', deleted_at = clock_timestamp(), updated_at = clock_timestamp()
+WHERE id = :'cleanup_intent_id'::uuid;
+DO $cleanup_intent_tombstone$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    UPDATE media_asset_upload_intents SET deleted_at = NULL
+    WHERE id = current_setting('sg008.cleanup_intent_id', true)::uuid;
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Media upload intent deletion tombstone was mutable'; END IF;
+END;
+$cleanup_intent_tombstone$;
+RESET SESSION AUTHORIZATION;
